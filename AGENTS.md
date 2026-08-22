@@ -1811,13 +1811,18 @@ Both read the same forecast, the same urgency ladder and the same interrupt leve
 A heat task exists only where the crop record carries a `heat` group, and only at a stage that group names, so a crop that cannot bolt is never told it will.
 The group is absent rather than zeroed where no source publishes a temperature, which is why basil generates nothing.
 
-**A weather job's window is not the weather, and the two are hours apart.**
-`frost.protect` takes exactly 18 hours from the pass, because `pushFrostProtect` asks for one day and `WINDOW_BOUNDS_BY_FAMILY` caps the family at 18; the replay runs each pass at UTC midnight, so the window closes once 75 per cent of the gardener's own day has gone and `coversDay` drops the card when their day turns over.
-The frost night it warns about can be up to three days out, which is `FROST_BAND_LOOKAHEAD_DAYS`.
-Two things follow and both are live.
-`deadlineKicker` returns `Today is the last day` or `Tomorrow is the last day` before it reaches its weather branch, and an 18 hour window crosses at most one UTC midnight, so `Frost before {weekday}` is arithmetically unreachable for a frost card and only `heat.protect`, whose window really is the spell, ever says it.
-And the card turns rust on the evening of the frost itself, reading `Still open, 1 day past` within the hour, because `daysPastSentence` floors at one day.
-`docs/design-requests/2026-08-22-a-word-for-a-weather-job-past-its-window.md` holds the measurements, the seventh status the design system now publishes for that state, and the six files the app changes once firstmate pushes the cards.
+**A weather job's window ends on the weather, and the card names the night.**
+`pushFrostProtect` runs the window from the pass to `FROST_COVER_BY_HOUR` into the night the frost falls on, which is dusk on that day, so the event is the window's own final day and the closing hatch sits on it; that is what `timeline-window-bar.html` draws and what `apps/app/src/day/window.ts` already read.
+Measured from the pass instead, which is what it did until 22 August 2026, the window was 18 hours whatever night the frost was on, and the frost can be up to three nights out under `FROST_BAND_LOOKAHEAD_DAYS`: the hatch was drawn on today, `Frost before {weekday}` was arithmetically unreachable, and the headline told the gardener to cover the plants tonight about a frost on Thursday.
+`frostNightPhrase` in `packages/task-engine/src/frost-night.ts` is the one place the count of nights becomes words, as `tonight`, `tomorrow night` or `on Thursday night`, and both frost templates carry it as the `frost_night` slot.
+One card per frost follows from the same change, because `rejectForDuplicate` keys on an overlapping window and three 18-hour windows on three days never overlapped.
+`docs/design-requests/2026-08-22-a-word-for-a-weather-job-past-its-window.md` holds the measurements, the seventh status the design system now publishes for a weather job past its window, and the six files the app changes once firstmate pushes the cards.
+
+**A weather job keeps its word on the last day, and a late card on the day always closed today.**
+`deadlineKicker` tests the weather before either last-day shape, so a frost or heat card at nought slack says `Frost, last day for it` or `Heat, last day for it` rather than `Today is the last day`: the two last-day shapes carry no weather at all, and `component-status-line.html` is emphatic that a glyph may never be left carrying the difference between frost and heat.
+`daysPastSentence` answers `Still open, closed today` at nought days and counts days only from one.
+That nought is the only case the day screen can reach, because `coversDay` keeps a card only while its window still touches the day being drawn, so a job whose window closed yesterday is gone by this morning; the counted shape is kept for a list of cards, which the app does not draw yet.
+All three shapes were read off a replica of the card's own box on the pinned Roboto as well as counted, and the figures are in `apps/app/src/day/copy.ts` beside each one.
 
 **A job whose act is one act over a bed speaks for a crop in a container, and never for one plant.**
 `JOB_SUBJECT_BY_FAMILY` in `packages/domain/src/constants.ts` is the table and `packages/task-engine/src/subject.ts` is the rule, read forward by `generateCandidates` to group the plantings and backward by `validateCandidates` to decide whether a card is already open.

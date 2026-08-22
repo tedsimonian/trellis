@@ -832,7 +832,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     summary: 'The day, on a job past its own window. The late status.',
     signedIn: true,
     titledWhen: 'Tasks',
-    drawnWhen: 'Still open, 1 day past',
+    drawnWhen: 'Still open, closed today',
     steps: [],
     fixtureGarden: 'status-late',
   },

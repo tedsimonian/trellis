@@ -1,6 +1,7 @@
 import {
   BASE_URGENCY_BY_FAMILY,
   FROST_BAND_LOOKAHEAD_DAYS,
+  FROST_COVER_BY_HOUR,
   FROST_TOLERANCE_VALUES,
   GROWING_MEDIUM_NAMES,
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
@@ -65,6 +66,7 @@ import {
   type SowWindow,
 } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
+import { frostNightPhrase } from './frost-night.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
 import { acquireRuleId } from './supply.js';
 import { containerKey, cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
@@ -286,6 +288,41 @@ function windowFor(
   const requestedHours = requestedDays * HOURS_PER_DAY;
   const hours = Math.min(bounds.maxHours, Math.max(bounds.minHours, requestedHours));
   return { start, end: new Date(start.getTime() + hours * MILLISECONDS_PER_HOUR) };
+}
+
+/**
+ * A window that runs to a given instant, and still fits its family's bounds.
+ *
+ * The other way round from `windowFor`, which is handed a length. A rule that
+ * already knows the instant its window has to close on would otherwise subtract
+ * one date from another to get a length and hand it back to be turned into the
+ * same date, and the family's own floor and ceiling would be skipped on the way
+ * past. Here they are not: an end the family cannot reach is pulled back to the
+ * ceiling, and one it would close inside is pushed out to the floor.
+ *
+ * @param family - The task family, which supplies the floor and the ceiling.
+ * @param start - When the window opens.
+ * @param end - When the rule would like it to close.
+ * @returns The window, bounded.
+ */
+function windowUntil(family: TaskFamily, start: Date, end: Date): { start: Date; end: Date } {
+  const requestedHours = (end.getTime() - start.getTime()) / MILLISECONDS_PER_HOUR;
+  return windowFor(family, start, requestedHours / HOURS_PER_DAY);
+}
+
+/**
+ * Adds a whole number of hours to an instant.
+ *
+ * Hours rather than days because the one thing that needs it is an hour of the
+ * day: `FROST_COVER_BY_HOUR` is where dusk falls on the frosty day, and
+ * `addDays` in `@trellis/domain` cannot say that.
+ *
+ * @param instant - The starting instant.
+ * @param hours - How many hours to add.
+ * @returns The shifted instant.
+ */
+function addHours(instant: Date, hours: number): Date {
+  return new Date(instant.getTime() + hours * MILLISECONDS_PER_HOUR);
 }
 
 /** A window, and whether the band it came from is what ended it. */
@@ -2253,6 +2290,25 @@ export function frostToleranceAtStage(crop: CropRecord, planting: Planting): Fro
 }
 
 /**
+ * How many nights ahead a forecast day's frost falls.
+ *
+ * Counted between calendar days rather than between instants, because both the
+ * lookahead and the phrase the card uses are stated in days and the forecast is
+ * keyed on the garden's own calendar dates. Measured from the instant, a pass
+ * run at six in the evening put tomorrow night six hours away, which
+ * `differenceInDays` truncates to nought: the gate then let a frost past its
+ * band's lookahead through, and the card would have called tomorrow night
+ * tonight.
+ *
+ * @param context - The generation context, which carries the pass's own instant.
+ * @param day - The forecast day the frost falls on.
+ * @returns Whole calendar days from the pass to that night.
+ */
+function nightsUntil(context: GenerationContext, day: ForecastDay): number {
+  return differenceInDays(parseIsoDate(formatIsoDate(context.at)), parseIsoDate(day.date));
+}
+
+/**
  * Offers the protection task for one frosty day, or holds it as too far out.
  *
  * @returns True when a task was pushed, which is what ends the search over the
@@ -2263,18 +2319,29 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
   const { crop, planting } = item;
   const band = day.frost_band === 'high' ? 'high' : 'elevated';
   const lookahead = FROST_BAND_LOOKAHEAD_DAYS[band];
-  const daysAway = differenceInDays(context.at, parseIsoDate(day.date));
-  if (daysAway > lookahead) {
+  const frostNight = parseIsoDate(day.date);
+  const nightsAway = nightsUntil(context, day);
+  if (nightsAway > lookahead) {
     hold(
       builder,
       'frost.protect',
       item,
-      `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is ${String(daysAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
+      `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is ${String(nightsAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
     );
     return false;
   }
 
-  const bounds = windowFor('frost.protect', context.at, 1);
+  // The window closes at dusk on the night the frost falls on, which is the
+  // shape `timeline-window-bar.html` draws for a weather job and the shape
+  // `apps/app/src/day/window.ts` already reads: the event is the window's final
+  // day and the hatch sits on it. Dusk rather than that day's midnight, because
+  // the fleece goes on before dark and a window still open at eleven says the
+  // job can be done then.
+  const bounds = windowUntil(
+    'frost.protect',
+    context.at,
+    addHours(frostNight, FROST_COVER_BY_HOUR),
+  );
   push(builder, {
     planting_id: planting.id,
     family: 'frost.protect',
@@ -2283,6 +2350,7 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
+      frost_night: frostNightPhrase(nightsAway, frostNight),
       frost_probability_percent: Math.round(day.frost_probability * 100),
       temperature_min: day.temperature_min_c,
     },

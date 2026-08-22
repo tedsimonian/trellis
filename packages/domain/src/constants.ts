@@ -100,6 +100,37 @@ export const FROST_BAND_LOOKAHEAD_DAYS: Readonly<Record<Exclude<FrostBand, 'none
 };
 
 /**
+ * The furthest ahead a frost the product protects against is ever acted on, in
+ * days.
+ *
+ * `PROTECTIVE_FROST_BANDS` in the task engine walks the forecast for the
+ * elevated and high bands alone, so those two are what this reads; the watch
+ * band narrows a sowing window and never produces a task. Derived from the
+ * table above rather than restated, so widening a band's lookahead widens the
+ * frost window bound with it.
+ */
+const FURTHEST_PROTECTIVE_FROST_DAYS = Math.max(
+  FROST_BAND_LOOKAHEAD_DAYS.elevated,
+  FROST_BAND_LOOKAHEAD_DAYS.high,
+);
+
+/**
+ * How far into the frosty day a frost window closes, in hours from its own
+ * midnight.
+ *
+ * Six in the evening, which is the figure `WINDOW_BOUNDS_BY_FAMILY` carried as
+ * the whole length of a frost window until 22 August 2026 and which is kept
+ * here as what it always meant: the cover goes on before dusk and comes off at
+ * dawn, so the room to act runs out with the light rather than at midnight.
+ *
+ * It is an hour of the frosty day rather than a span from the pass, which is
+ * the correction. A span from the pass put the deadline eighteen hours after
+ * whenever the engine happened to run, so a card raised three nights before the
+ * frost expired two nights before it.
+ */
+export const FROST_COVER_BY_HOUR = 18;
+
+/**
  * The temperature offset applied to an unheated greenhouse's night minimum, in
  * degrees Celsius.
  *
@@ -448,9 +479,24 @@ export interface WindowBounds {
  * bounds, which is what makes this a guarantee rather than a convention.
  */
 export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>> = {
-  // The frost event itself. Long enough to act this evening, short enough that
-  // it cannot survive the forecast that justified it.
-  'frost.protect': { minHours: 6, maxHours: 18 },
+  // The frost event itself. The window ends at dusk on the night the frost falls
+  // on, which is two claims and both of them were already in the repository:
+  // `timeline-window-bar.html` draws a weather window with the event as its own
+  // final day and the hatch on that day, and the fleece has to be on before
+  // dusk and comes off at dawn.
+  //
+  // Measured from the pass instead, the window was eighteen hours whatever
+  // night the frost was on, so the hatch was drawn on today for a frost three
+  // nights out and the card told the gardener to cover the plants tonight.
+  //
+  // The ceiling is the furthest ahead a protective band is ever acted on, plus
+  // the hours into that day the cover has to be on by, so a window can reach
+  // the far side of the elevated band's third night and no further. The floor
+  // is unchanged and still says what it said: long enough to act this evening.
+  'frost.protect': {
+    minHours: 6,
+    maxHours: FURTHEST_PROTECTIVE_FROST_DAYS * HOURS_PER_DAY + FROST_COVER_BY_HOUR,
+  },
   // The heat spell, which is the longest window any weather-dependent family
   // gets, and for the reason the trigger is a run rather than a night: the job
   // is one sheet of shade cloth over a bed, put up before the run starts and

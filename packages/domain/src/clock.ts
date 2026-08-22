@@ -84,6 +84,45 @@ export function differenceInDays(from: Date, to: Date): number {
 }
 
 /**
+ * The weekdays spelled out, in the order `Date.getUTCDay` returns them.
+ *
+ * Written out rather than read from `Intl`, which Hermes does not ship on every
+ * platform, and held here rather than in each reader because two lists of seven
+ * words eventually stop agreeing. The engine names a frost's own night from it
+ * and the app's calendar spells a date's weekday from it, which are the same
+ * seven words said on two sides of one product.
+ *
+ * The product is English-only until it says otherwise, and the day it is not,
+ * this is the one list that moves.
+ */
+export const WEEKDAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+
+/**
+ * The weekday an instant falls on in UTC, spelled out.
+ *
+ * UTC because every date the engine reasons about is a UTC calendar date: a
+ * forecast row, a window bound and a planting date are all placed on that
+ * boundary, so reading a weekday off the running machine's own offset would
+ * name a different day on half the planet.
+ *
+ * @param instant - The instant whose UTC weekday is wanted.
+ * @returns The weekday, spelled out.
+ */
+export function weekdayName(instant: Date): string {
+  // `getUTCDay` is 0 to 6 and the list has seven entries, so the fallback is
+  // unreachable and exists only because `noUncheckedIndexedAccess` is on.
+  return WEEKDAY_NAMES[instant.getUTCDay()] ?? WEEKDAY_NAMES[0];
+}
+
+/**
  * Returns the day of the year, counting 1 January as day 1.
  *
  * Frost bands are stored as day-of-year rather than as dates, because a band is

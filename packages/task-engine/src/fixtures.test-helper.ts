@@ -16,10 +16,12 @@ import {
   FORECAST_HORIZON_DAYS,
   HARDENING_FULL_DAY_HOURS,
   HEAT_RELIEF_VALUES,
+  addDays,
   parseIsoDate,
 } from '@trellis/domain';
 
 import type { GenerationContext } from './context.js';
+import { frostNightPhrase } from './frost-night.js';
 import { heatReliefSteps, type TaskTemplate } from './templates.js';
 
 /**
@@ -271,6 +273,39 @@ export async function contextAt(
   };
 }
 
+/** A Monday, so a week counted from it spells every weekday exactly once. */
+const A_MONDAY = parseIsoDate('2027-04-12');
+
+/** Days in a week, which is how many the sweep below has to spell. */
+const DAYS_IN_A_WEEK = 7;
+
+/**
+ * The fewest nights ahead at which a frost is named by its weekday.
+ *
+ * Two, because `frostNightPhrase` calls the two nearer nights tonight and
+ * tomorrow night. Named so the sweep below asks for a count the generator can
+ * really produce rather than one past the band's own lookahead.
+ */
+const WEEKDAY_SHAPE_FROM_NIGHTS = 2;
+
+/**
+ * The longest phrase a frost task can name its own night with.
+ *
+ * Swept rather than typed, for the reason every other figure in the table below
+ * is at the top of its own range: the caps have to be measured against the
+ * widest thing the slot can hold. That is a weekday today, and it is
+ * `frostNightPhrase` that decides which shapes exist, so a change there moves
+ * this rather than leaving a gate measuring a phrase the product stopped
+ * writing.
+ */
+const WIDEST_FROST_NIGHT = [
+  frostNightPhrase(0, A_MONDAY),
+  frostNightPhrase(1, A_MONDAY),
+  ...Array.from({ length: DAYS_IN_A_WEEK }, (_unused, day) =>
+    frostNightPhrase(WEEKDAY_SHAPE_FROM_NIGHTS, addDays(A_MONDAY, day)),
+  ),
+].reduce((widest, phrase) => (phrase.length > widest.length ? phrase : widest));
+
 /**
  * Every slot any template asks for, at a value that slot may really hold.
  *
@@ -318,6 +353,7 @@ const TEMPLATE_SLOT_VALUES: Readonly<Record<string, SlotValue>> = {
   water_depth: 25,
   water_per_area: 25,
   rain_depth: 2,
+  frost_night: WIDEST_FROST_NIGHT,
   frost_probability_percent: 65,
   temperature_min: -1,
   day_temp_min: 21,

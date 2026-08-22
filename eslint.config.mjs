@@ -418,6 +418,7 @@ export default tseslint.config(
     // The TypeScript that writes prose a gardener reads. See NO_FOLK_MEASURES
     // above. Add a file here the moment the product speaks from a new one.
     files: [
+      'packages/task-engine/src/frost-night.ts',
       'packages/task-engine/src/templates.ts',
       'packages/task-engine/src/verbs.ts',
       'packages/climate/src/frost-confidence.ts',

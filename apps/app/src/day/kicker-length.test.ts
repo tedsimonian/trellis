@@ -2,7 +2,14 @@ import { tokens } from '@trellis/design-tokens';
 import { describe, expect, it } from 'vitest';
 
 import { weekdayName } from './calendar';
-import { NOTHING_WRITTEN_DOWN, WEATHER_TAGS, daysPastSentence, deadlineKicker } from './copy';
+import {
+  NOTHING_WRITTEN_DOWN,
+  TODAY_IS_THE_LAST_DAY,
+  TOMORROW_IS_THE_LAST_DAY,
+  WEATHER_TAGS,
+  daysPastSentence,
+  deadlineKicker,
+} from './copy';
 import { KICKER_MAX_CHARS, KICKER_WORDS_BOX, WIDEST_KICKER } from './kicker-cap.test-helper';
 
 /**
@@ -82,6 +89,15 @@ const WIDEST_WEEKS = 20;
  */
 const WIDEST_DAYS_PAST = 99;
 
+/**
+ * The narrowest count the overdue shape is swept at, in whole days.
+ *
+ * Nought, which is the day the window itself closed and the count the sentence
+ * used to floor away. It is swept from here rather than from one so that the
+ * shape written for it is inside the cap like every other.
+ */
+const NARROWEST_DAYS_PAST = 0;
+
 /** Every weekday, spelled the way a kicker spells one. */
 function everyWeekday(): readonly string[] {
   return A_WHOLE_WEEK.map((date) => weekdayName(date));
@@ -107,7 +123,10 @@ function everyDeadlineKicker(): readonly string[] {
 
 /** Every phrase `daysPastSentence` can write. */
 function everyOverdueKicker(): readonly string[] {
-  return Array.from({ length: WIDEST_DAYS_PAST }, (_unused, index) => daysPastSentence(index + 1));
+  const counts = WIDEST_DAYS_PAST - NARROWEST_DAYS_PAST + 1;
+  return Array.from({ length: counts }, (_unused, index) =>
+    daysPastSentence(index + NARROWEST_DAYS_PAST),
+  );
 }
 
 /** Every sentence the product can put over a task card on the day. */
@@ -130,11 +149,31 @@ describe('every status kicker fits the room the card has for it', () => {
 
     expect(swept).toContain('Nothing written down');
     expect(swept).toContain('Still open, 2 days past');
+    expect(swept).toContain('Still open, closed today');
     expect(swept).toContain('Frost before Thursday');
     expect(swept).toContain('Heat before Wednesday');
+    expect(swept).toContain('Frost, last day for it');
+    expect(swept).toContain('Heat, last day for it');
     expect(swept).toContain('Tomorrow is the last day');
     expect(swept).toContain('Any day up to Saturday');
     expect(swept).toContain(WIDEST_KICKER.phrase);
+  });
+
+  it('never writes a last-day shape with no weather on it for a weather job', () => {
+    // The defect this pair was written for. A frost card's window is at most a
+    // few nights long, so it spends its last day at nought slack, and the two
+    // last-day shapes carry no weather at all: the flake was left to carry the
+    // whole difference between frost and heat, which is exactly what
+    // `component-status-line.html` says a glyph may never be asked to do.
+    const lastDayShapes = new Set([TODAY_IS_THE_LAST_DAY, TOMORROW_IS_THE_LAST_DAY]);
+    const atTheDeadline = everyWeatherWord().flatMap((weather) =>
+      everyWeekday().map((day) => deadlineKicker(0, day, weather)),
+    );
+
+    expect(atTheDeadline.filter((phrase) => lastDayShapes.has(phrase))).toEqual([]);
+    expect(
+      atTheDeadline.every((phrase) => everyWeatherWord().some((word) => phrase.startsWith(word))),
+    ).toBe(true);
   });
 
   it('is capped at exactly what the product writes, which is 27', () => {

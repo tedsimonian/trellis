@@ -149,6 +149,13 @@ describe('numbers in a sentence', () => {
     expect(daysPastSentence(1)).toBe('Still open, 1 day past');
     expect(daysPastSentence(4)).toBe('Still open, 4 days past');
   });
+
+  it('names the day the window closed rather than claiming a day that has not passed', () => {
+    // The floor said "Still open, 1 day past" within the hour of a window that
+    // shut at six in the evening, because nought days had passed and the
+    // sentence rounded them up to one.
+    expect(daysPastSentence(0)).toBe('Still open, closed today');
+  });
 });
 
 describe('the counted line', () => {
@@ -280,9 +287,21 @@ describe('the kicker over a card', () => {
     expect(deadlineKicker(5, 'Saturday', null)).toBe('Any day up to Saturday');
   });
 
-  it('drops the weekday inside a day of the deadline, on either kind of job', () => {
-    expect(deadlineKicker(0, 'Wednesday', 'Frost')).toBe('Today is the last day');
+  it('drops the weekday inside a day of the deadline on a job with no weather', () => {
+    expect(deadlineKicker(0, 'Wednesday', null)).toBe('Today is the last day');
     expect(deadlineKicker(1, 'Thursday', null)).toBe('Tomorrow is the last day');
+  });
+
+  it('keeps the weather word on the last day, where the weekday goes', () => {
+    // A frost window spends its last day at nought slack, so this was every
+    // frost card the product had ever drawn: rust-free but wordless, with the
+    // flake carrying the whole difference between frost and heat.
+    expect(deadlineKicker(0, 'Wednesday', 'Frost')).toBe('Frost, last day for it');
+    expect(deadlineKicker(0, 'Wednesday', 'Heat')).toBe('Heat, last day for it');
+  });
+
+  it('still names the weekday on a weather job while a day remains', () => {
+    expect(deadlineKicker(1, 'Thursday', 'Frost')).toBe('Frost before Thursday');
   });
 
   it('names weeks once a weekday would be ambiguous', () => {

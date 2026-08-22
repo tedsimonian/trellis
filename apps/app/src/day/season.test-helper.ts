@@ -1,5 +1,8 @@
 import {
   defaultUnitPreferences,
+  differenceInDays,
+  formatIsoDate,
+  parseIsoDate,
   type Forecast,
   type HeldNote,
   type Justification,
@@ -9,7 +12,7 @@ import {
   type UnitPreferences,
   type Urgency,
 } from '@trellis/domain';
-import { OBSERVATION_TEMPLATE_BY_STAGE, synthesise } from '@trellis/task-engine';
+import { frostNightPhrase, OBSERVATION_TEMPLATE_BY_STAGE, synthesise } from '@trellis/task-engine';
 
 import { loadSeason, type Season } from './season';
 
@@ -73,20 +76,48 @@ const FROST_PROBABILITY_PERCENT = 70;
  */
 export const FROST_LOW_C = -2;
 
+/** The last instant a window covers, which is the millisecond before it closes. */
+const ONE_MILLISECOND = 1;
+
+/**
+ * The phrase a hand-built frost job names its own night with.
+ *
+ * Derived from the window rather than stated, because since 22 August 2026 the
+ * engine closes a frost window at dusk on the night the frost falls on, so the
+ * window's own last day is that night. A fixture that stated the phrase could
+ * say "tonight" over a bar reading two days left, which is the defect the
+ * phrase was added to fix and which the visual harness drew.
+ *
+ * @param spec - The job, whose window supplies both ends.
+ * @returns The phrase, in the shape `frostNightPhrase` writes it.
+ */
+function frostNightOf(spec: CandidateSpec): string {
+  const opened = parseIsoDate(formatIsoDate(instantOf(spec.from)));
+  const night = parseIsoDate(
+    formatIsoDate(new Date(instantOf(spec.to).getTime() - ONE_MILLISECOND)),
+  );
+  return frostNightPhrase(differenceInDays(opened, night), night);
+}
+
 /**
  * The template a frost interrupt takes, which is the one job in the catalogue
  * that can state a figure below freezing.
  *
  * Its forecast low is the one slot a test sets, because that figure is what the
- * marking is decided on.
+ * marking is decided on. The night comes from the window, for the reason above.
+ *
+ * @param spec - The job, which supplies the night.
+ * @param lowC - Its forecast low, in Celsius.
+ * @returns The template and the slot values that go with it.
  */
-function frostTemplate(lowC: number) {
+function frostTemplate(spec: CandidateSpec, lowC: number) {
   return {
     id: 'frost.protect.cover',
     family: 'frost.protect',
     slots: {
       plant_name: 'tomato',
       container_label: 'two pots on the bench',
+      frost_night: frostNightOf(spec),
       frost_probability_percent: FROST_PROBABILITY_PERCENT,
       temperature_min: lowC,
     },
@@ -181,7 +212,7 @@ function lookTemplate(stageKey: StageKey) {
 function templateOf(spec: CandidateSpec) {
   if (spec.asksAboutThePlant !== undefined) return lookTemplate(spec.asksAboutThePlant);
   if (spec.asksAbout !== undefined) return QUESTION_TEMPLATE;
-  if (spec.frostLowC !== undefined) return frostTemplate(spec.frostLowC);
+  if (spec.frostLowC !== undefined) return frostTemplate(spec, spec.frostLowC);
   return spec.weather === true ? WEATHER_TEMPLATE : ROUTINE_TEMPLATE;
 }
 

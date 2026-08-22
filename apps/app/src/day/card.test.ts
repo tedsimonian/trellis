@@ -129,11 +129,21 @@ describe('the status kicker over the headline', () => {
 
   it('drops the weekday inside a day of the deadline, and says which day it is', () => {
     // "Before Wednesday" read on the Wednesday is the app disagreeing with
-    // itself, so the last two days of every window are named rather than dated.
+    // itself, so the last day of every window is named rather than dated.
+    const task = taskOf({ id: 'job-week', from: '2026-08-09', to: '2026-08-13' });
+
+    expect(statusKicker(task, at('2026-08-11')).phrase).toBe('Tomorrow is the last day');
+    expect(statusKicker(task, at('2026-08-12')).phrase).toBe('Today is the last day');
+  });
+
+  it('keeps the weather word on the last day, where a weekday would go', () => {
+    // The last-day shapes above carry no weather at all, so a weather card that
+    // took one left the glyph carrying the whole difference between frost and
+    // heat. A weather job holds its word to the end and the weekday goes.
     const heat = taskOf({ id: 'job-heat', from: '2026-08-09', to: '2026-08-13', weather: true });
 
-    expect(statusKicker(heat, at('2026-08-11')).phrase).toBe('Tomorrow is the last day');
-    expect(statusKicker(heat, at('2026-08-12')).phrase).toBe('Today is the last day');
+    expect(statusKicker(heat, at('2026-08-11')).phrase).toBe('Heat before Wednesday');
+    expect(statusKicker(heat, at('2026-08-12')).phrase).toBe('Heat, last day for it');
   });
 
   it('says how late a job is once its window has closed', () => {

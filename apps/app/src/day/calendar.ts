@@ -1,3 +1,5 @@
+import { WEEKDAY_NAMES } from '@trellis/domain';
+
 /**
  * Calendar dates, as the gardener's own day rather than as an instant.
  *
@@ -25,16 +27,14 @@
  */
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
-/** The same days spelled out, which is how a sentence names one. */
-const WEEKDAY_LONG = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-] as const;
+/**
+ * The same days spelled out, which is how a sentence names one.
+ *
+ * Read off `@trellis/domain` rather than written out again, because the engine
+ * names a frost's own night from the same seven words and two copies of one
+ * list eventually stop agreeing.
+ */
+const WEEKDAY_LONG = WEEKDAY_NAMES;
 
 /**
  * The same months in their three-letter form, which is how a part of a month is

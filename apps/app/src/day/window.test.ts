@@ -103,4 +103,14 @@ describe('a late job', () => {
     expect(overdueSentence(task, at('2026-08-12'))).toBe('Still open, 3 days past');
     expect(overdueSentence(task, at('2026-08-10', 1))).toBe('Still open, 1 day past');
   });
+
+  it('names the day rather than a count on the day its own window closed', () => {
+    // The only shape the day itself can reach, because `coversDay` keeps a card
+    // only while its window still touches the day being drawn. This window shuts
+    // at six in the evening and the sentence said "1 day past" from a minute
+    // later until 22 August 2026.
+    const task = taskOf({ id: 'job-dusk', from: '2026-08-09', to: '2026-08-10T18:00:00.000Z' });
+
+    expect(overdueSentence(task, at('2026-08-10', 19))).toBe('Still open, closed today');
+  });
 });

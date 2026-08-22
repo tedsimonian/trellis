@@ -59,15 +59,22 @@ This is the whole of it, and none of it is done here.
 
 The card's own surfaces table is the contract for the first five.
 
-## Three defects this measurement turned up, and none of them is fixed
+## Three defects this measurement turned up, all three now fixed
 
-They are written down here rather than acted on, because this pass was a design pass.
+They were written down here rather than acted on, because that pass was a design pass.
+All three were settled by the captain on 22 August 2026 and fixed in the pass that followed; each one carries what was done under it.
 
 ### 1. A frost card says "tonight" about a frost up to three nights away
 
 `frost.protect.cover`'s headline in `packages/task-engine/src/templates.ts` is `Cover the {plant_name} tonight`, and its instructions open "Frost is likely tonight".
 `coverFirstFrostyNight` takes the first protective-band day inside `FROST_BAND_LOOKAHEAD_DAYS`, which is 2 for the high band and 3 for the elevated one.
 A cold snap arriving on Thursday therefore produces a card on Tuesday morning telling the gardener to cover the plants tonight.
+
+**Fixed by closing the window on the frosty night and naming that night.**
+`pushFrostProtect` now runs the window from the pass to the end of the night the frost falls on, which is the shape `timeline-window-bar.html` draws for a weather job and the shape `apps/app/src/day/window.ts` already read: the event is the window's final day and the hatch sits on it.
+`frostNightPhrase` in `packages/task-engine/src/frost-night.ts` turns the count of nights into the phrase both templates now carry, which is `tonight`, `tomorrow night` or `on Thursday night`.
+Two nights' notice was kept rather than dropped, because a gardener who first hears about Thursday's frost on Thursday evening cannot buy fleece or move pots.
+One side effect is worth recording: the three separate cards a Thursday frost used to raise on the Tuesday, the Wednesday and the Thursday are now one, because `rejectForDuplicate` keys on an overlapping window and the three eighteen-hour windows never overlapped.
 
 ### 2. A live frost card never says the word Frost
 
@@ -84,6 +91,18 @@ It is reachable for `heat.protect`, whose window really is the spell: `shadeDays
 The consequence is the one the status line card is most emphatic about.
 The flake is left to carry the whole difference between frost and heat, and the card states in as many words that the words must name the weather wherever a glyph draws it.
 
+**Fixed on both halves.**
+The window fix above makes `Frost before {weekday}` reachable and true while a day remains, which is most of a frost card's life.
+For the night itself the captain settled a new pair on 22 August 2026, `Frost, last day for it` and `Heat, last day for it`, which is the same `{Weather}, ...` construction the passed line uses, so the three weather lines read as one family.
+`deadlineKicker` tests the weather before either last-day shape, so neither of those two can be written over a weather job at all.
+Both new shapes are inside the derived cap in `apps/app/src/day/kicker-cap.test-helper.ts`, which is 27 characters rather than the 31 `renderRule.kickerMaxChars` publishes.
+
+**Neither of the two is photographed, and that is a gap rather than an oversight.**
+The visual harness holds one status garden per status, which `StatusFixture` states as a closed union so that a seventh status cannot be added without a garden to photograph it in, and the last day of a weather job is the same status at a different slack rather than a status of its own.
+So `day-frost` draws `Frost before Saturday` and `day-heat` draws `Heat before Saturday`, which is the pairing that isolates the word from the glyph, and nothing draws the last-day pair.
+They were measured instead against a replica of the card's own 235.00dp box on the pinned Roboto, at 164.63dp and 155.84dp, and `Still open, closed today` at 188.47dp was read off the rendered app in both palettes on the same box, so the two narrower shapes sit inside a width the app has been seen to draw on one row.
+Giving them a picture means a plain fixture garden rather than a status one, and that is worth doing beside the `Passed` work rather than on its own.
+
 ### 3. `Still open, 1 day past` appears hours after the window closes, not a day after
 
 The reachable overdue state on a frost card is narrow and it is not the morning after.
@@ -96,6 +115,10 @@ So the card turns rust between 18:00 and midnight on the night it is about.
 
 `Passed` removes this sentence from the two weather families.
 It stays correct everywhere else, where a job really is a day past before the day rolls over.
+
+**Fixed by giving nought days its own sentence rather than by resting on that.**
+`daysPastSentence` answers `Still open, closed today` at nought and counts days from one, and the captain's reason for writing the shape rather than arguing the case away is that a family given a sub-day window later would bring the wrong sentence back with nothing to catch it.
+`kicker-length.test.ts` now sweeps the count from nought rather than from one, so the shape is inside the cap like every other.
 
 ## What the design system is still asked to settle
 
