@@ -14,6 +14,9 @@ const IMPERIAL = { length: 'imperial', temperature: 'fahrenheit' } as const;
 /** What it gives everywhere else. */
 const METRIC = { length: 'metric', temperature: 'celsius' } as const;
 
+/** The profile row a hosted project holds while migration 0034 is unapplied. */
+const METRIC_ROW = { length_unit_system: 'metric', temperature_unit: 'celsius' } as const;
+
 describe('regionFromLocale', () => {
   it('reads the country out of the tags a phone actually reports', () => {
     expect(regionFromLocale('en-US')).toBe('US');
@@ -81,8 +84,21 @@ describe('accountUnitPreferencesFrom', () => {
       }),
     ).toEqual(IMPERIAL);
     expect(
-      accountUnitPreferencesFrom({ length_unit_system: 'metric', temperature_unit: 'celsius' }),
-    ).toEqual(METRIC);
+      accountUnitPreferencesFrom({ length_unit_system: 'imperial', temperature_unit: 'celsius' }),
+    ).toEqual({ length: 'imperial', temperature: 'celsius' });
+    expect(
+      accountUnitPreferencesFrom({ length_unit_system: 'metric', temperature_unit: 'fahrenheit' }),
+    ).toEqual({ length: 'metric', temperature: 'fahrenheit' });
+  });
+
+  it('answers nothing for a row still holding the columns own defaults', () => {
+    // Migration 0034 is written and unapplied, and cannot be applied while 0033
+    // fails against development, so every row on a hosted project still reads
+    // 0002's `unit_system NOT NULL DEFAULT 'metric'` and 0009's
+    // `temperature_unit NOT NULL DEFAULT 'celsius'`. Reading that pair as a
+    // choice would draw metric over every gardener in the United States and
+    // Canada on their first launch, with no press behind it.
+    expect(accountUnitPreferencesFrom({ ...METRIC_ROW })).toBeNull();
   });
 
   it('answers nothing for an account nobody has been asked for', () => {

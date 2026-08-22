@@ -1434,6 +1434,18 @@ The columns were `NOT NULL DEFAULT 'metric'`/`'celsius'`, which made a default i
 The seed is the phone's own `defaultUnitPreferences(country)` value, written up the first time the store reads an account that has said nothing, which is what `0009_unit_preferences.sql` asked for in writing.
 No country rule is restated in SQL, because that rule has one home.
 
+**`0034` is written and unapplied, so the app reads metric and Celsius together as nobody having answered.**
+`PRE_MIGRATION_COLUMN_DEFAULTS` in `apps/app/src/unit-preferences.ts` is that guard, and it is in the code rather than in a shipping note because a note does not stop a build: on a project still carrying `0002`'s `unit_system NOT NULL DEFAULT 'metric'` and `0009`'s `temperature_unit NOT NULL DEFAULT 'celsius'`, every row reads that pair, and taking it as a choice draws metric over every gardener in the United States and Canada on their first launch with no press behind it.
+The migration cannot simply be applied either: `0033` fails against development, because `0001` is rewritten in place and that project recorded it as applied before the type existed, which is filed as `trellis-development-schema-behind-invisibly`.
+The cost is stated rather than hidden: a gardener who really did choose metric and Celsius cannot be told apart from an account nobody asked, so their choice is seeded back up from this handset's copy instead of being read back, and a phone that has never seen it opens on the region default.
+The guard goes when `0034` lands.
+
+**A press is never dropped in silence, and the three ways it used to be are worth knowing.**
+`apps/app/src/use-unit-preferences.ts` sends a press whether or not the account could be read, because a press is unambiguously the gardener's own answer while a seed onto an account nobody could read would write over a choice the phone has not seen; a send that does not land ends on `FailureCard` with the rows back where the account, or failing that this handset's copy, still has them.
+The rejection handler reads `answered` rather than the absence of a held answer, because a change refused while the account still says nothing has no held answer either and was being written off as a seed nobody asked for.
+And a write that lands is recorded even when a later press has superseded it, so a row changed and changed straight back inside one round trip is corrected rather than leaving the account holding the discarded value for the next launch to draw.
+Serialising these writes behind one boundary is the better answer and is filed as `trellis-account-setting-writes-need-one-boundary`, covering this store and `you/use-reach.ts` together.
+
 **A gardener's weekly time budget is the one input that changes how much work they get.**
 `profiles.weekly_time_budget` is the band onboarding step 6 asks for, `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` in `packages/domain/src/constants.ts` is the only place it becomes a number, and `rejectForVolume` in `packages/task-engine/src/validate.ts` is the only gate that reads it.
 It is counted per profile over a trailing week, because it is the gardener's time and a bed does not have any.

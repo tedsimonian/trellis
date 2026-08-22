@@ -120,12 +120,49 @@ const accountRowSchema = z.object({
 });
 
 /**
+ * The pair migration 0009 put in both columns for every profile ever created:
+ * `unit_system NOT NULL DEFAULT 'metric'` and
+ * `temperature_unit NOT NULL DEFAULT 'celsius'`.
+ *
+ * It is read as nobody having answered, because migration 0034 is written and
+ * unapplied and cannot be applied yet: 0033 fails against the development
+ * project, which is filed as `trellis-development-schema-behind-invisibly`. So
+ * this build has to be correct against a project still carrying 0009's columns
+ * on its own merits rather than because somebody remembers to migrate first.
+ * On such a project every row reads exactly this pair, and taking it as a
+ * choice would draw metric over the imperial every gardener in the United
+ * States and Canada has been reading, on the first launch and with no press
+ * behind it.
+ *
+ * The cost, which the captain accepted on 22 August 2026: a gardener who really
+ * did choose metric and Celsius cannot be told apart from an account nobody has
+ * asked, so their choice is seeded back up from this handset's copy rather than
+ * read back off the account, and it is the region default that stands on a
+ * phone that has never seen it. The guard goes when 0034 lands.
+ */
+const PRE_MIGRATION_COLUMN_DEFAULTS: UnitPreferences = {
+  length: 'metric',
+  temperature: 'celsius',
+};
+
+/** Whether a row holds exactly what those column defaults put there. */
+function isPreMigrationDefault(length: UnitSystem, temperature: TemperatureUnit): boolean {
+  return (
+    length === PRE_MIGRATION_COLUMN_DEFAULTS.length &&
+    temperature === PRE_MIGRATION_COLUMN_DEFAULTS.temperature
+  );
+}
+
+/**
  * The gardener's choice, read out of whatever the profile row arrived as.
  *
  * Both halves or neither. A row holding one and not the other cannot be written
  * by `set_unit_preferences`, which takes both and refuses a null, so a half
  * answer is a row this build does not speak and it is read as no answer at all
  * rather than as half of one.
+ *
+ * A row reading exactly metric and Celsius is nobody having answered too, for
+ * as long as 0034 is unapplied. See `PRE_MIGRATION_COLUMN_DEFAULTS`.
  *
  * @param row - Whatever the read returned.
  * @returns The stored choice, or null where nobody has answered.
@@ -135,6 +172,7 @@ export function accountUnitPreferencesFrom(row: unknown): UnitPreferences | null
   if (!parsed.success) return null;
   const { length_unit_system: length, temperature_unit: temperature } = parsed.data;
   if (length === null || temperature === null) return null;
+  if (isPreMigrationDefault(length, temperature)) return null;
   return { length, temperature };
 }
 

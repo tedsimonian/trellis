@@ -24,18 +24,25 @@ export interface UnitPreferencesHandle {
 }
 
 /**
- * What the account said, once it has been asked.
- *
- * `NOTHING_SAID` is an account nobody has answered for, which migration 0035
- * made the row able to say and which is the only state a seed may be written
- * over. Null is not the same thing and never becomes it: it is an account that
- * has not answered yet or could not be reached, and writing a seed over that
- * would be the phone overwriting a choice it has not seen.
+ * An account nobody has answered for, which migration 0035 made the row able to
+ * say and which is the only state a seed may be written over.
  */
 const NOTHING_SAID = 'nothing said';
 
-/** The account's answer, what it has yet to give, and not having asked. */
-type AccountAnswer = UnitPreferences | typeof NOTHING_SAID | null;
+/**
+ * A read that did not land, which is an ordinary state of a phone in a garden.
+ *
+ * Held apart from `NOTHING_SAID`, because a phone that could not reach the
+ * account cannot tell an account that answered something else from one that
+ * answered nothing, and seeding over the first would erase a choice. It is held
+ * apart from null too: null is the account not having answered yet, and a press
+ * made in that window waits for the read rather than reporting a failure the
+ * store has no evidence of.
+ */
+const OUT_OF_REACH = 'out of reach';
+
+/** The account's answer, the two ways there is none, and not having asked yet. */
+type AccountAnswer = UnitPreferences | typeof NOTHING_SAID | typeof OUT_OF_REACH | null;
 
 /**
  * The device's copy, or the region default where there is nothing to believe.
@@ -53,13 +60,14 @@ async function readCopy(): Promise<UnitPreferences> {
  * account is an ordinary state of a phone in a garden and the store's one
  * response to it is to write nothing.
  *
- * @returns The answer, `NOTHING_SAID` where nobody has given one, or null.
+ * @returns The answer, `NOTHING_SAID` where nobody has given one, or
+ *   `OUT_OF_REACH`.
  */
 async function askAccount(): Promise<AccountAnswer> {
   try {
     return (await readUnitPreferences()) ?? NOTHING_SAID;
   } catch {
-    return null;
+    return OUT_OF_REACH;
   }
 }
 
@@ -70,7 +78,7 @@ async function askAccount(): Promise<AccountAnswer> {
  * @returns The two settings, or null.
  */
 function drawableIn(said: AccountAnswer): UnitPreferences | null {
-  return said === null || said === NOTHING_SAID ? null : said;
+  return said === null || typeof said === 'string' ? null : said;
 }
 
 /**
@@ -95,19 +103,28 @@ function sameUnits(left: UnitPreferences, right: UnitPreferences): boolean {
 /**
  * Whether the account is owed this answer.
  *
- * Two things owe it, and they are the seed and a change: an account that has
- * said nothing is owed whatever the phone is showing, because that is the value
- * the gardener has been reading since their first screen and migration 0009
- * asked for it in writing; and an account holding something else is owed the
- * change the gardener just made.
+ * Three things owe it. An account that has said nothing is owed whatever the
+ * phone is showing, because that is the value the gardener has been reading
+ * since their first screen and migration 0009 asked for it in writing. An
+ * account holding something else is owed the change the gardener just made. And
+ * an account that could not be read is owed a press and nothing else: a press is
+ * unambiguously the gardener's own answer, so it is attempted and fails loudly,
+ * while a seed onto an account nobody could read would be the phone writing over
+ * a choice it has not seen.
+ *
+ * An account that has not answered yet is owed nothing at all, because a press
+ * made in that window is carried by the read landing rather than lost.
  *
  * @param answer - What the account is known to say.
  * @param held - What the app is showing.
+ * @param pressed - Whether the gardener has answered since the app opened.
  * @returns True when a write is owed.
  */
-function accountIsOwed(answer: AccountAnswer, held: UnitPreferences): boolean {
+function accountIsOwed(answer: AccountAnswer, held: UnitPreferences, pressed: boolean): boolean {
   if (answer === null) return false;
-  return answer === NOTHING_SAID || !sameUnits(answer, held);
+  if (answer === OUT_OF_REACH) return pressed;
+  if (answer === NOTHING_SAID) return true;
+  return !sameUnits(answer, held);
 }
 
 /**
@@ -126,10 +143,17 @@ function accountIsOwed(answer: AccountAnswer, held: UnitPreferences): boolean {
  * to a gardener, and the next sign in reads the choice back off the account,
  * which is what makes the choice theirs rather than this handset's.
  *
- * **Nothing is written until the account has been asked.** A read that did not
- * land leaves the copy standing and writes nothing at all, because the phone
- * cannot tell an account that answered something else from one that answered
- * nothing, and seeding over the first would erase a choice.
+ * **No seed is written until the account has been asked.** A read that did not
+ * land leaves the copy standing and seeds nothing, because the phone cannot tell
+ * an account that answered something else from one that answered nothing, and
+ * seeding over the first would erase a choice.
+ *
+ * **A press is a different matter, and is never dropped in silence.** It is
+ * unambiguously the gardener's own answer, so it is sent whether or not the
+ * account could be read, and a send that did not land ends on the failure card
+ * with the rows back where the account or this handset's copy still has them.
+ * The alternative was a provisional value on the device, which would put back
+ * the split brain this store exists to remove.
  *
  * **A failed change puts the answer back and says so**, which is the shape
  * `you/use-reach.ts` already has and the shape this file predicted it would
@@ -203,33 +227,50 @@ export function useUnitPreferences(): UnitPreferencesHandle {
     // Nothing to store before the device copy has been read, and nothing to
     // store while the app sits in the failed state: one gardener action is one
     // attempt, and the way out of that state is answering again.
-    if (!ready || saveFailed || !accountIsOwed(answer, preferences)) return;
+    if (!ready || saveFailed || !accountIsOwed(answer, preferences, answered.current)) return;
 
     // Disarmed by the cleanup below when a later change starts its own write, so
     // an earlier write landing late cannot report on an answer that is no longer
     // the one on screen.
     let current = true;
     // What the account still holds, which is what a failed change goes back to.
-    // Null where it holds nothing, and a seed is the only write that happens
-    // then, so there is nothing to go back to and nothing was pressed.
+    // Null where it holds nothing and where it could not be read at all.
     const held = drawableIn(answer);
-    writeUnitPreferences(preferences).then(
+    // The value this write carries, held rather than read off `preferences`
+    // again, because a later press moves that and this write still landed as
+    // whatever it was sent with.
+    const sent = preferences;
+    writeUnitPreferences(sent).then(
       () => {
+        // The account holds this now, whether or not it is still what the
+        // screen shows, and recording it either way is what corrects a second
+        // press made inside one round trip: the effect then sees the account
+        // disagreeing with the screen and writes the settled answer up. Losing
+        // it instead left the account holding the value the gardener discarded,
+        // and the next launch drew that over them. Serialising these writes
+        // behind one boundary is the better answer and is filed on its own as
+        // `trellis-account-setting-writes-need-one-boundary`, covering this
+        // store and `you/use-reach.ts` together.
+        setAnswer(sent);
         if (!current) return;
-        setAnswer(preferences);
-        if (copied.current === null || !sameUnits(copied.current, preferences)) {
-          copied.current = preferences;
-          rememberOnDevice(preferences);
+        if (copied.current === null || !sameUnits(copied.current, sent)) {
+          copied.current = sent;
+          rememberOnDevice(sent);
         }
       },
       () => {
-        if (!current || held === null) return;
         // A seed nobody asked for fails quietly and is asked for again next
-        // launch. A change the gardener made goes back to what the account
-        // still holds, which is `use-reach.ts`'s rule and the design system's:
-        // moving the mark and then moving it back would tell them the change
-        // happened.
-        setPreferences(held);
+        // launch, which is what `answered` tells apart: it says the gardener
+        // pressed something, where the absence of a held answer only says the
+        // account had not spoken, and that is true of a failed change as well
+        // as of a seed.
+        if (!current || !answered.current) return;
+        // Back to what the account still holds, or to this handset's copy of it
+        // where the account could not be read. Moving the mark and then moving
+        // it back would tell the gardener the change happened, which is
+        // `use-reach.ts`'s rule and the design system's.
+        const goesBackTo = held ?? copied.current;
+        if (goesBackTo !== null) setPreferences(goesBackTo);
         setSaveFailed(true);
       },
     );

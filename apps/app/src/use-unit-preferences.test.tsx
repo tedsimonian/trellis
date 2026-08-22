@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from './theme';
 import { Pressable } from './ui/pressable';
 import { UNIT_PREFERENCES_KEY } from './device-keys';
+import { accountUnitPreferencesFrom } from './unit-preferences';
 import { useUnitPreferences } from './use-unit-preferences';
 
 /**
@@ -27,6 +28,14 @@ import { useUnitPreferences } from './use-unit-preferences';
  * a change going up, an account that already holds an answer being drawn rather
  * than overwritten, an answer arriving after the gardener has pressed something,
  * and a failed change going back where the account still has it.
+ *
+ * **A press never going quiet.** Three states the first shape dropped one in,
+ * each a review finding of the same day. A press made where the account could
+ * not be reached at all; a press refused while the account still said nothing,
+ * which the store had been reading as a seed nobody asked for; and a row
+ * changed and changed straight back inside one round trip, which left the
+ * account holding the discarded answer and the next launch drawing it over the
+ * gardener.
  */
 
 /** How the probe presses both settings at once, and what the assertions read back. */
@@ -34,6 +43,10 @@ const BOTH = 'both';
 const LENGTH = 'length';
 const TEMPERATURE = 'temperature';
 const FAILED = 'failed';
+
+/** The two controls that move length alone, so one row can be pressed twice. */
+const TO_METRIC = 'to metric';
+const TO_IMPERIAL = 'to imperial';
 
 /**
  * The theme, fixed rather than resolved.
@@ -100,8 +113,10 @@ const ANSWERED_ELSEWHERE: UnitPreferences = { length: 'imperial', temperature: '
 /**
  * A screen holding the two settings, with one control that changes both.
  *
- * One press is one tick, which is the whole subject. Two presses would prove
- * nothing: the old shape handled those correctly.
+ * One press is one tick, which is one of the subjects here. The two controls
+ * beside it move length alone, because changing one row and changing it straight
+ * back is two presses of one row and is the only way to reach the account
+ * holding an answer the gardener has since discarded.
  */
 function Probe(): React.JSX.Element {
   const units = useUnitPreferences();
@@ -115,6 +130,18 @@ function Probe(): React.JSX.Element {
         onPress={() => {
           units.setLength('metric');
           units.setTemperature('celsius');
+        }}
+      />
+      <Pressable
+        testID={TO_METRIC}
+        onPress={() => {
+          units.setLength('metric');
+        }}
+      />
+      <Pressable
+        testID={TO_IMPERIAL}
+        onPress={() => {
+          units.setLength('imperial');
         }}
       />
     </>
@@ -208,6 +235,26 @@ describe('an account nobody has answered for', () => {
     expect(account.write).not.toHaveBeenCalled();
     expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
   });
+
+  it('is what a project still carrying the old columns reads as', async () => {
+    // Migration 0034 is written and unapplied, so a hosted profile row still
+    // holds 0002's and 0009's own defaults. Read through the real reader, that
+    // row is nobody having answered, so the imperial this handset has been
+    // showing is seeded up rather than being drawn over with metric.
+    account.read.mockImplementation(() =>
+      Promise.resolve(
+        accountUnitPreferencesFrom({ length_unit_system: 'metric', temperature_unit: 'celsius' }),
+      ),
+    );
+
+    await open('imperial');
+
+    await waitFor(() => {
+      expect(account.write).toHaveBeenCalledWith(ON_THE_DEVICE);
+    });
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
+  });
 });
 
 describe('an account that already holds an answer', () => {
@@ -215,16 +262,24 @@ describe('an account that already holds an answer', () => {
     // The whole point of moving the choice off the device: it belongs to the
     // gardener, so it comes back on a phone that has never seen it, and it comes
     // back after a sign-out has cleared the copy.
+    //
+    // A mixed answer rather than metric and Celsius, which no read can produce
+    // while migration 0034 is unapplied, and which is therefore no longer a
+    // state this store can be shown.
     storage.getItem.mockResolvedValue(null);
-    account.read.mockResolvedValue(PRESSED);
+    account.read.mockResolvedValue(ANSWERED_ELSEWHERE);
 
-    await open('metric');
+    await open('imperial');
 
+    await waitFor(() => {
+      expect(storage.setItem).toHaveBeenCalledWith(
+        UNIT_PREFERENCES_KEY,
+        JSON.stringify(ANSWERED_ELSEWHERE),
+      );
+    });
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
     expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
     expect(account.write).not.toHaveBeenCalled();
-    await waitFor(() => {
-      expect(storage.setItem).toHaveBeenCalledWith(UNIT_PREFERENCES_KEY, JSON.stringify(PRESSED));
-    });
   });
 });
 
@@ -288,5 +343,108 @@ describe('a change that did not reach the account', () => {
     });
 
     expect(account.write).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so even where the account had said nothing to go back to', async () => {
+    // The seed is written and refused, silently, because nobody pressed
+    // anything. Then the gardener presses, that change is refused too, and the
+    // absence of a held answer is still true: taking it as "nobody asked for
+    // this" left a real change failing with no card and no roll-back, which is
+    // the defect this whole slice was filed for one layer down.
+    account.read.mockResolvedValue(null);
+    account.write.mockRejectedValue(new Error('refused'));
+
+    await open('imperial');
+    await waitFor(() => {
+      expect(account.write).toHaveBeenCalledWith(ON_THE_DEVICE);
+    });
+    expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
+
+    await fireEvent.press(screen.getByTestId(BOTH));
+
+    await waitFor(() => {
+      expect(screen.getByTestId(FAILED)).toHaveTextContent('yes');
+    });
+    // Back to this handset's copy, which is what the rows were showing before
+    // the press and the only thing there is to go back to.
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
+  });
+});
+
+describe('a change made where the account could not be reached', () => {
+  it('says so rather than being dropped in silence', async () => {
+    // A garden is a place with no signal in it. The read never lands, so there
+    // is no answer to compare against, and a press is still unambiguously the
+    // gardener's own: it is sent, it fails, and the card says so. Keeping a
+    // provisional value on the device instead would put back the split brain
+    // this store exists to remove.
+    account.read.mockRejectedValue(new Error('no signal'));
+    account.write.mockRejectedValue(new Error('no signal'));
+
+    await open('imperial');
+    await fireEvent.press(screen.getByTestId(BOTH));
+
+    await waitFor(() => {
+      expect(screen.getByTestId(FAILED)).toHaveTextContent('yes');
+    });
+    expect(account.write).toHaveBeenCalledWith(PRESSED);
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
+    // The copy is a copy of what the account holds, and the account holds
+    // nothing this phone has seen, so nothing is written to the device.
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+});
+
+describe('the gardener changing one row twice inside one round trip', () => {
+  it('leaves the account holding what they settled on, not what they discarded', async () => {
+    // Both vocabularies hold two values, so changing a row and changing it
+    // straight back is two taps. The first write was already in flight, and
+    // losing its result left the account holding metric while the screen said
+    // imperial, with the next launch drawing metric over the gardener.
+    const sent: { preferences: UnitPreferences; land: () => void }[] = [];
+    account.write.mockImplementation(
+      (preferences) =>
+        new Promise<void>((resolve) => {
+          sent.push({
+            preferences,
+            land: () => {
+              resolve();
+            },
+          });
+        }),
+    );
+
+    await open('imperial');
+    await fireEvent.press(screen.getByTestId(TO_METRIC));
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]?.preferences).toEqual({ length: 'metric', temperature: 'fahrenheit' });
+
+    await fireEvent.press(screen.getByTestId(TO_IMPERIAL));
+    await act(async () => {
+      sent[0]?.land();
+      await Promise.resolve();
+    });
+
+    // The account said metric while the screen said imperial, so the store owes
+    // it the answer that stands.
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    expect(sent[1]?.preferences).toEqual(ON_THE_DEVICE);
+
+    await act(async () => {
+      sent[1]?.land();
+      await Promise.resolve();
+    });
+
+    // The screen and the account now say the same thing, and the store stops
+    // rather than writing on.
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
+    expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
+    expect(account.write).toHaveBeenCalledTimes(2);
   });
 });
