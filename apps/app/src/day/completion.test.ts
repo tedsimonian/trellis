@@ -1,7 +1,14 @@
 import { tokens } from '@trellis/design-tokens';
 import { describe, expect, it } from 'vitest';
 
-import { COMPLETION_DEGREES, asksWhen, completionPicker, filedOn } from './completion';
+import {
+  COMPLETION_DEGREES,
+  asksWhen,
+  completionPicker,
+  filedOn,
+  type CompletionPicker,
+} from './completion';
+import { GAVE_YOU_THIS } from './copy';
 import { taskOf } from './season.test-helper';
 
 /**
@@ -21,6 +28,15 @@ const TODAY = '2026-04-12';
 
 /** An instant inside that day, which is what a window state is derived at. */
 const NOW = new Date('2026-04-12T09:15:00.000Z');
+
+/**
+ * A job given long enough before `TODAY` that the backstop stops the list first.
+ *
+ * Its window opens more than `renderRule.completionBackstopDays` back, which is
+ * the whole of what makes the backstop rather than the task's own start the
+ * thing the list ends on.
+ */
+const ANCIENT_JOB = taskOf({ id: 'job-old', from: '2026-01-01', to: '2026-01-08' });
 
 /** How many answers a boolean offers, which the system's rule says is not enough. */
 const BOOLEAN_ANSWERS = 2;
@@ -121,8 +137,7 @@ describe('the list of days', () => {
   });
 
   it('stops at the design system backstop when the task is older than it', () => {
-    const ancient = taskOf({ id: 'job-old', from: '2026-01-01', to: '2026-01-08' });
-    const bounded = completionPicker(ancient, TODAY);
+    const bounded = completionPicker(ANCIENT_JOB, TODAY);
     expect(bounded.rows).toHaveLength(tokens.renderRule.completionBackstopDays);
     expect(bounded.boundary).toBe('Anything back to Sunday the 29th.');
   });
@@ -130,5 +145,44 @@ describe('the list of days', () => {
   it('offers nothing at all on a job whose window closed today', () => {
     const closedToday = taskOf({ id: 'job-today', from: '2026-04-12', to: '2026-04-12T08:00:00Z' });
     expect(completionPicker(closedToday, TODAY).rows).toEqual([]);
+  });
+});
+
+/** Whether the earliest row claims the list ends where the task was given. */
+function lastRowClaimsTheTaskStartedIt(picker: CompletionPicker): boolean {
+  return picker.rows.at(-1)?.detail.includes(GAVE_YOU_THIS) ?? false;
+}
+
+/** Whether the sentence under the heading makes that same claim. */
+function boundaryClaimsTheTaskStartedIt(picker: CompletionPicker): boolean {
+  return picker.boundary.includes('when I gave you the task');
+}
+
+describe('what the list says stopped it', () => {
+  /**
+   * One sheet says where the list ends twice, on the earliest row and in the
+   * sentence under the heading, and the two must never disagree. Until 22 August
+   * 2026 the row said "the day I gave you this" about whichever day the list
+   * happened to end on, so on a return morning it named a day weeks after the
+   * job was really given while the sentence beside it correctly said nothing of
+   * the kind.
+   */
+
+  it('says the task started it, on both, where the task is what stopped the list', () => {
+    const picker = completionPicker(LATE_JOB, TODAY);
+
+    expect(picker.rows.at(-1)?.detail).toBe('6 April - the day I gave you this');
+    expect(picker.boundary).toBe('Anything back to Monday the 6th, when I gave you the task.');
+    expect(lastRowClaimsTheTaskStartedIt(picker)).toBe(boundaryClaimsTheTaskStartedIt(picker));
+  });
+
+  it('says it on neither, where the backstop is what stopped the list', () => {
+    const picker = completionPicker(ANCIENT_JOB, TODAY);
+
+    // The job was given on 1 January, so a row on 29 March cannot be the day it
+    // was given. It states its date and claims nothing, as every other row does.
+    expect(picker.rows.at(-1)?.detail).toBe('29 March');
+    expect(picker.boundary).toBe('Anything back to Sunday the 29th.');
+    expect(lastRowClaimsTheTaskStartedIt(picker)).toBe(boundaryClaimsTheTaskStartedIt(picker));
   });
 });

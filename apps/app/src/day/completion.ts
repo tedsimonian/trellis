@@ -140,11 +140,36 @@ function earliestOffered(task: Task, today: string): string {
   return given > backstop ? given : backstop;
 }
 
-/** What a row says about itself beyond its date. */
-function detailFor(date: string, task: Task, earliest: string, yesterday: string): string {
-  if (date === yesterday) return `${weekdayName(date)} ${dayAndMonth(date)}`;
+/** The two ends of the list, as a row reads them. */
+interface PickerBounds {
+  /** The most recent day offered, which is the row that says `Yesterday`. */
+  readonly yesterday: string;
+  /**
+   * The day the task was given, where that is what stops the list, and null
+   * where the design system's backstop stopped it first.
+   *
+   * Null rather than the earliest day, because `GAVE_YOU_THIS` is a claim about
+   * why the list ends where it does rather than a label for its last row: a
+   * backstopped list ends on a day the task already existed on, so a row there
+   * saying "the day I gave you this" states something untrue. It is the same
+   * fact `backstopSentence` is handed, read once in `completionPicker`, so the
+   * row and the sentence under the heading cannot disagree about it.
+   */
+  readonly givenOn: string | null;
+}
+
+/**
+ * What a row says about itself beyond its date.
+ *
+ * @param date - The day the row files against, in `YYYY-MM-DD` form.
+ * @param task - The job being answered.
+ * @param bounds - Where the list stops, and why it stops there.
+ * @returns The line under the row's own word.
+ */
+function detailFor(date: string, task: Task, bounds: PickerBounds): string {
+  if (date === bounds.yesterday) return `${weekdayName(date)} ${dayAndMonth(date)}`;
   if (date === lastUsableDate(task)) return `${dayAndMonth(date)}${WINDOW_CLOSED}`;
-  if (date === earliest) return `${dayAndMonth(date)}${GAVE_YOU_THIS}`;
+  if (date === bounds.givenOn) return `${dayAndMonth(date)}${GAVE_YOU_THIS}`;
   return dayAndMonth(date);
 }
 
@@ -163,6 +188,8 @@ function detailFor(date: string, task: Task, earliest: string, yesterday: string
 export function completionPicker(task: Task, today: string): CompletionPicker {
   const yesterday = addDays(today, -1) ?? today;
   const earliest = earliestOffered(task, today);
+  const boundedByTask = earliest === windowDateOf(task.window_start);
+  const bounds: PickerBounds = { yesterday, givenOn: boundedByTask ? earliest : null };
   const span = daysBetween(earliest, yesterday) ?? 0;
   const rows: PickerRow[] = [];
 
@@ -172,7 +199,7 @@ export function completionPicker(task: Task, today: string): CompletionPicker {
     rows.push({
       date,
       label: date === yesterday ? YESTERDAY : weekdayName(date),
-      detail: detailFor(date, task, earliest, yesterday),
+      detail: detailFor(date, task, bounds),
     });
   }
 
@@ -181,7 +208,7 @@ export function completionPicker(task: Task, today: string): CompletionPicker {
     rows,
     boundary: backstopSentence(
       `${weekdayName(earliest)} the ${ordinalDay(earliest)}`,
-      earliest === windowDateOf(task.window_start),
+      boundedByTask,
     ),
   };
 }

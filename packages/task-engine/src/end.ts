@@ -224,6 +224,15 @@ function statusAtTheEndOfTheSeason(crop: CropRecord, planting: Planting): Planti
  * hemisphere, which `MIDSUMMER_DAY_OF_YEAR` in `packages/climate` states
  * outright, so a season and a calendar year are the same span here.
  *
+ * **That premise holds because no plan crosses 1 January today**: every window
+ * anchor in the engine reads its year off the day being planned, and
+ * `planningDays` in `replay.ts` ends a plan at that same year's autumn frost, so
+ * a `started_on` can never land in the calendar year before the season it
+ * belongs to. This reader is one of the places that assumption is load bearing.
+ * The committed Seville cell at `data/climate/37.39_-5.98.yaml` is the shape
+ * where it would stop holding, because a frost that late leaves an indoor sowing
+ * falling in the previous December.
+ *
  * @param planting - The planting as it stands.
  * @returns The year whose first autumn frost is the end of this plant.
  */
