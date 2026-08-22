@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { nextBrightLight } from '../bright-light';
 import { dateOfDayOfYear, dayAndMonth, deviceDateOf } from '../day/calendar';
+import { FAILED_HEADING } from '../day/copy';
 import type { Season } from '../day/season';
 import { gardenOf } from '../garden/garden';
 import { notificationsAreOn } from '../notify/permission-watch';
@@ -16,13 +17,11 @@ import type { ThemeHandle } from '../use-theme';
 import { ContentBlock } from '../ui/block';
 import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { useTabBottomInset } from '../ui/screen-edges';
+import { FailureCard } from '../ui/statements';
 import { useClock } from '../use-clock';
 import { useSeason } from '../use-season';
-import {
-  nextLengthSystem,
-  nextTemperatureUnit,
-  type UnitPreferencesHandle,
-} from '../use-unit-preferences';
+import { nextLengthSystem, nextTemperatureUnit } from '../unit-preferences';
+import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import {
   ACCOUNT,
   BRIGHT_LIGHT,
@@ -38,6 +37,7 @@ import {
   YOUR_ACCOUNT,
   YOUR_GARDEN,
   YOU_TITLE,
+  couldNotSaveUnitsSentence,
   digestCaption,
   digestLine,
   lastFrostLine,
@@ -84,6 +84,15 @@ import type { TimeBudgetHandle } from '../you/use-time-budget';
  * and `screens-daily-message.html` is why it now says yes: the mark and the
  * destination are one change rather than two.
  *
+ * **The two unit rows are an account setting, so they can fail.** They write to
+ * `profiles.length_unit_system` and `profiles.temperature_unit`, because the
+ * server renders every notification from them, and a change that did not land
+ * puts both rows back where the account still has them and says so on the
+ * failure card over the group. `component-surfaces.html` states the rule and
+ * draws the sentence: the card sits above the answers rather than under them,
+ * because those answers are the retry it offers, and it carries no control of
+ * its own. The theme row beside them is a handset fact and cannot fail this way.
+ *
  * **Signing out is not on this screen.** It was, under the list, until
  * 2026-08-12. `component-sign-out.html` puts it on the Account screen the
  * account row opens, and gives the reason: it is the only thing in the product
@@ -118,6 +127,12 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.md,
       paddingHorizontal: tokens.space.sm,
       paddingTop: tokens.space['2xs'],
+    },
+    // The gap the failure card leaves under itself, above the rows it is about.
+    // The same step `daily-message-screen.tsx` leaves under its own, because it
+    // is the same card doing the same job over the same kind of answer.
+    saveFailed: {
+      paddingBottom: tokens.space.sm,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -452,6 +467,19 @@ export function YouScreen({
               label={HOW_I_REACH_YOU}
               rows={reachRows(reach.reach, notificationsOn, onOpenMessage)}
             />
+          ) : null}
+          {units.saveFailed ? (
+            <View style={styles.saveFailed}>
+              {/* Above the two rows and never under them, because those rows are
+                  the retry it offers, and with no control of its own for the
+                  same reason. Both rows state what the account still holds: a
+                  change that did not land does not move a mark, which is what
+                  `screens-daily-message.html` requires of an account setting. */}
+              <FailureCard
+                heading={FAILED_HEADING}
+                sentence={couldNotSaveUnitsSentence(units.preferences)}
+              />
+            </View>
           ) : null}
           {settingsAreKnown ? (
             <PickGroup label={HOW_I_SHOW_IT} rows={appearanceRows(units, theme)} />

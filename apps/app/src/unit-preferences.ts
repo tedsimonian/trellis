@@ -2,7 +2,11 @@ import {
   defaultUnitPreferences,
   temperatureUnitSchema,
   unitSystemSchema,
+  TEMPERATURE_UNIT_VALUES,
+  UNIT_SYSTEM_VALUES,
+  type TemperatureUnit,
   type UnitPreferences,
+  type UnitSystem,
 } from '@trellis/domain';
 import { z } from 'zod';
 
@@ -12,16 +16,22 @@ import { readDeviceRegion } from './profile';
  * The two settings the gardener chooses, and where they are kept.
  *
  * Design system amendment A6: length and temperature are independent account
- * settings. They are account settings by scope rather than by storage: they apply
- * to the whole account rather than to one space, which is what the amendment
- * means, and `profiles.length_unit_system` and `profiles.temperature_unit` are
- * where they land. `ensure_profile` creates the row but deliberately never amends
- * one, and the signed-in client holds no UPDATE privilege anywhere, so until the
- * slice that first writes this database at run time exists, the choice is kept on
- * the device and read from there.
+ * settings, and they are account settings by storage as well as by scope.
+ * `profiles.length_unit_system` and `profiles.temperature_unit` are where the
+ * answer lives, `set_unit_preferences` in migration 0035 is the write path, and
+ * the device holds a copy of the account's answer so the app can draw before the
+ * network has spoken. The copy is never the answer: it is cleared on sign
+ * out along with everything else that belongs to a gardener, and the next sign
+ * in reads the choice back off the account.
+ *
+ * It had to move. The server renders every notification and every stored task
+ * sentence from those two columns, and while the phone kept the choice to
+ * itself the columns held their own defaults, so a gardener whose app read
+ * Fahrenheit was sent a frost warning in Celsius.
  *
  * This module holds only the parts that are pure, so they can be tested without a
- * device. `use-unit-preferences` is the storage and the hook.
+ * device and without a database. `use-unit-preferences` is the store,
+ * `unit-preferences-account` is the two calls it makes.
  */
 
 /**
@@ -89,4 +99,72 @@ export function unitPreferencesFrom(stored: string | null): UnitPreferences {
   } catch {
     return deviceUnitPreferences();
   }
+}
+
+/**
+ * The two columns this reads, named once so the read and the schema cannot
+ * drift.
+ */
+export const UNIT_COLUMNS = 'length_unit_system,temperature_unit';
+
+/**
+ * What the account row looks like, with both halves able to say nothing.
+ *
+ * Nullable because migration 0035 made them nullable: null is an account nobody
+ * has answered for, which is a different thing from an account that answered
+ * metric, and only the first of the two is a seed waiting to be written.
+ */
+const accountRowSchema = z.object({
+  length_unit_system: unitSystemSchema.nullable(),
+  temperature_unit: temperatureUnitSchema.nullable(),
+});
+
+/**
+ * The gardener's choice, read out of whatever the profile row arrived as.
+ *
+ * Both halves or neither. A row holding one and not the other cannot be written
+ * by `set_unit_preferences`, which takes both and refuses a null, so a half
+ * answer is a row this build does not speak and it is read as no answer at all
+ * rather than as half of one.
+ *
+ * @param row - Whatever the read returned.
+ * @returns The stored choice, or null where nobody has answered.
+ */
+export function accountUnitPreferencesFrom(row: unknown): UnitPreferences | null {
+  const parsed = accountRowSchema.safeParse(row);
+  if (!parsed.success) return null;
+  const { length_unit_system: length, temperature_unit: temperature } = parsed.data;
+  if (length === null || temperature === null) return null;
+  return { length, temperature };
+}
+
+/** The next value in a vocabulary, wrapping at the end. */
+function nextIn<T extends string>(values: readonly T[], current: T): T {
+  const index = values.indexOf(current);
+  return values[(index + 1) % values.length] ?? current;
+}
+
+/**
+ * The other length system, which is what tapping the measurements row selects.
+ *
+ * Here rather than in the store, because it is a fact about a closed vocabulary
+ * rather than about where the answer is kept, and because the store reaches the
+ * database: a screen that only needs the next value must not have to load a
+ * Supabase client to get it.
+ *
+ * @param current - What the row states now.
+ * @returns What the next press moves it to.
+ */
+export function nextLengthSystem(current: UnitSystem): UnitSystem {
+  return nextIn(UNIT_SYSTEM_VALUES, current);
+}
+
+/**
+ * The other temperature scale.
+ *
+ * @param current - What the row states now.
+ * @returns What the next press moves it to.
+ */
+export function nextTemperatureUnit(current: TemperatureUnit): TemperatureUnit {
+  return nextIn(TEMPERATURE_UNIT_VALUES, current);
 }

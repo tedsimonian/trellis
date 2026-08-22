@@ -1,7 +1,8 @@
-import type { WeeklyTimeBudget, ZoneSource } from '@trellis/domain';
+import type { UnitPreferences, WeeklyTimeBudget, ZoneSource } from '@trellis/domain';
 
 import type { BrightLightChoice } from '../bright-light';
 import { capitalised, countWord } from '../day/copy';
+import { settingValueLabel } from '../settings';
 import { MESSAGES_PER_DAY, type Reach } from './reach';
 
 /**
@@ -443,6 +444,18 @@ const STILL_GET = 'You still get ';
 /** The half after it, which says nothing moved and offers the answers as the retry. */
 const NOTHING_HAS_CHANGED = ' and nothing has changed. Try again.';
 
+/** The same first half for the two unit rows, whose answer is what a gardener reads. */
+const STILL_READ = 'You still read ';
+
+/**
+ * The same second half after a compound answer.
+ *
+ * A comma where the reach sentence has none, because the answer before it is two
+ * words joined by *and* and a third *and* with no break reads as a list that has
+ * lost its footing.
+ */
+const NOTHING_HAS_CHANGED_UNITS = `,${NOTHING_HAS_CHANGED}`;
+
 /**
  * What the card above the answers says when the account would not take one.
  *
@@ -466,6 +479,30 @@ export function couldNotSaveSentence(stored: Reach): string {
     ? messagesPerDayPhrase(MESSAGES_PER_DAY)
     : FROST_WARNINGS_ONLY_PHRASE;
   return `${STILL_GET}${answer}${NOTHING_HAS_CHANGED}`;
+}
+
+/**
+ * What the card over the two unit rows says when the account would not take a
+ * change.
+ *
+ * The heading is `FAILED_HEADING`, which the card states word for word, and this
+ * is the sentence under it. `component-surfaces.html` writes both halves of its
+ * own specimen, *You still have 30 minutes a week and nothing has changed. Try
+ * again.*, so the construction here is that one with this screen's answer in it,
+ * built from the rows' own words: the answer a gardener presses and the words
+ * they read afterwards are the same.
+ *
+ * Both settings are named rather than the one that was pressed, because the pair
+ * goes to the account in one call and a failure puts both rows back where the
+ * account still has them. Naming one would be true about one row and silent
+ * about the other.
+ *
+ * @param stored - What the account still holds, which is what both rows state.
+ * @returns The sentence under the heading.
+ */
+export function couldNotSaveUnitsSentence(stored: UnitPreferences): string {
+  const answer = `${settingValueLabel(stored.length)} and ${settingValueLabel(stored.temperature)}`;
+  return `${STILL_READ}${answer}${NOTHING_HAS_CHANGED_UNITS}`;
 }
 
 /* ---------------------------------------------------------------------------

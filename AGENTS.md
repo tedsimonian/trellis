@@ -670,7 +670,7 @@ It changes three surfaces: the refused notice and the way out of it on the daily
 
 **Every key the app writes on the device is declared in `apps/app/src/device-keys.ts`, with an owner.**
 A `gardener` key holds something one person told the product and is cleared by the third act of `performSignOut`; a `handset` key describes this phone and survives, which today is the theme choice and the bright-light answer beside it.
-The two unit settings are gardener keys, because they are `profiles.length_unit_system` and `profiles.temperature_unit` kept on the device until the slice that writes them at run time exists.
+The two unit settings are a gardener key, and what is under it is a copy of the account's own answer rather than the answer itself; see "The two unit settings live on the account".
 A store takes its key from that module rather than naming one, and `device-keys.test.ts` reads the app's own source to prove it: a key literal anywhere else, or an `AsyncStorage` call passing something the registry has not classified, fails the build.
 Until the app can read a garden back out of the database, leaving a gardener key behind shows the next person to sign in the last person's garden and never offers them onboarding.
 
@@ -1422,6 +1422,18 @@ It is in the engine rather than in the app because two surfaces say it and they 
 There is deliberately no flat fallback sentence.
 Take the words from the family's own templates in `packages/task-engine/src/templates.ts`, and write the verb bare, because "did you" already carries the tense.
 
+**The two unit settings live on the account, and the device holds a copy.**
+`profiles.length_unit_system` and `profiles.temperature_unit` are the answer, `set_unit_preferences` in `0035_the_units_a_gardener_chose.sql` is the write path, and `apps/app/src/use-unit-preferences.ts` is the store around it.
+They have to be there rather than on the phone: `apps/engine/src/read/reach.ts` and `apps/engine/src/read/space.ts` both read them, so every notification and every sentence `write/promote.ts` stores on a task is rendered from those two columns, and a push notification is the one surface that cannot be re-rendered on the device.
+Until 22 August 2026 the rows wrote to the device alone and the columns had never been written by anything, so a gardener whose app read Fahrenheit was sent "Frost tonight, low of -1°C"; the sign-out that cleared the device key took the choice with it.
+It is the exception to "store the figures and render on the device", and it is the only setting on the You tab that needs one: the theme is a handset fact by decision, and the daily message and its hour were already on the account.
+
+**Null in either unit column means nobody has answered, and it is not the same as metric.**
+The columns were `NOT NULL DEFAULT 'metric'`/`'celsius'`, which made a default indistinguishable from a choice, and that ambiguity is what stopped the seed being written exactly once.
+`unitPreferencesOf(length, temperature)` in `packages/domain/src/units.ts` is the one place a null half is filled in, with the unit the figure is stored in, so an account nobody has answered for reads exactly as the product read before either column had a writer.
+The seed is the phone's own `defaultUnitPreferences(country)` value, written up the first time the store reads an account that has said nothing, which is what `0009_unit_preferences.sql` asked for in writing.
+No country rule is restated in SQL, because that rule has one home.
+
 **A gardener's weekly time budget is the one input that changes how much work they get.**
 `profiles.weekly_time_budget` is the band onboarding step 6 asks for, `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` in `packages/domain/src/constants.ts` is the only place it becomes a number, and `rejectForVolume` in `packages/task-engine/src/validate.ts` is the only gate that reads it.
 It is counted per profile over a trailing week, because it is the gardener's time and a bed does not have any.
@@ -1968,7 +1980,7 @@ Curated prose cannot carry a slot, so a measurement inside it is written `{{21.1
 Every curated number stays metric and Celsius; the conversion belongs to display.
 Three rules settle a figure: state the source's own number when the source is already in the system being read, so "at least 12 inches" reads `12 in` and never `30.5 cm`; never round finer than the source's precision, because `30.48 cm` is worse than the original; and never round so coarse that a length that is there reads as zero.
 The vocabulary is `packages/crop-schema/src/unit-tokens.json`, read by the same two gates the folk measures use.
-Storage keeps `profiles.length_unit_system` and `profiles.temperature_unit`; the app keeps the choice on the device until the slice that first writes this database at run time exists.
+Storage keeps `profiles.length_unit_system` and `profiles.temperature_unit`, and the app writes them; see "The two unit settings live on the account".
 
 **A comparison made in one unit and stated in another has to allow for both roundings, and `depthSuffices` is the only one this product makes.**
 `apps/app/src/onboarding/depth.ts`, read by the shortlist's refusal, by the container the add-a-plant flow chooses, and by the read-back line under the size questions, so no two screens can disagree about the same bed.

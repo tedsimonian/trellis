@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  accountUnitPreferencesFrom,
   deviceUnitPreferences,
   regionFromLocale,
   unitPreferencesFrom,
@@ -68,5 +69,41 @@ describe('unitPreferencesSchema', () => {
   it('rejects a stored shape missing one half, because both are required', () => {
     expect(unitPreferencesSchema.safeParse({ length: 'metric' }).success).toBe(false);
     expect(unitPreferencesSchema.safeParse(IMPERIAL).success).toBe(true);
+  });
+});
+
+describe('accountUnitPreferencesFrom', () => {
+  it('reads the choice the account holds', () => {
+    expect(
+      accountUnitPreferencesFrom({
+        length_unit_system: 'imperial',
+        temperature_unit: 'fahrenheit',
+      }),
+    ).toEqual(IMPERIAL);
+    expect(
+      accountUnitPreferencesFrom({ length_unit_system: 'metric', temperature_unit: 'celsius' }),
+    ).toEqual(METRIC);
+  });
+
+  it('answers nothing for an account nobody has been asked for', () => {
+    // Both columns are null on a profile `ensure_profile` has just created,
+    // which is what migration 0035 made them able to say. That is the one state
+    // the phone may write its own default over.
+    expect(
+      accountUnitPreferencesFrom({ length_unit_system: null, temperature_unit: null }),
+    ).toBeNull();
+  });
+
+  it('answers nothing for a row holding one half and not the other', () => {
+    // `set_unit_preferences` takes both and refuses a null, so half an answer is
+    // a shape this build does not speak rather than half of a gardener's choice.
+    expect(
+      accountUnitPreferencesFrom({ length_unit_system: 'imperial', temperature_unit: null }),
+    ).toBeNull();
+  });
+
+  it('answers nothing rather than throwing on a shape it does not speak', () => {
+    expect(accountUnitPreferencesFrom(null)).toBeNull();
+    expect(accountUnitPreferencesFrom({ length_unit_system: 'furlongs' })).toBeNull();
   });
 });

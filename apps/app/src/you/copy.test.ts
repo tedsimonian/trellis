@@ -11,6 +11,7 @@ import {
   buildLine,
   commitLine,
   couldNotSaveSentence,
+  couldNotSaveUnitsSentence,
   digestCaption,
   digestLine,
   frostPromise,
@@ -21,6 +22,7 @@ import {
   spacesLine,
   zoneLine,
 } from './copy';
+import { settingValueLabel } from '../settings';
 import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, MESSAGES_PER_DAY, type Reach } from './reach';
 
 /**
@@ -171,6 +173,28 @@ describe('what the screen behind that row says', () => {
     expect(couldNotSaveSentence(SWITCHED_OFF).toLowerCase()).toContain(
       FROST_WARNINGS_ONLY.toLowerCase(),
     );
+  });
+});
+
+describe('the card over the two unit rows', () => {
+  it('names both answers the account still holds when a change did not land', () => {
+    // The same construction `component-surfaces.html` writes for its own
+    // failure specimen, with this screen's answer in it. Both settings are
+    // named because both rows go back: the pair is written in one call.
+    expect(couldNotSaveUnitsSentence({ length: 'metric', temperature: 'celsius' })).toBe(
+      'You still read Metric and Celsius, and nothing has changed. Try again.',
+    );
+    expect(couldNotSaveUnitsSentence({ length: 'imperial', temperature: 'fahrenheit' })).toBe(
+      'You still read Imperial and Fahrenheit, and nothing has changed. Try again.',
+    );
+  });
+
+  it('states them in the rows’ own words, so the two cannot drift apart', () => {
+    const mixed = { length: 'imperial', temperature: 'celsius' } as const;
+    const sentence = couldNotSaveUnitsSentence(mixed);
+
+    expect(sentence).toContain(settingValueLabel(mixed.length));
+    expect(sentence).toContain(settingValueLabel(mixed.temperature));
   });
 });
 
