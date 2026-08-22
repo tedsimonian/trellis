@@ -1,5 +1,6 @@
-import type { ZoneSource } from '@trellis/domain';
+import type { WeeklyTimeBudget, ZoneSource } from '@trellis/domain';
 
+import type { BrightLightChoice } from '../bright-light';
 import { capitalised, countWord } from '../day/copy';
 import { MESSAGES_PER_DAY, type Reach } from './reach';
 
@@ -23,17 +24,54 @@ import { MESSAGES_PER_DAY, type Reach } from './reach';
 /** The title in the app bar. */
 export const YOU_TITLE = 'You';
 
-/** The three groups the screen sorts its rows into, in the order it draws them. */
+/**
+ * The four groups the screen sorts its rows into, in the order it draws them.
+ *
+ * **One question decides which group a row is in, and it is what the answer
+ * changes rather than what the answer is about.** `component-surfaces.html`
+ * states the four tests: under `Your garden` the answer changes what the
+ * product plans, under `How I reach you` it changes what leaves the server,
+ * under `How I show it` it changes only how a stored figure is drawn and never
+ * what is stored or planned, and under `Your account` it is about the account
+ * rather than about the garden.
+ *
+ * There were three until 22 August 2026 and the third was called `The app`. It
+ * grouped by neither subject nor consequence, so there was no question you
+ * could ask of a new setting that would keep it out, and the notices had
+ * already landed in it: a licence document filed between a display preference
+ * and an identity. Splitting it into a consequence and an identity is what
+ * takes the residue out, and the notices left the list altogether; they are
+ * read on the account screen, under the build that carries them.
+ */
 export const YOUR_GARDEN = 'Your garden';
 export const HOW_I_REACH_YOU = 'How I reach you';
-export const THE_APP = 'The app';
+export const HOW_I_SHOW_IT = 'How I show it';
+export const YOUR_ACCOUNT = 'Your account';
 
-/** The three rows under the last of those, in the order the design system draws them. */
+/** The four rows under `How I show it`, in the order the design system draws them. */
 export const THEME = 'Theme';
+export const BRIGHT_LIGHT = 'Bright light';
 export const MEASUREMENTS = 'Measurements';
 export const TEMPERATURE = 'Temperature';
 
-/** The last row of that group, whose sentence is the address signed in with. */
+/**
+ * The two answers the bright-light row states, in the order one press moves
+ * between them.
+ *
+ * `foundations-dark-theme.html` writes both and owns them, and it is explicit
+ * that this is a value like every other row here rather than a toggle: one
+ * press moves it to the other answer, "which is the whole choice".
+ *
+ * A `Record` over the vocabulary rather than `settingValueLabel`, which every
+ * other row on this group uses: these two answers are sentences about what the
+ * app will do and not the vocabulary's own values with a capital letter.
+ */
+export const BRIGHT_LIGHT_ANSWER: Readonly<Record<BrightLightChoice, string>> = {
+  switches_to_light: 'Switches to light',
+  keeps_your_theme: 'Keeps your theme',
+};
+
+/** The one row under `Your account`, whose sentence is the address signed in with. */
 export const ACCOUNT = 'Account';
 
 /**
@@ -109,6 +147,23 @@ export function spacesLine(count: number): string {
  * Archiving comes back to this line the day it is drawn and built.
  */
 export const SEE_THE_GARDEN = 'Add or rename a space';
+
+/**
+ * What the weekly time budget row leads to, under the answer that stands.
+ *
+ * `component-surfaces.html` writes it, and gives the row its place: how much
+ * time is "a fact about the gardener and a budget across the whole garden, so
+ * it is the third row under Your garden". It changes what the product plans,
+ * which is what puts it in that group under the four-group rule as well.
+ *
+ * The folk-measure gate is suppressed for this one line, the same way step 6's
+ * own body sentence is and for the same reason: the vocabulary matches `hands?`
+ * because a hand span is not the same size in two countries, here "hand" is the
+ * verb in the design system's own sentence, and the sentence states no
+ * dimension at all.
+ */
+// eslint-disable-next-line no-restricted-syntax
+export const HOW_MANY_JOBS_A_WEEK = 'How many jobs I hand you in a week';
 
 /**
  * How many messages a day the product sends, in words, mid-sentence.
@@ -279,8 +334,16 @@ export const HOW_OFTEN_SHOULD_I_WRITE = 'How often should I write to you?';
 export const THE_MESSAGE_THAT_ARRIVES =
   'This is the message that arrives each morning. It does not change what I ask you to do.';
 
-/** What a frost warning is, which is the half of the promise no state changes. */
-const NOT_WAIT_UNTIL_THE_MORNING = 'It is the one thing that will not wait until the morning.';
+/**
+ * What a frost warning is, which is the half of the promise no state changes.
+ *
+ * Exported because the phone's own notification list says it too: `notify/copy.ts`
+ * describes the frost channel with this sentence, so the promise made where the
+ * answer is pressed and the promise made where it can be switched off are one
+ * sentence rather than two that have to be kept in step.
+ */
+export const NOT_WAIT_UNTIL_THE_MORNING =
+  'It is the one thing that will not wait until the morning.';
 
 /** The promise under the answers, which is what makes the smaller answer safe. */
 const A_FROST_WARNING_COMES_EITHER_WAY = 'A frost warning comes either way.';
@@ -403,6 +466,59 @@ export function couldNotSaveSentence(stored: Reach): string {
     ? messagesPerDayPhrase(MESSAGES_PER_DAY)
     : FROST_WARNINGS_ONLY_PHRASE;
   return `${STILL_GET}${answer}${NOTHING_HAS_CHANGED}`;
+}
+
+/* ---------------------------------------------------------------------------
+ * The screen the weekly time budget row opens
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Every question, answer and reassurance on it is step 6's own, imported from
+ * `onboarding/copy.ts` rather than written again. `component-surfaces.html`
+ * draws the screen as step 6 "with the step counter taken off and the answer
+ * that stands today marked: the same question, the same three answers, the same
+ * reassurance underneath. Nothing is written twice, and there is no second
+ * wording to keep in step."
+ *
+ * What is written here is the one sentence step 6 has no use for, which is what
+ * the screen says when the account would not take an answer.
+ */
+
+/**
+ * The three bands where a sentence carries one, which is the failure card on
+ * the screen the row opens.
+ *
+ * `component-surfaces.html` draws that card around the middle band and writes
+ * it "You still have 30 minutes a week and nothing has changed", so the phrase
+ * mid-sentence is the answer without the word the row leads with. The other two
+ * are built the same way, which is the construction `couldNotSaveSentence`
+ * already uses for the daily message: the answer a gardener pressed and the
+ * words they read afterwards are the same.
+ *
+ * A `Record` over the vocabulary, so a fourth band cannot reach a gardener with
+ * no phrase for it.
+ */
+const TIME_BUDGET_PHRASE: Readonly<Record<WeeklyTimeBudget, string>> = {
+  ten_minutes: '10 minutes a week',
+  thirty_minutes: '30 minutes a week',
+  hour_plus: 'an hour a week or more',
+};
+
+/** The half of the failure sentence before the answer the account still holds. */
+const STILL_HAVE = 'You still have ';
+
+/**
+ * What the card above the answers says when the account would not take one.
+ *
+ * The heading is `FAILED_HEADING`, which `component-surfaces.html` states word
+ * for word. This is the sentence under it, and the card's own rule is that it
+ * "states two facts and no code: what I could not do, and what is still true".
+ *
+ * @param stored - The band the account still holds.
+ * @returns The sentence under the heading.
+ */
+export function couldNotSaveTimeBudget(stored: WeeklyTimeBudget): string {
+  return `${STILL_HAVE}${TIME_BUDGET_PHRASE[stored]}${NOTHING_HAS_CHANGED}`;
 }
 
 /* ---------------------------------------------------------------------------

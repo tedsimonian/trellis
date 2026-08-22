@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { BuildIdentity } from '../build-identity';
+import { NOTICES_CAPTION, NOTICES_TITLE } from '../notices/copy';
 import type { SignOutOutcome } from '../sign-out';
 import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { OutlineButton } from '../ui/controls';
+import { PickRow } from '../ui/pick-row';
 import { useFootPadding } from '../ui/screen-edges';
 import { FailureCard } from '../ui/statements';
 import {
@@ -56,6 +58,14 @@ import {
  * not the screen.** Whatever else the Account screen grows, such as the address
  * the digest goes to or a way to delete the account, is its own piece of work,
  * and the control stays at the foot of it.
+ *
+ * **The notices are the first thing it grew.** They were a row on the You tab
+ * until 22 August 2026, under a group called `The app` that grouped by nothing;
+ * `component-surfaces.html` now sorts that list by what an answer changes, and a
+ * licence document changes nothing because it answers nothing. It reads here
+ * instead, under the build it is a property of: the same copy carries the same
+ * fonts, code and data on every phone, which is what the block above it has just
+ * finished naming.
  *
  * **Which build is drawing the screen is the second thing it states**, under the
  * address, in the same legend-figure-sentence block the address stands in. The
@@ -141,6 +151,8 @@ export interface AccountScreenProps {
   readonly email: string | null;
   /** Ends the session, and answers with what happened. */
   readonly onSignOut: () => Promise<SignOutOutcome>;
+  /** Where the notices row leads. */
+  readonly onOpenNotices: () => void;
   /** The way back to the You tab. */
   readonly onBack: () => void;
 }
@@ -195,6 +207,7 @@ function Fact({
  * @param props.build - Which build is drawing the screen.
  * @param props.email - The address signed in with, or null.
  * @param props.onSignOut - Ends the session and answers with what happened.
+ * @param props.onOpenNotices - Where the notices row leads.
  * @param props.onBack - The way back to the You tab.
  * @returns The screen.
  */
@@ -202,6 +215,7 @@ export function AccountScreen({
   build,
   email,
   onSignOut,
+  onOpenNotices,
   onBack,
 }: AccountScreenProps): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -240,6 +254,11 @@ export function AccountScreen({
             legend={THIS_BUILD}
             note={commitLine(build.commit)}
           />
+          {/* Under the build, because it is the list of what that build is made
+              of. A row rather than a third fact: it is the one thing on this
+              screen with a screen behind it, and the chevron `PickRow` draws
+              from its handler is what says so. */}
+          <PickRow caption={NOTICES_CAPTION} label={NOTICES_TITLE} onPress={onOpenNotices} />
         </ScrollView>
         <View style={[styles.foot, { paddingBottom: footPadding }]}>
           {/* Above the control, because the control is the action the message

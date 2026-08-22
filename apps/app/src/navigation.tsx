@@ -53,6 +53,7 @@ import { PlanHeldScreen } from './screens/plan-held-screen';
 import { NamingScreen } from './screens/naming-screen';
 import { SpacePurposeScreen } from './screens/space-purpose-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
+import { TimeBudgetScreen } from './screens/time-budget-screen';
 import { TasksScreen } from './screens/tasks-screen';
 import { YouScreen } from './screens/you-screen';
 import { textStyle, useScheme, useThemed } from './theme';
@@ -87,15 +88,16 @@ import { useHeadPadding } from './ui/screen-edges';
  * arrangement is drawn is read from `useWindowDimensions` and never from a
  * device constant, because a window can be resized without the device changing.
  *
- * **Three screens are pushed over You, for the same reason.** A You row that
+ * **Five screens are pushed over You, for the same reason.** A You row that
  * carries a chevron means the screen changes, so each chevron on that tab is a
  * screen in this stack: the zone row opens the place the garden is in, the
- * account row opens the account, and the daily-message row opens what the
- * product sends. `component-sign-out.html` puts the one control that ends the
- * session on the second of those rather than at the foot of the list. The third
- * is registered and unreachable, because the row that would open it carries no
- * handler until the design system draws its two controls: see
- * `you/message-entry.ts`.
+ * weekly time budget row opens how much time the week holds, the daily-message
+ * row opens what the product sends, and the account row opens the account.
+ * `component-sign-out.html` puts the one control that ends the session on the
+ * last of those rather than at the foot of the list. The fifth is opened from
+ * that screen instead of from the list: the notices answer nothing, so the
+ * four-group rule on the tab has no group for them, and they read under the
+ * build they are a property of.
  *
  * **The task detail view is a screen pushed over Tasks, not a fifth
  * destination.** It is one job in full, reached by tapping the card that job is
@@ -145,16 +147,22 @@ interface TasksStackParamList extends Record<string, object | undefined> {
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
 
 /**
- * What sits inside the You tab: the list, and the four screens over it.
+ * What sits inside the You tab: the list, and the five screens over it.
  *
  * The first screen carries the tab's own name for the same reason the Tasks
  * stack's does: the browser title on the web is the innermost focused route.
- * None of the other four takes a parameter, because each one is about the one
+ * None of the other five takes a parameter, because each one is about the one
  * account, or the one build, the tab is already showing.
+ *
+ * `Notices` is reached from `Account` rather than from the list, which is where
+ * the four-group rule put it on 22 August 2026: it answers nothing, so it is not
+ * a setting. It is a route of this stack all the same, because the stack is the
+ * tab and back from it lands on the screen that opened it.
  */
 interface YouStackParamList extends Record<string, object | undefined> {
   You: undefined;
   Place: undefined;
+  Time: undefined;
   Message: undefined;
   Notices: undefined;
   Account: undefined;
@@ -885,7 +893,7 @@ function DiaryTab(): React.JSX.Element {
 function YouScreenRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
-  const { session, units, reach } = useAccount();
+  const { session, units, reach, timeBudget } = useAccount();
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   return (
     <YouScreen
@@ -898,15 +906,38 @@ function YouScreenRoute({
       onOpenMessage={() => {
         navigation.navigate('Message');
       }}
-      onOpenNotices={() => {
-        navigation.navigate('Notices');
-      }}
       onOpenPlace={() => {
         navigation.navigate('Place');
       }}
+      onOpenTime={() => {
+        navigation.navigate('Time');
+      }}
       reach={reach}
       session={session}
+      timeBudget={timeBudget}
       units={units}
+    />
+  );
+}
+
+/**
+ * How much time the gardener's week holds, over the list it was opened from.
+ *
+ * The band is read from the account rather than from this screen, so the row
+ * behind it and the answers on it are one copy: see `account.tsx`. It is step 6
+ * of setting up with the counter taken off, which is the whole of what
+ * `component-surfaces.html` asks for, and one press is the whole change.
+ */
+function TimeBudgetRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'Time'>): React.JSX.Element {
+  const { timeBudget } = useAccount();
+  return (
+    <TimeBudgetScreen
+      onBack={() => {
+        navigation.popTo('You');
+      }}
+      timeBudget={timeBudget}
     />
   );
 }
@@ -949,11 +980,13 @@ function DailyMessageRoute({
 }
 
 /**
- * Everything the app carries that somebody else owns, over the list it was
- * opened from.
+ * Everything the app carries that somebody else owns, over the Account screen it
+ * was opened from.
  *
  * It takes nothing from the account: the list is a property of the build rather
  * than of the gardener, and it is the same on every phone running this copy.
+ * Which is also why it is reached from the screen that states the build, and why
+ * back lands there rather than on the tab's own list.
  */
 function NoticesRoute({
   navigation,
@@ -961,7 +994,7 @@ function NoticesRoute({
   return (
     <NoticesScreen
       onBack={() => {
-        navigation.popTo('You');
+        navigation.popTo('Account');
       }}
     />
   );
@@ -988,6 +1021,9 @@ function AccountRoute({
       onBack={() => {
         navigation.popTo('You');
       }}
+      onOpenNotices={() => {
+        navigation.navigate('Notices');
+      }}
       // A sign-out that works ends the session, which takes this whole tree
       // down and leaves the sign-in screen in its place. Nothing here has to
       // navigate for that: `useSession` is what is watching.
@@ -1002,6 +1038,7 @@ function YouTab(): React.JSX.Element {
     <YouStack.Navigator screenOptions={{ headerShown: false }}>
       <YouStack.Screen component={YouScreenRoute} name="You" />
       <YouStack.Screen component={PlaceRoute} name="Place" />
+      <YouStack.Screen component={TimeBudgetRoute} name="Time" />
       <YouStack.Screen component={DailyMessageRoute} name="Message" />
       <YouStack.Screen component={NoticesRoute} name="Notices" />
       <YouStack.Screen component={AccountRoute} name="Account" />

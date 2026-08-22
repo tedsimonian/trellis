@@ -129,6 +129,17 @@ export const UNIT_PREFERENCES_KEY = 'trellis.unit-preferences.v1';
 export const THEME_CHOICE_KEY = 'trellis.theme-choice.v1';
 
 /**
+ * Where the answer about being overruled by bright light is kept.
+ *
+ * Beside the theme and owned by the same side of the line, because it is an
+ * answer about this phone's own behaviour rather than about the gardener: it
+ * says whether the light falling on this handset may take the palette off the
+ * setting above it. Version 1, and a shape that changes gets a new key rather
+ * than a migration, for the reason the two beside it give.
+ */
+export const BRIGHT_LIGHT_KEY = 'trellis.bright-light.v1';
+
+/**
  * Every key, with its owner.
  *
  * The unit settings are the one classification worth stating outright: they read
@@ -138,7 +149,9 @@ export const THEME_CHOICE_KEY = 'trellis.theme-choice.v1';
  *
  * The theme is the other way round. Nothing in `profiles` records it, and the
  * palette is decided by measured illuminance rather than by taste, so the choice
- * is an override of this phone's own behaviour and belongs to the phone.
+ * is an override of this phone's own behaviour and belongs to the phone. The
+ * bright-light answer is the same fact one step further out: it says whether
+ * that measurement is allowed to decide anything on this handset at all.
  */
 export const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: SEASON_KEY, owner: 'gardener' },
@@ -148,6 +161,7 @@ export const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: MEASURED_CELLS_KEY, owner: 'gardener' },
   { key: UNIT_PREFERENCES_KEY, owner: 'gardener' },
   { key: THEME_CHOICE_KEY, owner: 'handset' },
+  { key: BRIGHT_LIGHT_KEY, owner: 'handset' },
 ];
 
 /** Everything one gardener told this phone, which a sign-out takes away. */

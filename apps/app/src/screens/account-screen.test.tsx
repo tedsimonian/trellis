@@ -4,6 +4,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { BuildIdentity } from '../build-identity';
+import { NOTICES_CAPTION, NOTICES_TITLE } from '../notices/copy';
 import { STILL_SIGNED_IN, type SignOutOutcome } from '../sign-out';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { drawn, styleOf, type Drawn } from '../ui/drawn.test-helper';
@@ -104,6 +105,7 @@ function neverAnswers(): Promise<SignOutOutcome> {
  * @param email - The address signed in with, or null.
  * @param onBack - The way back to the You tab.
  * @param build - Which build is drawing it.
+ * @param onOpenNotices - Where the notices row leads.
  */
 async function draw(
   scheme: ColorScheme,
@@ -111,11 +113,18 @@ async function draw(
   email: string | null = ADDRESS,
   onBack: () => void = () => undefined,
   build: BuildIdentity = A_BUILD,
+  onOpenNotices: () => void = () => undefined,
 ): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
-      <AccountScreen build={build} email={email} onBack={onBack} onSignOut={onSignOut} />
+      <AccountScreen
+        build={build}
+        email={email}
+        onBack={onBack}
+        onOpenNotices={onOpenNotices}
+        onSignOut={onSignOut}
+      />
     </ThemeProvider>,
   );
 }
@@ -195,12 +204,16 @@ describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
 
     // The card draws one legend-figure-sentence block and leaves the rest of
     // the screen open. This is a second of the same block rather than a new
-    // one, and the account is what the screen is about, so it goes first.
+    // one, and the account is what the screen is about, so it goes first. The
+    // notices come third, under the build they are the contents of.
     const address = drawn(screen.getByText(SIGNED_IN_AS).parent, 'address block');
     const list = drawn(address.parent, 'list');
-    expect(list.children).toHaveLength(2);
+    expect(list.children).toHaveLength(3);
     expect(list.children[0]).toBe(address);
     expect(list.children[1]).toBe(drawn(screen.getByText(THIS_BUILD).parent, 'build block'));
+    expect(list.children[2]).toBe(
+      drawn(screen.getByRole('button', { name: new RegExp(NOTICES_CAPTION, 'u') }), 'notices row'),
+    );
   });
 
   it('states the absence where no build stands behind the copy', async () => {
@@ -222,6 +235,36 @@ describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
 
     await userEvent.press(control_);
     expect(back).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe.each(SCHEMES)('the notices, which this screen now carries, in %s', (scheme) => {
+  /**
+   * They were a row on the You tab until 22 August 2026.
+   *
+   * `component-surfaces.html` sorts that list by what an answer changes, and a
+   * licence document has no answer to change, so none of the four groups has a
+   * question that puts it there. It reads here instead, under the block that
+   * has just named which build is drawing the screen, because the list is a
+   * property of the build rather than of the gardener.
+   */
+  it('names them under the build, as a way through rather than a fact', async () => {
+    await draw(scheme);
+
+    expect(screen.getByText(NOTICES_TITLE)).toBeTruthy();
+    expect(screen.getByText(NOTICES_CAPTION)).toBeTruthy();
+  });
+
+  it('opens them from the row that names them', async () => {
+    // `docs/licensing.md` makes a screen listing what the app carries a gate on
+    // any public release, and a screen nobody can reach closes nothing. This is
+    // the reaching, and it moved with the row.
+    const opened = vi.fn();
+    await draw(scheme, neverAnswers, ADDRESS, () => undefined, A_BUILD, opened);
+
+    await userEvent.press(screen.getByRole('button', { name: new RegExp(NOTICES_CAPTION, 'u') }));
+
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -3719,79 +3719,168 @@ async function probeNotifications(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
- * The one write path for the two things the You screen states about reaching a
- * gardener.
+ * One column of a gardener's own profile that only one function may write.
  *
- * 0012 left both columns readable and unwritable and said the write "belongs
- * with the slice that first reads and writes these at run time". It also said
- * why it is not `ensure_profile`: that function creates a row and never amends
- * one, so a gardener who has changed a setting must not have it rewritten by
- * their next sign-in.
+ * Two of them exist and each is the same six claims, so the shape is described
+ * once rather than twice. Every field is a statement rather than a name, because
+ * what differs between two of these is the SQL and nothing else.
  */
-async function probeDigestPreference(db: PGlite): Promise<ProbeResult[]> {
+interface OwnColumnWriter {
+  /** The function under test, which every probe but one is titled after. */
+  readonly fn: string;
+  /** The column it writes, which the direct-write probe is titled after. */
+  readonly column: string;
+  /** The gardener's own call, moving their answer to something new. */
+  readonly call: string;
+  /** The same call with a value the column will not take. */
+  readonly refused: string;
+  /** A second gardener's call, which must reach their row and no other. */
+  readonly stranger: string;
+  /** A direct write, which the signed-in role holds no privilege for. */
+  readonly directWrite: string;
+  /** What the first gardener's row looks like once their own call has landed. */
+  readonly moved: string;
+  /** Puts the seed back, because a later stage reads it. */
+  readonly restore: string;
+}
+
+/**
+ * How many of the first gardener's rows match a claim about them.
+ *
+ * @param claim - The predicate, as SQL.
+ * @returns The query.
+ */
+function profileClaim(claim: string): string {
+  return `SELECT count(*)::text AS count FROM profiles
+       WHERE id = '${PROFILE_A}' AND ${claim};`;
+}
+
+/**
+ * The six claims a profile column with one writer is held to.
+ *
+ * 0012 left three of these columns readable and unwritable and said the write
+ * "belongs with the slice that first reads and writes these at run time". It
+ * also said why none of them is `ensure_profile`: that function creates a row
+ * and never amends one, so a gardener who has changed a setting must not have it
+ * rewritten by their next sign-in.
+ *
+ * So each one is a `SECURITY DEFINER` function that takes the profile from the
+ * session, and the six claims follow from that: nobody signed in writes nothing,
+ * the gardener moves their own answer, a value the column will not take is
+ * refused, the answer is stored, the signed-in role cannot write the column
+ * directly, and a call made while signed in as somebody else reaches only that
+ * somebody's own row.
+ *
+ * The last one is read back as the owning role, because row level security would
+ * hide the first gardener's row from the second and an empty count would then
+ * look like proof of something it does not prove.
+ *
+ * @param db - The database.
+ * @param writer - The column, its function, and the SQL each claim is made with.
+ * @returns The six results, in the order above.
+ */
+async function probeOwnColumnWriter(db: PGlite, writer: OwnColumnWriter): Promise<ProbeResult[]> {
   await signedOut(db);
   const anonymous = await probe(
     db,
-    'set_digest_preference: a caller with no session',
+    `${writer.fn}: a caller with no session`,
     'rejected',
-    `SELECT set_digest_preference(false, 9::smallint);`,
+    writer.call,
   );
 
   await signIn(db, PROFILE_A);
   const moved = await probe(
     db,
-    'set_digest_preference: the gardener moves their own hour',
+    `${writer.fn}: the gardener changes their own`,
     'allowed',
-    `SELECT set_digest_preference(false, 9::smallint);`,
+    writer.call,
   );
-  const outOfRange = await probe(
+  const refused = await probe(
     db,
-    'set_digest_preference: an hour of 24',
+    `${writer.fn}: a value the column will not take`,
     'rejected',
-    `SELECT set_digest_preference(true, 24::smallint);`,
+    writer.refused,
   );
-  const stored = await countRows(
-    db,
-    `SELECT count(*)::text AS count FROM profiles
-       WHERE id = '${PROFILE_A}' AND NOT daily_digest_enabled AND digest_hour_local = 9;`,
-  );
+  const stored = await countRows(db, profileClaim(writer.moved));
   const direct = await probe(
     db,
-    'profiles: the gardener writes the column directly',
+    `profiles: the gardener writes ${writer.column} directly`,
     'rejected',
-    `UPDATE profiles SET digest_hour_local = 11 WHERE id = '${PROFILE_A}';`,
+    writer.directWrite,
   );
 
   // Somebody else's account, through the one call that could reach it. The
-  // profile comes from the session and the function takes no profile at all,
-  // so there is nothing to aim at another row.
+  // profile comes from the session and the function takes no profile at all, so
+  // there is nothing to aim at another row.
   await signIn(db, PROFILE_B);
-  await db.exec(`SELECT set_digest_preference(true, 8::smallint);`);
+  await db.exec(writer.stranger);
 
-  // Read back as the owning role, because row level security would hide the
-  // first gardener's row from the second and an empty count would then look
-  // like proof of something it does not prove.
   await asOwner(db);
-  const unmoved = await countRows(
-    db,
-    `SELECT count(*)::text AS count FROM profiles
-       WHERE id = '${PROFILE_A}' AND digest_hour_local = 9;`,
-  );
+  const unmoved = await countRows(db, profileClaim(writer.moved));
 
-  // Put it back, because the notification stage after this reads the seeded
-  // answers and a stage that leaves the seed changed is a stage the next one
-  // has to know about.
-  await db.exec(
-    `UPDATE profiles SET daily_digest_enabled = true, digest_hour_local = 7 WHERE id = '${PROFILE_A}';`,
-  );
+  // A stage that leaves the seed changed is a stage the next one has to know
+  // about, and the notification stage after these reads the seeded answers.
+  await db.exec(writer.restore);
   return [
     anonymous,
     moved,
-    outOfRange,
-    counted('set_digest_preference: the answer is stored', 'allowed', stored),
+    refused,
+    counted(`${writer.fn}: the answer is stored`, 'allowed', stored),
     direct,
-    counted('set_digest_preference: a stranger call left the row alone', 'allowed', unmoved),
+    counted(`${writer.fn}: a stranger call left the row alone`, 'allowed', unmoved),
   ];
+}
+
+/**
+ * The one write path for the two things the You screen states about reaching a
+ * gardener.
+ *
+ * Both columns move together, because the hour is a detail of one of the two
+ * answers rather than a second question, which is what the screen behind the row
+ * draws. The refused value is an hour of 24, which the column's own check
+ * constraint rejects.
+ */
+async function probeDigestPreference(db: PGlite): Promise<ProbeResult[]> {
+  return await probeOwnColumnWriter(db, {
+    fn: 'set_digest_preference',
+    column: 'digest_hour_local',
+    call: `SELECT set_digest_preference(false, 9::smallint);`,
+    refused: `SELECT set_digest_preference(true, 24::smallint);`,
+    stranger: `SELECT set_digest_preference(true, 8::smallint);`,
+    directWrite: `UPDATE profiles SET digest_hour_local = 11 WHERE id = '${PROFILE_A}';`,
+    moved: `NOT daily_digest_enabled AND digest_hour_local = 9`,
+    restore: `UPDATE profiles SET daily_digest_enabled = true, digest_hour_local = 7
+                WHERE id = '${PROFILE_A}';`,
+  });
+}
+
+/**
+ * The one write path for how much time a gardener says their week holds.
+ *
+ * 0012 gave `profiles.weekly_time_budget` a default and no writer a gardener
+ * could reach: `create_garden` set it while a garden was being made and nothing
+ * afterwards could change it. It is the only input in the product that changes
+ * how much work is released, so a gardener whose week changed had no way to say
+ * so, and `0034_a_week_can_be_changed.sql` is the write path the settings row
+ * needed.
+ *
+ * The refused value is a band the catalogue does not have, which the type system
+ * rejects before the function body runs: the column is a Postgres type rather
+ * than text.
+ */
+async function probeTimeBudget(db: PGlite): Promise<ProbeResult[]> {
+  return await probeOwnColumnWriter(db, {
+    fn: 'set_time_budget',
+    column: 'weekly_time_budget',
+    call: `SELECT set_time_budget('hour_plus'::weekly_time_budget);`,
+    refused: `SELECT set_time_budget('two_minutes'::weekly_time_budget);`,
+    stranger: `SELECT set_time_budget('ten_minutes'::weekly_time_budget);`,
+    directWrite: `UPDATE profiles SET weekly_time_budget = 'ten_minutes'
+                    WHERE id = '${PROFILE_A}';`,
+    moved: `weekly_time_budget = 'hour_plus'`,
+    restore: `UPDATE profiles SET weekly_time_budget = 'thirty_minutes'
+                WHERE id = '${PROFILE_A}';`,
+  });
 }
 
 /**
@@ -4000,6 +4089,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probePlantingStage(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
+      ...(await probeTimeBudget(db)),
       ...(await probeNotifications(db)),
       ...(await probeAgentRuns(db)),
       ...(await probePurgeWithAgentRuns(db)),
