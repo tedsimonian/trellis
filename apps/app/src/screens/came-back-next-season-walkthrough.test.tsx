@@ -3,8 +3,9 @@ import { defaultUnitPreferences } from '@trellis/domain';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { longDate } from '../day/calendar';
+import { deviceDateOf, longDate } from '../day/calendar';
 import { JUST_NOW, WHEN_DID_YOU_DO_IT, donePrimaryLabel } from '../day/copy';
+import { localMorningOf } from '../day/season.test-helper';
 import { ANSWER_LOG_KEY, SEASON_KEY } from '../device-keys';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import type { WireSeededSeason } from '../generated/seeded-season';
@@ -62,15 +63,19 @@ const THE_PLANS_LAST_DAY = dayAt(0);
  */
 const DAYS_AWAY = 120;
 
-/** The morning they came back on. */
-const THE_RETURN_DAY = new Date(`${THE_PLANS_LAST_DAY}T08:00:00.000Z`);
-THE_RETURN_DAY.setUTCDate(THE_RETURN_DAY.getUTCDate() + DAYS_AWAY);
-
-/** How many characters of an ISO instant are the calendar date. */
-const ISO_DATE_LENGTH = 10;
+/**
+ * The morning they came back on.
+ *
+ * Built from local parts and stepped on in local days, because the app reads the
+ * wall clock as the gardener's own time of day and the drawn suite cannot
+ * restate `TZ`. An ISO `Z` instant here would be a different calendar date west
+ * of UTC-9, so the fixture has to be zone-independent by construction.
+ */
+const THE_RETURN_DAY = localMorningOf(THE_PLANS_LAST_DAY);
+THE_RETURN_DAY.setDate(THE_RETURN_DAY.getDate() + DAYS_AWAY);
 
 /** That morning as the phone's own calendar states it. */
-const THE_RETURN_DATE = THE_RETURN_DAY.toISOString().slice(0, ISO_DATE_LENGTH);
+const THE_RETURN_DATE = deviceDateOf(THE_RETURN_DAY);
 
 /** What the clock hands back. */
 const clock = { at: THE_RETURN_DAY };

@@ -235,8 +235,19 @@ function seasonYearOf(planting: Planting): number {
  * The planting as the first autumn frost leaves it.
  *
  * **The year is the planting's own and never the day's.** See `seasonYearOf`:
- * once that frost has passed the plant is over, and it stays over however far
+ * once that frost has passed the plant is ended, and it stays ended however far
  * ahead the day being asked about is.
+ *
+ * **Which of the two endings is written is deliberately not settled here.**
+ * `settledSpace` walks the plant forward before handing it over, so the status
+ * is read off the stage it has been walked to on the day being asked about
+ * rather than off the stage it held on the frost night, and one plant can
+ * therefore be recorded `failed` in October and `harvested` the following April.
+ * That is a separate piece of work rather than a defect in this function. The
+ * captain has already answered the product question behind it: an ending is a
+ * fact about a day, and a plant killed by the first autumn frost died at the
+ * stage it had reached that night. It is filed as
+ * `trellis-ending-is-a-fact-about-a-day`.
  *
  * **The date is the engine's own and never a second one.**
  * `endOfTheGrowingSeason` is the median first autumn frost, which is the day

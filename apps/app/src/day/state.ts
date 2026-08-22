@@ -2,7 +2,7 @@ import type { ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 
 import { noticeFor, type Notice, type Reachability } from '../notice';
 import { answersOn, type AnswerLog, type Answers } from '../record/answers';
-import { dayBounds, instantWithinDay } from './calendar';
+import { instantOn } from './calendar';
 import { statusRole, type StatusRole } from './card';
 import { THIS_MONTH, afterLine, dayCountLine } from './copy';
 import { buildDay, type DayStack, type NextThing } from './day';
@@ -214,22 +214,6 @@ function emptyStack(date: string): DayStack {
     // outside the season, and the notice under the header is what says so.
     restReason: null,
   };
-}
-
-/**
- * The instant inside one calendar day the gardener has actually reached.
- *
- * `instantWithinDay` is the whole rule; this is the two fallbacks under it, in
- * one place rather than at each of the two days this screen holds. Midnight
- * where the date is a date the clock cannot be placed inside, and the clock
- * itself where it is not a date at all.
- *
- * @param date - The day, in `YYYY-MM-DD` form.
- * @param clock - The instant the phone read off its own clock.
- * @returns The instant inside that day.
- */
-function instantOn(date: string, clock: Date): Date {
-  return instantWithinDay(date, clock) ?? dayBounds(date)?.from ?? clock;
 }
 
 /**
