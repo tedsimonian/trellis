@@ -602,6 +602,11 @@ It supersedes `logo-placeholder.tsx`, which was temporary and is gone.
 `apps/app/src/ui/app-mark.tsx` draws the leaf on the device from those same paths, so the sign-in screen and `splash-mark.svg` are one drawing rather than two.
 It is a package rather than part of the tool because nothing under `tools/` may be a runtime dependency of the app, and because Metro has to bundle it.
 
+**The mark is dimmed in the dark palette and never repainted, so it carries no dark ink of its own.**
+`DARK_SCENE_OPACITY` in `packages/app-mark/src/geometry.ts` is the whole of the difference between the two splash marks, and `AppMark` applies that same figure as the drawing's own opacity.
+So a request to give the mark a themed colour is a request for a second drawing, and the answer is the opacity that is already there.
+`foundations-app-mark.html` agrees: its construction guides and its swatch labels are ink on fixed grounds rather than on the canvas, which is why they are literals and not roles.
+
 **A control that is mid-act draws its working state and is never greyed out.**
 `working` on `PrimaryButton` and `OutlineButton` in `apps/app/src/ui/controls.tsx`: the label becomes a verb the caller supplies, the surface steps one place along its own ramp, and three static pips stand after the label.
 An ink fill steps to `action.primaryFillPressed` and a boundary control steps to `bg.sunken`, which is `component-sign-out.html`'s own rule.
