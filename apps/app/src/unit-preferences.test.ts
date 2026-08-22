@@ -115,7 +115,7 @@ describe('accountUnitPreferencesFrom', () => {
 
 describe('schemaHasNoUnitWritePath', () => {
   it('says so for the one code PostgREST uses for a function it cannot find', () => {
-    // Migration 0034 is what creates `set_unit_preferences`, so a project
+    // Migration 0035 is what creates `set_unit_preferences`, so a project
     // without it answers this and the store makes the device copy the answer.
     expect(schemaHasNoUnitWritePath({ code: 'PGRST202' })).toBe(true);
   });

@@ -3,6 +3,7 @@ import type { TemperatureUnit, UnitPreferences, UnitSystem } from '@trellis/doma
 import { useEffect, useRef, useState } from 'react';
 
 import { UNIT_PREFERENCES_KEY } from './device-keys';
+import { logFailure } from './log';
 import {
   accountCarriesUnits,
   readUnitPreferences,
@@ -27,6 +28,17 @@ export interface UnitPreferencesHandle {
   readonly saveFailed: boolean;
 }
 
+/** What the log calls an account whose units could not be read at all. */
+const UNITS_NOT_READ = 'the account was not asked what units it holds';
+
+/** What the log calls a change to the units that stayed on the handset. */
+const UNITS_NOT_WRITTEN = 'a change to the units did not reach the account';
+
+/** Whatever was thrown, as one line worth keeping. */
+function reasonFrom(thrown: unknown): string {
+  return thrown instanceof Error ? thrown.message : String(thrown);
+}
+
 /**
  * An account nobody has answered for, which migration 0035 made the row able to
  * say and which is the only state a seed may be written over.
@@ -47,7 +59,7 @@ const OUT_OF_REACH = 'out of reach';
 
 /**
  * An account with nowhere to put the two units, which is every project until
- * migration 0034 lands.
+ * migration 0035 lands.
  *
  * This is the one condition the store turns on, and it turns everything: where
  * the schema does not carry the write path the device copy is authoritative,
@@ -91,7 +103,11 @@ async function askAccount(): Promise<AccountAnswer> {
   try {
     if (!(await accountCarriesUnits())) return SCHEMA_WITHOUT_UNITS;
     return (await readUnitPreferences()) ?? NOTHING_SAID;
-  } catch {
+  } catch (thrown) {
+    // The card the gardener reads carries no code, per `component-states.html`,
+    // so this is the only place the reason survives at all. Without it nobody,
+    // maintainer included, can tell a refused connection from a refused session.
+    logFailure(UNITS_NOT_READ, reasonFrom(thrown));
     return OUT_OF_REACH;
   }
 }
@@ -172,12 +188,12 @@ function accountIsOwed(answer: AccountAnswer, held: UnitPreferences, pressed: bo
  * which is what makes the choice theirs rather than this handset's.
  *
  * **All of that holds only where the account has somewhere to put the answer.**
- * Migration 0034 is what makes that so and it is written and unapplied, so the
+ * Migration 0035 is what makes that so and it is written and unapplied, so the
  * store asks the schema once a launch and the answer turns everything: where the
  * write path is missing the device copy is authoritative, nothing is read from
  * the account and nothing is written to it, and the two rows work exactly as
  * they did before this file changed. The condition is the schema itself, so the
- * day 0034 lands the degradation is inert with nothing to delete and nothing to
+ * day 0035 lands the degradation is inert with nothing to delete and nothing to
  * remember. `accountCarriesUnits` is how it is asked, and why asking writes
  * nothing.
  *
@@ -308,7 +324,10 @@ export function useUnitPreferences(): UnitPreferencesHandle {
           rememberOnDevice(sent);
         }
       },
-      () => {
+      (thrown: unknown) => {
+        // Recorded whether or not anything is drawn about it, because a seed
+        // that keeps failing quietly is the state nobody would otherwise see.
+        logFailure(UNITS_NOT_WRITTEN, reasonFrom(thrown));
         // A seed nobody asked for fails quietly and is asked for again next
         // launch, which is what `answered` tells apart: it says the gardener
         // pressed something, where the absence of a held answer only says the

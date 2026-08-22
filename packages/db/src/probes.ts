@@ -3881,6 +3881,8 @@ async function probeTimeBudget(db: PGlite): Promise<ProbeResult[]> {
     restore: `UPDATE profiles SET weekly_time_budget = 'thirty_minutes'
                 WHERE id = '${PROFILE_A}';`,
   });
+}
+
 /**
  * The two unit settings: the gardener sets their own and nobody else's, and the
  * row can still say that nobody has been asked.
@@ -3963,7 +3965,6 @@ async function probeUnitPreferences(db: PGlite): Promise<ProbeResult[]> {
     counted('set_unit_preferences: the choice is stored', 'allowed', readBack),
     counted('set_unit_preferences: a stranger call left the row alone', 'allowed', unmoved),
   ];
-}
 }
 
 /**

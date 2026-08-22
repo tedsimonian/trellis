@@ -80,7 +80,7 @@ What it does, in three parts:
 
 **It cannot be applied yet, and that is a second problem rather than a pending decision.**
 `0033` fails against the development project, because `0001_enums.sql` is generated and rewritten in place and that project recorded it as applied before the type `0033` alters existed.
-So `0034` is behind a migration that will not run, and the gap is filed as `trellis-development-schema-behind-invisibly`.
+So `0035` is behind a migration that will not run, and the gap is filed as `trellis-development-schema-behind-invisibly`.
 
 **So the app is correct against an un-migrated project by construction, not by anybody remembering to migrate first, and one condition is the whole of it.**
 
@@ -88,7 +88,7 @@ The rule, in the captain's words on 23 August 2026: if the account schema does n
 If it does carry them, the account is authoritative exactly as the rest of this report describes.
 
 That one condition answers both halves of the problem.
-The write path is `set_unit_preferences`, which `0034` creates and nothing else does, so on a project without it every press would end on the failure card and two rows that worked before this change would stop working at all.
+The write path is `set_unit_preferences`, which `0035` creates and nothing else does, so on a project without it every press would end on the failure card and two rows that worked before this change would stop working at all.
 The read side is the other half: those columns still carry `0002`'s `metric` and `0009`'s `celsius` as NOT NULL defaults there, so every row reads metric and Celsius, and drawing that would put metric over the imperial every gardener in the United States and Canada has been reading, on the first launch and with no press behind it.
 Under the rule neither happens, because on such a project the row is never read and the write is never attempted.
 
@@ -103,6 +103,13 @@ The Supabase client is built without `throwOnError`, so it does not reject on a 
 Reading the code alone therefore took a question the server never received for one it declined, and reported a write path nothing had seen.
 That is this whole defect back through the other door, and it needs one dropped request rather than an un-run migration: the row is then read, and on an un-migrated project what it answers is the two column defaults rather than anybody's choice, so a gardener in the United States is converted to metric and Celsius and their device copy is rewritten to match.
 So `askingWasAnswered` is read before the code is, and a reply that carries no code raises, which puts the account out of reach and leaves the copy standing.
+A refused session is the half of the same thing a code comparison gets wrong rather than misses, so 401 and 403 are refused by status too: an expired token answers `PGRST301` and a forbidden one `42501`, both real codes on replies that stopped at the door rather than reaching the function.
+
+**The reason behind both failures goes to the log.**
+The card a gardener reads carries no code, which is `component-states.html`'s rule, so `apps/app/src/log.ts` is the only place the reason survives at all.
+Without it somebody reads "I could not save that" and nobody, maintainer included, can tell a refused connection from a refused session from the schema.
+Both swallowing points are closed: the account read's catch, and the write's rejection handler, each logging on its way out rather than at the call site.
+`you/use-reach.ts` has the same gap and is deliberately left alone, because the shared write boundary covering both call sites is filed as `trellis-account-setting-writes-need-one-boundary` and a settings sibling is not reworked on a branch already through review.
 
 **A missing function may be degraded on and a network failure may not.**
 That is not a softening of the earlier decision that a press which failed to reach the network must show the failure card rather than keep a provisional value; it is the same distinction stated from the other side.
@@ -110,12 +117,12 @@ A network failure is temporary and undetectable from the response, so degrading 
 A missing function is deterministic, detectable and a statement about the schema rather than about the connection.
 So `schemaHasNoUnitWritePath` matches that one code and nothing else, and a refused connection, a timeout, an expired session and a question that could not be put at all keep the failure card, the roll-back and `saveFailed`.
 
-**Nothing has to be removed when `0034` lands.**
+**Nothing has to be removed when `0035` lands.**
 The condition is the schema itself, so the day the migration is applied `accountCarriesUnits` answers yes and every branch below it goes cold on its own.
 There is no value guard to delete, no flag to unset and no ticket standing in for a mechanism.
 
 The earlier value guard, which read a metric and Celsius row as nobody having answered, is gone with this.
-It was a second guard for the same problem, and it carried a cost this rule does not: after `0034` landed it would have made a second handset seed the region default over a genuine metric choice, and the first phone would then have read that back as an answer, so the choice would have been lost everywhere and the engine would have started sending Fahrenheit to a gardener who chose Celsius.
+It was a second guard for the same problem, and it carried a cost this rule does not: after `0035` landed it would have made a second handset seed the region default over a genuine metric choice, and the first phone would then have read that back as an answer, so the choice would have been lost everywhere and the engine would have started sending Fahrenheit to a gardener who chose Celsius.
 Under the schema rule that cannot happen, because on an un-migrated project nothing seeds from the account at all, and on a migrated one a metric and Celsius row is an ordinary answer again.
 
 Everything below is proved against those migrations applied to an in-process PostgreSQL, which is the same SQL Supabase would run.

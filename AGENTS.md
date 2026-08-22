@@ -1436,7 +1436,7 @@ No country rule is restated in SQL, because that rule has one home.
 
 **All of that holds only where the account has somewhere to put the answer, and one condition decides it.**
 The rule: where the schema does not carry the unit columns' write path the device copy is authoritative, so reads come from the device, writes go to the device, nothing is written to the account and nothing is seeded from it; where it does, the account is authoritative exactly as above.
-`0034` is what creates `set_unit_preferences`, and it is written and unapplied and cannot simply be applied, because `0033` fails against development, where `0001` is rewritten in place and the project recorded it as applied before the type existed, filed as `trellis-development-schema-behind-invisibly`.
+`0035` is what creates `set_unit_preferences`, and it is written and unapplied and cannot simply be applied, because `0033` fails against development, where `0001` is rewritten in place and the project recorded it as applied before the type existed, filed as `trellis-development-schema-behind-invisibly`.
 So on every project the app can reach today the write would fail every time, which would put a failure card under two rows that worked perfectly well before, and the columns still carry `0002`'s `metric` and `0009`'s `celsius` as NOT NULL defaults, so reading them would draw metric over every gardener in the United States and Canada on their first launch with no press behind it.
 One condition answers both.
 
@@ -1446,13 +1446,16 @@ The answer is held beside the account's own in `use-unit-preferences.ts` and nev
 **A missing function may be degraded on and a network failure may not**: the first is deterministic, detectable and a statement about the schema, and the second says nothing about where the answer belongs, so `schemaHasNoUnitWritePath` matches that one code and a refused connection, a timeout and an expired session all keep the failure card.
 **Only an answer that came back may answer it at all**, which is `askingWasAnswered` and is read before the code is: the client is built without `throwOnError`, so a dropped request comes back as a reply of its own at status 0 carrying an empty code, and reading the code alone reported a write path nothing had seen.
 That is the same defect through the other door, because the row is then read and the un-migrated project's two column defaults are drawn over a gardener who has been reading imperial since their first screen; it now raises and the account is simply out of reach.
+A refused session is the half of that a code comparison gets wrong rather than misses, so 401 and 403 are refused by status as well: an expired token answers `PGRST301` and a forbidden one `42501`, both of them real codes on replies that stopped at the door, and taking either for the function's own answer would record a write path on the strength of being shut out.
 `apps/app/src/unit-preferences-account.test.ts` holds the edge over the shapes the client really answers with.
-The condition is the schema itself, so the day `0034` lands the degradation is inert by construction, with nothing to delete and nobody to remember it.
+The condition is the schema itself, so the day `0035` lands the degradation is inert by construction, with nothing to delete and nobody to remember it.
 
 **A press is never dropped in silence, and the three ways it used to be are worth knowing.**
 `apps/app/src/use-unit-preferences.ts` sends a press whether or not the account could be read, because a press is unambiguously the gardener's own answer while a seed onto an account nobody could read would write over a choice the phone has not seen; a send that does not land ends on `FailureCard` with the rows back where the account, or failing that this handset's copy, still has them.
 The rejection handler reads `answered` rather than the absence of a held answer, because a change refused while the account still says nothing has no held answer either and was being written off as a seed nobody asked for.
 And a write that lands is recorded even when a later press has superseded it, so one row changed and changed straight back inside one round trip is corrected rather than leaving the account holding the discarded value for the next launch to draw.
+The card carries no code, per `component-states.html`, so both failure paths write the reason to `apps/app/src/log.ts` on their way out: without it a gardener reads "I could not save that" and nobody, maintainer included, can tell a refused connection from a refused session from the schema.
+`you/use-reach.ts` still has that gap and is left alone here, because the shared write boundary covering both is filed as `trellis-account-setting-writes-need-one-boundary`.
 **That is the case that is closed, and it is closed because the second press owes nothing, so no second write ever starts.**
 Two different rows pressed in separate ticks do start one while the first is still in the air, and the recording settles them only where the answers come back in the order the account applied them.
 Serialising these writes behind one boundary is what closes that, and it is filed as `trellis-account-setting-writes-need-one-boundary`, covering this store and `you/use-reach.ts` together.

@@ -153,6 +153,16 @@ export function schemaHasNoUnitWritePath(error: { readonly code?: string } | nul
  */
 const NEVER_REACHED_THE_SERVER = 0;
 
+/**
+ * The two statuses PostgREST answers before a request reaches the function.
+ *
+ * 401 is a session it would not accept and 403 is one it accepted and would not
+ * let through, and each carries a real code of its own, `PGRST301` and `42501`.
+ * So both look like an answer to a reader that only checks for a code, and
+ * neither is the function answering: the request stopped at the door.
+ */
+const REFUSED_AT_THE_DOOR = [401, 403];
+
 /** Whatever the asking call answered with, which is a reply either way. */
 export interface AskingReply {
   readonly error: { readonly code?: string } | null;
@@ -172,11 +182,18 @@ export interface AskingReply {
  * code either and gets the same answer: whatever replied is not the thing being
  * asked.
  *
+ * A refused session is the case the code alone gets wrong rather than misses. An
+ * expired token comes back at 401 carrying `PGRST301` and a forbidden one at 403
+ * carrying `42501`, so both are real codes on replies that never reached the
+ * function, and reading them as an answer would record that the account carries
+ * the units on the strength of a door being shut.
+ *
  * @param reply - What the client answered with.
  * @returns True where PostgREST itself replied.
  */
 export function askingWasAnswered(reply: AskingReply): boolean {
   if (reply.status === NEVER_REACHED_THE_SERVER) return false;
+  if (REFUSED_AT_THE_DOOR.includes(reply.status)) return false;
   return reply.error === null || (reply.error.code ?? '') !== '';
 }
 

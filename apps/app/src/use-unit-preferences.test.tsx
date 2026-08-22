@@ -36,7 +36,7 @@ import { useUnitPreferences } from './use-unit-preferences';
  * account holding the discarded answer and the next launch drawing it over the
  * gardener.
  *
- * **The account having nowhere to put the answer.** Migration 0034 is what
+ * **The account having nowhere to put the answer.** Migration 0035 is what
  * creates the write path and it is written and unapplied, so every project the
  * app can reach today refuses the write. Both branches of that one condition are
  * held here, and so is the line between them: a schema that says it has no write
@@ -166,7 +166,7 @@ beforeEach(() => {
   account.carriesUnits.mockReset();
   account.read.mockReset();
   account.write.mockReset();
-  // A project with migration 0034 applied, which is the shape everything below
+  // A project with migration 0035 applied, which is the shape everything below
   // except the two schema tests is about.
   account.carriesUnits.mockResolvedValue(true);
   storage.getItem.mockResolvedValue(JSON.stringify(ON_THE_DEVICE));
@@ -259,9 +259,11 @@ describe('an account that already holds an answer', () => {
     // gardener, so it comes back on a phone that has never seen it, and it comes
     // back after a sign-out has cleared the copy.
     //
-    // A mixed answer rather than metric and Celsius, which no read can produce
-    // while migration 0034 is unapplied, and which is therefore no longer a
-    // state this store can be shown.
+    // A mixed answer rather than metric and Celsius, for a reason about this
+    // machine rather than about the store: `deviceUnitPreferences()` reads the
+    // host's own locale, so with nothing in storage the copy is metric and
+    // Celsius on a metric machine, the account would be answering what the phone
+    // already held, and the write below would never fire.
     storage.getItem.mockResolvedValue(null);
     account.read.mockResolvedValue(ANSWERED_ELSEWHERE);
 
@@ -447,7 +449,7 @@ describe('the gardener changing one row twice inside one round trip', () => {
 
 describe('an account with nowhere to put the two units', () => {
   it('makes the device the answer, so the rows still work', async () => {
-    // Migration 0034 creates `set_unit_preferences` and is written and
+    // Migration 0035 creates `set_unit_preferences` and is written and
     // unapplied, so on every project the app can reach today PostgREST answers
     // that the function is not in the schema. Writing anyway would put a failure
     // card under two rows that worked perfectly well before this file changed.
