@@ -6,7 +6,7 @@ The repository holds the whole chain the product runs on: the monorepo and its m
 `apps/app` is the phone app shell, Google sign-in, onboarding, four tabs, a Tasks screen drawn on real engine output, and a Garden tab that draws the gardener's own spaces.
 A garden holds as many spaces as the gardener describes, and adding one re-plans the whole garden against the one week they said they have.
 `packages/agent` is the model layer: a provider registry and router, the review pass over a batch of candidates, and the usage accounting that fills `agent_runs`, which is the whole cost model; see "The model layer" and "Things that are load bearing".
-`apps/engine` is the service that runs a pass on a schedule: three Inngest functions, two of them hourly crons and one on the `trellis/forecast.changed` event, and it is the only thing that writes a row into `tasks`; both crons are stood down in production and run in every other environment, which "The engine" explains.
+`apps/engine` is the service that runs a pass on a schedule: three Inngest functions, two of them hourly crons and one on the `trellis/forecast.changed` event, and it is the only thing that writes a row into `tasks`; both crons run on the `develop` lane and on a developer's own machine and are stood down everywhere else, which "The engine" explains.
 The phone still replays a gardener's first season on the device the moment they finish onboarding, because the app does not read a server-planned season yet; see "Onboarding" and "The season the app opens on".
 
 ## Before you branch
@@ -495,19 +495,23 @@ An hourly Inngest cron runs the daily pass for every garden at five in its own m
 There is no revalidation-only path, because plan section 5.7's Thursday is its own Monday with a different forecast in it.
 The timezone bucket keys on `locations.timezone`, not on `profiles.timezone`: a Minneapolis bed does not become a Seoul bed when its owner moves.
 
-**Production is stood down, and the two hourly crons are the whole of what that means.**
-Captain's decision, 19 August 2026: production has a schema and nothing in it, so the pass and the digest were completing every hour over zero gardeners and reporting success for writing nothing.
-`apps/engine/src/schedules.ts` holds the condition and `engineFunctionsFor` in `apps/engine/src/index.ts` reads it, so a production deployment hands Inngest a shorter list and Inngest archives what it stops being told about.
-Nothing is deleted and the schema is untouched: it is deferred until production has a crop catalogue and a gardener in it, and deleting the one condition brings both crons back.
-Development is unchanged, because `VERCEL_ENV` is absent under `pnpm engine:dev` and a push to `develop` deploys into a Vercel environment of that name rather than into production.
-**Production is deployed by hand and nothing in this repository does it**, so merging the condition does not stop the crons; the deployment that carries it does.
-See "How it deploys" in the engine's README.
+**The two hourly crons run on the `develop` lane and on a developer's own machine, and nowhere else.**
+Production is stood down by the captain's decision of 19 August 2026, because it has a schema and nothing in it, so both crons completed every hour over zero gardeners and reported success for writing nothing.
+Preview is stood down by the captain's decision of 22 August 2026, because a preview deployment holds no credentials by design, so both crons failed every hour in every open pull request at once: 433 HTTP 500s in the hour measured that morning against 8 successes on `develop`, across 51 branches each holding a scheduler app of its own.
+`apps/engine/src/schedules.ts` holds the condition and `engineFunctionsFor` in `apps/engine/src/index.ts` reads it, so a stood down deployment hands Inngest a shorter list and Inngest archives what it stops being told about.
+**The lane is told apart from a pull request by `VERCEL_TARGET_ENV` and never by `VERCEL_ENV`**, because the `develop` lane is a Vercel custom environment and a custom environment is a branch deployment, so both read `preview` in `VERCEL_ENV`.
+Nothing is deleted and the schema is untouched, and `forecastChanged` is served everywhere because it is not a schedule: a stood down deployment serves one function and every other deployment serves three.
+**Production is deployed by hand and nothing in this repository does it**, so merging a stand-down does not stop production's crons; the deployment that carries it does.
 
-**Deploying the engine is not syncing it, and as of 2026-08-19 nothing syncs it.**
-Inngest learns a function list by calling a deployment's own `/api/inngest`, then fires against the URL it learned, so an unsynced deployment changes nothing Inngest believes.
-No deployment has synced since 2026-08-13 in any environment: the `develop` lane's branch environment archived itself three days later and has scheduled nothing since 2026-08-16, and the stand-down above went to production on 2026-08-19 and left both crons firing.
-Every documented cause on the Vercel side is ruled out, so what is left is the Inngest half of the integration, which is a dashboard the captain holds and no credential here reaches.
-Read "How it reaches Inngest" in the engine's README before believing a change to the function list is live.
+**A deployment that would register a cron it cannot run refuses the whole route.**
+`refuseUnrunnableSchedules` in `apps/engine/src/schedules.ts`, called from `apps/engine/src/handler.ts`.
+Inngest reads a function list once at the sync and fires against the URL it learned for as long as that app lives, so a cron registered by a deployment with no credentials does not fail once, it fails every hour for ever where nobody is looking.
+The check is the credentials a pass itself needs rather than the environment's name a second time, because a name can be wrong in ways this repository cannot see.
+
+**Deploying the engine is not syncing it, and since some point between 19 and 22 August 2026 every deployment syncs.**
+Inngest learns a function list by calling a deployment's own `/api/inngest`, then fires against the URL it learned, so an unsynced deployment changes nothing Inngest believes and a wrong list is a green sync followed by an hourly failure.
+Which projects and environments are enabled to sync is the Inngest half of the integration, a dashboard the captain holds and no credential here reaches, and archiving an app that already holds a cron is settled there too.
+Read "Where the hourly crons run" and "How it reaches Inngest" in the engine's README before believing a change to the function list is live.
 
 **Revalidation is the generator run, not a second copy of the rules.**
 `generateCandidates` reads nothing about which tasks are open, so re-running it against today's forecast asks exactly "would this job be proposed now".
