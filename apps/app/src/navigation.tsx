@@ -90,8 +90,9 @@ import { useHeadPadding } from './ui/screen-edges';
  * **Four screens are pushed over You, for the same reason.** A You row that
  * carries a chevron means the screen changes, so each chevron on that tab is a
  * screen in this stack: the zone row opens the place the garden is in, the
- * daily-message row opens what the product sends, the notices row opens what it
- * is allowed to interrupt with, and the account row opens the account.
+ * daily-message row opens what the product sends, the notices row opens every
+ * font, picture, service and package the app carries and the terms each one is
+ * carried under, and the account row opens the account.
  * `component-sign-out.html` puts the one control that ends the session on the
  * last of those rather than at the foot of the list. All four are reachable: the
  * daily-message row has carried its handler, and with it its chevron, since the

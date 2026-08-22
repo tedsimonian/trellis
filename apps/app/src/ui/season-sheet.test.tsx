@@ -14,7 +14,6 @@ import {
 import { CLOSE_THE_SEASON } from '../season/copy';
 import type { SeasonSheet } from '../season/sheet';
 import { ThemeProvider } from '../theme';
-import { drawn } from './drawn.test-helper';
 import { SEASON_SHEET_ID, SeasonSheetView } from './season-sheet';
 
 /**
@@ -86,7 +85,7 @@ function controls(): readonly ReturnType<typeof screen.getByRole>[] {
 
 /** Presses the scrim, which is the only control the sheet has. */
 async function pressTheScrim(): Promise<void> {
-  const scrim = drawn(controls()[0], 'scrim');
+  const scrim = screen.getByRole('button', { name: CLOSE_THE_SEASON });
   await act(async () => {
     await fireEvent.press(scrim);
   });

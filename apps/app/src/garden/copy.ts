@@ -238,10 +238,13 @@ export const CHANGE_HOW_MANY_THERE_ARE = 'Change how many there are';
 /**
  * What pressing the scrim over the group count does.
  *
- * The sheet has no close control and no confirm: each press of the counted
- * field is already the change, so leaving the sheet keeps what it says rather
- * than discarding anything. The label says that, because a scrim announced as
- * an unnamed button says nothing at all.
+ * **An extension to the design system, marked as one.** The system states the
+ * scrim and states that this sheet carries no close control, and it publishes no
+ * name for the scrim, so a screen reader announced the only way off the sheet as
+ * an unnamed button. This wording is the act rather than the shape: the sheet
+ * has no confirm either, because each press of the counted field is already the
+ * change, so leaving it keeps what it says rather than discarding anything. See
+ * `docs/design-requests/2026-08-22-naming-the-scrim.md`.
  */
 export const CLOSE_AND_KEEP_THE_COUNT = 'Close and keep the count';
 

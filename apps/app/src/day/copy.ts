@@ -779,10 +779,12 @@ export function whichDayQuestion(family: TaskFamily): string {
 /**
  * What pressing the scrim over the list of days does.
  *
- * The sheet has no close control by design, so the scrim is the only way off
- * it, and a screen reader announced it as an unnamed button until 2026-08-22.
- * The label states the act rather than the shape: leaving this sheet closes it
- * and answers nothing, which is exactly what `onDismiss` does.
+ * **An extension to the design system, marked as one.** The system states the
+ * scrim and states that this sheet carries no close control, and it publishes no
+ * name for the scrim, so a screen reader announced the only way off the sheet as
+ * an unnamed button. This wording is the act rather than the shape: leaving this
+ * sheet closes it and answers nothing, which is exactly what `onDismiss` does.
+ * See `docs/design-requests/2026-08-22-naming-the-scrim.md`.
  */
 export const CLOSE_WITHOUT_ANSWERING = 'Close without answering';
 
