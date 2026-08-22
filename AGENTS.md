@@ -2453,7 +2453,13 @@ Both screens, both controls and every sentence in the picture are the real ones,
 **A picture says nothing true about the network until the harness asks a host the page can reach.**
 The app probes the Supabase address, and a page served from localhost cannot make that request at all, so every capture carried "No signal here" across the top of it and the app was right about the browser it was in.
 `apps/app/src/use-reachability.harness.ts` asks the host that served the page instead, through the same `apps/app/src/probe-host.ts` the phone uses, so what a picture says about signal is measured rather than seeded and a run with no dev server still draws the band.
-The six status fixtures now head themselves with the stale-weather band instead, because a fixture pins its season to April 2027 while the app reads the real clock; `tools/visual-harness/SURFACES.md` says what fixing that would move, and `docs/visual-comparison-offline-band-2026-08-22.md` is the re-measurement of the register once the false band was off.
+`docs/visual-comparison-offline-band-2026-08-22.md` is the re-measurement of the register once that false band was off.
+
+**A picture says nothing true about the day either, until the clock agrees with the fixture the surface is standing on.**
+Every fixture garden pins its season to 15 April 2027 and the app read the real clock, so `noticeFor` correctly reported a forecast eight months ahead as unchecked and every fixture surface swapped the offline band for the stale-weather one.
+`apps/app/src/use-clock.harness.ts` answers `HARNESS_CLOCK` where a surface names a fixture garden, and the real clock everywhere else, so a genuinely stale forecast still draws the band and `notice-stale`, which asks for that band by name and stands on no fixture, still draws it.
+Which fixture was asked for is read in one place, `apps/app/src/garden/harness-garden-asked.ts`, because the garden's stand-in reaches the clock's through the real hook between them and a flag read inside either would close that ring at module load.
+`docs/visual-comparison-fixture-clock-2026-08-22.md` is that run.
 
 **What proves the app is ready is `tools/visual-harness/src/ready.ts`, and it is the router rather than any sentence.**
 A surface with no steps is already the one the harness asked for, so it waits on its own `drawnWhen`: the sign-in screen's returning variant draws Welcome back and none of the first run's prose, so a run that waited on the signed-out home sentence waited its whole ten minutes out on a screen that was already on the display, then reported a bundling failure.

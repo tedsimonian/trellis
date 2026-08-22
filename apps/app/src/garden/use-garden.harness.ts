@@ -2,6 +2,18 @@ import type { UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 
 import {
+  CROWDED_GARDEN,
+  PLAIN_GARDENS,
+  PROTOTYPE_GARDEN,
+  RESTING_GARDEN,
+  SOWING_GARDEN,
+  WAITING_GARDEN,
+  harnessGardenAsked,
+  statusAsked,
+  type HarnessGarden,
+  type PlainGarden,
+} from './harness-garden-asked';
+import {
   HARNESS_CLOCK,
   HARNESS_CROWDED_GARDEN,
   HARNESS_CROWDED_SEASON,
@@ -14,10 +26,8 @@ import {
   HARNESS_TODAY,
   HARNESS_WAITING_GARDEN,
   HARNESS_WAITING_SEASON,
-  STATUS_KEYS,
   statusGarden,
   statusSeason,
-  type StatusFixture,
 } from './harness-garden';
 import { useContainerWidth } from '../layout/use-width';
 import { gardenScreen } from './screen';
@@ -50,98 +60,6 @@ import type { Garden } from './garden';
  * the request rather than against the file that wrote it.
  */
 
-/**
- * Where the harness says which garden to draw.
- *
- * Device storage, because the harness already seeds device storage before it
- * loads a surface and clears it between surfaces. Read once per render rather
- * than kept in state: nothing changes it while the app is running.
- */
-export const HARNESS_GARDEN_KEY = 'trellis.harness.garden.v1';
-
-/** The eight-space garden the design system's own garden cards are drawn on. */
-const PROTOTYPE_GARDEN = 'prototype';
-
-/** The one space of twelve beds, which is the garden the picture has to re-pack. */
-const CROWDED_GARDEN = 'crowded';
-
-/**
- * The one bed holding the one job the surfaces behind a card are reached from.
- *
- * `harness-garden.ts` says why it exists: the task detail view and the diary
- * entry a completion files are both reached by naming the job on the stage, and
- * the seeded season puts a different job there as the calendar moves.
- */
-const SOWING_GARDEN = 'sowing';
-
-/**
- * The one bed holding one crop the calendar has not reached yet.
- *
- * The Garden tab's answer to a chip that reads `to plant`: the two dates the
- * engine is waiting on, said under the chip. Nothing in the app's own garden is
- * waiting on a sowing, because the seeded season is a week in August with
- * everything already growing, so this is the only way that sentence can be
- * photographed. See `harness-garden.ts`.
- */
-const WAITING_GARDEN = 'waiting';
-
-/**
- * The one bed the rain is about to water, on a day with nothing else on it.
- *
- * The Tasks screen's quiet day, drawing the whole of the reason
- * `scenario-quiet-day.html` calls load-bearing: the rain half and the closing
- * half joined. Nothing in the app's own season can draw it, because the seeded
- * recording is a week of August whose rain never covers what a crop needs, so
- * this is the only way that sentence can be photographed. See
- * `harness-garden.ts`.
- */
-const RESTING_GARDEN = 'resting';
-
-/**
- * What a status garden is called, which is the status prefixed.
- *
- * One garden per status rather than one garden of six jobs, because the day
- * draws at most `renderRule.dayMaxCards` cards and a stack would bury whichever
- * status the order put last. `harness-garden.ts` says the rest.
- */
-const STATUS_PREFIX = 'status-';
-
-/**
- * A garden whose name is the whole of what the flag says.
- *
- * Exported because `HarnessGarden` is built out of it, and a public union that
- * names a private half is a type a caller cannot write down.
- */
-export type PlainGarden =
-  | typeof PROTOTYPE_GARDEN
-  | typeof CROWDED_GARDEN
-  | typeof SOWING_GARDEN
-  | typeof WAITING_GARDEN
-  | typeof RESTING_GARDEN;
-
-/**
- * Which garden the harness is standing the app on.
- *
- * Exported because both stand-ins resolve it: the Garden tab's and the season
- * store's. `tools/visual-harness/src/surfaces.ts` states the same union on its
- * own side, which is the catalogue rather than the runtime.
- */
-export type HarnessGarden = PlainGarden | `status-${StatusFixture}`;
-
-/**
- * The gardens whose name is the whole of what the flag says.
- *
- * A list rather than a chain of comparisons, so a fourth one is a row here and
- * the recognising below stays one decision.
- */
-const PLAIN_GARDENS: readonly PlainGarden[] = [
-  PROTOTYPE_GARDEN,
-  CROWDED_GARDEN,
-  SOWING_GARDEN,
-  WAITING_GARDEN,
-  RESTING_GARDEN,
-];
-
 /** What each of them draws, and the season it is drawn against. */
 const PLAIN_FIXTURES: Readonly<
   Record<PlainGarden, { readonly garden: Garden; readonly season: Season }>
@@ -168,53 +86,6 @@ function plainFixture(which: HarnessGarden): { readonly garden: Garden; readonly
   const plain = PLAIN_GARDENS.find((known) => known === which);
   if (plain === undefined) throw new Error(`No fixture garden is called ${which}.`);
   return PLAIN_FIXTURES[plain];
-}
-
-/** Which status a name asks for, or null where it asks for something else. */
-function statusAsked(name: string): StatusFixture | null {
-  const status = name.startsWith(STATUS_PREFIX) ? name.slice(STATUS_PREFIX.length) : null;
-  return STATUS_KEYS.find((known) => known === status) ?? null;
-}
-
-/**
- * Which fixture garden the harness asked for, or null for the app's own.
- *
- * `prototype` is the eight-space garden the design system draws, `crowded` is
- * the one space of twelve beds the re-packing needs, `sowing` is the one bed
- * holding the one job the surfaces behind a card are reached from, `waiting` is
- * the one bed whose crop the calendar has not reached yet, and `resting` is the
- * one bed the rain is about to water; `harness-garden.ts` says what each is for. Anything else is nothing, so a
- * stale mark draws the real garden rather than a garden nobody chose.
- *
- * `localStorage` and not `AsyncStorage`, because this is answered during the
- * first render and an asynchronous read would draw the real garden for a frame
- * first. It exists only on the web, which is the only place the harness runs.
- *
- * @returns The garden asked for, or null.
- */
-export function harnessGardenAsked(): HarnessGarden | null {
-  try {
-    return harnessGardenNamed(globalThis.localStorage.getItem(HARNESS_GARDEN_KEY) ?? '');
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Which garden a stored name stands for, or null where it stands for none.
- *
- * Separate from the read above so the reading and the recognising are one thing
- * each. Anything unrecognised is nothing, so a stale mark draws the real garden
- * rather than a garden nobody chose.
- *
- * @param name - What the flag holds.
- * @returns The garden, or null.
- */
-function harnessGardenNamed(name: string): HarnessGarden | null {
-  const plain = PLAIN_GARDENS.find((known) => known === name);
-  if (plain !== undefined) return plain;
-  const status = statusAsked(name);
-  return status === null ? null : `${STATUS_PREFIX}${status}`;
 }
 
 /**

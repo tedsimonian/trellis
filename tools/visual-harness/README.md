@@ -139,7 +139,19 @@ The app was right and the picture was wrong, and every capture of the Tasks scre
 Nothing states an answer: it is the same request with the same timeout put to the address the app is actually talking to here, so a run whose dev server has gone draws the band, because by then the band is true.
 The watch, its retry, the foreground signal and every sentence the answer produces are the app's own, and a surface that names one of the five notice states still gets it from `apps/app/src/notice.harness.ts`.
 
-`docs/visual-comparison-offline-band-2026-08-22.md` is the run that took the band off, entry by entry, and it names the one thing this did not fix: on a fixture garden the app still heads itself with the stale-weather band, because a fixture pins its season to April 2027 while the app reads the real clock.
+`docs/visual-comparison-offline-band-2026-08-22.md` is the run that took the band off, entry by entry, and it names the one thing that fix left behind, which is the next item.
+
+**The clock, which the app reads and a fixture garden does not.**
+Every fixture pins its season to `HARNESS_TODAY`, 15 April 2027, so that two runs photograph the same garden.
+The app read the wall clock for what today is, compared a forecast eight months ahead of it against today, and correctly headed every fixture surface with "I have not been able to check your weather since Thursday. This is what I knew then."
+The same shape as the offline band, in the same strip: a true statement about an environment the picture is not supposed to be showing.
+
+`apps/app/src/use-clock.harness.ts` corrects it by answering the fixture's own instant, and only where a surface names a fixture garden.
+Nothing states an answer anywhere else: a surface on the seeded season keeps the real clock, the real foreground signal and the real day turn, so a genuinely stale forecast still draws the band because by then the band is true.
+The two halves are held apart by `apps/app/src/garden/harness-garden-asked.ts`, which is the one place that says which fixture was asked for and is read by all three stand-ins that need to agree about it.
+`notice-stale` is the control: it asks for the band by name and stands on no fixture, so it still draws it.
+
+`docs/visual-comparison-fixture-clock-2026-08-22.md` is that run, with the three register entries it moves read before and after.
 
 **The checked-in baseline is part of this setting rather than beside it.**
 `compare --capture app` takes the app pictures that are absent and reads the prototype side out of `baseline/`, so a flag that changes how text is drawn has to be applied to both or it makes the score worse.
