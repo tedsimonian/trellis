@@ -4,6 +4,7 @@ import {
   accountUnitPreferencesFrom,
   deviceUnitPreferences,
   regionFromLocale,
+  schemaHasNoUnitWritePath,
   unitPreferencesFrom,
   unitPreferencesSchema,
 } from './unit-preferences';
@@ -13,9 +14,6 @@ const IMPERIAL = { length: 'imperial', temperature: 'fahrenheit' } as const;
 
 /** What it gives everywhere else. */
 const METRIC = { length: 'metric', temperature: 'celsius' } as const;
-
-/** The profile row a hosted project holds while migration 0034 is unapplied. */
-const METRIC_ROW = { length_unit_system: 'metric', temperature_unit: 'celsius' } as const;
 
 describe('regionFromLocale', () => {
   it('reads the country out of the tags a phone actually reports', () => {
@@ -84,21 +82,11 @@ describe('accountUnitPreferencesFrom', () => {
       }),
     ).toEqual(IMPERIAL);
     expect(
+      accountUnitPreferencesFrom({ length_unit_system: 'metric', temperature_unit: 'celsius' }),
+    ).toEqual(METRIC);
+    expect(
       accountUnitPreferencesFrom({ length_unit_system: 'imperial', temperature_unit: 'celsius' }),
     ).toEqual({ length: 'imperial', temperature: 'celsius' });
-    expect(
-      accountUnitPreferencesFrom({ length_unit_system: 'metric', temperature_unit: 'fahrenheit' }),
-    ).toEqual({ length: 'metric', temperature: 'fahrenheit' });
-  });
-
-  it('answers nothing for a row still holding the columns own defaults', () => {
-    // Migration 0034 is written and unapplied, and cannot be applied while 0033
-    // fails against development, so every row on a hosted project still reads
-    // 0002's `unit_system NOT NULL DEFAULT 'metric'` and 0009's
-    // `temperature_unit NOT NULL DEFAULT 'celsius'`. Reading that pair as a
-    // choice would draw metric over every gardener in the United States and
-    // Canada on their first launch, with no press behind it.
-    expect(accountUnitPreferencesFrom({ ...METRIC_ROW })).toBeNull();
   });
 
   it('answers nothing for an account nobody has been asked for', () => {
@@ -121,5 +109,34 @@ describe('accountUnitPreferencesFrom', () => {
   it('answers nothing rather than throwing on a shape it does not speak', () => {
     expect(accountUnitPreferencesFrom(null)).toBeNull();
     expect(accountUnitPreferencesFrom({ length_unit_system: 'furlongs' })).toBeNull();
+  });
+});
+
+describe('schemaHasNoUnitWritePath', () => {
+  it('says so for the one code PostgREST uses for a function it cannot find', () => {
+    // Migration 0034 is what creates `set_unit_preferences`, so a project
+    // without it answers this and the store makes the device copy the answer.
+    expect(schemaHasNoUnitWritePath({ code: 'PGRST202' })).toBe(true);
+  });
+
+  it('says nothing of the sort for a network or a session failure', () => {
+    // A refused connection, a timeout and an expired session are statements
+    // about the network or the session rather than about the schema, so none of
+    // them may make the phone hold an answer the account never sees.
+    expect(schemaHasNoUnitWritePath({ code: 'PGRST301' })).toBe(false);
+    expect(schemaHasNoUnitWritePath({ code: '42501' })).toBe(false);
+    expect(schemaHasNoUnitWritePath({})).toBe(false);
+    expect(schemaHasNoUnitWritePath(null)).toBe(false);
+  });
+
+  it('reads the code rather than the message, which is prose', () => {
+    // The wording is a version of PostgREST's to change; the code is the
+    // contract. A message naming the function with no code is not the signal.
+    expect(
+      schemaHasNoUnitWritePath({
+        code: '42883',
+        message: 'Could not find the function public.set_unit_preferences',
+      } as { code: string }),
+    ).toBe(false);
   });
 });

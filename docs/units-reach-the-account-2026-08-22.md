@@ -82,17 +82,35 @@ What it does, in three parts:
 `0033` fails against the development project, because `0001_enums.sql` is generated and rewritten in place and that project recorded it as applied before the type `0033` alters existed.
 So `0034` is behind a migration that will not run, and the gap is filed as `trellis-development-schema-behind-invisibly`.
 
-**So the app is correct against an un-migrated project by construction, not by anybody remembering to migrate first.**
-On a project still carrying `0002`'s `unit_system NOT NULL DEFAULT 'metric'` and `0009`'s `temperature_unit NOT NULL DEFAULT 'celsius'`, every profile row reads exactly metric and Celsius.
-Read as a choice, that pair draws metric over the imperial every gardener in the United States and Canada has been reading, on the first launch of any build carrying this change and with no press behind it, which is the direct inverse of the requirement not to make existing gardeners worse on the way past.
-`PRE_MIGRATION_COLUMN_DEFAULTS` in `apps/app/src/unit-preferences.ts` is therefore the guard: a row reading exactly that pair is nobody having answered, so the store takes the seed path and the gardener's own choice stands and is written up.
-Nothing detects the migration state, nothing queries the schema and there is no flag, because a build that behaves differently depending on which project it happens to be pointed at is the same hazard one layer along.
+**So the app is correct against an un-migrated project by construction, not by anybody remembering to migrate first, and one condition is the whole of it.**
 
-The cost is real and is the trade the captain accepted on 22 August 2026.
-A gardener who genuinely chose metric and Celsius cannot be told apart from an account nobody has asked.
-Their choice is seeded back up from this handset's copy rather than read back off the account, so it stands on the phone they answered on, and a phone that has never seen it opens on the region default instead.
-That is one gardener in one narrow case against every imperial gardener being converted on first launch.
-The guard goes when `0034` lands.
+The rule, in the captain's words on 23 August 2026: if the account schema does not carry the unit columns, the device copy is authoritative, so reads come from the device, writes go to the device, nothing is written to the account and nothing is seeded from the account.
+If it does carry them, the account is authoritative exactly as the rest of this report describes.
+
+That one condition answers both halves of the problem.
+The write path is `set_unit_preferences`, which `0034` creates and nothing else does, so on a project without it every press would end on the failure card and two rows that worked before this change would stop working at all.
+The read side is the other half: those columns still carry `0002`'s `metric` and `0009`'s `celsius` as NOT NULL defaults there, so every row reads metric and Celsius, and drawing that would put metric over the imperial every gardener in the United States and Canada has been reading, on the first launch and with no press behind it.
+Under the rule neither happens, because on such a project the row is never read and the write is never attempted.
+
+**Asking writes nothing.**
+`accountCarriesUnits` in `apps/app/src/unit-preferences-account.ts` calls the write path with a null half.
+The function raises on a null half before it reaches its UPDATE, which `probeUnitPreferences` already holds against the real migrations, so the mechanism rests on a behaviour under test rather than on a hope.
+A schema that carries the function refuses; a schema that does not answers `PGRST202`.
+It is asked once a launch, held beside the account's own answer and written to no device key, because it is a fact about the schema the app is talking to now and a stale yes is the split brain this slice exists to remove.
+
+**A missing function may be degraded on and a network failure may not.**
+That is not a softening of the earlier decision that a press which failed to reach the network must show the failure card rather than keep a provisional value; it is the same distinction stated from the other side.
+A network failure is temporary and undetectable from the response, so degrading on it would be a guess.
+A missing function is deterministic, detectable and a statement about the schema rather than about the connection.
+So `schemaHasNoUnitWritePath` matches that one code and nothing else, and a refused connection, a timeout and an expired session all keep the failure card, the roll-back and `saveFailed`.
+
+**Nothing has to be removed when `0034` lands.**
+The condition is the schema itself, so the day the migration is applied `accountCarriesUnits` answers yes and every branch below it goes cold on its own.
+There is no value guard to delete, no flag to unset and no ticket standing in for a mechanism.
+
+The earlier value guard, which read a metric and Celsius row as nobody having answered, is gone with this.
+It was a second guard for the same problem, and it carried a cost this rule does not: after `0034` landed it would have made a second handset seed the region default over a genuine metric choice, and the first phone would then have read that back as an answer, so the choice would have been lost everywhere and the engine would have started sending Fahrenheit to a gardener who chose Celsius.
+Under the schema rule that cannot happen, because on an un-migrated project nothing seeds from the account at all, and on a migrated one a metric and Celsius row is an ordinary answer again.
 
 Everything below is proved against those migrations applied to an in-process PostgreSQL, which is the same SQL Supabase would run.
 
@@ -126,13 +144,14 @@ Beside it:
 - `packages/db/src/probes.ts` gains `probeUnitPreferences`, run by `pnpm db:verify`: the anonymous caller is refused, a call answering nothing is refused, the phone cannot write the column directly, a stranger's call leaves the row alone, and a fresh account says nothing.
 - `apps/app/src/use-unit-preferences.test.tsx` covers the store: the seed onto an account that has said nothing, an account that could not be reached being left alone, an account that already holds an answer being drawn rather than overwritten, a change going up, a failed change going back, and a press that beat the account's own read not being overruled by it.
   It covers the three silent presses too, each driven the way a gardener reaches it: a press with the account out of reach ending on the card with nothing written to the device, a press refused while the account still says nothing setting the card after a seed that failed quietly before it, and one row pressed twice inside one round trip ending with the account holding what the gardener settled on.
-  The un-migrated project is driven through the real reader rather than a stand-in answer, so the guard and the store are proved as one path.
+  It covers the account having nowhere to put the answer too: the device becomes the answer and both rows go on working, the account's own row is never read and never drawn over the copy, and a network failure is told apart from it and still ends on the card.
 - `packages/domain/src/units.test.ts` covers `unitPreferencesOf`, including each half falling back independently.
-- `apps/app/src/unit-preferences.test.ts` covers reading the account row, including the half-answered row and the row still holding the columns' own defaults.
+- `apps/app/src/unit-preferences.test.ts` covers reading the account row, including the half-answered row, and `schemaHasNoUnitWritePath`, which is held to the one code and never to the message.
 - `apps/app/src/screens/you-screen.test.tsx` and `apps/app/src/you/copy.test.ts` cover the failure card and its sentence.
 
 `pnpm shots app --surface you` in both palettes comes back byte-identical to the checked-in baseline, so the screen at rest is unchanged.
-`apps/app/src/unit-preferences-account.harness.ts` is the stand-in that keeps it that way: the session the web route seeds is a stub the real project would refuse, so a browser capture answers nothing and writes nothing rather than making an unauthenticated call against a real project on every run.
+`apps/app/src/unit-preferences-account.harness.ts` is the stand-in that keeps it that way: the session the web route seeds is a stub the real project would refuse, so all three calls answer nothing rather than making an unauthenticated call against a real project on every run.
+Asking whether the account carries the units answers nothing there as well, which the store reads as an account it could not reach rather than as a schema without the columns, so the picture is the one the baseline holds.
 A device capture still delegates, which is the rule `you/reach-account.harness.ts` already sets.
 
 Repo-wide, the way CI runs them: `pnpm typecheck`, `pnpm lint`, `pnpm format`, `pnpm enums:check`, `pnpm design:check`, `pnpm seed:check`, `pnpm test` (336 files, 4739 tests) and `pnpm db:verify` (277 probes) all pass.

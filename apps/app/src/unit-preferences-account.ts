@@ -1,18 +1,65 @@
-import type { UnitPreferences } from '@trellis/domain';
+import type { TemperatureUnit, UnitPreferences } from '@trellis/domain';
 
 import { supabase } from './supabase';
-import { accountUnitPreferencesFrom, UNIT_COLUMNS } from './unit-preferences';
+import {
+  accountUnitPreferencesFrom,
+  schemaHasNoUnitWritePath,
+  UNIT_COLUMNS,
+} from './unit-preferences';
 
 /**
- * The two calls the unit settings make, against the real database.
+ * The three calls the unit settings make, against the real database.
  *
  * The same arrangement `you/reach-account.ts` is in: the rules are in the pure
  * module beside this one and this is the wiring, so the store above it never
  * has to import the Supabase client and a test never has to stand one up.
  *
- * Both raise rather than answering with a failure shape, because the store's
- * effects already take a rejection as the failure.
+ * All three raise rather than answering with a failure shape, because the
+ * store's effects already take a rejection as the failure.
  */
+
+/**
+ * The temperature the asking call fills its second half in with.
+ *
+ * Never stored: `set_unit_preferences` refuses the null half before it reaches
+ * its UPDATE, which `probeUnitPreferences` in `packages/db/src/probes.ts` holds
+ * against the real migrations. Any value of the vocabulary would do.
+ */
+const ASKING_TEMPERATURE: TemperatureUnit = 'celsius';
+
+/**
+ * Whether the account has anywhere to put the two units.
+ *
+ * **This is the one condition the whole store turns on.** Migration 0034 is
+ * what creates `set_unit_preferences`, and it is written and unapplied, so a
+ * project without it has no write path at all and its two columns still carry
+ * `0002`'s `metric` and `0009`'s `celsius` as NOT NULL defaults. The account
+ * cannot be the answer until it has somewhere to keep one, so where this says no
+ * the device copy is authoritative and nothing is read from or written to the
+ * account. The day 0034 lands this answers yes and the whole degradation is
+ * inert by construction, with nothing to delete and nothing to remember.
+ *
+ * Asked by calling the write path with a null half. The function raises on that
+ * before it reaches its UPDATE, so the call cannot store anything, and the two
+ * answers are told apart deterministically: a schema that carries it refuses,
+ * and a schema that does not answers `PGRST202`.
+ *
+ * Only that one code degrades. A refused connection, a timeout and an expired
+ * session are statements about the network or the session rather than about the
+ * schema, so they raise here and the store treats them as an account it could
+ * not reach, which draws the device copy and writes nothing.
+ *
+ * @returns True where the account carries the write path.
+ * @throws {Error} When the question could not be put at all.
+ */
+export async function accountCarriesUnits(): Promise<boolean> {
+  const { error } = await supabase.rpc('set_unit_preferences', {
+    p_length: null,
+    p_temperature: ASKING_TEMPERATURE,
+  });
+  if (schemaHasNoUnitWritePath(error)) return false;
+  return true;
+}
 
 /**
  * What the account says this gardener reads their numbers in.

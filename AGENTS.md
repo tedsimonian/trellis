@@ -1434,11 +1434,17 @@ The columns were `NOT NULL DEFAULT 'metric'`/`'celsius'`, which made a default i
 The seed is the phone's own `defaultUnitPreferences(country)` value, written up the first time the store reads an account that has said nothing, which is what `0009_unit_preferences.sql` asked for in writing.
 No country rule is restated in SQL, because that rule has one home.
 
-**`0034` is written and unapplied, so the app reads metric and Celsius together as nobody having answered.**
-`PRE_MIGRATION_COLUMN_DEFAULTS` in `apps/app/src/unit-preferences.ts` is that guard, and it is in the code rather than in a shipping note because a note does not stop a build: on a project still carrying `0002`'s `unit_system NOT NULL DEFAULT 'metric'` and `0009`'s `temperature_unit NOT NULL DEFAULT 'celsius'`, every row reads that pair, and taking it as a choice draws metric over every gardener in the United States and Canada on their first launch with no press behind it.
-The migration cannot simply be applied either: `0033` fails against development, because `0001` is rewritten in place and that project recorded it as applied before the type existed, which is filed as `trellis-development-schema-behind-invisibly`.
-The cost is stated rather than hidden: a gardener who really did choose metric and Celsius cannot be told apart from an account nobody asked, so their choice is seeded back up from this handset's copy instead of being read back, and a phone that has never seen it opens on the region default.
-The guard goes when `0034` lands.
+**All of that holds only where the account has somewhere to put the answer, and one condition decides it.**
+The rule: where the schema does not carry the unit columns' write path the device copy is authoritative, so reads come from the device, writes go to the device, nothing is written to the account and nothing is seeded from it; where it does, the account is authoritative exactly as above.
+`0034` is what creates `set_unit_preferences`, and it is written and unapplied and cannot simply be applied, because `0033` fails against development, where `0001` is rewritten in place and the project recorded it as applied before the type existed, filed as `trellis-development-schema-behind-invisibly`.
+So on every project the app can reach today the write would fail every time, which would put a failure card under two rows that worked perfectly well before, and the columns still carry `0002`'s `metric` and `0009`'s `celsius` as NOT NULL defaults, so reading them would draw metric over every gardener in the United States and Canada on their first launch with no press behind it.
+One condition answers both.
+
+**It is asked once a launch, and asking writes nothing.**
+`accountCarriesUnits` in `apps/app/src/unit-preferences-account.ts` calls the write path with a null half: the function raises on that before it reaches its UPDATE, which `probeUnitPreferences` holds against the real migrations, so a schema that carries it refuses and a schema that does not answers `PGRST202`.
+The answer is held beside the account's own in `use-unit-preferences.ts` and never on the device, because it is a fact about the schema the app is talking to now and a stale yes is the split brain this whole slice removes.
+**A missing function may be degraded on and a network failure may not**: the first is deterministic, detectable and a statement about the schema, and the second says nothing about where the answer belongs, so `schemaHasNoUnitWritePath` matches that one code and a refused connection, a timeout and an expired session all keep the failure card.
+The condition is the schema itself, so the day `0034` lands the degradation is inert by construction, with nothing to delete and nobody to remember it.
 
 **A press is never dropped in silence, and the three ways it used to be are worth knowing.**
 `apps/app/src/use-unit-preferences.ts` sends a press whether or not the account could be read, because a press is unambiguously the gardener's own answer while a seed onto an account nobody could read would write over a choice the phone has not seen; a send that does not land ends on `FailureCard` with the rows back where the account, or failing that this handset's copy, still has them.

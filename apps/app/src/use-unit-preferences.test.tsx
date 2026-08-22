@@ -6,7 +6,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from './theme';
 import { Pressable } from './ui/pressable';
 import { UNIT_PREFERENCES_KEY } from './device-keys';
-import { accountUnitPreferencesFrom } from './unit-preferences';
 import { useUnitPreferences } from './use-unit-preferences';
 
 /**
@@ -36,6 +35,13 @@ import { useUnitPreferences } from './use-unit-preferences';
  * changed and changed straight back inside one round trip, which left the
  * account holding the discarded answer and the next launch drawing it over the
  * gardener.
+ *
+ * **The account having nowhere to put the answer.** Migration 0034 is what
+ * creates the write path and it is written and unapplied, so every project the
+ * app can reach today refuses the write. Both branches of that one condition are
+ * held here, and so is the line between them: a schema that says it has no write
+ * path makes the device copy the answer, and a network failure that says nothing
+ * about the schema does not.
  */
 
 /** How the probe presses both settings at once, and what the assertions read back. */
@@ -81,16 +87,19 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 /**
  * The account, replaced per test the way device storage is.
  *
- * The two calls and nothing else. `unit-preferences-account.ts` is the wiring
- * around a Supabase client and holds no rule of its own, so standing one up here
- * would prove nothing about the store and would need a project to talk to.
+ * The three calls and nothing else. `unit-preferences-account.ts` is the wiring
+ * around a Supabase client, so standing one up here would need a project to talk
+ * to; the one rule it does hold, which PostgREST answer means the schema has no
+ * write path, is proved in `unit-preferences.test.ts` where it lives.
  */
 const account = {
+  carriesUnits: vi.fn<() => Promise<boolean>>(),
   read: vi.fn<() => Promise<UnitPreferences | null>>(),
   write: vi.fn<(preferences: UnitPreferences) => Promise<void>>(),
 };
 
 vi.mock('./unit-preferences-account', () => ({
+  accountCarriesUnits: () => account.carriesUnits(),
   readUnitPreferences: () => account.read(),
   writeUnitPreferences: (preferences: UnitPreferences) => account.write(preferences),
 }));
@@ -151,8 +160,12 @@ function Probe(): React.JSX.Element {
 beforeEach(() => {
   storage.getItem.mockReset();
   storage.setItem.mockReset();
+  account.carriesUnits.mockReset();
   account.read.mockReset();
   account.write.mockReset();
+  // A project with migration 0034 applied, which is the shape everything below
+  // except the two schema tests is about.
+  account.carriesUnits.mockResolvedValue(true);
   storage.getItem.mockResolvedValue(JSON.stringify(ON_THE_DEVICE));
   storage.setItem.mockResolvedValue(undefined);
   // The ordinary case: the account holds what this handset last saw, so nothing
@@ -233,26 +246,6 @@ describe('an account nobody has answered for', () => {
     await open('imperial');
 
     expect(account.write).not.toHaveBeenCalled();
-    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
-  });
-
-  it('is what a project still carrying the old columns reads as', async () => {
-    // Migration 0034 is written and unapplied, so a hosted profile row still
-    // holds 0002's and 0009's own defaults. Read through the real reader, that
-    // row is nobody having answered, so the imperial this handset has been
-    // showing is seeded up rather than being drawn over with metric.
-    account.read.mockImplementation(() =>
-      Promise.resolve(
-        accountUnitPreferencesFrom({ length_unit_system: 'metric', temperature_unit: 'celsius' }),
-      ),
-    );
-
-    await open('imperial');
-
-    await waitFor(() => {
-      expect(account.write).toHaveBeenCalledWith(ON_THE_DEVICE);
-    });
-    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
     expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
   });
 });
@@ -446,5 +439,63 @@ describe('the gardener changing one row twice inside one round trip', () => {
     expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
     expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
     expect(account.write).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('an account with nowhere to put the two units', () => {
+  it('makes the device the answer, so the rows still work', async () => {
+    // Migration 0034 creates `set_unit_preferences` and is written and
+    // unapplied, so on every project the app can reach today PostgREST answers
+    // that the function is not in the schema. Writing anyway would put a failure
+    // card under two rows that worked perfectly well before this file changed.
+    account.carriesUnits.mockResolvedValue(false);
+
+    await open('imperial');
+    await fireEvent.press(screen.getByTestId(BOTH));
+
+    await waitFor(() => {
+      expect(storage.setItem).toHaveBeenCalledWith(UNIT_PREFERENCES_KEY, JSON.stringify(PRESSED));
+    });
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('metric');
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
+    expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
+    expect(account.write).not.toHaveBeenCalled();
+  });
+
+  it('never draws the row that project still holds over the device copy', async () => {
+    // Those columns are still 0002's and 0009's NOT NULL defaults there, so
+    // every row reads metric and Celsius. Reading it at all would draw metric
+    // over every gardener in the United States and Canada on their first launch,
+    // so the row is not read.
+    account.carriesUnits.mockResolvedValue(false);
+    account.read.mockResolvedValue({ length: 'metric', temperature: 'celsius' });
+
+    await open('imperial');
+    await waitFor(() => {
+      expect(account.carriesUnits).toHaveBeenCalled();
+    });
+
+    expect(account.read).not.toHaveBeenCalled();
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('is not what a network failure means, so that one still says so', async () => {
+    // The question could not be put at all, which says nothing about the schema.
+    // Holding a provisional value on that would be the split brain this store
+    // exists to remove, so the press is sent and the card says it did not land.
+    account.carriesUnits.mockRejectedValue(new Error('no signal'));
+    account.write.mockRejectedValue(new Error('no signal'));
+
+    await open('imperial');
+    await fireEvent.press(screen.getByTestId(BOTH));
+
+    await waitFor(() => {
+      expect(screen.getByTestId(FAILED)).toHaveTextContent('yes');
+    });
+    expect(account.write).toHaveBeenCalledWith(PRESSED);
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
+    expect(storage.setItem).not.toHaveBeenCalled();
   });
 });

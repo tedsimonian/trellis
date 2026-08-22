@@ -120,37 +120,27 @@ const accountRowSchema = z.object({
 });
 
 /**
- * The pair migration 0009 put in both columns for every profile ever created:
- * `unit_system NOT NULL DEFAULT 'metric'` and
- * `temperature_unit NOT NULL DEFAULT 'celsius'`.
+ * PostgREST's own code for a function the schema cache does not carry.
  *
- * It is read as nobody having answered, because migration 0034 is written and
- * unapplied and cannot be applied yet: 0033 fails against the development
- * project, which is filed as `trellis-development-schema-behind-invisibly`. So
- * this build has to be correct against a project still carrying 0009's columns
- * on its own merits rather than because somebody remembers to migrate first.
- * On such a project every row reads exactly this pair, and taking it as a
- * choice would draw metric over the imperial every gardener in the United
- * States and Canada has been reading, on the first launch and with no press
- * behind it.
- *
- * The cost, which the captain accepted on 22 August 2026: a gardener who really
- * did choose metric and Celsius cannot be told apart from an account nobody has
- * asked, so their choice is seeded back up from this handset's copy rather than
- * read back off the account, and it is the region default that stands on a
- * phone that has never seen it. The guard goes when 0034 lands.
+ * https://docs.postgrest.org/en/v12/references/errors.html
  */
-const PRE_MIGRATION_COLUMN_DEFAULTS: UnitPreferences = {
-  length: 'metric',
-  temperature: 'celsius',
-};
+const FUNCTION_NOT_IN_SCHEMA = 'PGRST202';
 
-/** Whether a row holds exactly what those column defaults put there. */
-function isPreMigrationDefault(length: UnitSystem, temperature: TemperatureUnit): boolean {
-  return (
-    length === PRE_MIGRATION_COLUMN_DEFAULTS.length &&
-    temperature === PRE_MIGRATION_COLUMN_DEFAULTS.temperature
-  );
+/**
+ * Whether an answer to the asking call says the account has nowhere to put the
+ * units.
+ *
+ * The code and never the message, because a message is prose a version of
+ * PostgREST is free to reword and a code is the contract. Only this one code
+ * degrades: a refused connection, a timeout and an expired session are
+ * statements about the network or the session rather than about the schema, and
+ * `unit-preferences-account.ts` says what the store does with each.
+ *
+ * @param error - Whatever the asking call answered with, if anything.
+ * @returns True where the schema does not carry the write path at all.
+ */
+export function schemaHasNoUnitWritePath(error: { readonly code?: string } | null): boolean {
+  return error?.code === FUNCTION_NOT_IN_SCHEMA;
 }
 
 /**
@@ -161,8 +151,10 @@ function isPreMigrationDefault(length: UnitSystem, temperature: TemperatureUnit)
  * answer is a row this build does not speak and it is read as no answer at all
  * rather than as half of one.
  *
- * A row reading exactly metric and Celsius is nobody having answered too, for
- * as long as 0034 is unapplied. See `PRE_MIGRATION_COLUMN_DEFAULTS`.
+ * Nothing here reads a value as a column default. A schema still carrying those
+ * defaults has no write path either, and `schemaHasNoUnitWritePath` answers that
+ * before this is ever called, so a metric and Celsius row is an ordinary answer
+ * again.
  *
  * @param row - Whatever the read returned.
  * @returns The stored choice, or null where nobody has answered.
@@ -172,7 +164,6 @@ export function accountUnitPreferencesFrom(row: unknown): UnitPreferences | null
   if (!parsed.success) return null;
   const { length_unit_system: length, temperature_unit: temperature } = parsed.data;
   if (length === null || temperature === null) return null;
-  if (isPreMigrationDefault(length, temperature)) return null;
   return { length, temperature };
 }
 

@@ -3,7 +3,11 @@ import type { TemperatureUnit, UnitPreferences, UnitSystem } from '@trellis/doma
 import { useEffect, useRef, useState } from 'react';
 
 import { UNIT_PREFERENCES_KEY } from './device-keys';
-import { readUnitPreferences, writeUnitPreferences } from './unit-preferences-account';
+import {
+  accountCarriesUnits,
+  readUnitPreferences,
+  writeUnitPreferences,
+} from './unit-preferences-account';
 import { deviceUnitPreferences, unitPreferencesFrom } from './unit-preferences';
 
 /**
@@ -41,8 +45,21 @@ const NOTHING_SAID = 'nothing said';
  */
 const OUT_OF_REACH = 'out of reach';
 
-/** The account's answer, the two ways there is none, and not having asked yet. */
-type AccountAnswer = UnitPreferences | typeof NOTHING_SAID | typeof OUT_OF_REACH | null;
+/**
+ * An account with nowhere to put the two units, which is every project until
+ * migration 0034 lands.
+ *
+ * This is the one condition the store turns on, and it turns everything: where
+ * the schema does not carry the write path the device copy is authoritative,
+ * reads come from the device, writes go to the device, and the account is
+ * neither read from nor written to. `accountCarriesUnits` asks it once a launch
+ * and says why the question can be put without writing anything.
+ */
+const SCHEMA_WITHOUT_UNITS = 'schema without units';
+
+/** The account's answer, the three ways there is none, and not having asked yet. */
+type AccountAnswer =
+  UnitPreferences | typeof NOTHING_SAID | typeof OUT_OF_REACH | typeof SCHEMA_WITHOUT_UNITS | null;
 
 /**
  * The device's copy, or the region default where there is nothing to believe.
@@ -54,17 +71,25 @@ async function readCopy(): Promise<UnitPreferences> {
 }
 
 /**
- * What the account says, or null where it could not be asked.
+ * What the account says, asked in the order the answers depend on each other.
  *
- * A refusal is answered rather than raised, because not being able to reach the
- * account is an ordinary state of a phone in a garden and the store's one
- * response to it is to write nothing.
+ * Whether the schema carries the units is asked first and the row is not read at
+ * all where it does not, because on such a project both columns still hold their
+ * own NOT NULL defaults and reading them would draw metric over a gardener who
+ * has been reading imperial since their first screen.
  *
- * @returns The answer, `NOTHING_SAID` where nobody has given one, or
- *   `OUT_OF_REACH`.
+ * A refusal of either call is answered rather than raised, because not being
+ * able to reach the account is an ordinary state of a phone in a garden and the
+ * store's one response to it is to write nothing. Only a schema that positively
+ * says it has no write path degrades to the device; a network failure and an
+ * expired session say nothing about the schema and must not.
+ *
+ * @returns The answer, `NOTHING_SAID` where nobody has given one,
+ *   `SCHEMA_WITHOUT_UNITS`, or `OUT_OF_REACH`.
  */
 async function askAccount(): Promise<AccountAnswer> {
   try {
+    if (!(await accountCarriesUnits())) return SCHEMA_WITHOUT_UNITS;
     return (await readUnitPreferences()) ?? NOTHING_SAID;
   } catch {
     return OUT_OF_REACH;
@@ -113,7 +138,10 @@ function sameUnits(left: UnitPreferences, right: UnitPreferences): boolean {
  * a choice it has not seen.
  *
  * An account that has not answered yet is owed nothing at all, because a press
- * made in that window is carried by the read landing rather than lost.
+ * made in that window is carried by the read landing rather than lost. Nor is an
+ * account with nowhere to put the answer: there is no function to call, so a
+ * write would fail every time and put a failure card under two rows that worked
+ * perfectly well before any of this.
  *
  * @param answer - What the account is known to say.
  * @param held - What the app is showing.
@@ -121,7 +149,7 @@ function sameUnits(left: UnitPreferences, right: UnitPreferences): boolean {
  * @returns True when a write is owed.
  */
 function accountIsOwed(answer: AccountAnswer, held: UnitPreferences, pressed: boolean): boolean {
-  if (answer === null) return false;
+  if (answer === null || answer === SCHEMA_WITHOUT_UNITS) return false;
   if (answer === OUT_OF_REACH) return pressed;
   if (answer === NOTHING_SAID) return true;
   return !sameUnits(answer, held);
@@ -142,6 +170,22 @@ function accountIsOwed(answer: AccountAnswer, held: UnitPreferences, pressed: bo
  * never the answer. It is cleared on sign out with everything else that belongs
  * to a gardener, and the next sign in reads the choice back off the account,
  * which is what makes the choice theirs rather than this handset's.
+ *
+ * **All of that holds only where the account has somewhere to put the answer.**
+ * Migration 0034 is what makes that so and it is written and unapplied, so the
+ * store asks the schema once a launch and the answer turns everything: where the
+ * write path is missing the device copy is authoritative, nothing is read from
+ * the account and nothing is written to it, and the two rows work exactly as
+ * they did before this file changed. The condition is the schema itself, so the
+ * day 0034 lands the degradation is inert with nothing to delete and nothing to
+ * remember. `accountCarriesUnits` is how it is asked, and why asking writes
+ * nothing.
+ *
+ * **A missing function may be degraded on and a network failure may not.** The
+ * first is deterministic, detectable and a statement about the schema; the
+ * second is temporary and says nothing about where the answer belongs, so
+ * holding a provisional value on it would be exactly the split brain this store
+ * exists to remove.
  *
  * **No seed is written until the account has been asked.** A read that did not
  * land leaves the copy standing and seeds nothing, because the phone cannot tell
@@ -279,6 +323,19 @@ export function useUnitPreferences(): UnitPreferencesHandle {
       current = false;
     };
   }, [ready, saveFailed, answer, preferences]);
+
+  useEffect(() => {
+    // The other half of the one rule. Where the account has nowhere to put the
+    // units the device copy is the answer rather than a copy of one, so a press
+    // is stored here and the rows behave exactly as they did before any of this
+    // existed. It also catches a press made while the question was still in the
+    // air, because that press is on screen by the time this answer lands.
+    if (answer !== SCHEMA_WITHOUT_UNITS) return;
+    const stored = copied.current;
+    if (stored !== null && sameUnits(stored, preferences)) return;
+    copied.current = preferences;
+    rememberOnDevice(preferences);
+  }, [answer, preferences]);
 
   return {
     preferences,
