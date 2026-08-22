@@ -938,7 +938,10 @@ Nothing is generated at completion time and the figures are rendered in the gard
 **The design system's diary has six kinds of entry; four are drawn and one of those four is dormant.**
 The second voice is lit for two things, and both are read off the garden rather than off the answer log because nobody answered anything.
 The first is a planting the season left `failed`, which `data/enums/planting_status.yaml` itself says "the diary must carry why".
-`endingsOf` in `diary/book.ts` files it off the garden's own record rather than off the answer log, because nobody answers a plant dying, and it dates it the median first autumn frost read off the same climate cell `packages/task-engine/src/end.ts` read when it wrote the status, so the book and the plan cannot disagree about when a season stopped.
+`endingsOf` in `diary/book.ts` files it off the garden's own record rather than off the answer log, because nobody answers a plant dying, and it dates it the median first autumn frost read off the same climate cell `packages/task-engine/src/end.ts` read when it wrote the status.
+**The two read that cell for a different year on the restore path, so the book and the plan really can disagree about when a season stopped.**
+`seasonEndsOn` takes the year off the season's own first day while `seasonYearOf` in `end.ts` takes it off the planting's `started_on`, and those are one year wherever the season was rebuilt in place and two after a restore, which plans from a fresh forecast.
+The `seasonEndsOn` docstring holds the worked case, and the divergence is filed as `trellis-ending-is-a-fact-about-a-day` rather than settled where it is found.
 It files nothing ahead of the day the book is opened on, because the garden's status and the app's clock are settled by two different hooks and a book stating a plant _would_ come to nothing would be a prediction.
 Its three sentences are in `diary/copy.ts` rather than in a template, which is the one entry that is: a plant coming to nothing was never a task, so no template can speak for it.
 
