@@ -10,7 +10,6 @@ import * as chrome from './chrome.js';
 import {
   anythingDrifted,
   compare,
-  counterpartSurfaces,
   missingPictures,
   runCouldNotDoItsJob,
   type Comparison,
@@ -35,11 +34,18 @@ import { APP_SURFACES, PROTOTYPE_SURFACES, selectSurfaces, type AppSurface } fro
  */
 
 /**
- * Where the prototype was pulled to on this machine.
+ * Where the prototype was pulled to.
  *
- * A default rather than a required flag, because there is one prototype and one
- * machine it is pulled onto, and a command that needs a path pasted into it is a
- * command nobody runs. `--proto-dir` overrides it anywhere else.
+ * **The path is stale and there is nothing to replace it with.** It names a home
+ * directory on the box this work ran on before 20 August 2026, and both local
+ * copies of the prototype were lost in that move. Nothing here can be pulled
+ * again either: the prototype is four files in a Claude Design project and only
+ * the firstmate reaches it.
+ *
+ * It is kept rather than removed because `pnpm shots:proto` is still the command
+ * that takes those pictures, and a machine that gains a pull will want a default
+ * rather than a path pasted into every run. `--proto-dir` overrides it.
+ * `../prototype-archive` holds the last pictures it produced.
  */
 const DEFAULT_PROTOTYPE_DIR = '/home/tedsi/workspace/firstmate/data/trellis-app-prototype/pulled';
 
@@ -47,13 +53,12 @@ const DEFAULT_PROTOTYPE_DIR = '/home/tedsi/workspace/firstmate/data/trellis-app-
 const DEFAULT_OUTPUT_DIR = 'shots';
 
 /**
- * Where the checked-in prototype pictures are, which a comparison falls back to.
+ * Where the frozen pictures are, which is the side a comparison judges against.
  *
- * The prototype is pulled from the design project, which only the firstmate
- * reaches, so this side of the comparison cannot be captured on a machine that
- * has no copy of it and cannot be captured in continuous integration at all.
- * Committing it makes the prototype a baseline: `pnpm shots baseline` refreshes
- * it from a fresh pull, and every other run reads it.
+ * A photograph of every app surface, taken deliberately and checked in. It is
+ * refreshed by `pnpm shots baseline` and by nothing else: a comparison that took
+ * this side itself would be a comparison that re-baselined away whatever it was
+ * about to find.
  */
 const DEFAULT_BASELINE_DIR = 'tools/visual-harness/baseline';
 
@@ -62,8 +67,8 @@ const USAGE = `
 Usage:
   pnpm shots proto    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--proto-dir <dir>] [--proto-port <n>] [--face-port <n>] [--list]
   pnpm shots app      [--surface <name,...>] [--theme light|dark] [--out <dir>] [--frame <w>[x<h>],...] [--port <n>] [--face-port <n>] [--via web|device] [--serial <id>] [--list]
-  pnpm shots compare  [--surface <name,...>] [--theme light|dark] [--out <dir>] [--width <n,...>] [--capture missing|all|app] [--baseline <dir>] [--gate]
-  pnpm shots baseline [--theme light|dark] [--proto-dir <dir>] [--baseline <dir>] [--proto-port <n>] [--face-port <n>]
+  pnpm shots compare  [--surface <name,...>] [--theme light|dark] [--out <dir>] [--width <n,...>] [--capture missing|all] [--baseline <dir>] [--gate]
+  pnpm shots baseline [--surface <name,...>] [--theme light|dark] [--baseline <dir>] [--port <n>] [--face-port <n>]
 
 The two capture commands write <out>/<surface>.<theme>.<side>.png, in both
 palettes unless --theme names one. --surface takes a comma separated list and
@@ -80,24 +85,27 @@ rotated panel states both. The device side is captured at the phone's own size
 and density, and writes device-frames.json beside the pictures saying what those
 are.
 
-compare reads those pictures back rather than taking them again, judges every
-pair at every width it finds, writes a contact sheet for each pair that drifted
-and an index.html beside them. --capture takes the pictures first: missing for
-the ones that are not there, app for the ones that are not there on the app's own
-side alone, and all to retake both sides whether they are there or not. Only all
-refreshes a picture the directory already holds, so a comparison after a code
-change wants all, or a pnpm shots app run of its own first. A prototype picture the
-output directory does not hold is read from the checked-in baseline, so a fresh
-checkout needs only the app side captured.
+compare judges every app surface against the frozen picture of that same surface
+in the checked-in baseline, at every width it finds, and writes a contact sheet
+for each pair that drifted and an index.html beside them. --capture takes the
+app's pictures first: missing for the ones the output directory does not hold,
+and all to retake every one of them whether it is there or not. A comparison
+after a code change wants all, or a pnpm shots app run of its own first.
+
+A green compare means the app has not changed since the baseline was taken. It
+does not mean the app matches the design: the prototype comparison was retired on
+21 August 2026 and a card-driven reference has still to be built. README.md says
+that in full, and carries the register of what was already wrong when the
+pictures were frozen.
 
 compare reports and does not gate. Drift is printed, drawn and counted, and does
 not fail the command; --gate makes it fail. A run that could not do its job fails
 either way, which is an unreadable register entry, a stale one, or a pair whose
 picture is missing.
 
-baseline refreshes that checked-in copy from a fresh prototype pull. Only a
-machine holding the prototype can run it. tools/visual-harness/SURFACES.md names
-every surface and README.md says what the score means and what it is blind to.
+baseline re-photographs the app into the checked-in baseline, which is what makes
+every current rendering correct by definition. Read README.md before running it.
+tools/visual-harness/SURFACES.md names every surface.
 `.trimStart();
 
 /**
@@ -282,19 +290,25 @@ function appSurfacesFor(route: AppRoute, names: readonly string[]): readonly App
 }
 
 /**
- * Captures the app side, through the browser or through the phone.
+ * Captures the app, through the browser or through the phone.
  *
  * @param names - The surfaces to capture, defaulting to whatever `--surface` named.
+ * @param into - Where to write them, defaulting to the output directory. The
+ *   baseline command passes the baseline directory, so that the frozen pictures
+ *   are taken by the same code that takes the pictures they are compared with.
  * @returns Every file that was written.
  */
-async function runApp(names: readonly string[] = requestedSurfaces()): Promise<readonly string[]> {
+async function runApp(
+  names: readonly string[] = requestedSurfaces(),
+  into?: string,
+): Promise<readonly string[]> {
   const route = requestedRoute();
   if (listedApp(route)) return [];
   refuseFrameOnDevice(route);
 
   const surfaces = appSurfacesFor(route, names);
   const themes = requestedThemes();
-  const directory = await outputDirectory();
+  const directory = into ?? (await outputDirectory());
 
   if (route === 'device') {
     return await captureAppDevice({
@@ -405,12 +419,10 @@ function gating(): boolean {
 /**
  * What `--capture` may ask for before a comparison.
  *
- * `app` is the one continuous integration uses: the prototype side is a
- * checked-in baseline that no workflow can refresh, so a run there takes the
- * app's own pictures and lets a missing prototype picture be counted and
- * reported rather than quietly attempting a capture that cannot work.
+ * Only the app's own pictures, either way. The other side of a pair is the frozen
+ * baseline, and a comparison that refreshed it would have nothing left to find.
  */
-const CAPTURE_MODES = ['missing', 'all', 'app'] as const;
+const CAPTURE_MODES = ['missing', 'all'] as const;
 
 /**
  * Reads `--capture`.
@@ -433,40 +445,22 @@ function requestedCapture(): (typeof CAPTURE_MODES)[number] | null {
 }
 
 /**
- * Takes both sides' pictures before a comparison, where one was asked for.
- *
- * The two sides run one after the other rather than together, because they share
- * one named browser session and the second would navigate the first one's page.
+ * Takes the app's pictures before a comparison, where any were asked for.
  *
  * @param mode - What to capture, or null to capture nothing.
  * @param request - What the comparison is about to read.
  */
-async function captureBothSides(
+async function captureBeforeComparing(
   mode: (typeof CAPTURE_MODES)[number] | null,
   request: CompareRequest,
 ): Promise<void> {
   if (mode === null) return;
   if (mode === 'all') {
-    await runPrototype();
     await runApp();
     return;
   }
-  await captureWhatIsAbsent(mode, request);
-}
-
-/**
- * Takes the pictures a comparison would find nothing for.
- *
- * @param mode - Which sides may be captured.
- * @param request - What the comparison is about to read.
- */
-async function captureWhatIsAbsent(
-  mode: (typeof CAPTURE_MODES)[number],
-  request: CompareRequest,
-): Promise<void> {
-  const missing = await missingPictures(request);
-  if (mode === 'missing' && missing.proto.length > 0) await runPrototype(missing.proto);
-  if (missing.app.length > 0) await runApp(missing.app);
+  const absent = await missingPictures(request);
+  if (absent.length > 0) await runApp(absent);
 }
 
 /**
@@ -500,7 +494,7 @@ async function runCompare(): Promise<readonly string[]> {
     widths: requestedWidths(),
     register: DIVERGENCES,
   };
-  await captureBothSides(requestedCapture(), request);
+  await captureBeforeComparing(requestedCapture(), request);
   const comparison = await compare(request);
   printComparison(comparison, await writeReport(directory, comparison, gate), gate);
   if (shouldFail(comparison, gate)) process.exitCode = 1;
@@ -508,26 +502,46 @@ async function runCompare(): Promise<readonly string[]> {
 }
 
 /**
- * Refreshes the checked-in prototype pictures.
+ * Re-photographs the app into the checked-in baseline.
  *
- * It photographs the counterpart surfaces and no others, because those are the
- * ones a comparison reads and the rest would be committed weight nothing looks
- * at. Which surfaces those are is derived from the pairing rather than listed,
- * so a surface that gains a counterpart is in the baseline the next time this
- * runs.
+ * This is the command that makes every current rendering correct by definition,
+ * so it is the one to think before running. It writes the same file names a
+ * capture writes, into the baseline directory rather than the output one, which
+ * is what lets a comparison read one of each and lay them over each other.
+ *
+ * Every surface unless `--surface` names some, because a baseline holding half
+ * the app is a comparison that skips half the app.
  *
  * @returns Every file it wrote.
  */
 async function runBaseline(): Promise<readonly string[]> {
+  refuseAFrozenPictureTheComparisonCannotRead();
   const directory = await madeDirectory(argument('baseline') ?? DEFAULT_BASELINE_DIR);
-  return await capturePrototype({
-    directory: argument('proto-dir') ?? DEFAULT_PROTOTYPE_DIR,
-    surfaces: selectSurfaces(PROTOTYPE_SURFACES, counterpartSurfaces()),
-    themes: requestedThemes(),
-    outputDirectory: directory,
-    port: requestedPort('proto-port', PROTOTYPE_PORT),
-    facePort: requestedPort('face-port', PINNED_FACE_PORT),
-  });
+  return await runApp(undefined, directory);
+}
+
+/**
+ * Stops the baseline being filled with pictures no comparison will ever open.
+ *
+ * A comparison reads one file name out of two directories, at the widths the
+ * output directory holds. A phone picture carries the panel's width and density
+ * in its name and a framed capture carries its width after an `@`, so either one
+ * lands in the baseline under a name the fresh side will never be written under.
+ * It would sit there looking like coverage and be read by nothing.
+ *
+ * @throws {Error} When the run asked for a phone or another rectangle.
+ */
+function refuseAFrozenPictureTheComparisonCannotRead(): void {
+  if (requestedRoute() !== 'web') {
+    throw new Error(
+      'The baseline is the browser side only. A phone picture is taken at the panel own width and density, so there is no fresh picture of the same name to lay it over.',
+    );
+  }
+  if (argument('frame') !== undefined) {
+    throw new Error(
+      'The baseline holds the drawn width and nothing else, so --frame has nothing to freeze. Capture another rectangle with pnpm shots app and judge it with pnpm shots compare --width.',
+    );
+  }
 }
 
 /**

@@ -140,7 +140,7 @@ function printFaults(comparison: Comparison): void {
 }
 
 /**
- * Prints the three counts, and the two that go with them.
+ * Prints the counts every run prints.
  *
  * @param comparison - The run.
  */
@@ -149,7 +149,6 @@ function printCoverage(comparison: Comparison): void {
   const said = [
     `${counted(counts.compared, 'pair', 'pairs')} judged, ${counts.matched} of them matching.`,
     `${counted(counts.excluded, 'pair', 'pairs')} the register excused whole.`,
-    `${counted(counts.withoutCounterpart, 'surface', 'surfaces')} photographed with no counterpart to judge them against.`,
     `Judged at ${counted(counts.widths, 'width', 'widths')}: ${comparison.widths.join(', ')}. Nothing here says anything about any other width.`,
   ];
   if (counts.missing > 0) {

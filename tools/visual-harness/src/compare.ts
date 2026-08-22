@@ -2,21 +2,21 @@
  * The comparison itself: pictures on the disk in, a verdict a pair and a stated
  * account of what was not judged out.
  *
- * Nothing here reads a browser or a clock. It takes the two sets of pictures a
- * capture already wrote, so a reviewer can capture once and compare as often as
- * they like, and every number it produces is a function of the files it read.
+ * Nothing here reads a browser or a clock. It takes the pictures a capture
+ * already wrote, so a reviewer can capture once and compare as often as they
+ * like, and every number it produces is a function of the files it read.
+ *
+ * **Each app surface is judged against a frozen picture of itself**, kept in
+ * `../baseline` and refreshed by `pnpm shots baseline`. The two pictures carry
+ * the same file name and differ only in which directory they were read from.
+ * `coverage.ts` says why the prototype pairing went; `../README.md` says what a
+ * green run means now.
  */
 
 import { access, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import {
-  counterpartOf,
-  pairings,
-  WITHOUT_COUNTERPART,
-  type Pairing,
-  type Uncounterparted,
-} from './coverage.js';
+import { isJudgedSurface, judgedSurfaces } from './coverage.js';
 import { captureFileName, DEVICE_WIDTH, readCaptureFileName, type Theme } from './device.js';
 import {
   comparePair,
@@ -67,8 +67,6 @@ export interface AppliedExclusion {
 export interface PairOutcome {
   /** The app surface's name, which is what the pair is called. */
   readonly surface: string;
-  /** The prototype surface it was judged against. */
-  readonly counterpart: string;
   /** The palette both were drawn in. */
   readonly theme: Theme;
   /** The width both were captured at. */
@@ -84,27 +82,26 @@ export interface PairOutcome {
   /**
    * The picture files that are there and carry one colour and nothing else.
    *
-   * Paths rather than surface names, because the prototype's side of a pair is
-   * read from the output directory or from the checked-in baseline and the one
-   * that has to be retaken is the one that was read.
+   * Paths rather than surface names, because the two pictures share a file name
+   * and differ only in their directory, so naming the surface would not say
+   * which of the two has to be taken again.
    */
   readonly blank: readonly string[];
   /**
    * Where the two pictures were actually read from, or null when one was absent.
    *
-   * Recorded rather than derived a second time, because a prototype picture can
-   * come from the output directory or from the checked-in baseline and only the
-   * read knows which. A report that worked the path out again would look in the
-   * output directory and fail on a picture the comparison had just read.
+   * Recorded rather than derived a second time, so the report opens the files
+   * the comparison read rather than working the paths out again and disagreeing
+   * with it.
    */
   readonly sources: PairSources | null;
 }
 
 /** One pair's two pictures, read, with where each of them came from. */
 interface PairPictures {
-  /** The prototype's picture. */
-  readonly proto: Raster;
-  /** The app's picture. */
+  /** The frozen picture of this surface. */
+  readonly reference: Raster;
+  /** The picture just taken. */
   readonly app: Raster;
   /** Where the two were read from. */
   readonly sources: PairSources;
@@ -112,9 +109,9 @@ interface PairPictures {
 
 /** Where one pair's two pictures were read from. */
 export interface PairSources {
-  /** The prototype picture's path. */
-  readonly proto: string;
-  /** The app picture's path. */
+  /** The frozen picture's path. */
+  readonly reference: string;
+  /** The freshly captured picture's path. */
   readonly app: string;
 }
 
@@ -122,8 +119,6 @@ export interface PairSources {
 export interface Comparison {
   /** Every pair, in the order the app catalogue names them. */
   readonly pairs: readonly PairOutcome[];
-  /** Every surface that is photographed and never judged, and why. */
-  readonly withoutCounterpart: readonly Uncounterparted[];
   /** What is wrong with the register itself, before any picture was read. */
   readonly registerFaults: readonly string[];
   /** Entries that excuse a region the two sides now agree about. */
@@ -137,13 +132,12 @@ export interface CompareRequest {
   /** Where the pictures are. */
   readonly directory: string;
   /**
-   * Where to look for a prototype picture the output directory does not hold.
+   * Where the frozen pictures are.
    *
-   * The prototype's four source files are not in this repository: they are
-   * pulled from the design project, which only the firstmate reaches. So the
-   * prototype side is a checked-in baseline that a person with the prototype
-   * refreshes, and a comparison falls back to it rather than failing. That is
-   * what lets a cold checkout capture the app alone and still be judged.
+   * The checked-in baseline, which is a photograph of the app taken at a moment
+   * somebody looked at it. It is read from here and never from the output
+   * directory: the two pictures of a pair carry the same file name, so a
+   * fallback would let a run compare a picture with itself and call it clean.
    */
   readonly baseline: string;
   /** The surfaces asked for, empty for all of them. */
@@ -189,21 +183,22 @@ async function widthsIn(directory: string): Promise<readonly number[]> {
  */
 async function picturesFor(
   request: CompareRequest,
-  pair: Pairing,
+  surface: string,
   theme: Theme,
   width: number,
 ): Promise<PairPictures | { absent: readonly string[] }> {
-  const files = filesFor(pair, theme, width);
-  const proto = await found(files.proto, [request.directory, request.baseline]);
-  const app = await found(files.app, [request.directory]);
-  const absent = [proto, app]
-    .map((path, index) => (path === null ? ([files.proto, files.app][index] ?? '') : null))
-    .filter((name): name is string => name !== null);
-  if (proto === null || app === null) return { absent };
+  const file = captureFileName(surface, theme, 'app', width);
+  const reference = await found(file, [request.baseline]);
+  const app = await found(file, [request.directory]);
+  const absent = [
+    reference === null ? join(request.baseline, file) : null,
+    app === null ? join(request.directory, file) : null,
+  ].filter((name): name is string => name !== null);
+  if (reference === null || app === null) return { absent };
   return {
-    proto: await readRaster(proto),
+    reference: await readRaster(reference),
     app: await readRaster(app),
-    sources: { proto, app },
+    sources: { reference, app },
   };
 }
 
@@ -225,25 +220,6 @@ async function found(file: string, directories: readonly string[]): Promise<stri
     }
   }
   return null;
-}
-
-/**
- * The two files one pair of one palette at one width is drawn from.
- *
- * @param pair - The pair.
- * @param theme - The palette.
- * @param width - The width.
- * @returns Both file names, without a directory.
- */
-function filesFor(
-  pair: Pairing,
-  theme: Theme,
-  width: number,
-): { readonly proto: string; readonly app: string } {
-  return {
-    proto: captureFileName(pair.proto, theme, 'proto', width),
-    app: captureFileName(pair.app, theme, 'app', width),
-  };
 }
 
 /**
@@ -293,12 +269,12 @@ function outcomeOf(measurement: PairMeasurement): Outcome {
  */
 async function comparePairAt(
   request: CompareRequest,
-  pair: Pairing,
+  surface: string,
   theme: Theme,
   width: number,
 ): Promise<PairOutcome> {
-  const pictures = await picturesFor(request, pair, theme, width);
-  const shared = { surface: pair.app, counterpart: pair.proto, theme, width };
+  const pictures = await picturesFor(request, surface, theme, width);
+  const shared = { surface, theme, width };
   if ('absent' in pictures) {
     return {
       ...shared,
@@ -322,8 +298,8 @@ async function comparePairAt(
       sources: pictures.sources,
     };
   }
-  const maps = comparePair(pictures.proto, pictures.app);
-  const exclusions = applyRegister(request.register, { surface: pair.app, theme, width }, maps);
+  const maps = comparePair(pictures.reference, pictures.app);
+  const exclusions = applyRegister(request.register, { surface, theme, width }, maps);
   const regions: readonly Region[] = exclusions.map((applied) =>
     regionOf(applied.entry, maps.width, maps.height),
   );
@@ -342,16 +318,16 @@ async function comparePairAt(
 /**
  * Which of a pair's two pictures drew nothing.
  *
- * Both sides are asked, because a capture that produced one flat colour is the
- * same failure whichever side took it, and the sentence a run prints names the
- * file so that the reader knows which one to retake.
+ * Both are asked, because a capture that produced one flat colour is the same
+ * failure whether it is the frozen picture or the fresh one, and the sentence a
+ * run prints names the path so that the reader knows which to take again.
  *
  * @param pictures - The two pictures and where they were read from.
  * @returns The paths of the ones that carry one colour, in reading order.
  */
 function blankPictures(pictures: PairPictures): readonly string[] {
   const sides = [
-    { raster: pictures.proto, path: pictures.sources.proto },
+    { raster: pictures.reference, path: pictures.sources.reference },
     { raster: pictures.app, path: pictures.sources.app },
   ];
   return sides.filter((side) => isOneColour(side.raster)).map((side) => side.path);
@@ -376,41 +352,40 @@ function wanted(asked: readonly string[], name: string): boolean {
  * @throws {Error} When a surface was asked for that has no pair.
  */
 export async function compare(request: CompareRequest): Promise<Comparison> {
-  const pairs = pairings().filter((pair) => wanted(request.surfaces, pair.app));
-  refuseUnpairable(request.surfaces);
+  refuseUnknownSurfaces(request.surfaces);
+  const surfaces = judgedSurfaces().filter((name) => wanted(request.surfaces, name));
   const widths = request.widths.length > 0 ? request.widths : await widthsIn(request.directory);
 
   const outcomes: PairOutcome[] = [];
   for (const width of widths) {
-    for (const pair of pairs) {
+    for (const surface of surfaces) {
       for (const theme of request.themes) {
-        outcomes.push(await comparePairAt(request, pair, theme, width));
+        outcomes.push(await comparePairAt(request, surface, theme, width));
       }
     }
   }
   return {
     pairs: outcomes,
-    withoutCounterpart: WITHOUT_COUNTERPART,
-    registerFaults: registerFaults(request.register, new Set(pairings().map((pair) => pair.app))),
+    registerFaults: registerFaults(request.register, new Set(judgedSurfaces())),
     stale: staleEntries(request.register, outcomes),
     widths,
   };
 }
 
 /**
- * Refuses a run that asked for a surface the comparison cannot judge.
+ * Refuses a run that asked for a surface the app catalogue does not hold.
  *
- * Silence would be the wrong answer: a reviewer who typed a name that has no
- * counterpart would get an empty report and read it as a clean one.
+ * Silence would be the wrong answer: a reviewer who mistyped a name would get an
+ * empty report and read it as a clean one.
  *
  * @param asked - The surface names asked for.
- * @throws {Error} When one of them has no counterpart.
+ * @throws {Error} When one of them is not a surface.
  */
-function refuseUnpairable(asked: readonly string[]): void {
-  const unpairable = asked.filter((name) => counterpartOf(name) === null);
-  if (unpairable.length === 0) return;
+function refuseUnknownSurfaces(asked: readonly string[]): void {
+  const unknown = asked.filter((name) => !isJudgedSurface(name));
+  if (unknown.length === 0) return;
   throw new Error(
-    `${unpairable.join(', ')} has no counterpart on the prototype side, so there is nothing to compare it against. tools/visual-harness/SURFACES.md names every surface that has one.`,
+    `${unknown.join(', ')} is not an app surface, so there is nothing to compare. tools/visual-harness/SURFACES.md names every one.`,
   );
 }
 
@@ -436,52 +411,29 @@ function staleEntries(
   });
 }
 
-/** Which surfaces of each side have no picture on the disk yet. */
-export interface MissingPictures {
-  /** Prototype surfaces with a picture missing. */
-  readonly proto: readonly string[];
-  /** App surfaces with a picture missing. */
-  readonly app: readonly string[];
-}
-
 /**
- * Which surfaces a comparison would find no picture for.
+ * Which surfaces a comparison would find no fresh picture for.
  *
- * Only the pairs are looked at, because a surface with no counterpart is never
- * compared and capturing it again would not help.
+ * Only the fresh side is answered, because the frozen side cannot be taken by a
+ * comparison: it is refreshed deliberately by `pnpm shots baseline` and a run
+ * that quietly took it would be a run that re-baselined itself.
  *
  * @param request - Where to look and what for.
  * @param width - The width the capture commands write at.
- * @returns The surface names, one list a side.
+ * @returns The surface names, in catalogue order.
  */
 export async function missingPictures(
-  request: Pick<CompareRequest, 'directory' | 'baseline' | 'surfaces' | 'themes'>,
+  request: Pick<CompareRequest, 'directory' | 'surfaces' | 'themes'>,
   width: number = DEVICE_WIDTH,
-): Promise<MissingPictures> {
-  const proto = new Set<string>();
-  const app = new Set<string>();
-  for (const pair of pairings().filter((each) => wanted(request.surfaces, each.app))) {
+): Promise<readonly string[]> {
+  const absent = new Set<string>();
+  for (const surface of judgedSurfaces().filter((name) => wanted(request.surfaces, name))) {
     for (const theme of request.themes) {
-      const files = filesFor(pair, theme, width);
-      if ((await found(files.proto, [request.directory, request.baseline])) === null) {
-        proto.add(pair.proto);
-      }
-      if ((await found(files.app, [request.directory])) === null) app.add(pair.app);
+      const file = captureFileName(surface, theme, 'app', width);
+      if ((await found(file, [request.directory])) === null) absent.add(surface);
     }
   }
-  return { proto: [...proto], app: [...app] };
-}
-
-/**
- * Every prototype surface a comparison needs a picture of.
- *
- * The counterparts and nothing else, so the checked-in baseline holds what the
- * comparison reads rather than everything the prototype can draw.
- *
- * @returns Their names, without repeats, in catalogue order.
- */
-export function counterpartSurfaces(): readonly string[] {
-  return [...new Set(pairings().map((pair) => pair.proto))];
+  return [...absent];
 }
 
 /** What a run counted, for the three lines every run prints. */
@@ -494,8 +446,6 @@ export interface CoverageCounts {
   readonly missing: number;
   /** Pairs one of whose pictures is on the disk and drew nothing. */
   readonly blank: number;
-  /** Surfaces photographed on one side with nothing to judge them against. */
-  readonly withoutCounterpart: number;
   /** Of the pairs judged, how many matched. */
   readonly matched: number;
   /** How many widths a pair was judged at. */
@@ -516,7 +466,6 @@ export function coverageOf(comparison: Comparison): CoverageCounts {
     excluded: count('excluded'),
     missing: count('missing'),
     blank: count('blank'),
-    withoutCounterpart: comparison.withoutCounterpart.length,
     matched: count('matches'),
     widths: comparison.widths.length,
   };

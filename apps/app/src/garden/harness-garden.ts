@@ -119,8 +119,77 @@ function curatedCropsIn(spaces: Spaces): ReadonlyMap<string, CropRecord> {
  */
 export const HARNESS_TODAY = '2027-04-15';
 
+/** How the fields of an ISO date are ordered, so a parse names them once. */
+const ISO_FIELDS = { year: 0, month: 1, day: 2 } as const;
+
+/**
+ * An instant that reads as the same calendar day and hour wherever it is read.
+ *
+ * **The two pinned clocks below cannot be written as a UTC instant.** The app
+ * reads the device's own calendar for what day it is and how far through the day
+ * it is, which `apps/app/src/day/calendar.ts` argues for: the gardener is
+ * standing in the garden holding the phone. So one fixed UTC instant is a
+ * different date in Seoul from the one it is in Chicago, and it is a different
+ * share of the day again, which puts the window bar's notch somewhere else along
+ * its track. A picture frozen on one machine would then be a red run on the
+ * next, and `tools/visual-harness/baseline` is exactly that picture.
+ *
+ * Chrome cannot be told to answer a chosen timezone here: the browser is reached
+ * through a bridge process that outlives any one run, so `TZ` on a command never
+ * gets to it. Measured on 2026-08-22, on a fresh session, twice.
+ *
+ * Building the instant from local fields is the cure that needs nothing outside
+ * the app. The clock reads the same day and the same hour on every machine, and
+ * the UTC instant behind it moves instead, which is the half nothing draws.
+ * The one assumption is that the capture machine is between UTC-11 and UTC+12,
+ * so that the instant stays inside the same UTC day the season keys its rows on.
+ *
+ * @param date - The day, in `YYYY-MM-DD` form.
+ * @param hour - The hour of that day, in the reader's own timezone.
+ * @returns The instant.
+ */
+function localInstant(date: string, hour: number): Date {
+  const fields = date.split('-').map(Number);
+  return new Date(
+    fields[ISO_FIELDS.year] ?? 0,
+    (fields[ISO_FIELDS.month] ?? 1) - 1,
+    fields[ISO_FIELDS.day] ?? 1,
+    hour,
+  );
+}
+
+/**
+ * The hour of the day both pinned clocks stand at.
+ *
+ * Midday, so that the instant is as far from either midnight as it can be and a
+ * timezone the assumption above did not allow for moves the date rather than
+ * silently drawing the small hours.
+ */
+const PINNED_HOUR = 12;
+
 /** The instant within that day every window state is derived at. */
-export const HARNESS_CLOCK = new Date('2027-04-15T12:42:00.000Z');
+export const HARNESS_CLOCK = localInstant(HARNESS_TODAY, PINNED_HOUR);
+
+/**
+ * The day the seeded season is photographed on.
+ *
+ * Midday on the third day the seeded forecast covers, which is a Thursday. The
+ * hour matters as much as the day: the window bar's notch is placed by
+ * `instantWithinDay` in `apps/app/src/day/calendar.ts`, so a run at a different
+ * hour draws the notch in a different place and the picture is a function of
+ * when the shutter went.
+ *
+ * A named day rather than one read off the artefact, because no field in it
+ * answers this question: the artefact states which days it covers and says
+ * nothing about which of them a picture should be taken on, and an hour cannot
+ * be derived at all. `harness-clock-pin.test.ts` is the gate that holds it
+ * inside the forecast the artefact does state, so moving the seed moves this or
+ * fails.
+ */
+export const SEEDED_DAY = '2026-08-20';
+
+/** The instant the seeded season is drawn at, on the day above. */
+export const SEEDED_CLOCK = localInstant(SEEDED_DAY, PINNED_HOUR);
 
 /**
  * The ordinary April day every fixture that is not about frost is drawn on.

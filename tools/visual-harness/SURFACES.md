@@ -16,9 +16,12 @@ step: 0, picks: [true, true, true, false], plants: false, theme: 'light'
 
 `tools/visual-harness/src/surfaces.ts` is the machine-readable version of this table, and it is the one that is true if the two ever disagree.
 
-Which app surface is judged against which prototype surface is the counterpart column below, and `src/coverage.ts` is its machine-readable half.
-Everything in neither a pair nor its list of surfaces with no counterpart fails `src/coverage.test.ts` by name, so a surface that gains a counterpart later cannot go on being silently skipped.
-`pnpm shots compare` prints all three counts on every run.
+**Every app surface is judged, against a frozen picture of that same surface.**
+`src/coverage.ts` is the machine-readable half of that and `src/coverage.test.ts` holds it against the app catalogue, so a surface cannot go on being silently skipped.
+The prototype comparison was retired on 21 August 2026; `README.md` says what a green run means now.
+
+The counterpart column in the app table below is kept as a record rather than as a pairing.
+It says which prototype drawing each screen used to be judged against, which is what the card-driven reference still to be built will want, and nothing reads it.
 
 Every picture here is at 412 by 812, which is the one width the design system draws.
 A capture at any other width writes the width into the file name after an `@`, and the comparison discovers the widths from the directory rather than from a list.
@@ -71,12 +74,9 @@ The camera route is gone from the prototype and its own note says so, so step 3 
 
 ## The app side
 
-Sixty-three names, which is what `pnpm shots:app --list` prints.
-One of the prototype's onboarding states still has no counterpart, and it is missing for a stated reason rather than by omission.
-`onboarding-1-ask` is the operating system's own permission sheet, which the app raises and does not draw, so there is nothing of the app's in that picture.
-The lock screen is a later slice.
-`garden-allotment-quiets` lost its counterpart on 20 August 2026, on both sides at once, because the app's picture of it is now scrolled to the panel and the prototype does not scroll; the paragraph on scrolling below says the rest.
-The gap is what the instrument is for.
+Sixty-five names, which is what `pnpm shots:app --list` prints, and every one of them is judged.
+Forty-four of them were photographed and never compared while the prototype was the other side of the pair, because the prototype had no drawing of them; that is over.
+The notes in the counterpart column about a screen the prototype never drew are kept as the record of which those were.
 
 No surface states what a plan holds any more, because no plan has been in force since 18 August 2026.
 `garden-plan-held` was the screen the add card opened once the seeded garden's four containers passed the free plan's three, and it left the catalogue with that ceiling: pressing the card now opens the first question of the flow, which `add-space-grow` already photographs.
@@ -137,7 +137,7 @@ Every row also names the page title it sits under and one sentence only it draws
 The tab bar draws `TASKS` on every signed-in screen and the Garden screen embeds the day's own card, so a run that watched for either photographed whichever screen happened to be up and filed it under the name it meant to capture.
 The task detail view is pushed over the Tasks tab rather than being a fifth destination, so the title under it is `Task` and the title under the day it came off is `Tasks`.
 
-| Name                      | How it is reached                                                                           | Its prototype counterpart                                                                                                                                                                                                                                                                                                                       |
+| Name                      | How it is reached                                                                           | What the prototype drew, kept as a record                                                                                                                                                                                                                                                                                                       |
 | ------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `signin`                  | No session seeded.                                                                          | `repo`, and only loosely: `repo` is what the repository drew when the prototype was made, and the app has moved since. The register excuses the pair whole for that reason: this screen's authority is `screens-sign-in.html`, which the prototype does not draw.                                                                               |
 | `signin-returning`        | No session, and the auth stand-in says this phone has signed in before.                     | No prototype counterpart. `screens-sign-in.html` draws it.                                                                                                                                                                                                                                                                                      |
@@ -221,7 +221,7 @@ The other four are the first flow's own screens with a different number under th
 
 Nothing here is missing because it was hard.
 `lock` is a surface the app does not have.
-When it lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and its counterpart is already here waiting.
+When it lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and it is judged from the first baseline that holds it.
 
 **Two surfaces are photographed scrolled, and `scrolledTo` on the surface is what asks for it.**
 It happens after the resize to the phone's width, because a box scrolled at one width is not scrolled to the same place at another.
@@ -239,9 +239,9 @@ It now starts at `11 containers are fine`, which is the row the last step presse
 A press brings its control into view before it lands, on both routes, so a surface whose last step names a control below the fold would otherwise be photographed wherever that scroll left it.
 That is a fact about how the harness reached the screen and not about the screen.
 
-**The prototype is never scrolled**, so a surface photographed scrolled has no counterpart and is judged against nothing.
-`garden-foot` has always been in that position and `garden-allotment-quiets` now joins it, both sides of it: the drawing of the disclosed state differs from the drawing of the folded one by a single clipped row at the foot of the frame, so there was never a picture of the open panel to lay the app's against.
-Nothing stops being judged by that, because the head of that space is what `garden-allotment` beside it judges whole.
+**The prototype was never scrolled**, so a surface photographed scrolled had no counterpart and was judged against nothing.
+`garden-foot` was always in that position and `garden-allotment-quiets` joined it on 20 August 2026, both sides of it.
+Neither is in that position now: the other side of every pair is a picture of the same surface, taken the same way and scrolled to the same place.
 
 A step that opens an animated surface is waited out rather than raced: `STEP_SETTLE_MS` in `src/app-web.ts` is the longest motion the design system states plus a margin, so a picture is never taken part way through one.
 
@@ -318,8 +318,7 @@ A run now names each picture it could not take, says what the phone never drew, 
 ## Adding a surface
 
 Add it to `PROTOTYPE_SURFACES` or `APP_SURFACES` in `src/surfaces.ts`, then add its row above.
-Then give it a counterpart or say why it has none: `NAMED_COUNTERPARTS` in `src/coverage.ts` if the two sides call it something different, `WITHOUT_COUNTERPART` with a sentence if the other side does not have it.
-A surface in neither fails `src/coverage.test.ts`, which is deliberate: a surface nobody decided about is a surface nobody judges.
+An app surface is judged from the moment it is in that catalogue, so the baseline has to gain its two pictures in the same change: `pnpm shots baseline --surface <name>` takes them, and a surface with no frozen picture is a `missing` pair that fails the run.
 A prototype surface needs the state patch that reaches it.
 An app surface needs whether it is behind the session, and the accessible names of the controls pressed after load, in order.
 An onboarding surface needs `onboardingAt` instead: the route's own name, and a question index after a colon for step three.
