@@ -8,7 +8,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { dayAndMonth, dayBounds, instantWithinDay } from '../day/calendar';
+import { dayAndMonth, instantOn } from '../day/calendar';
 import { jobsOn } from '../day/day';
 import { dayOf, lastDate, type Season } from '../day/season';
 import type { AnswerLog } from '../record/answers';
@@ -400,7 +400,7 @@ function opensOnIndex(rung: SpaceRung, input: GardenInput): boolean {
  */
 export function gardenScreen(input: GardenInput): GardenScreen {
   const shown = shownDate(input.season, input.today);
-  const at = instantWithinDay(shown, input.clock) ?? dayBounds(shown)?.from ?? input.clock;
+  const at = instantOn(shown, input.clock);
   const jobs = jobsOn({
     season: input.season,
     date: shown,

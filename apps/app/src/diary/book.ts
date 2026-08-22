@@ -276,6 +276,18 @@ const ENDING_KEY = ':came-to-nothing';
  * The year is the season's own first day rather than today, so a book opened in
  * January still dates last autumn's endings in last autumn.
  *
+ * **That last claim is only true on the local path now, and it must not be read
+ * as an invariant.** `seasonYearOf` in `packages/task-engine/src/end.ts` ends a
+ * plant on its own `started_on` year, while this reads the season's first day.
+ * The two agree wherever the season was rebuilt in place, because that keeps
+ * every day before today and the first day stays in the season's own year. They
+ * diverge on the restore path, which plans from a fresh forecast, so the
+ * season's first day is the day the gardener came back: a tender planting
+ * started 2027-05-01 and restored on 2028-04-20 is stored `failed` by the engine
+ * while this answers 2028-10-14, so `endingsOf` files nothing for the whole of
+ * 2028 and then files an entry a year after the plant died. It is being settled
+ * in `trellis-ending-is-a-fact-about-a-day` rather than here.
+ *
  * @param season - The season.
  * @returns The day, as `YYYY-MM-DD`, or null.
  */

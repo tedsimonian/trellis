@@ -40,6 +40,14 @@ import {
  * second is the one the diary reads and the one the outbox sends, and it is why
  * a confirmation carries no diary lines of its own.
  *
+ * **The question of which day is asked against the day the gardener is standing
+ * in, never against the day on the screen.** Those are the same day on every day
+ * the season reaches, and where the plan has run out the Tasks screen falls back
+ * to the last day it knows about; a job whose window closed in that fallback day
+ * still looked open, so nothing was asked and the answer was filed on the real
+ * today regardless. The screen says which instant is which: see `answeringAt` on
+ * `DayScreen`.
+ *
  * **A question about a plant is answered about itself, and there is no day to
  * ask for.** Nothing sits underneath it: the fact is where the plant stands, and
  * a plant is not a task. So one answer is filed, against the question, on today.
@@ -155,21 +163,21 @@ function observationDraft(question: Task, degree: ConfirmationDegree, today: str
  * underneath it, and the picker it opens lists that job's days and not its own.
  *
  * @param subject - What an answer would be filed against, or null.
- * @param at - The instant the surface is being drawn at.
+ * @param answeringAt - The instant the gardener is answering at.
  * @param today - Today, as the phone's own calendar states it.
  * @param picking - True while the bounded list of days is up.
  * @returns The picker and whether the window has closed.
  */
 function stateOf(
   subject: Task | null,
-  at: Date,
+  answeringAt: Date,
   today: string,
   picking: boolean,
 ): Pick<Answering, 'picker' | 'windowClosed'> {
   if (subject === null) return { picker: null, windowClosed: false };
   return {
     picker: picking ? completionPicker(subject, today) : null,
-    windowClosed: asksWhen(subject, at),
+    windowClosed: asksWhen(subject, answeringAt),
   };
 }
 
@@ -177,7 +185,8 @@ function stateOf(
  * Wires one job to the record.
  *
  * @param task - The job being answered, or null where the surface has none.
- * @param at - The instant the surface is being drawn at.
+ * @param answeringAt - The instant the gardener is answering at, which is
+ *        today's and never the shown day's. `DayScreen.answeringAt`.
  * @param today - Today, as the phone's own calendar states it.
  * @param onFiled - What happens once an answer has been filed, if anything. The
  *        day stays where it is and moves on to the next job; the detail view
@@ -186,7 +195,7 @@ function stateOf(
  */
 export function useAnswering(
   task: Task | null,
-  at: Date,
+  answeringAt: Date,
   today: string,
   onFiled?: () => void,
   confirmation?: Confirmation | null,
@@ -253,7 +262,7 @@ export function useAnswering(
   };
 
   return {
-    ...stateOf(subject, at, today, picking),
+    ...stateOf(subject, answeringAt, today, picking),
     asking,
     filed,
     done: () => {
@@ -261,7 +270,7 @@ export function useAnswering(
       // The question is only asked once the window has closed. A job finished
       // inside its window is filed on today and never asked, because asking
       // would make being on time cost more than being late.
-      if (asksWhen(subject, at)) setAsking(true);
+      if (asksWhen(subject, answeringAt)) setAsking(true);
       else file({ kind: 'just-now' });
     },
     finish: () => {
@@ -271,7 +280,7 @@ export function useAnswering(
       // so the flag is passed rather than held: React has not re-rendered yet
       // and reading the state this render was drawn with would file the plain
       // completion.
-      if (!asksWhen(subject, at)) {
+      if (!asksWhen(subject, answeringAt)) {
         record.append({
           answer: 'done',
           taskId: subject.id,

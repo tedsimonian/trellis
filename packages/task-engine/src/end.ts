@@ -135,8 +135,15 @@ export function plantingAfterHarvest(
  * "damaged at or slightly above 0 C", which is a killing rather than a checking.
  * `half_hardy` is deliberately not one of them, because its own rationale says
  * it "survives a light air frost", and a plant that survives is not over.
+ *
+ * Exported for the tripwire `seasonYearOf` rests on: `end.test.ts` reads the
+ * real catalogue and asks whether any autumn-sown crop carries one of these,
+ * and restating the two values there would be a second list to keep in step.
  */
-const KILLED_BY_THE_FIRST_AUTUMN_FROST: readonly FrostTolerance[] = ['tender', 'very_tender'];
+export const KILLED_BY_THE_FIRST_AUTUMN_FROST: readonly FrostTolerance[] = [
+  'tender',
+  'very_tender',
+];
 
 /**
  * Whether the outdoor night is the night this plant will actually spend.
@@ -205,7 +212,81 @@ function statusAtTheEndOfTheSeason(crop: CropRecord, planting: Planting): Planti
 }
 
 /**
+ * The calendar year of the season this planting belongs to.
+ *
+ * The day the gardener started it, because a plant belongs to the season it was
+ * started into and to no other. Reading the year off the day being asked about
+ * instead is what made a dead plant come back every 1 January: a basil ended by
+ * the frost of 2027 was asked about on 15 June 2028, the 2028 frost had not
+ * happened yet, and the plant stood up again. The ending is recomputed from
+ * scratch on every device day rather than stored, so the gardener met it every
+ * morning of the spring they came back in.
+ *
+ * `stage_entered_on` where nothing says when it started, which is the day the
+ * same plant was last seen to move and is therefore a day inside its own life.
+ * Every planting carries one, and an `active` planting the app or the engine
+ * wrote carries `started_on` as well.
+ *
+ * The product reads frost dates as a day of the year in the northern
+ * hemisphere, which `MIDSUMMER_DAY_OF_YEAR` in `packages/climate` states
+ * outright, so a season and a calendar year are the same span here.
+ *
+ * **What holds that premise up is the catalogue rather than the code, and it is
+ * not an invariant.** A plan really can cross 1 January: `planningDays` in
+ * `replay.ts` walks to the later of the season end and the forecast end, so a
+ * garden set up on 2027-12-29 is planned through into 2028. What keeps a
+ * `started_on` out of the calendar year before its own season is a fact about
+ * the curated data: `sowing.late_sowing_habit` is
+ * `overwinters_from_autumn_sowing` on exactly one record,
+ * `data/crops/sweet-pea.yaml`, and that record is `half_hardy` at every stage,
+ * so `KILLED_BY_THE_FIRST_AUTUMN_FROST` never reaches it. Every other late
+ * sowing in the catalogue is `counted_back_from_frost`, which lands before the
+ * same year's frost by construction.
+ *
+ * So this holds only until somebody curates a `tender` or `very_tender` crop
+ * with an autumn sowing, at which point the year-crossing fault returns with
+ * nothing in the code to catch it. `end.test.ts` is the tripwire for that, over
+ * the real records rather than a fixture. The committed Seville cell at
+ * `data/climate/37.39_-5.98.yaml` is the other shape where it would stop
+ * holding, because a frost that late leaves an indoor sowing falling in the
+ * previous December.
+ *
+ * **The diary does not date an ending this way, and on one path the two
+ * disagree.** `seasonEndsOn` in `apps/app/src/diary/book.ts` derives an ending's
+ * date from the year of `season.days[0].date` rather than from the plant. They
+ * agree on the local path, because `rebuiltSeason` keeps every day before today
+ * so the season's first day stays in the season's own year. They diverge on the
+ * restore path, which plans from a fresh forecast: a tender planting started
+ * 2027-05-01 that never reached its harvest stage is correctly stored `failed`
+ * when the gardener restores on 2028-04-20, while the diary carries no ending at
+ * all for the whole of 2028 and then shows one dated 2028-10-14 whose own note
+ * reads that the plant started in May 2027. That is being settled in
+ * `trellis-ending-is-a-fact-about-a-day` rather than here.
+ *
+ * @param planting - The planting as it stands.
+ * @returns The year whose first autumn frost is the end of this plant.
+ */
+function seasonYearOf(planting: Planting): number {
+  return parseIsoDate(planting.started_on ?? planting.stage_entered_on).getUTCFullYear();
+}
+
+/**
  * The planting as the first autumn frost leaves it.
+ *
+ * **The year is the planting's own and never the day's.** See `seasonYearOf`:
+ * once that frost has passed the plant is ended, and it stays ended however far
+ * ahead the day being asked about is.
+ *
+ * **Which of the two endings is written is deliberately not settled here.**
+ * `settledSpace` walks the plant forward before handing it over, so the status
+ * is read off the stage it has been walked to on the day being asked about
+ * rather than off the stage it held on the frost night, and one plant can
+ * therefore be recorded `failed` in October and `harvested` the following April.
+ * That is a separate piece of work rather than a defect in this function. The
+ * captain has already answered the product question behind it: an ending is a
+ * fact about a day, and a plant killed by the first autumn frost died at the
+ * stage it had reached that night. It is filed as
+ * `trellis-ending-is-a-fact-about-a-day`.
  *
  * **The date is the engine's own and never a second one.**
  * `endOfTheGrowingSeason` is the median first autumn frost, which is the day
@@ -231,7 +312,7 @@ export function plantingAfterAutumn(
   on: string,
 ): Planting {
   if (!isStandingTender(space, crop, planting)) return planting;
-  const frost = endOfTheGrowingSeason(climate, parseIsoDate(on).getUTCFullYear());
+  const frost = endOfTheGrowingSeason(climate, seasonYearOf(planting));
   if (on < formatIsoDate(frost)) return planting;
   return { ...planting, status: statusAtTheEndOfTheSeason(crop, planting) };
 }

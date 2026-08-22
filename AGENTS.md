@@ -947,7 +947,10 @@ Nothing is generated at completion time and the figures are rendered in the gard
 **The design system's diary has six kinds of entry; four are drawn and one of those four is dormant.**
 The second voice is lit for two things, and both are read off the garden rather than off the answer log because nobody answered anything.
 The first is a planting the season left `failed`, which `data/enums/planting_status.yaml` itself says "the diary must carry why".
-`endingsOf` in `diary/book.ts` files it off the garden's own record rather than off the answer log, because nobody answers a plant dying, and it dates it the median first autumn frost read off the same climate cell `packages/task-engine/src/end.ts` read when it wrote the status, so the book and the plan cannot disagree about when a season stopped.
+`endingsOf` in `diary/book.ts` files it off the garden's own record rather than off the answer log, because nobody answers a plant dying, and it dates it the median first autumn frost read off the same climate cell `packages/task-engine/src/end.ts` read when it wrote the status.
+**The two read that cell for a different year on the restore path, so the book and the plan really can disagree about when a season stopped.**
+`seasonEndsOn` takes the year off the season's own first day while `seasonYearOf` in `end.ts` takes it off the planting's `started_on`, and those are one year wherever the season was rebuilt in place and two after a restore, which plans from a fresh forecast.
+The `seasonEndsOn` docstring holds the worked case, and the divergence is filed as `trellis-ending-is-a-fact-about-a-day` rather than settled where it is found.
 It files nothing ahead of the day the book is opened on, because the garden's status and the app's clock are settled by two different hooks and a book stating a plant _would_ come to nothing would be a prediction.
 Its three sentences are in `diary/copy.ts` rather than in a template, which is the one entry that is: a plant coming to nothing was never a task, so no template can speak for it.
 
@@ -1376,6 +1379,21 @@ Six readers take it: the task card's kicker, the window bar's right-hand end, th
 The garden row read the end instant straight until 2026-08-18 and so was a day late on every job with a window.
 `apps/app/src/ui/last-day.test.tsx` drives all four drawn surfaces and `apps/app/src/day/last-day.test.ts` asks the same question from nine hours either side of UTC, because reading the last instant in the device's zone would put every gardener east of UTC a day out.
 The same rule sets where "closing this week" turns: `daysLeft` in `apps/app/src/day/window.ts` counts to that day, and `day/day.ts` ranks a job and justifies a quiet day off the same count.
+
+**The day being drawn and the day being lived are two instants, and only one of them may decide what an answer records.**
+`DayScreen.at` is the shown day, which falls back to the last day the plan reaches once the plan has run out; `DayScreen.answeringAt` is where the gardener is actually standing.
+Everything drawn reads the first, because a window bar, a status hue and a kicker are statements about the day on the screen.
+`useAnswering` reads the second, and it is the only reader: `asksWhen` decides whether a job answered now has to be asked which day it happened on.
+Deriving both from the shown day is the defect fixed here on 22 August 2026: a job whose window closed in October 2027 still looked open on 20 April 2028, so nobody was asked and pressing Done wrote a diary entry dated 20 April 2028 for an act that did not happen.
+`apps/app/src/screens/came-back-next-season-walkthrough.test.tsx` is the walkthrough that holds it, and `day/state.test.ts` holds the two instants apart.
+**On a return morning the header, the weather line, the kicker, the window bar and the season sheet still speak for the stale day while the footer speaks for now**, which is a seam rather than a finished screen: what a return morning should show is a product decision that is still open.
+The sheet is one of them because `apps/app/src/day/use-day.ts` builds it with `at: screen.at` and `date: screen.date`, so `whenLabel` in `season/sheet.ts` reads `Today` for every job of the shown day, and the gardener reaches it from the day's own control.
+**What this fixed is narrower than the defect it was cut for, so read the two halves apart.**
+Fixed: no answer is filed on a date the gardener was not asked about, so the app no longer chooses the date silently.
+Not fixed: on a long return the picker offers no day the work could actually have happened on, because `earliestOffered` in `apps/app/src/day/completion.ts` returns the later of the job's own `window_start` and the backstop, so every offered day falls inside the stretch the gardener was away.
+On `day/state.test.ts`'s own fixture, a job whose window ran 2026-08-09 to 2026-08-10 answered on 2026-09-20 has an earliest of 2026-09-06, so all fourteen rows run 6 to 19 September, `lastUsableDate` is not among them and no row carries the closed-window line, and the boundary reads a bare "Anything back to Sunday the 6th."
+So this branch turns a silent wrong date into a consented wrong date, which is a real improvement and is not a fix for the gardener being unable to record what happened.
+That residual belongs to the same open decision as the surfaces listed above it, and it is listed here for the same reason they are: anything missing from that list distorts the decision.
 
 **The forecast is fetched again on the two events that clock reads on, and the plan is rebuilt with it.**
 The captain settled it on 14 August 2026: the forecast used to be fetched once, at the end of onboarding, so after seven days the weather line emptied and the plan ran on for two more months against weather nobody had checked.
@@ -1808,6 +1826,11 @@ The stage is left exactly where `startingStageFor` parked it and only the status
 **The first autumn frost ends a tender crop standing where the night reaches it**, at `endOfTheGrowingSeason`, which is the median rather than the tenth percentile `dateOfFirstAutumnFrost` takes: planning ahead of a frost and recording that one arrived are different questions, and `replaySeason` walks its plan to the same day.
 A plant that reached its harvest stage ends `harvested` and one that never produced ends `failed`; `removed` is granted by `0029_a_planting_can_end.sql` and written by nothing, because the harvest card is the only place a plant can be ended from and a gardener standing at one has harvested rather than pulled.
 Every ending guards on `status === 'active'`, so replaying a whole answer log ends nothing twice.
+**The frost that ends a plant is the one of its own season, read off `started_on` and never off the day being asked about.**
+`seasonYearOf` in `end.ts` is that reading, and the whole product depends on it because nothing stores an ending: `withGrowth` in `apps/app/src/season/grown.ts` recomputes it on every device day.
+Taking the year from the day asked about instead brought a dead plant back to life every 1 January, measured on 22 August 2026: a basil harvested on 2027-11-05 was `active` again on 2028-06-15, so a gardener coming back in the spring met a plant the app believed was standing at its harvest stage and was asked to water it, pick it and pinch it out.
+The dead zone ran from 1 January to that year's first autumn frost, which is the whole of the spring anybody comes back in, and it was invisible in daily use because a plant ended in October is only ever asked about later in the same year.
+Frost dates are a day of the year in the northern hemisphere, which `packages/climate` states outright, so a season and a calendar year are one span here.
 
 **The spine is walked by `packages/task-engine/src/stage.ts`, and it advances on what is known rather than on what is likely.**
 `standingOn(crop, planting, on)` walks a crop's `stages` from where the planting stands, and `advancedPlanting` is the same answer as a planting.

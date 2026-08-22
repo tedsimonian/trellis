@@ -279,10 +279,12 @@ function PickerOver({ answering }: { readonly answering: Answering }): React.JSX
   );
 }
 
-/** One job on the stage, with the instant the day settled on. */
+/** One job on the stage, with the two instants the day settled on. */
 interface OnTheStage {
   readonly task: Task;
   readonly at: Date;
+  /** The instant an answer given here is judged against. `DayScreen.answeringAt`. */
+  readonly answeringAt: Date;
 }
 
 /**
@@ -292,9 +294,11 @@ interface OnTheStage {
  * frame, and a job that has just been answered is no longer on the stage; both
  * are the screen having nothing to draw, and neither is an error.
  *
- * The instant travels with the job rather than being read again, because every
+ * Both instants travel with the job rather than being read again, because every
  * figure of time on this screen has to come out of the same reading the card
- * behind it came out of.
+ * behind it came out of. They are two readings of one clock and not two clocks:
+ * `at` is the day being drawn and `answeringAt` is the day being lived, and the
+ * screen draws with the first and answers with the second.
  *
  * @param screen - The day, or null until device storage has been read.
  * @param taskId - The job the card handed over.
@@ -303,7 +307,7 @@ interface OnTheStage {
 function onTheStage(screen: DayScreen | null, taskId: string): OnTheStage | null {
   if (screen?.stage.kind !== 'working') return null;
   const { task } = screen.stage;
-  return task.id === taskId ? { task, at: screen.at } : null;
+  return task.id === taskId ? { task, at: screen.at, answeringAt: screen.answeringAt } : null;
 }
 
 /** What the drawn screen needs, once the job behind it is known to exist. */
@@ -327,13 +331,14 @@ interface TaskInFullProps extends OnTheStage {
 function TaskInFull({
   task,
   at,
+  answeringAt,
   season,
   today,
   units,
   onClose,
 }: TaskInFullProps): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const answering = useAnswering(task, at, today, onClose);
+  const answering = useAnswering(task, answeringAt, today, onClose);
 
   // The screen's own gap under the last control, above whatever the phone
   // reserves for its own navigation. The tab bar is not drawn here, so this is
@@ -389,6 +394,7 @@ export function TaskDetailScreen({
 
   return (
     <TaskInFull
+      answeringAt={stage.answeringAt}
       at={stage.at}
       onClose={onClose}
       season={day.season}

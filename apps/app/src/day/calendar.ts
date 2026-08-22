@@ -247,6 +247,28 @@ export function dayBounds(date: string): { readonly from: Date; readonly to: Dat
 }
 
 /**
+ * The instant inside one calendar day the gardener has actually reached.
+ *
+ * `instantWithinDay` is the whole rule and this is the one fallback under it:
+ * the clock itself, where the string is not a date and there is no day to place
+ * it inside. There are two cases and not three, because `instantWithinDay` and
+ * `dayBounds` both answer null on exactly the condition `utcMidnight` answers
+ * null on, so a midnight fallback between them could never be reached.
+ *
+ * It sits here rather than beside either caller because three days read it: the
+ * Tasks screen's shown day and the day being lived, and the Garden tab's own
+ * shown day. Two spellings of one fallback would be two screens free to
+ * disagree about what a shown day's instant is.
+ *
+ * @param date - The day, in `YYYY-MM-DD` form.
+ * @param clock - The instant the phone read off its own clock.
+ * @returns The instant inside that day, or the clock where the string names none.
+ */
+export function instantOn(date: string, clock: Date): Date {
+  return instantWithinDay(date, clock) ?? clock;
+}
+
+/**
  * Whole days from one calendar date to another.
  *
  * @param from - The earlier date, in `YYYY-MM-DD` form.

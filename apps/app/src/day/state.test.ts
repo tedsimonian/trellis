@@ -1,3 +1,4 @@
+import { lastUsableDate } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { REST_REASON_NOTHING_CLOSING } from './copy';
@@ -11,10 +12,21 @@ import {
 } from './season.test-helper';
 import { loadSeason } from './season';
 import type { AnswerLog, AnswerRecord, Answers } from '../record/answers';
+import { asksWhen, completionPicker, filedOn } from './completion';
 import { dayScreen, type DayInput } from './state';
 
 /** The day every test below stands on, and the day it gives its answers on. */
 const TODAY = '2026-08-09';
+
+/**
+ * A morning the gardener came back on, weeks after the plan stopped.
+ *
+ * Far enough past the season's own last day that the design system's backstop
+ * bounds the list of days rather than the job's own window; the same shape as
+ * the 20 April 2028 return the defect was measured on, at the scale these
+ * hand-built seasons work at.
+ */
+const RETURN_DAY = '2026-09-20';
 
 /** One answer, given on the day being shown. */
 function recordOf(taskId: string, answer: Answers[string]): AnswerRecord {
@@ -186,6 +198,53 @@ describe('which day is shown', () => {
     const screen = dayScreen(inputOf({ clock: new Date(2026, 7, 9, 9, 30, 0) }));
 
     expect(screen.at.toISOString()).toBe('2026-08-09T09:30:00.000Z');
+  });
+});
+
+describe('the day being drawn and the day being lived', () => {
+  it('are one instant on every day the season reaches', () => {
+    const screen = dayScreen(inputOf());
+
+    expect(screen.answeringAt).toBe(screen.at);
+  });
+
+  it('part once the plan has run out, and only the drawn one goes back', () => {
+    const screen = dayScreen(inputOf({ today: RETURN_DAY, clock: localMorningOf(RETURN_DAY) }));
+
+    // The screen still shows the last day the plan reaches, which is the design
+    // system's own fallback and is not what this is about.
+    expect(screen.date).toBe('2026-08-09');
+    expect(screen.at.toISOString()).toBe('2026-08-09T09:30:00.000Z');
+    // The gardener is standing in September, and this is the one instant that
+    // says so.
+    expect(screen.answeringAt.toISOString()).toBe(`${RETURN_DAY}T09:30:00.000Z`);
+  });
+
+  it('is what makes a job closed while the gardener was away ask which day it happened', () => {
+    const screen = dayScreen(inputOf({ today: RETURN_DAY, clock: localMorningOf(RETURN_DAY) }));
+    const onStage = screen.stage.kind === 'working' ? screen.stage.task : null;
+
+    // Read at the shown day the window is wide open, which is why pressing Done
+    // filed the work on the real today without asking anything: measured on
+    // 20 April 2028 against a job whose window closed in October 2027.
+    expect(onStage === null ? null : asksWhen(onStage, screen.at)).toBe(false);
+    expect(onStage === null ? null : asksWhen(onStage, screen.answeringAt)).toBe(true);
+  });
+
+  it('offers only days the gardener was shown, once it does ask', () => {
+    const screen = dayScreen(inputOf({ today: RETURN_DAY, clock: localMorningOf(RETURN_DAY) }));
+    const onStage = screen.stage.kind === 'working' ? screen.stage.task : null;
+    const picker = onStage === null ? null : completionPicker(onStage, RETURN_DAY);
+
+    // Not one row is a date from the season the job belonged to: every one of
+    // them falls after the job's own window shut, which is the stretch the
+    // gardener was actually away for. Yesterday is the degree above the list,
+    // and it is the first row's own day.
+    const offered = picker?.rows.map((row) => row.date) ?? [];
+    const closedOn = onStage === null ? null : lastUsableDate(onStage);
+    expect(offered.length).toBeGreaterThan(0);
+    expect(offered.filter((date) => closedOn !== null && date <= closedOn)).toStrictEqual([]);
+    expect([RETURN_DAY, ...offered]).toContain(filedOn({ kind: 'yesterday' }, RETURN_DAY));
   });
 });
 
