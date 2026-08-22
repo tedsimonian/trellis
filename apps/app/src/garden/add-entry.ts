@@ -9,16 +9,30 @@ import type { SpaceRung } from './scale';
  * switch to. Both cards now say so in the same words.
  *
  * `garden-plot.html` draws the specimen and states the rule: "The row is drawn
- * from one space, and it is the whole of the way in ... A gardener who has just
- * finished setting up has exactly one space, so a way in that begins at two is
- * no way in at all." `garden-scale.html`'s ladder answers for one space with
- * "The space. It is the garden, with the add card alone in the row under it",
- * and keeps "Nothing. There is no switcher." beside it, because switching and
- * adding are two jobs sharing one row and only switching needs a second space.
+ * from one space, and it is the whole of the way in on this surface ... A
+ * gardener who has just finished setting up has exactly one space, so a way in
+ * that begins at two is no way in at all." `garden-scale.html`'s ladder answers
+ * for one space with "The space. It is the garden, with the add card alone in
+ * the row under it", and keeps "Nothing. There is no switcher." beside it,
+ * because switching and adding are two jobs sharing one row and only switching
+ * needs a second space.
  *
  * That is why this file holds two rules rather than one: whether the row is
  * drawn, and whether it carries a card per space. They part at exactly one
  * count.
+ *
+ * The row is not the only shape the way in takes, and reading it as the only
+ * one is what froze a garden of four spaces at four. From four spaces up the
+ * tab opens on the index instead of on a space, the row goes with the space it
+ * sat under, and the way in went with the row: the screen that adds a space
+ * still worked and nothing on the phone could reach it. The index carries the
+ * way in itself, as the outlined control at the foot of its list, which is why
+ * this file has no third rule keyed on the rung. The index and the space are
+ * the two shapes of one tab and are never drawn together, so wherever the index
+ * is the row is not, and a rung-keyed answer would be one value pretending to
+ * be a decision. `screen.test.ts` holds the invariant that matters instead: at
+ * every space count the tab draws one of the two shapes, and each shape carries
+ * its own way in.
  */
 
 /**
@@ -31,8 +45,12 @@ import type { SpaceRung } from './scale';
 const ADD_CARD_AT_ONE_SPACE = true;
 
 /**
- * Whether the row under the plot is drawn, and therefore whether the way into
- * adding a space exists on this screen.
+ * Whether the row under the plot is drawn.
+ *
+ * On the two rungs that open on a space this is also whether the way into
+ * adding one exists, because the row is where it is drawn. On the two that open
+ * on the index it is not: the index draws its own control and this answers
+ * false.
  *
  * @param rung - Which rung of the ladder the garden sits on.
  * @returns True where the row is drawn.

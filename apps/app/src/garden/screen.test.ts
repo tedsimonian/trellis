@@ -182,6 +182,22 @@ describe('gardenScreen', () => {
     expect(screen.index?.quiet).toHaveLength(4);
   });
 
+  it.each([0, 1, 2, 3, 4, 5, 11, 12, 13])(
+    'always opens on a shape that carries the way in to adding a space, at %i spaces',
+    (count) => {
+      // The defect this guards is what a garden of four spaces did until 22
+      // August 2026: the carousel row is replaced by the index at four, the add
+      // card lived in that row and nowhere else, and the garden froze at
+      // whatever size it had reached. The two shapes each carry their own way
+      // in, so what has to hold here is that the tab always draws one of them.
+      // Which control each shape carries is proved where it is drawn, in
+      // `ui/garden/space-carousel.test.tsx` and `ui/garden/space-index.test.tsx`.
+      const spaces = Array.from({ length: count }, (_, at) => planted(`space-${String(at)}`));
+      const screen = screenOf(spaces, CROPS);
+      expect(screen.carousel !== null || screen.index !== null).toBe(true);
+    },
+  );
+
   it('opens one space from the index, and steps back up to it again', () => {
     const spaces = ['a', 'b', 'c', 'd'].map(planted);
     const opened = screenOf(spaces, CROPS, { openSpaceId: 'c' });

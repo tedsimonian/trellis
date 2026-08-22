@@ -209,16 +209,17 @@ describe('the scroll before the shutter', () => {
     expect(guessed.map((surface) => surface.name)).toEqual([]);
   });
 
-  it('leaves the foot to the surface the design system puts its subject last on', () => {
+  it('leaves the foot to the surfaces the design system puts the subject last on', () => {
     const atTheFoot = APP_SURFACES.filter((surface) => surface.scrolledTo === 'foot');
 
-    expect(atTheFoot.map((surface) => surface.name)).toEqual(['garden-foot']);
+    expect(atTheFoot.map((surface) => surface.name)).toEqual(['garden-index-foot', 'garden-foot']);
   });
 
   it('photographs everything else at the head, which is where the prototype is drawn', () => {
     const scrolled = APP_SURFACES.filter((surface) => surface.scrolledTo !== undefined);
 
     expect(scrolled.map((surface) => surface.name)).toEqual([
+      'garden-index-foot',
       'garden-allotment-quiets',
       'garden-foot',
     ]);

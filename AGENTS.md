@@ -781,13 +781,20 @@ Both are the captain's to settle, and until then neither the row nor that scene 
 `ui/garden/planting-site.test.tsx` is the drawn half, and it earns its place the way `mark-appearance.test.ts` does: no pure module can prove that a chosen crop and a sown one are two drawings.
 
 **The garden ladder is a set of counts, and each one is a named constant with its reason.**
-`apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the drawn carousel, 4 to 11 open on the garden index, and 12 upward would need search, which is undrawn.
+`apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the drawn carousel, 4 to 11 open on the garden index, and 12 upward is `largeIndex`, which draws exactly what `index` draws.
+That fourth rung was called `searchableIndex` until 22 August 2026 and was named for a search no surface draws; the search, the outdoor and indoor split and the asking-only list `garden-scale.html` asks for at that count are recorded on the card as an open request, so the rung is named for the index it draws instead.
 Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a shortlist of what is asking, because that is where a plant glyph falls under the size its growth stages can be told apart at.
 **That third rung is the plot's alone: a thumbnail has no third rung**, per `garden-scale.html` of 18 August 2026, because the floor the rung is derived from is a size on glass and every thumbnail is already under it at one container.
 `rungDrawnAt` in `apps/app/src/garden/plot.ts` is the cap, and reading the rung on a thumbnail instead drew every space of thirteen containers as a picture of soil, counted nowhere because `notDrawn` counts what the box could not fit rather than what a rung set aside.
 The carousel's card is derived from the container rather than fixed, so "exactly four cards fit the row" stays true at every width instead of only on the phone the system drew: 79dp on the reference phone, 66 at the floor and 132.75 on the captain's unfolded panel.
 The drawing inside it is that whole width, because the card spends nothing on padding: a 79dp card that inset its own thumbnail had 63dp left for words the design system draws on one line.
 **The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens.
+
+**Both shapes of the Garden tab carry the way in to adding a space, and neither may lean on the other for it.**
+The row under the plot holds the add card on the two rungs that open on a space; the garden index holds the outlined control at the foot of its list on the two that open on the index.
+Reading the row as the only way in froze a garden at four spaces: the row is replaced by the index at four, the add card went with it, and the six steps went on working with nothing on the phone able to reach them.
+The invariant is in `garden/screen.test.ts`, which asserts at every space count that the tab opens on one of the two shapes; each shape's own control is proved where it is drawn.
+The index can be drawn on any rung, because a garden whose open space cannot be found falls to it, so the control is never gated on the count.
 
 **A garden index row names what fits whole and then counts the rest, and no crop name is ever cut in half.**
 The captain settled it on 21 August 2026, after a row read `4 containers · lettuce, radish, ch…`.

@@ -513,7 +513,9 @@ const CONTROLS: readonly ControlCase[] = [
   },
   {
     what: 'a space row in the garden index',
-    surface: <SpaceIndex index={INDEX} onOpen={() => undefined} plantings={4} />,
+    surface: (
+      <SpaceIndex index={INDEX} onAdd={() => undefined} onOpen={() => undefined} plantings={4} />
+    ),
     find: () => screen.getByRole('button', { name: new RegExp(SPACE_NAME, 'u') }),
   },
   {
