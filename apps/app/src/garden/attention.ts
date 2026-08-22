@@ -1,8 +1,11 @@
-import { taskWindowState, type GardenSpace, type Task } from '@trellis/domain';
+import { lastUsableDate, taskWindowState, type GardenSpace, type Task } from '@trellis/domain';
 
-import { shortDate, weekdayName, windowDateOf } from '../day/calendar';
-import { statusRole, weatherTag, type StatusRole } from '../day/card';
-import { LATE, WEATHER, byDay, nextOn } from './copy';
+import { dayAndShortMonth, shortWeekdayName } from '../day/calendar';
+import { statusRole, type StatusRole } from '../day/card';
+import { weatherTag } from '../day/weather';
+import { whenByWeekday } from '../season/copy';
+import { LATE } from './copy';
+import type { GlyphPlant } from './planting';
 import { plotScene, type PlotScene } from './plot';
 
 /**
@@ -38,6 +41,26 @@ export interface Need {
  * rather than an icon, because an icon may replace a word only for back, close
  * and camera.
  *
+ * The weather here is the two events the design system names, frost and heat,
+ * and not every job the engine reads a forecast for. Watering is read off the
+ * rain and hardening off is read off the temperature, and neither is closed by
+ * an event: both take the named day, like every other planned job. Reading
+ * `weather_dependent` instead said "Weather" over a row whose hue the same
+ * change now draws green.
+ *
+ * The named day is `whenByWeekday`, which the season sheet already owned, and
+ * it is the three-letter weekday rather than the whole word: `garden-scale.html`
+ * draws `By Sat` on this very row. There were two builders of one label until
+ * 2026-08-14 and they disagreed, so a ring said `By Sunday` where the sheet said
+ * `By Sun` about the same job.
+ *
+ * The day itself is `lastUsableDate`, which is the one place a window's end
+ * instant becomes a day. This row read the end instant straight until 2026-08-18
+ * and so named the day after the last one the job could be done on: a window
+ * closing at midnight on Sunday leaves the whole of Saturday and none of Sunday,
+ * and the card, the window bar and the completion picker all said `Sat` while
+ * this row said `By Sun` about the same job.
+ *
  * @param task - The job.
  * @param at - The instant the row is being drawn at.
  * @returns The need.
@@ -45,16 +68,46 @@ export interface Need {
 export function needOf(task: Task, at: Date): Need {
   const role = statusRole(task, at);
   if (taskWindowState(task, at) === 'overdue') return { role, word: LATE };
-  if (task.weather_dependent) return { role, word: weatherTag(task)?.word ?? WEATHER };
-  return { role, word: byDay(weekdayName(windowDateOf(task.window_end))) };
+  const tag = weatherTag(task);
+  if (tag !== null) return { role, word: tag.word };
+  return { role, word: whenByWeekday(shortWeekdayName(lastUsableDate(task))) };
 }
 
-/** Which hue outranks which, so the row shows the job that matters most. */
-const ROLE_ORDER: readonly StatusRole[] = ['late', 'cold', 'due', 'growth', 'rest'];
+/**
+ * Which pressure outranks which, so a row shows the job that matters most.
+ *
+ * Frost stands above late, settled by the captain on 18 August 2026: weather you
+ * cannot undo outranks a job you can catch up. The frost night passes whether or
+ * not the row is read, and a window that closed yesterday is still there to be
+ * worked this evening. Heat shares the hue with frost and so shares the place,
+ * which is what the status line card says the shared blue is for.
+ *
+ * Every other pair is the ladder the design system publishes. The two cards that
+ * state it, the garden plot's ring and the task card's hue ladder, both open
+ * with late and so disagree with the decision above on that one pair; the garden
+ * scale card's own drawn index already walks Frost above Late, so the system
+ * disagrees with itself. The captain's decision is what the app follows until
+ * the cards are settled, and only that pair moved.
+ *
+ * One order for the whole garden surface. The ring on a container and the word
+ * on an index row are the same statement about the same jobs, so a second copy
+ * of this list would be a second thing to keep in step.
+ */
+export const PRESSURE_ORDER: readonly StatusRole[] = ['cold', 'late', 'due', 'growth', 'rest'];
+
+/**
+ * Where a status sits on that ladder, counted from the most pressing.
+ *
+ * @param role - The status hue.
+ * @returns Its place, which sorts ascending.
+ */
+export function pressureRank(role: StatusRole): number {
+  return PRESSURE_ORDER.indexOf(role);
+}
 
 /** True where the first need outranks the second. */
-function outranks(candidate: Need, held: Need): boolean {
-  return ROLE_ORDER.indexOf(candidate.role) < ROLE_ORDER.indexOf(held.role);
+export function outranks(candidate: Need, held: Need): boolean {
+  return pressureRank(candidate.role) < pressureRank(held.role);
 }
 
 /** Which container each planting sits in. */
@@ -113,21 +166,25 @@ export interface QuietContainer {
  * has never been given is a space holding exactly one of them. Scoping it that
  * way is what turns the picture at the head of an index row into the picture at
  * the head of a container row, rather than a second drawing with rules of its
- * own. No plants and nothing asking: the row is one line tall and a glyph there
- * would be far below the size a growth stage can be told apart at.
+ * own. What is growing in it is drawn with it, which is what the same card's own
+ * row thumbnails carry; nothing is asking, because a container in this panel is
+ * by definition one with nothing open today.
  *
  * @param space - The space the container belongs to, for the ground it stands on.
  * @param container - The container.
+ * @param plants - What is growing in each container of the space.
  * @returns A scene holding that container and nothing else.
  */
 function containerScene(
   space: GardenSpace,
   container: GardenSpace['containers'][number],
+  plants: ReadonlyMap<string, readonly GlyphPlant[]>,
 ): PlotScene {
   return plotScene({
     space: { ...space, containers: [container] },
-    plants: new Map(),
+    plants,
     asking: new Set(),
+    drawnAs: 'thumbnail',
   });
 }
 
@@ -161,15 +218,22 @@ function nextDateByContainer(
  * how many there are and what the soonest of them is, which is what turns a
  * shortlist from a truncation into a statement.
  *
+ * A row states its date bare, without the word Next in front of it. The panel's
+ * own sentence above the list has already said that every date under it is the
+ * next thing that container wants, so `garden-scale.html` writes `20 Apr` on the
+ * row and keeps `Next 20 Apr` for the index, where no sentence says it first.
+ *
  * @param space - The space.
  * @param asking - The containers the scene is already drawing.
  * @param nextByPlanting - When each planting will next want something.
+ * @param plants - What is growing in each container of the space.
  * @returns The rest, in the order the panel lists them.
  */
 export function quietContainers(
   space: GardenSpace,
   asking: ReadonlySet<string>,
   nextByPlanting: ReadonlyMap<string, string>,
+  plants: ReadonlyMap<string, readonly GlyphPlant[]>,
 ): readonly QuietContainer[] {
   const soonest = nextDateByContainer(space, nextByPlanting);
   const quiet: QuietContainer[] = [];
@@ -180,9 +244,9 @@ export function quietContainers(
       containerId: container.id,
       label: container.label,
       kind: container.kind,
-      next: nextDate === null ? null : nextOn(shortDate(nextDate)),
+      next: nextDate === null ? null : dayAndShortMonth(nextDate),
       nextDate,
-      scene: containerScene(space, container),
+      scene: containerScene(space, container, plants),
     });
   }
   return quiet.sort(compareByDate);

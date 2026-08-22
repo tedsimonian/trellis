@@ -65,6 +65,17 @@ export interface OnboardingAnswers {
   readonly above: AboveAnswer | null;
   readonly aspect: AspectAnswer | null;
   readonly purpose: SpacePurpose | null;
+  /**
+   * What the gardener calls this space, or null where nobody asked.
+   *
+   * The last of the six questions a second space is asked, and one of the two
+   * free text fields in the whole product. Null through the first flow, which
+   * never asks: `garden-plot.html` says the name is "its own step this time,
+   * rather than folded into the confirmation", so setting up a first garden
+   * takes the phrase the gardener already confirmed and adding a second space
+   * asks. `space.ts` is where the two meet.
+   */
+  readonly name: string | null;
   readonly timeBudget: WeeklyTimeBudget | null;
   /** The slugs the gardener ticked on the shortlist. Nothing is pre-ticked. */
   readonly picks: readonly string[];
@@ -84,6 +95,7 @@ export const NO_ANSWERS: OnboardingAnswers = {
   above: null,
   aspect: null,
   purpose: null,
+  name: null,
   timeBudget: null,
   picks: [],
 };
@@ -182,12 +194,35 @@ export function shadeLevelFrom(beside: BesideAnswer, above: AboveAnswer | null):
   return SHADE_ORDER.indexOf(fromAbove) > SHADE_ORDER.indexOf(fromBeside) ? fromAbove : fromBeside;
 }
 
+/** One of the three bearings the compass offers, which is every one but `not_sure`. */
+export type Bearing = Exclude<AspectAnswer, 'not_sure'>;
+
 /** Degrees clockwise from north for each bearing the compass offers. */
-const BEARING_DEGREES: Readonly<Record<Exclude<AspectAnswer, 'not_sure'>, number>> = {
+const BEARING_DEGREES: Readonly<Record<Bearing, number>> = {
   east: 90,
   south: 180,
   west: 270,
 };
+
+/**
+ * Which bearing a stored `aspect_degrees` is, read back.
+ *
+ * The inverse of the table above rather than a second table, so the two can
+ * never come to disagree about what 180 degrees is called. A reading the
+ * compass could not have produced has no bearing here and gets null: the three
+ * answers are the whole of what a gardener is ever offered, and naming a fourth
+ * point would be the product inventing a word the design system never wrote.
+ *
+ * @param degrees - The bearing stored on the space, or undefined where the
+ *        gardener said they were not sure.
+ * @returns The bearing, or null where there is none to name.
+ */
+export function bearingFromDegrees(degrees: number | undefined): Bearing | null {
+  for (const answer of ASPECT_ANSWERS) {
+    if (answer !== 'not_sure' && BEARING_DEGREES[answer] === degrees) return answer;
+  }
+  return null;
+}
 
 /**
  * The bearing the space faces, or null where the gardener said they did not know.
@@ -265,4 +300,33 @@ export function answersAfter(
   const before = systemOf(answers);
   if (before === null || before === systemOf(merged)) return merged;
   return { ...merged, lengthBandId: null, widthBandId: null, depthBandId: null };
+}
+
+/**
+ * Whichever crops are ticked, with this one added or taken out.
+ *
+ * Here rather than in either flow, because two acts tick a crop and a tick means
+ * the same thing in both: setting a garden up, and putting one more plant in a
+ * space that already exists.
+ *
+ * @param picks - What is ticked.
+ * @param slug - The crop that was pressed.
+ * @returns What is ticked afterwards.
+ */
+export function togglePick(picks: readonly string[], slug: string): readonly string[] {
+  return picks.includes(slug) ? picks.filter((held) => held !== slug) : [...picks, slug];
+}
+
+/**
+ * The same, with this one added whether or not it was already there.
+ *
+ * "Grow it anyway" is a decision and not a switch: it says yes once, and
+ * pressing the same control on the same crop twice cannot quietly mean no.
+ *
+ * @param picks - What is ticked.
+ * @param slug - The crop that was chosen anyway.
+ * @returns What is ticked afterwards.
+ */
+export function withPick(picks: readonly string[], slug: string): readonly string[] {
+  return picks.includes(slug) ? picks : [...picks, slug];
 }

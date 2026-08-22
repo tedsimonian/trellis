@@ -1,0 +1,27 @@
+-- GENERATED FILE. DO NOT EDIT.
+-- Source of truth: data/enums/*.yaml
+-- Written once by: pnpm enums:generate
+-- Adding a value is the extension procedure in docs/enum-extension.md,
+-- not an edit to this file.
+--
+-- This is the catch-up step for a database that applied 0001_enums.sql before these labels existed.
+-- 0001 is rewritten in place every time the catalogue grows, so a project that has already recorded
+-- it as applied can never receive a later type or label from it, and nothing reports that: the
+-- migration ledger reads as current on both sides.
+--
+-- Every statement here is additive and idempotent. Nothing drops, renames or reorders a label, and
+-- a database built from the current 0001 already holds all of it, so this file does nothing there.
+-- Each new label states the neighbour it goes next to, so an upgraded database ends with the same
+-- label order a fresh one gets from 0001.
+--
+-- Unlike the five artefacts the catalogue generates, this file is history and is never rewritten:
+-- the next addition writes the next numbered migration beside it.
+
+-- Whether the crop has a second sowing late in the year, after its curated spring band has shut,
+-- and how that sowing is dated. The curated band opens on an offset every extension service
+-- publishes and closes on a bound ten of the thirteen conflict notes on that field call the
+-- curator's own, so a gardener who set a garden up in August was offered nothing at all. The engine
+-- answered that by deriving a late window for every crop alike. This field is where the answer
+-- belongs instead, because when a crop may be sown is agronomic advice and a beginner given the
+-- wrong one loses their first crop.
+ALTER TYPE late_sowing_habit ADD VALUE IF NOT EXISTS 'overwinters_from_autumn_sowing' AFTER 'counted_back_from_frost';

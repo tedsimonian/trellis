@@ -1,10 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { differenceInDays, fromDayOfYear } from '@trellis/domain';
+import { differenceInDays, fromDayOfYear, type ClimateCell } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { goesInOn, seasonSpanFor } from './span';
+import { goesInOn, seasonSpanFor, type SeasonSpan } from './span';
 
 /**
  * The bar under a crop on the shortlist.
@@ -21,6 +21,22 @@ const CLIMATE = loadSeason().climate;
 /** The season being drawn, which is the seeded season's own year. */
 const YEAR = 2027;
 
+/**
+ * The day the bars below are drawn on: mid-April, inside the spring window.
+ *
+ * The bar begins where the crop can next go in, so which day it is drawn on is
+ * part of the answer. This is the day the simulator's own milestone run uses,
+ * which is early enough in the season that every crop's spring window is either
+ * open or still ahead of it.
+ */
+const AT = new Date(`${String(YEAR)}-04-15T00:00:00.000Z`);
+
+/** A day late in the same season, when only a late sowing is left. */
+const LATE = new Date(`${String(YEAR)}-08-13T00:00:00.000Z`);
+
+/** The middle of the track, which is what "early" and "late" are read against. */
+const HALF_THE_SEASON = 0.5;
+
 /** Every curated record, by slug. */
 const CATALOGUE: Readonly<Record<string, CropRecord>> = CROP_CATALOGUE;
 
@@ -29,6 +45,13 @@ function crop(slug: string): CropRecord {
   const record = CATALOGUE[slug];
   if (record === undefined) throw new Error(`No curated record for ${slug}.`);
   return record;
+}
+
+/** One crop's bar, so a record that cannot be dated fails here rather than as a nought. */
+function spanOf(record: CropRecord, at: Date, climate: ClimateCell = CLIMATE): SeasonSpan {
+  const span = seasonSpanFor(record, climate, at);
+  if (span === null) throw new Error(`No bar for ${record.slug}.`);
+  return span;
 }
 
 describe('the day a crop can go in', () => {
@@ -74,14 +97,14 @@ describe('the day a crop can go in', () => {
       },
     };
     expect(goesInOn(undated, CLIMATE, YEAR)).toBeNull();
-    expect(seasonSpanFor(undated, CLIMATE, YEAR)).toBeNull();
+    expect(seasonSpanFor(undated, CLIMATE, AT)).toBeNull();
   });
 });
 
 describe('where the bar sits', () => {
   it('stays inside the track it is drawn on', () => {
     for (const record of Object.values(CATALOGUE)) {
-      const span = seasonSpanFor(record, CLIMATE, YEAR);
+      const span = seasonSpanFor(record, CLIMATE, AT);
       if (span === null) continue;
       expect(span.start).toBeGreaterThanOrEqual(0);
       expect(span.start).toBeLessThanOrEqual(1);
@@ -91,9 +114,9 @@ describe('where the bar sits', () => {
   });
 
   it('runs longer for a crop that takes longer, in the same climate', () => {
-    const quick = seasonSpanFor(crop('radish'), CLIMATE, YEAR);
-    const slow = seasonSpanFor(crop('cherry-tomato'), CLIMATE, YEAR);
-    expect(slow?.length ?? 0).toBeGreaterThan(quick?.length ?? 0);
+    expect(spanOf(crop('cherry-tomato'), AT).length).toBeGreaterThan(
+      spanOf(crop('radish'), AT).length,
+    );
   });
 
   it('says so where a crop runs past the season rather than hiding it', () => {
@@ -101,15 +124,31 @@ describe('where the bar sits', () => {
       ...crop('radish'),
       sowing: { ...crop('radish').sowing, days_to_maturity: { min: 300, max: 400 } },
     };
-    const span = seasonSpanFor(long, CLIMATE, YEAR);
-    expect(span?.overruns).toBe(true);
+    const span = spanOf(long, AT);
+    expect(span.overruns).toBe(true);
     // And the bar is still inside the track, because the overrun is hatched
     // rather than drawn off the end of it.
-    expect((span?.start ?? 0) + (span?.length ?? 0)).toBeLessThanOrEqual(1);
+    expect(span.start + span.length).toBeLessThanOrEqual(1);
+  });
+
+  it('begins where the crop can next go in rather than where the season opened', () => {
+    // The captain settled it on 13 August 2026: the shortlist offers only what
+    // can still be sown today, and the sentence over it names the month that
+    // list starts in. A radish sown in August stands two thirds of the way
+    // along the track, and a bar drawn at the left of it under the word August
+    // would argue against the sentence it is there to make.
+    const late = spanOf(crop('radish'), LATE);
+
+    expect(spanOf(crop('radish'), AT).start).toBeLessThan(HALF_THE_SEASON);
+    expect(late.start).toBeGreaterThan(HALF_THE_SEASON);
+    // Still inside the track, and still finishing before the frost, which is
+    // the whole reason the shortlist offered it in August at all.
+    expect(late.start + late.length).toBeLessThanOrEqual(1);
+    expect(late.overruns).toBe(false);
   });
 
   it('does not overrun a season the crop fits inside', () => {
-    expect(seasonSpanFor(crop('radish'), CLIMATE, YEAR)?.overruns).toBe(false);
+    expect(spanOf(crop('radish'), AT).overruns).toBe(false);
   });
 
   it('moves with the climate rather than with the calendar', () => {
@@ -117,8 +156,8 @@ describe('where the bar sits', () => {
       ...CLIMATE,
       growing_season_days: Math.round(CLIMATE.growing_season_days / 2),
     };
-    const here = seasonSpanFor(crop('cherry-tomato'), CLIMATE, YEAR);
-    const shorter = seasonSpanFor(crop('cherry-tomato'), colder, YEAR);
-    expect(shorter?.length ?? 0).toBeGreaterThan(here?.length ?? 0);
+    expect(spanOf(crop('cherry-tomato'), AT, colder).length).toBeGreaterThan(
+      spanOf(crop('cherry-tomato'), AT).length,
+    );
   });
 });

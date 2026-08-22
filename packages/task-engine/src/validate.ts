@@ -1,16 +1,22 @@
 import {
   ENUM_DEFINITIONS,
+  MIN_BAND_CLAMPED_WINDOW_HOURS,
   TASK_VOLUME_CAPS,
   WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
   WEEKLY_RELEASE_WINDOW_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
+  WITHHOLDING_COST_BY_FAMILY,
   type JudgedCandidate,
   type SlotValue,
   type TaskCandidate,
 } from '@trellis/domain';
-import { fieldConfidence, type CropRecord } from '@trellis/crop-schema/pure';
+import type { CropRecord } from '@trellis/crop-schema/pure';
 
+import { silencingField } from './confidence.js';
 import type { GenerationContext } from './context.js';
+import { oneTimeJobIsDone } from './once.js';
+import { fundsJob } from './supply.js';
+import { jobSubjectKey } from './subject.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
 
 /** Milliseconds in one hour, for checking a window against its family's bounds in hours. */
@@ -61,82 +67,12 @@ function numericSlot(slots: Readonly<Record<string, SlotValue>>, name: string): 
   return typeof value === 'number' ? value : undefined;
 }
 
-/** A field group as this check reads it, which is its confidence and its overrides. */
-type CitedGroup = Parameters<typeof fieldConfidence>[0];
-
-/**
- * The field groups a justification may cite directly, by the name it cites them
- * under.
- *
- * A table rather than a switch, because every entry does the same thing with a
- * different group and a case ladder grew a branch per field group until the
- * complexity gate caught it. `greenhouse` and `stages` stay out of it: neither
- * carries its own provenance, so each needs its own resolution below.
- *
- * A lookup returning null is a group the record does not carry, which is `heat`
- * and `training`. That is a different answer from a name the table has never
- * heard of, and the two must not collapse: the first means the candidate cited
- * a group that is not there and `rejectForHeatProvenance` refuses it, and the
- * second means the path is not a field group at all. A pinch task cannot reach
- * that state, because the generator gates on the group and `training-path` in
- * the crop linter refuses a record that pinches without one.
- */
-const CITED_GROUPS: Readonly<Record<string, (crop: CropRecord) => CitedGroup | null>> = {
-  suitability: (crop) => crop.suitability,
-  sowing: (crop) => crop.sowing,
-  medium: (crop) => crop.medium,
-  water: (crop) => crop.water,
-  harvest: (crop) => crop.harvest,
-  training: (crop) => crop.training,
-  heat: (crop) => crop.heat,
-};
-
-/**
- * Resolves the field group a dotted justification path points at.
- *
- * @returns The group's effective confidence for that field, or null when the
- *          path names something the record does not have.
- */
-function confidenceOfField(crop: CropRecord, path: string): 'high' | 'medium' | 'low' | null {
-  const [group = '', ...rest] = path.split('.');
-  const field = rest.join('.');
-
-  const cited = CITED_GROUPS[group]?.(crop);
-  if (cited !== undefined) return cited === null ? null : fieldConfidence(cited, field);
-  if (group === 'greenhouse') return greenhouseTargetConfidence(crop, rest);
-  if (group === 'stages') return stageFieldConfidence(crop, field);
-  return null;
-}
-
-/** The confidence of the greenhouse target row a dotted path's last segment names. */
-function greenhouseTargetConfidence(
-  crop: CropRecord,
-  rest: readonly string[],
-): 'high' | 'medium' | 'low' | null {
-  const stageKey = rest[rest.length - 1];
-  const target = crop.greenhouse.targets.find((row) => row.stage_key === stageKey);
-  return target?.confidence ?? null;
-}
-
-/**
- * The confidence governing one stage field.
- *
- * A stage field inherits the confidence of the group that governs it.
- * `water_mm_per_week` on a stage is a water figure and is gated by the water
- * group, and a stage frost tolerance is gated by suitability.
- */
-function stageFieldConfidence(crop: CropRecord, field: string): 'high' | 'medium' | 'low' | null {
-  if (field.endsWith('water_mm_per_week')) return fieldConfidence(crop.water, 'water_mm_per_week');
-  if (field.endsWith('frost_tolerance_at_stage'))
-    return fieldConfidence(crop.suitability, 'frost_tolerance');
-  return crop.suitability.confidence;
-}
-
 /** Every check, in the order they run. The first failure is the reason reported. */
 function reject(
   context: GenerationContext,
   candidate: TaskCandidate,
   accepted: readonly TaskCandidate[],
+  unwithholdable: ReadonlySet<TaskCandidate>,
 ): string | null {
   const template = TEMPLATES_BY_ID.get(candidate.template_id);
   if (template === undefined) {
@@ -156,8 +92,9 @@ function reject(
     () => rejectForSafety(candidate, template),
     () => rejectForGreenhouseProvenance(candidate, crop),
     () => rejectForHeatProvenance(candidate, crop),
+    () => rejectForSettled(context, candidate),
     () => rejectForDuplicate(context, candidate, accepted),
-    () => rejectForVolume(context, accepted),
+    () => (unwithholdable.has(candidate) ? null : rejectForVolume(context, accepted)),
   ]);
 }
 
@@ -246,14 +183,31 @@ function rejectForSlots(
   );
 }
 
+/**
+ * The shortest window this candidate may carry, in hours.
+ *
+ * Its family's own floor, unless the candidate says a calendar band cut it
+ * short. Four families read their timing from a band the season closes, and at
+ * the end of one of those bands the floor and the band disagree; the band wins,
+ * and `MIN_BAND_CLAMPED_WINDOW_HOURS` is what the floor becomes when it does.
+ * That is the whole of the waiver: the ceiling below still applies, and so does
+ * the check that the window has any time in it at all.
+ */
+function windowFloorFor(candidate: TaskCandidate): number {
+  return candidate.window_clamped_to_band === true
+    ? MIN_BAND_CLAMPED_WINDOW_HOURS
+    : WINDOW_BOUNDS_BY_FAMILY[candidate.family].minHours;
+}
+
 /** Window sanity: a length its family permits, and a start before its end. */
 function rejectForWindow(candidate: TaskCandidate): string | null {
   const bounds = WINDOW_BOUNDS_BY_FAMILY[candidate.family];
+  const floor = windowFloorFor(candidate);
   const hours =
     (candidate.window_end.getTime() - candidate.window_start.getTime()) / MILLISECONDS_PER_HOUR;
   if (hours <= 0) return 'the window ends before it starts';
-  if (hours < bounds.minHours || hours > bounds.maxHours) {
-    return `a ${candidate.family} window must be ${String(bounds.minHours)} to ${String(bounds.maxHours)} hours and this one is ${hours.toFixed(0)}`;
+  if (hours < floor || hours > bounds.maxHours) {
+    return `a ${candidate.family} window must be ${String(floor)} to ${String(bounds.maxHours)} hours and this one is ${hours.toFixed(0)}`;
   }
   return null;
 }
@@ -264,14 +218,16 @@ function rejectForWindow(candidate: TaskCandidate): string | null {
  * A candidate whose justification cites a crop field the record marks `low` is
  * rejected outright. Silence is safe and invention is not, so an incomplete
  * record ships without generating anything from the incomplete part.
+ *
+ * The judgement itself is `silencingField` in `confidence.ts` rather than a walk
+ * written here, because onboarding has to make the same one before it offers a
+ * crop. A second copy of it is how the shortlist came to offer crops this gate
+ * would then refuse to build a single job from.
  */
 function rejectForConfidence(candidate: TaskCandidate, crop: CropRecord): string | null {
-  for (const path of candidate.justification.crop_fields) {
-    if (confidenceOfField(crop, path) === 'low') {
-      return `crop field ${crop.slug}.${path} is marked low confidence, so no task may be built from it`;
-    }
-  }
-  return null;
+  const silenced = silencingField(crop, candidate.justification.crop_fields);
+  if (silenced === null) return null;
+  return `crop field ${crop.slug}.${silenced} is marked low confidence, so no task may be built from it`;
 }
 
 /** The safety carve-out: a safety-critical template has no model-writable slot at all. */
@@ -332,12 +288,62 @@ function rejectForHeatProvenance(candidate: TaskCandidate, crop: CropRecord): st
 }
 
 /**
- * Duplicate suppression: one open task per template per planting per overlapping window.
+ * A one-time job the gardener has already done is never offered again.
+ *
+ * The other half of duplicate suppression below, and the opposite question:
+ * that one asks whether the job is already on the list, and this asks whether it
+ * is already off it. Between them a job of a `once_per_planting` family is asked
+ * for once, stands until its window closes, and comes back only while nobody has
+ * said it happened.
+ *
+ * It runs before the volume cap on purpose. A candidate refused here has been
+ * settled rather than withheld, so it must not spend a place in the gardener's
+ * week on the way past.
+ *
+ * @param context - The assembled context, for the plantings in this space.
+ * @param candidate - The candidate being judged.
+ * @returns The reason to refuse it, or null.
+ */
+function rejectForSettled(context: GenerationContext, candidate: TaskCandidate): string | null {
+  const planting = context.space.plantings.find((row) => row.id === candidate.planting_id);
+  if (planting === undefined) return null;
+  if (!oneTimeJobIsDone(planting, candidate.family)) return null;
+  return `the gardener has already done the ${candidate.family} job for this planting, and it only happens once`;
+}
+
+/**
+ * Duplicate suppression: one open task per template per subject per overlapping
+ * window.
  *
  * The template and not the family, on both halves of the check. For every
  * family with one template the two are the same test, and for `acquire` they
  * are not: seed and fill are two different jobs about the same planting on the
  * same day, and keying on the family would silently drop the second one.
+ *
+ * The subject and not the planting, because a job is not always about one plant.
+ * `jobSubjectKey` reads `JOB_SUBJECT_BY_FAMILY` and answers the plant for every
+ * family but five: the crop in the container for the heat interrupt and the
+ * three waterings, and the container alone for the frost interrupt. One sheet of
+ * shade cloth is one job however many sowings of that crop are standing under
+ * it, and the plant the card happens to name can change as one batch finishes
+ * and the next comes up. Keying on the plant let that change raise a second card
+ * for cover that was already up.
+ *
+ * The frost key is coarser still, because a sheet of fleece does not ask what is
+ * under it and the card states no figure read off a crop. The plant it names is
+ * the least frost-tolerant one in the container that needs covering, which can
+ * change from night to night as stages move, so keying on the plant would have
+ * raised a second card for a bed already under one sheet.
+ *
+ * The three watering families joined them on 21 August 2026, and this check is
+ * what settles the morning. A watering card states a depth over a container, so
+ * two sowings of radish in one raised bed both due on one morning are one act
+ * and the engine raised a card for each: identical in headline and body, on
+ * three mornings of a thirty-minute season and seven of an hour-plus one. The
+ * second is refused here rather than never generated, because the depth is read
+ * off the speaker's own stage and there is no group-level figure to build; what
+ * the group decides is whether the bed is already wet, and `daysSinceWatering`
+ * in the generator is that half.
  */
 function rejectForDuplicate(
   context: GenerationContext,
@@ -347,10 +353,13 @@ function rejectForDuplicate(
   const overlaps = (start: Date, end: Date): boolean =>
     candidate.window_start.getTime() < end.getTime() &&
     start.getTime() < candidate.window_end.getTime();
+  const subject = jobSubjectKey(context.space, candidate.planting_id, candidate.family);
+  const sameSubject = (plantingId: string | null): boolean =>
+    jobSubjectKey(context.space, plantingId, candidate.family) === subject;
 
   const openMatch = context.openTasks.find(
     (task) =>
-      task.planting_id === candidate.planting_id &&
+      sameSubject(task.planting_id) &&
       task.template_id === candidate.template_id &&
       overlaps(task.window_start, task.window_end),
   );
@@ -359,7 +368,7 @@ function rejectForDuplicate(
   }
   const acceptedMatch = accepted.find(
     (other) =>
-      other.planting_id === candidate.planting_id &&
+      sameSubject(other.planting_id) &&
       other.template_id === candidate.template_id &&
       overlaps(other.window_start, other.window_end),
   );
@@ -389,7 +398,61 @@ function weeklyBudgetReason(
   );
 }
 
-/** The volume cap, which makes reasonable task volume a guarantee rather than a judgement. */
+/**
+ * The candidates in this pass the volume cap may not withhold.
+ *
+ * Two readings and the second is the whole of the reason this is a set rather
+ * than a predicate. The first is the family's own answer in
+ * `WITHHOLDING_COST_BY_FAMILY`: a sowing and a hardening-off day each answer
+ * `the_plant`, so neither may be dropped for volume. Nothing else here decides
+ * which families those are, and the two weather interrupts are deliberately not
+ * among them; that table says why.
+ *
+ * The second is funding. An acquisition costs a day of lead time on its own
+ * account, so it answers `a_day`; but a sowing nobody has the seed for is a
+ * sowing that cannot happen, and releasing the one without the other would hand
+ * the gardener a job they have no way to do. So **a funder inherits what it pays
+ * for**. That is the mechanism PR 210 already built for ordering, read once more
+ * here rather than a second mechanism written beside it: `fundsJob` is the same
+ * one spelling of which plants one acquisition speaks for, so the job that funds
+ * a sowing and the job a gardener closes to settle it cannot come apart.
+ *
+ * Nothing funds an acquisition, which is what keeps this a line rather than a
+ * knot: the second walk can only ever add acquisitions, and an acquisition it
+ * adds can never make a third candidate exempt.
+ *
+ * @param context - The same context the generator ran against.
+ * @param candidates - Candidates in generation order.
+ * @returns The candidates the caps must let through.
+ */
+function unwithholdableIn(
+  context: GenerationContext,
+  candidates: readonly TaskCandidate[],
+): ReadonlySet<TaskCandidate> {
+  const unwithholdable = new Set(
+    candidates.filter((one) => WITHHOLDING_COST_BY_FAMILY[one.family] === 'the_plant'),
+  );
+  const funded = [...unwithholdable];
+  for (const candidate of candidates) {
+    if (unwithholdable.has(candidate)) continue;
+    if (funded.some((job) => fundsJob(context.space, candidate, job))) {
+      unwithholdable.add(candidate);
+    }
+  }
+  return unwithholdable;
+}
+
+/**
+ * The volume cap, which makes reasonable task volume a guarantee rather than a
+ * judgement.
+ *
+ * All four gates, and the caller decides whether this candidate is subject to
+ * them at all. They are one thing rather than four: each of them withholds a job
+ * because of how many other jobs there are, and a plant lost to the weekly
+ * budget is as lost as a plant lost to the per-day cap. Measured on the
+ * nine-crop bed, the budget is the gate that binds: it refused four hundred and
+ * eighty-one hardening-off days and the per-day cap refused none of them.
+ */
 function rejectForVolume(
   context: GenerationContext,
   accepted: readonly TaskCandidate[],
@@ -408,6 +471,65 @@ function rejectForVolume(
   return null;
 }
 
+/** Appends a candidate the first time it is reached, and never a second time. */
+function emitInto(
+  ordered: TaskCandidate[],
+  emitted: Set<TaskCandidate>,
+  candidate: TaskCandidate,
+): void {
+  if (emitted.has(candidate)) return;
+  emitted.add(candidate);
+  ordered.push(candidate);
+}
+
+/**
+ * The candidates in the order the caps should spend on them.
+ *
+ * Highest urgency first, so the cap drops the least important candidate rather
+ * than whichever rule happened to run last. Within that, **a job that pays for
+ * another job is placed ahead of it**, however the two were generated.
+ *
+ * The second half is the whole of the fix of 20 August 2026. Both a sowing and
+ * the trip to buy its seed sit at urgency 3, and the per-planting rules run
+ * before the space rules, so a garden set up mid-season put three sowings in
+ * front of the daily cap and every one of the three shopping trips behind it.
+ * The gardener was told to plant things nobody had told them to buy, and
+ * because an acquisition only speaks for a plant still waiting to go in, the
+ * morning they acted on the sowing was the morning the seed job stopped
+ * existing. Raising the cap would have bought a day and spent the promise the
+ * cap is; this spends nothing, because the day holds the same number of jobs
+ * and they are the ones that can actually be done.
+ *
+ * A funder takes the place of the earliest job it funds, which can lift it past
+ * candidates more urgent than itself. That is deliberate: if the job matters
+ * enough to be on the day, so does the thing without which it cannot happen.
+ *
+ * Being immediately ahead is what makes the promise hold rather than merely
+ * making it likely. The caps cut this list at a prefix, so a funded job is
+ * reached only once everything before it was reached, and its funder is one of
+ * those. A funder refused for its own reasons - already open, silenced by a low
+ * confidence field, marked as in hand - costs the job it funds nothing, because
+ * a refusal takes no room.
+ *
+ * @param context - The same context the generator ran against.
+ * @param candidates - Candidates in generation order.
+ * @returns The same candidates, in the order they should be judged.
+ */
+function orderForRelease(
+  context: GenerationContext,
+  candidates: readonly TaskCandidate[],
+): readonly TaskCandidate[] {
+  const byUrgency = [...candidates].sort((left, right) => right.urgency - left.urgency);
+  const ordered: TaskCandidate[] = [];
+  const emitted = new Set<TaskCandidate>();
+  for (const candidate of byUrgency) {
+    const funders = byUrgency.filter((other) => fundsJob(context.space, other, candidate));
+    for (const funder of funders) emitInto(ordered, emitted, funder);
+    emitInto(ordered, emitted, candidate);
+  }
+  return ordered;
+}
+
 /**
  * Everything checkable, checked by code.
  *
@@ -417,6 +539,13 @@ function rejectForVolume(
  * recorded: silent truncation would read as "we covered everything" when it did
  * not.
  *
+ * **What the cap may drop is a second question from what order it drops in**,
+ * and `unwithholdableIn` is the answer to it. A job whose family says
+ * withholding it costs the plant is judged on every other check here and then
+ * released whatever the counts say. It is still counted once it is out, so it
+ * spends the day's room on the jobs that come after it; the exemption is a
+ * refusal to lose a plant, not a licence to ignore the promise.
+ *
  * @param context - The same context the generator ran against.
  * @param candidates - Candidates in generation order.
  * @returns The candidates that survived, and a judgement for every one.
@@ -425,14 +554,13 @@ export function validateCandidates(
   context: GenerationContext,
   candidates: readonly TaskCandidate[],
 ): ValidationResult {
-  // Highest urgency first, so the cap drops the least important candidate
-  // rather than whichever rule happened to run last.
-  const ordered = [...candidates].sort((left, right) => right.urgency - left.urgency);
+  const ordered = orderForRelease(context, candidates);
+  const unwithholdable = unwithholdableIn(context, candidates);
   const validated: TaskCandidate[] = [];
   const judged: JudgedCandidate[] = [];
 
   for (const candidate of ordered) {
-    const reason = reject(context, candidate, validated);
+    const reason = reject(context, candidate, validated, unwithholdable);
     if (reason === null) {
       validated.push(candidate);
       judged.push({ candidate, status: 'validated', reason: null });

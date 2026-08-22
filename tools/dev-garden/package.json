@@ -1,0 +1,23 @@
+{
+  "name": "@trellis/dev-garden",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.112.2",
+    "@trellis/climate": "workspace:*",
+    "@trellis/command-line": "workspace:*",
+    "@trellis/crop-publish": "workspace:*",
+    "@trellis/crop-schema": "workspace:*",
+    "@trellis/db": "workspace:*",
+    "@trellis/domain": "workspace:*",
+    "@trellis/garden-loader": "workspace:*",
+    "zod": "^4.4.3"
+  }
+}

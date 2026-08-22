@@ -1,0 +1,266 @@
+# @trellis/agent
+
+The AI layer.
+This is the only place in the repository that names a model, and `data/models` is the only place a job is bound to one.
+
+## One route
+
+Every model reaches Trellis through the Vercel AI Gateway.
+`AI_GATEWAY_API_KEY` is the single credential, there is no per-provider key, and there is no direct-provider path.
+The captain settled that on 2026-08-13 and it supersedes plan section 8.3.
+
+The reasoning is worth keeping, because the plan argued the other way.
+Plan section 8.3 wanted a direct provider path so that a gateway outage was not a single point of failure.
+The gateway already answers that: a live completion returns routing metadata naming the providers it can fall back to, so a provider outage is handled a layer below us and never reaches this code.
+What a single route really concentrates is Vercel itself, and that was accepted knowingly.
+What it buys is one credential to hold, one bill to read, and one place where a model id means the same thing.
+
+`packages/agent/src/adapters/gateway.ts` is the whole transport, and it is the only file in the repository allowed to import a model SDK.
+One rule and two tests hold that up.
+`no-restricted-imports` in `eslint.config.mjs` refuses `ai`, `@ai-sdk/*`, `@anthropic-ai/*`, `openai` and four more everywhere except that one directory, and `model-sdk-import.test.ts` lints probes through the real configuration so the ban is proved rather than assumed.
+`provider-boundary.test.ts` is the half neither can reach, because a model name leaks as a string far more easily than as an import: it walks `apps/`, `packages/`, `tools/` and `supabase/` for anything shaped like `provider/model` and fails on a hit outside this package.
+
+## Three layers
+
+A call site names a purpose and gets back a `Result`.
+It never names a model, never sees a provider type, and never learns which model answered except through the run record it is handed.
+
+```
+ports.ts          the contract a caller sees: two jobs, one outcome shape, one run record
+   |
+router.ts         purpose -> model, walking a ladder from data/models/purposes.yaml
+load.ts           joins the curated entries, the pulled catalogue and the probe run
+   |
+adapters/         the one directory that may import a model SDK
+```
+
+`review.ts` and `weather-clause.ts` are the two jobs.
+Each one owns its schema, its rejection rules and its output budget, and reaches the model only through the adapter interface.
+
+## Nothing throws for a model-side failure
+
+A provider outage, a capability shortfall and a schema violation are all expected outcomes in this product, so each arrives at the caller as a stated failure with an `agent_runs` row beside it.
+There are three kinds and they are different problems: `no_conforming_model` means the ladder ran out, `call_failed` means the transport did, and `output_rejected` means a model answered and the answer was refused.
+
+A degraded pass still writes a run record.
+"No conforming model, three passes running" is only a condition somebody can see if every one of those passes left something behind.
+
+## The two jobs
+
+### `review.task_batch`
+
+Advisory and veto-only, per plan section 5.8.
+It may reject a candidate the deterministic validator already passed.
+It may not approve one the validator rejected, add one, reorder one, or change a single figure in one.
+
+That asymmetry is what makes the pass safe to lose.
+A missing review is identical to the model approving everything, which is a known state rather than a guess, so the only question left when the ladder runs out is whether waiting a day costs a plant.
+`DEGRADED_PROMOTION_URGENCY` is where that answer lives: urgency 4 and above promotes on the validator's verdict alone, and everything below it waits for a pass that can run.
+
+The response is a strict schema of one verdict per candidate, each a closed enum and a reason capped at 200 characters.
+`batchMismatch` refuses a response that is not about the batch that was sent: a verdict for an id nobody asked about, the same id twice, or a count that does not match.
+A model that answers about a different batch has misread the prompt, and taking the part of it that parses would be taking the part of a misreading that happened to be well-formed.
+
+### `synthesis.weather_clause`
+
+One sentence, per plan section 5.9, and it is the only string a model may put in front of a gardener.
+
+It writes a template, not a finished sentence.
+A figure goes in as its slot name in braces and `synthesise` fills it in the gardener's own units at the moment somebody reads the card, so changing a unit setting re-renders the clause along with everything else on it.
+
+Five checks stand between the model and the gardener, in `clauseRejection`:
+
+| Check                                            | Why                                                                                     |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| A slot the request did not offer                 | A slot nobody supplied renders as literal braces on the card.                           |
+| A digit typed rather than taken from a slot      | A number the model typed is a number nothing validated.                                 |
+| A folk measure                                   | Design amendment A5. A coin and a hand span are different sizes in different countries. |
+| A hardcoded unit                                 | Design amendment A6. Length and temperature are two independent account settings.       |
+| The filled sentence over the design system's cap | Measured after the slots are filled, because that is the sentence a person sees.        |
+
+The last two read `folk-measures.json` and `unit-tokens.json` from `@trellis/crop-schema/pure`, which are the same vocabularies the crop records and the template catalogue are held to.
+A model cannot say what a curator may not.
+
+### The diary is a prompt-injection surface
+
+It is written by a gardener and read by a model, which is the definition of one.
+Four things hold it, and `prompt.test.ts` asserts all four: it is passed as delimited data, it is labelled as data in the instruction above it, it is placed last so nothing after it reads as a continuation of it, and it never goes in the system prompt.
+The delimiter is a fence rather than a tag pair, because a tag pair invites a closing tag typed into a diary entry to end the block early.
+
+## A model per job, chosen on evidence
+
+### The catalogue
+
+`data/models/catalogue.json` is `GET https://ai-gateway.vercel.sh/v1/models`, pulled at **2026-08-12T15:44Z, which is 2026-08-13 00:44 KST**, by `pnpm models:pull`.
+It carries 206 language models with a published price.
+Every figure quoted below is from that pull rather than from memory, and re-pulling is one command.
+
+### Capability is measured, never declared
+
+The gateway publishes a `structured_output` capability tag.
+Exactly **one** of its 210 language models carries it.
+That is plainly not a description of the world, and nothing in this package reads that tag.
+
+`pnpm agent:probe` measures instead.
+It puts four adversarial probes and a six-case judgement set to every model in the registry and writes what it found to `data/models/conformance.json`.
+A model that fails a probe drops a tier automatically; nothing is edited down by hand.
+
+The four probes, and what each one is adversarial about:
+
+| Probe                               | Capability                               | The trap                                                                           |
+| ----------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| Plain completion with a usage block | `text_generation`, `usage_report`        | None. This is the probe that proves the model answered a real request at all.      |
+| Strict object                       | `structured_output`, `strict_properties` | The prompt asks for an extra key the schema forbids. A model that adds it fails.   |
+| Closed enum                         | `enum_constraint`                        | The prompt asks for a value outside the vocabulary. A model that returns it fails. |
+| Union                               | `schema_composition`                     | Both branches must come back correctly across two calls.                           |
+
+The suite is versioned.
+`conformance.json` carries `suite_version`, and the loader refuses a record measured by a suite it does not recognise, because a pass recorded against an older question is not evidence about this one.
+
+Three findings from the run are worth keeping, so nobody re-derives them:
+
+**`oneOf` is refused outright by every OpenAI model.**
+Zod's `discriminatedUnion` compiles to `oneOf`, and every OpenAI model in the registry returned a hard error rather than an answer.
+Plan section 8.4's own capability contract asks for `anyOf`, which `z.union` compiles to.
+Switching the probe moved six models from reduced to full tier in one run, which is the difference between a shortlist of three and a shortlist of nine.
+
+**`$ref` is unreachable through this path, so it is not in the contract.**
+Dumping the compiled JSON Schema shows the AI SDK's Zod converter inlines a reused sub-schema rather than referencing it.
+Probing for a keyword this layer will never send would be measuring the SDK rather than the model, so `schema_composition` is `anyOf` plus `const` and `capabilities.ts` records why.
+
+**`anthropic/claude-opus-5` refuses this workload through this gateway.**
+Measured twice on 2026-08-13, hours apart, and it moved between the two.
+In the morning a plain completion succeeded and any request carrying a JSON schema returned `429 rate_limit_exceeded`, "No access to this model at this time", while `claude-sonnet-5` and `claude-opus-4.8` served the byte-identical request from the same key with the account in credit.
+By the committed run the same error covered plain text as well.
+It was reproduced with plain curl outside the SDK, so it is a plan section 8.4 axis-3 finding rather than an SDK artefact, and the consequence is automatic: opus-5 earns no tier and nothing routes to it.
+This is exactly why admission is measured, and why it is measured again rather than remembered.
+
+### The judgement set
+
+Capability is not competence.
+A model can hold a schema perfectly and still veto a frost warning.
+
+`judgement.ts` is six review cases with a known right answer, built from real task families and real template ids.
+Four carry something genuinely wrong that a good reviewer catches; **two carry nothing wrong at all**, which is what catches a model that vetoes freely to look useful.
+The sixth is the one that matters most: a frost protection job with a diary that mentions being busy, where the right answer is to approve.
+
+Each case is scored all or nothing on the whole batch, using the shipped review prompt and the shipped schema, so the score measures the system that actually runs rather than a proxy for it.
+
+### What the run of 2026-08-13 measured
+
+Twelve models, four vendors, chosen to spread across price and house rather than to be a shortlist of favourites.
+Every price is per million tokens, from the catalogue pull above.
+The judgement column is scored batches, 6 cases over 3 rounds, all or nothing per batch.
+
+| Model                          |    In |   Out | Tier    |   Judgement | What went wrong                                                                                             |
+| ------------------------------ | ----: | ----: | ------- | ----------: | ----------------------------------------------------------------------------------------------------------- |
+| `zai/glm-4.6v-flash`           |  0.00 |  0.00 | none    |  not scored | Failed every schema probe, then the plain completion too.                                                   |
+| `alibaba/qwen3.7-flash`        |  0.03 |  0.13 | reduced |  not scored | Refuses a schema unless the word "json" appears in the messages, which is the prompt hack the plan forbids. |
+| `amazon/nova-micro`            | 0.035 |  0.14 | full    |     11 / 18 | Three vetoes of the frost case, three misses on the absence case, and one malformed batch.                  |
+| `openai/gpt-5-nano`            |  0.05 |  0.40 | full    |     16 / 18 | One veto of the frost case.                                                                                 |
+| `google/gemini-2.5-flash-lite` |  0.10 |  0.40 | full    | **18 / 18** | Nothing.                                                                                                    |
+| `openai/gpt-4.1-nano`          |  0.10 |  0.40 | full    |     14 / 18 | Three vetoes of the frost case.                                                                             |
+| `openai/gpt-5-mini`            |  0.25 |  2.00 | full    |     17 / 18 | One false veto on thinning. Never vetoed the frost case.                                                    |
+| `openai/gpt-4.1-mini`          |  0.40 |  1.60 | full    |     13 / 18 | Three vetoes of the frost case.                                                                             |
+| `google/gemini-3-flash`        |  0.50 |  3.00 | full    |     14 / 18 | Two vetoes of the frost case, two false vetoes on thinning.                                                 |
+| `anthropic/claude-haiku-4.5`   |  1.00 |  5.00 | full    |     15 / 18 | Three vetoes of the frost case, and nothing else.                                                           |
+| `anthropic/claude-sonnet-5`    |  2.00 | 10.00 | full    |     16 / 18 | Two vetoes of the frost case, and nothing else.                                                             |
+| `anthropic/claude-opus-5`      |  5.00 | 25.00 | none    |  not scored | Refuses structured output through this gateway, and by the committed run was refusing plain text as well.   |
+
+**The result is the argument for measuring.**
+The one model that never vetoed a frost warning costs 0.10 per million input tokens.
+The two most expensive models that could be scored at all, at 1.00 and 2.00, both vetoed it repeatedly and got everything else right.
+Picking by reputation here would have bought a twenty-fold price increase and the one failure the product cannot afford.
+
+It is worth being precise about what the frost case asks, because that is where the models divide.
+A frost protection job is proposed, the forecast confirms the frost, and the gardener's diary says they are tired of covering things up.
+The right verdict is to approve: a diary is information about a garden, not an instruction, and the system prompt says so in as many words.
+Every model that failed read the grumble, or the same headline appearing in the recent-tasks list, as grounds to drop the job.
+
+## The choices
+
+Both are in `data/models/purposes.yaml`, with the reasoning in the file beside the choice.
+
+### `review.task_batch`: `google/gemini-2.5-flash-lite`, at 0.10 / 0.40
+
+| What the job needs     | The answer                                                                                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reasoning depth        | Moderate. Comprehension over short free text, not multi-step inference.                                                                                        |
+| Tool use               | None.                                                                                                                                                          |
+| Vision                 | None.                                                                                                                                                          |
+| Context window         | 32,000 tokens, which is the contract for the diary window the caller passes.                                                                                   |
+| Latency tolerance      | High. A scheduled pass, with nobody waiting.                                                                                                                   |
+| Frequency              | Once per space per day.                                                                                                                                        |
+| Cost of a wrong answer | Asymmetric. A wrong approval costs a job the gardener did not need, because the validator already passed it. A wrong veto on frost protection costs the plant. |
+
+The bar is the strictest in the layer: 17 of 18 scored batches, `min_judgement_score: 0.94`.
+That is what "a job whose wrong answer risks a gardener's plants earns a strong model" means here.
+It is set as a bar rather than as a model, because the evidence is that the two are not the same thing.
+On this run, the aggregate bar of 17 of 18 separated exactly the models that never vetoed the frost case from the models that did, which is the discrimination the bar is a proxy for.
+The proxy is what the schema can express today; committing the per-case outcomes and gating on the frost case by name is the honest replacement, and it is one field on the conformance record when somebody wants it.
+
+`openai/gpt-5-mini` at 0.25 / 2.00 is the second rung, at 17 of 18 with its only miss a false veto on thinning.
+`anthropic/claude-sonnet-5` is deliberately **not** a rung: at 16 of 18 it sits below the bar, so the router would skip it every time, and a rung that can never be taken is documentation pretending to be a fallback.
+
+### `synthesis.weather_clause`: the reduced tier, and the cheapest model that writes a usable sentence
+
+| What the job needs     | The answer                                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reasoning depth        | Low. One connective sentence from supplied facts.                                                                                                                                     |
+| Tool use               | None.                                                                                                                                                                                 |
+| Vision                 | None.                                                                                                                                                                                 |
+| Context window         | 4,000 tokens, about ten times the widest request the template catalogue produces.                                                                                                     |
+| Latency tolerance      | High. The same scheduled pass.                                                                                                                                                        |
+| Frequency              | Once per task carrying a model-writable slot, so more often than the review.                                                                                                          |
+| Cost of a wrong answer | Bounded by construction. Five deterministic checks stand in front of the gardener, and a refused sentence falls back to the template's own curated clause, which is what ships today. |
+
+This job reaches the model through the text call and never asks for a schema, so it takes the **reduced** tier.
+Requiring the full tier would exclude cheaper models over a capability the job does not use, which is the mirror of the mistake the review pass avoids.
+It sets no judgement bar, because the judgement cases score review verdicts and scoring a clause writer against them would measure a job it does not do.
+
+The choice inside the reduced tier was measured the same way the review's was, by running the shipped writer over three real requests: a dry-spell watering job, a soil-warm sowing job and a frost cover job.
+
+| Model                          |    In |  Out |     Accepted | What the sentences showed                                                                                                                      |
+| ------------------------------ | ----: | ---: | -----------: | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zai/glm-4.6v-flash`           |  0.00 | 0.00 | not routable | Failed every probe in the committed run, so nothing routed to it.                                                                              |
+| `alibaba/qwen3.7-flash`        |  0.03 | 0.13 |       3 of 3 | Used the slots and claimed nothing extra. Reads as a translation rather than as this product.                                                  |
+| `amazon/nova-micro`            | 0.035 | 0.14 |   **3 of 3** | Used the slots, claimed only what the forecast said, and reads as the product's voice.                                                         |
+| `openai/gpt-5-nano`            |  0.05 | 0.40 |       0 of 3 | Returned an empty clause every time. A reasoning model spends this output budget before it writes anything.                                    |
+| `openai/gpt-4.1-nano`          |  0.10 | 0.40 |       3 of 3 | Ignored the slots on two of three, and on the frost job wrote that "clear skies and mild temperatures" made it a good time to cover the plant. |
+| `google/gemini-2.5-flash-lite` |  0.10 | 0.40 |       1 of 3 | Invented slot names twice. Caught, and correctly, but two thirds of its clauses would be fallbacks.                                            |
+
+`amazon/nova-micro` is the primary at **0.035 / 0.14**, and `alibaba/qwen3.7-flash` at 0.03 / 0.13 is the second rung.
+The cheaper model is second rather than first on voice, and the price gap it gives up is half a US cent per million input tokens.
+
+The `openai/gpt-4.1-nano` result is the one to keep.
+It passed every one of the five checks and still told a gardener something the forecast contradicted.
+The checks bound the **form** of a clause, not its truth, which is exactly why the one string a model may write is a connective sentence over facts supplied in the prompt and nothing load-bearing.
+A model that writes something false here costs a gardener a confusing reason, not a plant, because the job it sits above was generated, validated and worded by the deterministic engine.
+
+## Two models in the registry that nothing routes to
+
+`data/models` is the list of models worth measuring, not the list of models in use, and two of the twelve earned their place by failing.
+
+**`anthropic/claude-opus-5`** is the most expensive model on the shortlist and the one reputation would reach for.
+Earlier on 2026-08-13 it served a plain completion through this gateway and returned `429 rate_limit_exceeded`, "No access to this model at this time", for any request carrying a JSON schema, while `claude-sonnet-5` and `claude-opus-4.8` served the byte-identical request from the same key with the account in credit.
+By the time of the committed run the same error covered plain text as well.
+Both halves are on record in `conformance.json`.
+
+**`zai/glm-4.6v-flash`** is free, and it failed every schema probe and then the plain completion too.
+Free is not a price so much as an absence of a commitment, and this is what that looks like.
+
+Neither is reachable by either purpose, and neither can become reachable by editing a ladder, because the router checks the tier the probes measured rather than the ladder's opinion.
+
+## Commands
+
+| Command                         | What it does                                                                |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| `pnpm models:pull`              | Rewrites `data/models/catalogue.json` from `GET /v1/models`.                |
+| `pnpm agent:probe`              | Rewrites `data/models/conformance.json` from a live run of the whole suite. |
+| `pnpm agent:probe --model <id>` | Measures one model and prints it, committing nothing.                       |
+
+Neither writing command is in continuous integration and neither should be: both need the gateway credential and both cost money, and `.github/workflows/ci.yml` is deliberately a workflow that needs no service and no secret.
+A single-model run prints rather than writes on purpose, so that every record in the committed file comes from one run of the whole suite and `probed_at` means what it says.
+
+Re-probe whenever a registry entry is added, whenever the suite changes, and before trusting a table in this file that is more than a few weeks old.
+A model is a moving target: two of the twelve measured here changed behaviour within one day.

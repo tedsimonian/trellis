@@ -44,6 +44,8 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
   // Sowing.
   'sowing.sow_outdoor_weeks_relative_to_last_frost':
     'Decides the direct sowing window. Negative is before the average last frost. A tender crop is additionally held to the ninetieth percentile date.',
+  'sowing.late_sowing_habit':
+    'Says whether there is a second sowing after the band above shuts, and it is the only thing that decides it. `counted_back_from_frost` dates that sowing by counting days to maturity back from the first autumn frost; `none` offers nothing once the band shuts; `not_curated` means nobody has read a source yet and the engine still derives one.',
   'sowing.sow_indoor_weeks_before_transplant':
     'Counted back from the planting-out date to open the indoor sowing window.',
   'sowing.transplant_weeks_relative_to_last_frost':
@@ -91,6 +93,8 @@ const FIELD_GUIDE: Readonly<Record<string, string>> = {
     'The spine the task engine walks. Stages must be in order and must not repeat.',
   'stages.entry_condition':
     'What moves a planting into this stage. This is what the status layer will ask about.',
+  'stages.entry_condition_direct_sown':
+    'Only where the condition above is a job a plant sown in place is never offered, such as a transplant. It is what moves a plant that was sown where it will grow, and without it that plant stands at the stage before this one all season.',
   'stages.frost_tolerance_at_stage':
     'Overrides the crop-level tolerance for this stage. A seedling is more fragile than the same plant in fruit.',
   'stages.task_cadence_days': 'Task volume as a property of the data rather than of the engine.',

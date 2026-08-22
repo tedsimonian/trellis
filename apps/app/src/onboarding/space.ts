@@ -1,6 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   gardenSpaceSchema,
+  type ContainerKind,
   type Exposure,
   type GardenSpace,
   type GreenhouseProfile,
@@ -162,7 +163,7 @@ function greenhouseProfileOf(structure: GreenhouseStructure): GreenhouseProfile 
  * spacing when the day comes. It becomes a real count when the gardener records
  * what they actually sowed.
  */
-const PLANTS_PER_FIRST_PLANTING = 1;
+export const PLANTS_PER_FIRST_PLANTING = 1;
 
 /** What the space is made of, and the day its plantings were planned. */
 export interface SpaceInput {
@@ -210,15 +211,46 @@ function sizeOf(answers: CompletedAnswers, units: UnitPreferences): ContainerSiz
 }
 
 /**
- * What the space is called, which is the phrase the gardener just confirmed.
+ * What is in the space, in the words the gardener just confirmed.
+ *
+ * Three jobs, and they are the same phrase for a reason. It is the container's
+ * own label, because a container described as "two raised beds" is described by
+ * what it is. It is the name a first space takes, because with one space "a
+ * name is a label", which is `garden-plot.html`'s own reading of why the second
+ * space is asked for one and the first is not. And it is what the name field
+ * on the second flow's last step is pre-filled with, which is exactly what
+ * `component-inputs.html` draws: a field already holding "Back beds".
+ *
+ * @param kind - What the container is.
+ * @param count - How many of them.
+ * @returns The phrase, such as "Two raised beds".
+ */
+export function spaceLabelFor(kind: ContainerKind, count: number): string {
+  const noun = count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
+  return containerPhrase(count, noun);
+}
+
+/**
+ * What the space is called.
+ *
+ * The gardener's own answer where they were asked for one, and the phrase they
+ * confirmed where nobody asked. Only the second flow asks: `garden-plot.html`
+ * makes the name "its own step this time, rather than folded into the
+ * confirmation", because "with one space a name is a label; with two it is how
+ * the gardener tells their spaces apart in the carousel and how tasks say where
+ * to go".
+ *
+ * A name of nothing but spaces is treated as no answer at all, so a gardener who
+ * clears the field and presses on gets the phrase back rather than a space with
+ * a blank name in the carousel.
  *
  * @param answers - The completed answers.
- * @returns The name, such as "Two raised beds".
+ * @param label - What is in the space, which is the fallback.
+ * @returns The name.
  */
-function spaceName(answers: CompletedAnswers): string {
-  const kind = answers.containerKind;
-  const noun = answers.count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
-  return containerPhrase(answers.count, noun);
+function spaceName(answers: CompletedAnswers, label: string): string {
+  const given = answers.name?.trim() ?? '';
+  return given === '' ? label : given;
 }
 
 /**
@@ -241,9 +273,83 @@ const SOWN_FROM_SEED: readonly string[] = ['direct_sow', 'sow_indoor_transplant'
  * @param crop - The curated record, or undefined where the catalogue has none.
  * @returns The planting's source.
  */
-function sourceOf(crop: CropRecord | undefined): 'seed' | 'seedling' {
+export function sourceOf(crop: CropRecord | undefined): 'seed' | 'seedling' {
   const methods: readonly string[] = crop?.sowing.propagation_methods ?? [];
   return methods.some((method) => SOWN_FROM_SEED.includes(method)) ? 'seed' : 'seedling';
+}
+
+/**
+ * Whether a planting of this crop is raised under cover, or nothing where the
+ * record leaves both routes open.
+ *
+ * Three answers, and the third one is the honest one. A bought plant was raised
+ * by somebody else, so it is under cover until it is planted out. A seed of a
+ * crop the record gives one route to takes that route. A seed of a crop that can
+ * be started either way is **not decided here**: basil, broccoli, cabbage and
+ * cauliflower are each sown in a tray by one gardener and straight into the bed
+ * by the next, and nothing about the crop or the space can tell which. Guessing
+ * would put the answer in the column that `isUnderCover` trusts over the crop
+ * record, which is worse than saying nothing.
+ *
+ * Nothing more is asked of the gardener for it. The product already asks: a
+ * planting of one of those four is offered both sowing jobs, and the one they
+ * press Done on is the answer; `apps/app/src/season/sown.ts` records it there.
+ *
+ * @param crop - The curated record, or undefined where the catalogue has none.
+ * @param source - Where this planting begins.
+ * @returns The answer, or undefined where nothing yet knows one.
+ */
+export function raisedUnderCoverFor(
+  crop: CropRecord | undefined,
+  source: 'seed' | 'seedling',
+): boolean | undefined {
+  if (source === 'seedling') return true;
+  const methods: readonly string[] = crop?.sowing.propagation_methods ?? [];
+  const direct = methods.includes('direct_sow');
+  const under = methods.includes('sow_indoor_transplant');
+  // Both routes, or a record that names neither and settles nothing either way.
+  return direct === under ? undefined : under;
+}
+
+/**
+ * The same answer as a field to spread, or nothing at all where there is none.
+ *
+ * The field is absent rather than present and undefined, because absent is what
+ * `plantingSchema` means by "nobody has said" and what the database column holds
+ * for one. Both flows that create a planting spread this, so the two cannot
+ * disagree about what silence looks like.
+ *
+ * @param crop - The curated record, or undefined where the catalogue has none.
+ * @param source - Where this planting begins.
+ * @returns The field, or an empty object.
+ */
+export function raisedUnderCoverField(
+  crop: CropRecord | undefined,
+  source: 'seed' | 'seedling',
+): { readonly raised_under_cover?: boolean } {
+  const answer = raisedUnderCoverFor(crop, source);
+  return answer === undefined ? {} : { raised_under_cover: answer };
+}
+
+/**
+ * Where on the stage spine a planting starts, which its beginning decides.
+ *
+ * A seed starts at `sown` and a plant somebody else raised starts at
+ * `seedling`, because that is what `plantings.source` means: sowing and
+ * germination have already happened to it and nothing in this product is going
+ * to ask the gardener to do them again. The engine reads the stage rather than
+ * the source in three weather rules, so a bought plant standing at `sown` is a
+ * tray of seedlings the frost rule believes is a bare row of seed.
+ *
+ * Both flows read this rather than writing a stage of their own, because a
+ * planting made by adding a plant and a planting made by setting up are the same
+ * record and would otherwise start in two different places.
+ *
+ * @param source - Where this planting begins.
+ * @returns The stage it enters the garden at.
+ */
+export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedling' {
+  return source === 'seed' ? 'sown' : 'seedling';
 }
 
 /**
@@ -258,7 +364,8 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
   const { id, answers, units, plannedOn, catalogue } = input;
   const { depthCm, lengthCm, widthCm } = sizeOf(answers, units);
   const containerId = `${id}-container`;
-  const name = spaceName(answers);
+  const label = spaceLabelFor(answers.containerKind, answers.count);
+  const name = spaceName(answers, label);
   return gardenSpaceSchema.parse({
     id,
     name,
@@ -281,11 +388,14 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
       {
         id: containerId,
         kind: answers.containerKind,
-        // The space's own name, lowered, because one container is the whole of
-        // this space and two names for one thing is how a garden stops being
-        // legible. A second container gets its own name when the Garden tab can
-        // add one.
-        label: name.toLowerCase(),
+        // What is in the space, lowered, and never the space's own name. A
+        // first space takes the same phrase for both, because one container is
+        // the whole of it; a gardener who called their second space "the sunny
+        // corner" has named a place rather than described a container, and a
+        // container labelled "the sunny corner" would be the app repeating a
+        // name back where a description belongs. A second container gets its own
+        // label when the Garden tab can add one.
+        label: label.toLowerCase(),
         depth_cm: depthCm,
         // Only a bed, and only because its volume is a box the product can
         // multiply out. See `bedVolumeLitres`.
@@ -303,10 +413,13 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
       quantity: PLANTS_PER_FIRST_PLANTING,
       source: sourceOf(catalogue[slug]),
       // Chosen, not yet in the ground, which is exactly what the seeded
-      // fixture's next batch of radish carries.
+      // fixture's next batch of radish carries. The stage follows the beginning
+      // rather than being fixed at `sown`: a crop no record ever sows arrives as
+      // a plant and starts where a plant starts.
       status: 'planned',
-      current_stage_key: 'sown',
+      current_stage_key: startingStageFor(sourceOf(catalogue[slug])),
       stage_entered_on: plannedOn,
+      ...raisedUnderCoverField(catalogue[slug], sourceOf(catalogue[slug])),
     })),
   });
 }

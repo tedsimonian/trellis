@@ -83,15 +83,6 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 /** Days in one week, for naming the Monday a week is called after. */
 const DAYS_PER_WEEK = 7;
 
-/** Milliseconds in one hour, for reading a wall clock's time of day. */
-const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
-
-/** Milliseconds in one minute. */
-const MILLISECONDS_PER_MINUTE = 60 * 1000;
-
-/** Milliseconds in one second. */
-const MILLISECONDS_PER_SECOND = 1000;
-
 /** A calendar date, as the three numbers a person reads off it. */
 interface CalendarDate {
   readonly year: number;
@@ -111,6 +102,26 @@ function partsOf(date: string): CalendarDate | null {
 function utcMidnight(date: string): Date | null {
   const parts = partsOf(date);
   return parts === null ? null : new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+}
+
+/**
+ * The first instant of a day the phone itself just named.
+ *
+ * The other way round from `deviceDateOf`, and the pair is how a screen gets
+ * from the clock to the instant every date rule takes: the season's days are
+ * UTC-bounded, so a rule asked about "today" has to be asked about the start of
+ * the gardener's own day rather than about the moment they opened the app.
+ *
+ * Not nullable, unlike `instantWithinDay`, because its callers hold a date that
+ * came out of `deviceDateOf` moments earlier. A branch that cannot be taken on
+ * every screen that narrows a crop list would be worse than the contract stated
+ * here.
+ *
+ * @param date - A device date, in `YYYY-MM-DD` form.
+ * @returns The instant that day starts at.
+ */
+export function dayStartOf(date: string): Date {
+  return new Date(`${date}T00:00:00.000Z`);
 }
 
 /**
@@ -157,14 +168,59 @@ export function windowDateOf(instant: Date): string {
 }
 
 /**
- * The instant to evaluate a day at: the day being shown, at the time of day it
- * is now.
+ * The first instant of the day the phone's own calendar is on.
+ *
+ * Local rather than UTC, and built through the date constructor rather than by
+ * subtracting a time of day, because the constructor is the only thing that
+ * carries a daylight-saving shift. It is the companion of
+ * `millisecondsUntilNextDeviceDay`: one names where the gardener's day started
+ * and the other how long is left of it.
+ *
+ * @param instant - The instant the phone read off its own clock.
+ * @returns The instant the gardener's current day began.
+ */
+function deviceDayStartOf(instant: Date): Date {
+  return new Date(instant.getFullYear(), instant.getMonth(), instant.getDate());
+}
+
+/**
+ * How much of the gardener's own day has gone, as a share of the whole of it.
+ *
+ * Measured against the length of that particular day rather than against a flat
+ * twenty-four hours, because a spring-forward day is twenty-three hours long and
+ * an autumn one twenty-five. Reading the wall clock's hours and minutes instead
+ * puts the notch past the end of a short day and short of the end of a long one.
+ *
+ * @param instant - The instant the phone read off its own clock.
+ * @returns The share, from 0 at local midnight to just under 1.
+ */
+function elapsedShareOfDeviceDay(instant: Date): number {
+  const start = deviceDayStartOf(instant);
+  const length = millisecondsUntilNextDeviceDay(start);
+  if (length <= 0) return 0;
+  return (instant.getTime() - start.getTime()) / length;
+}
+
+/**
+ * The instant to evaluate a day at: the day being shown, at the point through it
+ * the gardener has actually reached.
  *
  * The season's days are UTC-bounded and the gardener's clock is not, so one of
- * the two has to be translated. Translating the clock is the right way round: a
- * window state is about how much of the day has gone, and that is what the phone
- * knows. It also means the notch on a window bar advances through the morning
- * rather than jumping at a boundary in another hemisphere.
+ * the two has to be translated, and this is where that is decided rather than
+ * somewhere it could happen twice. Translating the clock is the right way round:
+ * a window state is about how much of the day has gone, and the day a gardener
+ * is working through is the day where they are standing. It also means the notch
+ * on a window bar advances through their morning rather than jumping at a
+ * boundary in another hemisphere.
+ *
+ * The translation is a share of a day rather than a time of day, which is what
+ * keeps both ends of the arithmetic in one frame. Adding a wall-clock time of
+ * day to a UTC midnight only lands in the right place while every window the
+ * engine writes closes on a whole UTC day; the moment one closes part way
+ * through a day, or the gardener's own day is not twenty-four hours long, the
+ * two frames stop cancelling and the notch moves with the device's offset from
+ * UTC rather than with the gardener. Measured as a share, the same local time of
+ * day reads the same wherever the phone is standing.
  *
  * @param date - The day being shown, in `YYYY-MM-DD` form.
  * @param clock - The instant the phone read off its own clock.
@@ -173,11 +229,8 @@ export function windowDateOf(instant: Date): string {
 export function instantWithinDay(date: string, clock: Date): Date | null {
   const start = utcMidnight(date);
   if (start === null) return null;
-  const timeOfDay =
-    clock.getHours() * MILLISECONDS_PER_HOUR +
-    clock.getMinutes() * MILLISECONDS_PER_MINUTE +
-    clock.getSeconds() * MILLISECONDS_PER_SECOND;
-  return new Date(start.getTime() + timeOfDay);
+  const through = Math.round(elapsedShareOfDeviceDay(clock) * MILLISECONDS_PER_DAY);
+  return new Date(start.getTime() + through);
 }
 
 /**
@@ -300,6 +353,29 @@ export function dayAndMonth(date: string): string {
   const parts = partsOf(date);
   if (parts === null) return date;
   return `${String(parts.day)} ${MONTH_NAMES[parts.month - 1] ?? ''}`;
+}
+
+/**
+ * A date as the garden names one it is still weeks away from: the day and the
+ * short month.
+ *
+ * `20 Apr`. This is the form the design system draws wherever a surface says
+ * when something will next want attention rather than when a window closes:
+ * `garden-scale.html` writes `Next 20 Apr` on a quiet row of the index and a
+ * bare `20 Apr` on a quiet container inside a space.
+ *
+ * A weekday is deliberately not in it. `shortDate` names a weekday because the
+ * window bar it belongs to is at most a fortnight long, so `Tue 20` cannot be
+ * two different Tuesdays. A quiet row reaches as far ahead as the season does,
+ * where a weekday says nothing and a repeated day of the month is ambiguous.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The day and short month, or the string unchanged when it is not a date.
+ */
+export function dayAndShortMonth(date: string): string {
+  const parts = partsOf(date);
+  if (parts === null) return date;
+  return `${String(parts.day)} ${MONTH_SHORT[parts.month - 1] ?? ''}`;
 }
 
 /** The suffixes an English ordinal takes, indexed by the last digit. */

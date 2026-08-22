@@ -21,17 +21,31 @@ import { shortlistFor, type Shortlist, type SpaceFacts } from './shortlist';
  *
  * @param answers - Everything said so far.
  * @param units - The gardener's own units, which pick the band table.
+ * @param today - The day the shortlist is being asked on.
  * @returns The facts, or null.
  */
-function spaceFactsFrom(answers: OnboardingAnswers, units: UnitPreferences): SpaceFacts | null {
+function spaceFactsFrom(
+  answers: OnboardingAnswers,
+  units: UnitPreferences,
+  today: Date,
+): SpaceFacts | null {
   const given = answered(answers, ['place', 'containerKind', 'exposure', 'depthBandId']);
   if (given === null) return null;
   return {
     exposure: given.exposure,
-    containerKind: given.containerKind,
-    depthCm: figureOf(bandById(depthBands(units.length), given.depthBandId)),
+    // One container, because that is what this flow describes: the gardener
+    // answers one kind and one depth and every container in the space is that.
+    // A space that already exists can hold several, which is why the field is a
+    // list at all.
+    containers: [
+      {
+        kind: given.containerKind,
+        depthCm: figureOf(bandById(depthBands(units.length), given.depthBandId)),
+      },
+    ],
     sunHours: ASSUMED_SUN_HOURS,
-    growingSeasonDays: given.place.climate.growing_season_days,
+    climate: given.place.climate,
+    today,
   };
 }
 
@@ -41,14 +55,16 @@ function spaceFactsFrom(answers: OnboardingAnswers, units: UnitPreferences): Spa
  * @param answers - Everything said so far.
  * @param units - The gardener's own units.
  * @param catalogue - Every curated crop.
+ * @param today - The day the shortlist is being asked on, which narrows it.
  * @returns The three groups, or null.
  */
 export function shortlistFrom(
   answers: OnboardingAnswers,
   units: UnitPreferences,
   catalogue: readonly CropRecord[],
+  today: Date,
 ): Shortlist | null {
-  const facts = spaceFactsFrom(answers, units);
+  const facts = spaceFactsFrom(answers, units, today);
   const given = answered(answers, ['purpose', 'timeBudget', 'containerKind']);
   if (facts === null || given === null) return null;
   return shortlistFor({

@@ -4,6 +4,7 @@ import {
   type Forecast,
   type ForecastDay,
 } from '@trellis/domain';
+import { readOpenMeteo } from '@trellis/open-meteo';
 import { z } from 'zod';
 
 import { MULTI_MODEL_MEMBERS, type FrostProbabilityProvider } from './frost.js';
@@ -19,6 +20,59 @@ const SOIL_TEMPERATURE_VARIABLE = 'soil_temperature_0_to_7cm_mean';
 
 /** Probability of precipitation arrives as a percentage and the domain wants a fraction. */
 const PERCENT_TO_FRACTION = 100;
+
+/**
+ * The two halves a set is split into to find its middle.
+ *
+ * Named because it is the same two in three places in `median`: the index of
+ * the middle, the parity test, and the mean of the two middle readings.
+ */
+const EVEN_SPLIT = 2;
+
+/**
+ * The daily variables the per-model request asks each model for.
+ *
+ * The minimum is what the frost probability counts below freezing, and the pair
+ * is what the day's stated temperature takes a median of. One request carries
+ * both, so the median costs no extra call.
+ */
+const MEMBER_VARIABLES = ['temperature_2m_min', 'temperature_2m_max'] as const;
+
+/**
+ * The two daily variables the sunshine share is computed from.
+ *
+ * Open-Meteo publishes both as a duration in seconds on the forecast and the
+ * archive alike, so one derivation serves the live path and the replayed one.
+ */
+const SUNSHINE_VARIABLES = 'sunshine_duration,daylight_duration';
+
+/**
+ * The daily wind variable, and the unit it is asked for in.
+ *
+ * The strongest sustained ten metre wind of the day. Open-Meteo defaults to
+ * kilometres per hour and the request names the unit anyway, because a stored
+ * figure whose unit came from a default would change meaning the day the
+ * default did. `wind_gusts_10m_max` is deliberately not asked for: the
+ * reanalysis archive publishes no gust, so a recording could never carry one.
+ */
+const WIND_VARIABLE = 'wind_speed_10m_max';
+
+/** The query parameter that fixes the wind unit, in Open-Meteo's own spelling. */
+export const WIND_SPEED_UNIT_PARAMETER = 'wind_speed_unit';
+
+/** Kilometres per hour, which is what `wind_speed_max_kmh` is named after. */
+export const WIND_SPEED_UNIT = 'kmh';
+
+/**
+ * The daily evapotranspiration variable.
+ *
+ * FAO-56 reference evapotranspiration in millimetres, which the source computes
+ * from hourly radiation, temperature, humidity and wind. It is asked for
+ * instead of a humidity variable because it is a depth of water rather than a
+ * ratio against temperature; `packages/domain/src/weather.ts` carries the whole
+ * reason on the field itself.
+ */
+const EVAPOTRANSPIRATION_VARIABLE = 'et0_fao_evapotranspiration';
 
 /** What one forecast request needs to know. */
 export interface ForecastRequest {
@@ -39,6 +93,10 @@ const dailySchema = z.object({
   temperature_2m_max: z.array(z.number().nullable()),
   precipitation_sum: z.array(z.number().nullable()),
   precipitation_probability_max: z.array(z.number().nullable()).optional(),
+  sunshine_duration: z.array(z.number().nullable()).optional(),
+  daylight_duration: z.array(z.number().nullable()).optional(),
+  [WIND_VARIABLE]: z.array(z.number().nullable()).optional(),
+  [EVAPOTRANSPIRATION_VARIABLE]: z.array(z.number().nullable()).optional(),
   [SOIL_TEMPERATURE_VARIABLE]: z.array(z.number().nullable()).optional(),
 });
 
@@ -67,14 +125,6 @@ function buildUrl(request: ForecastRequest, path: string, params: Record<string,
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   if (request.apiKey !== undefined) url.searchParams.set('apikey', request.apiKey);
   return url;
-}
-
-async function getJson(url: URL, timeoutMs: number): Promise<unknown> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-  if (!response.ok) {
-    throw new Error(`Open-Meteo returned ${String(response.status)} for ${url.pathname}.`);
-  }
-  return response.json();
 }
 
 /** The three readings a day row cannot be built without. */
@@ -106,13 +156,90 @@ function completeReadingAt(
   return { minimum, maximum, precipitation };
 }
 
-/** One day's minimum temperature from every model that reported one. */
-function memberMinimaAt(members: z.infer<typeof memberResponseSchema>, index: number): number[] {
+/**
+ * One day's value of a daily series the source may have omitted entirely.
+ *
+ * Two absences collapse into one answer here: a variable the response did not
+ * carry at all, and a day inside it the source published nothing for. Both mean
+ * the same thing to every reader downstream, which is that there is no number,
+ * and neither is ever filled in from a neighbour.
+ *
+ * @param series - The daily series, or undefined when the response omitted it.
+ * @param index - The day's position in the series.
+ * @returns The value, or null.
+ */
+function optionalReadingAt(
+  series: readonly (number | null)[] | undefined,
+  index: number,
+): number | null {
+  return series?.[index] ?? null;
+}
+
+/**
+ * The share of a day's daylight that carried direct sun, or null.
+ *
+ * Null rather than zero wherever the answer cannot be computed, because a day
+ * with no sunshine and a day the source said nothing about are different facts
+ * and the ventilation rule treats them differently: the first is a reason to
+ * stay quiet and the second is a reason to hold and say why.
+ *
+ * @param sunshineSeconds - Seconds of direct sun, or null.
+ * @param daylightSeconds - Seconds between sunrise and sunset, or null.
+ * @returns The share, clamped to 1 so a rounding artefact cannot leave the range.
+ */
+export function sunshineFraction(
+  sunshineSeconds: number | null,
+  daylightSeconds: number | null,
+): number | null {
+  if (sunshineSeconds === null || daylightSeconds === null) return null;
+  if (daylightSeconds <= 0) return null;
+  return Math.min(1, sunshineSeconds / daylightSeconds);
+}
+
+/**
+ * One day's readings of one daily variable, from every model that reported one.
+ *
+ * A model that answered nothing for that day is dropped rather than counted as
+ * a zero, because a missing reading and a reading of zero are different facts.
+ *
+ * @param members - The per-model response.
+ * @param variable - The daily variable Open-Meteo suffixes with the model name.
+ * @param index - The day's position in the series.
+ * @returns One number per model that answered, in the order the members are declared.
+ */
+function memberReadingsAt(
+  members: z.infer<typeof memberResponseSchema>,
+  variable: string,
+  index: number,
+): number[] {
   return MULTI_MODEL_MEMBERS.map((model) => {
-    const series = members.daily[`temperature_2m_min_${model}`];
+    const series = members.daily[`${variable}_${model}`];
     const value = Array.isArray(series) ? series[index] : undefined;
     return typeof value === 'number' ? value : null;
   }).filter((value): value is number => value !== null);
+}
+
+/**
+ * The middle of a set of readings, averaging the two middles on an even count.
+ *
+ * Averaging the two middles is what makes this the median of an even sample
+ * rather than an arbitrary pick of one side, which matters here because the
+ * sample is four models and is even whenever all four answer.
+ *
+ * @param values - The readings, in any order.
+ * @returns The median, or null when there is nothing to take a median of.
+ */
+export function median(values: readonly number[]): number | null {
+  const sorted = [...values].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / EVEN_SPLIT);
+  const upper = sorted[middle];
+  // Undefined only where there was nothing to take a median of.
+  if (upper === undefined) return null;
+  // An odd count has one middle reading, so both halves read the same one and
+  // the mean below returns it unchanged. An even count takes the two either
+  // side of the split and averages them.
+  const lower = sorted[sorted.length % EVEN_SPLIT === 1 ? middle : middle - 1] ?? upper;
+  return (lower + upper) / EVEN_SPLIT;
 }
 
 /**
@@ -124,7 +251,7 @@ function memberMinimaAt(members: z.infer<typeof memberResponseSchema>, index: nu
  * proving only against a live API.
  *
  * @param aggregate - The multi-model aggregate response.
- * @param members - The per-model minimum temperature response.
+ * @param members - The per-model minimum and maximum temperature response.
  * @param provider - The frost probability provider in force.
  * @returns One row per day the aggregate response gave complete data for.
  */
@@ -133,25 +260,35 @@ export function toForecastDays(
   members: z.infer<typeof memberResponseSchema>,
   provider: FrostProbabilityProvider,
 ): ForecastDay[] {
-  const soil = aggregate.daily[SOIL_TEMPERATURE_VARIABLE] ?? [];
-  const probabilityOfRain = aggregate.daily.precipitation_probability_max ?? [];
+  const daily = aggregate.daily;
   const days: ForecastDay[] = [];
 
-  aggregate.daily.time.forEach((date, index) => {
+  daily.time.forEach((date, index) => {
     const reading = completeReadingAt(aggregate, index);
     if (reading === null) return;
     const { minimum, maximum, precipitation } = reading;
 
-    const frost = provider.compute(memberMinimaAt(members, index));
-    const rainProbability = probabilityOfRain[index] ?? null;
+    const memberMinima = memberReadingsAt(members, MEMBER_VARIABLES[0], index);
+    const frost = provider.compute(memberMinima);
+    const rainProbability = optionalReadingAt(daily.precipitation_probability_max, index);
     days.push({
       date,
-      temperature_min_c: minimum,
-      temperature_max_c: maximum,
+      // The median across the models, falling back to the aggregate series on a
+      // day no model answered for. The aggregate is Open-Meteo's `best_match`,
+      // which picks a different national model per location and was measured
+      // 6 C cold at Seoul, so it is the last resort rather than the reading.
+      temperature_min_c: median(memberMinima) ?? minimum,
+      temperature_max_c: median(memberReadingsAt(members, MEMBER_VARIABLES[1], index)) ?? maximum,
       precipitation_mm: precipitation,
       precipitation_probability:
         rainProbability === null ? null : rainProbability / PERCENT_TO_FRACTION,
-      soil_temperature_c: soil[index] ?? null,
+      soil_temperature_c: optionalReadingAt(daily[SOIL_TEMPERATURE_VARIABLE], index),
+      sunshine_fraction: sunshineFraction(
+        optionalReadingAt(daily.sunshine_duration, index),
+        optionalReadingAt(daily.daylight_duration, index),
+      ),
+      wind_speed_max_kmh: optionalReadingAt(daily[WIND_VARIABLE], index),
+      reference_evapotranspiration_mm: optionalReadingAt(daily[EVAPOTRANSPIRATION_VARIABLE], index),
       frost_probability: frost.probability,
       frost_band: frost.band,
       frost_probability_resolution: frost.resolution,
@@ -166,28 +303,42 @@ export function toForecastDays(
  * Fetches a seven day forecast with a frost probability on every day.
  *
  * Two requests: the aggregate series, and one multi-model request that returns
- * a separate minimum temperature series per national model. The second is what
- * turns a deterministic minimum into a probability, which is the difference
- * between a warning and silence when a forecast reads 0.7 C and a third of the
- * models are below freezing.
+ * a separate minimum and maximum temperature series per national model. The
+ * second is what turns a deterministic minimum into a probability, which is the
+ * difference between a warning and silence when a forecast reads 0.7 C and a
+ * third of the models are below freezing, and it is what the day's own stated
+ * temperature is the median of.
+ *
+ * Both reads go through `readOpenMeteo`, so one blink of the forecast host is a
+ * longer pause rather than a lost forecast. It is the same vendor and the same
+ * free tier the archive read already retried, and until this shared the policy a
+ * gardener who answered seven onboarding questions could reach the end of them
+ * and be given no forecast at all. `timeoutMs` stays the ceiling on one attempt,
+ * so the worst case is that ceiling three times over plus the backoff: thirty
+ * seconds and a bit at the phone's ten second forecast ceiling, and just over a
+ * minute at the command line's twenty second default. The two reads run
+ * together, so that is the worst case for the pair and not for each in turn.
  *
  * @param request - Host, coordinate, timeout and the frost provider to use.
  * @param issuedAt - When the forecast was retrieved, injected rather than read.
  * @returns The forecast, truncated to the trustworthy horizon.
- * @throws {Error} On a transport failure, a timeout, or a response the schema rejects.
+ * @throws {Error} When every attempt blinked, on a status no attempt would clear, or on a response the schema rejects.
  */
 export async function fetchForecast(request: ForecastRequest, issuedAt: Date): Promise<Forecast> {
   const aggregateUrl = buildUrl(request, '/v1/forecast', {
-    daily: `temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max,${SOIL_TEMPERATURE_VARIABLE}`,
+    daily:
+      `temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max,` +
+      `${SUNSHINE_VARIABLES},${WIND_VARIABLE},${EVAPOTRANSPIRATION_VARIABLE},${SOIL_TEMPERATURE_VARIABLE}`,
+    [WIND_SPEED_UNIT_PARAMETER]: WIND_SPEED_UNIT,
   });
   const memberUrl = buildUrl(request, '/v1/forecast', {
-    daily: 'temperature_2m_min',
+    daily: MEMBER_VARIABLES.join(','),
     models: MULTI_MODEL_MEMBERS.join(','),
   });
 
   const [aggregateRaw, memberRaw] = await Promise.all([
-    getJson(aggregateUrl, request.timeoutMs),
-    getJson(memberUrl, request.timeoutMs),
+    readOpenMeteo(aggregateUrl, request.timeoutMs),
+    readOpenMeteo(memberUrl, request.timeoutMs),
   ]);
 
   const aggregate = forecastResponseSchema.parse(aggregateRaw);
@@ -201,9 +352,9 @@ export async function fetchForecast(request: ForecastRequest, issuedAt: Date): P
     timezone: aggregate.timezone,
     issued_at: issuedAt.toISOString(),
     provenance:
-      `Open-Meteo forecast endpoint, ${String(FORECAST_HORIZON_DAYS)} days, frost probability from ` +
-      `${String(MULTI_MODEL_MEMBERS.length)} national models (${MULTI_MODEL_MEMBERS.join(', ')}), ` +
-      `retrieved ${issuedAt.toISOString()}.`,
+      `Open-Meteo forecast endpoint, ${String(FORECAST_HORIZON_DAYS)} days, daily temperature the ` +
+      `median of and frost probability from ${String(MULTI_MODEL_MEMBERS.length)} national models ` +
+      `(${MULTI_MODEL_MEMBERS.join(', ')}), retrieved ${issuedAt.toISOString()}.`,
     days: days.slice(0, FORECAST_HORIZON_DAYS),
   });
 }

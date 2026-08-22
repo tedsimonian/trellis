@@ -148,6 +148,44 @@ export function hardeningChain(group: readonly Planting[]): HardeningChain {
 }
 
 /**
+ * One planting, with today's day of the run counted onto it.
+ *
+ * The other half of the run, and until 20 August 2026 nothing anywhere was it.
+ * `hardening_off_days_done` and `last_hardened_off_on` are the two fields
+ * `hardeningChain` reads and the two `hardeningHold` and `hardeningRunHold`
+ * decide from, and no code in the product ever wrote either. So the run stood on
+ * day one for as long as its window lasted: `harden_off.first_day` was released
+ * every morning, answered every morning, and the planting-out job behind it was
+ * held with "14 of the 14 days of hardening off are still to do" until the
+ * season ended.
+ *
+ * **A day is counted once, and only forward.** The card's window is exactly one
+ * day, so one answer is one day of the run; the guard is that the day being
+ * counted is later than the last one already counted, which makes replaying a
+ * whole log of answers land on the same count as answering them one morning at a
+ * time. It also refuses a day that would move the run backwards, which is what a
+ * job answered late says: "I did it on Tuesday" about a Tuesday already counted
+ * is the same day, not another one.
+ *
+ * **It never runs past the end of the run**, because the rule stops offering
+ * cards once the schedule is spent; this counts what the gardener was actually
+ * handed rather than deciding how long the run is.
+ *
+ * @param planting - The planting as it stands.
+ * @param on - The day the plants were put out, as `YYYY-MM-DD`.
+ * @returns The planting, one day further into the run, or exactly as it was.
+ */
+export function plantingAfterHardeningDay(planting: Planting, on: string): Planting {
+  if (planting.status !== 'active') return planting;
+  if (on <= (planting.last_hardened_off_on ?? '')) return planting;
+  return {
+    ...planting,
+    hardening_off_days_done: planting.hardening_off_days_done + 1,
+    last_hardened_off_on: on,
+  };
+}
+
+/**
  * The day the plants can actually go out, given where the run has got to.
  *
  * The climate date is a floor and never a promise. A run that started on time

@@ -10,12 +10,20 @@ import {
   NOTHING_DATED,
   gardenMeta,
 } from '../../garden/copy';
-import type { GardenIndex, SpaceRow } from '../../garden/rows';
+import {
+  INDEX_PILL_PADDING_X,
+  INDEX_THUMBNAIL_WIDTH,
+  type GardenIndex,
+  type SpaceRow,
+} from '../../garden/rows';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { AppBar, UpPill } from '../app-bar';
+import { ContentBlock } from '../block';
 import { GridIcon } from '../icons';
 import { Pressable } from '../pressable';
+import { useTabBottomInset } from '../screen-edges';
 import { SpaceThumbnail } from './space-thumbnail';
+import { PROSE_MEASURE } from '../prose';
 
 /**
  * The garden index: one row per space, grouped into what is asking and what is
@@ -63,27 +71,20 @@ const SURFACE_ROLE: Readonly<Record<StatusRole, Parameters<typeof color>[0]>> = 
 /**
  * The box the drawing at the head of a row sits in.
  *
- * `garden-scale.html` draws `.index .sp .thumb` 56 wide with an 8dp radius. The
- * width is the system's own and has no token, in the same way the window bar's
- * track height has none; the radius sits between the scale's xs and sm steps, so
- * it is stated here rather than rounded onto a step the system did not draw.
+ * Its width is `INDEX_THUMBNAIL_WIDTH`, which is stated in `garden/rows.ts`
+ * because the rule there has to spend it: width the drawing takes is width the
+ * line under the name does not get, and two copies of one figure would let the
+ * two halves disagree about how much room that line has.
+ *
+ * The radius is not the app's to choose: the card's own rule names
+ * `var(--radius-sm)`, so it is a token rather than the 8 an earlier reading of
+ * the card took off a drawn corner.
  *
  * The height is not stated at all. Every box that holds a drawing is one shape,
  * `layout.drawnBoxAspect`, and the 44 the card drew was that shape guessed by
  * eye. The width is the column this thumbnail sits in and the height follows it.
  */
-const THUMBNAIL_WIDTH = 56;
-const THUMBNAIL_HEIGHT = THUMBNAIL_WIDTH / tokens.layout.drawnBoxAspect;
-const THUMBNAIL_RADIUS = 8;
-
-/**
- * How wide the status pill is inside its own edge.
- *
- * `.index .sp .need` is `padding: 4px 10px`. The vertical half is the spacing
- * scale's 2xs step; the horizontal half falls between its xs and sm steps, so it
- * is stated rather than moved onto a step the system did not draw.
- */
-const PILL_PADDING_X = 10;
+const THUMBNAIL_HEIGHT = INDEX_THUMBNAIL_WIDTH / tokens.layout.drawnBoxAspect;
 
 /**
  * The weight a quiet space's name is set in.
@@ -97,9 +98,14 @@ const QUIET_NAME_WEIGHT = '500';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // A group and the heading over it. `.index .grouphd` is `margin: 16px 0 4px`,
+    // so the step above a heading is `space.md` and the step under it is
+    // `space.2xs`. It had been `space.lg` above, which put every row below the
+    // first heading 8dp lower than the card draws it, and 16 lower below the
+    // second.
     group: {
       gap: tokens.space['2xs'],
-      paddingTop: tokens.space.lg,
+      paddingTop: tokens.space.md,
     },
     // The heading over a group: a word and a rule across the rest of the line.
     // The same shape the diary draws over a month, and for the same reason: a
@@ -135,23 +141,32 @@ function createStyles(scheme: ColorScheme) {
       borderRadius: tokens.radius.pill,
       flexShrink: 0,
       justifyContent: 'center',
-      paddingHorizontal: PILL_PADDING_X,
+      paddingHorizontal: INDEX_PILL_PADDING_X,
       paddingVertical: tokens.space['2xs'],
     },
     needWord: {
       ...textStyle('label'),
     },
+    // The one block the index is drawn in: the bar and every row take the same
+    // left edge and the same width, and the block fills. The index is a list at
+    // every width and never a grid: a second region is the widest band's own
+    // arrangement and it is ruled and undrawn, so there is nothing to grid into
+    // below `layout.bandWideFrom`.
+    block: {
+      flex: 1,
+    },
     page: {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
     },
-    // The gutter down both sides and under the last row, and nothing on top: the
-    // bar above already ends on its own padding, and the first group heading
-    // carries its own. `.index` is `padding: 2px var(--gutter) 24px` for the
-    // same reason.
+    // `.index` is `padding: 4px var(--gutter) 24px`, which is three different
+    // figures and not one: the gutter down both sides, `space.lg` under the last
+    // row, and `space.2xs` on top of the first heading over what the bar above
+    // already ends on.
     pageContent: {
-      paddingBottom: tokens.layout.screenGutter,
+      paddingBottom: tokens.space.lg,
       paddingHorizontal: tokens.layout.screenGutter,
+      paddingTop: tokens.space['2xs'],
     },
     // What a quiet row says instead: when it will next want something, in muted
     // ink and on nothing. A surface here would put a mark on a space that is
@@ -194,6 +209,7 @@ function createStyles(scheme: ColorScheme) {
     },
     summary: {
       ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       paddingTop: tokens.space.lg,
     },
@@ -203,7 +219,7 @@ function createStyles(scheme: ColorScheme) {
     thumb: {
       backgroundColor: color('bg.sunken', scheme),
       borderColor: color('border.hairline', scheme),
-      borderRadius: THUMBNAIL_RADIUS,
+      borderRadius: tokens.radius.sm,
       borderWidth: tokens.border.hairline,
       overflow: 'hidden',
     },
@@ -240,11 +256,23 @@ function SpaceRowView({
         height={THUMBNAIL_HEIGHT}
         scene={row.scene}
         style={styles.thumb}
-        width={THUMBNAIL_WIDTH}
+        width={INDEX_THUMBNAIL_WIDTH}
       />
       <View style={styles.rowBody}>
         <Text style={[styles.spaceName, quiet && styles.spaceNameQuiet]}>{row.name}</Text>
-        <Text style={styles.meta}>{row.meta}</Text>
+        {/*
+          One line, and never two. `garden-scale.html` draws every row of its own
+          index at one line under the name, and a row that takes a second one
+          pushes every row below it down the screen: an allotment with its crops
+          spelled out took this row from about 68dp to about 130dp. What the row
+          says is capped in `rows.ts`, which is where the rule belongs; this is
+          the floor under it, because a container the gardener named themselves
+          has no length the content rule can hold it to. It is the same guard the
+          switcher's own card already puts on the same line.
+        */}
+        <Text numberOfLines={1} style={styles.meta}>
+          {row.meta}
+        </Text>
       </View>
       {need === null ? (
         <Text style={styles.rest}>{row.next ?? NOTHING_DATED}</Text>
@@ -304,21 +332,24 @@ export function SpaceIndex({
   readonly onOpen: (spaceId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const tabInset = useTabBottomInset();
   const spaces = index.asking.length + index.quiet.length;
 
   return (
-    <View style={styles.page}>
-      <AppBar
-        leading={null}
-        meta={gardenMeta(spaces, plantings)}
-        title={GARDEN_HEADING}
-        trailing={<UpPill glyph={GridIcon} label={AT_THE_INDEX} onPress={null} />}
-      />
-      <ScrollView contentContainerStyle={styles.pageContent}>
-        <GroupView heading={NEEDS_YOU_TODAY} onOpen={onOpen} quiet={false} rows={index.asking} />
-        <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
-        {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
-      </ScrollView>
+    <View style={[styles.page, { paddingBottom: tabInset }]}>
+      <ContentBlock style={styles.block}>
+        <AppBar
+          leading={null}
+          meta={gardenMeta(spaces, plantings)}
+          title={GARDEN_HEADING}
+          trailing={<UpPill glyph={GridIcon} label={AT_THE_INDEX} onPress={null} />}
+        />
+        <ScrollView contentContainerStyle={styles.pageContent}>
+          <GroupView heading={NEEDS_YOU_TODAY} onOpen={onOpen} quiet={false} rows={index.asking} />
+          <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
+          {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
+        </ScrollView>
+      </ContentBlock>
     </View>
   );
 }

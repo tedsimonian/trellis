@@ -2,9 +2,34 @@
 
 A gardening assistant that tells one gardener what to do in their own garden this week, from curated crop data and real local weather.
 
-At this point the repository holds slices 1 to 4 of the build plan: the monorepo and migrations, the enumeration catalogue and crop schema, climate and weather, and a command line season simulator.
-`apps/app` is pulled forward out of that order: it is the phone app shell, Google sign-in, onboarding, four tabs, a Tasks screen drawn on real engine output, and a Garden tab that draws the gardener's own spaces.
-There is no AI model and no job scheduler yet, so a gardener's first season is replayed on the device the moment they finish onboarding; see "Onboarding" and "The season the app opens on".
+The repository holds the whole chain the product runs on: the monorepo and its migrations, the enumeration catalogue and crop schema, climate and weather, a command line season simulator, the phone app, the model layer and the scheduled engine.
+`apps/app` is the phone app shell, Google sign-in, onboarding, four tabs, a Tasks screen drawn on real engine output, and a Garden tab that draws the gardener's own spaces.
+A garden holds as many spaces as the gardener describes, and adding one re-plans the whole garden against the one week they said they have.
+`packages/agent` is the model layer: a provider registry and router, the review pass over a batch of candidates, and the usage accounting that fills `agent_runs`, which is the whole cost model; see "The model layer" and "Things that are load bearing".
+`apps/engine` is the service that runs a pass on a schedule: three Inngest functions, two of them hourly crons and one on the `trellis/forecast.changed` event, and it is the only thing that writes a row into `tasks`; both crons are stood down in production and run in every other environment, which "The engine" explains.
+The phone still replays a gardener's first season on the device the moment they finish onboarding, because the app does not read a server-planned season yet; see "Onboarding" and "The season the app opens on".
+
+## Before you branch
+
+**Every branch is cut from `origin/develop`, and the base is proven before the first commit.**
+
+```
+git fetch origin develop
+git checkout -b <branch> origin/develop
+git merge-base origin/develop HEAD    # these two must print the same hash
+git rev-parse origin/develop
+```
+
+**Prove it rather than assume it, because a stale base is invisible here.**
+GitHub still reports `main` as the repository's default branch, so a fresh clone or worktree opens on it, and `main` trails `develop` by 169 commits as of 19 August 2026.
+`main` only ever receives a release merge, so it is an old ancestor of `develop` rather than a divergence from it: a branch cut from it conflicts with nothing, merges cleanly, and reads as correct the whole way through review.
+A branch was built on a 140-commit-old tree that way once and was caught by hand, because nothing in the repository catches it.
+Leaving the default on `main` is the captain's decision of 19 August 2026, so the mismatch is settled rather than open: the branch is what gets corrected, and the repository setting stays as it is.
+
+**The test count is the cheap second signal.**
+`develop` runs over 3200 tests and that stale branch ran 1666, so a gate reporting a number near 1600 is reporting the wrong base rather than a passing branch.
+
+The pull request goes to `develop` as well; `main` is the target of a release and of nothing else, which is "Cutting a release" below.
 
 ## Gate policy
 
@@ -19,7 +44,15 @@ The checks, in this order so it fails fast:
 2. `pnpm typecheck`
 3. `pnpm lint` and `pnpm format`
 
-Add `pnpm enums:check`, `pnpm design:check` and `pnpm seed:check` to that list, because a hand-edited generated artefact has to fail the build rather than drift quietly.
+Add `pnpm enums:check`, `pnpm design:check`, `pnpm brand:check`, `pnpm seed:check` and `pnpm notices:check` to that list, because a hand-edited generated artefact has to fail the build rather than drift quietly.
+
+**`pnpm gate` is all of it, in the order `.github/workflows/ci.yml` runs it**, so the local command and the CI job cannot drift apart.
+`pnpm check` is the same thing without the audit, which is why it is not the gate.
+CI pins the fallow version and `pnpm gate` uses whichever one is installed here, so a version skew shows up as a verdict the two disagree about.
+
+**There is deliberately no fallow pre-commit hook**, and never install one here.
+A hook is what the other gate policy uses, where a bad commit must not enter the history at all.
+Under this one the branch is what gets checked, so a hook would run the same audit dozens of times per branch to answer a question only the branch can answer.
 
 Tests and the build are deliberately absent from that list.
 They belong to branch validation, which runs them anyway.
@@ -45,12 +78,31 @@ pnpm simulate --space fixtures/minneapolis-raised-bed.yaml --date 2027-04-15
 
 That is the milestone for slices 1 to 4.
 `--space` resolves against `data/`, `--date` is the day being simulated, and `--now` overrides the wall clock for a reproducible run.
+**`--space` repeats**, on both simulators, because a gardener has one week and not one week per space: give it twice and the two beds share the one weekly cap.
+Over the whole 2027 season under `hour_plus`, the raised bed alone releases 347 jobs and the greenhouse alone 350, and the two together release 350 rather than 697.
 `data/fixtures/minneapolis-greenhouse.yaml` is the same garden's unheated greenhouse and exercises the greenhouse field group.
 `data/fixtures/flagstaff-raised-bed.yaml` is the mountain garden: run it on the same date to see the terrain guard warn the gardener and move the sowing windows.
 `data/fixtures/minneapolis-succession-bed.yaml` is a bed holding one radish sowing with nothing chosen to follow it, which is the garden succession sowing exists for.
+`data/fixtures/minneapolis-nine-crop-bed.yaml` and `data/fixtures/minneapolis-nine-crop-greenhouse.yaml` are nine chosen crops in one space, outdoors and under glass, which is the garden the volume cap used to starve; walk them with `pnpm simulate:season --behaviour diligent --time-budget hour_plus`.
+`data/fixtures/minneapolis-cherry-tomato-alone.yaml` and `data/fixtures/minneapolis-aubergine-alone.yaml` are one plant in one bed, which is how a rule is counted with the volume cap out of the way: walked with the same two flags, staking was asked for twenty-six and forty-nine times over one season before `REPEAT_BY_FAMILY` and once after.
 `data/fixtures/minneapolis-bought-plants.yaml` is the gardener who started at a garden centre: run it on `--date 2027-04-27` to see the hardening-off run, and the three days one tray lost moving its planting-out date by exactly three days.
+`data/fixtures/minneapolis-direct-sown.yaml` holds the four crops that name both routes, sown where they will grow, and `data/fixtures/flagstaff-direct-sown.yaml` is the same four in the mountain garden; both are for `pnpm simulate:season` rather than for a single day, and they are what a change to the direct-sown spine is measured over.
+`data/fixtures/minneapolis-melon-bed.yaml` is a bed deep enough for a melon holding nothing but the two of them, which is the garden a crop with a three-day sowing window is measured in: two acquisition cards in 245 days and `sow.direct` held on all 490 candidate days, correctly.
 `--length metric|imperial` and `--temperature celsius|fahrenheit` state the gardener's two unit settings; both default from the space's country, so a Minneapolis garden reads imperial and Fahrenheit unless told otherwise.
 `--time-budget ten_minutes|thirty_minutes|hour_plus` is onboarding step 6 on the command line and is the only flag that changes how many tasks are released; leaving it off means nobody was asked, which leaves the per-day and per-space caps to do the work on their own.
+
+`pnpm simulate:season` is the other half of it, and answers the question one day cannot: whether this is the right amount of work across a spring.
+It walks the real engine forward over a committed season recording with a scripted gardener in it, and counts what came out.
+`tools/simulate-season/README.md` is the whole story; the two things to know before running it are that every profile is seeded so two runs agree, and that the report names each block it could not measure instead of printing a zero for it.
+
+```
+pnpm simulate:season --space fixtures/minneapolis-raised-bed.yaml \
+  --recording 44.98_-93.26_2027-03-01.json --behaviour realistic
+```
+
+**The garden grows as the run walks it, and every one of the gardener's answers reaches it.**
+Each move is the engine's own, so the scripted gardener and the real one mean the same thing by an answer: `plantingAfterObservation`, `plantingAfterCompletedTask`, `plantingAfterHardeningDay`, `plantingAfterSowing` and `spaceAfterSuccessionSowing`, with `advancedSpace` for what time alone settles.
+So a family on the silent list is a family the fixture never asks for rather than one an unread answer held shut, which is the first thing to check when one shows up there.
 
 Leave `--now` off unless the simulated date is inside the live forecast horizon.
 The weather source is `auto`, which reads a live forecast when `--now` and `--date` are close enough for one to cover it, and replays the committed recording otherwise.
@@ -58,40 +110,55 @@ Passing `--now` equal to a `--date` years away asks for a live forecast that can
 
 Other commands:
 
-| Command                                 | What it does                                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `pnpm enums:generate`                   | Rewrites the four generated artefacts from `data/enums/*.yaml`.                                         |
-| `pnpm enums:check`                      | Fails when a generated artefact and the catalogue disagree.                                             |
-| `pnpm design:pull`                      | Rewrites `packages/design-tokens` from a design-system token file. Firstmate runs the fresh pull.       |
-| `pnpm design:check`                     | Offline drift check: fails when the three design-token artefacts disagree.                              |
-| `pnpm seed:generate`                    | Replays the engine over the seeded garden into the artefact the app opens on.                           |
-| `pnpm seed:check`                       | Fails when that artefact and the curated data disagree.                                                 |
-| `pnpm crops:validate`                   | Schema, bounds, citations and the cross-crop consistency linter.                                        |
-| `pnpm crops:publish`                    | Publishes the curated crop records into the development Supabase project. See "The database".           |
-| `pnpm curator`                          | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place. |
-| `pnpm climate:derive --lat .. --lon ..` | Derives a climate cell from the ERA5-Land archive into `data/climate`.                                  |
-| `pnpm weather:record --lat .. --lon ..` | Records a forecast, or replays observed weather, into `data/fixtures/weather`.                          |
-| `pnpm db:verify`                        | The Appendix A immutability probes, against the real migrations.                                        |
-| `pnpm app:start`                        | The Expo dev server for the development build. The phone attaches over the network.                     |
-| `pnpm app:build:android`                | An installable Android APK on EAS, on the `development` profile. See "The phone app".                   |
-| `pnpm app:build:preview`                | The same, on the `preview` profile.                                                                     |
-| `pnpm app:update`                       | Publishes a JavaScript-only update to the `preview` branch.                                             |
-| `pnpm app:env:push`                     | Copies the public half of the root `.env` up to all three EAS environments.                             |
-| `pnpm eas <command>`                    | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                         |
-| `pnpm shots:proto`                      | Photographs every prototype surface, light and dark. See "The visual harness".                          |
-| `pnpm shots:app`                        | Photographs every app surface the app has, light and dark.                                              |
-| `pnpm expo <command>`                   | Any Expo command, run inside `apps/app`.                                                                |
+| Command                        | What it does                                                                                                                                                                                                |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm enums:generate`          | Rewrites the five generated artefacts from `data/enums/*.yaml`, and writes the catch-up migration.                                                                                                          |
+| `pnpm enums:check`             | Fails when a generated artefact and the catalogue disagree.                                                                                                                                                 |
+| `pnpm design:pull`             | Rewrites `packages/design-tokens` from a design-system token file. Firstmate runs the fresh pull.                                                                                                           |
+| `pnpm design:check`            | Drift check: fails when the five design-token artefacts disagree, naming the keys.                                                                                                                          |
+| `pnpm seed:generate`           | Replays the engine over the seeded garden into the artefact the app opens on.                                                                                                                               |
+| `pnpm seed:check`              | Fails when that artefact and the curated data disagree.                                                                                                                                                     |
+| `pnpm notices:generate`        | Rewrites the third-party notices the app draws, from its own dependency tree and the bundled assets.                                                                                                        |
+| `pnpm notices:check`           | Fails when those notices and the dependency tree disagree.                                                                                                                                                  |
+| `pnpm gate`                    | The whole branch gate, in CI's own order. See "Gate policy".                                                                                                                                                |
+| `pnpm crops:validate`          | Schema, bounds, citations and the cross-crop consistency linter.                                                                                                                                            |
+| `pnpm crops:publish`           | Publishes the curated crop records into the development Supabase project. See "The database".                                                                                                               |
+| `pnpm models:pull`             | Rewrites `data/models/catalogue.json` from the AI Gateway's own listing. Needs the gateway key.                                                                                                             |
+| `pnpm agent:probe`             | Rewrites `data/models/conformance.json` from a live probe run. Needs the gateway key and costs money.                                                                                                       |
+| `pnpm curator`                 | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place.                                                                                                     |
+| `pnpm climate:derive`          | Derives a climate cell from the ERA5-Land archive into `data/climate`. Takes `--latitude`, `--longitude`, `--timezone` and `--today`, and optionally `--zone` with `--zone-source`.                         |
+| `pnpm weather:record`          | Records a forecast, or replays observed weather, into `data/fixtures/weather`. Takes `--latitude`, `--longitude`, `--timezone` and `--now`; replay mode adds `--observed-from`, `--replay-as` and `--days`. |
+| `pnpm simulate:season`         | Replays a whole recorded season with a scripted gardener. See `tools/simulate-season/README.md`.                                                                                                            |
+| `pnpm db:verify`               | The Appendix A immutability probes, against the real migrations.                                                                                                                                            |
+| `pnpm db:drift`                | Asks each hosted Supabase project whether it has the repository's migrations. See "The database".                                                                                                           |
+| `pnpm db:migrate`              | Applies those migrations to one named hosted project, and proves it. See "The database".                                                                                                                    |
+| `pnpm engine:dev`              | Serves the scheduler on `http://127.0.0.1:3010/api/inngest`, for `inngest-cli dev`. See "The engine".                                                                                                       |
+| `pnpm engine:pass`             | Runs one pass over one garden space by hand, against the live project. Writes.                                                                                                                              |
+| `pnpm engine:build`            | Bundles the engine's serverless entry the way Vercel does. See "How it deploys" in its README.                                                                                                              |
+| `pnpm dev:garden`              | Loads a committed garden fixture into the development project, under one profile.                                                                                                                           |
+| `pnpm app:start`               | The Expo dev server for the development build. The phone attaches over the network.                                                                                                                         |
+| `pnpm app:build:android`       | An installable Android APK on EAS, on the `development` profile. See "The phone app".                                                                                                                       |
+| `pnpm app:build:preview`       | The same, on the `preview` profile.                                                                                                                                                                         |
+| `pnpm app:update`              | Publishes a JavaScript-only update to the `preview` branch.                                                                                                                                                 |
+| `pnpm eas workflow:run <file>` | Runs one EAS pipeline by hand, which is the only way either shipping pipeline starts. See "Shipping a build is a deliberate act".                                                                           |
+| `pnpm app:env:push`            | Copies the public half of `.env` and `.env.production` up to the three EAS environments.                                                                                                                    |
+| `pnpm eas <command>`           | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                                                                                                                             |
+| `pnpm shots:app`               | Photographs every app surface the app has, light and dark. `pnpm shots compare` judges them against the frozen pictures. See "The visual harness".                                                          |
+| `pnpm shots:proto`             | Photographs every prototype surface. Needs a prototype pull no machine here has.                                                                                                                            |
+| `pnpm expo <command>`          | Any Expo command, run inside `apps/app`.                                                                                                                                                                    |
 
 ## Where the data lives
 
-| Path                                | What is in it                                                                     |
-| ----------------------------------- | --------------------------------------------------------------------------------- |
-| `data/enums/*.yaml`                 | The enumeration catalogue. The only place a closed vocabulary is declared.        |
-| `data/crops/<slug>.yaml`            | One curated crop record per file, with three citations behind every field group.  |
-| `data/climate/<lat>_<lon>.yaml`     | Derived frost percentiles, hardiness zone and soil gate for a rounded coordinate. |
-| `data/fixtures/weather/`            | Committed weather recordings, so a simulator run is reproducible.                 |
-| `data/fixtures/climate-validation/` | ERA5-Land recordings at seven NOAA station coordinates, for the frost check.      |
-| `data/fixtures/*.yaml`              | Example gardens, which is what `--space fixtures/...` resolves against.           |
+| Path                                | What is in it                                                                      |
+| ----------------------------------- | ---------------------------------------------------------------------------------- |
+| `data/enums/*.yaml`                 | The enumeration catalogue. The only place a closed vocabulary is declared.         |
+| `data/crops/<slug>.yaml`            | One curated crop record per file, with three citations behind every field group.   |
+| `data/climate/<lat>_<lon>.yaml`     | Derived frost percentiles, hardiness zone and soil gate for a rounded coordinate.  |
+| `data/fixtures/weather/`            | Committed weather recordings, so a simulator run is reproducible.                  |
+| `data/fixtures/weather/seasons/`    | Whole-season recordings, which are longer than any forecast. `--days` writes here. |
+| `data/fixtures/climate-validation/` | ERA5-Land recordings at seven NOAA station coordinates, for the frost check.       |
+| `data/fixtures/*.yaml`              | Example gardens, which is what `--space fixtures/...` resolves against.            |
+| `data/models/`                      | The model registry: curated entries, the pulled gateway catalogue, the probe run.  |
 
 ## Branches and environments
 
@@ -109,8 +176,44 @@ The third EAS environment, `development`, holds the same values as `preview`, be
 It is what the `development` profile on the phone reads.
 
 **Nothing from development may reach production data, and nothing from production may reach a development build.**
-Production values live in the repository `.env` under a `PROD_` prefix and reach EAS only through `pnpm app:env:push`, which reads the prefixed names alone and skips a production value that is missing rather than falling back.
+Production values live in their own file at the repository root, `.env.production`, under the same names the development `.env` uses, and reach EAS only through `pnpm app:env:push`, which reads that file alone and skips a production value that is missing rather than falling back.
 A build takes updates only from the channel its build profile names, and each channel is linked to the update branch of its own name, so a `preview` build cannot receive a `production` update or the reverse.
+
+## Cutting a release
+
+**A release is a pull request from `develop` into `main`, squashed, and then `main` merged back into `develop` with no file changes.**
+`main` is production, and a release is the only thing that touches it.
+GitHub still reports it as the default branch, which is a fact about the repository settings rather than an instruction: ordinary work is cut from `origin/develop` and merged into `develop`, per "Before you branch".
+`develop` is the development release, and it is what gets tested.
+
+1. Open a pull request from `develop` into `main` and merge it with **Squash and merge**, so `main` keeps one commit per release.
+2. Merge `main` back into `develop` with a **real merge commit**, which brings no file changes.
+3. Delete the feature branches whose work the release carried, once the squash commit that carries each one is on `develop`.
+
+**Step 2 is the one that is easy to skip and impossible to skip twice.**
+The squash in step 1 writes a brand new commit on `main` that has no ancestry link to `develop` at all.
+Until something restores that link, every comparison of the two branches reports `develop` as behind `main` by one commit, forever, and the next release starts from the same broken footing.
+The merge back is what restores it, and it is the second parent of that merge commit doing the whole job.
+
+**So the merge back cannot itself be squashed.**
+A squash throws the second parent away, which is the only thing being merged for.
+It would land an empty commit on `develop` and leave the gap exactly where it was.
+Use **Create a merge commit**, or merge locally with `--no-ff`.
+
+**Merge it with `-s ours`.**
+
+```
+git checkout develop && git merge -s ours --no-ff origin/main
+```
+
+`main`'s tree is byte-identical to a commit that is already an ancestor of `develop`, so `main` carries nothing `develop` does not already have and the correct result is `develop`'s tree untouched.
+A default three-way merge does not know that: the two histories share no recent base, so it tries to reconcile them file by file and conflicts in around 150 files for no gain.
+`-s ours` keeps `develop`'s tree and records the ancestry, which is the whole point.
+Prove it afterwards with `git merge-base --is-ancestor origin/main origin/develop`, which should exit 0 and say nothing.
+
+**Between step 1 and step 2, `develop` really is one commit behind `main`, and that is the expected state rather than a defect.**
+A fleet check or a status tool reporting it there is correct and is not to be chased.
+It becomes a defect only if it is still true after step 2.
 
 ## The database
 
@@ -122,8 +225,20 @@ The CLI is installed here; **Docker is not, so a local stack has never been run 
 The migrations are verified instead by `pnpm db:verify`, which applies every one of them to an in-process PostgreSQL (PGlite) along with the test-only `supabase/probes/auth-shim.sql`, then runs the Appendix A probes.
 That is the same SQL Supabase would run, so a probe failure is a real failure.
 
-There is no `supabase/config.toml` yet and no `db:migrate` script, so how the hosted projects got their schema is not recorded here.
+**`pnpm db:migrate --environment <name>` is how a hosted project gets that schema, and it is the only record of how.**
+It applies `supabase/migrations` in filename order, then asks the project what it now holds and fails unless every one of them is there, which is a stronger claim than the push reporting success.
+It names one environment and never both, because a sweep is right for a question and wrong for a write.
+There is deliberately no `supabase/config.toml`: a repository directory linked to a project remembers which project that was, and "whichever one I looked at last" is not a safe default for a command that writes to one of two live databases.
+Nothing runs it for you and nothing reminds anybody to, so a migration still reaches a hosted project only because a person decided to run it; `tools/db-migrate/README.md` says the rest, including why it refuses to run in CI.
+The production project was created empty on 13 August 2026 and got its twenty migrations this way on 19 August, after six days in which every hourly scheduler run died on its first read.
+
 The hosted database is reached over PostgREST rather than over a Postgres connection: `db.<ref>.supabase.co` resolves to IPv6 only and this machine has no IPv6 route, so anything that needs raw SQL has to go through the pooler or the Supabase CLI.
+
+**`pnpm db:drift` is what says whether a hosted project actually has the migrations that were merged.**
+It asks each project's own `supabase_migrations.schema_migrations` through `supabase migration list --linked`, names every migration that is missing, and exits non-zero.
+It covers both hosted projects, one per environment file, and it needs a secret so it is not in CI and must not be; `tools/db-drift/README.md` says why, and how it links in a throwaway directory rather than leaving the repository pointed at one of the two projects.
+Nothing reminds anybody to run it, which is the honest limit of it: it makes the question cost one command instead of an incident, and `pnpm db:migrate` is the answer when it says a project is behind.
+The development project fell four migrations behind on 14 August 2026 and made two merged pull requests inert for four days while every local check stayed green, because `pnpm db:verify` applies the migrations to an in-process PostgreSQL that always has them.
 
 **The crop catalogue is published into the database by `pnpm crops:publish`, and nothing else writes it.**
 `data/crops/*.yaml` stays the source of truth; the six `crop*` tables are the validated copy the engine joins against, which is what `0003_crops.sql` says they are for.
@@ -131,10 +246,21 @@ The contract is the one the schema encodes: `crops.published_version` mirrors th
 Three columns are left null because no curated field answers them; `tools/crop-publish/README.md` names them and says why, and reshaping them into ranges would be a migration.
 The command is not in CI and must not be: it needs a secret and writes to a live project.
 
+**Which records need a version bump is a question only the database can answer, and `pnpm crops:publish --dry-run` is what asks it.**
+It reads each `crops` row's stored `document` back and compares it key-sorted against the record on disk, so it names every record that disagrees with what is published.
+Counting the files a branch touched answers a different question: a record that has never been published has no predecessor to differ from and enters the catalogue at version 1, however much its file has changed.
+Raising a version also rewrites `apps/app/src/generated/crop-catalogue.ts` and the `crop_version` on every seeded task, so run `pnpm seed:generate` after a bump or `pnpm seed:check` fails.
+
 **Everything else in the database is per-person and comes from somebody using the app.**
-`profiles` is written by `ensure_profile` at sign-in, and spaces, containers, plantings, tasks and diary entries follow from what that person does.
+`profiles` is written by `ensure_profile` at sign-in, `create_garden` writes the space and everything under it at the end of onboarding, and tasks and diary entries follow from what that person does.
 The only other non-personal table is `climate_cells`, which is a derived cache keyed on a rounded coordinate and is filled when a garden needs its cell rather than seeded ahead of time.
 The enumeration catalogue needs no publishing at all: `0001_enums.sql` makes each vocabulary a Postgres type, so the values live in the type system rather than in rows, and `enum_extensions` is the audit trail for adding one.
+
+**A bed described after setting up is `add_space`, and it joins the place the gardener has already given.**
+`finish()` in `apps/app/src/onboarding/use-onboarding.ts` publishes on both flows and `handOver` is what chooses between them: `placeFor` in `garden/identities.ts` asks the device ledger for a place, a bed that finds one takes `add_space`, and a first garden that finds none takes `create_garden` and sends the cell this handset measured, read back by key from `garden/measured-cell-store.ts`.
+`0021_add_space.sql` is that function, and it is the one mapping of the four tables under a place: `create_garden` writes the cell, the location and the profile's week and then delegates the rest to it, which is how `0017_garden_creation.sql`'s argument against a second mapping of the same columns is satisfied rather than set aside.
+A bed joining a place needs no climate cell, so a handset holding no measurement now hands its bed over instead of keeping it.
+So the account holds every bed a gardener has under one `locations` row for the place the product treats as one account fact; see `apps/app/src/you/place.ts`, `apps/app/src/garden/one-place-for-every-bed.test.ts` for three beds added one at a time, and `garden/comes-back-after-a-reinstall.test.ts` for one coming back after a reinstall.
 
 **A profile's id is its auth user's id, and a check constraint says so.**
 `current_profile_id()` returns `auth.uid()` and every policy compares against it, so a `profiles` row keyed on anything else is invisible to the person who owns it.
@@ -143,9 +269,34 @@ The enumeration catalogue needs no publishing at all: `0001_enums.sql` makes eac
 The app calls it once per sign-in and it writes `auth.uid()` itself, so a client cannot get the keying wrong; it is idempotent and never overwrites an existing row.
 
 **The signed-in role writes nothing directly, anywhere.**
-`authenticated` holds `SELECT` under row level security and `EXECUTE` on three functions, and no `INSERT`, `UPDATE` or `DELETE` privilege on any table.
+`authenticated` holds `SELECT` under row level security and `EXECUTE` on the handful of `SECURITY DEFINER` functions that are its only write path, and no `INSERT`, `UPDATE` or `DELETE` privilege on any table.
 Every client write goes through a `SECURITY DEFINER` function that re-checks ownership by hand and pins its `search_path`, because `SECURITY DEFINER` bypasses row level security.
 A new client-writable thing is a new function of that shape, not a new grant.
+
+**What the gardener already has is a table of its own, `planting_supply_marks`.**
+`0028_what_the_gardener_already_has.sql`, keyed on the plant and the supply together, written only through `set_supply_mark`.
+A table rather than five columns on `plantings`, because the supplies are a vocabulary that grows and a row per answer is what lets a sixth arrive without a migration to every plant.
+It is the reason an acquisition job closes at all across a sign-out, a reinstall and a second phone: the season on the device is a gardener key that sign-out clears, and the garden is read back from the account.
+`not_said` is storable and never written, because it is the absence of a row.
+
+**What the gardener has already done once is a table of its own, `planting_jobs_done`.**
+`0030_a_job_done_once_stays_done.sql`, keyed on the plant and the template together, written only through `set_job_done`.
+The template rather than the family, because `0015` already settles that the family is derived from the template and never stored; the gate is still made on the family, in `oneTimeJobIsDone`.
+It parts from `set_supply_mark` in one place: the answer is `DO NOTHING` on conflict rather than `DO UPDATE`, because a supply mark is a state the gardener can take back and this is a fact about a day that has already happened.
+
+**What the gardener did on the day is three columns on `plantings`, not a table.**
+`0031_what_the_gardener_did_on_the_day.sql` adds `last_watered_on`, `hardening_off_days_done` and `last_hardened_off_on`, written through `set_planting_watered` and `set_hardening_progress`.
+Columns rather than tables, which is where this parts from the two above: a plant carries an answer per supply and per job, and both of those vocabularies grow, while a plant was last watered on one day and its run has got as far as one day.
+The count and the day are one answer and a check constraint says so, because a run that has begun and records no day could count the same day twice.
+**Both writes move forward and never back, and the count travels rather than an increment**: the device folds the whole answer log, so it states the settled figure, and a send that did not land leaves the account behind by nothing once the next one does.
+Before them a gardener who reinstalled mid-season was asked to water everything on the first morning back and to start a fortnight of hardening off again; `garden/comes-back-after-a-reinstall.test.ts` counts the mornings a card is handed over, on the real migrations, either side of a reinstall.
+They are also what deleted `apps/engine/src/read/history.ts`, which built the same three fields out of `task_status_events` and said in its own note that the day the columns landed was the day it went.
+
+**What the shade over a bed is standing until is a fourth column, `plantings.shade_up_until`.**
+`0032_what_the_shade_is_standing_until.sql`, written only through `set_planting_shade_up`.
+The same argument as the three above, and one departure: it is an until rather than an on, so it is the one date on a planting that is deliberately in the future and the one write on this road with no "cannot be after today" guard.
+The furthest day wins, because a spell already covered to Friday is not uncovered by a later answer about a card that only reached Wednesday.
+`add_space` and `add_planting` are untouched, unlike in `0031`: shade goes up in answer to a card about a plant that already stands in a bed, so nothing can describe a planting that has some at the moment it is created.
 
 **`push_devices` is the one per-person table the phone cannot read.**
 A push token is an address rather than an identity: it belongs to an installation and not to a person, it rotates without warning, and anyone holding it can post a notification to that handset.
@@ -153,9 +304,239 @@ So it is a table keyed on the token rather than a column on `profiles`, it is wr
 `0012_purpose_time_budget_and_reach.sql` says why in full.
 Deleting a token the platform has reported dead is the sending slice's job and the only way a row ever leaves.
 
+**A garden enters the database whole, through `create_garden`, or not at all.**
+`0017_garden_creation.sql` takes one `jsonb` document and writes the climate cell, the location, the space, its greenhouse profile, its containers and its plantings in one transaction, because a garden written in pieces can be written in half by a phone that loses signal.
+`@trellis/db/garden` builds that document and is the one mapping from a `GardenSpace` to the columns: `tools/dev-garden` maps a committed fixture through the same module, so the shape a phone writes and the shape a fixture writes cannot drift.
+A planting names its crop by slug and its container by the name the same document gave it, and the function resolves both, so a client never sends a crop id or a published version.
+The cell is written `ON CONFLICT DO NOTHING`, which is a security property: two gardeners a mile apart share a cell, and the first measurement of one stands.
+It is deliberately not idempotent, so nothing retries it: a garden carries no identity before the call, and a request that timed out may well have landed.
+
+**A garden could never change after onboarding, and `add_planting` is the second write.**
+`0018_add_planting.sql` puts one planting into a space and a container that already exist, and it is the only other door into `plantings`.
+It takes one `jsonb` document for the reason `create_garden` does: `@trellis/db/garden` already builds a planting's columns from the same domain planting and the same curated crop record, and a parameter list here would be a second mapping of that shape to keep in step.
+Ownership is checked here and not only in the app, because `SECURITY DEFINER` bypasses the read policies `0006` wrote: the space is found by its identifier and the caller's profile in one predicate, and an identifier naming somebody else's space is refused in the same words one naming nothing gets, so a caller cannot enumerate other gardeners' spaces.
+The container is then found by its identifier and that space, which is the only thing making a planting's two columns agree.
+It writes no `planting_stage_events` row and moves nothing, because each of those is a surface nobody has drawn.
+
+**The phone calls it, and what makes that possible is that `create_garden` hands back the identities it minted.**
+`0019_garden_identities.sql` changes its answer from the space's identifier alone to `{"space": ..., "containers": {<key>: ...}}`, each container under the name the caller's own document gave it, because `add_planting` needs both columns and nothing on the device could name the second.
+Postgres gives no route to changing a function's return type but dropping and recreating it; nothing holding data is touched, and no caller ever read the old value.
+`apps/app/src/garden/identities.ts` is the ledger those identities are kept in, under a device key of its own, and `garden/publish-planting.ts` is the write: the device copy first and the database after, never retried, for the same reason `create_garden` is never retried.
+`garden/space-identity.ts` is the one place a space is turned into the row the account holds, ledger first and a read second, and every write into an existing garden begins there.
+
+**A plant is named too, and that is what lets a count be changed on one.**
+`0022_changing_a_bed_and_its_plants.sql` adds each planting to the answer, keyed by a `key` the document gives it exactly as a container already is, and `add_planting` already returned the row it wrote.
+A planting that carries no key is written and simply not named, unlike a container, which is refused: a container key is what a planting in the same document names its container by, so a document without one is unwritable, while a planting without one leaves only that planting unaddressable.
+`garden/publish-planting.ts` writes down what each plant it sent turned out to be called, because that is the only moment it is ever said.
+`link-space.ts` deliberately guesses at none of them: it recognises a space by four columns nothing in the app can change, and a planting has no such set, since the count and the stage are both columns the gardener's own answers change.
+
+**Thirteen answers about a garden can be changed after it is written, and every one of them reaches the account.**
+`apps/app/src/garden/edits.ts` holds the union and `garden/post-edit.ts` names the thirteen calls; the four below are the first of them, `0025_what_a_gardener_calls_a_bed.sql` adds the two naming setters, `0026_what_a_plant_looks_like.sql` adds `advance_planting_stage`, `0028_what_the_gardener_already_has.sql` adds `set_supply_mark`, `0029_a_planting_can_end.sql` adds `end_planting`, `0030_a_job_done_once_stays_done.sql` adds `set_job_done`, `0031_what_the_gardener_did_on_the_day.sql` adds two more, and `0032_what_the_shade_is_standing_until.sql` adds the last.
+`0022_changing_a_bed_and_its_plants.sql` holds `set_space_purpose` and `set_planting_quantity`: what a bed is for, and how many plants stand in one group.
+`0023_a_seed_in_the_ground.sql` holds `set_planting_sown`, which is the seed going in: the status and the two dates, and no stage, because the row is already parked on the first stage of its own spine and a stage parameter would let a caller claim a plant is fruiting.
+It is the first of two that had to be made idempotent rather than being so by nature: only a `planned` planting moves, so a phone that was out of signal can send again and a plant that has grown past `sown` is never pulled back to it.
+`advance_planting_stage` is the second, and it is idempotent the same way: it answers a claim at or behind where the plant already stands without writing a row, and it refuses a plant the account still holds as only chosen, which leaves the answer owed until the sowing beside it lands.
+That is why `plantOwes` orders the two sown before stage: a refusal stops the whole run, so the account never sees a stage for a plant it still holds as `planned`.
+`0024_how_a_planting_was_started.sql` holds `set_planting_raised_under_cover`, which is where that seed went, and it refuses a null for the reason `set_space_purpose` refuses one: null is what the column already holds for a plant nobody has told, so a request carrying one would be the app un-answering a question on the gardener's behalf.
+Each takes parameters rather than a `jsonb` document, because none of them maps a shape `@trellis/db/garden` already builds and there is nothing that could drift; that is the form `set_digest_preference` already takes.
+Ownership is checked the way `add_planting` checks it, in one predicate, and a planting is reached through the space that holds it because it carries no profile of its own; every one of the eight refuses a bed the gardener has put behind them, and every one refuses a row that is not theirs in the same words a row that does not exist gets.
+`apps/app/src/garden/edits.ts` decides what the account has not heard, `garden/publish-edit.ts` is the write and `garden/use-edits.ts` is the wiring, mounted once in `app.tsx` beside the catch-up.
+The season is the trigger for all four, so the seed needs no wiring of its own: `season/use-sown.ts` puts it in the ground on the Tasks screen and this reads the season it left behind.
+The settled answer travels rather than the press, so a stepper pressed five times is one send; runs are queued one at a time, because two changes to one garden have to land in the order they were made.
+A value that appeared owes nothing, because a bed or a plant that has just been added was written whole by the flow that added it.
+Where a seed went is the one answer that appears on a row the account already holds, so `isKnownPlanting` tells that apart from a plant nothing has been said about and `coversOfUnseenPlants` is what stops it being marked as sent without being sent.
+One answer is one attempt, and the app's own clock buys a second one when the day turns over or the app comes back, which is the trigger the catch-up and the forecast refresh already use.
+
+**A garden written before that answer existed is caught up by asking, once.**
+`apps/app/src/garden/link-space.ts` reads the spaces the gardener owns and recognises the one in hand by its name, its exposure, its placement and the climate cell its place sits in: all four were put in the row by the phone itself and none of them can be changed afterwards.
+Where two rows answer to that description, neither is taken and the plant stays on the device, because guessing which of two beds a plant belongs in would be the product inventing a fact about the garden.
+It runs only for a space the ledger cannot name and it writes down what it learns, so it is a catching-up rather than how identities are learned.
+
+**A garden that never reached the account at all is caught up too, and the safety property is the read before the write.**
+`apps/app/src/garden/catch-up.ts`, triggered by `garden/use-catch-up.ts` off the app's own clock, which is re-read when the day turns over and when the app comes back to the gardener's hand.
+It is not a retry: it asks the account which spaces the gardener owns, hands over only a space no row answers to, links a space one row does answer to, and leaves alone a space two rows answer to, because writing then would make a third.
+A run hands over one place and as many beds as the handset holds, because the place a run mints for its first bed is not in the ledger the run opened with and every bed after it has to join that one rather than mint another.
+A row another space is already known by is taken out of what may be recognised, and two spaces on one handset that answer to the same description are both left alone, for the same reason `link-space.ts` refuses two rows.
+**Every act that can mint a garden takes its turn through `garden/minting.ts`**, setting up's own write included, because the catch-up's trigger fires while that write is still in the air and a read that misses it would mint a second garden.
+`garden/catch-up.test.ts` drives every one of those cases and `garden/reaches-the-account-later.test.ts` drives the whole path against the real migrations.
+
+**The climate cell the phone measured is kept, and a late write sends it rather than measuring again.**
+`apps/app/src/garden/measured-cells.ts` under a device key of its own, written where a cell is derived at setting up and where one is read back by a restore.
+`climate_cells` records what the archive said and the season keeps the guarded reading, so the season's own cell is not a measurement and must never be written as one.
+Re-deriving instead is not the same measurement either: `climateNormalWindow` takes its thirty years from the year it is called in, so a fresh read on the other side of a new year answers with different frost dates, and the account would then disagree with the plan the gardener is looking at.
+A handset with no measurement recorded sends no garden at all rather than a guess, which is why adding a second space reads the store instead of sending the cell `onboarding/carry-over.ts` handed it.
+
+**A garden comes back after a reinstall, and the device is asked before the database is.**
+`apps/app/src/garden/restore.ts` is the read and `garden/read-garden.ts` is the Supabase edge; `garden/use-restore.ts` is the wiring and runs only where the device holds no season, which is `readIsWanted` and is the whole of the rule that stops one garden becoming two.
+Everything is read out of the gardener's own rows and nothing is invented: the spaces, their places, their containers and their plants, the greenhouse profile of a space under glass, the measured cell and the week they said they have, then the same engine setting up runs, against a fresh forecast for the place those rows name.
+After a read the ledger maps each row to itself, so a plant added to a garden this phone never set up reaches the database through the ledger that already existed rather than through a second mapping.
+
+**Three answers, and the difference between two of them is the point.**
+No space at all means the gardener has no garden and setting up is where they belong; a read that failed means nothing is known, and `screens/garden-out-of-reach-screen.tsx` stands where setting up would rather than either of the other two pretending.
+**A read that failed must never look like an empty garden**, so rows that exist and will not parse are out of reach too, and nothing about a failed read is written anywhere.
+`apps/app/src/garden/comes-back-after-a-reinstall.test.ts` drives all of it against the real migrations, and `pnpm db:verify` holds the read policies behind it.
+
+**The ledger also records whose garden this handset holds, and that question is asked above every provider that reads the device.**
+`garden/claim.ts` and `garden/use-claim.ts`, from `app.tsx`: a garden nobody has claimed is claimed and never thrown away, and a garden another gardener claimed is cleared through the same wiring signing out uses.
+A sign-out that could not reach the network, a storage restored onto a second handset and an account simply switched all end the same way without it, which is one gardener being shown another's garden.
+
+**`create_garden` also writes the week the garden was planned against.**
+`0020_the_week_a_garden_was_planned_against.sql`: nothing wrote `profiles.weekly_time_budget` before it, so a garden read back was replanned against the column's default with nothing on any screen to say why.
+Additive, like every migration here: the same signature and return type, no table, column, policy or grant moved, and a document without the field leaves the profile alone.
+
+**`packages/db/src/garden.ts` holds both directions, and each reader sits beside the writer it inverts.**
+Two files describing one set of columns would drift, and the drift would surface as a garden that came back subtly wrong rather than as anything either file could see.
+`apps/engine/src/read/space.ts` reads the same tables and is deliberately not this: it reads with the engine's role and uses `Intl`, which Hermes does not ship everywhere.
+The two agree on a planting's day because a planting is stamped at noon UTC, so the UTC date of the instant is the day that was written, everywhere.
+
+**The garden set up with no network at all is a different problem and is filed separately.**
+That garden never reached the database, so no read can find it; catching it up is `trellis-app-offline-garden-catchup`.
+
+**Promotion is the only way a row enters `tasks`, and `set_task_status` is the only way one moves.**
+`0015_promotion_and_the_written_diary.sql` made both of those rules rather than conventions.
+`promote_candidate` copies one validated candidate into `tasks` inside one transaction, and the engine role's table-level `INSERT` is revoked, so a task that no candidate stands behind cannot exist.
+`one_task_per_candidate` is what makes a re-run idempotent instead of doubling the day.
+
+**`set_task_status` holds the status lattice, and it answers a boolean rather than raising on a repeat.**
+`trellis_status_change(from, to)` is the lattice, over plain scalars so it can be read on its own: a change, a repeat, or a refusal.
+`true` means the status moved and `false` means it was already there and nothing was written, which is what makes a retry from a phone that was out of signal safe.
+A refusal raises, because the gardener's answer arrived after something else had already settled the job and saying so is the honest answer.
+The gardener's completion beats the engine's cancellation, and never the reverse.
+
+**The diary entry is written by the same statement that moves the status, and never by a second call.**
+`diary_entries` carries `headline` as well as `body` as of the same migration, because the design system's entry is two lines and a string split on the way out is a two-column table with the schema left out.
+The pair on `tasks` is nullable for the one family that files nothing: answering a question is not something that happened in the garden, it is how the record of something else gets settled.
+`diary_lines_together` keeps the two columns together, so a task cannot carry a headline with nothing under it.
+
+**A task may be about another task, and exactly one family is.**
+`subject_task_id` on `task_candidates` and on `tasks` is what an `observe.confirm` job asks about, null on everything else, and `promote_candidate` carries it across.
+There is no constraint tying it to the family, deliberately: `familyOf` is the one definition of what family a template belongs to, and a `LIKE` over a template id in SQL would be a second one to keep in step.
+An answer to a question is filed against the subject and never against the question, which is the whole reason the column exists.
+
 **`agent_runs` is append-only and it is the whole cost model.**
 One row per completed model call, written by the engine from the provider's own usage block, never amended.
-`0006_grants_and_rls.sql` granted nothing on five other tables either: `task_notifications`, `notification_sends`, `crop_corrections`, `planting_stage_events` and `enum_extensions` are still unwritable, and each needs a reader before its privilege model can be chosen.
+`0006_grants_and_rls.sql` granted nothing on five other tables either; `0016_notifications.sql` granted the first two of them, and `crop_corrections`, `planting_stage_events` and `enum_extensions` are still unwritable, each needing a reader before its privilege model can be chosen.
+
+**Two channels reach a gardener, and both are sent by `apps/engine` over Expo's push service.**
+`packages/domain/src/notifications.ts` is the one table both ends read: the engine sends against it and the phone creates its three Android channels from it, because Android reads a channel's importance off the channel rather than off the payload and cannot raise one after it exists.
+`apps/engine/src/notify/` is the sending, `apps/engine/README.md` states the whole of it, and `docs/design-requests/2026-08-13-notifications.md` stages what the design system has not drawn.
+Three rules are worth knowing before touching any of it.
+A send is claimed through `record_notification` before the push goes out and never after, because a duplicate is the failure the daily cap exists to prevent and a missed message is followed by tomorrow's.
+The digest claims nothing and is capped by the day, because `task_notifications` is exactly once per task per threshold and a digest that claimed the job it names would go silent on the second morning that job was still open.
+The digest names one job and never a count: the plan says "counts not tasks" and the design system's first copy rule says the opposite, and the design system wins because it is the source of truth for anything a gardener sees.
+
+**The gardener's answer about being reached lives on the account, in one place.**
+`profiles.daily_digest_enabled` and `profiles.digest_hour_local` are what the server reads to decide who to send to and when, so the phone cannot keep a copy: a preference held on the device would be a switch that turned nothing off.
+`set_digest_preference` in `0016` is the only write path, `apps/app/src/you/reach.ts` and `use-reach.ts` are the only readers, and both defaults come from `NOTIFICATION_POLICY` rather than being typed in, because that is the constant the migration wrote its own column defaults against.
+
+## The AI layer
+
+`packages/agent` is the whole of it, and it is the only place in this repository that names a model.
+`data/models` is the registry it reads.
+Read `packages/agent/README.md` for the model-per-job table and the evidence behind each choice.
+
+**One route. Every model reaches Trellis through the Vercel AI Gateway.**
+`AI_GATEWAY_API_KEY` is the single credential, there is no per-provider key and there is no direct-provider path.
+The captain settled that on 2026-08-13, superseding plan section 8.3: the gateway retries across providers itself, and the live routing metadata for a Claude call names three providers it can fall back to, so a provider outage is already covered a layer down.
+What stays concentrated is Vercel, and that was accepted.
+
+**A call site names a purpose and never a model.**
+There are two purposes, `review.task_batch` and `synthesis.weather_clause`, and the list is closed at two because the product calls a model in exactly two places.
+Which model serves a purpose is `data/models/purposes.yaml`, so retuning the choice never touches the job.
+
+**One ESLint rule and three tests hold the boundary up.**
+`no-restricted-imports` refuses every model SDK outside `packages/agent/src/adapters`, which is the one directory allowed to hold a transport, and `packages/agent/model-sdk-import.test.ts` lints probes through the real configuration to prove the ban bites.
+`packages/agent/src/provider-boundary.test.ts` is the half neither of those can reach, because a model name leaks as a string far more easily than as an import: it walks the whole repository for anything shaped like `provider/model` outside this package.
+`packages/agent/src/registry.test.ts` is the offline gate over the committed registry: it refuses a purpose routed to a model the probes never admitted, and it is what runs in CI, because both registry commands need the gateway credential and CI is deliberately a workflow that needs no secret.
+
+**A capability is measured, never declared.**
+The gateway's own catalogue tags exactly one of its 210 language models as supporting structured output, which is plainly not a description of the world, and nothing here reads that tag.
+`pnpm agent:probe` puts four adversarial probes and six judgement cases to every registered model and writes what it found; a model that fails a probe drops a tier automatically rather than being edited down by hand.
+Four findings from the run of 2026-08-13 are worth knowing before re-deriving them.
+`anthropic/claude-opus-5` refuses every structured-output request through this gateway with a 429 saying it has no access, while `claude-opus-4.8` and `claude-sonnet-5` serve the identical request from the same key, so it earns no tier and nothing routes to it.
+Every OpenAI model refuses `oneOf` outright, so a schema is built from `z.union` and never `z.discriminatedUnion`.
+`alibaba/qwen3.7-flash` requires the word "json" in the messages before it will honour a schema at all, which is the prompt hack the plan forbids, so it stays reduced.
+And the models the review pass can trust are not the expensive ones: on eighteen scored batches `google/gemini-2.5-flash-lite` at 0.10 per million was the only model that never vetoed a frost warning, and `claude-sonnet-5` at twenty times the price vetoed it twice.
+
+**Nothing in the layer throws for a model-side failure.**
+A provider outage, a capability shortfall and a schema violation are expected business outcomes here, and each arrives at the caller as a stated failure with an `agent_runs` row beside it.
+A degraded pass still writes a row, because "no conforming model for three passes running" is only a condition somebody can see if every one of those passes left something behind.
+
+**The reviewer is advisory and veto-only, and its absence is safe by construction.**
+It may reject a candidate the validator passed and it may never approve one the validator rejected, add one, or alter a field.
+So a missing review pass is identical to the model approving everything, and the only question left is whether a day of delay costs a plant: urgency 4 and above promotes on the validator's verdict alone and everything else waits.
+`DEGRADED_PROMOTION_URGENCY` is where that lives.
+
+**The one sentence a model may write is a template, not a finished sentence.**
+`connective_weather_clause` comes back with slot names in it, and `synthesise` fills them in the gardener's own units, so changing a unit setting re-renders the clause along with everything else on the card.
+Five checks stand between the model and the gardener, in `clauseRejection`: a slot the request did not offer, a digit typed instead of taken from a slot, a folk measure, a hardcoded unit, and the design system's own length cap measured against the filled sentence.
+The two vocabulary gates read the same files the crop records and the template catalogue are held to, so a model cannot say what a curator may not.
+
+**The diary is a prompt-injection surface and is fenced.**
+It is passed as delimited data, labelled as data in the instruction above it, placed last so nothing after it reads as a continuation, and it never goes in the system prompt.
+`prompt.test.ts` holds all four.
+
+## The engine
+
+`apps/engine` is the service that runs the pipeline on a schedule, and it is the only thing that writes a row into `tasks`.
+`apps/engine/README.md` is the whole of it: what the three jobs are, what one pass does in order, and what a deploy needs.
+It holds no second copy of any rule; it imports the packages that already exist and calls them.
+
+**Both of the engine's writes go through a `SECURITY DEFINER` function, not through a grant.**
+`promote_candidate` is the only door into `tasks` as of `0015`, which revoked the application role's INSERT; it reads the recorded candidate rather than trusting its caller, and it writes the release event itself.
+`set_task_status` holds the status lattice, answers whether anything changed, and files the diary entry in the same transaction as the event, so the engine never writes `diary_entries` directly.
+
+**The expiry sweep waits for the question before it gives up.**
+A closed window is when `observe.confirm` is about to ask the gardener what happened, so expiring the same morning would expire a job the product is still asking about, and it would make section 5.10's own metric count the product's silence rather than the gardener's.
+`confirmationOpportunityDays` in `packages/task-engine/src/confirm.ts` is that span, derived from the two figures the confirmation rule already uses, and the sweep and the season simulator read the one definition.
+
+**Two triggers, one pipeline.**
+An hourly Inngest cron runs the daily pass for every garden at five in its own morning, and the `trellis/forecast.changed` event runs the same `runSpacePass` without waiting for morning.
+There is no revalidation-only path, because plan section 5.7's Thursday is its own Monday with a different forecast in it.
+The timezone bucket keys on `locations.timezone`, not on `profiles.timezone`: a Minneapolis bed does not become a Seoul bed when its owner moves.
+
+**Production is stood down, and the two hourly crons are the whole of what that means.**
+Captain's decision, 19 August 2026: production has a schema and nothing in it, so the pass and the digest were completing every hour over zero gardeners and reporting success for writing nothing.
+`apps/engine/src/schedules.ts` holds the condition and `engineFunctionsFor` in `apps/engine/src/index.ts` reads it, so a production deployment hands Inngest a shorter list and Inngest archives what it stops being told about.
+Nothing is deleted and the schema is untouched: it is deferred until production has a crop catalogue and a gardener in it, and deleting the one condition brings both crons back.
+Development is unchanged, because `VERCEL_ENV` is absent under `pnpm engine:dev` and a push to `develop` deploys into a Vercel environment of that name rather than into production.
+**Production is deployed by hand and nothing in this repository does it**, so merging the condition does not stop the crons; the deployment that carries it does.
+See "How it deploys" in the engine's README.
+
+**Deploying the engine is not syncing it, and as of 2026-08-19 nothing syncs it.**
+Inngest learns a function list by calling a deployment's own `/api/inngest`, then fires against the URL it learned, so an unsynced deployment changes nothing Inngest believes.
+No deployment has synced since 2026-08-13 in any environment: the `develop` lane's branch environment archived itself three days later and has scheduled nothing since 2026-08-16, and the stand-down above went to production on 2026-08-19 and left both crons firing.
+Every documented cause on the Vercel side is ruled out, so what is left is the Inngest half of the integration, which is a dashboard the captain holds and no credential here reaches.
+Read "How it reaches Inngest" in the engine's README before believing a change to the function list is live.
+
+**Revalidation is the generator run, not a second copy of the rules.**
+`generateCandidates` reads nothing about which tasks are open, so re-running it against today's forecast asks exactly "would this job be proposed now".
+A weather-dependent open task today's candidates no longer hold has lost the weather that justified it.
+Weather-independent families are never re-tested, per plan section 5.4.
+
+**The clock is read inside an Inngest step, not in the function body.**
+`apps/engine/src/clock.ts` is the third carve-out in the wall-clock ban, beside `tools/**` and `apps/app/src/clock.ts`.
+Each `step.run` is a separate invocation of the same handler, so a reading taken in the function body runs again on every step and a pass over twelve gardens would plan the last against a later instant than the first.
+`readClock` memoises it as a step of its own, which pins one instant to the whole pass.
+
+**Nothing writes a garden at run time yet, so a fresh project has nothing to plan for.**
+`pnpm dev:garden --space fixtures/<file>.yaml --profile <id>` loads a committed fixture into the development project.
+It writes a planting's columns through `plantingColumns` in `@trellis/db/garden`, so `plantings.propagation_method` is derived there from the planting's own source and the crop record's curated `sowing.propagation_methods`, because a space fixture carries neither that column nor `raised_under_cover`.
+The command needs a secret and writes to a live project, so it is not in CI, for the same reason `pnpm crops:publish` is not.
+
+**The hosted development project was three migrations behind, and `0001_enums.sql` was the reason.**
+Repaired 2026-08-13.
+That file is generated, and it had been regenerated after the hosted project applied it, so the project was missing the types `leaf_tone`, `space_purpose` and `weekly_time_budget` and the `plant_archetype` values `tuber` and `tree`.
+Every later migration that named one failed, which is why `tasks.success_criterion` did not exist and promotion could not have written.
+A regenerated `0001_enums.sql` does not re-apply itself.
+The CLI skips a migration whose filename is not `<timestamp>_name.sql`, so a repair cannot be smuggled in as a new migration file with a `0011a` prefix.
+
+**The generator now writes its own catch-up step, so that cannot happen again.**
+`tools/codegen/src/generated/shipped-enums.ts` is the fifth artefact and the only record of what the migrations have actually put in front of a deployed database.
+`pnpm enums:generate` diffs the catalogue against it and, when the catalogue has grown, writes `NNNN_enum_catchup.sql`: a guarded `CREATE TYPE` per new type and one `ALTER TYPE ... ADD VALUE IF NOT EXISTS` per new label, each naming the neighbour it goes next to so an upgraded database ends with the label order a fresh one gets.
+That migration is history rather than an artefact: it is written once and never rewritten, and the next addition writes the next numbered file beside it.
+Removing a label, reordering two that have shipped, and dropping or renaming a type are each refused by name rather than emitted, because no additive statement can express them.
+See `docs/enum-extension.md` step 6.
 
 ## The phone app
 
@@ -164,6 +545,38 @@ It signs in with Google, creates the gardener's profile row, and opens on four t
 A sign-in that cannot write the profile row ends the session rather than leaving an account with nothing behind it, so "signed in" always means "has a profile".
 Garden draws the gardener's spaces, Diary is the book the season files itself into, and You is the account, the theme and the two unit settings.
 Every value any screen draws with comes from `@trellis/design-tokens`, in both themes; see "The design system" and "The theme".
+
+**A container fills the width it is given, and running prose is the one exception.**
+`apps/app/src/layout/width.ts` is `foundations-screen-size.html` as arithmetic, with no React and no device in it, and `layout/use-width.ts` is the four readings a surface asks for.
+A container is the window less the rail less `layout.screenGutter` each side, so it is 587 on the captain's unfolded panel, 372 on the reference phone and 320 at the 360dp floor, and it never falls under `layout.containerMin` at 300; below a 340dp region the container holds and the gutter narrows toward nothing, because a gutter holds nothing and a container holds the product.
+`apps/app/src/ui/block.tsx` carries that floor and nothing else, and every screen wraps its bar and everything under it in one `ContentBlock` so a short child and a wide one cannot settle on different edges.
+A run of prose stops at `layout.proseMeasureMax`, which is 460, and `apps/app/src/ui/prose.ts` says what a run is and what the cap deliberately never reaches: a heading, a label, a kicker, a row, a control or a caption.
+**The cap is on the text, never on the thing holding it**: a card fills and the sentence inside it stops, so the card's boundary, its rule, its controls and its marks all take the full width.
+A drawn scene fills too, at the content region less `space.sm` each side, and its height is that width through the scene's own 348 by 230 space at every width.
+`layout.drawnBoxMinWidth` at 388 is a floor on how small a plant may be drawn and not a cap on the box; `layout.readingColumnMax`, `layout.drawnBoxMaxWidth` and `layout.drawnBoxMaxHeight` were removed with token version 4.0.0.
+Every figure above is a row of the table in `apps/app/src/layout/width.test.ts`.
+The narrowest supported width is 360; check every surface there as well as at 412.
+**`screens-at-every-width.html` still states the old capped column** and the design system's own screen-size card says so; treat that card as stale until it is redrawn.
+
+**A surface that has to decide what it can say measures the text before it writes it, and never counts characters.**
+`apps/app/src/layout/text-advance.ts` is the face's own advance for each character at each step of the type scale, so `drawnTextWidth(line, step)` answers while a surface is still deciding, which is what React Native cannot do because it measures only after it has laid out.
+A character count cannot tell `mm` from `il` and both of those really are in a crop name.
+It answers for the text steps alone and the type is what holds that: the display steps are the bundled serif, and the platform sans is Roboto on Android, which is the face the advances were read from and the face the visual harness pins.
+The answer is an upper bound rather than an exact figure, so a caller asking "does this fit" is never told yes about a line that does not.
+iOS draws San Francisco and is deferred, so that face's advances are the first thing a surface deciding this on an iPhone will need beside these.
+**Measuring a face in a browser needs `document.fonts.load` awaited and `document.fonts.check` asserted before a single width is read**, because waiting on `document.fonts.ready` alone measures whatever the machine has installed and returns plausible figures that are about a tenth wrong.
+Two rounds of these measurements were thrown away for that on 21 August 2026, and `text-advance.test.ts` says so where the specimens are.
+
+**The rail is the bottom bar in the other arrangement, not a second component.**
+`component-navigation-rail.html`, drawn by `TabBar` in `navigation.tsx`: the same four destinations, the same glyphs and the same mark, with only the axis they run along different and the mark read onto the trailing edge instead of the top.
+`tabBarPosition` and the arrangement `TabBar` draws both come from one `useNavigationRail()` reading, so the navigator and the bar cannot disagree.
+A pushed screen keeps the rail and loses the bar, because the two chrome pieces are on different axes; sign-in and onboarding carry neither at any width.
+A sheet and its scrim start after the rail through `useRailInset()`, because a rail is persistent navigation and a sheet that covered it would put a gardener behind a scrim with no way back to another tab.
+The four tab surfaces pay the bottom inset themselves once the bar is no longer at the foot, which is `useTabBottomInset()`.
+**The rail runs the full height of the window and pays no head strip**, on the captain's answer of 17 August 2026, which `docs/design-requests/2026-08-14-running-full-screen.md` item 1 records along with its scope.
+So no ancestor of the rail keeps clear space at the top: the shell in `app.tsx` is edge to edge, and the strip is kept by the three surfaces that owe it, which are `HeadStrip` for sign-in and onboarding and `sceneStyle` on the tab navigator for the content region beside the rail.
+All three read `useHeadPadding` in `ui/screen-edges.ts`, so there is one strip and one floor under it, and `head-strip.test.tsx` fails if any of the three moves.
+Nothing below `layout.bandMediumFrom` changes: at the foot the content region is the whole window less the bar, so a strip kept at the top of it and one kept above it are the same strip.
 
 **Every screen is split into decisions and drawing, and the decisions are where the rules live.**
 `apps/app/src/day/`, `apps/app/src/garden/` and `apps/app/src/diary/` are pure TypeScript with no React in them: the day's stack, its order and its cap, the window bar arithmetic, the status hues, the whole garden ladder and its geometry, the diary's chapters, and every sentence the product writes around the engine's own copy.
@@ -179,7 +592,21 @@ It was not until 2026-08-11, and `app.tsx` said so in a comment; the captain ove
 `screens-sign-in.html` states the screen in full and `apps/app/src/screens/sign-in-screen.tsx` is that card, in all four of its drawings: a first run and a returning phone, both at rest, then the same screen while the sign-in runs and when it did not happen.
 Which variant is drawn is `hasSignedInBefore` reading Play Services rather than a guess.
 One departure from the card is deliberate and written where it is made: the returning variant drops the card's line about how long the gardener has been away, because it is a claim about a garden and nothing signed out has read one.
-`apps/app/src/ui/logo-placeholder.tsx` is a **placeholder** mark and says so: the design system has no logo, the real icon and splash are their own queued work, and replacing it is one deletion.
+`apps/app/src/ui/app-mark.tsx` is the mark at the top of it, and it is the leaf alone with no trellis behind it.
+The captain settled that slot on 2026-08-12: a sign-in screen is already drawn on the product's paper, so a trellis behind the leaf would be wallpaper rather than a ground, which is the argument the splash had already won.
+It supersedes `logo-placeholder.tsx`, which was temporary and is gone.
+
+**The app mark has one source, and two things draw from it.**
+`packages/app-mark` holds the geometry: the leaf's two paths, the transform that stands it up, the crop to Android's safe circle, and the three token colours.
+`tools/brand` writes the launcher icon, the three adaptive layers and the two splash marks from it at build time, into `apps/app/assets/brand`, and `pnpm brand:check` refuses a file the source would not produce today.
+`apps/app/src/ui/app-mark.tsx` draws the leaf on the device from those same paths, so the sign-in screen and `splash-mark.svg` are one drawing rather than two.
+It is a package rather than part of the tool because nothing under `tools/` may be a runtime dependency of the app, and because Metro has to bundle it.
+
+**The mark is dimmed in the dark palette and never repainted, so it carries no dark ink of its own.**
+`DARK_SCENE_OPACITY` in `packages/app-mark/src/geometry.ts` is the whole of the difference between the two splash marks, and `AppMark` applies that same figure as the drawing's own opacity.
+So a request to give the mark a themed colour is a request for a second drawing, and the answer is the opacity that is already there.
+`foundations-app-mark.html` agrees, and says so in a rule of its own: its construction guides and its swatch labels are ink on a fixed ground rather than on the canvas, so they carry `--mark-guide-ink` and `--mark-swatch-ink`, which are single-valued and never redeclared for dark.
+The light value equals `text.primary` by coincidence, and pointing them at that role would draw them `#f1eadf` on that same pale paper.
 
 **A control that is mid-act draws its working state and is never greyed out.**
 `working` on `PrimaryButton` and `OutlineButton` in `apps/app/src/ui/controls.tsx`: the label becomes a verb the caller supplies, the surface steps one place along its own ramp, and three static pips stand after the label.
@@ -187,6 +614,13 @@ An ink fill steps to `action.primaryFillPressed` and a boundary control steps to
 The control never becomes a spinner, because the gardener has to still be able to read what they pressed, and it carries `busy` as well as `disabled` so the state is announced and not only drawn.
 Greying it out instead drew `action.primaryLabel` on `border.strong` until 2026-08-12, which measures 1.59:1.
 `disabled` still exists and now draws what the controls card draws, which is `bg.sunken` under `text.disabled`; it means the control is shut, which a control mid-act is not.
+
+**A marked choice keeps its glyph, and its tick goes to the far end.**
+`ChoiceButton` in `apps/app/src/ui/controls.tsx`, and it is two drawings of one rule rather than two rules: a choice carrying no glyph takes its tick leading, in the slot a glyph would occupy, which is what `component-inputs.html` draws on step 6.
+A choice that already opens with one keeps it and takes the tick trailing, which `garden-plot.html` calls "the one departure from step 6's marking", because "a second glyph before the words would read as two icons arguing".
+The tick replaced the glyph until 2026-08-12, under a firstmate call taken while the design system was silent on the question; the card-corrections push answered it and the code follows the card.
+Both drawings are an outline and a tick, which is the part colour alone can never satisfy.
+`ui/purpose-choices.test.tsx` reads the marks off the rendered tree in both palettes so the older drawing cannot come back quietly.
 
 **Signing out lives on the Account screen, one press behind the You tab's last row.**
 `apps/app/src/screens/account-screen.tsx`, pushed over You by the stack in `navigation.tsx`, per `component-sign-out.html`.
@@ -197,9 +631,32 @@ Nothing is confirmed, because the garden is not on the phone and the next sign-i
 `performSignOut` in `apps/app/src/sign-out.ts` answers `failed` when the session refused, because the gardener is still signed in and the control is the retry; it answers `signed-out` with a `note` when the session went and the cached Google account stayed, because there is nothing left to press.
 By the time that note exists the account screen has been replaced, so `apps/app/src/sign-in/landing-note.ts` carries it across to the sign-in screen, which says it on the band in place of the provider line.
 
+**The daily message is answered on its own screen, and both answers live on the account.**
+`screens-daily-message.html` governs it, `apps/app/src/screens/daily-message-screen.tsx` draws it, and `apps/app/src/you/copy.ts` holds every word.
+Two answers and no toggle: a two-answer choice control for the state, and a `FlatList` of fourteen `PickRow` hours opened on the one that stands, which the card refuses to draw as fourteen buttons.
+`set_digest_preference` is the write, through `apps/app/src/you/use-reach.ts`, which rolls the answer back when the account refuses it, because nothing is marked until it is stored and the answers are themselves the retry.
+So the failure card carries no control, which is what the card says.
+
+**Whether the phone will let a message through is followed, not read once.**
+`apps/app/src/notify/permission-watch.ts` is the rule and `use-permission.ts` is the edge, in the same shape the clock and the reachability watch are: one module-scope store, asked again on every return to the foreground, because leaving for the phone's own settings and coming back is the whole of what the refused state asks for.
+Anything other than `granted` is the refused state and nothing branches on `canAskAgain`, which the card states outright.
+It changes three surfaces: the refused notice and the way out of it on the daily-message screen, the promise sentence over the hours, and a third thing for the You tab's row to say.
+
+**Every key the app writes on the device is declared in `apps/app/src/device-keys.ts`, with an owner.**
+A `gardener` key holds something one person told the product and is cleared by the third act of `performSignOut`; a `handset` key describes this phone and survives, which today is the theme choice alone.
+The two unit settings are gardener keys, because they are `profiles.length_unit_system` and `profiles.temperature_unit` kept on the device until the slice that writes them at run time exists.
+A store takes its key from that module rather than naming one, and `device-keys.test.ts` reads the app's own source to prove it: a key literal anywhere else, or an `AsyncStorage` call passing something the registry has not classified, fails the build.
+Until the app can read a garden back out of the database, leaving a gardener key behind shows the next person to sign in the last person's garden and never offers them onboarding.
+
 **A failure the app has to say is `FailureCard` in `apps/app/src/ui/statements.tsx`**, which is `component-states.html`'s ruled late card: the agent's own heading, the reason under it, and at most one action.
 It goes above the control that failed, never under it, because that control is the retry the message offers and a reason printed after it is a reason read too late.
 No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and _failed_ by name.
+`apps/app/src/notice.ts` ranks the four things it can say, and a refused answer is the one that carries no action at all: something else settled that job first, so there is nothing to try again and the card says what the record holds instead.
+
+**The reason behind a failure goes to the log, and `apps/app/src/log.ts` is the only place the app writes one.**
+`component-states.html` and `scenario-add-space.html` both say it: "No code on the surface; the code goes to the log", so the card carries the gardener's own words and the reason is read in `adb logcat`, in the Metro console, or in the browser console under the visual harness.
+It is one function rather than a reporter, because nothing collects anything off a handset yet.
+`writeGarden` in `apps/app/src/onboarding/publish.ts` is the first caller and it logs on its way out rather than at the call site, because the call site is where the reason was dropped for four days; that module also records what the app deliberately does not say on screen and which design request is waiting on an answer.
 
 **The task detail view is a screen pushed over the Tasks tab, never a fifth destination.**
 `apps/app/src/screens/task-detail-screen.tsx` is reached by tapping the card on the day and left by the back control in its own bar, and the tab bar is not drawn while it is up.
@@ -207,16 +664,55 @@ No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and 
 There is no second list of what a template ought to show, because a second list drifts away from the first.
 The technique behind a figure and the reason a job is being asked for now are two closed disclosures that open in place, and both the day's card and this screen file an answer through `apps/app/src/day/use-answering.ts`, because the design system says they are one action.
 
+**Three surfaces state a figure in the design system's `table.data`, and exactly one component draws it.**
+`apps/app/src/ui/figures-table.tsx` is that component and `apps/app/src/figures.ts` is the row it takes: a name, and an answer as runs, where a run is either a measurement or the words standing around one.
+The task detail view, the place screen and onboarding's read-back all write that row, and none of them draws a table.
+The runs are what let one row say `1.5 m` **by** `0.6 m`, and the read-back had hand-rolled a second table until 2026-08-22 because the row could not say it: that copy drew no hairline under any row and halved the cell's padding, which made the card 55dp shorter than the drawing of it.
+The furniture is the class's own, `border.hairline` under every row and `space.xs` above and below each cell, and a caller holds no margin over the table because the first cell's own padding is the gap.
+How the table marks a measurement out, and whether the row name sits in primary or secondary ink, is an open question waiting on the captain; the point of one component is that the answer lands once.
+
+**One action, two labels: the day says `Done` and the detail view says the job's own words, as in `I have sown them`.**
+The captain settled it on 2026-08-17, decision `task-detail-primary-label`.
+`donePrimaryLabel` and `jobPrimaryLabel` in `apps/app/src/day/copy.ts` are the two, and the second reads the family's own claim out of `COMPLETION_WORDS_BY_FAMILY` in `packages/task-engine/src/verbs.ts`.
+That record carries both forms of one phrase on one entry, `asked` for "Which day did you sow it?" and `claimed` for "I have sown them", so a family added to `data/enums/task_family.yaml` cannot ship with one form and not the other; `day/completion-verb.test.ts` compiles a probe that proves the gate bites.
+`Done` on the day is not drift: every drawn specimen of the day card says it, in the design system and in the captain's prototype, and the detail view is the one surface that departs.
+The detail view has no late variant of the label either, because a claim in the perfect states no day and the question of which day is the natural next one.
+`apps/app/src/screens/task-detail-primary.test.tsx` mounts both screens for two families and holds each to its own words, because `day/copy.ts` was right about this on the day the screen drew `Done` anyway.
+
 **The season sheet is the one surface that shows a whole season, and it has no close control.**
 `apps/app/src/season/sheet.ts` folds the whole season onto one row per job, groups the rows by month, collapses a run of thin months into `June to August`, and picks each row's when-label off a closed vocabulary: `Done`, `Late`, `Today`, `By Sat`, `Wk of 20`, `Ongoing`, `Early Jun`.
 Every threshold behind that ladder is a named constant carrying the design-system example it was read off, and `sheet.test.ts` holds all of them.
 `ui/season-sheet.tsx` draws what it returns and decides nothing.
 The scrim is how the sheet goes away, because a button on the sheet would compete with the answers on it, and `season-sheet.test.tsx` counts the controls so a helpful addition later cannot reverse that quietly.
 
+**So every scrim carries a name, because it is the only way off the sheet it covers.**
+`SheetSurface` in `apps/app/src/ui/sheet.tsx` takes `dismissLabel` as a required prop, so a sheet built on it cannot be added unlabelled, and the season sheet draws its own scrim and states one beside it.
+Each name says what pressing it does rather than what it is, and each is written locally and marked as an extension, because the design system states the scrim and publishes no name for it.
+`docs/design-requests/2026-08-22-naming-the-scrim.md` holds the three wordings, why one shared string is wrong on two of the three sheets, and what the system is being asked to settle.
+
 **A row of the sheet speaks for the occurrence the gardener can still act on.**
 A watering job re-issued every morning is one row, not seven, and the occurrence it speaks for is the earliest one that is neither answered nor past its own window.
 Yesterday's closed window says nothing about where the job stands today, and reading the earliest outstanding one instead painted every ongoing job rust on the day the app was opened.
 `day/day.ts` exports the `jobKey` both the sheet and the counted line fold on, because two definitions of one job would make the two numbers disagree for a reason nobody could see.
+
+**Today wins over Ongoing on a repeating job's own last day.**
+The captain settled it on 21 August 2026: a job the season keeps asking for reads `Ongoing` on every day of its run except the last one, where the day screen already says today is the last day, so the sheet has to agree rather than contradict it.
+`whenLabel` in `apps/app/src/season/sheet.ts` therefore counts the days left before it asks whether the job repeats, and it counts them with `daysLeft` from `apps/app/src/day/window.ts`, which is the derivation the kicker, the window bar and the ordering already share.
+Both screens had always read the same field; what differed was the reference for today, because the sheet counted from its own date and the day screen counts from the instant.
+Those are the same day in production and they are not the same reading, and a second derivation is two screens free to disagree about which day is the last one.
+A run whose last day has already gone stays `Ongoing` rather than turning `Late`, because the season really does keep asking for it.
+
+**The one timeline spans every space, and where a job is is a line under its headline.**
+The captain settled both halves on 13 August 2026, and the losing options are kept in `docs/design-requests/2026-08-13-cross-space-timeline.md`.
+The sheet gets no filter and keeps exactly one control, which is the scrim, so narrowing to one space stays the Garden tab's job.
+The place is drawn in the diary's own shape, `labelSmall` in `text.muted` under the headline, and only where the garden holds more than one space: at one space the space is the garden, so the line would put its name under every row of the season.
+The sheet needs it and the day does not, because a task card carries the place in its body and the sheet draws headlines alone; a headline never carries one, so two beds both growing radish gave two rows reading `Sow radish outdoors`.
+`SPACES_WORTH_NAMING` in `apps/app/src/season/sheet.ts` is the threshold and `season-sheet-garden` is the surface that photographs it.
+
+**`placeOf` in `apps/app/src/day/season.ts` is the one answer to where a job is, and it names the space.**
+The gardener's own name for it, never the container's label: onboarding writes that out of what the container is, so two spaces of two raised beds each carry a container labelled `two raised beds`.
+`garden-plot.html` says the space name is "how tasks say where to go", and the design system's own diary draws the same three names its carousel does.
+Both timelines read that one function, because `timeline-diary-entry.html` states they are one lane drawn in two directions and two resolutions would let the book and the plan disagree about the same job.
 
 **The week of the season is counted off the climate cell, never off the compiled season.**
 The artefact the app carries is a window onto a season rather than the season itself, so counting its own first and last day would say `week 1 of 1` about a garden in the middle of August.
@@ -224,43 +720,280 @@ The artefact the app carries is a window onto a season rather than the season it
 
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
-A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor of 15 nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the tally captions are.
+A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the captions are.
 The frame never grows and there is no pan or zoom: a July scene is drawn in the same box as an April one and the plants get smaller inside it.
+
+**That box is a fixed 348 by 230, always, and the picture fills the width it is given.**
+The captain settled the shape on 2026-08-14 and reversed the size cap on 2026-08-17.
+`garden-plot.html`'s own `viewBox` is the shape, so `plotScene` returns the card's height and never the sum of its rows; a small garden gets more ground under it rather than a shorter picture.
+A garden too big for the box re-packs into more, smaller columns rather than growing the box, which is what `packToFit` in `apps/app/src/garden/plot.ts` does: the column count is the only lever, because a container's height is scaled from its column's width.
+
+**Every figure inside that box is read off a card scene, and the card wins where the scale disagrees.**
+The first row of containers stands 14 under the ground layer, not a spacing step, because `garden-plot.html`, `garden-scale.html`'s rung one and its rung three all draw 14.
+A pot is drawn 62 of the 72 unit column it is packed into and its body tapers from a shoulder of 58 to a foot of 43, which is `garden-plot.html`'s own path.
+A tray stays two columns even though `garden-scale.html` draws one 312 of a scene 332 wide, because that container is a cold frame holding four seed trays and the vocabulary has no cold frame; widening it drops one of the two trays off an indoor sill.
+The sun sits at 0.62 of the scene over a space facing the midday sun, which two cards draw to the digit and neither states in words.
+Each of those is a named constant in `plot.ts` citing the scene it came from; read the card before moving one.
+There is no height ceiling any more: `sceneWidth` in `apps/app/src/layout/width.ts` answers the width and the height follows it through the fixed shape, so the picture is 388 by 256.44 on the reference phone and 603 by 398.53 on the captain's unfolded panel.
+How tall a scene may get on a wide screen is an open captain decision and nothing bounds it here.
+One scene serves both sizes and `drawnAs` is the only thing that changes between them: a thumbnail stands a couple of plants per container instead of the whole bed, because the same geometry shrunk to 57dp drew a plant five pixels across and said nothing was growing there at all.
+The ground and the containers are identical at both sizes, since a thumbnail that simplified those would be a different place.
+
+**A container always shows its name under the drawing, and only the count waits for the threshold.**
+Captain's decision, 2026-08-12: `containers.label` is user-owned text rather than something the product generated, so hiding it hides something the gardener wrote, and a bed is called Bed one whether it holds two plants or twenty.
+The count is the half that waits, because a count beside four visible plants is the picture arguing with itself, and `plotMaxGlyphsPerContainer` is where it starts.
+`containerCaption` in `apps/app/src/garden/copy.ts` holds both halves and is the only thing that decides whether a container has a caption at all.
+Captions belong to `PlotSceneView` and never to `SceneDrawing`, which is what keeps them off a thumbnail: the row a thumbnail heads is already named.
+**There is nowhere in the app to change a container's label**, so onboarding's derived name is the only one a gardener ever gets; a rename surface needs its own design card.
+
+**There is one drawing of a garden scene, and a thumbnail is it at a smaller size.**
+`SceneDrawing` in `apps/app/src/ui/garden/plot-scene.tsx` is that drawing, and `space-thumbnail.tsx` is the same thing in a fixed box.
+Every thumbnail the design system draws, on the carousel card, on an index row and on a quiet container's row, carries the ground, each container in its own material and the plants standing in them, so a thumbnail that drew containers in one flat tone was a second drawing of a space that disagreed with the first.
+The one thing a thumbnail drops is the asking ring, because the word on the right of the row already says what the space wants.
+
+**The plot is the widest thing on a space screen, and the only thing wider than the gutter.**
+`garden-plot.html` and `garden-scale.html` both wrap the scene in `padding:0 12px`, which is `space.sm`, while the cards and chips under it stay at `layout.screenGutter`.
+A drawing that has become a shortlist of what is asking is the exception and stays in the gutter, because it sits under a heading naming what it is a shortlist of and both cards keep the two inside one group.
+
+**A planting the gardener has chosen and not yet put in is drawn, and never as a plant.**
+`apps/app/src/garden/stage.ts` answers `planned` beside the five growth stages, and `isInTheGround` is the one question every count on the tab turns on: `plantTally` answers what is in the soil and what is waiting as two numbers, and the container's tally caption counts a chosen crop apart from the same crop standing in it.
+The mark is `apps/app/src/ui/garden/planting-site.tsx`, and `PlantingSiteIcon` in `ui/icons.tsx` is the same mark at chip size: the dashed outline this system already spends on a thing that is here and not yet, standing in the cell and at the size the plant itself will take, so the picture does not move when the gardener sows.
+**`garden-planned-planting.html` is the card for this whole state**, added on 22 August 2026 because the bundle drew nothing for it and the app therefore had nothing to follow.
+It owns the mark, rules that the mark is a garden mark and not a twenty-fifth icon, and states the four forms of the one sentence a space says about what it holds: `Nothing is in it yet` where the gardener has chosen nothing at all, `Three plants to plant.` where nothing is in the ground, `Four plants in two containers, and two more to plant.` where a bed is part sown, and `Four plants in two containers.` where everything is in.
+Only the first is drawn on the opened space, because the other three would repeat the chips; the other three are the switcher card's line, which is `spaceSummary` in `garden/copy.ts`.
+A chip reads `Radish to plant` and never a count, because a count is a claim about a bed nobody has touched yet.
+`empty` on a space means the gardener has chosen nothing for it, never that nothing is growing: calling an all-`planned` garden empty is what told a gardener their bed was empty on the day they filled it, above a chip for every crop in it, which is finding 3 of the fourth walkthrough.
+**Two cards in the bundle still disagree with it and are named on it rather than corrected.**
+`garden-scale.html` draws the index row for an all-`planned` space as `3 grow bags · empty until May`, where the app draws `3 grow bags · tomato`; and `scenario-add-planting.html` draws the sown mark as the confirmation for a plant that has only been chosen.
+Both are the captain's to settle, and until then neither the row nor that scene is changed.
+`ui/garden/planting-site.test.tsx` is the drawn half, and it earns its place the way `mark-appearance.test.ts` does: no pure module can prove that a chosen crop and a sown one are two drawings.
 
 **The garden ladder is a set of counts, and each one is a named constant with its reason.**
 `apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the drawn carousel, 4 to 11 open on the garden index, and 12 upward would need search, which is undrawn.
 Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a shortlist of what is asking, because that is where a plant glyph falls under the size its growth stages can be told apart at.
-The carousel's 73dp card and 57dp thumbnail are derived from the row width rather than fixed, so "exactly four cards fit the row" stays true on every phone instead of only on the one the system drew.
-**The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens, and the first multi-space garden will arrive with onboarding.
+**That third rung is the plot's alone: a thumbnail has no third rung**, per `garden-scale.html` of 18 August 2026, because the floor the rung is derived from is a size on glass and every thumbnail is already under it at one container.
+`rungDrawnAt` in `apps/app/src/garden/plot.ts` is the cap, and reading the rung on a thumbnail instead drew every space of thirteen containers as a picture of soil, counted nowhere because `notDrawn` counts what the box could not fit rather than what a rung set aside.
+The carousel's card is derived from the container rather than fixed, so "exactly four cards fit the row" stays true at every width instead of only on the phone the system drew: 79dp on the reference phone, 66 at the floor and 132.75 on the captain's unfolded panel.
+The drawing inside it is that whole width, because the card spends nothing on padding: a 79dp card that inset its own thumbnail had 63dp left for words the design system draws on one line.
+**The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens.
 
-**What the gardener has said about owning a pot lives on the device, like the day's answers.**
-`apps/app/src/garden/marks.ts` is the pure half and `use-garden.ts` is the storage, under one key for the whole season rather than one per day: owning a pot is a fact about a shed, not about today.
+**A garden index row names what fits whole and then counts the rest, and no crop name is ever cut in half.**
+The captain settled it on 21 August 2026, after a row read `4 containers · lettuce, radish, ch…`.
+Shortening a crop name would invent an abbreviation the curated catalogue does not hold, and dropping to a bare count throws the naming away, so `Back beds` reads `4 containers · lettuce and 2 more`.
+`tailFor` in `apps/app/src/garden/rows.ts` is that ladder and it steps down rather than truncating: every crop named, then a named list closed with `and n more`, then `3 plantings`, then the head on its own.
+The count is of crops not named and never of plantings, it is a figure the row already holds rather than an estimate, and `cropsNotNamed` in `garden/copy.ts` writes it through the same `and` list builder the rest of that file uses.
+What fits is measured against the row's own track rather than against a character cap: `gardenIndex` takes a `trackWidth`, which `use-garden.ts` reads once with `useContainerWidth`, and the row subtracts its thumbnail, its two gaps and whichever of the status pill or the next date it draws on the right.
+`numberOfLines={1}` stays on the row, because naming what fits is what stops the ellipsis and not a licence to take the guard off.
+
+**A plant glyph has a floor, and the picture stops shrinking when it reaches it.**
+`renderRule.plotGlyphMinSize` is 12 scene units, and `apps/app/src/garden/plot.ts` applies it in two places because one is not enough.
+`canPackDenser` refuses the next, narrower column count when it would put a plant under the floor, so a crowded garden stops shrinking and `rowsThatFit` leaves whole rows out.
+`glyphSize` then floors what is drawn, which is the half a pot needs: `soilOf` gives a pot the rim its plants stand on rather than a volume, so a pot holding three plants or more offered half a rim at every count and no amount of re-packing reaches that.
+The plants overlap instead, which is what a pot of seedlings looks like.
+Before this the picture went on shrinking past every readable size and past zero: 3.667 units at thirty raised beds, and -1.222 for windowsill trays at forty. See `data/trellis-ds-responsive/report.md` finding 3, re-run in full by `plot.test.ts`.
+
+**`notDrawn` counts what the picture meant to draw and could not fit, never what the shortlist rung set aside.**
+A space past 12 containers has already decided to draw only what is asking, and the heading over the drawing and the panel of quiet containers state that twice over, so the picture counting it again would be arguing with the screen it sits on.
+`sceneCaptions` in `garden/copy.ts` puts the whole caption block together, the leftover line last, and `ui/garden/plot-scene.tsx` renders what it is given.
+
+**The row under the plot is drawn from one space up, and `apps/app/src/garden/add-entry.ts` is where that is decided.**
+The captain settled it on 13 August 2026, after the two cards were found to disagree, and both now say the same thing: `garden-plot.html` draws the row at one space holding the add card by itself, and `garden-scale.html`'s ladder answers for one space with "the add card alone in the row under it" while keeping "There is no switcher" beside it.
+Switching and adding are two jobs sharing one row, and only switching needs a second space to exist.
+`garden/screen.ts` reads the two rules and nothing else does: `carousel: null` means no row, and `carousel: []` means the add card alone.
+
+**A space's containers are named by their kind, and the category word is what a mixture is called.**
+`containersNamed` and `uniformContainerKind` in `packages/domain/src/garden.ts` are the whole rule, and the words come from the same enumeration `CONTAINER_KIND_NAMES` reads.
+`garden-scale.html` writes `4 pots`, `2 trays`, `2 beds`, `3 grow bags` and `Open ground` on the rows of its own index, and `14 containers` on the one space holding beds, pots, trays and open ground at once.
+Open ground is never counted, because it has no units anybody owns.
+
+**A weekday names a date only where the surface it sits on is bounded to a week.**
+`shortDate` writes `Tue 20` for the window bar, which is at most a fortnight long.
+Anything that says when something will next want attention reaches as far ahead as the season does, so it takes `dayAndShortMonth`: the garden index writes `Next 20 Apr`, and a quiet container's row inside a space writes a bare `20 Apr`, because the panel's own sentence above the list has already said these are the next dates.
+
+**A group is one planting, and it is what every tap on the garden acts on.**
+The captain settled it on 2026-08-09: "Make groups interactive, so if you have 12 tomatoes, then the whole tomato group is interactive, and same with other groups."
+`apps/app/src/garden/group.ts` is that unit, and the reason it is the planting is that the planting is the record the count lives on: a control acting on two records at once would have to decide which of them lost a plant, and no source says.
+**Three questions about a garden count three different things and none of them is the same number.**
+The drawing counts individual plants, because it asks how crowded the picture is.
+The plan counts plantings as records, because it asks how much garden there is, so growing a group from 1 to 40 moves no ceiling at all.
+This asks what a tap acts on, and the answer is the group.
+`group.test.ts` holds all three apart.
+The chips under the picture used to merge by crop and stop at two; a merge cannot say which sowing it is changing and a cap leaves a group unreachable, so they are now one per planting and uncapped.
+**A chip says how far along a plant is, and the ending is part of that.**
+`drawnStateOf` draws all three terminal statuses as `spent` on purpose and says the difference belongs in words rather than in a glyph, so `groupStateOf` reads the planting's own status and the chip says `finished` or `no harvest`; `voice-rules.html` bans the status's own word from anything a gardener reads.
+Folding `spent` into `growing` had a bed of ten plants the season was over for reading as ten plants growing, beside a picture of bare soil.
+`ENDING_BY_STATUS` in `group.ts` is exhaustive over `PlantingStatus`, so a status added to the catalogue fails to compile rather than quietly becoming growing.
+
+**A status ending and a drawn ending are two readings and neither implies the other, so the chip reads both.**
+`harvested` draws spent from any stage; `senescence` and `dormant` draw spent under any status, which `STAGE_BY_KEY` answers on purpose because a stage with no drawing would be bare soil where a plant is.
+Reading the status alone left six pairs of status and stage drawing a drained plant beside a chip counting it as one that was up, and `STATE_BY_GROWTH` in `group.ts` is the second half: it is exhaustive over `GrowthStage`, which is what `isInTheGround` now narrows to.
+The chip says `Spent`, which is `garden-plant-glyphs.html`'s own word for the shape, glossed there as "finished or lost"; it is never `finished`, because drained withholds which of the two happened and the status is the only thing that can say.
+No curated record reaches either stage yet, so none of it is on a phone: `data/enums/stage_key.yaml` reserves both for the `end_of_life` family, and `group.test.ts` holds the six pairs so the day a record carries one the answer is already there.
+`plantTally` still counts a spent plant as planted, so the space summary and the container captions say nothing about an ending; that needs a third count and words the design system has not written.
+
+**A plant is over at both ends of its life, and the second ending never reaches `failed`.**
+A `planned` planting every sowing window has closed on can never become `active`, so `end.ts` cannot reach it and the chip read `Cantaloupe to plant` on 31 October: a cantaloupe in `data/fixtures/minneapolis-melon-bed.yaml` gets one card in 245 days and a kale in the nine-crop bed gets none.
+`apps/app/src/garden/sowing-closed.ts` is that judgement and it needed no wiring: `sowingOutlookFor` already answers `{ kind: 'shut', on }`, and the season already carries the curated records and the guarded cell on the device.
+It is a fact about a sowing, so it speaks only for a planting whose `source` is `seed`, which is the same gate both sowing rules keep.
+The chip says `Past its sowing window`, which is `scenario-plant-list.html`'s own published label at 22 characters against `renderRule.kickerMaxChars`; the card's other three refusals are not the chip's, because `shut` is one engine answer and that label is the only one of them that names the thing that shut.
+The whole chip is not held to that cap and never was: a batch suffix already takes `Cantaloupe, no harvest, sown 15 Apr` past it.
+
+**The other end of that ending is a sentence under the chip row, and it is carried rather than derived.**
+`Cantaloupe to plant` is a promise with no date on either side of it, so from 22 August 2026 the space screen states the two days the engine is waiting on: "I will not sow it until 3 May, and I will take no sowing after 5 May", which is the crop shortlist's own line said about a crop already chosen.
+`apps/app/src/garden/sowing-opens.ts` decides it, one line per crop and never one per planting, and `WaitingView` in `ui/garden/space-view.tsx` draws it as the shortlist row's own pair without the box that makes that row a choice.
+It is a statement rather than a control, so it carries no mark and opens nothing.
+The two ends reach their dates differently on purpose: a shut window is a judgement about a crop and a cell, so the phone derives it, while the day a sowing opens is the sowing rule's own window counted back from a frost-guarded planting-out date through the crop's lead weeks, so it arrives on the wire as a held reason and a second reading of it on the device would be a second copy of the rule.
+A shortlisted space draws none of these, for the same reason it draws no chips.
+
+**Two tables in `group.ts` and `copy.ts` are keyed on `GroupState`, and `GROUP_STATES` is the list behind the type.**
+`Record<GroupState, ...>` is what makes an eighth state fail to compile; the run-time list is what makes it fail a test even if somebody widens one of those annotations to get past the compiler.
+`MARK_BY_STATE` is the second of them and it moved a decision out of the drawing: `GroupGlyph` chose its icon with a run of `if`s on the state, so a new state took the container's leaf by falling through.
+**A shortlisted space draws no chip row at all**, per the captain's decision of 18 August 2026 and the rung `garden-scale.html` draws with nothing under the picture but the jobs and the panel of quiet containers: fifteen chips over five rows was most of a screen of scrolling on a fourteen container garden, and the picture above them had already stopped claiming to be the whole space.
+`garden/screen.ts` is where that is decided, so it is all of them or none of them and never a cap.
+The counted field is reached from a chip and from nowhere else, so it is out of reach on that rung until the design system draws a way to a group on a large space.
+
+**A count is changed through the season store, and the store is handed a function rather than a total.**
+`setCount` on `useSeasonStore` folds `withPlantingCount` into whatever React holds, so two presses in one tick are two plants; working the total out in the render would work both out from the number that render was drawn with and keep only the second.
+That is the same rule `useUnitPreferences`, `useGarden` and `RecordProvider` each keep, and the same reason.
+`countAfterStep` is the clamp, and it has a floor and deliberately no ceiling.
+**Changing a count does not re-plan, and that is a stated limit rather than an oversight**: `replaySeason` walks `forecast.days` forward, so replanning against the recording already on the device would shorten the season every time somebody pressed the stepper. The seam is `withPlantingCount` in `apps/app/src/day/season.ts` and it says so.
+
+**Frost outranks late on a garden row, and one list says so for the whole surface.**
+`PRESSURE_ORDER` in `apps/app/src/garden/attention.ts` is the ladder the ring on a container and the word on an index row both read: `cold`, `late`, `due`, `growth`, `rest`.
+The captain moved frost above late on 18 August 2026, because weather you cannot undo outranks a job you can catch up, and every other pair is the order the design system publishes.
+That one pair is an open difference from two cards, `garden-plot.html`'s ring and `timeline-task-card.html`'s hue ladder, which both still open with late; `garden-scale.html`'s own drawn index already walks Frost above Late, so the system disagrees with itself and the app now matches the picture.
+Four tests in `attention.test.ts` and `rows.test.ts` hold every rung rather than that one pair, walking a container down all five as each one above is taken away.
+
+**What the gardener has said about having a thing lives on the planting, and nowhere else.**
+`planting.supply_marks` is the one home, keyed on the plant and the supply together, read by `readinessMarkFor` and written by `withSupplyMark`, both in `packages/domain/src/garden.ts`.
 Three states, and `not_said` counts as outstanding rather than as fine, because assuming otherwise would be the product inventing what it was told.
-When a planting is first written at run time this becomes a write to `supply_marks`, and the shape stored here is the shape it will send.
+It stopped being a second device-local store on 20 August 2026: the Garden tab kept its own map keyed per planting under its own device key, which no engine rule could read, so the acquisition job it was meant to close went on asking every morning.
+`apps/app/src/garden/marks.ts` is now only the tap's own cycle, and the tab writes `container` onto the planting through the season store.
+Its database home is `planting_supply_marks`, written through `set_supply_mark`; see "The database".
+
+**A job that only ever happens once stops coming back, and the family is what declares it.**
+`REPEAT_BY_FAMILY` in `packages/domain/src/constants.ts` is a `Record<TaskFamily, JobRepeat>`, so a value added to `data/enums/task_family.yaml` fails to typecheck until somebody has said which of three it is: `once_per_planting`, `once_and_already_settled`, or `as_often_as_it_applies`.
+Only the first is read anywhere.
+The gardener's answer is written on the planting as `jobs_done`, keyed on the template the job came from, read by `jobDoneOn` and written by `withJobDone` in `packages/domain/src/garden.ts` and by `plantingAfterOneTimeJob` in `packages/task-engine/src/once.ts`.
+`rejectForSettled` in the validator is the one gate, so no rule holds a copy of the rule and the next one-time family needs no new code at all.
+On the phone the write is `apps/app/src/season/once.ts`, with `use-once.ts` as the wiring, beside `sown.ts`, `stocked.ts`, `observed.ts` and `worked.ts` and running off the same `useNewAnswers`.
+It settles the one plant the work was done to and never a group, which is where it parts from `stocked.ts`: a crop's seed is bought once for every sowing of it, and a stake is driven in next to one plant.
+The first answer is the one that stands, in the fold and in `set_job_done` alike, because it is a fact about a day that has already happened.
+Its database home is `planting_jobs_done`, written through `set_job_done`; see "The database".
+Both readers select it as an embedded array, `packages/db/src/garden.ts` for the phone and `apps/engine/src/read/space.ts` for a scheduled pass, so a garden loaded fresh carries what was recorded and `rejectForSettled` declines to raise the job again.
+The phone publishes it as the `jobDone` edit in `apps/app/src/garden/edits.ts`, carried by `publish-edit.ts` and `use-edits.ts` like every other change to a garden the gardener already has, so there is no second route beside the one the other bridges use.
+It is the one call in `post-edit.ts` that sends a calendar day rather than an instant, because `planting_jobs_done.done_on` is a `date`, and the day it sends is the day the gardener said the work happened rather than the day the request left.
+**A send that did not land leaves the device's own fold standing and the answer owed**, which is why `knownAfter` never seeds `jobsDone` from the garden: the gardener is never asked again on the handset they answered on merely because they were out of signal, and the next launch carries the answer rather than deciding it has already been carried.
+Before it, `ruleSupport` handed a cherry tomato walked alone twenty-six staking cards over one recorded season and every one was answered Done; on the app's own path over the same recording the count was twenty-two, and it is one.
+`once_and_already_settled` is the honest answer for a one-time act whose rule already reads a fact of its own: a sowing reads the status, an acquisition reads the supply mark, and planting out reads the stage.
+Planting out is there rather than in the first group because the card is offered from the frost-anchored date, which can fall before the plant's own stage gate opens, so an answer given then settles nothing.
+
+**A plant remembers the day it was watered, and which families count is one table both sides read.**
+`WATERS_THE_PLANT_BY_FAMILY` in `packages/domain/src/constants.ts` is a `Record<TaskFamily, boolean>` for the same reason `REPEAT_BY_FAMILY` is one: a value added to `data/enums/task_family.yaml` fails to typecheck until somebody has said whether it waters a plant.
+Three do today, and the two readers are `plantingAfterWatering` in `packages/task-engine/src/watering.ts`, which the phone and the season simulator both fold answers through, and `season/watered.ts` in the app, which reads it to decide which answered card is worth walking the garden for.
+On the phone the write is `apps/app/src/season/watered.ts` with `use-watered.ts` as the wiring, the sixth bridge `app.tsx` mounts and the last of them.
+**The latest answer wins, which is the opposite of `once.ts`**: the field answers "how long has it been", so a later watering replaces the day rather than being refused, and `withWatering` in the domain moves forward only so an answer given late cannot pull it back.
+Before it, `waterOutdoorHold` and `ruleWaterGreenhouse` had both held on `last_watered_on` since they were written and nothing in the product ever wrote it, so the largest family in the catalogue had no "already done" check at all: a bush bean walked alone on the app's own path was handed 58 watering cards over four and a half months and 24 of them on the morning after one was answered, and an aubergine under glass was handed 214 with 207 of them the next morning.
+Of the 204 curated stages that state `task_cadence_days`, exactly one states a single day.
+
+**`season/walk.test-helper.ts` is how a bridge is proved to be worth something.**
+It walks the committed 245 day recording twice with a diligent gardener, once with every bridge `app.tsx` mounts and once with the one under test taken out, so a count that moves between the two moved because of that bridge.
+Adding a bridge changes the other walks' numbers, which is correct and is why they are stated with the date they were measured: a card that stops coming back gives its place in the week to the work behind it.
 
 **The diary is one book for the whole garden, filed by date and never by bed or pot.**
 A plant that moves from a sill to a porch to a bed over one season would break a per-place diary into three, so the place is a line under each note and there is no per-plant view, no per-bed filter and nothing else that would turn one book into several.
+It draws that line on every entry, unlike the season sheet, because the diary card makes the place one of the four parts an entry is built from.
 `apps/app/src/diary/book.ts` holds that rule, and the month strip across the top is an indicator rather than a filter.
 It is also why tapping a plant in the Garden tab opens nothing: a per-plant log is the same book broken up again.
 
 **A completed task is what fills it, and the words come from the template.**
 Every template in `packages/task-engine/src/templates.ts` carries `diary_headline` and `diary_note` beside the three fields the card and the detail view use, written in the past tense, and both are held to the design system's caps by `copy-length.test.ts`.
 Nothing is generated at completion time and the figures are rendered in the gardener's own units, so a change to a unit setting re-writes every entry from the source numbers.
-`tasks` carries the two columns as of `0011_task_diary_copy.sql`.
+`tasks` carries the two columns as of `0011_task_diary_copy.sql`, and they are nullable as of `0015`, for the one family that files nothing.
 
-**The design system's diary has six kinds of entry; four are drawn and two of those four are dormant.**
-The failure entry and the first-of-the-year badge are built in `diary/book.ts` and `ui/diary-entry.tsx`, and each one names the table it is waiting on: `diary_entries` for the second voice, `planting_stage_events` for the badge.
+**The design system's diary has six kinds of entry; four are drawn and one of those four is dormant.**
+The second voice is lit for two things, and both are read off the garden rather than off the answer log because nobody answered anything.
+The first is a planting the season left `failed`, which `data/enums/planting_status.yaml` itself says "the diary must carry why".
+`endingsOf` in `diary/book.ts` files it off the garden's own record rather than off the answer log, because nobody answers a plant dying, and it dates it the median first autumn frost read off the same climate cell `packages/task-engine/src/end.ts` read when it wrote the status, so the book and the plan cannot disagree about when a season stopped.
+It files nothing ahead of the day the book is opened on, because the garden's status and the app's clock are settled by two different hooks and a book stating a plant _would_ come to nothing would be a prediction.
+Its three sentences are in `diary/copy.ts` rather than in a template, which is the one entry that is: a plant coming to nothing was never a task, so no template can speak for it.
+
+The second is a plant whose sowing time ran out, which is the other end of the same silence and the larger one.
+`closingsOf` in `diary/book.ts` files it off `garden/sowing-closed.ts` and dates it the day the engine says the last window shut, which is a `SowWindow`'s own closing date and therefore the same day the sowing rules stop on.
+`scenario-plant-list.html` asks for exactly this entry on "Grow it anyway", so the chip and the entry are one promise and land together.
+Its own changed line is narrower than the ending's on purpose: the sowing stopped being planned, not the whole plan, because the plant is still in the garden.
+The two still dormant name the table they wait on: `CHANGED_RULES` wants a `diary_entries` row for a _job_ going wrong, and the first-of-the-year badge wants `planting_stage_events`.
 Neither can be lit from the answer log, so do not light one by inferring it; the constants that would fill them say why in full.
 The weather line and the photo plate are not built at all, because there is no observation history joined to this lane and nowhere to keep a photograph.
 
 **What the gardener answered lives above the tab bar, appended and never edited.**
 `apps/app/src/record/` is the log, in the shape `task_status_events` already has: the day the work happened, which the diary files against, and the instant we heard, which nothing shows.
 It is a provider rather than a hook because both tabs read it, and a second copy would let the Diary miss a job marked done on Tasks.
-`Done` is a fact and files an entry; `Not today` is a deferral scoped to the day it was given and files nothing.
+Three answers: `Done` is a fact and files an entry, `Not today` is a deferral scoped to the day it was given and files nothing, and `I did not` is the second degree of a question and reaches the database as `user_declined`, which the enumeration calls a fact rather than an assumption.
+
+**A job carries forward until it is answered, and an answered one leaves the day after the one it was answered on.**
+Captain's decision, 19 August 2026.
+A window that runs for nine days is handed to every day it covers, because a job that can still be done has to keep asking; before that decision an answered one kept being handed over too, so three consecutive mornings read finished with a done count of one on days that held no work at all.
+`settledBefore` in `apps/app/src/record/answers.ts` is that rule and `stillAsking` in `day/day.ts` is its one reader.
+It is read strictly before the day, because the day an answer was given is the day whose progress row, position and done count are built from it.
+`Done` and `I did not` each settle a job; a deferral settles nothing and is the answer the carry-forward exists for.
+
+**Answering what is still asking takes two readings of the log, and `jobsOn` is where both are taken.**
+`settledBefore` keeps a job answered today on the day that answered it, so the card cannot vanish under the gardener's own finger; `answersOn` is what the Tasks screen lays over that stack to decide which card is on the stage.
+Either one alone is a half answer, and the Garden tab took `settledBefore` alone until 20 August 2026: a gardener could work through every card on the day and find the bed still ringed as asking on the tab beside it.
+So `jobsOn` in `day/day.ts` takes both, and a surface that wants to know what is still open reads it rather than assembling the pair again.
+The Tasks screen is the one surface that needs the two apart, which is why it reads `buildDay` and `answersOn`.
+A deferral is scoped to `today` rather than to the day being shown, in both readers, because a job put off this morning is still a thing said this morning where a stale season shows its last known day.
+The one deliberate asymmetry is `anythingClosingThisWeek`, which still counts an answered job's window: it holds back the quiet day's reason rather than letting it claim something untrue, and that file says so.
+
+**The device is where an answer is true, and the database is where it is sent afterwards.**
+A garden is a place with no signal in it, so `apps/app/src/record/outbox.ts` keeps what each answer still owes and `send.ts` drains it one at a time, stopping at the first send the network could not carry rather than spending a request per answer proving the same thing.
+A refusal is kept rather than retried for ever, because asking again gets the same answer.
+`post-status.ts` is the only call, and it tells a refusal from an outage by the Postgres error code and nothing else.
+**Nothing is sent while the season came from the device.**
+`Season.origin` says which, `use-outbox.ts` is the one reader of it, and it is `device` for every season the app can read today: a season the phone replayed for itself has no `tasks` row behind any of its jobs, so every send would be a request to be told the identifier means nothing.
+The scheduler slice is what flips it.
+
+**A completion cannot travel as a task status, and no identifier can be made to agree until it can.**
+`set_task_status` opens by reading the `tasks` row the answer names and raises where there is none, `tasks.candidate_id` requires a `task_candidates` row beside it, and `authenticated` holds no privilege on either table, so only the engine can write one.
+The gate in `use-outbox.ts` is therefore correct and stays: removing it would burn every answer as a terminal refusal.
+What a completion _means_ travels on its own instead.
+A seed going into the ground is a change to a `plantings` row, and the account has had a write path for those since `0022_changing_a_bed_and_its_plants.sql`, so it is a third `GardenEdit` in `apps/app/src/garden/edits.ts` carried by `publish-edit.ts` and `use-edits.ts`.
+Every later answer that means something about a garden arrived the same way, and there are ten kinds of edit now; a job that only ever happens once is the last of them.
+**A seed in the ground is the one answer `knownAfter` never takes as read**: every planting is written into the account `planned` whichever flow wrote it, so only a send can put one there, and a run that assumed otherwise would lose the answer of a gardener who pressed Done with no signal and then closed the app.
+It costs one request per plant in the ground on each launch, it writes nothing where the account already agrees, and it heals a garden the two copies had drifted apart on.
+
+**A question is a job on the day, and it is answered about the job underneath it.**
+`apps/app/src/day/confirmation.ts` decides it and `ui/task-card.tsx` draws it: two degrees rather than a boolean, inside the card, with the dashed boundary `voice-confirmation.html` states and no window bar, because its own window is not what it is about.
+Two rather than three because whether a job happened is a genuinely binary fact, which is the exception the card itself names; the unsure route is a photograph and is not built.
+Answering marks the question done and files the real answer against its subject, which is why a confirmation carries no diary lines of its own.
+Neither is reachable in the app today, because the seeded season is a replay with nobody in the garden and the engine raises a question only about a job somebody was actually offered.
 
 **A job answered after its window has closed is asked when it happened.**
 `apps/app/src/day/completion.ts` is that rule: one tap for the common case, three targets in all, and the picker is a bounded list rather than a calendar.
 It never asks inside the window, because asking would make being on time cost more than being late.
+
+**The app asks to be allowed to send after the first job is finished, never at launch.**
+`apps/app/src/notify/asking.ts` is the whole of that rule and it is pure; `register.ts` holds the order and the failure handling with the platform passed in, and `platform.ts` is the wiring.
+Nothing draws anything: the platform raises its own dialog, the reason in front of it is the completed job, and a gardener who declines has simply declined.
+A phone with no permission, no network or no project id all end the same way, which is no address on file and nothing sent, and there is no screen anywhere that reports it.
+
+**The screen that switches the daily message off is open, and one constant is what is left of the question.**
+`DAILY_MESSAGE_SCREEN` in `apps/app/src/you/message-entry.ts` has been true since 2026-08-18, which is when `screens-daily-message.html` landed and the screen was rebuilt to it.
+The chevron follows the same answer, because `ui/pick-row.tsx` draws the mark from the handler rather than from a prop, so the row and the screen can never disagree about whether the destination exists.
+It stays a named constant rather than being deleted, so that the day a surface has to be held back again there is a shape that does it.
+`garden/add-entry.ts` is the same shape and is likewise open: `ADD_CARD_AT_ONE_SPACE` is true, per the captain's decision of 13 August 2026.
+**The comment on that constant is the lesson worth carrying**: it described the design system as it stood for five days after the card had already landed, a walkthrough read it as current, and a captain's decision was spent on a question that was already answered.
+A comment or a line here that stands in for the design system is a claim about somebody else's work, and it goes stale without anything failing.
+
+**The Account screen names the build drawing it, and neither figure is written down.**
+The app drew no version anywhere until 2026-08-18, so nothing a gardener or the captain reported from a handset said which code produced it, and a phone sat four days and six builds behind `develop` for a week with nothing on any screen to say so.
+`apps/app/src/build-identity.ts` is the contract and `read-build-identity.ts` is the edge, in the split every other boundary in this app keeps, and `AccountScreen` takes the result as a prop so the block can be drawn and tested from a supplied identity.
+The version code is `expo-application`'s `nativeBuildVersion`, which reads Android's own package information: `eas.json` sets `appVersionSource: remote`, so EAS owns the version code and the app config never carries one, and anything reading the config would answer nothing on every build there has ever been.
+The commit is `EAS_BUILD_GIT_COMMIT_HASH`, read in `build-env.ts` and published into the manifest by `app.config.ts` under one key both halves name.
+**It is a build variable and not an update one**, so a build that later takes an over-the-air update reads whatever that update's manifest carried, which today is nothing, and the row says the commit is not recorded rather than showing the build's own.
+That is the honest answer, because after an update the build's commit is no longer the commit the running JavaScript came from; closing it means giving the two `type: update` jobs a commit of their own.
+The design system draws no such block, so this is a second drawing of the one `component-sign-out.html` already states, with no new component and no new token, and it is routed back to the system rather than settled locally.
 
 **Expo commands run inside the app, never at the repository root.**
 `expo` resolves from `apps/app` and does not resolve from the root, so a bare `npx expo` or `eas` command at the root fails with `ConfigError: Cannot determine the project's Expo SDK version because the module 'expo' is not installed`, or with `eas.json could not be found at <repo root>/eas.json`.
@@ -273,10 +1006,22 @@ Google native sign-in cannot work in Expo Go, so a development build is required
 Install it once, then `pnpm app:start` and the phone attaches to this machine over the network.
 From then on JavaScript changes reload instantly; a change to the native inputs needs another build.
 A new native module is the obvious case, and React Native Skia arrives in build stretch 9b; a bundled font file is the quiet one, because it moves the fingerprint the same way.
+`expo-secure-store` landed as one of these, so the first phone build after it is a rebuild rather than an update, and a development client older than it cannot read a session at all.
+
+**A phone's wireless-debugging address is never written down, because it is wrong the moment it is stored.**
+Android picks a new port every time Wireless debugging is toggled and a new one again for each pairing dialog, so a remembered `host:port` is a stale value that reads as a real one; `.env` carried `ANDROID_DEVICE_ADDR` at a port that had not been the phone's for weeks.
+Find the current one rather than keeping one: `adb devices` for a phone that is already attached, and `dns-sd -B _adb-tls-connect._tcp` or `avahi-browse -rt _adb-tls-connect._tcp` for one announcing itself on the network.
+`scripts/dev-setup.sh` does exactly that and connects to what it finds, which is why it asks nobody to type an address.
+
+**Building the native project here instead writes `apps/app/android`, and the gate ignores that directory on purpose.**
+`npx expo prebuild --platform android` writes it and continuous native generation rebuilds it from `app.config.ts`, so `apps/app/.gitignore` keeps it out of git.
+Git is not the whole gate, though: Prettier reads the root `.gitignore` and never a nested one, and ESLint reads no `.gitignore` at all, so both are told about `apps/app/android` and `apps/app/ios` by hand, in `.prettierignore` and in `eslint.config.mjs`.
+Without those entries one Gradle invocation is enough to fail `pnpm gate` on Gradle's own JSON and HTML, which is not this repository's to format.
+Delete the directory when the build is done, because nothing in git speaks for what is in it.
 
 **Four build profiles, in `apps/app/eas.json`.**
 `development` is the one on the phone: a development client, internal distribution, an APK.
-`preview` is an internal-distribution APK of the real app, with no development client, and it is what a merge to `develop` refreshes.
+`preview` is an internal-distribution APK of the real app, with no development client, and it is what the development pipeline refreshes when somebody runs it.
 `production` is the store shape, an app bundle, and nothing submits it yet.
 `e2e-test` is the throwaway APK the Maestro run drives: `withoutCredentials`, so EAS signs it with a debug key rather than the project keystore.
 That last point is why the end-to-end flows cannot sign in even once the OAuth client exists, because Google matches the signing certificate.
@@ -285,14 +1030,47 @@ That last point is why the end-to-end flows cannot sign in even once the OAuth c
 `expo-updates` is installed and `app.config.ts` points it at `https://u.expo.dev/<project id>`.
 Each build profile names a channel of the same name, and the runtime version is the fingerprint policy, so a build only accepts an update whose native side matches its own.
 That channel is baked into the binary, which is what keeps the two environments apart: see "Branches and environments".
-`pnpm app:update` publishes to the `preview` branch by hand; the workflows below do it on a merge.
+`pnpm app:update` publishes to the `preview` branch by hand, and the pipelines below publish the same way, inside a run somebody started.
+
+**Shipping a build is a deliberate act, because a build costs credits.**
+The captain's direction of 18 August 2026: automatic building was disconnected on Expo, because it built too often and ate the account's build credits, and a build now happens from a terminal once enough has landed on `develop`.
+So neither shipping pipeline declares a trigger of any kind, and neither can start itself.
+Reconnecting automatic building is the captain's decision and nobody else's, rather than a convenience to be restored while tidying.
+
+Run the development pipeline against what is on `develop`:
+
+```
+pnpm eas workflow:run .eas/workflows/preview-android.yml --ref develop
+```
+
+and the production one against a release that is already on `main`:
+
+```
+pnpm eas workflow:run .eas/workflows/production-android.yml --ref main
+```
+
+`--ref` runs the pipeline from exactly what that branch holds rather than uploading this working copy, so an uncommitted experiment cannot reach the `preview` channel by accident.
+EAS resolves the ref through the project's own GitHub connection, so where that connection is off, check the branch out clean and run the same command without the flag.
+`pnpm app:build:preview` is the other route and is not the same one: it builds an APK unconditionally, with no fingerprint comparison in front of it, so it always spends a build.
+
+**Batch the work, then spend one run.**
+Three things are worth knowing before starting either pipeline, and none of them costs anything to check.
+What has landed on the branch since the last run, because a run that builds costs the same whether it carries one merge or a fortnight of them.
+Whether the native side moved, because a run whose changes are JavaScript alone publishes an over-the-air update and spends no build at all; a new native module, a bundled font and a change to `app.config.ts` are the three that move it.
+And whether `pnpm app:env:push` has run since any value changed, because the fingerprint job reads the EAS environment and a production run fails outright without it.
 
 **The pipeline lives on EAS, not in GitHub Actions.**
-`apps/app/.eas/workflows/` holds the workflow files, beside `eas.json` as Expo requires, and the Expo GitHub App triggers them.
+`apps/app/.eas/workflows/` holds the workflow files, beside `eas.json` as Expo requires.
 Because the app is not at the repository root, the project's GitHub settings on expo.dev need `Base directory` set to `apps/app`, otherwise nothing is found.
-`preview-android.yml` runs on a push to `develop` that touched `apps/app/**`, and `production-android.yml` is the same file against `main`: each fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
-They differ only in the branch, the environment, the profile and the update branch, so change one and change the other.
-`e2e-test-android.yml` builds an APK and runs the flows in `apps/app/.maestro/`, and it is manual because a `maestro` job needs a paid Expo plan.
+`preview-android.yml` and `production-android.yml` are one pipeline written twice: each fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
+They differ only in the environment, the profile and the update branch, and in the git branch a person runs them against, so change one and change the other.
+
+**The fingerprint stops a build from inside a run; the absent trigger stops the run.**
+They are two different jobs and neither replaces the other, which is why the captain's cost control is on the trigger and the pipeline's shape is untouched.
+A paths filter was the outside control once and was wrong twice over: it let the pipeline skip itself in silence, because a merge commit whose tip changes no file matches no path, and it was wrong about the app as well, since the bundle carries the workspace packages and the generated season.
+It is gone along with the push trigger it filtered.
+`apps/app/eas-workflows.test.ts` reads the shipped YAML and proves the absence rather than tolerating it: the two files must declare no `on` key at all, and no workflow in the directory may declare a trigger kind that fires without somebody asking.
+`e2e-test-android.yml` builds an APK and runs the flows in `apps/app/.maestro/`, and it is manual for a reason of its own, which is that a `maestro` job needs a paid Expo plan.
 Validate any of them with `pnpm eas workflow:validate .eas/workflows/<file>`.
 
 **The signing key and the OAuth client are a pair.**
@@ -313,36 +1091,107 @@ Without Firebase its only job is the iOS URL scheme, which needs an iOS OAuth cl
 
 ## The app's environment
 
-The repository has one environment file, `.env` at the root, and it is not in git.
-`.env.example` is its shape, is in git, and holds no real value.
+The repository has two environment files at its root and neither is in git: `.env` holds the development values and `.env.production` holds the production ones.
+`.env.example` and `.env.production.example` are their shapes, are in git, and hold no real value.
 
-Expo reads `.env` from the project directory rather than the workspace root, so `apps/app/build-env.ts` reads the root file explicitly and `app.config.ts` publishes the result into the Expo manifest's `extra`.
-`apps/app/src/env-contract.ts` is the Zod schema both halves use, and it is the allow list: it strips everything it does not declare, so a secret in the same file cannot reach the app.
+**Both files carry the same names, so the file is what says which environment a value belongs to.**
+That is the whole of the guarantee that a production build cannot silently point at the development database, and it replaced a `PROD_` prefix on 2026-08-13.
+`resolveProductionEnv` in `apps/app/build-env.ts` reads `.env.production` and nothing else: `.env` is not merged under it and neither is `process.env`, so a developer with `EXPO_PUBLIC_SUPABASE_URL` exported in their shell cannot poison a push to production.
+Where there is no `.env.production` there is no repository either, which is the EAS worker, and `process.env` is read on its own instead.
+`resolveBuildEnv` keeps the ordinary shape for development: `.env` parsed, then `process.env` over the top, because a shell export beating a local file is what a developer expects.
+A production value that has not been recorded yet is commented out rather than left empty, because an empty value is present-but-malformed to the schema and would fail the push instead of being skipped.
+
+Expo reads `.env` from the project directory rather than the workspace root, so `apps/app/build-env.ts` reads the root files explicitly and `app.config.ts` publishes the result into the Expo manifest's `extra`.
+`apps/app/src/env-contract.ts` is the Zod schema every reader uses, and it is the allow list: it strips everything it does not declare, so a secret in the same file cannot reach the app.
 Adding a value to the app means adding it there and nowhere else.
 
-The file is parsed rather than loaded into `process.env`, deliberately.
-The root `.env` also holds an `EXPO_TOKEN` for a robot account on a different Expo organisation, and pushing it into the process changes which account `expo` and `eas` authenticate as.
+A file is parsed rather than loaded into `process.env`, deliberately.
+`.env` also holds an `EXPO_TOKEN` for a robot account on a different Expo organisation, and pushing it into the process changes which account `expo` and `eas` authenticate as.
 
-An EAS worker cannot read the file, so `pnpm app:env:push` copies the declared values up to the EAS `development`, `preview` and `production` environments, which the build profiles name.
-It is the only thing that writes them, and it is where the two environments part: the unprefixed names fill `development` and `preview`, and the `PROD_` names fill `production`.
+An EAS worker cannot read either file, so `pnpm app:env:push` copies the declared values up to the EAS `development`, `preview` and `production` environments, which the build profiles name.
+It is the only thing that writes them: `.env` fills `development` and `preview`, and `.env.production` fills `production`.
 Every value goes up as `plaintext` in every environment, because each one ships inside the installed app, and hiding it from the maintainer would not hide it from anybody holding the app.
 Run it after changing any of them, and run it before the first `preview` or `production` build, because `app.config.ts` refuses to return a config when a required value is missing.
 
+## Third-party notices
+
+**The app carries a notices screen, and `docs/licensing.md` is why.**
+Two faces are bundled under the Open Font Licence, which asks for the copyright notice and the licence to travel with the file; Google's mark is drawn under branding rules that app verification checks; and Open-Meteo asks for attribution wherever its numbers are shown.
+Until 19 August 2026 an installed build carried all four and stated none of them, and the document named that as a gate on any public release.
+`apps/app/src/screens/notices-screen.tsx` is the surface, one press behind the **Notices** row in the You tab's _The app_ group, and `apps/app/src/notices/` is the decisions half.
+
+**The list is generated and must never be typed.**
+`pnpm notices:generate` writes `apps/app/src/generated/notices.ts` and `pnpm notices:check` refuses a copy the sources would not produce today; both are `tools/notices`.
+The reader is `pnpm licenses list`, which is pnpm's own, so nothing is installed to ask the question and nothing re-implements a resolver.
+Each package's licence text comes off the copy on disk; each font's name, release, copyright line and licence address come out of the font's own `name` table, and its licence text out of the file committed beside it.
+So no figure about a bundled face is written down twice, and a face swapped for a newer cut restates itself.
+
+**Four things are declared by hand and only four**, in `tools/notices/src/bundled.ts`: which terms cover the two faces, Google's mark and Open-Meteo.
+Everything else about them is read.
+A font committed in `apps/app/assets/fonts` that no entry claims fails the generator, which is the one way that table can rot.
+Adding a fifth also fails to typecheck until `NOTE_BY_BUNDLED_ID` in `apps/app/src/notices/copy.ts` says what it is, because the generated module states the identifiers as a union.
+
+**The package half is a superset of what the binary carries**, because `expo` and `react-native` declare their own build tooling as ordinary dependencies.
+Narrowing it would take a bundle, which no offline check can produce, or a hand-kept exclusion list, which is the thing a generated list exists to avoid.
+A notice too many is a notice; a notice too few is the failure.
+
+**The non-commercial term on Open-Meteo's free tier is untouched and is still a release gate**, and it is the captain's to settle rather than anything code can close.
+See `docs/licensing.md`.
+
 ## The season the app opens on
 
-There is no scheduler and no task table yet, so `tools/season-seed` stands in for both.
+The engine plans a real season into `tasks` on a schedule, but the app has no reader for one yet, so `tools/season-seed` stands in on the device.
 It runs the real engine over the committed data one day at a time and writes what the validator released into `apps/app/src/generated/seeded-season.ts`.
 Nothing is invented: the same `generateCandidates` and `validateCandidates` the simulator runs produce it, and `pnpm seed:check` refuses an artefact the curated data would not produce today.
 
 **Three files have to move together**, and `SEED` in `tools/season-seed/src/season.ts` names them: the space fixture `data/fixtures/minneapolis-app-seed.yaml`, the weather recording for the same cell and first day, and the planting dates inside that fixture.
 Move one and move all three, then run `pnpm seed:generate`.
 
+**The recording has a fixed end and is deliberately not rolled forward.**
+A forecast reaches seven days and the plan reaches the autumn frost, so from the eighth day the app has no weather for the day it is drawing.
+Generating against today would make the artefact a function of the clock, so `pnpm seed:check` would fail every morning; stretching the recording to cover the season would be shipping weather nobody published.
+So the day's own quiet strip says the weather is out of date instead, which is what the design system asks it to do, and the generated artefact states in its own banner which week the recording covers.
+The retake recipe is on `SEED`, and the planting dates move by the same number of days so the garden stays the same garden.
+
 **The artefact also carries the crop records the garden plants.**
 The Garden tab states what each plant needs to grow in, and every figure on that card is read from a curated record rather than chosen, so the records have to be on the device.
-Only the crops the seeded space actually plants are written, keyed by slug and sorted, because the app has no crop browser and bundling the catalogue would put forty records in the binary to draw four.
+Every curated record is written, keyed by slug and sorted, into `apps/app/src/generated/crop-catalogue.ts`, which is around 700 KB of the bundle for the 35 records `data/crops` holds.
+The seeded space plants four of them, and the other thirty-one are there for onboarding: the shortlist narrows the whole set for one place, and the escape route behind it has to be able to name what was left off, so a subset of the catalogue would be a subset of what a gardener may choose.
+`garden/use-add-planting.ts` and `garden/use-restore.ts` are the other two readers, and both need any crop a gardener has ever planted rather than the seeded four.
 
 **The artefact holds candidates, not tasks.**
 A candidate carries no language, so the app calls `synthesise(candidate, at, units)` on the device and a change to a unit setting re-renders every sentence from the source figures rather than from a stored one.
+
+**The wire carries what the day decided not to ask for, filtered to a closed vocabulary.**
+`SeededDay.held` is a list of `HeldNote`, and it is never the engine's own sentence.
+The engine writes a reason for every rule that declines and a sweep counted at least 102 distinct shapes across 13 families, all of them written for a log: no copy cap, no folk-measure gate, no unit-token gate, and one family that is the product admitting a curation hole.
+So `packages/domain/src/held.ts` closes a set of three facts, each a value with named figures and no prose in it, and `replaySeason` keeps only the holds that carry one.
+A hold with no entry in the set carries nothing at all, which is the same rule a crop field marked low confidence already gets: silence rather than a sentence.
+`docs/held-reasons.md` is the whole accounting, including which 53 of the 102 shapes map in, which 27 of those are drawn, and why the other 49 stay silent.
+
+**`apps/app/src/held/spoken.ts` is the one place a held reason becomes words**, and the gate over that table is the gate over every held sentence the product can say.
+`spoken.test.ts` walks `HELD_REASON_KINDS` through it and holds each entry to `renderRule.cardBodyMaxChars`, the folk-measure vocabulary, the unit-token vocabulary and the three words `voice-rules.html` bans, at the longest thing a gardener reads rather than at one example: the rain clause is never drawn alone, so it is measured inside the joined quiet-day line, at every horizon the curated catalogue can produce.
+Silence is an entry too: a kind the app says nothing about is written `null` with the reason beside it, so it is a decision on the record.
+`eslint.config.mjs` names the file in the folk-measure and hardcoded-unit lists beside the nine copy modules.
+
+**The quiet day's rain sentence is said in the future tense, and the design card's past tense is the half that is wrong.**
+`scenario-quiet-day.html` publishes "Monday's rain covered the watering, and nothing has a window closing this week", calls it the whole load-bearing sentence and says this half is a measured rainfall.
+The engine holds no measured rainfall: `waterFacts` sums the forecast from the day being planned, so what stopped the watering is rain that is forecast and still ahead of the gardener.
+The captain settled it on 22 August 2026 in the engine's favour, because skipping today's watering because rain is due is itself a forward-looking decision, and firstmate is correcting the card rather than the app matching it.
+So the app says "Rain in the next three days covers the watering, and nothing has a window closing this week", and the horizon is named for the same reason the tense was changed: without it a gardener cannot tell a rainfall from a forecast.
+**The horizon is read and never chosen**: the note carries the length of the forecast slice the engine really counted rain over rather than the cadence it asked for, so a day near the end of a recording never names days the forecast did not cover.
+That figure is one to seven across the whole catalogue, so `countWord` always spells it; one day names the day rather than counting it, which is the idiom `daysLeftSentence` already uses at the small end of the same file.
+Where a day holds several rain holds the sentence names the furthest horizon, because it is the only figure true of every plant one sentence speaks for.
+`watered_recently` is what stops it overclaiming: the engine checks the watering can before the rain, so a day carrying any `watered_recently` note is a day where rain is not the whole story and the half is withheld whole rather than narrowed.
+`restReasonLine` in `apps/app/src/day/copy.ts` is the one place the two halves are joined and the opening one is capitalised, and each is drawn alone where the other does not hold.
+**None of it is reachable in the app's own season**, because the seeded recording is a week of August whose rain never covers what a crop needs; `day-resting` in the visual harness is the only picture of it.
+
+**The wire carries the week the plan was built with and what the last rebuild moved.**
+`timeBudget` is on the season because rebuilding it has to spend the same week rather than a fresh one; `profiles.weekly_time_budget` is its real home and it lives here until the app writes that table at run time.
+`replan` is `{ saidOn, movedJobs, added }` and is what the day reads to tell the gardener their plan changed.
+`saidOn` is the day the line was first drawn rather than the day the rebuild happened, and `storedSeasonFrom` lifts an older account's `on` into it rather than bumping the key, because under that build the line was drawn on that day and on no other.
+Null on the committed artefact: nobody was asked how long the seeded gardener's week is, and it has never been rebuilt.
+`SEASON_KEY` is `trellis.season.v2` for those two fields and for the list of spaces, and a version one season is not read at all rather than migrated, because the week cannot be recovered from a value written before the field existed.
 
 **`seasonFromWire()` in `apps/app/src/day/season.ts` is the seam.**
 It is the one place a wire shape becomes a domain shape, with both window dates as ISO strings, which is the shape a row from Supabase arrives in.
@@ -350,8 +1199,8 @@ It is the one place a wire shape becomes a domain shape, with both window dates 
 When the scheduler lands, only `seasonFromWire` changes.
 
 **The seeded season is a fixture, not a fallback.**
-`apps/app/src/use-season.tsx` reads the gardener's own season off the device, and `app.tsx` draws onboarding while there is none.
-Putting one committed Minneapolis garden in front of somebody in Seville would be the product inventing a garden.
+`apps/app/src/use-season.tsx` reads the gardener's own season off the device, and `app.tsx` draws onboarding once the database has said there is none too.
+Putting one committed Minneapolis garden in front of somebody in Seville would be the product inventing a garden, and so would putting setting up in front of somebody whose garden a read could not reach; see "A garden comes back after a reinstall".
 
 **Replaying a recording shortens the forecast each morning.**
 The engine reads `forecast.days` as the days ahead of it, so a fixed recording fed whole to a later day plans against weather that has already happened and warns about a heat run that is over.
@@ -359,12 +1208,43 @@ The engine reads `forecast.days` as the days ahead of it, so a fixed recording f
 
 ## Onboarding
 
-Seven steps between signing in and having a garden, in `apps/app/src/onboarding/` and `apps/app/src/screens/onboarding/`.
+Two flows walk the same screens, in `apps/app/src/onboarding/` and `apps/app/src/screens/onboarding/`.
+Setting up is seven steps between signing in and having a garden.
+Adding a space is six, because where the gardener lives and how long their week is describe the gardener rather than a place and are already answered; `garden-plot.html` calls that "six asked, two carried over".
 The pure half decides and the screens draw, which is the same split every other surface keeps.
 
-**`flow.ts` is the only thing that knows the order.**
+**`steps.ts` is the only thing that knows how many steps there are, and `flow.ts` is the only thing that knows the order.**
+One `STEPS` table drives both flows, because the step number, the progress fraction and the way forward are three readings of one fact.
 The flow is a line with two branches on it, and both are read off the answers rather than off a stack of visited screens: whether the gardener typed a town, and whether they said greenhouse.
 That is what makes back land on the screen that asked the last question.
+Backing off the second flow's first screen is the way out of adding a space, which is `backFrom` answering null and the screen calling `onLeave`.
+
+**Which way out of step one a gardener takes is decided by whether they have a place, not by which screen they are standing on.**
+No place means the screen that takes a typed town, and that route is a first-class path rather than a fallback: `data/enums/location_source.yaml` says so and the refusal message names it out loud.
+Sending both ways to `Found` made the whole typed route unreachable until 2026-08-13, and a gardener who refused the permission walked to the end of the flow with no place at all.
+`onboarding-walkthrough.test.tsx` is what holds it; see "The two test suites".
+A step that finds it has no place draws `MissingAnswer`, which is the ruled late card, rather than an empty fragment: a screen that renders nothing under a working progress bar and a working Next is how that route stayed invisible through nine slices.
+
+**Adding a space re-plans from today across every space, under the one shared weekly budget.**
+The captain settled it on 12 August 2026, decision `add-space-replan`: a gardener has one hour a week, not one hour per space, so planning the new bed forward on its own would let two plans together exceed the promise the product printed.
+Work already promised can move, and the accepted cost comes with a condition: the gardener is told rather than having their plan quietly rewritten.
+`apps/app/src/season/replan.ts` is the rebuild and the count, `use-season.tsx` holds what it produced, and `notice.ts` turns `replan` into the strip the day draws, on the first day it is seen and only where something moved.
+Days before today are kept exactly as they were and handed back to the engine as what the garden is already carrying, so the shared week survives the seam.
+The cell is taken off the stored season rather than derived again, because `guardFrostDates` is not idempotent and would pull the planting window in twice.
+
+**The plan-moved line is said once, on the first day the day screen is opened after the rebuild, and then never.**
+`scenario-add-space.html` takes the rule from `foundations-dark-theme.html`'s own band: the line is drawn while the stored date is today, the date is written the first time it is drawn and is never rewritten, and a rebuild already reported cannot report itself again.
+One value moving one way, so it is `replan.saidOn` and never a flag with a clearing step.
+Keying it to the day the rebuild happened lost the line for most gardeners, because adding a space leaves them on the Garden tab and the day is usually not opened again before midnight; that was live until 19 August 2026.
+`notice.ts` decides whether the line is still owed, `withPlanMovedSaid` in `day/season.ts` is the write, and `day/use-plan-moved.ts` joins the two.
+
+**A tab the gardener leaves stays mounted, so a screen being drawn is not a screen being read.**
+There is no `freezeOnBlur` in this app, so the Tasks tab goes on rebuilding its day behind whichever tab the gardener moved to.
+Anything that must happen when a surface is _seen_, rather than when it renders, has to be told: `navigation.tsx` reads `useIsFocused` and hands `TasksScreen` a `showing` prop, because React Navigation is that file's alone and no screen in this app knows it is in a navigator.
+
+**Only the second flow asks for a name, and the field opens on the phrase the gardener already confirmed.**
+With one space a name is a label; with two it is how a gardener tells their spaces apart in the carousel and how a task says where to go.
+`spaceLabelFor` in `space.ts` writes that phrase and is also what a cleared field falls back to, so pressing on without typing gives exactly what was on the screen.
 
 **Step 3 is a table, not sixteen screens.**
 `questions.ts` says which screens step 3 has, given where the gardener will grow and what they will plant in.
@@ -377,15 +1257,54 @@ The schema will not accept a greenhouse space without a profile, and the other f
 
 **The shortlist reads two answers and they do different jobs.**
 Purpose decides what is offered and the weekly time budget decides how many, and `shortlist.test.ts` changes one while holding the other.
-A crop the place cannot grow is never on either list: `struggleFor` checks season, then cover, then container, then depth, then sun.
+A crop the place cannot grow is never on either list: `struggleFor` checks season, then cover, then whether this space could start it at all, then container, then depth, then sun.
+A crop the product could build no sowing job for is on no list at all, and that check runs before every one of those; see the confidence entry under "Things that are load bearing".
+
+**"Grow it anyway" overrules eight of those nine refusals and is refused on the ninth.**
+`apps/app/src/onboarding/grow-anyway.ts` is the whole rule, and both flows call it, so setting a garden up and adding to one later answer a press the same way.
+Eight of the struggles are the app's judgement about a garden it has never seen and the gardener is entitled to a different one.
+`never_reaches_the_ground` is the app saying it has no curated route out of the tray, so there is nothing there to overrule, and honouring the press built a plan that cannot exist: a sweet pepper grown anyway in an open Minneapolis bed drew two jobs telling the gardener to buy seed and mix, then nothing at all for the remaining two hundred days.
+The refused press states the row's own reason under `CANNOT_PLAN_THIS_ONE` and replaces the control, because a refusal offers no retry.
+There is deliberately no second guard over the `acquire` family: the crop never enters the picks, so no planting exists for the engine to be asked about, and two rules for one decision is a place for them to disagree later.
+
+**Both of the plant list's groups carry a control, and the word on it is the only difference between them.**
+`GROW_IT` on a crop that fits and `GROW_IT_ANYWAY` on one that will struggle, drawn by `PlantCard` in `apps/app/src/screens/onboarding/crops.tsx`, which records the captain's decision of 21 August 2026 and the counter-argument it answers.
+Until then only the struggling group had one, so a gardener could insist on a crop the app says will fail and could not reach a cucumber it says will thrive.
+One act behind both, `flow.grow(row)`, because the refusal is a property of the row rather than of the group and a crop that fits has no struggle to refuse.
+The list is still not a tick box: a crop is taken one row at a time by a named control under the line, and the shortlist stays the screen in front of it.
+The presentation is a design audit's; `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` stages it, along with two things the reach exposed rather than caused.
 
 **The photo route is not built.**
 The prototype draws a camera and a screen that reads three facts off the picture, and the app has no image understanding, so those read-outs could only be synthesised.
 The four questions are the whole of step 3, which the design system's own card calls "the real path, not a fallback".
 
+**Setting up writes the garden to the device first and to the database second, and the second cannot fail the first.**
+`apps/app/src/onboarding/publish.ts` holds both rules and `post-garden.ts` is the one call, in the split every other boundary in this app keeps.
+The device copy is what the app reads its season from and it is authoritative, so a database that is not there costs the gardener nothing, says nothing on any screen and is not retried.
+A garden that never reached the database is a garden still on the phone, which is what the carry-over slice exists for; nothing carries one over today.
+The two identities also differ on purpose: the device keeps `space-<epoch>` and Postgres mints its own uuid, and reconciling them belongs with that same slice.
+
 **The gardener's climate is derived on the device, from the same archive the tools read.**
 `packages/climate/pure.ts` and `packages/weather/pure.ts` are the Metro-bundlable halves of `pnpm climate:derive` and `pnpm weather:record`, and `replaySeason` in `packages/task-engine` is the same function `tools/season-seed` calls at build time.
 So a first season is the real engine over the gardener's own coordinate, not a fixture reshaped.
+
+**Every Open-Meteo read asks three times, and every figure in that policy is somebody else's.**
+The walkthrough of 17 August 2026 watched `archive-api.open-meteo.com` accept connections and answer nothing for about two minutes.
+A gardener setting up inside that window lost the flow at the place question, a weather recording taken inside it was lost outright, and a blink of the forecast host handed a gardener who had answered seven onboarding questions no forecast at all.
+`readOpenMeteo` in `packages/open-meteo` holds the retry and every reader goes through it, on both hosts: `fetchArchive` for the climate cell, `fetchObserved` for `pnpm weather:record`, and `fetchForecast`, which reads twice per forecast and so felt one blink twice as often.
+That package exists because the thing that blinks is the vendor rather than either reader, and because `@trellis/weather` already depends on `@trellis/climate`, so a policy either package owned would either lie about its subject or close a cycle.
+It answers the body unparsed, because each reader asks for different variables and holds its own schema for the answer, and because a response that read as JSON and then failed a schema is a disagreement about shape rather than a blink.
+The count is `packages/db/src/postgrest.ts`'s own three, the backoff and the retryable statuses are Open-Meteo's own published client, and each constant names where it came from.
+What a gardener sees is the control's existing working state held for longer, because `component-states.html` gives this product no spinner and `component-controls.html` has a control mid-act draw its working state.
+A host that stays dark still ends on the ruled failure card with every answer kept.
+The per-attempt ceiling is unchanged, so it is the ceiling on one attempt of three rather than on the whole read, and the worst case is that ceiling three times over plus 400 ms of backoff.
+That worst case is longest where the patience is shortest, so onboarding's two ceilings are measured rather than reasoned about.
+
+**What onboarding may wait on a weather host is measured, and `docs/open-meteo-response-times.md` is the measurement.**
+The archive is a computation and the forecast is a lookup: a cold coordinate cost up to 16.95 s across nineteen of them, while every forecast read landed within 40 ms of 1.13 s, so the fast read had been carrying 8.6 times its own measured worst and the slow one 1.8 times its.
+Each ceiling in `apps/app/src/onboarding/season-for.ts` is now the slowest that host was measured to answer carried onto a mobile link and rounded up, which is 21 s for the archive and 5 s for the forecast, and `season-for.test.ts` pins both along a chain that forces the stated worst case to be restated with any change.
+A ceiling under the honest answer is never a saved wait: the read is cut off, the ruled card appears, and the gardener's one move is to press again, which the measurement shows costs that ceiling and then a whole cold read after it.
+The command line keeps its own single number for both hosts, because a script has nobody watching it.
 
 ## Things that are load bearing
 
@@ -396,18 +1315,69 @@ A command line run reads it once, because the run ends.
 A phone does not end, so it holds one clock for the whole app, in `createClock`, and reads again on the two events that can make the held instant wrong: the app returning to the foreground, and the phone's own calendar turning over.
 `use-clock.ts` wires that to the real `AppState` and the real timer, and `useDay`, `useGarden` and `useDiary` all take their instant from it, which is what stops two tabs disagreeing about what day it is.
 A screen that reads the clock for itself is the defect that hook exists to prevent.
+
+**The wall clock is read as the gardener's own time of day, and the translation happens in exactly one function.**
+`instantWithinDay` in `apps/app/src/day/calendar.ts` is that function, and it translates a share of a day rather than a time of day.
+The season's days are UTC-bounded because that is what makes a season replayable; the gardener's day is the day where they are standing.
+So the point a screen is drawn at is the share of the gardener's own day that has gone, placed that far into the season's day, which reads the same at the same local time in every timezone and stays inside the day on a spring-forward one.
+Adding a wall-clock time of day to a UTC midnight instead is the defect fixed on 21 August 2026: it only lands in the right place while every window closes on a whole UTC day and every day is twenty-four hours long.
+**A test fixture therefore builds a clock from local parts, never from an ISO `Z` instant**: `localMorningOf` in `apps/app/src/day/season.test-helper.ts`.
+A clock written `2026-08-22T09:30:00.000Z` is half past nine in Greenwich and half past six in the evening in Seoul, so a suite built that way answers a different question on every machine.
+Sweep `TZ=UTC`, `TZ=Asia/Seoul` and `TZ=America/Chicago` when touching anything that reads a date.
+
 The SQL side agrees: `trellis_task_window_state(status, start, end, at)` holds the rule and `task_view` passes `now()` into it.
 
+**A window ends at an instant, and the day the gardener is told is the day before it.**
+`lastUsableDate` in `@trellis/domain` is the one place that conversion happens, and it is read in UTC because the engine places every window on a UTC day boundary.
+A window closing at midnight on Sunday leaves the whole of Saturday and none of Sunday, so the end instant itself is never named to anybody.
+Six readers take it: the task card's kicker, the window bar's right-hand end, the completion picker's closed row, the season sheet's due date, the garden row's `By Sat`, and the engine's own `closed_on` slot on a confirmation.
+The garden row read the end instant straight until 2026-08-18 and so was a day late on every job with a window.
+`apps/app/src/ui/last-day.test.tsx` drives all four drawn surfaces and `apps/app/src/day/last-day.test.ts` asks the same question from nine hours either side of UTC, because reading the last instant in the device's zone would put every gardener east of UTC a day out.
+The same rule sets where "closing this week" turns: `daysLeft` in `apps/app/src/day/window.ts` counts to that day, and `day/day.ts` ranks a job and justifies a quiet day off the same count.
+
+**The forecast is fetched again on the two events that clock reads on, and the plan is rebuilt with it.**
+The captain settled it on 14 August 2026: the forecast used to be fetched once, at the end of onboarding, so after seven days the weather line emptied and the plan ran on for two more months against weather nobody had checked.
+`season/use-forecast-refresh.ts` follows the same clock, so the day turning over and the app returning to the foreground are the only two triggers and there is no third to add.
+`season/refresh.ts` holds the one rule on top of that, which is that a forecast under an hour old is left alone, because the fastest of the four models the app reads publishes hourly and the free service carries a non-commercial allowance.
+`reforecastSeason` in `season/replan.ts` is the rebuild: the same replay adding a space runs, leaving the account of the last rebuild alone, because `planMovedLine` says "to fit your new space in" and a forecast arriving is not that.
+A fetch that fails changes nothing at all and says nothing: the season keeps the forecast and the plan it had, and the day's own quiet strip is what states the weather is out of date.
+
+**A blank weather line is never drawn on its own, and the strip is what stops it.**
+`component-states.html` puts the answer under "Where there is none": the Tasks screen has no skeleton, and a stale forecast is said out loud on the status line instead.
+So the day measures how far the recording reaches with `lastForecastDateBy`, which is the last row **at or before** the day being shown rather than the last row there is: reading the last row said the app knew about today for a recording that stops short of it, and the band stayed silent while the header drew a gap.
+A season the app has no weather for at all is the one case the design system has written no sentence for, so `notice.ts` draws nothing and names the gap where it is made rather than leaving it as arithmetic.
+
+**The engine's serverless entry is bundled, and it is the only bundle Node ever runs.**
+Every workspace package exports `./src/index.ts`, which is what lets Metro and `tsx` read the source and is why there is no build step; Vercel's Node builder does not compile TypeScript reached through `node_modules`, so the deployed function could not load its own imports.
+`apps/engine/build.ts` is one esbuild invocation over `apps/engine/src/handler.ts` into `apps/engine/dist/inngest.js`, and `apps/engine/api/inngest.js` is two committed lines re-exporting it.
+That last part is load bearing: Vercel matches `api/` against the tree it cloned, before any build command runs, so a generated entry there is a function the deployment never finds.
+Nothing else grows a build step for it.
+`apps/engine/README.md` holds the whole of it, including why `includeFiles` is empty, why `public/` exists and why `.vercelignore` does.
+
+**An answer the whole app follows is one module-scope store, never a mount effect.**
+The clock and the reachability watch are the same shape and share both halves of it: `apps/app/src/signals.ts` holds the listener bookkeeping that starts a source on the first subscriber and stops it on the last, and `device-signals.ts` holds the two platform calls they both refresh from, which are `AppState` and one timer.
+`clock.ts` and `reachability.ts` are the pure rules over that, `use-clock.ts` and `use-reachability.ts` are the edges, and every screen reads through `useSyncExternalStore`.
+A `useEffect` with an empty dependency list is the defect this shape exists to prevent: the offline line was decided once per process until 2026-08-13, so a gardener who opened the app in a dead spot carried "No signal here" on every tab for the rest of the session.
+The retry is deliberately one-sided and `reachability.ts` says why.
+
 **Never hand-edit a generated file.**
-`packages/domain/src/generated/`, `apps/curator/src/generated/` and `supabase/migrations/0001_enums.sql` all come from `data/enums/*.yaml`.
+`packages/domain/src/generated/`, `apps/curator/src/generated/`, `tools/codegen/src/generated/` and `supabase/migrations/0001_enums.sql` all come from `data/enums/*.yaml`.
 Change the YAML and run `pnpm enums:generate`.
 `packages/design-tokens/src/generated/` comes from the design system instead; see "The design system".
 `apps/app/src/generated/seeded-season.ts` comes from the curated data run through the engine; see "The season the app opens on".
+`apps/app/src/generated/notices.ts` comes from the app's own dependency tree and the licence files beside the bundled assets; run `pnpm notices:generate`, and see "Third-party notices".
+`apps/app/assets/brand/` and its README come from `packages/app-mark`; run `pnpm brand:generate`, and never retouch a raster.
 `tools/artefacts` is what all three generators write and check through, and `runArtefactCommand` is the command every one of them is: the same two words, the same formatting, and one implementation of the drift report.
 
+**Reading the curated world is `@trellis/garden-loader`, and every tool reads through it.**
+`tools/simulate`, `tools/simulate-season` and `tools/season-seed` all open the same three things before they can do anything, and each had grown its own copy with its own wording for the same failures.
+The terrain guard lives inside `loadGuardedCell` for that reason: it has to run at every edge that plans against a cell, so doing it inside the read is what stops the next edge forgetting.
+It reads files, so it is tool-side and reaches the loader half of `@trellis/crop-schema` rather than the `/pure` half the phone gets.
+
 **A new task family needs a completion verb, or the build stops.**
-`COMPLETION_VERB_BY_FAMILY` in `apps/app/src/day/copy.ts` is a `Record<TaskFamily, string>`, so adding a value to `data/enums/task_family.yaml` without a verb fails to typecheck.
-The verb is what heads the late-completion list of days, "Which day did you pot it on?", and there is deliberately no flat fallback sentence.
+`COMPLETION_VERB_BY_FAMILY` in `packages/task-engine/src/verbs.ts` is a `Record<TaskFamily, string>`, so adding a value to `data/enums/task_family.yaml` without a verb fails to typecheck.
+It is in the engine rather than in the app because two surfaces say it and they have to say it identically: the app asks "Which day did you pot it on?" when a job is filed late, and the engine asks "Did you pot it on?" when a window closed with nothing said at all.
+There is deliberately no flat fallback sentence.
 Take the words from the family's own templates in `packages/task-engine/src/templates.ts`, and write the verb bare, because "did you" already carries the tense.
 
 **A gardener's weekly time budget is the one input that changes how much work they get.**
@@ -415,10 +1385,118 @@ Take the words from the family's own templates in `packages/task-engine/src/temp
 It is counted per profile over a trailing week, because it is the gardener's time and a bed does not have any.
 Retuning the promise is retuning that one table and nothing else.
 
+**The volume cap may not withhold a job whose absence costs the plant, and one table says which those are.**
+`WITHHOLDING_COST_BY_FAMILY` in `packages/domain/src/constants.ts` is keyed on `TaskFamily`, so a value added to `data/enums/task_family.yaml` fails to typecheck until somebody has said what withholding it costs.
+`the_plant` is a sowing and a hardening-off day; everything else answers `a_day` and stays capped.
+`unwithholdableIn` in `packages/task-engine/src/validate.ts` reads it, and an acquisition inherits the answer of the job it funds through `fundsJob`, which is the same mechanism the release ordering already uses rather than a second one.
+Exempt work is still counted once released, so it spends the day's room on the jobs after it; the promise the band makes is now about the work a gardener can choose to skip.
+The captain settled it on 20 August 2026, after nine crops in one bed took eighty-six days over a fortnight of hardening off and left three plants under glass never sown.
+
+**Ordering and withholding are two different questions and two different tables.**
+`BASE_URGENCY_BY_FAMILY` decides which job a gardener is handed first; `WITHHOLDING_COST_BY_FAMILY` decides which jobs may be dropped at all.
+A hardening-off day is low urgency and unwithholdable at the same time, and both are true for the same reason: it is a small job that has to happen today.
+
+**`frost.protect` and `heat.protect` cost the plant and are capped anyway, and that is now a judgement rather than a blocker.**
+It was written on 20 August 2026 about a grouping defect: nine plants under one sheet of polythene produced nine frost cards for one job, and exempting that took frost cards from 58 to 281 over a season while a nine-plant polytunnel that had picked from six plants picked from none.
+`JOB_SUBJECT_BY_FAMILY` fixed the grouping on 21 August 2026, so one frosty night under one cover really is one card.
+The flip was then re-measured on the new grouping and declined: at thirty minutes a week `minneapolis-greenhouse` goes frost 19 to 41 and watering 8 to 0, and `minneapolis-direct-sown` goes frost 15 to 44 and picking 130 to 113, while uncapped nothing moves anywhere.
+They carry `the_plant_but_the_week_costs_more`, and its own note in `packages/domain/src/constants.ts` holds every figure.
+
+**No feature is locked behind a plan while the MVP is being tested.**
+The captain's direction of 18 August 2026: everything is on `develop`, every feature has to be reachable to be tested, and paid plans arrive after the MVP settles.
+`MVP_ALLOWANCES` in `packages/domain/src/entitlements.ts` is what a garden is measured against, and nothing in it meters anything: the three counts, both feature meters and both figures of the photo diagnosis grant are null, and it borrows no figure from the free tier.
+`PLANS_ARE_IN_FORCE` in `apps/app/src/entitlement/plan.ts` is the one word that puts the captain's own table back.
+**The absence of a limit is written as an absence and never as a large number.** `Ceiling` already publishes null as "this plan does not meter this" and every reader already treats it as offer everything, so nothing had to learn a new state; a big number would leave a gardener counted against a total and one step from a paywall with no store behind it.
+So no ceiling is stated, the count question offers `Four or more` for the first time, and `PlanHeldScreen` is unreachable but still built, still wired and still walked.
+Nothing about the entitlement was deleted for this: read the two blocks below as the shape that comes back, not as behaviour a gardener meets today.
+**Null means the opposite thing on a count and on a meter, so never carry one convention onto the other.**
+A null `Ceiling` is no ceiling and every reader offers everything; a null `MeteredAllowance` is "this plan pays for none", which `payerForDiagnosis` answers by falling through to the photo diagnosis grant.
+So a meter has no way to say unlimited, and the day a photo diagnosis or an AI review cycle is metered while the MVP runs, that gap is what has to be closed rather than a number written into `MVP_ALLOWANCES`.
+
+**Every figure a check reads comes off the table it was handed, and a module constant read straight is the bug that keeps recurring.**
+`LIFETIME_FREE_DIAGNOSES` and `FREE_HEALTHY_VERDICTS` were read in by `payerForDiagnosis` and `grantSurvives` until 20 August 2026, so `allowancesInForce` could not switch either off.
+They are `PlanAllowances.diagnosisGrant` now, two `Ceiling` fields rather than a meter, because the grant counts what has been spent against a gift and that is what `Ceiling` already publishes null for.
+Both constants stay and still carry the captain's reasoning; the plan rows read them, and the paid row repeats the free tier's figures because the grant belongs to the account and survives a trial.
+
+**What a plan holds is configuration, and it is never schema.**
+`packages/domain/src/entitlements.ts` is the whole of it: three spaces, three containers and ten plantings on the free tier, four AI review cycles per rolling 30 days, eight photo diagnoses a calendar month on the paid one, a 14-day trial, one lifetime free diagnosis and one free healthy verdict, settled by the captain on 10 August 2026 and the space figure raised on 17 August.
+Every check takes the allowance table as an argument rather than looking it up, so moving a figure is moving that table and nothing else; `entitlements.test.ts` proves it by putting a different table through the same functions, and `packages/db/src/entitlements-are-not-schema.test.ts` proves the migrations have no name for a plan, a tier, a ceiling or a trial.
+Adding one would be the moment to decide whether an entitlement has become a fact about a person.
+
+**Taking the space ceiling out exposed the wall it was chosen to sit under.**
+`FREE_GARDEN_SPACES` is three because that is the last count at which the app draws a way in to adding one: `garden/add-entry.ts` draws the "Add a space" card on the ladder's first two rungs and nowhere else, so from four spaces the tab opens on the index and there is no add control at all.
+With no ceiling under that rung a gardener with four spaces cannot describe a fifth, which is a `garden-scale.html` gap rather than a plan, and it is staged as item 5 of `docs/design-requests/2026-08-13-add-a-space.md`.
+`entitlement/caps.test.ts` holds the count the way in ends at, and `screens/add-space-walkthrough.test.tsx` presses the real card on the same garden twice: once with nothing in force, which reaches the flow, and once with the free table mocked behind the route, which reaches the refusal.
+
+**The count question still cannot express a finite ceiling above three, and that no longer costs anything.**
+`offeredWithin` in `onboarding/questions.ts` drops "Four or more" the moment a plan sets any ceiling, because an open-ended answer claims more than any finite one holds, which left three as the largest exact answer.
+With no ceiling the answer stands, and it is stored as the number it opens at, so a gardener with seven pots still describes four; asking for a real number is the design system's and is tracked as `trellis-ds-container-count-answers`.
+
+**The entitlement and the drawing count different things, and they must not be collapsed.**
+`gardenScale` counts plantings as records, because one sowing, one bed of radishes or one row is one planting whether it holds three seedlings or thirty; `plantCount` in `apps/app/src/garden/planting.ts` counts the plants, because drawing asks how crowded the picture is.
+Containers are the case where both answers agree, deliberately: `containerCount` sums a record's `quantity` and lives in `@trellis/domain` so the ladder in `garden/scale.ts` and the ceiling read one definition, which is what the captain's reasoning for three rests on.
+
+**A cap is enforced where a flow starts, never after six questions.**
+`apps/app/src/entitlement/` is the app's half: `plan.ts` is the one place a tier is decided and it is free, because no store, no receipt and no column can put a gardener on another one; `caps.ts` turns a garden and an allowance into what may be added next; `copy.ts` is what the gardener is told.
+`AddSpaceRoute` in `navigation.tsx` asks all three ceilings before it builds a flow, the count question offers only the answers the plan holds, and a tick past the planting ceiling does nothing.
+None of the three fires today, because no plan sets a figure for any of them.
+The design system writes no tier voice at all, so every sentence is an extension marked as one and staged in `docs/design-requests/2026-08-13-reaching-a-cap.md`, and `entitlement/copy.test.ts` holds them to the voice rules, including rule 7, which bans a price, a currency mark, a total and a shop.
+
 **A garden space's purpose is storage, and the crop shortlist is its reader.**
 `garden_spaces.purpose` records what onboarding step 5 asks, and nothing in `packages/task-engine` reads it or should.
 The design system is explicit that "Purpose changes what, time changes how many": purpose decides which crops go on the shortlist at onboarding step 7, alongside `crop_category`, and every generator rule is gated on a crop record's own curated fields and the space's physical facts, none of which a stated purpose can honestly change.
 Giving it a task-engine effect would be inventing a policy the design system argues against.
+
+**Purpose is the one answer a space carries that the gardener changes on the space.**
+The row is the last thing on the Garden tab's space, under a heading of its own, and the screen behind it is onboarding step 5 with the counter off and the standing answer marked.
+`apps/app/src/garden/purpose.ts` holds the four answers, their order and the row; `ui/purpose-choices.tsx` is the one drawing of that question, which both step 5 and the space read, because two copies of a closed question is how two surfaces come to disagree about what a bed can be for.
+Changing it moves nothing else: `garden-plot.html` says the answer "changes what is offered next and nothing else", so `withSpacePurpose` in `day/season.ts` carries the plantings, the tasks and the diary over untouched.
+
+**What a gardener calls a bed and what they call the thing in it are the two answers the naming card draws, and archiving is not one of them.**
+`component-naming.html` states the whole surface, meaning the rows in the space's own block, the pushed screen, the 28-character cap it derives by measurement, and the strings, and it disclaims the rest by name: "It does not archive and it does not add. Removing a space or a container is a question about what happens to the plantings, the tasks and the diary entries behind it, and none of that is a naming question."
+Nothing in the design system draws archiving, so nothing here builds it, and the You row now promises only what exists.
+`apps/app/src/garden/naming.ts` decides the rows and the cap, `screens/naming-screen.tsx` draws them, and `0025_what_a_gardener_calls_a_bed.sql` is the pair of setters in the same idiom as `0022` to `0024`.
+`garden_spaces.archived_at` already exists and every write function refuses an archived space, but the read in `restore.ts` skips one outright, so archiving today would take the season and the diary with it.
+That is the question the card says is not a naming question.
+
+**A rename breaks the only way a garden written before the identities existed is recognised, so the older name travels with it.**
+`link-space.ts` recognises a bed by its name, its exposure, its placement and its cell, on the premise that nothing in the app can change any of them; a rename moves the one of the four the gardener can move, and `catch-up.ts` would then mint the whole garden a second time.
+So `identities.ts` keeps a `names` map beside the minted rows: `NamingRoute` writes what the account still calls the thing the moment before the device's own copy changes, every recognition path reads it through `accountNameFor`, and `publish-edit.ts` drops the record only once the send has landed.
+It is recorded once and never moved, because the account's own name does not move for a rename that never arrived.
+`catch-up.test.ts` holds both halves, including the duplicate garden that follows when the record is missing.
+
+**A pushed screen that finds no answer draws the ruled late card, and never returns `null`.**
+`apps/app/src/garden/missing-answer.ts` decides which of three absences it is and writes the maintainer's line; `screens/missing-answer-screen.tsx` draws it on the frame every pushed screen already uses.
+It is the pushed-screen half of the rule setting up's `MissingAnswer` states, and worse than the empty fragment that rule was written for: the bar goes with it, so there is no heading, no words and no drawn way off the screen at all.
+Three routes in `navigation.tsx` did exactly that until 19 August 2026 and a walkthrough met the blank page four times.
+The card carries no action, because the way back is already in the bar over it; `GardenOutOfReachScreen` states that rule the other way round.
+Stepping the gardener out instead is not the fix and was rejected: a screen that closes itself is as silent as a blank one.
+
+**Adding a space is the same six screens setting up runs, pushed over the Garden tab from the add card.**
+`AddSpaceScreen` in `screens/onboarding-screen.tsx` is `useOnboarding` on `another-space`, so where the gardener lives and how much time they have are carried over and never asked twice, and finishing re-plans from today across every space under the one shared weekly budget.
+The card that opens it is a control at every count the row is drawn at, because the row is drawn from one space up; see the entry above.
+`AddSpaceRoute` in `navigation.tsx` asks the plan before it builds a flow at all, so a ceiling is met on the screen the card opens rather than at question one, and with no plan in force the card opens the first question every time.
+
+**Adding a plant to a space that already exists asks one question, and infers the other two.**
+Captain's decision, 17 August 2026, on `scenario-add-planting.html`: only the crop is asked, because where the gardener grows, what is in the space and which way it faces were all answered when the space was described.
+`apps/app/src/garden/add-planting.ts` is the pure half: `shortlistForSpace` narrows the catalogue against the space's own facts, `containerForCrop` ranks the containers the crop suits by fewest plants standing and then by largest volume, and `sourceForPick` reads seed or bought plant off how the crop was reached.
+A crop taken from the shortlist is a seed, and one taken through `Grow it anyway` behind `Past its sowing window`, `Too late to start this year` or `Sown outdoors only` is a bought plant; `Runs past your season` leaves it a seed, because a season too short is a gardener choosing a short crop rather than one who came home with a tray.
+A wrong inference is accepted, since asking would cost a question to settle a field the gardener can already see.
+**A crop no container in the space suits is dropped by `plantingsFor` rather than planted somewhere it does not fit, and the escape route really can reach it.**
+Every row of its `will struggle here` group carries `Grow it anyway`, and `containerNameFor` exists to name the container in the very refusal such a row draws, so a tick of one arrives at nothing.
+Where it was the only tick the screen says it could not finish; where it was one of several the plant silently does not appear, which is an open product decision rather than a defect to patch, because onboarding plants the same crop in the one container it is describing.
+`garden/use-add-planting.ts` is the flow, `screens/add-planting-screen.tsx` draws it, and `AddPlantingRoute` in `navigation.tsx` asks the plan first, so a plan ceiling is met on the screen the control opens rather than after the question; no plan sets one today.
+Finishing re-plans from today across every space under the one shared weekly budget, exactly as adding a space does, and the moved-jobs line takes a counted noun slot so it says the same sentence about a plant that it says about a space.
+
+**The shortlist and the escape route behind it are one drawing, and both flows read it.**
+`ShortlistBody` and `PlantsBody` in `screens/onboarding/crops.tsx` take a `NarrowingProps` and hold every rule; `ShortlistScreen` and `PlantsScreen` are thin adapters over `useNarrowing`, which is the one place the onboarding flow is named.
+Adding a plant hands the same props from its own hook, so step 7 and the space screen cannot come to offer two different lists of the same catalogue.
+
+**How much room a bed has left is not a figure this product can read, and the refusal built on it is retired rather than pending.**
+What is free in a bed is derivable; what one plant takes out of it is not, because a footprint needs the gap between rows as well as the gap along one and `spacing_in_row_cm` is the only spacing a curated record carries.
+`suitability.container_volume_min_l` is not that figure either: it is the smallest container a crop grows in, so reading it as an occupancy would let a gardener put a hundred lettuces in one raised bed.
+Captain's decision, 18 August 2026: accept the silence rather than wait on a curated footprint, so nothing is queued and no reason on either list states what a bed has left.
+`garden/add-planting.ts` carries the argument, and `containerForCrop` is the behaviour that stands in for it: choose the emptier container and state no figure.
 
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.
@@ -429,7 +1507,65 @@ Where no source names the crop, say so in a `conflicts` note and mark the field 
 
 **A field marked low confidence blocks every task built from it.**
 `validateCandidates` in `packages/task-engine` refuses a candidate that cites a path the record marked `field_confidence: low`, so marking a figure low is a decision to stay silent about it rather than a note in the margin.
-Bush bean and sweet corn have no sowing task for that reason: both sources close the sowing window with a calendar date, which does not transfer to another latitude.
+Sweet pea has no late sowing for that reason: the one source that publishes a days-to-bloom figure for it writes for the Arizona low desert, where the seed goes in in autumn and carries a whole cool season a temperate spring sowing does not have.
+**The way out of a low mark is curation, never a suppression**, and 20 August 2026 is the worked example.
+Bush bean and sweet corn were silent on every day of every year, because both closed the sowing window by reading a calendar date off the source's own state; Georgia's Vegetable Garden Calendar publishes the interval to a second planting instead, which is a count of weeks and carries to any latitude.
+Spring onion was silent from the day its curated band shut, because its days to maturity was one open-ended Utah State figure; Minnesota's midsummer table closes it at 60 to 70 days.
+`packages/task-engine/src/curated-sowing.test.ts` ties each of those three to the sowing the engine really releases, and it is where the next one belongs.
+
+**So anything that offers a crop has to ask the same question before it does, and ask it of the engine.**
+`sowingOutlookFor(crop, climate, at, exposure)` in `packages/task-engine/src/sowing-outlook.ts` is that one question, and it composes the three things a sowing rests on rather than restating any of them.
+`silencingField` in `confidence.ts` is the confidence gate, which `validateCandidates` refuses on; `sowing-confidence.ts` holds the fields each sowing rule cites, so the generator and the check cannot drift; `dates.ts` dates every window a sowing is offered from, indoors and out.
+It answers one of four things about a crop in a space on a day, and `apps/app/src/onboarding/shortlist.ts` draws each differently.
+`available` is a row like any other, and it carries two dates: `opens` is the day the earliest sowing still ahead opens, or null where one is open today, and `closes` is the last day a sowing of the crop is taken here at all this year.
+`sowingWindowFor` in the shortlist turns the pair into the row's second sentence, "I will not sow it until 14 August, and I will take no sowing after 4 September", and a row with nothing to wait for keeps the one sentence it always had.
+Both dates are `SowWindow`'s own, which is what `sowDirectHold` and `sowingIsOverReason` write into the held reasons the same gardener reads on the Tasks screen, so no two of them can name different days; deriving one anywhere else is the defect this seam exists to prevent.
+**The two dates come off two different ways and that is what makes the pair a claim about the year.**
+`closes` is the last of every way still ahead to shut rather than the far end of the way `opens` names, because basil in Minneapolis on 2 January opens under cover on 22 March and is still sown outdoors until 3 July: reading one way for both would say 5 April of a crop with three more months in it.
+**The far end is on the row because a window is not always a season.**
+It named the near end alone until 21 August 2026, on the reading that a window is a fortnight or more wide, and cantaloupe and watermelon in Minneapolis have three days: both are `very_tender`, so the safety anchor holds their opening to the ninth-in-ten frost on 3 May, their curated band of nought to two weeks after the average frost closes on 5 May, and `late_sowing_habit: none` means nothing follows it.
+That is finding 3 of MVP walkthrough 8, and the other half of it is that the sentence was written onto shortlist rows alone: both melons sit on the long list, where the courgette covers their category, and `leftOffReason` said nothing about the calendar at all.
+**The sentence is said only where a crop can be chosen, which the long list's fitting group is not.**
+The same change of 21 August 2026 put it on every row of the long list, and finding 2 of MVP walkthrough 9 took it back off the fitting group the next day: a row there carries no tick, `PlantsBody` hands that group no control at all, and neither melon is offered on any shortlist those answers produce, so the product was naming a plan nothing could take up.
+Saying instead that the window would probably not open would need the day a Minneapolis cell reaches 18.3 C, which no curated figure anywhere states, so it would be the product inventing a number.
+It stands on the shortlist, and on the ticked group of the long list, which `everyRow` fills from the shortlist's own rows word for word; `reasonsFor` builds both wordings from one clause so the long list can never work a different one out for itself.
+Neither date is a promise that a job will be released, because the soil gate can hold a sowing inside its own window, which is exactly what happens to those two: the archived soil sits near 10 C on all three days against the 18.3 C both records publish.
+Refusing them instead would refuse a crop that can finish, because a 3 May sowing of either matures more than seven weeks before the frost, and the cell publishes one soil date only, the day it reaches 10 C.
+`apps/app/src/onboarding/narrow-window.test.ts` is where a claim about a row's two dates belongs.
+`silenced` is no row at all, which `speakableIn` does: not offered, not on what fits, not on what struggles.
+`shut` is a row among the struggles carrying the date the last real sowing closed, which `sowingIsShutFor` turns into "Past its sowing window" where the record's own `late_sowing_habit` says there is no second sowing and leaves to the countback where it does not.
+`needs_outdoors` is a row among the struggles too, and it is the only one of the four that reads the same on every day of every year.
+Five things follow and each is load bearing.
+**Every way and not any way**, because sunflower marks its outdoor offset low and the same record raises it under cover on figures nothing objects to.
+**Every way includes the one under cover**, which the shortlist modelled not at all until 20 August 2026: kale is only ever raised under cover, so a check that read the outdoor window alone offered it on every day of the Minneapolis year and it can never be sown there after 17 February.
+**Only the ways this space could take**, because `ruleSowDirect` refuses a direct sowing where the seed would not be going into its final position.
+Fourteen of the thirty-five curated records state no other way of starting, so a windowsill can be offered nothing for any of them.
+**A day and not a year**, because only a sowing counted back from the frost cites `late_sowing_habit`, `succession_habit` and `days_to_maturity`, so a record marking any of them low is real in spring and silent in August.
+**Silence and the calendar are two different answers**, because "no second sowing" said of a crop whose record claims one would be the product contradicting the data it is built from.
+In a space that can hold no final position neither calendar sentence is true, so `underCoverWindowShutLine` is the third and it is the only one that branch may return.
+All three faults were the same gap and all three looked identical to the gardener: the crop is picked, no sowing job is ever offered for it, and there is no Done to press.
+The fourth MVP walkthrough measured three crops chosen and one plant growing on each of three live gardens.
+`apps/app/src/onboarding/silenced-sowing.test.ts` and `space-exposure-shortlist.test.ts` are where a claim about this list is tied to what the engine really releases, and every new claim belongs there rather than against the list alone.
+**The seeded garden is outdoors, so the visual harness can see none of this.**
+
+**A bed under glass is a final position, and a tray on a bench is not.**
+`direct_sow` used to read "seed goes straight into its final position outdoors", so a greenhouse could never be direct sown and a greenhouse gardener in Minneapolis was offered nothing at all from June: every window under cover in this climate has shut by 19 April.
+The enumeration was what was wrong, and `data/enums/propagation_method.yaml` now says a final position is a bed, a pot, a plastic container or a grow bag the crop is grown to harvest in, under the open sky or under glass alike.
+The line is two halves and both are in `packages/domain/src/garden.ts` beside `MEDIA_BY_CONTAINER_KIND`, because both are properties of the place rather than of the crop.
+`canHoldAFinalPosition(exposure)` refuses a dwelling, which has no ground in it and whose crops answer `suitability.indoor_viable` for themselves.
+`isFinalPosition(kind)` refuses a windowsill tray, which `data/enums/container_kind.yaml` says nothing roots in, so a seed sown into one is `sow_indoor_transplant` and not this whatever the roof over the bench is.
+`wantsDirectSowing` in the engine asks both, `waysHere` in `sowing-outlook.ts` asks the exposure half, and the shortlist reads the same function rather than restating it.
+A greenhouse takes the cell's own frost-anchored window with no interior offset, because plan section 6.1 forbids guessing one.
+`packages/task-engine/src/final-position.test.ts` is where the four cases are pinned.
+
+**Where a plant is planted out is the place; whether it is hardened off first is the roof.**
+The two questions were one gate until 20 August 2026, when both `ruleTransplant` and `ruleHardenOff` read `exposure === 'outdoor'`, so a plant raised under glass was sown, germinated and then stood still for the rest of the season.
+`standsInAFinalPosition` in `generate.ts` answers the first and is the same line above, read off the container the planting already names: the gardener said where the plant was going when they made the planting, so nothing chooses it.
+`hardensOffHere` answers the second and is `outdoor` alone, because hardening off is acclimatising a soft plant to full sun, to wind and to the night, and a plant moving from the bench into the bed under the same glass meets none of them.
+Both halves have to move together: no day of the run is offered under glass, so `hardening_off_days_done` never leaves zero, and a planting-out rule that still demanded the run would refuse the plant every morning until the season ended.
+That is why `transplantHold` reads `hardensOffHere` too, and why the greenhouse takes `transplant.plant_out_greenhouse`, which drops the `sowing.hardening_off_days` citation because the rule never read the field.
+The frost date is unchanged under glass, per plan sections 6.1 and 6.6.
+`packages/task-engine/src/planting-out.test.ts` pins the greenhouse, the dwelling, the tray and the open bed.
 
 **A crop record states two spacings and they are not interchangeable.**
 `sowing.sow_spacing_cm` is the gap between one seed and the next at sowing time, which the design system's task detail card labels "How far apart".
@@ -441,6 +1577,14 @@ Many extension sources publish a seeding rate rather than a distance, such as fo
 `packages/task-engine/src/validate.ts` rejects a candidate outright when any field it cites is marked `low`, so a rule cites the fields it actually used rather than a bibliography.
 `ruleHarvest` cited `harvest.harvest_window_days`, which every record marks `low` because no consulted extension source publishes a picking period in days for a home garden, and the product therefore told nobody to pick anything.
 Where a figure only sets a window bound, fall back to the family's own bound in `WINDOW_BOUNDS_BY_FAMILY` and drop the citation, rather than citing a number the record does not stand behind.
+
+**A job's own window is never allowed to outlive the calendar band it was read from.**
+`WINDOW_BOUNDS_BY_FAMILY` puts a floor under a window so a job is never offered with an impossibly short one to plan around, and that floor is blind to the season: a sowing offered two days before its window shut used to get a whole week, which put a due date on a sowing the product had already decided was too late.
+`windowWithinBand` in `packages/task-engine/src/generate.ts` is the one place that clamps it, and the four families whose timing comes from such a band all go through it: `sow.direct` on either of a crop's two outdoor windows, `sow.indoor`, `sow.succession` and `acquire`.
+A band closes at the end of its own last day rather than at the midnight that starts it, because that last day is a day the rules' own hold gates still offer the job on.
+`transplant` is not one of them and neither is any other family: `plantOutDate` returns the first day the plants may go out and nothing closes it, and every remaining family asks for a fixed run of days from today.
+Where the band leaves less time than the family floor asks for, the clamp wins and the shorter job is offered rather than withheld; `MIN_BAND_CLAMPED_WINDOW_HOURS` is that decision and says why.
+The waiver is a claim rather than a hole in the floor: a candidate carries `window_clamped_to_band`, and the validator relaxes the floor only for one that does.
 
 **One species is one record, and every record says what kind of flower it opens.**
 The linter refuses two records sharing a `scientific_name`, so courgette holds Cucurbita pepo and the winter types are a separate species in `squash.yaml`.
@@ -466,23 +1610,250 @@ Both read the same forecast, the same urgency ladder and the same interrupt leve
 A heat task exists only where the crop record carries a `heat` group, and only at a stage that group names, so a crop that cannot bolt is never told it will.
 The group is absent rather than zeroed where no source publishes a temperature, which is why basil generates nothing.
 
+**A job whose act is one act over a bed speaks for a crop in a container, and never for one plant.**
+`JOB_SUBJECT_BY_FAMILY` in `packages/domain/src/constants.ts` is the table and `packages/task-engine/src/subject.ts` is the rule, read forward by `generateCandidates` to group the plantings and backward by `validateCandidates` to decide whether a card is already open.
+Four families answer `the_crop_in_the_container`: the heat interrupt, because the cloth is one sheet, and the three watering families, because the card states a depth of water over the container and the instruction under it says "give the bed about 1/2 in of water".
+So nine sowings of one crop in one bed are one job, and two watering cards for one bed are not one card twice but a request for twice the water the record says the crop wants.
+The crop is half the key and that is a fact about the curated data: radish bolts at 26.7 C, courgette sets no fruit at 32.2 C and bush bean drops its flowers at 35 C, and the watering depth comes off each crop's own `water_mm_per_week` at the stage it is standing on, so one card for a mixed bed would have to state figures no record stands behind.
+
+**The frost interrupt is one grain coarser than any of them: `the_container`, whatever crop is standing in it.**
+The sheet of fleece does not ask what is under it, and neither does the card: its four slots are the crop's name, the container's label, the night's frost probability and the night's low, so unlike heat and watering it states nothing curated about the crop at all.
+The record is the trigger rather than the sentence, through `frost_tolerance_at_stage`.
+So the card goes to the least frost-tolerant plant in the container that needs covering that night, read at the stage each is standing on, and it is that crop's own existing card rather than a merged one; a tie falls to the space's own planting order.
+**The container and not the structure over it**, because a greenhouse is not a cover: plan section 6.6 says a greenhouse never suppresses a frost warning and `frost.protect.cover_greenhouse` tells the gardener the glass counts for very little on the night it matters.
+A polytunnel over three beds is three sheets and three cards, and it is also the only boundary `container_label` can be filled from honestly.
+Measured over the 2027 Minneapolis season with a diligent gardener on 21 August 2026: `minneapolis-greenhouse` went from 82 frost cards to 41, `minneapolis-nine-crop-greenhouse` from 120 to 40 and `minneapolis-direct-sown` from 108 to 41, all uncapped, and `minneapolis-raised-bed` did not move at all.
+`WITHHOLDING_COST_BY_FAMILY` still says `the_plant_but_the_week_costs_more` for both interrupts, and the third answer in that type holds the re-measurement that kept it there.
+
+**Frost needs no durable fact, and that is a property of its window rather than an oversight.**
+`shade_up_until` exists because a heat card stands for a whole spell and the rule fires again inside it, so something has to outlive the answer on the two replay paths where an answered card stops suppressing at once.
+A frost card's window is the one night it is about, so there is nothing to remember past the morning it was answered, which is also why `PUTS_SHADE_UP_BY_FAMILY` answers false for it.
+Measured on the season simulator, which counts a card open only while it is unanswered: every committed garden gets exactly one frost card a morning and none beyond, on all three budgets.
+
+**What decides whether a family groups is what its own card claims, not how alike two cards look.**
+A card whose body names the container as the thing the act is done to is one job over that container; a card that names the container as an address for a plant is not.
+That is why watering groups and harvesting does not, though both name a bed: `water.outdoor.dry_spell` says "about 1/2 in of water over the one raised bed" and `harvest.pick` says "the bush bean in the one raised bed is ready".
+A harvest answer can also end a plant, and "that was the last of it" is a claim about one sowing, so a grouped harvest card would end a sowing the gardener never mentioned.
+Two identical "Harvest the bush bean" cards on one morning are therefore left standing, and the fix for those is the succession chain rather than this table.
+
+**Which plant a grouped job's answer is written to, and which plants read it back, are two different questions.**
+The answer is written to the one plant the card named, and the engine reads it back across the whole group: `shadeStandingUntil` takes the furthest day and `lastWateredAcross` takes the most recent, both in `packages/task-engine`.
+That is what lets a batch sown into the same bed a week later be covered by the cloth already up and wet from the watering already done, with nothing having had to reach forward and write to it.
+Reading the named plant alone is what turned two identical watering cards on one morning into a watering card every morning the moment either half was grouped without the other.
+
+**Frost is per night and heat is per spell, and the two windows say so.**
+Fleece comes off at dawn, so a frost card is raised again for the next frosty night.
+Shade cloth goes up before a hot run and stays up until the heat breaks, so one heat card stands for the whole spell: `HeatRun.lastHotDay` in `packages/task-engine/src/heat-run.ts` is where the spell ends, a cool day inside it does not end it, and the window runs to it under a ceiling of `FORECAST_HORIZON_DAYS` so it can never outlive the forecast behind it.
+
+**What the shade is standing until is a fact on the garden, because the three replay paths disagree about what open means.**
+`plantings.shade_up_until` is an until rather than an on, taken from the answered card's own last usable day, so nothing has to guess how long a cloth stays out.
+The app keeps a released card open until its window shuts whether or not it was answered, but `tools/simulate-season` counts a card open only while it is unanswered and `apps/engine` reads tasks still at `released`, so on both of those an answered card stops suppressing the moment it is answered.
+Measured on `minneapolis-raised-bed` on 21 August 2026: a diligent season asked for cover 78 times without the fact and 14 with it, the grouping and the window alone accounting for none of that difference.
+`packages/task-engine/src/shade.ts` is the fact and `apps/app/src/season/shaded.ts` is the phone's bridge to it.
+Its database home is `plantings.shade_up_until`, written only through `set_planting_shade_up`; see "The database".
+
+**Which crops face the night and which face the day are two different gates.**
+`facesTheNight` in `packages/task-engine/src/generate.ts` is frost's, and `standsInTheForecast` is heat's and the outdoor watering rule's.
+They differ over a greenhouse on purpose.
+By day a closed house is hotter than outside by an amount nothing here can know, so no heat figure taken from the outdoor forecast can be stated about its interior, and `greenhouse.vent` speaks instead.
+By dawn an unheated house sits close to outside, so a frost warning is as true under glass as it is over a bed, and a greenhouse never suppresses one.
+Only a thermostatic set point above the forecast night silences it, which is the gardener's own claim about their own equipment rather than an inference from the structure.
+
+**The greenhouse ceiling is derived from one published sentence, and the thermometer picks which end of it applies.**
+Extension publishes a single band for how far a greenhouse runs above outside on a hot day, measured on a ventilated house; a closed one is strictly hotter, so both ends of that band are lower bounds and neither is an invented figure.
+`VENTED_GREENHOUSE_MINIMUM_RISE_C` and `UNREAD_GREENHOUSE_MINIMUM_RISE_C` in `packages/domain/src/constants.ts` carry the citation.
+A house with a thermometer takes the cautious end because the gardener can correct the engine; a house with nothing to read takes the other, which is how the product speaks earlier where it knows less without a second invented number.
+`GREENHOUSE_SUNNY_DAY_FRACTION` is the one judgement rather than a citation, and it says so: it is the figure `pnpm simulate:season` exists to tune.
+`sunshine_fraction` on a forecast day is what feeds it, derived at the edge from Open-Meteo's own `sunshine_duration` and `daylight_duration`, and it is nullable because a source that publishes neither must make the rule hold rather than guess.
+A forecast that does not say how much sun is coming holds the task and says so; it never assumes a bright day.
+
+**The units layer has no interval unit, so never render a temperature difference through it.**
+`formatMeasurement` converts an absolute temperature, so handing it a rise of 5.6 C prints 42°F.
+Nothing in the product needs to state a difference today: where one nearly appeared, in a held reason about a greenhouse, the fix was to state both absolute figures and leave the gain as a bound in words, which is what the honest-phrasing rules want anyway.
+Adding an interval unit is the alternative, and it is a change to `packages/domain/src/units.ts` rather than a cast at a call site.
+
+**A crop has two outdoor sowing windows, and only the first of them is curated.**
+`outdoorSowWindows` in `packages/task-engine/src/dates.ts` is the whole rule, and `nextSowWindow` is what every caller asks.
+The spring band is `sow_outdoor_weeks_relative_to_last_frost` exactly as curated, and the late window always ends on the last day a sowing still reaches picking before the cell's own first autumn frost.
+**Where it opens is `sowing.succession_habit`, and that is the one thing about a sowing window this repository derives from a second curated field.**
+`interval` opens it on the day the curated band shuts, so the season runs unbroken from the first sowing to the frost cutoff; `single_sowing` runs it back `WINDOW_BOUNDS_BY_FAMILY['sow.direct']` from that last day, which is the longest run the product ever offers one sowing over.
+Until 20 August 2026 every crop took the second shape, and it left a dead stretch on every direct-sown crop between the two windows: 67 days for radish in Minneapolis and 54 for bush bean, on days the bean's own sources say to keep sowing.
+The category error was reading a task-window bound as a season bound; `pushSowDirect` already clamps every sowing card to that same ceiling, so it was being applied twice and the second time it decided which days of the year a crop could be sown.
+Neither shape may open before the curated band shuts, because that opening is the end of the field the sources do publish, and `late-sowing.test.ts` asserts the floor over the whole catalogue.
+The reason the curated close does not refuse a late sowing is written on the records themselves: of the thirteen conflict notes on that field, eight call the closing the curator's own bound or a derivation, and the two that are published figures after #196, bush bean and sweet corn, both end by saying that what this field never states is when the season closes.
+Radish adds that the soil temperature gate in the same group is the check that actually protects a summer sowing.
+Read as a refusal it left a garden started in August with nothing to sow at all, which the captain settled on 13 August 2026.
+`packages/task-engine/src/late-sowing.test.ts` pins every date in it.
+
+**A plan reaches as far as the words on it, which is the season and not the forecast.**
+`planningDays` in `packages/task-engine/src/replay.ts` walks from the first day of the forecast to the median first autumn frost, and never stops short of the forecast.
+That last day is not a choice: `growing_season_days` is counted between the two median frost dates, so the sheet's "week 17 of 26" and the last day a plan reaches are two readings of one pair of numbers.
+Inside the forecast horizon nothing changed: each day still takes the slice a forecast issued that morning would have held, and `forecastFrom` hands a day past the recording an empty forecast rather than stale weather, so a rule that needs weather holds and a rule that needs only the calendar goes ahead.
+Those later days are estimates and they move; the design system has not drawn a mark for where the estimate begins, and `docs/design-requests/2026-08-13-a-first-season-out-of-season.md` stages it.
+
+**The crop shortlist offers only what can still be sown this year, says when each row can next be sown, and the bar agrees with both.**
+`outOfYearFor` in `apps/app/src/onboarding/shortlist.ts` is the last check `struggleFor` makes, deliberately: every check above it is a fact about the place and stays true tomorrow, and this one is a fact about today.
+A row still ahead of its window is not narrowed out, per the captain's decision of 20 August 2026 against finding 5 of the fifth walkthrough: hiding it would take away a crop somebody may want to plan for and would make the shortlist quieter the later in the year a gardener joins, so the row says the day instead.
+`shortlistOpensOn` and `seasonSpanFor` in `apps/app/src/onboarding/span.ts` both take the day rather than the year, so the month the sentence names and the place each bar sits are the same answer.
+A shortlist emptied by the calendar says a different sentence from one emptied by the catalogue: `offeredNothingBecause` is what tells them apart, and both sentences are extensions staged in the design request above.
+
+**A crop has two sowing windows and the catalogue decides whether it has the second.**
+The curated band opens on the offset every extension service publishes and closes on a bound eight of the thirteen conflict notes on that field call the curator's own or a derivation, so a garden set up in August had nothing to sow.
+`sowing.late_sowing_habit` is the answer to that, on every record: `counted_back_from_frost` on the twenty crops a source dates against the autumn frost, `none` on the nine that either are never sown outdoors or were left out of all three fall gardening publications, and `not_curated` on six ornamental annuals, where `outdoorSowWindows` in `packages/task-engine/src/dates.ts` still derives one and says so.
+The derivation goes the day the last of those six is curated.
+
+**The flower publications that enumerate a fall sowing enumerate the wrong sowing, and that is why six records are still uncurated.**
+Iowa State's cool season annuals, the marked entries on Clemson's annuals sheet and Georgia's Bulletin 954 all list a fall sowing of hardy and half hardy annuals that overwinters or holds the shoulder season, which is the opposite of the pre-frost sowing this field holds.
+So calendula, nasturtium and sweet pea are named by those lists and still cannot be answered, and cosmos, marigold and zinnia are absent from lists that never covered a tender annual in the first place.
+Sunflower is the one that came out, on Missouri's staggered sowings and Mississippi State's "Count backward 60 days from the first frost date".
+Each of the six records carries the full reading in its own `late_sowing_habit` conflict note; do not re-run that search without reading them first.
+The late window's own dating is the rule Iowa State publishes, which is the record's `days_to_maturity` counted back from the first autumn frost the crop's frost tolerance selects, so no figure is restated that can be read.
+Its opening is floored at the day the curated band shut, and `late-sowing.test.ts` asserts that over the whole catalogue.
+A late sowing cites `sowing.late_sowing_habit`, `sowing.succession_habit` and `sowing.days_to_maturity` in its justification and the curated band cites none of them, so a record that marks any one of them low is silent about a late sowing and keeps its spring one.
+`apps/app/src/onboarding/shortlist.ts` reads the same windows through `sowingOutlookFor`, because a crop the shortlist offers has to be a crop a sowing task would be built for.
+
 **Succession follows the confirmations, and stops before the frost.**
 Every crop record answers `sowing.succession_habit`, and `single_sowing` is a curated claim rather than a field left blank.
 The chain is counted from the day the gardener actually sowed, read off the plantings, so a late sowing moves every sowing after it and an unconfirmed one is never followed.
-It stops at the earlier of the crop's own sowing window closing and the last sowing that still matures before the first autumn frost, taken from `context.climate`, which is the cell the terrain guard has already moved.
+**Answering the card sows the batch**, which is `spaceAfterSuccessionSowing` in `packages/task-engine/src/batch.ts`: a second planting in the same container, carrying the row it follows because no curated record can say how many plants a gardener sowed, and named after the day the card fell due so reading the answer twice sows one batch.
+It moves the anchor, which is the whole point; until 20 August 2026 nothing was written and the card's own figure climbed to a hundred and twenty-nine days.
+Its batch is on the device and the account is not told about it, because `publishPlantings` is reached from the add-a-plant screen and from nowhere else.
+It stops at the earlier of the last day the record lets the crop be sown outdoors at all and the last sowing that still matures before the first autumn frost, taken from `context.climate`, which is the cell the terrain guard has already moved.
+The first of those two is `lastOutdoorSowingDay`, so a chain reads the same windows a first sowing does; bounding it on the curated band instead stopped every chain in the catalogue months early, which is the other half of what 20 August 2026 fixed.
 `sow.succession` sits at urgency 2 and runs last in the rule list, so the volume cap drops it before anything with a deadline.
+
+**When a crop may be sown late is the record's claim, and each claim is dated from a different figure.**
+`sowing.late_sowing_habit` carries it, `lastLateSowing` in `packages/task-engine/src/dates.ts` is the one place it becomes a date, and `SowWindow.dating` is what every other reader branches on.
+`counted_back_from_frost` is a sowing meant to be picked in the year it goes in, so it is dated by the record's days to maturity counted back from the first autumn frost.
+`overwinters_from_autumn_sowing` is a sowing meant to stand through the winter, so what it races is emergence rather than maturity and it is dated by the record's germination period instead; sweet pea is the first record to answer it.
+`none` states there is no late sowing and `not_curated` keeps the derivation visible.
+A rule cites the fields it used, so the two habits cite different paths in `packages/task-engine/src/sowing-confidence.ts`, which is why a record marking one figure low silences one late window and not the other.
 
 **A crop can begin at a seed or at a bought plant, and the beginning is a property of the planting.**
 `plantings.source` says which, and `seedling` means somebody else raised it: no sowing task at either end, an `acquire` task for the plants themselves, and a stage spine that starts at `seedling`.
 `isUnderCover` in `packages/task-engine/src/generate.ts` is the single reader of "not planted out yet", derived from the record's own spine rather than from the stage name, and three weather rules consult it: rain does not land on a tray indoors and a frost does not reach one.
+`wasRaisedUnderCover` is the half without the spine in it, and it lives in `stage.ts` because three rules ask it: `isUnderCover` asks it second, `ruleHardenOff` asks it alone, because a run of daily cards is for a plant that has been raised somewhere sheltered whatever its record says about planting out, and `standingOn` asks it to choose which of a stage's two entry conditions this plant is waiting on.
 `transplant` is what moves a planting into the ground, and it waits for the hardening-off run as well as for the frost date.
+
+**Two answers make a planting `active`, one per beginning, and both happen on the device.**
+`planting_status` has two halves: `planned` is a crop chosen with nothing in the ground, which is the state a `sow.direct` or `sow.indoor` job is generated for, and `active` is growing, which is the state the other fourteen rules are generated for.
+`apps/app/src/season/sown.ts` is the join, `season/use-sown.ts` is the wiring, and `SownPlantings` in `app.tsx` is where it is mounted, inside the season and below the answer log because it reads both.
+It is derived from the answer log rather than accumulated, so replaying the log reaches the same garden and nothing has to remember that it ran.
+The stage a sowing enters is read off the crop record's own `entry_condition` and never moved by arithmetic; `stageEnteredByCompleting` in the engine's stage machine is the shared reader for that, so the bridge and the walk cannot disagree about what a completed job means.
+The move itself is `plantingAfterSowing` in that same file, because the season simulator folds the same answer into the same garden and two folds would be two answers to what sowing means.
+It reaches the account through `set_planting_sown` in `0023_a_seed_in_the_ground.sql`, carried by the garden edits publisher rather than by the answer outbox; see "A completion cannot travel as a task status" above.
+
+**Getting the plants is the other one, because a bought plant is offered no sowing job at all.**
+Both sowing rules are gated on `planting.source === 'seed'`, so nothing the sowing bridge does can reach a plant somebody else raised: before 22 August 2026 a bought courgette was handed its acquisition card, the gardener answered it, and the plant sat `planned` for 223 days with no card, no held reason and no rejection anywhere to say why.
+The family's own dates already said the answer: `plantNeeds` in `acquire.ts` dates the job so the plants are home by the day the hardening-off run opens, and `FAMILIES_FUNDED_BY_SUPPLY` says a bought plant pays for `harden_off` and `transplant`, both of which are gated on `active`.
+So `plantingAfterAcquiring` in `packages/task-engine/src/supply.ts` is the move and `season/stocked.ts` is the device's fold, in the same pass that writes the supply mark, because one answer is one fold and one rebuild.
+The stage is left exactly where `startingStageFor` parked it and only the status and the two dates cross, because sowing and germination have already happened to a bought plant.
+`stillToSay` in that fold is why a mark that already stands does not shut the route: a garden carrying the mark with the plant still chosen is one an older build wrote, and refusing it would leave that gardener holding plants the product never mentions again.
+`tools/simulate-season/src/a-bought-plant.test.ts` and `apps/app/src/season/bought.test.ts` are the two walks, one per fold.
+
+**A planting can end, and three different authors write the ending.**
+`packages/task-engine/src/end.ts` holds all three and `settledSpace` is the one seam every day-walker goes through: the plan in `replaySeason`, the season simulator, and the phone's own `season/grown.ts`.
+**The crop record ends the plants one picking takes**, read off `harvest.harvest_method` through `harvestTakesTheWholePlant`, which is the whole of that decision: `single_cut`, `lift_whole` and `dig` finish the plant and the other two do not, and there is no list of crop slugs anywhere in the product.
+**The gardener ends the rest**, through "That was the last of it" beside Done on a harvest card; `apps/app/src/day/last-of-it.ts` decides which cards carry it and it is a flag on the completion rather than a fifth kind of answer, so one path files both.
+**The first autumn frost ends a tender crop standing where the night reaches it**, at `endOfTheGrowingSeason`, which is the median rather than the tenth percentile `dateOfFirstAutumnFrost` takes: planning ahead of a frost and recording that one arrived are different questions, and `replaySeason` walks its plan to the same day.
+A plant that reached its harvest stage ends `harvested` and one that never produced ends `failed`; `removed` is granted by `0029_a_planting_can_end.sql` and written by nothing, because the harvest card is the only place a plant can be ended from and a gardener standing at one has harvested rather than pulled.
+Every ending guards on `status === 'active'`, so replaying a whole answer log ends nothing twice.
+
+**The spine is walked by `packages/task-engine/src/stage.ts`, and it advances on what is known rather than on what is likely.**
+`standingOn(crop, planting, on)` walks a crop's `stages` from where the planting stands, and `advancedPlanting` is the same answer as a planting.
+Three of the six entry-condition kinds are used by the catalogue: `task_completed`, `elapsed_days` and `user_observation`.
+Only `elapsed_days` needs nobody, so only it moves a planting inside `standingOn`; the other two are named by `waitingOn` rather than filled in, and each has a reader of its own that takes the gardener's answer as an argument.
+`plantingAfterObservation` in `observe.ts` is the reader for a look and `plantingAfterCompletedTask` in `stage.ts` is the reader for a finished job, and both guard on the plant's own position so a whole answer log can be replayed without moving anything twice.
+`typical_duration_days` sits on every stage and would make a plausible substitute, and using it would be the product claiming a plant had germinated because the average one would have.
+The three kinds no record uses are answered `no_reader` for the same reason: arithmetic written against no real spine could not be checked against one.
+
+**A stage may carry two conditions, and which one a plant is waiting on is a fact about the planting.**
+`entry_condition_direct_sown` beside `entry_condition` is what enters a stage for a plant sown where it will grow, and `wasRaisedUnderCover` in `stage.ts` is what chooses between them.
+Basil, broccoli, cabbage and cauliflower are the only four records that need it and the linter's `direct-sown-route` rule is why: a record that publishes `direct_sow` and gates a stage on a completed `transplant` has to carry the second condition, because a plant standing where it was sown is never offered that job and would stand at the stage before it for the whole season.
+It is a second condition rather than a second spine because one stage of five differs, and the durations, the water, the frost tolerance and the actions are facts about the plant rather than about how it was started.
+The same rule refuses a second condition on a crop that cannot be sown in place, and one that is itself a `transplant`.
+No migration goes with it: `crop_stages` carries no entry condition at all, so the whole of a spine reaches the database inside `crops.document`.
+
+Two callers apply it and they apply it to different things.
+`replaySeason` grows each planting as it walks the days, so a plan reaches the work a later stage asks for instead of freezing every plant at the stage it held on the first morning.
+`apps/app/src/season/grown.ts`, wired by `season/use-growth.ts` and mounted as `GrowingPlants` in `app.tsx`, moves the stored planting as real days pass, which is what the Garden tab draws and where the next rebuild starts counting from.
+The device half deliberately does not rebuild the plan, because the engine already planned the advance.
+
+**A `user_observation` gate is asked as a job, and answering it is the only thing that moves a plant past its first stage.**
+Every one of the 35 records gates its second stage on one, and all 36 of the catalogue's `elapsed_days` gates sit at position three or later, so until 20 August 2026 no planting could reach any stage past its first and sixteen of the nineteen rules never fired.
+`voice-confirmation.html` rules its own card out for the asking: a question that needs the gardener to walk outside and look "is a task with a window like any other task, and it is scheduled rather than asked".
+So it is a job in the `observe.confirm` family rather than a prompt, decided in `packages/task-engine/src/observe.ts` and bridged back by `apps/app/src/season/observed.ts`, wired by `season/use-observed.ts` and mounted as `ObservedPlantings` in `app.tsx`.
+`docs/design-requests/2026-08-20-asking-what-the-plant-looks-like.md` is the analysis behind it.
+
+**A `task_completed` gate on a plant that is already growing is read by `apps/app/src/season/worked.ts`.**
+Which family may move a stage is the crop record's own business and there is no list of movers anywhere: a stage carrying `entry_condition: { kind: task_completed, family: X }` is the record saying that finishing a job of family X enters it.
+Nine of the thirty-five records name `transplant` there, so aubergine, basil, broccoli, cabbage, cauliflower, celosia, cherry tomato, kale and sweet pepper had the planting-out job released every morning of its window, answered every morning, and stood at `seedling` until the season ended.
+The same fold counts a day of the hardening-off run, because both are a finished job changing the plant rather than the ledger; `season/use-worked.ts` is the wiring and `WorkedPlantings` in `app.tsx` is where it is mounted.
+It guards on `status === 'active'`, which is exactly the set `season/sown.ts` does not touch, so the sowing bridge and this cannot both fire on one answer.
+Nothing follows a confirmation's `subject_task_id`: answering a confirmation Done means the job underneath it did **not** happen, and reading it as a finished job would invert the answer.
+Neither field reaches the account yet; see "Hardening off" below and `packages/db/src/garden.ts` for the two columns that are missing.
+
+**The question is the crop record's own, and nothing writes a second one.**
+`waitingOn` carries the curated prompt with it and the template's `card_body` is `{observation}` whole, because only 6 of the 125 prompts fit the 48 character headline cap and the median is 66.
+The headline is one short imperative per stage, in `STAGE_OBSERVATION_HEADLINES` in `packages/task-engine/src/templates.ts`, because every other card in the catalogue heads itself with the job and the job here is to go and look.
+One question per space per morning, longest wait first: a bed of four crops germinating in one week would otherwise fill the whole four-card day with looking.
+It sits at urgency 3 rather than the family's own 2, and `OBSERVATION_URGENCY` in `generate.ts` carries the measurement that settled it: at 2 it lost the per-space daily cap to a watering job on every day of the seeded season and was never released once.
+
+**"Not yet" is a fourth answer, not a deferral and not a refusal.**
+`declined` says the job will not happen and `not-today` is scoped to one day, and neither is true of a gardener who looked carefully and the shoots are simply not up.
+`not-yet` in `apps/app/src/record/answers.ts` settles the card without closing the question: it files nothing in the diary, writes nothing to the account, leaves the plant where it was, and the engine asks again when the window runs out.
+Two degrees rather than the three the design system allows, because the middle one has nowhere to be filed: a planting stands on one stage and cannot stand on two.
+The stage an answer moves a plant to is read off the template that asked, through `stageObservedBy`, never off the answer.
+
+**`planting_stage_events` is the plant's history: one row for each stage it reached, saying which stage it came from, which it reached, who said so and on what day it happened.**
+`0026_what_a_plant_looks_like.sql` decides that, which `0022` and `0023` both deliberately refused to do, and three refusals follow from it and are written into the file.
+It is a log of arrivals and never of observations, so a "not yet" writes no row at all.
+It records the day the gardener looked and not the moment we heard, because every `elapsed_days` gate after that stage counts from there.
+It carries no evidence, so `evidence` stays null until there is somewhere to keep a photograph.
+`advance_planting_stage` is the only write path, forward-only by the ordered `stage_key` enum, which refuses a perennial's second year and says so; the comparison becomes `crop_stages.ordinal` within `year_index` when perennials arrive after v1.
+The table is still unreadable by `authenticated`, because the reader that would need it is the diary's first-of-the-year badge and that does not exist yet.
+
+**Where a seed went is a fact about the planting, and `plantings.raised_under_cover` is where it is kept.**
+`isUnderCover` reads the planting's own `raised_under_cover` on every stage up to and including the one a plant waits at, falling back to `plantings.source` and then to `sowing.propagation_methods` where nothing has said: a plant somebody else raised came from under cover whatever its record says about sowing it.
+The waiting stage was exempt from that until 20 August 2026 and answered true whatever the planting said, which was this function's whole definition before the field existed.
+That is what offered hardening off and planting out to a basil that had been growing where it stood since May, and what stopped the rain landing on it and the frost reaching it.
+Absent is a genuine third answer and means nobody has said: every row written before `0024_how_a_planting_was_started.sql` carries it, and the fallback is exactly the reading each of them had.
+Both flows that create a planting fill it in where the crop record settles the route, which is `raisedUnderCoverFor` in `apps/app/src/onboarding/space.ts`.
+Basil, broccoli, cabbage and cauliflower name both routes and are left unanswered at creation, because nothing about the crop or the space can tell which one the gardener will take; `space.test.ts` derives that list from the catalogue rather than restating it, so a curated record that gains or loses a method fails there.
+Answering one of the two sowing jobs is what settles those four, in `apps/app/src/season/sown.ts`, and the app asks no new question for it.
+Those same four are the reason `entry_condition_direct_sown` exists: until 20 August 2026 their spines described the raised route only, so a plant sown in place stood at `seedling` all season, watered at the seedling rate, never protected and never picked.
+It reaches the account through `set_planting_raised_under_cover` and the garden edits outbox, so a reinstall does not put the tray back out in the frost.
+
+**The seeded fixture is a bad witness for anything about the planting lifecycle.**
+Three of its four plantings are hand-written `active`, which is why two reviews passed over a defect that emptied every real gardener's Garden tab.
+Prove a lifecycle claim on a garden built the way onboarding builds one, where every planting starts `planned`; `chosenGarden()` in `apps/app/src/season/season.test-helper.ts` is that garden.
+It is a bad witness for planting out for a second reason: it opens in the middle of August on plants already at `fruiting` and `vegetative`, so it offers no planting-out job and no day of a hardening-off run at all.
+`raisedGarden(daysDone)` beside it is the same garden with its two transplanted crops standing where a plant raised under cover stands.
 
 **Hardening off is a run of daily cards, derived and counted from what the gardener confirmed.**
 The length is the crop record's own `sowing.hardening_off_days`; the shape is derived in `packages/task-engine/src/hardening.ts` from five figures in `packages/domain/src/constants.ts`, each read off published extension guidance and cited there.
 On the fourteen days every transplanted record states it is one hour on day one climbing an hour a day, the plants out of shelter and into open sun on days 10 to 12, and out overnight on days 13 and 14.
 The run is counted backwards from the frost-guarded planting-out date, so in mountain terrain it moves with the widened margin; `tools/simulate/src/frost-guarded-scheduling.test.ts` is where that composition is proved, because it is the only place that depends on both packages.
 A missed day is never skipped: `hardening_off_days_done` on the planting is the count, the window is exactly one day, and the card states the projected planting-out date, so three days lost move the plants three days later and no more.
+Nothing wrote that count until 20 August 2026, so day one was offered every morning of the window and the planting-out job behind it was held all summer; `plantingAfterHardeningDay` in the engine is the write and `apps/app/src/season/worked.ts` is what calls it, onto every plant in the group rather than onto the one the card names.
+It counts one day per day and only forward, so a replayed log lands where a morning at a time lands.
+Neither `hardening_off_days_done` nor `last_hardened_off_on` has a column, which `packages/db/src/garden.ts` says in full, so a run restarts after a reinstall.
 One card per crop per space, spoken for by the least advanced planting, and `harden_off` sits at urgency 2 so a fortnight of small daily jobs never displaces a frost or a closing window.
+
+**A plant raised under cover has to reach the ground, and the record is what says so.**
+`sow_indoor_transplant` is the tray and the move together, so every record that publishes it must gate a stage on `{ kind: task_completed, family: transplant }` and ask for `harden_off` at some stage before it.
+`planting-out-route` in `packages/crop-schema/src/lint.ts` refuses a record that does neither, and `direct-sown-route` beside it is the mirror: a record that also publishes `direct_sow` carries `entry_condition_direct_sown` on that stage, and `wasRaisedUnderCover` chooses between the two.
+Without the gate `stageBeforePlantingOut` finds nothing, `isUnderCover` is false for every planting, and the plant is picked from while the record still says it is in a tray; without the hardening action no day of the run can be earned and the planting out that waits on it is held all season.
+Eleven records were in the first state and one in the second until 21 August 2026, which is finding 1 of MVP walkthrough 7.
+
+**A sowing under cover is a promise to plant out, and the product does not make one it cannot keep.**
+`reachesTheGround(crop, exposure)` in `packages/task-engine/src/planting-out.ts` is the one judgement, and it holds the citation lists the planting-out job rests on, exactly as `sowing-confidence.ts` does for the sowing at the other end.
+A record marking `sowing.hardening_off_days` low can be raised and planted out under glass, where no day of the run is asked for, and cannot be raised in an open bed at all: `ruleSowIndoor` withholds the sowing and `sowingOutlookFor` answers `never_reaches_the_ground`, which the plant list draws as a refusal with a sentence rather than as silence.
+Four records are in that state; three publish a direct sowing beside the tray and keep it, and sweet pepper does not and is refused an open bed outright.
+
+**A planting-out card is offered from the plant's own position as well as from the frost date.**
+`notYetGrownHold` in `generate.ts`.
+The two are anchored to different things, so the frost date really can arrive while the plant is still short of the stage its record says a plant waits at, and answering the card then asks the stage machine to move a plant that is waiting on a look: the answer moves nothing, the card is spent, and the plant stands still for the rest of the season.
 
 **What a fruiting crop needs is curated per crop, never inferred from the fact that it fruits.**
 Four fields carry it, and each one is paired with the stages that use it by its own linter rule, the way the flower sexes are.
@@ -509,6 +1880,29 @@ Feeding and composting are deliberately not in that group: they are things a gar
 It agrees at every lowland location and fails in mountain terrain, so a derived cell in complex terrain is not trustworthy.
 Changing a frost constant fails that test: read the comparison before deciding the new value is the right one.
 
+**The weather line is a closed set of five shapes, and the first one that fits is the whole line.**
+`component-surfaces.html` settled it on 17 August 2026 and extended it on 18 August, and `weatherLine` in `apps/app/src/day/copy.ts` is the only place it is written: a freezing day is the frost sentence and nothing else, a day reaching 1 mm names the rain, a day whose strongest sustained wind stayed at or below 11 km/h names the wind, a day carrying a published sunshine share names the sky, and a day carrying none is the temperature alone.
+There is one second half and never two, so each shape replaces the one under it rather than competing with it.
+11 km/h is the top of Beaufort force 2 rather than a figure chosen here, it is the day's **maximum** and never its mean, and a **missing** wind reading falls straight past the row to the sky, because silence is not calm and every recording made before 18 August carries none.
+The sky is three words and not four, `bright`, `cloudy` and `overcast`, because the forecast row holds a share of daylight with direct sun and nothing that counts cloud: a share can say the sun was out and cannot say the sky was empty, which is why `clear` has no threshold at any figure.
+`bright` reads the ventilation rule's own `GREENHOUSE_SUNNY_DAY_FRACTION` off the same field, so the header and that rule cannot call one day two things.
+`damp` and `dry` stay retired and the card publishes no threshold for either, so neither may be added.
+The card's counts are reproduced in `copy.test.ts` against `data/fixtures/weather/seasons/44.98_-93.26_2027-03-01.json`: 34 of its 245 days meet the wind figure, a frost speaks for two and rain for four, so `still` is drawn on 28, and all 28 read `bright` without it.
+
+**The day bar takes a second row when the date and the weather will not share one.**
+The same card, and `weatherTakesItsOwnRow` in `apps/app/src/day/day-bar.ts` is the arithmetic: the date, the weather and the 36dp season control with an 8dp gap each side of the weather, against the block's width.
+Every word is kept, nothing is shortened and nothing is dropped, and the control never moves.
+**It is decided by measuring the two strings, never by a width breakpoint**, because both change length with the gardener's units and with the date itself; `ui/date-header.tsx` measures them in a hidden pair of boxes that draw exactly what the bar draws, glyph included.
+It is ordinary behaviour rather than an edge case: the frost sentence takes the second row on 78 per cent of the date strings the product can write at the 360dp floor, and on 8 per cent at the widest the bar is ever drawn.
+
+**The forecast row carries wind and reference evapotranspiration; the wind has a reader and the evapotranspiration has none.**
+The captain asked for both on 17 August 2026 so the retired words `still` and `damp` could come back on measurements rather than on a guess, and `still` came back on 18 August as row 3 of the weather line above.
+`wind_speed_max_kmh` is the day's strongest sustained ten metre wind, and `reference_evapotranspiration_mm` is the FAO-56 depth of water a reference grass surface would lose that day.
+Evapotranspiration rather than humidity because relative humidity is a ratio against temperature, so it climbs on every cold clear night by arithmetic, while evapotranspiration is a quantity of water that already carries the humidity term inside it along with wind and sun.
+Both are nullable and both default to null, so a recording made before they existed still parses; `packages/domain/src/weather.ts` carries the whole reason on each field.
+On the archive path ERA5-Land publishes neither, so both come from ERA5 through the mapper's own first-model fallback, which means a replayed wind figure is a 25 km grid mean and a 25 km grid mean is not a garden.
+The thresholds are the design system's to set from the recordings, and `clear` and `dry` do not come back at any threshold.
+
 **Never state a folk measure.**
 Design system amendment A5: every dimension the product states to a gardener is a number with a unit, because a coin, a mug and a hand span are different sizes in different countries.
 Where the product must ask for a dimension, offer banded choices or a photograph and state the precise number back, and never ask for one it can infer.
@@ -525,6 +1919,26 @@ Every curated number stays metric and Celsius; the conversion belongs to display
 Three rules settle a figure: state the source's own number when the source is already in the system being read, so "at least 12 inches" reads `12 in` and never `30.5 cm`; never round finer than the source's precision, because `30.48 cm` is worse than the original; and never round so coarse that a length that is there reads as zero.
 The vocabulary is `packages/crop-schema/src/unit-tokens.json`, read by the same two gates the folk measures use.
 Storage keeps `profiles.length_unit_system` and `profiles.temperature_unit`; the app keeps the choice on the device until the slice that first writes this database at run time exists.
+
+**A comparison made in one unit and stated in another has to allow for both roundings, and `depthSuffices` is the only one this product makes.**
+`apps/app/src/onboarding/depth.ts`, read by the shortlist's refusal, by the container the add-a-plant flow chooses, and by the read-back line under the size questions, so no two screens can disagree about the same bed.
+Every `container_depth_min_cm` is a whole inch from an extension source held in centimetres to one decimal, so twelve inches is 30.5 and not 30.48, and `depthBands` restates those same boundaries again as whole inches in one table and whole centimetres in the other.
+Comparing the two figures as written refused a bed for being exactly the depth it was asked for, in both unit systems, and the sentence then read "it wants 12 in of soil and this one is 12 in".
+Equal has always passed and still does; `DEPTH_ROUNDING_CM` is what the rounding costs and says where it comes from.
+It is one centimetre rather than half of one because the metric table restates twenty-four inches as sixty against the record's 61, and `depth.test.ts` holds the claim that widening it moves exactly that one comparison across every band figure and every curated record.
+The other half of that fault is the sentence: `barelyTooShallowLine` in `onboarding/copy.ts` states the requirement once where both figures would be written the same, because a container depth is stated to the whole inch and two depths that really differ can read alike.
+`onboarding/depth.test.ts` holds both halves, and its last case walks every depth band against every curated record so a refusal onboarding can produce never states two figures that read the same.
+
+**A depth band boundary is a figure the curated catalogue decides something at, and the deepest band carries the deepest of them.**
+`DEPTH_BANDS` in `apps/app/src/onboarding/bands.ts` runs to twenty-four inches, which is the 61 cm the cantaloupe and the watermelon each state, so a gardener with a two-foot bed can say so.
+It stopped at twelve until 21 August 2026, so the deepest bed anybody could describe was planned as exactly twelve inches and both crops were refused in every band a gardener could pick.
+Adding a crop that roots deeper than the top boundary is the same job again: give the table the boundary, in both unit systems, and let `depthSuffices` carry whatever rounding the metric restatement costs.
+
+**An open band is planned at its floor and read back in the words the gardener pressed.**
+`figureOf` understates on purpose, because a bed reported shallower than it is costs a crop off the shortlist and one reported deeper costs a crop that does not fit.
+That makes the planning figure and the answer two different things on an open band alone, so `depthAnswer` in `onboarding/read-back.ts` says "Deeper than 24 in" rather than a flat 24 in, with the planning figure still marked out inside it.
+A band with two ends keeps stating its middle figure bare, which is the card's own rule and its own reason: showing the figure is what lets a gardener catch a band they misjudged.
+The size row still states a flat figure for a length band open at either end, which is the same fault one row up and is not fixed.
 
 **Frost is named in words, and every figure below freezing is marked.**
 Captain's decision, 9 August 2026, and it is both halves rather than either.
@@ -544,18 +1958,82 @@ The gate is `packages/task-engine/src/copy-length.test.ts`, a test rather than a
 It reads both caps from `@trellis/design-tokens`, so moving one in the design system moves the gate with it.
 No headline carries a slot the gardener typed, such as a container label, because free text has no length a cap can hold it to; the card body carries it instead.
 
-**The status kicker is not gated, and does not fit the cap the system states for it.**
-The kicker over a task card on the day is written by `apps/app/src/day/copy.ts`, not by the engine, so `copy-length.test.ts` never sees it and no other gate measures it.
-`renderRule.kickerMaxChars` is 28 and is honoured nowhere in this repository.
-Every kicker shape is inside it except "Any time in the next {n} weeks", which measures 29 to 32.
-The design system's own drawn specimen is that same 30-character sentence, in `scenario-onboarding.html`, so the token and the specimen disagree and the wording is the captain's to settle before a gate can be written.
+**A container label may be plural, so no template makes it the subject of a verb.**
+Onboarding builds the label out of the gardener's own answer: `spaceLabelFor` takes the plural noun above one and `containerPhrase` puts the count word in front of it, so a gardener who answered three grow bags has a container labelled exactly `three grow bags`.
+A template that wrote `The {container_label} needs about {water_depth}` therefore read "The three grow bags needs about 3/4 in of water" on the day's card, which is what the walkthrough of 2026-08-17 found.
+Every template now writes the label inside a prepositional phrase instead, such as `Sow thinly in the {container_label}` or `About {water_depth} over the {container_label}`, which reads the same however many containers there are.
+`packages/task-engine/src/container-plurality.test.ts` is the gate: it renders every template against a singular and a plural label and refuses a number-inflected verb where the label heads a clause.
+
+**A figure and the noun after it agree, and the template writes both.**
+`{plant_count}` writes the number and `{plant_count:plant|plants}` writes the word that agrees with it; the pattern is in `packages/task-engine/src/synthesise.ts` and nowhere else.
+Two shapes rather than one token carrying both, because one count is followed by a different word in different sentences of the same template.
+Agreement is read off the figure the gardener will see rather than off the number behind it, so a slot rendered through the conversion layer never matches and cannot be inflected by accident.
+`packages/task-engine/src/count-agreement.test.ts` is the gate: it renders every template at one and at three and fails on any count whose noun disagrees, which is what stops the next counted sentence written getting it wrong.
+A measurement slot is held out of that sweep, because a temperature is not a count.
+Where agreement alone cannot rescue a sentence, such as "each of the 1 plant", rephrase it, which is the same cure `container-plurality.test.ts` states for a label the gardener may have typed in the plural.
+It shares `candidateForTemplate` with the copy-length gate, so a template that gains a slot fails both on the same day.
+Pronoun reference is deliberately outside it, because telling an "it" that means the container from one that means anything else needs a parser.
+
+**The status kicker's cap is derived from the container floor, and it is 27.**
+The kicker over a task card on the day is written by `apps/app/src/day/copy.ts`, not by the engine, so `copy-length.test.ts` never sees it.
+`apps/app/src/day/kicker-cap.test-helper.ts` derives the cap and `kicker-length.test.ts` is the gate that sweeps every shape at every slot it takes.
+The derivation is two figures and the captain settled it on 18 August 2026: `layout.containerMin` less what the task card and the status line spend across the width leaves the words 235.00dp, and the densest sentence the product writes runs 8.6617dp a character, so 27 characters fit and 28 do not.
+The longest sentence the product writes is 27 characters and measures 218.28dp, which is 16.72dp inside that box, so the cap is the copy rather than a margin over it.
+`renderRule.kickerMaxChars` publishes 31, which is more than the box holds, and the gate treats the token as a ceiling to sit under rather than the figure to meet; correcting the design system's own card is firstmate's.
+Measure a new shape rather than counting it, against the Roboto file the visual harness pins: a count is the cheap test and the rendered card is the real one.
+`deadlineKicker` used to write "Before {weekday}" where weather closes the window, and the system's own two shapes are "Frost before {weekday}" and "Heat before {weekday}", because frost and heat share one hue and a glyph cannot carry the difference between them.
+`WEATHER_TAGS` holds both words and `statusKicker` passes the word rather than a boolean, so a new weather family is a word in that record and nothing else.
+
+**A status is one decision, and the hue, the glyph and the words are all read from it.**
+`CardStatus` in `apps/app/src/day/card.ts` is the design system's six: late, frost, heat, closing, routine and unconfirmed.
+`component-status-line.html` states the rule they exist to keep, which is that the glyph names the status and never the subject: a drop on a watering job or a seed on a sowing one has the same place on the card answering two questions.
+Five hues carry the six, because frost and heat are one kind of pressure and two different events, so the glyph is the only thing that tells them apart and `ui/icons.tsx` draws the flame as the flake's pair.
+**The cold hue is those two events and not every job that reads a forecast.**
+Watering is read off the rain and hardening off is read off the temperature, and the card says outright that the six are everything the generator can put on a card, so `cardStatus` reads the weather family rather than `weather_dependent`; the same narrowing is why a garden row no longer says "Weather" over a job whose window closes on a nameable day.
+The mark is `icon.size.sm`, which the card says this line is the case that step was written for, and it carries the 15 the app used to draw as evidence rather than as an option.
 
 **A task that says "get this" is dated backwards from the job that needs it.**
 `packages/task-engine/src/acquire.ts` is the `acquire` family, and it is the one rule that reasons over the whole space rather than over a single planting, so it runs after the others in `SPACE_RULES`.
 The lead time is derived and never picked: the item has to be here by the day the sowing task is first offered, which is `SOWING_LOOKAHEAD_DAYS`, and the task opens one acquisition window before that, so it appears four weeks ahead of the job.
 It groups the way the design system's container readiness card does, one job per crop's seed and one per container's fill, and never one card per plant.
 **No price, no shop and no link, ever.** Design system amendment A10, gated by a test over the whole template catalogue.
-The have-or-need mark lives on the planting in `packages/domain/src/garden.ts`, and `readinessMarkFor` is its only reader.
+The have-or-need mark lives on the planting in `packages/domain/src/garden.ts`; see "What the gardener has said about having a thing".
+
+**What one acquisition job covers is stated once, in `packages/task-engine/src/supply.ts`, and read from both ends.**
+The rule raises one job per crop for a seed, a plant or a support, and one per container for a fill, so the answer to it has to reach every plant that job spoke for: two radishes in one bed share one packet, and marking the named one alone would leave the plant beside it keeping the job alive.
+`supplyGroupKey`, `wantsSupply` and `plantingsCoveredBy` are that statement, and `acquire.ts` builds the jobs from them while the app closes them with them.
+Which supply a released job asked for is read back through `supplyAcquiredBy`, off a lookup table built from `acquireRuleId` rather than by parsing the rule identifier, because a string that is parsed is a string that stops parsing the day it changes shape.
+
+**Answering an acquisition job Done writes the mark the engine reads, through the third bridge.**
+`apps/app/src/season/stocked.ts` is the rule and `use-stocked.ts` is the wiring, beside `sown.ts` and `observed.ts` and running off the same `useNewAnswers`.
+It is what makes the job close: a candidate is keyed on the day it was generated, so an answer settles that morning's card and the plan goes on releasing a fresh one until the garden itself says the thing is here.
+Idempotence is derived from the garden rather than from a record of what has been acted on: only plants the season still holds without the mark are folded, so a log replayed from the beginning reaches the same garden.
+The fold rebuilds the plan, because the acquisition rule reads the mark and a mark that reached the garden but not the plan would leave the card standing; `restockedSeason` in `season/replan.ts` is that rebuild, and it is quiet because the plan-moved sentence has no noun for it.
+The Garden tab's own tap does not rebuild, because the only supply it marks is `container` and no rule reads that one.
+
+**A sowing window has two ends, and an acquisition reads both.**
+`sowingOpensFor` matched on the day a window opens until 20 August 2026, so a chance already under way counted as gone.
+A gardener who set their garden up mid-season had every acquisition date behind them on their first morning: the sowing stood on their list and the seed job that funds it never spoke, for 173 days on a Minneapolis radish.
+So the seed is dated against the soonest chance whose window has not shut, and `acquisitionDates` answers with the deadline that chance still has.
+While the job is ahead that is `IN_HAND_LEAD_DAYS` before it, which is the day the sowing first appears and is what the family was built on.
+Once the job stands on the list the lead-time promise is spent by the calendar rather than by the gardener, so the deadline becomes the day the sowing window shuts, which is the day the seed stops buying anything this year.
+`acquire.seed.sowing_open` and `acquire.growing_medium.sowing_open` are the words for the second case, because every sentence of the first two is a claim about lead time.
+
+**A job that pays for another job is released ahead of it, and that is stated rather than left to rule order.**
+`FAMILIES_FUNDED_BY_SUPPLY` and `fundsJob` in `packages/task-engine/src/supply.ts` say which work each supply pays for, and `orderForRelease` in `validate.ts` puts each funder immediately before the earliest job it funds.
+The caps cut that list at a prefix, so a funded job is reached only once its funder was, which makes "no sowing goes out on a day that refused the seed for it" a property rather than a hope.
+Before it, a sowing and its seed job both sat at urgency 3 and the per-planting rules ran first, so a garden set up mid-season put three sowings in front of a daily cap of three and every shopping trip behind it; because an acquisition only speaks for a plant still `planned`, the morning the gardener acted was the morning the seed job stopped existing.
+Fix an ordering fault of this shape here and never by raising `TASK_VOLUME_CAPS`, which is a promise about how much the product asks of somebody.
+Only an acquisition funds anything and nothing funds an acquisition, which is what keeps the ordering a line rather than a knot.
+Support and bought plants keep the first deadline for their whole lives: each is dated against one day rather than a window, so there is no far end to read.
+
+**The day's temperature is the median of four national models, never Open-Meteo's own pick.**
+Passing no `models` parameter resolves to `best_match`, which chooses a **different** national model per location: at Minneapolis it picks an accurate one and at Seoul it picks the Japanese model, which read 27.3C on a day four other models and two independent observations said 33.
+Every fixture and test garden in this repository is Minneapolis, which is why nothing caught it for months.
+So `packages/weather/src/open-meteo.ts` takes the median of the same four models `MULTI_MODEL_MEMBERS` already names for the frost probability, from the same second request, with the maximum added beside the minimum.
+Measured error over 40 days: 0.89 at Seoul and 0.77 at Minneapolis, against `best_match` at 1.46 and 1.03.
+A model that answers nothing for a day is left out of the median rather than counted, and the aggregate series is the last resort on a day none of the four answered.
+Captain's decision, 14 August 2026.
 
 **The free tier of Open-Meteo is non-commercial.**
 See `docs/licensing.md`.
@@ -566,6 +2044,13 @@ Plan section 11.4.
 Provider keys, the gateway key and the Supabase secret key belong to `apps/engine`, because anything that costs money is called from where the money is spent.
 `apps/app/src/env-contract.ts` is what enforces it.
 
+**The signed-in session lives in the phone's keystore, split across entries.**
+`apps/app/src/session/` is the whole of it: the chunking rule, the one-time move from the store the app used to use, and one wiring file that names a platform.
+A keychain entry holds about 2048 bytes and a session is bigger than that, so the value is spread across `<key>.0`, `<key>.1` and so on with a `<key>.manifest` beside them.
+The manifest is the commit record, which is why a half-written session reads as no session rather than as a broken one.
+The web has no keystore, so the same adapter runs over `localStorage` there and is not secure; that is the visual harness only, and `app.config.ts` says why the platform exists at all.
+The captain settled this on 2026-08-10, against finding 17 of the code practices audit.
+
 **`apps/app` is bundled by Metro, not resolved by Node.**
 It has its own `tsconfig.json` and is excluded from the root one, and its local imports carry no `.js` extension.
 The two build-time modules at the app's root are the exception and carry `.ts`, because Expo hands their imports to Node.
@@ -574,6 +2059,12 @@ Metro does not understand the `.js` a workspace package writes for a `.ts` file,
 That is what lets a screen import `@trellis/domain`, and it is the file to look at when a workspace import resolves everywhere except in the app.
 Metro cannot bundle `node:fs`, so a package the app reaches has to keep its file reading behind a separate entry point: `@trellis/crop-schema/pure` is the schema, the bounds and the linter, and the package root adds the loader on top of it.
 `packages/task-engine` imports the `/pure` half, and `eslint.config.mjs` refuses the root there by name, because the engine now runs on the phone as well as on this machine.
+
+**Never name `expo-env.d.ts` or `.expo/types/**/*.ts` in the app's `include`, or `apps/app/tsconfig.json` goes dirty on every dev-server start.**
+Typed routes are off, so `expo start` deletes `expo-env.d.ts` and strips those two names out of `include`, and the strip is a write through `@expo/json-file` that reformats the whole file and deletes every comment in it.
+The code path is `startTypescriptTypeGenerationAsync` calling `forceRemovalTSConfig` in `@expo/cli`; it writes only when it has something to remove, so a file naming neither is left alone and keeps its comments.
+That is the whole fix, and it cost a local clone six days of being unable to fast-forward before it was found.
+`EXPO_NO_TYPESCRIPT_SETUP=1` is Expo's own switch for the wider TypeScript setup and is the fallback if a future Expo starts writing for another reason.
 
 **The app's own source gets Hermes globals, and nothing else.**
 `apps/app/index.ts` and `apps/app/src/**` are the code Metro puts on the device, so `eslint.config.mjs` hands them `REACT_NATIVE_GLOBALS` rather than Node's or a browser's.
@@ -594,6 +2085,13 @@ Two changes in one tick then keep both; building the next value from the render'
 The write follows the settled value rather than being computed beside it, which is why each of the three stores writes from an effect and holds what the device already had, so the value just read is not written straight back.
 `use-unit-preferences.test.tsx`, `garden/use-garden.test.tsx` and `record/provider.test.tsx` press one control that makes two changes, which is the only shape that can catch this.
 
+**Every change to the season stores the whole season, and that is measured rather than assumed.**
+`SeasonProvider` stringifies the whole wire whenever it moves, so one press of the counted field stores the entire season and a gardener going from three plants to fifteen stores it twelve times.
+Measured 2026-08-14: a season is 196 KB for the garden the repository seeds and 380 KB at what the free tier then allowed, and storing the larger one costs 1.3 ms of JavaScript at Chrome's low-end-mobile CPU setting.
+No plan bounds a garden since 18 August 2026, so what bounds the heavy half is now the curated catalogue's 35 records rather than a plantings ceiling.
+That is not a lag anybody feels, because the store is a passive effect rather than part of the render, the disk write is off the JavaScript thread, and the counted field has no hold-to-repeat, so twelve plants are twelve taps about 200 ms apart.
+`docs/season-write-cost.md` holds every figure, the fix that was therefore not built, and the four changes that would make it worth measuring again.
+
 ## The design system
 
 **The design system is the source of truth for anything a user sees.**
@@ -606,12 +2104,26 @@ Where a genuine need is not covered, extend the system deliberately: name the ad
 A silent one-off is the exact failure the system exists to prevent.
 
 **A design card's literal is not the token.**
-The screen-level cards were hand-lifted from the same system, and they carry figures that drifted off it: a 52dp control where the touch scale says 56, a 44dp target where the floor is 48, a 7dp gap where the smallest spacing step is 8, a 15/600 label where no such step exists.
+The screen-level cards were hand-lifted from the same system, and they carry figures that drifted off it: a 52dp control where the touch scale says 56, a 44dp target where the floor is 48, a 7dp gap where the smallest spacing step is 8, a 15/600 label where no such step existed.
+That last one has since been answered: `titleSmall` is 15/600, so a card drawing a label at that size is now on the scale rather than off it.
 Where the card and the scale disagree, the scale wins and the code says so in a comment.
 Where a figure is off the scale entirely, such as a 1.5dp boundary or a 36dp ring, it is taken as the card draws it, as a named constant naming the card it came from; `DAY_BAR_MIN_HEIGHT` in `apps/app/src/ui/date-header.tsx` is the pattern.
 A constant of that kind is temporary by nature: when the system later names the figure, the constant goes and the token takes its place, which is what happened to the focus ring's own offset and halo in version 3.0.0.
 Never round a real gap onto a step the system did not use, and never retype a figure that a token already holds.
 A type step is the exception to the second half of that: it is five coupled values rather than one number, so a surface takes the whole step the document declares and never assembles one out of a card's literals.
+
+**The outdoor floor is two figures, and neither of them is 15.**
+`foundations-type.html` enforces 17 for the instructions a gardener follows while holding a trowel, and 12 for everything else, which only capitals may reach; the one sentence-case step below 15 is `legend` at 13, and it is the window bar's and nothing else.
+So a surface promoting a card's own literal onto the scale takes the smallest declared step at that weight, never the smallest step at 15.
+The space carousel promoted `.spacecar`'s 13/600 label to `titleMedium` at 17 to clear a floor no card states, and the words the design system draws on one line came out on two.
+
+**A CSS rule the design system writes on one property has to arrive whole.**
+Every one of the five geometry defects the captures of 14 August 2026 measured was half of a rule.
+`.btn-icon` is `margin: -12px`, and the app pulled the back target on the leading edge in one place and on neither in the other, so the glyph sat 12dp low everywhere and onboarding's bar stood 24dp taller than the card on all seven screens.
+`.tabbar button` is `flex: 1 1 0; padding: 8px 0` and the app set the growth without the basis and the top without the bottom, so no two destinations were the same width and the row sat 8dp low.
+`.pips i` carries a hairline the app drew nothing for.
+Read the whole declaration, take every property in it, and derive each figure from the token that already holds it.
+`BACK_TARGET_INSET` in `apps/app/src/ui/app-bar.tsx` is exported so the two bars that draw that control cannot disagree.
 
 **Token version 3.0.0 settled the line weights, and removed two names doing it.**
 The scale is hairline 1, meaningful 2 and heavy 4, with nothing between 2 and 4: hairline decorates, meaningful carries meaning, and heavy carries state.
@@ -621,6 +2133,13 @@ The status rule down the side of a card and the diary's changed-rule quote are `
 **A focus ring is an outline, not a border, so it has a scale of its own.**
 `focus.ringWidth` 3, `focus.ringOffset` 2 and `focus.haloWidth` 2, and the system states plainly that an accessibility surface is not thinned to settle a question about borders.
 Never reach for a `border.*` width in `apps/app/src/ui/pressable.tsx`.
+
+**An inline mark beside text is `icon.size.sm`, and that is a floor rather than a size to be judged against the words.**
+`foundations-iconography.html` names the case in full: a snowflake on a status line, a chevron on a link, a leaf on a diary badge, an arrow on a back control.
+Where 20 looks heavy against the words, the drawing around it changes and the mark does not shrink, and the card lists 12, 13, 15, 16 and 19 as the drift it was written to end.
+So a glyph that reads as needing to be smaller is a row that needs more room, and there is no step below 20 to reach for.
+The last surviving 12 was the counted line's arrow, retired on 16 August 2026; at 20 it draws 12px of ink beside 15px of letters, so the weight argument it carried was never true.
+Hold a new glyph to `tokens.icon.size.*` in its own test, the way `ui/controls.test.tsx` and `ui/diary-entry.test.tsx` do.
 
 **A box that holds a drawing never carries a height.**
 Every one of them is `layout.drawnBoxAspect`, which is 9:7; the width comes from the column it sits in and the height follows.
@@ -638,11 +2157,21 @@ The package has no hand-written source, which is why its `exports` point straigh
 
 `pnpm design:pull --from <path to tokens.json> --sunlight <path to sunlight-results.json>` regenerates all five from freshly pulled files, and `pnpm design:pull` on its own regenerates them from the committed copies, which is what a change to the generator needs.
 **Only firstmate pulls from the live design project**, because it is the only party that touches it; the pull itself is one `DesignSync.get_file` written to a path, and this command takes it from there.
-`pnpm design:check` is the offline half of the drift check: it fails when the five artefacts no longer agree, which is what a hand edit produces. It runs in CI beside `pnpm enums:check` and needs no network and no credential. Comparing against the live project is firstmate's scheduled job, where the credential already lives.
+`pnpm design:check` is the offline half of the drift check: it fails when the five artefacts no longer agree, which is what a hand edit produces. It runs in CI beside `pnpm enums:check` and needs no network and no credential. Comparing against the live project is firstmate's scheduled job, where the credential already lives, and it is the same command with `--from` naming a freshly pulled file.
 
-**The token version moves whenever a key is added, removed or renamed**, under ordinary semantic versioning, so a removal is a major bump.
+**The drift check compares content, and never the version.**
+When it refuses, it names the exact key paths that moved and quotes both sides around the change, so nobody has to diff two thousand-line documents by hand to find one sentence.
+`tools/design-sync/src/document-diff.ts` is the comparison and `drift-report.ts` is what it prints.
+The reason is measured rather than assumed: on 2026-08-13 the committed token file and the live project both said version 3.3.0 and differed at `type.scale.titleMedium.usage`.
+When that happened a version moved only for a key added, removed or renamed, and an edited value was none of those, so a `usage` string could move on either side without the number ever changing.
+A changed value is a patch from 15 August 2026, so that same pair would now read 3.3.0 against 3.3.1, and the check still compares content rather than the number, because only firstmate can move the design project's half and a copy that has not been pulled carries whatever version it was written with.
+`usage` is not decoration, because it is what decides which type step a heading takes.
+The report says so in as many words when the two copies declare the same version, because that is the case a reader would otherwise call a false alarm.
+
+**The token version still moves whenever a key is added, removed or renamed**, under ordinary semantic versioning, so a removal is a major bump.
+A changed value is a patch, settled by the captain on 15 August 2026: `renderRule.kickerMaxChars` going from 28 to 31 took the version from 3.5.0 to 3.5.1.
 It is a field inside `tokens.json`, which is generated, so bump it in the token file the pull reads and regenerate rather than editing the generated copy.
-Both sides have to carry the same version or the online drift check disagrees with the repository, and only firstmate can move the design project's half.
+It is how a person reads what changed between two pulls; nothing gates on it, for the reason above.
 
 **The lint rules are what hold the policy up.**
 `tools/design-sync/eslint-design-rules.json` bans a hex colour, an off-scale size and a size worked out by arithmetic in `apps/app/**/*.tsx`, and `eslint.config.mjs` loads it. The same file is what `tools/design-sync` tests, so the selectors under test are the selectors that run.
@@ -654,7 +2183,7 @@ This is the same shape as the folk-measure gate above: one vocabulary file, read
 It is one shared component rather than a hook, because a hook has to be remembered: `eslint.config.mjs` refuses React Native's own `Pressable` everywhere under `apps/app/src` except in that one file, so a new control gets the ring by writing the same import every other control already writes.
 Android decides when the ring shows, which is the part with no React Native answer of its own: a `Pressable` is `focusable` and never `focusableInTouchMode`, so touch mode stops a tap moving input focus and `onFocus` is already the keyboard, D-pad and switch signal rather than a tap.
 React Native 0.86 emits no focus event for a view on iOS at all, where Full Keyboard Access draws the system's own indicator instead.
-`apps/app/src/ui/pressable.test.tsx` proves when the ring shows and `apps/app/pressable-import.test.ts` proves the import ban bites.
+`apps/app/src/ui/pressable.test.tsx` proves when the ring shows and `apps/app/import-bans.test.ts` proves the import ban bites, alongside the one that keeps a surface from reading the window for itself.
 
 **A shape inside an SVG is the one control that ban cannot see, so never give one `onPress`.**
 The compass at onboarding step 4 did, and it carried no focus ring for it: the rule refuses React Native's `Pressable` by name, and an SVG `Circle` is not that import.
@@ -663,23 +2192,60 @@ The same shape drew nothing whatsoever in the visual harness: `react-native-web`
 Measured 2026-08-12; the React Native tree had all three circles, so a phone drew them and only the picture was wrong.
 That is the shape of this class of defect, and the cure for both halves is the same one: a control is a control, and a drawing only draws.
 
+**The band is one component and its mark is a property of the band, never of its hue.**
+`apps/app/src/ui/band.tsx` draws it and `apps/app/src/band.ts` holds the table of which hue and which mark each state takes.
+`scenario-add-space.html` states the whole component and bans one drawing by name: a coloured rectangle with no boundary and no mark is not this component, because two bands in the resting hue say entirely different things and the glyph is the only thing telling them apart at arm's length in the sun.
+The quiet strip's three bands are the readers today, and the sign-in and place screens are the other two callers.
+
+**A glyph in a flex row must be given a box of its own size, because on the web it shrinks.**
+`react-native-svg` draws a bare `<svg>` on the web, which is a flex item with the CSS default of shrinking, so on a band whose sentence wraps the mark came out 10dp against the 20dp the system states; measured 2026-08-17.
+Yoga defaults a node to not shrinking, so a phone drew it right and only the picture was wrong, which is the same shape as the SVG-control defect above.
+The design system's own stylesheet says `flex: 0 0 auto` for this; the app says `flexShrink: 0` with the size on a wrapper.
+
+**A mark the design system draws as a pseudo-element takes no space, and its counterpart may not take any either.**
+`.tabbar button::before` is the current-tab mark, hung off the top edge of the destination at `position: absolute; top: 0`, so it costs neither its own 2dp nor the column's 4dp gap.
+Standing it in the flex column cost both, so the app's tab bar was 6dp taller than the drawing's on every tabbed screen and its mark sat 9dp below the hairline rather than against it; measured 2026-08-14, fixed 2026-08-15.
+Read what a rule does as well as what it draws before turning a `::before` into a `View`.
+
+**How far a heading stands under what precedes it is the caller's answer, not the heading's.**
+`Question` in `apps/app/src/ui/onboarding.tsx` takes `above`, and `TITLE_GAP_ABOVE` holds the three gaps the design system draws: nothing above takes none, a 40dp glyph takes `space.sm` and a label line takes `space.xs`.
+One unconditional margin instead put eight of the eleven onboarding screens 12dp low, and doubled the gap on the one screen that also gave its glyph a margin.
+`docs/visual-comparison-chrome-heights-2026-08-15.md` is the measurement, and it names the same unconditional-margin shape still open on the line under the title, where the nine drawings disagree with each other.
+
 The rest of the system, meaning the cards, the components and the voice, is still in its own design workspace.
 Ask for a card rather than approximating what it says.
 
 **Drawing the Garden tab found the design cards looser than the token document, and the tokens won every time.**
-The cards' own SVGs carry a handful of colours the palette does not define: a ground tone, a grow-bag grey, an allium bulb, a flower centre and the scene's own label greys.
+The cards' own SVGs carry a handful of colours the palette does not define: a grow-bag grey, an allium bulb, a flower centre and the scene's own label greys.
 Each one is drawn from the nearest real token instead, and `apps/app/src/ui/garden/plot-scene.tsx` and `plant-glyph.tsx` name which.
 Ask for the card's intent rather than eyedropping its SVG, and where the palette genuinely has no answer, take the gap back to the system.
+Three of that list came back named rather than substituted: the captain's decision of 2026-08-14 put the ground, the bed fill and the sun path arc into the palette as `earth.ground`, `earth.soilBed` and `earth.sunPath` at token version 3.4.0, which is what taking a gap back looks like when it lands.
+
+**No earth tone has a dark counterpart, and minting one would be a defect rather than filling a gap.**
+The family is one flat map of twenty tones with no second half, because a garden is a picture: it is dimmed rather than repainted, by `theme.sceneOpacity.dark` on the scene's own `Svg` and by nothing else.
+So the app draws the same hex in both palettes, and what a dark capture measures is the declared value at 0.88 over the canvas.
+The band under an indoor window is the one part of the picture the palette still has no answer for: `earth.ground` is the earth a space stands on and measures 1.088 from `earth.wall`, so the system keeps the two out of one drawing and that band stays `paper-200`, with the reason written where it is drawn.
 
 **One gap found drawing the Tasks screen is still waiting on the system rather than settled locally.**
 The status palette predates the heat family, so a heat task takes the blue the task card defines as "weather you cannot argue with", which is the closest true statement the system currently makes.
 The window-bar track height was the other one, and it is now `layout.windowBarTrack`.
 
-**The display family is bundled, and a display step is only safe because of a gate.**
-Source Serif 4 Semibold is committed in `apps/app/assets/fonts` with its Open Font Licence, registered by `apps/app/src/display-font.tsx`, and asked for by the `family` each step of the scale carries: `textStyle` reads the family off the step, so the serif narrates and the platform sans instructs without a caller choosing either.
-A family React Native cannot find is not an error, it substitutes, and iOS finds Georgia while Android finds a sans, so `DisplayFontGate` holds the first frame at the canvas colour until the face is registered and throws if it cannot be.
+**Two faces are bundled, and a step that names one is only safe because of a gate.**
+Both are committed in `apps/app/assets/fonts` with their Open Font Licences and registered by `apps/app/src/bundled-fonts.tsx`.
+Source Serif 4 Semibold is the design system's, asked for by the `family` each step of the scale carries: `textStyle` reads the family off the step, so the serif narrates and the platform sans instructs without a caller choosing either.
+Google Sans Medium is not the design system's at all and is drawn on one control; see "The one control this product does not own".
+A family React Native cannot find is not an error, it substitutes, and iOS finds Georgia while Android finds a sans, so `BundledFontGate` holds the first frame at the canvas colour until both faces are registered and throws if either cannot be.
 Never draw a text step with a family, and never name `System`: the absence is what leaves San Francisco and Roboto to the platform.
-The licence is recorded in `docs/licensing.md`; the app has no third-party notice screen, and that is a gate on any public release.
+Both licences are recorded in `docs/licensing.md`; the app has no third-party notice screen, and that is a gate on any public release.
+
+**The one control this product does not own is the Sign in with Google button.**
+Captain's decision, 2026-08-13.
+Google's branding rules govern the whole control rather than its mark alone, and following them is required for app verification, so this is a submission gate rather than a taste question: the standard colour G may not sit on a fill that is not Google's light, dark or neutral, and `action.primaryFill` is neither.
+`apps/app/src/ui/google-button.tsx` is that control and carries the whole of the reasoning, the design system states it in a section of `screens-sign-in.html` called "The one control this system does not own", and `eslint.config.mjs` exempts that one file from the hardcoded-colour gate by name.
+**Nothing on it is a token and nothing on it may be made one**: every figure is Google's own at the scale of 1.2 the captain chose, written out rather than read from `@trellis/design-tokens`, because three of them land on a token of ours by arithmetic and a token that moved must not move a figure Google fixes.
+The mark is Google's own PNG in `apps/app/assets/google`, never redrawn, because `react-native-svg` renders neither the `foreignObject` nor the conic gradient the official SVG is built from.
+Google's light theme goes in the light palette and its neutral theme in the dark one, because its own dark fill separates from our dark canvas by 1.02:1.
+Every state past the resting one is ours, since Google publishes only the resting one, so the focus ring and the working state are the system's; the pressed state is deliberately undrawn and left to the platform, and `ui/google-button.test.tsx` holds every figure against Google's published specification.
 
 **Which display step a heading takes is decided by the step's own `usage` string, never by measuring the card.**
 Version 2.2.0 consolidated the display scale onto five steps and gave each one a sentence naming the surfaces it is for, which is what settled the drift where the cards drew narrative headings at 19, 21, 22, 27 and 28 and the scale had three steps none of them landed on.
@@ -692,9 +2258,23 @@ The captain settled it on 2026-08-11, decision `job-headline-family`: on the day
 Version 3.0.0 answered the rest of that question in the two steps' own `usage` strings: `titleLarge` is the answer a screen exists to give when that answer is a judgement, such as a diagnosis verdict, and `titleMedium` is a heading inside something else, which it names down to "a task card in a list".
 The app still draws the card headline at `titleLarge`, so that is an open difference between the system and the code rather than an open question, and moving it is a visible change to the day and to every list of cards.
 
+**A control label is `titleMedium` only where the control is a primary or a choice.**
+Version 3.3.0 narrowed that step's `usage` from "control labels" to "the primary and choice controls' labels", and it did it without moving the version number, which is the drift the content check above was written to catch.
+The outlined button was already `titleSmall`, the step whose own sentence names it.
+The one heading the broad reading had carried was the label over the free-text field at onboarding step 1, which is now `titleSmall` as well: `component-inputs.html` draws it at 14 over the field's own 17, the scale has no 14, and `titleSmall` is the nearest whole step at the weight the card draws.
+
+**A control drawn under the touch floor reaches past its own ink; it is never grown to meet it.**
+`foundations-space-shape.html` is explicit: "48 is the pressable area, not the drawn control", and "every size in a screen drawing is the drawn size and the target is 48 regardless".
+It names four this app already draws under the floor, the season ring at 36 among them, and `hitSlop` is how every one of them gets there.
+So the plant chip under a garden plot stays at `layout.labelChipHeight` when it becomes the way into the counted field, because growing it to 48 would make the picture of a space disagree with `garden-plot.html` over an area with no ink in it.
+Reach is spent only where it does not collide: the chip takes it top and bottom and none at the sides, and its row gap becomes `space.lg` so two wrapped rows of targets still clear each other by the 8dp the same card puts between any two independent targets.
+`component-inputs.html` reads like a rebuttal of this and is not; the difference is raised in `docs/design-requests/2026-08-13-counted-groups.md`.
+
 **A mark that promises a destination is drawn only where the destination exists.**
 The captain settled it on 2026-08-12, drawing the You screen: a chevron on a row, or an arrow after a counted line, says the thing is a way through, and a mark on a row that leads nowhere is a control that does not behave.
 So the mark follows the handler rather than the shape, and a row or a line with no handler is drawn as a statement in the same box, with the same type and the same hairline, and is not a control at all.
+The same rule reaches the words on a row, not only the mark: the row counting the spaces on the You tab and the one control on a quiet day both promised a surface that does not exist, and both now say what they actually do, which is open the garden.
+`scenario-quiet-day.html` is where that wording comes from; it draws the same control as "Look at the back beds" and calls it "one quiet way in to the garden".
 `CountedLine` in `apps/app/src/ui/controls.tsx` and `PickRow` in `apps/app/src/ui/pick-row.tsx` are both built that way, and each row that is waiting on a surface carries a one-line comment saying which one.
 The mark comes back with the destination and nothing else about the row changes.
 
@@ -749,6 +2329,22 @@ So the components under test render the same JavaScript that ships in the app, t
 The first two exist because a live defect got past the pure suite on 2026-08-10: `use-clock.test.tsx` for the day rollover, and `ui/garden/container-spec-card.test.tsx` for the have-or-need mark.
 The other three cover motion and the platform split, which are the same kind of thing: `theme.test.tsx`, `ui/skeleton.test.tsx` and `ui/elevation.test.tsx`.
 Three more cover the three stores, because a lost write only happens when two changes land in one tick and no pure module can hold a tick: `use-unit-preferences.test.tsx`, `garden/use-garden.test.tsx` and `record/provider.test.tsx`.
+`head-strip.test.tsx` is the one that mounts `App` itself, because which view carries the head strip is a claim about the whole composition and no smaller module holds it; it stands down the leaves the app reaches at import time, which are the environment, the Supabase client, Play Services, the system bars, the bundled faces, push registration and a location fix.
+
+**`screens/onboarding-walkthrough.test.tsx` is the one test that walks the app the way a person does, and it is the only guard against a surface nobody can reach.**
+It presses controls from a fresh install to a planted garden, on the branch where the gardener refuses the location permission, and it seeds no answer and names no route.
+Everything else about onboarding either calls the reducer or opens a screen by name, and the visual harness opens every surface by name, which is exactly why a completely unreachable route survived nine slices.
+The four things it stands in for are all outside the app: the device's own location, the geocoder, the climate archive and the forecast.
+Extend this file rather than adding a second walk.
+**A walk cannot press its way through the navigator, so it presses each half.**
+Every screen a stack registers is rendered under this runner and `navigate()` never moves focus, so a walk through a tab asserts that a screen exists rather than that a press reached it.
+`screens/add-planting-walkthrough.test.tsx` therefore drives the Garden tab and the screen its control opens as two halves, joined by the space identifier the tab hands back, which is the whole of what the route does with it.
+React Navigation is a stand-in here in full: `initialState` is ignored, a route's parameters can only come from `initialParams` on its own `Screen`, and the navigation object a screen is handed has no `popTo` on it at all.
+So a route guarded on its parameters is mounted with its own two props instead, which `screens/missing-answer-routes.test.tsx` does through `GARDEN_ROUTES_FOR_TESTS`; that is the only way to give one a parameter and the only way to press the way off it.
+**A drawn test that mounts anything reaching the Supabase client has to stand that call down.**
+`apps/app/src/supabase.ts` reads its address out of the build's own manifest and pulls in a URL polyfill only Metro can load, so a screen that reaches it cannot be rendered under this suite.
+Setting up reaches it through `onboarding/post-garden.ts`, which is why the three drawn tests that render onboarding each `vi.mock` that one module.
+
 **Do not sweep the app adding component tests.** A drawn test earns its place by covering something no pure module can express: platform wiring, or a shape the design system says two states must not share.
 
 Five things a drawn test needs to know:
@@ -758,17 +2354,97 @@ Five things a drawn test needs to know:
 - Reach the platform through public React Native, not through internals. `DeviceEventEmitter.emit('appStateDidChange', ...)` is how a test is the operating system, and mocking `use-theme` is how it fixes the palette without dragging in device storage and the light sensor.
 - `vitest-native` replaces whole native modules with its own, and `react-native-safe-area-context` is one of them: its `useSafeAreaInsets` answers from the preset's fixed state and ignores any provider or context put around the tree. A test that needs to say what the phone reserved has to `vi.mock` the module, which `screens/sign-in-screen.test.tsx` does.
 - `Animated` is a mock here, and its animations finish the instant they are started. So a duration cannot be measured by waiting, and a looping animation recurses until the stack gives out. `apps/app/src/motion.test-helper.ts` holds every animation instead: it records what each one was asked for and lets a test release them one at a time.
+- The zone cannot be changed in the drawn suite. `vi.stubEnv('TZ', ...)` reaches the runtime's own timezone in the pure project and does not under `vitest-native`, so a test that has to stand in two zones is a pure test. Measured 2026-08-18.
+
+**The engine's readers are proved against the real migrations, not against a query written for the occasion.**
+`apps/engine/src/read/postgrest-over-pglite.test-helper.ts` is enough of PostgREST for `readSpaceState` and its neighbours to run unchanged over an in-process PostgreSQL, with their own select lists and their own Zod schemas at the boundary.
+`garden-round-trip.test.ts` is what it exists for: a garden written by `create_garden` as the signed-in role, read back as `trellis_app`, and compared with the garden that went in.
+Nothing is compared away any more: `hardening_off_days_done`, `last_hardened_off_on` and `last_watered_on` were filtered out until 21 August 2026 because they had no column, and `0031_what_the_gardener_did_on_the_day.sql` gave each one.
+`jobs_done` and `supply_marks` were on that list until 21 August 2026 and are read back now, off `planting_jobs_done` and `planting_supply_marks`, which the last two cases in the file prove end to end: the gardener answers through `set_job_done` and `set_supply_mark` under their own row level security, the engine reads with its own role, and over the garden that read produced `oneTimeJobIsDone` declines the staking job and the real generator raises no acquisition job for the seed.
 
 ## The visual harness
 
-`pnpm shots:proto` and `pnpm shots:app` photograph the prototype and the app at the same phone size, in both palettes, into `<out>/<surface>.<theme>.<side>.png`.
-That is how a screen is judged against the prototype without a phone in the room.
-`tools/visual-harness/README.md` says what the comparison proves and what it does not, and `SURFACES.md` beside it names every surface and the prototype state behind it.
+`pnpm shots:app` photographs every app surface at the phone's own size, in both palettes, into `<out>/<surface>.<theme>.<side>.png`, and `pnpm shots compare` judges each one against a frozen picture of that same surface in `tools/visual-harness/baseline`.
+`tools/visual-harness/README.md` says what the comparison proves and what it does not, and `SURFACES.md` beside it names every surface.
+
+**A green run means the app has not changed since the baseline was taken. It does not mean the app matches the design.**
+The captain retired the prototype comparison on 21 August 2026: the prototype is a frozen artefact no machine we have can refresh, it was drawn before several settled decisions, and the comparison had been wrong in the same seven places since walkthrough six.
+A card-driven reference is to be built deliberately in its place, and until it exists nothing this instrument prints is evidence that a screen is drawn correctly.
+`known-wrong.ts` beside it is the register of what was already wrong when the pictures were frozen, printed on the report's front page, and a change to anything it names shows as a difference that is expected rather than a regression.
+`pnpm shots:proto` and `pnpm shots baseline` still exist; the first needs a prototype pull nobody has, and the second re-photographs the app and makes every current rendering correct by definition, so read the README before running it.
+
+**Nothing under the harness reads the wall clock, and both pinned clocks are local rather than UTC.**
+`apps/app/src/use-clock.harness.ts` answers a fixture's own instant where a surface names one and `SEEDED_CLOCK` everywhere else, so no picture moves with the calendar.
+`localInstant` in `apps/app/src/garden/harness-garden.ts` builds both from local calendar fields, because the app reads the device's own day and its own share of the day, so one fixed UTC instant is a different date and a different notch position in Seoul from the one it is in Chicago.
+Chrome cannot be told to answer a chosen timezone from here: it is reached through a bridge process that outlives any one run, so `TZ` on a command never gets to it, measured twice on 2026-08-22.
+
+**`--capture` never refreshes a picture that is already on disk.**
+`missing` fills gaps and nothing else, and only `all` re-takes a picture that is already there.
+So `pnpm shots compare --capture missing` after a code change judges the picture from before it, which reads as a change that did nothing.
+
+**`--via device` drives the captain's own phone rather than photographing whatever is open, and it is the only route that sees more than one width.**
+Maestro writes one flow per picture, the phone is walked to the surface, and the shutter opens only after two checks the route cannot be asked to skip: the tab bar proves which surface is on screen, and `dumpsys window` proves the app is the focused window.
+The second is privacy rather than correctness, and it runs per picture: a blind capture takes a picture of whatever is open, and when this was first measured that was WhatsApp.
+A locked phone is named and the run stops, because unlocking somebody else's handset is not a step a harness takes.
+Three facts about the captain's handset are load bearing and are written up in `tools/visual-harness/README.md`.
+It is a fold with two panels at 707dp and 369dp, so both are photographed, the side label carries the width, and a capture is never resampled onto the 412dp the design system draws.
+A logical display id is not a screen: the window manager calls whichever panel is in use display 0, so `screencap -d` is given the physical `uniqueId` instead.
+And most of the catalogue cannot be reached at all, because a stand-in is chosen by a mark the browser route writes from outside the app and the store holding those marks on a phone is inside the app's own process; `SURFACES.md` counts what each route reaches and refuses each one by name.
+
+**A surface may never be keyed to a sentence the seeded season can move.**
+That season is real data replayed against the wall clock, so which job the day opens on changes as the weather in the committed recording does.
+On 19 August 2026 a heat run moved it, and `task-detail`, `task-detail-expanded` and `diary-filed` were all keyed to the words of the job of the day before: two went looking for a card that was not there, and the third held the whole run for ten minutes waiting on an entry that was never going to be filed.
+A surface that needs the job's own words stands on a fixture garden that states the job, which is `sowing` in `apps/app/src/garden/harness-garden.ts`, and `keyedToAJobNobodyStated` in `tools/visual-harness/src/surfaces.ts` is the catalogue check that keeps it there.
+The shutter's own wait is half a minute rather than ten, because the bundle, the paint, the readiness gate and every press are already behind it, so the next surface of this class fails in seconds with both the sentence and the screen named.
+A fixture surface cannot be driven on a phone, so those three left the device route with it; `SURFACES.md` states that trade.
+
+**The divergence register is empty, and the bar for the first entry back is higher than it was.**
+`tools/visual-harness/src/divergences.ts` is the register and `register.ts` is its rules.
+Eleven entries excused the places where the app and a prototype drawing were meant to differ, and all eleven went with that comparison on 22 August 2026: two captures of one surface from one commit are the same picture.
+A difference between two of them is the instrument being unsteady rather than the app disagreeing with a drawing, so the answer is to fix the capture rather than to excuse it.
+
+**The browser antialiases the two sides differently, so the harness turns subpixel text off.**
+Chrome picks text antialiasing per page: the prototype is a plain document and gets LCD subpixel rendering, the app is composited by `react-native-web` and gets greyscale, and every glyph edge is therefore coloured differently before either side has drawn anything wrong.
+Measured 2026-08-18: the prototype photographed against itself, same page and same browser, scored colour 0.727 where it can only be 1.000.
+`chrome.ts` starts the browser with `--disable-lcd-text` through the `CHROME_DEVTOOLS_AXI_CHROME_ARGS` variable it already forwards.
+**The checked-in baseline is part of that setting**, because both sides of a pair are pictures taken with it: with the flag on one side only, a pair of identical chrome scored colour 0.922 instead of 1.000.
+Change anything about how the browser draws and re-run `pnpm shots baseline` in the same change.
+
+**A component that fills its parent through style alone is drawn wrong in the browser, and the harness photographs it.**
+An `svg` element that states no width has an intrinsic width of 300 CSS pixels, and an absolutely positioned replaced element takes its intrinsic width whatever its insets say.
+So the window bar's spent hatch painted a flat 300 pixels however much of the window was really spent, and the picture the harness took said so.
+Measured 2026-08-19 on the task detail view: the notch stood at 22 per cent of the track and the hatch behind it ran to 81.
+Every other `Svg` in `apps/app` already states `width` and `height`, including the two that fill their parent, so state both on a new one rather than leaving it to `StyleSheet.absoluteFill`.
+
+**Width is an axis of the capture, and `--frame` is how another one is asked for.**
+`pnpm shots:app --frame 360x800,412,707x823,823x707` writes four sets in one run, and every picture away from the drawn 412 carries the width in its name as `tasks@707.light.app.png`.
+Both figures are taken rather than the width alone, because a panel rotated is a different height too.
+The flag is the browser route only: `--via device` photographs the panels a handset actually has and refuses a frame rather than ignoring one.
 
 **The app has a web target now, and it exists only for this.**
 `platforms` in `app.config.ts` names `web`, and `react-dom` and `react-native-web` are devDependencies of the workspace root.
 Nothing is built or shipped for the web.
-Both changes move the EAS fingerprint, so the first merge after they landed builds an APK rather than publishing an update.
+Both changes move the EAS fingerprint, so the first shipping run after they landed builds an APK rather than publishing an update.
+
+**Adding a space is photographed by naming the flow in front of the screen.**
+`another-space/Grow` and `another-space/Name` are the two of its six screens with a picture: the one screen the two flows draw differently, and the one screen only this flow has.
+Only the Garden tab reaches that flow, and only from a garden a browser has never had.
+
+**A surface names which fixture garden it wants, and `harness-garden.ts` holds them all.**
+`prototype` is the eight-space garden the design system's garden cards are drawn on.
+`crowded` is one space of twelve beds and `garden-crowded` is its only surface: the prototype's largest space holds fourteen containers of which three ask, so its drawing shortlists rather than re-packs and no other picture shows what the drawing does when everything a space holds has to fit one fixed box.
+Six `status-*` gardens each put one job under one status on the day, and `sowing` puts the one job the three surfaces behind a card are reached from.
+`waiting` is one bed holding one cantaloupe the calendar has not reached yet, and `garden-waiting` is its only surface: the seeded season is a week of August with everything already growing, so nothing in the app's own garden waits on a sowing and the sentence that says when one opens could not be photographed at all.
+Its two dates are read out of the same `sowingOutlookFor` judgement the engine writes them from rather than typed into the fixture, and the fixture throws rather than falls back if that crop ever stops having a sowing ahead of the harness's own day.
+`resting` is one bed the rain is about to water on a day releasing nothing at all, and `day-resting` is its only surface: the seeded recording's rain never covers what a crop needs, so the app's own season holds one watering back for a can and none for rain, and the whole of the quiet day's reason could not be photographed.
+Its horizon is read off the crop record's own watering cadence at the stage the plant stands on, and it throws the same way; `harness-garden.test.ts` sweeps the day it is drawn on hour by hour, exactly as it does for the six status fixtures.
+`SURFACES.md` counts them and says which surface stands on which.
+
+**The fixture garden plants what the prototype planted, out of the whole curated catalogue.**
+It reached only the seeded season's three crops until 2026-08-18, and four garden pairs were excused 85 per cent of their picture on that ground, which had been false since the catalogue landed on 12 August.
+`harness-garden.ts` now takes its records out of `CROP_CATALOGUE` narrowed to what its own spaces plant, which is the shape `restore.ts` hands the real app, and it names in a comment each of the seven crops the repository has not curated and the curated silhouette standing in for it.
+The four entries are gone from the register and those pairs are judged whole again.
+`docs/visual-comparison-garden-2026-08-18.md` holds the run, and its control column is the point: correcting the crops moved the measure by less than a hundredth, so the crops were never what those pairs were failing on.
 
 **Onboarding is photographed by naming the screen, not by walking to it.**
 Every screen after the first sits behind a device location fix and two network lookups that a browser does not have, so `apps/app/src/onboarding/use-onboarding.harness.ts` opens the real flow on a named screen with the seeded garden already answered.
@@ -779,10 +2455,24 @@ Both cards draw four states each and only one of the eight is reachable in a bro
 `apps/app/src/google-auth.harness.ts` answers whatever the surface's `authAt` names, and delegates to the real module off the flag.
 Both screens, both controls and every sentence in the picture are the real ones, and the two failure sentences are imported from the modules that produce them rather than retyped.
 
-**A surface with no steps waits on its own `drawnWhen`, not on a home sentence.**
-`readyTextFor` in `tools/visual-harness/src/app-web.ts`.
-The sign-in screen's returning variant draws Welcome back and none of the first run's prose, so a run that waited on the signed-out home sentence waited its whole ten minutes out on a screen that was already on the display, then reported a bundling failure.
+**A picture says nothing true about the network until the harness asks a host the page can reach.**
+The app probes the Supabase address, and a page served from localhost cannot make that request at all, so every capture carried "No signal here" across the top of it and the app was right about the browser it was in.
+`apps/app/src/use-reachability.harness.ts` asks the host that served the page instead, through the same `apps/app/src/probe-host.ts` the phone uses, so what a picture says about signal is measured rather than seeded and a run with no dev server still draws the band.
+`docs/visual-comparison-offline-band-2026-08-22.md` is the re-measurement of the register once that false band was off.
+
+**A picture says nothing true about the day either, until the clock agrees with the fixture the surface is standing on.**
+Every fixture garden pins its season to 15 April 2027 and the app read the real clock, so `noticeFor` correctly reported a forecast eight months ahead as unchecked and every fixture surface swapped the offline band for the stale-weather one.
+`apps/app/src/use-clock.harness.ts` answers `HARNESS_CLOCK` where a surface names a fixture garden, and the real clock everywhere else, so a genuinely stale forecast still draws the band and `notice-stale`, which asks for that band by name and stands on no fixture, still draws it.
+Which fixture was asked for is read in one place, `apps/app/src/garden/harness-garden-asked.ts`, because the garden's stand-in reaches the clock's through the real hook between them and a flag read inside either would close that ring at module load.
+`docs/visual-comparison-fixture-clock-2026-08-22.md` is that run.
+
+**What proves the app is ready is `tools/visual-harness/src/ready.ts`, and it is the router rather than any sentence.**
+A surface with no steps is already the one the harness asked for, so it waits on its own `drawnWhen`: the sign-in screen's returning variant draws Welcome back and none of the first run's prose, so a run that waited on the signed-out home sentence waited its whole ten minutes out on a screen that was already on the display, then reported a bundling failure.
 Measured 2026-08-12, and it is the same failure onboarding already had a special case for.
+A surface with steps is reached by pressing them, and for the signed-in half the gate is `Tasks` in the document title, which React Navigation writes from the innermost focused route on the web.
+Two sentences were tried there and both failed for the same reason: the tab bar's own labels are on every signed-in screen, so the gate passed on whatever screen was up (2026-08-11), and `Not today` is a deferral control on a task card, so the crowded fixture's empty day never drew it and `garden-crowded` could not be photographed at all (2026-08-16).
+A signal that depends on what a fixture's season holds is not a signal about the app being up.
+Never gate on product copy the day can decide; the title is the app's own claim about which screen is on top, and the harness already checks it after the steps.
 
 **A stand-in names its own file, and it is the only import in the app that names one.**
 `metro.config.js` resolves `x.harness.ts` in place of `x.ts` under the harness flag, and the stand-in reaches the module it replaced by writing `./x.ts` rather than `./x`.
@@ -790,6 +2480,14 @@ The rule is written against the request and never against the file that wrote it
 The app then died at load with `Maximum call stack size exceeded`, drew nothing at all, and the harness reported it as a bundling failure after waiting the full ten minutes out.
 Measured 2026-08-12; the served bundle held `src/use-season.harness.tsx` carrying its own module id in its dependency list and no `src/use-season.tsx` anywhere.
 `eslint.config.mjs` exempts `*.harness.ts` and `*.harness.tsx` from the no-extension rule for exactly this, and nothing else.
+
+**The harness flag decides which stand-in is in the bundle; the platform decides what it answers where no state was named.**
+`apps/app/src/harness-device-storage.ts` is a seam with nothing in it, imported first in `index.ts`, and the stand-in beside it puts a synchronous in-memory `Storage` on `globalThis` before any other module body runs, because a stand-in reads storage while it is being imported and imports evaluate in order.
+That is what makes the flag reach a phone at all: Hermes has no `localStorage`, so until 19 August 2026 all nine of the stand-ins that answer a mark had only ever read through their own `catch`.
+Seven of them delegate there and were merely dead, and four answered something instead, each making a device picture less true rather than more, so each now reads the platform too.
+`safe-area.harness.tsx` and `read-build-identity.harness.ts` state what a browser cannot measure and leave a phone to answer for itself; `notify/use-permission.harness.ts` and `you/reach-account.harness.ts` answer the read a browser cannot make and hand a phone's to the real module.
+`session/store.harness.ts` is the same rule inverted: a browser keeps the app's own store, because the route seeds a stub session into it from outside, and a phone holds that same stub in memory because nothing outside the app can write its keystore.
+None of it is in a shipped bundle and `apps/app/harness-inertness.test.ts` is the gate: the seam compiles to an empty module body, and no real module anywhere in the app names a stand-in.
 
 **The browser can only write into the system temporary directory.**
 It takes the picture from its own sandboxed process, so `chrome-devtools-axi screenshot` anywhere else prints the path, exits 0 and leaves nothing behind.
@@ -802,12 +2500,35 @@ Measured 2026-08-12 across four surfaces in both palettes, and a second call aft
 The app draws its ring off React state cleared by `onBlur`, and React listens for `focusout` rather than `blur`, so dispatching that event is the next thing to try.
 It is a harness artefact and no picture is wrong about the app because of it, but it is a difference a reviewer will name.
 
+**Both sides are drawn in one pinned sans face, served out of the harness.**
+Neither side names a file for its text: the design system leaves the text face to the platform, and react-native-web fills the app's silence with a stack of its own, so on this machine the prototype reached DejaVu Sans and the app reached Liberation Sans and every prototype string was about 15 per cent wider than the app's.
+`tools/visual-harness/src/pinned-face.ts` serves one committed Roboto to both pages and rewrites every sans declaration to it, then proves the page took it rather than assuming; the serif is untouched because it was already one file on both sides.
+Nothing in the product changed and nothing on a phone reads it.
+`--face-port` moves the server off 4322, which a second worktree capturing at the same time needs.
+
+**One check the harness makes is not about words, and it is the only one that can see a geometry.**
+`tools/visual-harness/src/proof.ts` reads a computed value off the page between the title check and the shutter, for the surfaces whose whole subject is a shape rather than a sentence.
+Text cannot tell a band with a boundary and a mark from a coloured rectangle with neither, because both draw the same sentence.
+It is a staleness guard rather than a measurement: what a picture is judged on is measured off the picture, and this only refuses a capture taken against a bundle Metro cached before the change.
+
+**A signed-in surface either holds the seeded season or names what the read of the garden answered.**
+Those are one gate rather than two: the app asks the database for a garden wherever the device holds none, and the harness's session is a stub no real project can decode, so a surface that withholds the season and names no answer draws "I could not reach your garden." where its own screen belongs.
+That took all eighteen onboarding pairs off the comparison for a day on 18 August 2026, because the run then waited its whole ten-minute deadline out on the first of them and failed, taking the rest with it.
+`readsTheRealDatabase` in `tools/visual-harness/src/surfaces.ts` is the rule and `surfaces.test.ts` runs it over the catalogue, so the next omission is a failed test rather than a lost day; `GARDEN_OUT_OF_REACH_SCREEN` in `ready.ts` is the second half, which ends such a wait in seconds and names the two files to fix.
+`apps/app/src/garden/restore.harness.ts` is keyed on the read's own three answers so a fourth cannot be added without covering it.
+
 **Neither command belongs in CI.**
 They start servers and a browser, and the workflow below is deliberately one that needs no service and no credential.
 
 **Pass `--port` when another session in this pool may be capturing.**
 Both worktrees serve the same app on the same default port, and a neighbour freeing that port ends your run part way through a capture.
 That happened twice on 2026-08-12.
+
+**`--via device` photographs the build installed on the handset and never the working tree.**
+The phone carries a `preview` build, which has no development launcher and loads its own embedded bundle, so `pnpm app:start` reaches it only when the installed build is a `development` one.
+To photograph a commit, install the EAS artefact built from it.
+The route also reads the panel's width: from `layout.bandMediumFrom` the destinations are a rail that stays up behind a pushed screen, so what a flow can truthfully assert about the chrome differs between the two panels of a fold.
+`tools/visual-harness/README.md` carries both in full.
 
 ## Continuous integration
 
@@ -817,11 +2538,21 @@ It needs no service and no credential, because every check reads committed data 
 Keep it that way: a step that needs a secret does not belong in this workflow.
 
 That workflow checks the code, and the EAS workflows build and ship the app.
-The split is deliberate and there is no Expo token in GitHub: EAS runs its own workflows on its own infrastructure, triggered by the Expo GitHub App watching this repository.
+The split is deliberate and there is no Expo token in GitHub: EAS runs its own workflows on its own infrastructure, and since 18 August 2026 a person starts each one from a terminal rather than the Expo GitHub App starting it on a push.
+See "Shipping a build is a deliberate act" for why, and for the two commands.
 Anything that builds, tests on a device or publishes an update belongs in `apps/app/.eas/workflows/`, never in `.github/workflows/`.
 
 `scripts/dev-setup.sh` is the prerequisites walkthrough for a new machine, and `--check` reports what is in place without changing anything.
 Everything above its `STAGES` marker is a shared library that is identical across every script of its kind, so never hand-edit that part.
+
+## Working in a worktree of this repository
+
+**Never run `git stash` here.**
+Several agents work this repository at once, each in its own treehouse worktree, and every worktree of one clone shares a single `refs/stash`.
+So a stash pushed in one worktree is `stash@{0}` in all of them, and the next `git stash pop` anywhere takes whichever entry is on top rather than the one that worktree pushed.
+Measured on 21 August 2026: two workers stashed within twenty seconds of each other and each popped the other's work into their own tree.
+To read the committed behaviour of a file while your own change is in the tree, use `git show <ref>:<path>` or `git checkout <ref> -- <path>` and put your own version back the same way.
+Recovering from it is `git fsck --unreachable`, then `git stash store <commit>` to put the other worker's entry back on the list before touching anything.
 
 ## Agent skills
 

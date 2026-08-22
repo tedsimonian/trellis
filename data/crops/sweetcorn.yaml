@@ -4,7 +4,7 @@
 # `tender`, so the generator anchors those offsets on the late (p90) frost date.
 
 slug: sweetcorn
-version: 1
+version: 2
 common_name: Sweet corn
 scientific_name: Zea mays
 crop_family: poaceae
@@ -128,9 +128,17 @@ sowing:
   # for continuous production."
   succession_interval_days: { min: 10, max: 14 }
   # Utah State: "Plant after the last frost-free date for your area", which is
-  # week zero. The far end is four weeks because the published interval has to
-  # be able to repeat inside the window. See the conflict note.
+  # week zero. Georgia closes the band: "Within 3 to 4 weeks of the first
+  # planting, plant more lima beans and corn", so the window is still open four
+  # weeks on, which is what the later sowing that source prescribes needs. See
+  # the conflict note.
   sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 4 }
+  # Iowa State names corn in its tender table, so there is a sowing left
+  # after the band above shuts. The day it shuts on is not restated here
+  # because it can be read: this record's own days to maturity, counted back
+  # from the first autumn frost this crop's frost tolerance selects, which
+  # is the rule Iowa State publishes.
+  late_sowing_habit: counted_back_from_frost
   # Utah State: "Soil and air temperatures above 60ºF for best germination."
   # 60 F is 15.6 C. See the conflict note for UC's lower laboratory minimum.
   soil_temp_germination_min_c: 15.6
@@ -152,8 +160,6 @@ sowing:
   # Corn is sown at its final spacing and is not thinned.
   spacing_in_row_cm: { min: 17.8, max: 22.9 }
   confidence: high
-  field_confidence:
-    sow_outdoor_weeks_relative_to_last_frost: low
   sources:
     - tier: 1
       publisher: Utah State University Extension
@@ -176,6 +182,26 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Days to emergence at different soil temperatures, Corn Sweet row
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Vegetable Garden Calendar, Circular 943'
+      url: https://fieldreport.caes.uga.edu/publications/C943/
+      read_on: 2026-08-20
+      curator: ted
+      locator: >-
+        April, "Make a second planting within 2 to 3 weeks of the first planting
+        of snap beans, corn, and squash" and "Within 3 to 4 weeks of the first
+        planting, plant more lima beans and corn"
   conflicts:
     - field: soil_temp_germination_min_c
       resolution: unresolved
@@ -186,12 +212,18 @@ sowing:
         gates a sowing date, and seed sitting in 50 F soil for three weeks is
         what the rot in the problem list feeds on.
     - field: sow_outdoor_weeks_relative_to_last_frost
-      resolution: unresolved
+      resolution: widened_range
       note: >-
         Utah State closes the sowing window with a calendar date, early July,
-        which does not transfer to another latitude. The far end here is the
-        shortest window in which the published 10 to 14 day interval can repeat,
-        so it is a derivation rather than a figure and the field is marked low.
+        which does not transfer to another latitude, so the far end used to be a
+        derivation from its 10 to 14 day interval and the field was marked low
+        over it. Georgia publishes the figure instead, and names corn twice: a
+        second planting "within 2 to 3 weeks of the first" and more corn "within
+        3 to 4 weeks of the first planting". The record takes the outer of the
+        two rather than the nearer, which is what covering both means here, and
+        it is a count of weeks rather than a date so it carries to any latitude.
+        What this field never states is when the season closes: that is
+        `late_sowing_habit` above, counted back from the first autumn frost.
 
 water:
   water_need: high
@@ -387,4 +419,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-08-20

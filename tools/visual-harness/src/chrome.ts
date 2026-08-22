@@ -15,7 +15,7 @@ import {
   type Control,
   type ControlMatch,
 } from './controls.js';
-import { DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
+import { DRAWN_FRAME, type Frame } from './device.js';
 import { countOf } from './trace.js';
 
 /**
@@ -60,6 +60,24 @@ const SESSION = `trellis-visual-harness-${createHash('sha256')
   .update(REPO_ROOT)
   .digest('hex')
   .slice(0, CHECKOUT_DIGEST_CHARS)}`;
+
+/**
+ * What the browser is started with, on top of whatever the bridge asks for.
+ *
+ * **Subpixel text off, and it is the colour figure that depends on it.** Chrome
+ * picks its text antialiasing per page: the prototype is a plain document and
+ * gets LCD subpixel rendering, and the app is composited by react-native-web and
+ * gets greyscale, so every glyph edge on the two sides is coloured differently
+ * before either side has drawn anything wrong. Measured 2026-08-18 by
+ * photographing the prototype against itself, same page and same browser: the
+ * pair scored colour 0.727 where it can only be 1.000. With this flag the
+ * comparison's colour term is a statement about colour again; shape moves by at
+ * most 0.001 and colour by up to 0.27.
+ *
+ * The variable is `chrome-devtools-axi`'s own, and `runOnce` already hands the
+ * whole environment on, so this is the one place the flag has to be set.
+ */
+const CHROME_ARGS = '--disable-lcd-text';
 
 /**
  * How long any one browser command may take, in milliseconds.
@@ -155,7 +173,11 @@ async function runOnce(args: readonly string[]): Promise<string> {
     encoding: 'utf8',
     timeout: COMMAND_TIMEOUT_MS,
     maxBuffer: MAX_OUTPUT_BYTES,
-    env: { ...process.env, CHROME_DEVTOOLS_AXI_SESSION: SESSION },
+    env: {
+      ...process.env,
+      CHROME_DEVTOOLS_AXI_SESSION: SESSION,
+      CHROME_DEVTOOLS_AXI_CHROME_ARGS: CHROME_ARGS,
+    },
   });
   return stdout;
 }
@@ -200,13 +222,16 @@ export async function open(url: string): Promise<void> {
 }
 
 /**
- * Sets the viewport to the one phone both sides are drawn on.
+ * Sets the viewport to the frame this capture is taken in.
  *
  * Called before every capture rather than once per run, because a page that
- * loaded at another size keeps that size until it is told otherwise.
+ * loaded at another size keeps that size until it is told otherwise, and
+ * because a run photographs more than one frame.
+ *
+ * @param frame - The rectangle, defaulting to the one the design system draws.
  */
-export async function resizeToDevice(): Promise<void> {
-  await run(['resize', String(DEVICE_WIDTH), String(DEVICE_HEIGHT)]);
+export async function resizeToFrame(frame: Frame = DRAWN_FRAME): Promise<void> {
+  await run(['resize', String(frame.width), String(frame.height)]);
 }
 
 /**
@@ -244,12 +269,27 @@ export async function evaluate<T>(source: string): Promise<T> {
 }
 
 /**
+ * What the bridge writes in place of the middle of a value it will not carry
+ * whole.
+ *
+ * Measured 2026-08-19: `chrome-devtools-axi eval` cuts any result over about
+ * eight thousand characters and splices in
+ * `\n\n... (12008 chars omitted, 20008 total) ...\n\n`. That marker carries
+ * real newlines, so what comes back is no longer the JSON the page produced and
+ * the parse below fails on a control character rather than on anything a reader
+ * could act on. The cure is upstream in `readPage`, which keeps its answer
+ * small; this is the guard that says so when something else grows past the
+ * ceiling.
+ */
+const ELIDED = /\(\d+ chars omitted, \d+ total\)/;
+
+/**
  * Undoes the inner encoding layer, and turns a reported failure into one.
  *
  * @param printed - What the CLI printed, with its own encoding already undone.
  * @param source - The expression that produced it, for the failure message.
  * @returns The page's own value.
- * @throws {Error} When the page threw.
+ * @throws {Error} When the page threw, or when the bridge cut the answer up.
  */
 function decode(printed: unknown, source: string): unknown {
   // A page that returned nothing at all leaves the inner layer absent rather
@@ -257,6 +297,11 @@ function decode(printed: unknown, source: string): unknown {
   if (typeof printed !== 'string') return printed;
   if (printed.startsWith('Error:')) {
     throw new Error(`The page threw while running ${source}:\n${printed}`);
+  }
+  if (ELIDED.test(printed)) {
+    throw new Error(
+      `The browser bridge cut the middle out of what ${source} returned, so it is no longer readable. Return less from the page.`,
+    );
   }
   return JSON.parse(printed);
 }
@@ -341,16 +386,52 @@ export async function waitUntilStill(): Promise<Stillness> {
   })`);
 }
 
-/** What a page is drawing, and what it is holding behind that. */
-export interface PageText {
-  /** The text of the screen on top. */
+/** One reading of the page: what the router says, and what the page is drawing. */
+export interface PageReading {
+  /**
+   * The document title, which is what the app's router says is on top.
+   *
+   * React Navigation writes the innermost focused route's own name here on the
+   * web, so this is the app stating which screen it is on rather than a reader
+   * inferring it from copy. It is `Trellis` while nothing is mounted and while
+   * the sign-in screen or onboarding is up, because neither of those is inside
+   * a navigator.
+   */
+  readonly title: string;
+  /**
+   * What the screen on top is drawing, bounded.
+   *
+   * The head of it, plus any of the sentences the reading was asked about that
+   * stand past that head. It is a bounded reading rather than the whole text
+   * because the bridge underneath will not carry the whole text of a long
+   * screen: see `ELIDED` and `PAGE_SAMPLE`.
+   *
+   * Both readers still work on it. A signal asks whether its own sentence is
+   * here, and it is here whenever the page draws it; a failure quotes the head,
+   * which is the head of the real text.
+   */
   readonly visible: string;
-  /** The text of every subtree the page has put out of a reader's reach. */
+  /** The same reading of every subtree the page has put out of a reader's reach. */
   readonly buried: string;
 }
 
 /**
- * The text on the page, split by whether a person can read it.
+ * How much of each side of the page is carried back, in characters.
+ *
+ * The bridge cuts a result over about eight thousand characters, and both sides
+ * plus the sentences plus the JSON encoding have to fit inside that. A newline
+ * costs two characters once encoded and a screen of prose is mostly newlines,
+ * so twelve hundred a side leaves the ceiling a wide margin.
+ *
+ * Nothing reads more than the first three hundred of it: `PAGE_TEXT_QUOTED` in
+ * `app-web.ts` is what a failure prints. The rest is here so that the quote
+ * still has a screen behind it.
+ */
+const PAGE_SAMPLE = 1200;
+
+/**
+ * One reading of the page: the title, and the text split by whether a person
+ * can read it.
  *
  * **`document.body.innerText` is not that split, and using it was a defect.**
  * This app's tab navigator leaves the screen a gardener has stepped off mounted
@@ -366,10 +447,14 @@ export interface PageText {
  * displayed and a subtree that is not visible are all out of sight, and so is
  * everything inside them.
  *
- * @returns Both halves of the page's text.
+ * The title rides along rather than being asked for separately, because the
+ * readiness gate wants both and this is the harness's busiest loop: asking the
+ * page twice a poll doubled its cost once already.
+ *
+ * @returns What the router says, and both halves of the page's text.
  */
-export async function pageText(): Promise<PageText> {
-  return await evaluate<PageText>(`() => {
+export async function readPage(sentences: readonly string[]): Promise<PageReading> {
+  return await evaluate<PageReading>(`() => {
     const visible = [];
     const buried = [];
     const walk = (node, hidden) => {
@@ -389,7 +474,15 @@ export async function pageText(): Promise<PageText> {
       }
     };
     walk(document.body, false);
-    return { visible: visible.join('\\n'), buried: buried.join('\\n') };
+    const wanted = ${JSON.stringify(sentences)};
+    const bound = (parts) => {
+      const whole = parts.join('\\n');
+      const head = whole.slice(0, ${String(PAGE_SAMPLE)});
+      const rest = whole.slice(${String(PAGE_SAMPLE)}).toLowerCase();
+      const past = wanted.filter((one) => rest.includes(one.toLowerCase()));
+      return past.length === 0 ? head : head + '\\n' + past.join('\\n');
+    };
+    return { title: document.title, visible: bound(visible), buried: bound(buried) };
   }`);
 }
 

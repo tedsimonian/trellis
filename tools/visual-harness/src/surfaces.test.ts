@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { REPO_ROOT } from '@trellis/config';
 import { describe, expect, it } from 'vitest';
 
-import { APP_SURFACES } from './surfaces.js';
+import {
+  APP_SURFACES,
+  keyedToAJobNobodyStated,
+  readsTheRealDatabase,
+  seasonIsWithheld,
+  type AppSurface,
+} from './surfaces.js';
 
 /**
  * The text a surface is recognised by has to be text the app actually draws.
@@ -40,10 +46,24 @@ const DRAWN_SOURCES = [
   'apps/app/src/garden/copy.ts',
   'apps/app/src/diary/copy.ts',
   'apps/app/src/you/copy.ts',
+  'apps/app/src/notices/copy.ts',
   'apps/app/src/sign-out.ts',
   'apps/app/src/season/copy.ts',
+  // What a gardener is told when their plan holds no more garden. Its own file
+  // for the reason the six above have one: `eslint.config.mjs` names it in the
+  // folk-measure and hardcoded-unit gates.
+  'apps/app/src/entitlement/copy.ts',
+  // What the app says about a job the engine decided not to raise. Its own file
+  // for the same reason, and it is where the quiet day's rain half is written
+  // rather than in `day/copy.ts`, which only joins the halves.
+  'apps/app/src/held/spoken.ts',
   'apps/app/src/generated/seeded-season.ts',
   'apps/app/src/garden/harness-garden.ts',
+  // The task engine's own templates. The diary's headlines and notes are
+  // written there rather than in an app copy module, because the engine renders
+  // them into the gardener's units on the device, so a surface recognised by an
+  // entry's own words is recognised by a line this file holds.
+  'packages/task-engine/src/templates.ts',
 ];
 
 /** Every one of them, read once and joined, which is what a line is looked for in. */
@@ -79,3 +99,141 @@ describe('APP_SURFACES', () => {
     for (const exempt of COMPOSED_AT_RUN_TIME) expect(names).toContain(exempt);
   });
 });
+
+/**
+ * A surface that withholds the season has to say what the read of the garden
+ * answered, or it is not photographable at all.
+ *
+ * This is the cheapest half of the lesson of 18 August 2026, when eighteen
+ * onboarding surfaces went unphotographed and uncompared for a whole day.
+ * Onboarding is drawn with no season on the device, the app asks the database
+ * wherever the device holds none, and the session this harness seeds is a stub
+ * no real project can decode. So every one of them drew "I could not reach your
+ * garden." where setting up belonged, the run spent its ten-minute deadline on
+ * the first of them and failed, and the other seventeen never got a picture.
+ *
+ * The omission was two lines in a catalogue. Catching it needs no browser and no
+ * server: it is a question about the catalogue, and it is asked here so that the
+ * next one fails on the pull request that writes it.
+ */
+describe("the read of the gardener's garden", () => {
+  it('is answered by a stand-in on every surface that lets it run', () => {
+    expect(APP_SURFACES.filter(readsTheRealDatabase).map((surface) => surface.name)).toEqual([]);
+  });
+
+  it('is let run on every onboarding surface, which is why they all have to name it', () => {
+    const onboarding = APP_SURFACES.filter((surface) => surface.onboardingAt !== undefined);
+    expect(onboarding.length).toBeGreaterThan(0);
+    expect(onboarding.every(seasonIsWithheld)).toBe(true);
+  });
+});
+
+/**
+ * A surface may be keyed to the job on the stage only where this repository
+ * states which job that is.
+ *
+ * The other half of the lesson of 19 August 2026. The seeded season is real data
+ * replayed against the wall clock: on 18 August the day opened on a watering job
+ * and on 19 August a heat run in the committed recording put another one in
+ * front of it. `task-detail`, `task-detail-expanded` and `diary-filed` were all
+ * keyed to the watering job's own words, so each of them waited its whole
+ * ten-minute deadline out and failed the run, and the day's own coverage went
+ * with them.
+ *
+ * The words are a fixture's now, and this is what stops one being pointed back
+ * at the seeded season. It needs no browser and no server: it is a question
+ * about the catalogue, asked here so the next one fails on the pull request that
+ * writes it.
+ */
+describe('the job on the stage', () => {
+  it('is named only by a surface standing on a fixture that states it', () => {
+    expect(APP_SURFACES.filter(keyedToAJobNobodyStated).map((surface) => surface.name)).toEqual([]);
+  });
+
+  it('is what those surfaces are still keyed to, so the check has something to bite on', () => {
+    const keyed = APP_SURFACES.filter((surface) => surface.fixtureGarden === 'sowing').map(
+      (surface) => surface.name,
+    );
+
+    expect(keyed).toEqual(['task-detail', 'task-detail-expanded', 'diary-filed']);
+  });
+
+  it('is caught on the season, and on a fixture that releases some other job', () => {
+    const filed = surfaceCalled('diary-filed');
+    const onTheSeason = surfaceCalled('diary');
+
+    expect(keyedToAJobNobodyStated({ ...onTheSeason, drawnWhen: filed.drawnWhen })).toBe(true);
+    expect(keyedToAJobNobodyStated({ ...filed, fixtureGarden: 'crowded' })).toBe(true);
+  });
+});
+
+/**
+ * Where a picture is taken from is a claim about the screen, so it is checked.
+ *
+ * A surface that names the sentence its picture starts at is naming words the
+ * browser has to find at the moment of the shutter, and a sentence that is not
+ * there fails the run rather than filing a picture of the head under a name that
+ * promises the subject. That is the right failure and it costs a whole capture
+ * to learn, so the cheap half of it is here: the sentence has to be one the run
+ * has already proved is on the screen, which is either the sentence the surface
+ * is recognised by or the name of a control it pressed to get there.
+ *
+ * `garden-allotment-quiets` is why this exists. Photographed at the head it was
+ * byte for byte the picture of `garden-allotment` beside it, in both palettes,
+ * so the surface reported on a disclosure it never held and the comparison
+ * counted the same drift twice.
+ */
+describe('the scroll before the shutter', () => {
+  it('starts the allotment picture at the panel the surface is about', () => {
+    const surface = surfaceCalled('garden-allotment-quiets');
+
+    expect(surface.scrolledTo).toEqual({ headOf: '11 containers are fine' });
+  });
+
+  it('starts it at a control the run pressed, so the words are known to be there', () => {
+    const surface = surfaceCalled('garden-allotment-quiets');
+    const scrolledTo = surface.scrolledTo;
+
+    expect(typeof scrolledTo === 'object' && surface.steps.includes(scrolledTo.headOf)).toBe(true);
+  });
+
+  it('names a sentence the run has already proved is on the screen, on every surface', () => {
+    const guessed = APP_SURFACES.filter((surface) => {
+      const scrolledTo = surface.scrolledTo;
+      if (scrolledTo === undefined || scrolledTo === 'foot') return false;
+      return !(
+        scrolledTo.headOf === surface.drawnWhen || surface.steps.includes(scrolledTo.headOf)
+      );
+    });
+
+    expect(guessed.map((surface) => surface.name)).toEqual([]);
+  });
+
+  it('leaves the foot to the surface the design system puts its subject last on', () => {
+    const atTheFoot = APP_SURFACES.filter((surface) => surface.scrolledTo === 'foot');
+
+    expect(atTheFoot.map((surface) => surface.name)).toEqual(['garden-foot']);
+  });
+
+  it('photographs everything else at the head, which is where the prototype is drawn', () => {
+    const scrolled = APP_SURFACES.filter((surface) => surface.scrolledTo !== undefined);
+
+    expect(scrolled.map((surface) => surface.name)).toEqual([
+      'garden-allotment-quiets',
+      'garden-foot',
+    ]);
+  });
+});
+
+/**
+ * One surface out of the catalogue, by name.
+ *
+ * @param name - What it is called.
+ * @returns The surface.
+ * @throws {Error} When the catalogue no longer holds one under that name.
+ */
+function surfaceCalled(name: string): AppSurface {
+  const surface = APP_SURFACES.find((known) => known.name === name);
+  if (surface === undefined) throw new Error(`No app surface is called ${name}.`);
+  return surface;
+}

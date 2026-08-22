@@ -27,6 +27,18 @@ export const SEASON_TITLE = 'Your first season';
 /** What a screen reader is given in place of the ringed control that opens it. */
 export const SEASON_CONTROL_LABEL = 'The whole season';
 
+/**
+ * What pressing the scrim over the season does.
+ *
+ * **An extension to the design system, marked as one.** The system states the
+ * scrim and states that this sheet carries no close control, and it publishes no
+ * name for the scrim, so a screen reader announced the only way off the sheet as
+ * an unnamed button. This wording is the act rather than the shape: the season
+ * is drawn over the day, so leaving it puts the day back. See
+ * `docs/design-requests/2026-08-22-naming-the-scrim.md`.
+ */
+export const CLOSE_THE_SEASON = 'Close the season and go back to the day';
+
 /** The separator between the three facts of the meta line. */
 const META_SEPARATOR = ' · ';
 
@@ -81,6 +93,11 @@ export const WHEN_ONGOING = 'Ongoing';
 
 /**
  * A job close enough that a weekday says everything.
+ *
+ * The one builder of this label in the product. The garden index's asking word
+ * is the same claim about the same job, and `garden-scale.html` draws it as
+ * `By Sat` on that row, so `garden/attention.ts` reads it from here rather than
+ * writing a second one.
  *
  * @param weekday - The three-letter weekday its window closes on.
  * @returns The label, `By Sat`.

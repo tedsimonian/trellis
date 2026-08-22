@@ -29,6 +29,59 @@ export interface PrototypeSurface {
   readonly state: PrototypeState;
 }
 
+/**
+ * Which garden the harness stands the app on.
+ *
+ * `prototype` is the eight-space garden the design system's own garden cards are
+ * drawn on. `crowded` is one space of twelve beds, which exists because no space
+ * of the first one can show the picture re-packing: `harness-garden.ts` says why
+ * for both. The names are the values `use-garden.harness.ts` reads.
+ */
+export type HarnessGarden =
+  | 'prototype'
+  | 'crowded'
+  /**
+   * One bed holding one job, so the day opens on a job this repository states
+   * rather than one the calendar picked. `harness-garden.ts` says why.
+   */
+  | 'sowing'
+  /**
+   * One bed holding one crop the calendar has not reached yet, so the Garden
+   * tab draws the sentence that says when it will be sown. Nothing in the app's
+   * own garden waits on a sowing. `harness-garden.ts` says why.
+   */
+  | 'waiting'
+  /**
+   * One bed the rain is about to water, on a day releasing nothing at all, so
+   * the Tasks screen draws the quiet day with both halves of its reason.
+   * Nothing in the app's own season holds a watering back for rain.
+   * `harness-garden.ts` says why.
+   */
+  | 'resting'
+  /**
+   * One garden per status, each holding one job, so the day puts that job on
+   * the stage on its own. `apps/app/src/garden/harness-garden.ts` says why
+   * there are six of them rather than one garden of six jobs.
+   */
+  | 'status-late'
+  | 'status-frost'
+  | 'status-heat'
+  | 'status-closing'
+  | 'status-routine'
+  | 'status-unconfirmed';
+
+/**
+ * Where a picture is taken from, on the one axis a screen can be moved along.
+ *
+ * Two shapes and no third. An end of the box, which needs nothing said about
+ * the screen's contents, and a sentence on the screen, which the picture starts
+ * at. Both are the same act: the box is scrolled once, after the resize to the
+ * phone's width and before the shutter, so where a picture is taken from is
+ * decided by the surface rather than left to whichever press happened to be
+ * last.
+ */
+export type ScrolledTo = 'foot' | { readonly headOf: string };
+
 /** One surface of the app, as it exists on `develop` today. */
 export interface AppSurface {
   /** What the harness calls it. The prototype surface of the same name is its counterpart. */
@@ -60,15 +113,57 @@ export interface AppSurface {
   readonly drawnWhen: string;
 
   /**
-   * Whether the app draws the fixture garden instead of its own.
+   * What the device route waits for instead, where `drawnWhen` is seeded data.
+   *
+   * The two routes look at two different gardens. A browser run stages the
+   * seeded Minneapolis garden, so a sentence out of it is a fixed thing to
+   * recognise; a phone run drives the gardener's own garden, where that
+   * sentence is somebody else's bed. Measured on the captain's handset on 14
+   * August 2026: the Garden tab was reached correctly and the run then refused
+   * to photograph it, because the seeded space is called `Back yard raised bed`
+   * and the captain's is called `One pot`.
+   *
+   * So this is not a looser check, and it must never be used as one. It is the
+   * same claim made against product copy rather than against one garden's
+   * contents, and it is set only where the web sentence is data. Take it from
+   * the app's own copy constants rather than off a screenshot, and take one no
+   * other surface draws, exactly as `drawnWhen` requires.
+   */
+  readonly drawnWhenOnDevice?: string;
+
+  /**
+   * Whether this surface covers the tab bar, though a destination is under it.
+   *
+   * `titledWhen` says which screen is underneath, and the browser route reads
+   * that off the router, which still says Tasks while a sheet stands over it.
+   * A phone has no router to read and the tab bar is the only part of the app
+   * that states the same thing, so a sheet tall enough to cover the bar leaves
+   * the device route asserting something that is not on the screen at all.
+   * Measured on the captain's handset on 14 August 2026: the season sheet was
+   * reached correctly, drew its own heading, and covered all four tabs.
+   *
+   * So this is not an exemption from the chrome check. It says which of the two
+   * claims is the true one here: a surface with the bar covered has to show no
+   * destination selected, exactly as a pushed screen does, and it still has to
+   * draw the sentence only it draws.
+   */
+  readonly coversTheTabBar?: boolean;
+
+  /**
+   * Which fixture garden the app draws instead of its own.
    *
    * The garden the app opens on is generated at build time from one curated
    * space, so the ladder never reaches the index and never shortlists a
    * drawing. Two of the three garden surfaces the design system draws are
    * unreachable without this, and a surface with no picture cannot be reviewed.
    * `apps/app/src/garden/harness-garden.ts` is the fixture and says the rest.
+   *
+   * It stands the whole app on that garden's season, not only the Garden tab.
+   * A season sheet behind an eight-space garden that named the seeded single bed
+   * would be the app disagreeing with itself, and the sheet's place line is
+   * drawn only above one space, so this is the only way to photograph it.
    */
-  readonly fixtureGarden?: boolean;
+  readonly fixtureGarden?: HarnessGarden;
 
   /**
    * Which state to drive sign-in or sign-out to, where this is one of theirs.
@@ -91,6 +186,117 @@ export interface AppSurface {
    * of signed-in surface the seeded garden is deliberately kept away from.
    */
   readonly onboardingAt?: string;
+
+  /**
+   * Where the picture is taken from, on a surface whose subject the design
+   * system deliberately puts below the fold.
+   *
+   * Absent is the head of every scrolling box, which is where a screen lands
+   * and where the prototype is drawn, and it is what every other surface takes.
+   *
+   * `foot` is the foot of every scrolling box, for a subject the design system
+   * puts last: the purpose row at the foot of a space is the one, and
+   * `garden-plot.html` argues for that position rather than apologising for it.
+   *
+   * `{ headOf }` names the sentence the picture starts at, for a subject the
+   * design system puts in the middle of a long screen. The allotment's disclosed
+   * quiet panel is the one: the app draws it several hundred rows down, so
+   * neither end of the box holds it and the surface has to say where its own
+   * subject begins. The sentence is matched the way `drawnWhen` is, without
+   * case, and a run that cannot find it fails rather than filing a picture of
+   * the head under this name.
+   */
+  readonly scrolledTo?: ScrolledTo;
+
+  /**
+   * What the daily message is doing, where this surface is about it.
+   *
+   * `on` or `off`. `apps/app/src/you/reach-account.harness.ts` answers the two
+   * columns `profiles` holds, because the session the harness seeds is a stub
+   * the real project would refuse and a live read would leave the row off every
+   * picture of the tab.
+   *
+   * A surface that leaves it off gets an account reached once a day at seven,
+   * which is what a fresh one holds.
+   */
+  readonly reachAt?: 'on' | 'off';
+
+  /**
+   * Whether the phone will let anything through, where this surface is about
+   * that.
+   *
+   * `off` is the only name it takes, and it draws the refused state:
+   * `screens-daily-message.html`'s plain card, its outlined way out to the
+   * phone's own settings, and the promise with its condition in front of it.
+   * `apps/app/src/notify/use-permission.harness.ts` answers it.
+   *
+   * A surface that leaves it off gets a phone that delivers, which is the
+   * resting state of every other picture. It has to be said rather than read,
+   * because a browser answers the real platform call with a refusal.
+   */
+  readonly notificationsAt?: 'off';
+
+  /**
+   * What the read of the gardener's garden answered.
+   *
+   * The read's own two answerable names, which is what
+   * `apps/app/src/garden/restore.harness.ts` is keyed on. Naming one also
+   * withholds the seeded season, because the two are one gate: the app asks the
+   * database only where the device holds no garden.
+   *
+   * **A signed-in surface that withholds the season has to name one.** The
+   * harness's session is a stub no real project can decode, so a surface that
+   * asks the database and names no answer gets a read that really goes out, one
+   * that really fails, and the out-of-reach screen where its own screen belongs.
+   * That is what took every onboarding surface off the comparison for a day on
+   * 18 August 2026. `readsTheRealDatabase` below is the check, and
+   * `surfaces.test.ts` runs it over this catalogue.
+   *
+   * A surface that leaves it off gets the season the harness seeds, which is
+   * what every other signed-in surface is drawn on.
+   */
+  readonly gardenReadAt?: 'no-garden' | 'out-of-reach';
+
+  /**
+   * Whether reaching this surface answers one of the gardener's own jobs.
+   *
+   * One surface does, and on the browser route that costs nothing: the season
+   * is a stub and the answer log is a browser's `localStorage`, both of which
+   * the next run clears. On a real phone neither is true. The answer would be
+   * written to the gardener's own device, file a real entry in their diary and
+   * mark a real job done, and nothing here could take it back.
+   *
+   * So it is a fact about the surface rather than a flag for one route: it says
+   * what reaching it costs, and each route decides what to do about that.
+   * `flow.ts` refuses it on the phone and `app-web.ts` does not have to care.
+   */
+  readonly answersAJob?: boolean;
+
+  /**
+   * Whether the diary's answer log is held unread, which is its loading state.
+   *
+   * The book is null for exactly one frame while device storage is read, so the
+   * standing-in rows the design system draws on `component-states.html` cannot
+   * be photographed by being quick. `apps/app/src/diary/use-diary.harness.ts`
+   * withholds the read instead.
+   */
+  readonly diaryLoading?: boolean;
+
+  /**
+   * Which of the quiet strip's five states the day is drawn with, where this
+   * surface is about one of them.
+   *
+   * The surface's own name, which is what `apps/app/src/notice.harness.ts` reads
+   * out of device storage. Four of the five cannot be reached in a browser at
+   * all: a refusal needs the record to have settled a job first, a failed save
+   * needs a write the harness has no server to refuse, and a rebuilt plan needs a
+   * space added today. The two freshness states are read off a stubbed season and
+   * a stubbed network, so which of them a run drew would depend on the day it ran.
+   *
+   * `scenario-add-space.html` draws all five as one set, and until 17 August 2026
+   * not one of them had a picture on either side of the comparison.
+   */
+  readonly noticeAt?: string;
 }
 
 /**
@@ -206,12 +412,12 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
   },
   {
     name: 'onboarding-1-ask',
-    summary: 'Onboarding, the app asking before the operating system does.',
+    summary: "Onboarding, the operating system's own permission sheet over a dimmed step one.",
     state: { flow: 'onboarding', step: 1.5 },
   },
   {
     name: 'onboarding-1-allow',
-    summary: "Onboarding, the operating system's own permission sheet.",
+    summary: 'Onboarding, step 1c: the place it found, its zone and its two frost dates.',
     state: { flow: 'onboarding', step: 1.8 },
   },
   {
@@ -221,13 +427,28 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
   },
   {
     name: 'onboarding-3',
-    summary: 'Onboarding, step three.',
+    summary: 'Onboarding, step three, question one of four: what will you plant in.',
     state: { flow: 'onboarding', step: 3 },
   },
   {
-    name: 'onboarding-3-photo',
-    summary: 'Onboarding, the photo step.',
-    state: { flow: 'onboarding', step: 3.5 },
+    name: 'onboarding-3-q2',
+    summary: 'Onboarding, step three, question two: how long is each bed.',
+    state: { flow: 'onboarding', step: 3.2 },
+  },
+  {
+    name: 'onboarding-3-q3',
+    summary: 'Onboarding, step three, question three: what is beside it.',
+    state: { flow: 'onboarding', step: 3.4 },
+  },
+  {
+    name: 'onboarding-3-q4',
+    summary: 'Onboarding, step three, question four: what is over the top of it.',
+    state: { flow: 'onboarding', step: 3.6 },
+  },
+  {
+    name: 'onboarding-3-read-back',
+    summary: 'Onboarding, the read-back the four questions end on.',
+    state: { flow: 'onboarding', step: 3.8 },
   },
   {
     name: 'onboarding-4',
@@ -264,16 +485,15 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
 /**
  * The surfaces the app has today.
  *
- * The gap against the prototype's twenty-seven is the point of the instrument
- * rather than a shortcoming of it. Three of the prototype's onboarding states
- * have no counterpart and are named where they are missed: `onboarding-1-allow`
- * is the operating system's own permission sheet, which the app raises and does
- * not draw, and `onboarding-3` and `onboarding-3-photo` are the camera route,
- * which is not built. The lock screen is a later slice.
+ * The gap against the prototype's own catalogue is the point of the instrument
+ * rather than a shortcoming of it. One of the prototype's onboarding states has
+ * no counterpart and is named where it is missed: `onboarding-1-ask` is the
+ * operating system's own permission sheet, which the app raises and does not
+ * draw. The lock screen is a later slice.
  *
- * The four garden surfaces after the first are drawn on the fixture garden, for
- * the reason `fixtureGarden` gives, and every onboarding surface is opened on
- * its own screen for the reason `onboardingAt` gives.
+ * The garden surfaces after the first and the second season sheet are drawn on a
+ * fixture garden, for the reason `fixtureGarden` gives, and every onboarding
+ * surface is opened on its own screen for the reason `onboardingAt` gives.
  */
 /**
  * The two spaces the harness opens from the index.
@@ -283,6 +503,9 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
  * row, and `clickByName` matches the rest.
  */
 const GARDEN_ROW = { backBeds: 'Back beds', allotment: 'Allotment' } as const;
+
+/** The one space of the crowded garden, which no other surface names. */
+const CROWDED_SPACE = 'Twelve beds';
 
 /** The heading over the quiet group of the index, which only the index draws. */
 const GROWING_QUIETLY = 'Growing quietly';
@@ -306,12 +529,50 @@ const QUIET_PANEL_HEADING = '11 containers are fine';
  *
  * A card is one control with the kicker, the headline, the card body and the
  * whole window bar read out as its name, so the job's own words are neither the
- * name nor the start of it and `clickByName` matches them where they are. This
- * is the opening of the watering headline, which the seeded season puts first on
- * the stage every day it still reaches; a regenerated season that opened on a
- * different job would move it.
+ * name nor the start of it and `clickByName` matches them where they are.
+ *
+ * **It is the sowing fixture's own headline, and it may never be the seeded
+ * season's.** Until 19 August 2026 this read `Water the`, which is what the
+ * seeded season put on the stage on the day it was written down. That season is
+ * real data replayed against the wall clock, so a heat run in the recording put
+ * another job in front of it, and the surfaces keyed to those words went looking
+ * for a card the app was never going to draw. `harness-garden.ts` states this
+ * job instead, on a season of one day, so nothing about the calendar or the seed
+ * artefact can move it.
  */
-const THE_JOB_ON_THE_STAGE = 'Water the';
+const THE_JOB_ON_THE_STAGE = 'Sow radish outdoors';
+
+/**
+ * The control that answers the job on the stage.
+ *
+ * `Done` and not `Mark done`: the card draws the second only once the job's own
+ * window has closed, and the sowing fixture's job is a day into an eight-day
+ * window at every hour of the day it is drawn on. `donePrimaryLabel` in
+ * `apps/app/src/day/copy.ts` is the rule.
+ *
+ * It is also the day's own word rather than the task detail view's. That screen
+ * says the job's own words instead, which `jobPrimaryLabel` beside it decides,
+ * so a step that answered a job from the detail view would press a different
+ * label.
+ */
+const ANSWER_DONE = 'Done';
+
+/**
+ * The diary headline the sowing job files when it is answered.
+ *
+ * Past tense, which is what tells an entry from the job that produced it: the
+ * stage says "Sow radish outdoors" and the book says "Sowed the radish
+ * outdoors". It is the fixture's own sentence for the reason the headline above
+ * is; `SOWING_JOB_FILED` in `harness-garden.ts` is where both are stated and
+ * `harness-garden.test.ts` is what holds them true.
+ */
+const FILED_ENTRY = 'Sowed the radish outdoors';
+
+/** The technique behind the sowing job, which is the first of the two disclosures. */
+const HOW_DO_I_THIN = 'How do I thin?';
+
+/** The reason behind it, which is the second. */
+const WHY_NOW = 'Why now?';
 
 /** The panel title over the success criterion, which only the detail view draws. */
 const KNOW_IT_WORKED = 'You will know it worked when';
@@ -328,11 +589,139 @@ const CONTINUE_WITH_GOOGLE = 'Continue with Google';
 /** The account row on the You tab, which is what opens the account screen. */
 const ACCOUNT_ROW = 'Account';
 
+/** The notices row on the same tab, which is what opens the notices screen. */
+const NOTICES_ROW = 'Notices';
+
+/**
+ * What the notices screen says above its list, which nothing else draws.
+ *
+ * The whole lead rather than a name off the list under it: every name on that
+ * list is a package or a font, so a run recognising one of those would be
+ * recognising a dependency rather than the product.
+ */
+const NOTICES_LEAD =
+  "Trellis is built on other people's work, and carries some of it inside the app.";
+
+/**
+ * The zone row on the You tab, which is what opens the place screen.
+ *
+ * The row's own heading is the zone the seeded season carries, so this names
+ * the word in front of it and `clickByName` matches the rest. Naming the zone
+ * itself would tie the harness to the garden the app happens to ship with.
+ */
+const ZONE_ROW = 'Zone';
+
+/**
+ * The daily-message row on the You tab, in each of the two states it can be in.
+ *
+ * The row states the answer rather than naming a setting, which is the whole of
+ * the tab's rule, so what it is called depends on what the account says. Both
+ * are the row's own heading, and `clickByName` matches the caption after it.
+ */
+const DAILY_MESSAGE_ROW = 'One message a day';
+const DAILY_MESSAGE_OFF_ROW = 'Frost warnings only';
+
+/** The same row on a phone that will let nothing through, which is its third state. */
+const DAILY_MESSAGE_REFUSED_ROW = 'Notifications are off';
+
+/** The heading over the hours, which only that screen draws and only while it is on. */
+const WHEN_IT_ARRIVES = 'When it arrives';
+
+/** The heading on the card that screen puts up when nothing can be delivered. */
+const NOTIFICATIONS_ARE_OFF_FOR_TRELLIS = 'Notifications are off for Trellis';
+
+/** The answer that stands when it is off, which is the same words the row carries. */
+const FROST_WARNINGS_ONLY = DAILY_MESSAGE_OFF_ROW;
+
+/** The heading over that row, which nothing else on a space draws. */
+const THIS_SPACE = 'This space';
+
+/**
+ * The group chip under the picture on the fixture garden's own back beds.
+ *
+ * The chip states the crop and how many of it there are, which is the whole of
+ * its label, so naming it here is naming the target rather than describing it.
+ * It is the fixture's two lettuce in bed one, which is what `garden-plot.html`
+ * draws there, and it is a control because it opens the counted field; the same
+ * space's other chips open the same sheet.
+ */
+const GROUP_CHIP = 'Lettuce 2';
+
+/** The question the counted field asks, which nothing under it on the space draws. */
+const HOW_MANY_OF_THEM = 'How many of them?';
+
+/**
+ * The purpose row at the foot of a space, which is what opens the screen behind it.
+ *
+ * The row's own heading is the standing answer, so this names the line under it
+ * and `clickByName` matches the rest. Naming the answer would tie the harness to
+ * whatever the garden the app ships with happens to be for.
+ */
+const PURPOSE_ROW = 'What this bed is for';
+
+/** The question that screen asks, which is step 5's own question word for word. */
+const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
+
+/**
+ * The naming row for the space itself, at the head of the same block.
+ *
+ * The caption rather than the heading, for the reason `PURPOSE_ROW` gives: the
+ * heading is whatever the garden the app ships with happens to be called.
+ */
+const SPACE_NAME_ROW = 'What you call this space';
+
+/**
+ * The one control on the naming screen, and the line this surface is known by.
+ *
+ * The question above it would say more, but the naming card asks one sentence
+ * about a space and about a container alike, so `askWhatYouCall` writes it once
+ * with the noun handed in and no file holds the whole line. The control is a
+ * literal, it is drawn on this screen and on no other, and it is what the
+ * picture is of.
+ */
+const CALL_IT_THAT = 'Call it that';
+
+/** The kicker over the place, which only the place screen draws. */
+const YOUR_GARDEN_IS_IN = 'Your garden is in';
+
 /** The legend over the address, which only the account screen draws. */
 const SIGNED_IN_AS = 'Signed in as';
 
 /** The one control on the account screen. */
 const SIGN_OUT = 'Sign out';
+
+/**
+ * What each of the quiet strip's five states says, which nothing else draws.
+ *
+ * The band's own sentence rather than a word off the screen behind it, because
+ * the strip is the whole subject of these five pictures and the day under it is
+ * the same day in all of them. Restated here rather than imported, for the reason
+ * `ready.ts` restates the sign-in screen's sentence: the app is bundled by Metro
+ * and this harness is run by Node. `apps/app/src/day/copy.ts` and
+ * `apps/app/src/onboarding/copy.ts` are where the app writes them.
+ *
+ * Three of the five are the half of the sentence that carries no slot in it. The
+ * day and the count are written into the other half at run time, and a surface
+ * recognised by a rendered figure would be recognised by what
+ * `apps/app/src/notice.harness.ts` happens to have fixed rather than by the
+ * product's own words, which is what `surfaces.test.ts` refuses.
+ *
+ * The plan-moved line carries two slots as of 17 August 2026, the count of jobs
+ * and the noun for what was added, so the half with none in it is its second
+ * sentence. See `planMovedLine`.
+ */
+const PLAN_MOVED_LINE = 'Your week is shared across the whole garden.';
+const NO_SIGNAL_LINE = 'No signal here. This is what I knew on';
+const STALE_WEATHER_LINE = 'I have not been able to check your weather since';
+const COULD_NOT_SAVE_HEADING = 'I could not save that';
+/**
+ * Exported, alone of these lines, because it is also a failure rather than only
+ * a surface. `ready.ts` watches for it on every surface that did not ask for it,
+ * so that a surface which fell through to a real database read gives up in
+ * seconds instead of running its ten-minute deadline down.
+ */
+export const COULD_NOT_REACH_HEADING = 'I could not reach your garden.';
+const DID_NOT_STAND_HEADING = 'That one did not stand';
 
 export const APP_SURFACES: readonly AppSurface[] = [
   {
@@ -380,6 +769,15 @@ export const APP_SURFACES: readonly AppSurface[] = [
     authAt: 'signin-landed',
   },
   {
+    name: 'garden-out-of-reach',
+    summary: 'What a phone draws when it cannot reach the garden the gardener already has.',
+    signedIn: true,
+    gardenReadAt: 'out-of-reach',
+    titledWhen: 'Trellis',
+    drawnWhen: COULD_NOT_REACH_HEADING,
+    steps: [],
+  },
+  {
     name: 'tasks',
     summary: 'The Tasks tab, which is home.',
     signedIn: true,
@@ -388,12 +786,140 @@ export const APP_SURFACES: readonly AppSurface[] = [
     steps: [],
   },
   {
+    name: 'day-late',
+    summary: 'The day, on a job past its own window. The late status.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Still open, 1 day past',
+    steps: [],
+    fixtureGarden: 'status-late',
+  },
+  {
+    name: 'day-frost',
+    summary: 'The day, on a job a frost closes. The frost status.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Frost before Saturday',
+    steps: [],
+    fixtureGarden: 'status-frost',
+  },
+  {
+    name: 'day-heat',
+    summary: 'The day, on a job a run of hot days closes. The heat status.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Heat before Saturday',
+    steps: [],
+    fixtureGarden: 'status-heat',
+  },
+  {
+    name: 'day-closing',
+    summary: 'The day, on a job three quarters through its window. The closing status.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Tomorrow is the last day',
+    steps: [],
+    fixtureGarden: 'status-closing',
+  },
+  {
+    name: 'day-routine',
+    summary: 'The day, on a job in a comfortable window. The routine status.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Any day up to Wednesday',
+    steps: [],
+    fixtureGarden: 'status-routine',
+  },
+  {
+    name: 'day-unconfirmed',
+    summary: 'The day, on a window that closed with nothing said. The unconfirmed status.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Nothing written down',
+    steps: [],
+    fixtureGarden: 'status-unconfirmed',
+  },
+  {
+    name: 'day-resting',
+    summary: 'The day with nothing on it, saying why: rain ahead, and nothing closing.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    // The rain half, which is the half the app could not say until 22 August
+    // 2026 and the reason this surface exists. It is composed at run time from
+    // the fixture's own horizon, so the claim stops at the words `held/spoken.ts`
+    // holds as a literal.
+    drawnWhen: 'covers the watering',
+    steps: [],
+    fixtureGarden: 'resting',
+  },
+  {
+    name: 'notice-replanned',
+    summary: 'The day under the band that says the plan moved to fit a new space in.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: PLAN_MOVED_LINE,
+    steps: [],
+    noticeAt: 'notice-replanned',
+  },
+  {
+    name: 'notice-offline',
+    summary: 'The day under the band that says nothing could be reached.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: NO_SIGNAL_LINE,
+    steps: [],
+    noticeAt: 'notice-offline',
+  },
+  {
+    name: 'notice-stale',
+    summary: 'The day under the band that says the forecast is old. The one band in the due hue.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: STALE_WEATHER_LINE,
+    steps: [],
+    noticeAt: 'notice-stale',
+  },
+  {
+    name: 'notice-failed',
+    summary:
+      'The day under the ruled card for an answer that did not save, which offers one action.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: COULD_NOT_SAVE_HEADING,
+    steps: [],
+    noticeAt: 'notice-failed',
+  },
+  {
+    name: 'notice-refused',
+    summary:
+      'The day under the ruled card for an answer the record would not take, which offers none.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: DID_NOT_STAND_HEADING,
+    steps: [],
+    noticeAt: 'notice-refused',
+  },
+  {
     name: 'season-sheet',
     summary: 'The whole season, in the sheet over the Tasks screen.',
     signedIn: true,
     titledWhen: 'Tasks',
     drawnWhen: 'Your first season',
+    // The sheet stands over the whole screen, tab bar included.
+    coversTheTabBar: true,
     steps: ['The whole season'],
+  },
+  {
+    name: 'season-sheet-garden',
+    summary: 'The same sheet over a garden of eight spaces, where each row says which one.',
+    signedIn: true,
+    titledWhen: 'Tasks',
+    drawnWhen: 'Your first season',
+    steps: ['The whole season'],
+    // The place line under a row is drawn only where a garden holds more than
+    // one space, because at one space the space is the garden. The seeded season
+    // has one, so this is the only surface that can photograph it.
+    fixtureGarden: 'prototype',
   },
   {
     name: 'task-detail',
@@ -405,18 +931,20 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Task',
     drawnWhen: KNOW_IT_WORKED,
     steps: [THE_JOB_ON_THE_STAGE],
+    fixtureGarden: 'sowing',
   },
   {
     name: 'task-detail-expanded',
-    summary: 'The same task with the reason behind it open.',
+    summary: 'The same task with the technique and the reason behind it both open.',
     signedIn: true,
     titledWhen: 'Task',
+    // The second of the two presses, so a picture that has it has both. The
+    // first control is drawn only for a job with a named action behind it and
+    // the second only for a template that writes a connective clause, and the
+    // sowing job is the one in the catalogue that carries both.
     drawnWhen: HIDE_THE_REASON,
-    // One disclosure rather than the prototype's two. The technique control is
-    // drawn only for a job with a named action behind it, and the watering job
-    // the seeded season opens on has none: a gardener told to water is not
-    // being asked to learn anything the figure does not already say.
-    steps: [THE_JOB_ON_THE_STAGE, 'Why now?'],
+    steps: [THE_JOB_ON_THE_STAGE, HOW_DO_I_THIN, WHY_NOW],
+    fixtureGarden: 'sowing',
   },
   {
     name: 'garden',
@@ -427,6 +955,13 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // one space and the tab therefore opens on that space rather than on the
     // index. `The garden` is the index's title and this surface never draws it.
     drawnWhen: 'Back yard raised bed',
+    // On a phone the garden is the gardener's own, so the seeded name above is
+    // not on the screen. `WHAT_EACH_NEEDS` in `apps/app/src/garden/copy.ts` is
+    // the heading over the list of what each plant needs to grow in, drawn by
+    // `container-spec-card.tsx` and by no other surface, on whatever space the
+    // tab opens on. It draws wherever that space holds a planting, which is the
+    // one condition this check carries.
+    drawnWhenOnDevice: 'What each one needs to grow in',
     steps: ['Garden'],
   },
   {
@@ -436,7 +971,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: GROWING_QUIETLY,
     steps: ['Garden'],
-    fixtureGarden: true,
+    fixtureGarden: 'prototype',
   },
   {
     name: 'garden-space',
@@ -445,7 +980,32 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: GARDEN_ROW.backBeds,
     steps: ['Garden', GARDEN_ROW.backBeds],
-    fixtureGarden: true,
+    fixtureGarden: 'prototype',
+  },
+  {
+    name: 'garden-waiting',
+    summary: 'Garden, one crop chosen and waiting: the two dates its sowing is between.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    // The sentence itself, which is the whole of what this surface is for. It
+    // is the crop shortlist's own line, said on the Garden tab about a crop
+    // already chosen, and `held/spoken.ts` is the one place either surface takes
+    // it from. The dates are the fixture's own, so the claim stops at the part
+    // `onboarding/copy.ts` holds as a literal.
+    drawnWhen: 'I will not sow it until',
+    steps: ['Garden'],
+    fixtureGarden: 'waiting',
+  },
+  {
+    name: 'garden-count',
+    summary: 'The counted field on one group, over the space it is in.',
+    signedIn: true,
+    // A sheet rather than a pushed screen, so the route beneath it is still the
+    // Garden tab and the title is still the tab's.
+    titledWhen: 'Garden',
+    drawnWhen: HOW_MANY_OF_THEM,
+    steps: ['Garden', GARDEN_ROW.backBeds, GROUP_CHIP],
+    fixtureGarden: 'prototype',
   },
   {
     name: 'garden-allotment',
@@ -454,7 +1014,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: QUIET_PANEL_HEADING,
     steps: ['Garden', GARDEN_ROW.allotment],
-    fixtureGarden: true,
+    fixtureGarden: 'prototype',
   },
   {
     name: 'garden-allotment-quiets',
@@ -463,7 +1023,26 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: QUIET_ROW,
     steps: ['Garden', GARDEN_ROW.allotment, QUIET_PANEL_HEADING],
-    fixtureGarden: true,
+    // The panel is the whole subject of this surface and the app draws it
+    // several hundred rows below the fold, under a scene, two task cards and
+    // the roll call of what is growing here. Photographed at the head this was
+    // byte for byte the picture of `garden-allotment` beside it, in both
+    // palettes, so the surface reported on a disclosure it never held. The
+    // picture therefore starts at the panel's own heading, which is the row the
+    // step above pressed to open it.
+    scrolledTo: { headOf: QUIET_PANEL_HEADING },
+    fixtureGarden: 'prototype',
+  },
+  {
+    name: 'garden-crowded',
+    summary: 'Garden, twelve beds in one space: the picture re-packed to hold them.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    // The crowded garden's only space, which the tab opens straight onto
+    // because a garden of one space has no switcher over it.
+    drawnWhen: CROWDED_SPACE,
+    steps: ['Garden'],
+    fixtureGarden: 'crowded',
   },
   {
     name: 'diary',
@@ -474,12 +1053,141 @@ export const APP_SURFACES: readonly AppSurface[] = [
     steps: ['Diary'],
   },
   {
+    name: 'diary-filed',
+    summary: "The Diary tab with one entry in it, filed by answering the day's first job.",
+    signedIn: true,
+    titledWhen: 'Diary',
+    // The entry's own headline, which only a filed entry draws. The quiet line
+    // is what stands here when nothing has been filed, so waiting on the title
+    // would photograph an empty book and call it a lane.
+    drawnWhen: FILED_ENTRY,
+    // The garden files nothing of its own: a diary entry is what a completed
+    // job leaves behind, and nothing has been answered on a fresh device. So the
+    // run answers one, which is what a gardener does, and the entry in the
+    // picture is the real one the template wrote.
+    steps: [ANSWER_DONE, 'Diary'],
+    answersAJob: true,
+    fixtureGarden: 'sowing',
+  },
+  {
+    name: 'diary-loading',
+    summary: 'The Diary tab while device storage is being read: the lane standing in for itself.',
+    signedIn: true,
+    titledWhen: 'Diary',
+    // The title, which the chrome draws before anything is read. The lane's own
+    // words are exactly what this surface does not have, so there is nothing
+    // finer to wait on.
+    drawnWhen: 'The diary',
+    steps: ['Diary'],
+    diaryLoading: true,
+  },
+  {
     name: 'you',
     summary: 'The You tab.',
     signedIn: true,
     titledWhen: 'You',
     drawnWhen: 'The app',
     steps: ['You'],
+  },
+  {
+    name: 'garden-foot',
+    summary: 'The foot of a space: the one line on it the gardener wrote rather than the agent.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    // The heading over the purpose row, which nothing above it on the space
+    // draws. It is also the whole reason this surface exists separately from
+    // `garden`: on the app's own garden the row is below the fold.
+    drawnWhen: THIS_SPACE,
+    steps: ['Garden'],
+    scrolledTo: 'foot',
+  },
+  {
+    name: 'garden-purpose',
+    summary: 'What one bed is for, on the screen the row at the foot of that space opens.',
+    signedIn: true,
+    // Pushed over the Garden tab rather than being a shape of it, so the
+    // innermost focused route is what tells this picture from a picture of the
+    // space it came off. `Garden` is the space's own title.
+    titledWhen: 'Purpose',
+    // The question, which the space beneath this screen never asks. Step 5 of
+    // setting up asks it too, and that is the point: the two are photographed
+    // side by side and are meant to be the same words.
+    drawnWhen: WHAT_IS_THIS_BED_FOR,
+    steps: ['Garden', PURPOSE_ROW],
+  },
+  {
+    name: 'garden-name',
+    summary: 'What the gardener calls a bed, on the screen the row above the purpose one opens.',
+    signedIn: true,
+    // Pushed over the Garden tab for the same reason the purpose screen is, and
+    // told apart from it by the innermost focused route.
+    titledWhen: 'Name',
+    drawnWhen: CALL_IT_THAT,
+    steps: ['Garden', SPACE_NAME_ROW],
+  },
+  {
+    name: 'place',
+    summary: 'Where the garden is and what its climate record says, one step behind the You tab.',
+    signedIn: true,
+    // The place is a screen pushed over the You tab rather than a fifth
+    // destination, and the browser title is the innermost focused route, so this
+    // is what tells a picture of it from a picture of the list beneath.
+    titledWhen: 'Place',
+    drawnWhen: YOUR_GARDEN_IS_IN,
+    steps: ['You', ZONE_ROW],
+  },
+  {
+    name: 'place-source',
+    summary: 'The same screen with the note behind the figures open.',
+    signedIn: true,
+    titledWhen: 'Place',
+    drawnWhen: 'Hide where they come from',
+    steps: ['You', ZONE_ROW, 'Where these numbers come from'],
+  },
+  {
+    name: 'daily-message',
+    summary: 'What the product sends and when, one step behind the You tab.',
+    signedIn: true,
+    reachAt: 'on',
+    // The screen is registered as `Message` in the You stack, and the browser
+    // title is the innermost focused route.
+    titledWhen: 'Message',
+    drawnWhen: WHEN_IT_ARRIVES,
+    steps: ['You', DAILY_MESSAGE_ROW],
+  },
+  {
+    name: 'daily-message-off',
+    summary: 'The same screen with the daily message switched off, so no hour is offered.',
+    signedIn: true,
+    reachAt: 'off',
+    titledWhen: 'Message',
+    // The heading over the hours is what goes when the message is off, so the
+    // check is the answer that stands instead. There is no hour to name.
+    drawnWhen: FROST_WARNINGS_ONLY,
+    steps: ['You', DAILY_MESSAGE_OFF_ROW],
+  },
+  {
+    name: 'daily-message-refused',
+    summary: 'The same screen on a phone that will let nothing through.',
+    signedIn: true,
+    reachAt: 'on',
+    notificationsAt: 'off',
+    titledWhen: 'Message',
+    // The card at the top of the screen, which is the whole of what this state
+    // adds. The heading rather than the sentence, because it is the line the
+    // gardener reads first and the one the row behind it repeats.
+    drawnWhen: NOTIFICATIONS_ARE_OFF_FOR_TRELLIS,
+    steps: ['You', DAILY_MESSAGE_REFUSED_ROW],
+  },
+  {
+    name: 'notices',
+    summary: 'Everything the app carries that somebody else owns, and the terms it is under.',
+    signedIn: true,
+    // A screen pushed over the You tab rather than a fifth destination, so the
+    // browser title is what tells a picture of it from the list beneath.
+    titledWhen: 'Notices',
+    drawnWhen: NOTICES_LEAD,
+    steps: ['You', NOTICES_ROW],
   },
   {
     name: 'account',
@@ -517,6 +1225,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'I read it once, when you press the button.',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Live',
   },
   {
@@ -526,6 +1235,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'A town or a postcode is enough.',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Town',
   },
   {
@@ -535,6 +1245,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Wrong city?',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Found',
   },
   {
@@ -544,6 +1255,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'You can add more later. Start with one.',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Grow',
   },
   {
@@ -553,6 +1265,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'What kind of greenhouse is it?',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Greenhouse',
   },
   {
@@ -562,7 +1275,21 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Pick the one that fits',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Question:0',
+  },
+  {
+    name: 'onboarding-how-many',
+    summary: 'Onboarding, step three, question one again: how many of them there are.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'How many of them?',
+    steps: [],
+    gardenReadAt: 'no-garden',
+    // The second screen of question one, and the one surface a plan's own
+    // ceiling changes: the free tier holds three containers, so this screen
+    // offers three answers and says why rather than offering four.
+    onboardingAt: 'Question:1',
   },
   {
     name: 'onboarding-question-2',
@@ -571,6 +1298,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'How long is each bed?',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Question:2',
   },
   {
@@ -580,6 +1308,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Is anything tall right next to it?',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Question:5',
   },
   {
@@ -589,6 +1318,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Is anything over the top of it?',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Question:6',
   },
   {
@@ -598,6 +1328,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Here is what I have',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'ReadBack',
   },
   {
@@ -607,6 +1338,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Stand with your back to the house',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Facing',
   },
   {
@@ -616,6 +1348,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'This is the one thing I cannot work out',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Purpose',
   },
   {
@@ -625,6 +1358,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'It does not decide what you can grow.',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Time',
   },
   {
@@ -634,6 +1368,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'See everything else that grows here',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Shortlist',
   },
   {
@@ -643,9 +1378,120 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Trellis',
     drawnWhen: 'Everything that grows here',
     steps: [],
+    gardenReadAt: 'no-garden',
     onboardingAt: 'Plants',
   },
+  {
+    name: 'add-space-grow',
+    summary: 'Adding a space, step one of six: the same question, one line shorter.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'Where will you grow?',
+    steps: [],
+    gardenReadAt: 'no-garden',
+    onboardingAt: 'another-space/Grow',
+  },
+  {
+    name: 'add-space-name',
+    summary: 'Adding a space, step six of six: what the gardener calls it.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    // The control rather than the question, because the question is composed:
+    // the naming card asks the same sentence about a container and about a
+    // space, so `askWhatYouCall` writes it once with the noun handed in and no
+    // file holds the whole line. This is the last step of that flow and the
+    // only one that draws its finish control, so it recognises this screen and
+    // no other.
+    drawnWhen: 'Add this space',
+    steps: [],
+    gardenReadAt: 'no-garden',
+    onboardingAt: 'another-space/Name',
+  },
 ];
+
+/**
+ * Whether the harness withholds the seeded season from this surface.
+ *
+ * A season, a screen of onboarding and a read that did not happen are three
+ * readings of one gate, so exactly one of them is ever seeded: the app asks the
+ * database only where the device holds no season, and draws setting up only once
+ * the database has said there is no garden.
+ *
+ * It is here rather than beside the storage it decides, because the check below
+ * is the same question read the other way round and one definition of it is what
+ * keeps the two from disagreeing.
+ *
+ * @param surface - The surface being reached.
+ * @returns Whether the app will find no season on the device.
+ */
+export function seasonIsWithheld(surface: AppSurface): boolean {
+  return (
+    surface.signedIn && (surface.onboardingAt !== undefined || surface.gardenReadAt !== undefined)
+  );
+}
+
+/**
+ * Whether reaching this surface puts a real database read behind it.
+ *
+ * **A surface that answers yes cannot be photographed.** The harness signs in
+ * against a stub session no real project can decode, so the read goes out, comes
+ * back refused, and the app draws the out-of-reach screen where this surface's
+ * own screen belongs. On 18 August 2026 that was all eighteen onboarding
+ * surfaces at once: `gardenReadAt` had one name and none of them said it, so the
+ * run waited its ten-minute deadline out on the first of them and took the
+ * other seventeen down with it.
+ *
+ * So it is a question about the catalogue rather than about a run, and
+ * `surfaces.test.ts` asks it of every surface. That is what makes the next
+ * omission a failed test on the pull request that writes it rather than a day of
+ * missing pictures.
+ *
+ * @param surface - The surface being reached.
+ * @returns Whether the app will ask a real database for this gardener's garden.
+ */
+export function readsTheRealDatabase(surface: AppSurface): boolean {
+  return seasonIsWithheld(surface) && surface.gardenReadAt === undefined;
+}
+
+/**
+ * The words that belong to whichever job is on the stage rather than to the
+ * product.
+ *
+ * A control label, a heading and a title are the same on every garden. These
+ * two are the job's own sentences, so a surface keyed to either of them is
+ * keyed to what the season released, and only a season this repository states
+ * can be relied on to release it.
+ */
+const JOB_COPY: readonly string[] = [THE_JOB_ON_THE_STAGE, FILED_ENTRY];
+
+/** The fixture garden that releases the job those two sentences belong to. */
+const STATES_THE_JOB: HarnessGarden = 'sowing';
+
+/**
+ * Whether this surface names the job on the stage while standing on the season
+ * the app ships with.
+ *
+ * **A surface that answers yes expires with the calendar.** The seeded season is
+ * real data replayed against the wall clock, so which job it puts on the stage
+ * moves as the weather in the recording does. On 19 August 2026 a heat run moved
+ * it, and the three surfaces keyed to the job of the day before all lost their
+ * picture and the run with it: two went looking for a card that was not there,
+ * and the third held the whole run for ten minutes waiting on an entry that was
+ * never going to be filed.
+ *
+ * So it is a question about the catalogue rather than about a run, exactly as
+ * `readsTheRealDatabase` is, and `surfaces.test.ts` asks it of every surface. A
+ * surface that wants the job's own words has to stand on the fixture that states
+ * the job, and standing on some other fixture is no better than standing on the
+ * season; `apps/app/src/garden/harness-garden.ts` is where the sowing one is.
+ *
+ * @param surface - The surface being reached.
+ * @returns Whether the words it is keyed to are the seeded season's to move.
+ */
+export function keyedToAJobNobodyStated(surface: AppSurface): boolean {
+  if (surface.fixtureGarden === STATES_THE_JOB) return false;
+  return [...surface.steps, surface.drawnWhen].some((words) => JOB_COPY.includes(words));
+}
 
 /**
  * Applies the base state under a surface's patch.

@@ -1,6 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { STATUS_BASE_ROLE } from '../day/card';
 import type { ProgressSegment } from '../day/state';
 import { textStyle, useScheme, useThemed } from '../theme';
 
@@ -11,9 +12,11 @@ import { textStyle, useScheme, useThemed } from '../theme';
  * the whole reason the screen can hand over one job at a time. It is never
  * labelled with a number; the counted line below the footer does that in words.
  *
- * Colour appears in exactly one case. A weather-forced job carries the status
- * hue, which is what makes the interrupt state visible before the card is read.
- * Every other segment is drawn in ink.
+ * The row has three states and colour appears in exactly one of them. A job
+ * already answered is drawn in ink and a job still to come is an empty slot;
+ * the one job on the stage carries its own status hue, which is what gives the
+ * row a sense of position and what makes the interrupt state visible before the
+ * card is read.
  *
  * The count line under it is the row's legend, and it is what makes the row
  * honest: the segments say how much is left and the words say how much that is.
@@ -26,8 +29,16 @@ function createStyles(scheme: ColorScheme) {
     // system names for exactly this pip. It borrowed the status rule's width
     // before there was a name for it, and a pip on this row is not a rule down
     // the side of a card.
+    //
+    // The hairline is what makes an empty segment read as a slot waiting to be
+    // filled rather than as a faint block: `.pips i` carries `border: 1px solid
+    // var(--border-hairline)` under its sunken ground. A filled segment takes
+    // its own fill for the line as well, which is `.pips i.done` setting
+    // `border-color` to the same ink it fills with, so the pip keeps one width
+    // whichever state it is in.
     segment: {
       borderRadius: tokens.radius.pill,
+      borderWidth: tokens.border.hairline,
       flexGrow: 1,
       height: tokens.layout.dayPipHeight,
     },
@@ -39,6 +50,7 @@ function createStyles(scheme: ColorScheme) {
     },
     unfilled: {
       backgroundColor: color('bg.sunken', scheme),
+      borderColor: color('border.hairline', scheme),
     },
     // The legend under the row. `labelSmall`, whose stated use is axis ticks and
     // legends and nothing actionable, and this is exactly that: it names the
@@ -60,6 +72,34 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+/** The ground and the hairline of one segment, which are always the one colour. */
+interface SegmentInk {
+  readonly backgroundColor: string;
+  readonly borderColor: string;
+}
+
+/**
+ * How a segment that is not an empty slot is coloured, ground and hairline alike.
+ *
+ * One colour for both, because `.pips i.done` sets `border-color` to the same
+ * ink it fills with so a segment keeps one width whichever state it is in, and
+ * the job on the stage is drawn the same way in its own status base.
+ *
+ * @param segment - The segment, which is answered or on the stage.
+ * @param scheme - The palette being drawn.
+ * @returns The ground and the border, in the one ink.
+ */
+function inkFor(
+  segment: Exclude<ProgressSegment, { readonly kind: 'waiting' }>,
+  scheme: ColorScheme,
+): SegmentInk {
+  const ink = color(
+    segment.kind === 'answered' ? 'text.primary' : STATUS_BASE_ROLE[segment.status],
+    scheme,
+  );
+  return { backgroundColor: ink, borderColor: ink };
+}
+
 /**
  * Draws the progress row.
  *
@@ -76,7 +116,8 @@ export function DayProgress({
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
-  const drawn = segments.length === 0 ? [{ filled: false, weather: false }] : segments;
+  const drawn: readonly ProgressSegment[] =
+    segments.length === 0 ? [{ kind: 'waiting' }] : segments;
 
   return (
     <View style={styles.row}>
@@ -85,14 +126,7 @@ export function DayProgress({
           key={index}
           style={[
             styles.segment,
-            segment.filled
-              ? {
-                  backgroundColor: color(
-                    segment.weather ? 'status.cold.base' : 'text.primary',
-                    scheme,
-                  ),
-                }
-              : styles.unfilled,
+            segment.kind === 'waiting' ? styles.unfilled : inkFor(segment, scheme),
           ]}
         />
       ))}

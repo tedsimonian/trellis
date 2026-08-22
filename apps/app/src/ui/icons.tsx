@@ -77,7 +77,13 @@ export function TasksIcon({ size, color }: IconProps): React.JSX.Element {
   return (
     <Svg height={size} viewBox={VIEW_BOX} width={size}>
       <Path
-        d="M4.6 12.7l4.6 4.6L19.3 7.2"
+        // The canonical tick, shared with `CheckIcon` and `RingedCheck`. This tab
+        // drew a second one of its own until 17 August 2026, stroked at 2.3, which
+        // was neither published weight. Captain's answer of 2026-08-17, recorded in
+        // `data/decisions/icons2/tab-tick-second-path.md` and settled in the system
+        // on `component-navigation-rail.html`: two ticks that are almost but not
+        // quite the same is a defect a gardener can see and cannot name.
+        d="M4 12.5l5.2 5.2L20 6.4"
         fill="none"
         stroke={color}
         strokeLinecap="round"
@@ -316,6 +322,54 @@ export function SeedIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * The box a planting site is drawn in, and how it is broken.
+ *
+ * Wider than it is tall and sitting low in the box, because it is the ground a
+ * plant will stand on rather than the plant. The dash is the scene mark's own,
+ * scaled from a 40 unit glyph box to this 24 unit one, so the outline in the
+ * picture and the outline on the chip beside it read as one mark.
+ */
+const SITE_X = 3.4;
+const SITE_Y = 11.6;
+const SITE_WIDTH = 17.2;
+const SITE_HEIGHT = 8.4;
+const SITE_CORNER = 1.6;
+const SITE_DASH = '2.4 1.8';
+
+/**
+ * A planting site, which a chip carries for a crop that is not in the ground.
+ *
+ * **Not one of the design system's twenty-four set glyphs, and it never will
+ * be.** `garden-planned-planting.html` publishes this mark and rules on exactly
+ * that: the icon set is stroked glyphs on a 24 unit box, each one paired with a
+ * word, and this is a shape in a drawing repeated at icon size so the picture
+ * and the chip under it read as one statement. The card owns it beside the glyph
+ * library, and this is its chip form.
+ *
+ * The shape is the dashed outline the system spends on a thing that is here and
+ * not yet, and it is the same mark `ui/garden/planting-site.tsx` draws inside the
+ * picture. The two are stated at two box sizes rather than one scaled twice,
+ * because a 2 unit stroke scaled from a 40 unit box to a 24 unit one stops
+ * being 2.
+ */
+export function PlantingSiteIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Rect
+        fill="none"
+        height={SITE_HEIGHT}
+        rx={SITE_CORNER}
+        stroke={color}
+        strokeDasharray={SITE_DASH}
+        strokeWidth={tokens.icon.stroke}
+        transform={`translate(${String(SITE_X)} ${String(SITE_Y)})`}
+        width={SITE_WIDTH}
+      />
+    </Svg>
+  );
+}
+
+/**
  * A pot, which a chip carries for a crop standing in one.
  *
  * The rim is a separate rectangle rather than part of the body, which is the
@@ -381,6 +435,31 @@ export function FrostIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * A rising flame, which is what a card carries when a run of hot days closes it.
+ *
+ * The set names it `heat`, and `component-status-line.html` drew it for exactly
+ * this line: frost and heat are one hue, because both are weather nobody argues
+ * with, so the glyph is the only thing that tells the two apart and it is drawn
+ * as the flake's pair. One closed shape at the weather weight, filling the box,
+ * for the same reason the flake does: at the 20dp a status line draws a mark
+ * at, an open outline closes up and a narrow shape disappears. The set says in
+ * as many words why it is neither a sun nor a thermometer.
+ */
+export function HeatIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M9 21.8C4.8 19.9 3 16 4.9 11.6 6.9 7 7.6 4 6.6 1.4c4.9 2.3 8.1 5.9 8.7 9.9 1.2-1.2 1.9-3 2-5.3 3.1 3.2 4.3 7 3 10.8-1.3 3.5-4.1 5.3-7.9 5.6z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+/**
  * A warning triangle, which is what a card carries when it is already late.
  *
  * The set names it `alert`, and it is the one glyph in this file that reports a
@@ -434,6 +513,40 @@ export function PlusIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
+ * The set's own `minus`, which is the plus with its upright taken off.
+ *
+ * `foundations-iconography.html` publishes it beside `plus`, and the counting
+ * panel on `component-inputs.html` draws it on the decrement target. It was
+ * raised as the one gap in the set the app could not work around in
+ * `docs/design-requests/2026-08-13-counted-groups.md`, and the captain answered
+ * it on 21 August 2026.
+ *
+ * **It is the plus's own horizontal bar and nothing else.** Same view box, same
+ * ends, same weight: a minus drawn to any other length or cap would be a second
+ * glyph pretending to be one half of a pair, and the pair is the whole point of
+ * the control.
+ *
+ * The decrement drew the set's `close` until that answer, because a cross was
+ * the nearest thing the set published. This file holds the glyphs the app
+ * draws rather than a mirror of the published set, so that component went with
+ * the answer: the set still publishes `close`, and the first surface that shuts
+ * itself with a control brings it back from the card in one line.
+ */
+export function MinusIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M4.6 12h14.8"
+        fill="none"
+        stroke={color}
+        strokeLinecap="round"
+        strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+/**
  * The sun, which stands over the question about where a gardener lives.
  *
  * Where they live is a question about light before it is a question about
@@ -457,6 +570,32 @@ export function SunIcon({ size, color }: IconProps): React.JSX.Element {
         stroke={color}
         strokeLinecap="round"
         strokeWidth={tokens.icon.strokeHeavy}
+      />
+    </Svg>
+  );
+}
+
+/**
+ * A cloud, which stands beside the band that says nothing could be reached.
+ *
+ * `#i-cloud` in the design system's own set, and the one glyph in this file that
+ * names weather rather than a plant or a place. It is the mark on the offline
+ * band, where the resting hue is shared with the plan-moved line and the glyph is
+ * the only thing telling the two apart at arm's length in the sun.
+ *
+ * One closed path at the standard stroke, joined round, as the set draws it: the
+ * three lobes and the flat underside are one outline rather than three circles,
+ * because three overlapping strokes at 20dp read as a smudge.
+ */
+export function CloudIcon({ size, color }: IconProps): React.JSX.Element {
+  return (
+    <Svg height={size} viewBox={VIEW_BOX} width={size}>
+      <Path
+        d="M7 18a4.6 4.6 0 010-9.2 6 6 0 0111.5 1.6A3.9 3.9 0 0117.6 18z"
+        fill="none"
+        stroke={color}
+        strokeLinejoin="round"
+        strokeWidth={tokens.icon.stroke}
       />
     </Svg>
   );
@@ -642,16 +781,7 @@ export function QuestionIcon({ size, color }: IconProps): React.JSX.Element {
  * either, so it is taken as the card draws it rather than rounded onto a size
  * the system never used. The day bar is built around this ring.
  */
-const SEASON_RING_SIZE = 36;
-
-/**
- * How wide that ring is, in dp.
- *
- * The same rule draws 1.5, which falls between the hairline at 1 and the
- * meaningful rule at 2. A ring around a control is neither of those two things,
- * so the card's own weight stands.
- */
-const SEASON_RING_WIDTH = 1.5;
+export const SEASON_RING_SIZE = 36;
 
 /**
  * What brings the ring up to the system's own target floor, in dp.
@@ -756,11 +886,17 @@ function createSeasonStyles(scheme: ColorScheme) {
     // icon box, because the ring and the glyph are different colours: the ring
     // is a boundary and takes the border role, the glyph is a mark and takes a
     // text role. One SVG could not say both.
+    //
+    // It is the meaningful weight. `.day .bar .season` in
+    // `screens-season-today.html` draws 2, and the weight scale settled in token
+    // version 3.0.0 has nothing between the hairline at 1 and the meaningful
+    // rule at 2. The ring around this control is the one thing that says it is
+    // a control, which is what the meaningful weight is for.
     ring: {
       alignItems: 'center',
       borderColor: colorRole('border.strong', scheme),
       borderRadius: tokens.radius.pill,
-      borderWidth: SEASON_RING_WIDTH,
+      borderWidth: tokens.border.meaningful,
       height: SEASON_RING_SIZE,
       justifyContent: 'center',
       width: SEASON_RING_SIZE,

@@ -1,14 +1,23 @@
-import { defaultUnitPreferences, type UnitPreferences } from '@trellis/domain';
+import { defaultUnitPreferences } from '@trellis/domain';
 
+import { now } from '../clock';
+import { deviceDateOf } from '../day/calendar';
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { depthBands, lengthBands } from './bands';
 import { shortlistFrom } from './facts';
-import { ONBOARDING_ROUTES, type OnboardingRoute } from './steps';
 import {
-  START,
+  FLOW_KINDS,
+  ONBOARDING_ROUTES,
+  OVERLAY_ROUTE,
+  type FlowKind,
+  type OnboardingRoute,
+} from './steps';
+import {
+  startFor,
   useOnboarding as useRealOnboarding,
+  type FlowOptions,
   type OnboardingHandle,
   type OnboardingState,
 } from './use-onboarding.ts';
@@ -47,13 +56,26 @@ const FLAG_SEPARATOR = ':';
 const FLAG_PARTS_WITH_QUESTION = 2;
 
 /**
+ * What sits between the flow and the screen, where the flag names a flow.
+ *
+ * A second separator rather than a third part of the first, because the two say
+ * different kinds of thing: `another-space/Grow` is a screen of a named flow,
+ * and `Question:2` is a screen with an index into it. A flag that names no flow
+ * takes the one the screen asked for, which is setting up.
+ */
+const FLAG_FLOW_SEPARATOR = '/';
+
+/** How many parts a flag has when it names a flow as well as a screen. */
+const FLAG_PARTS_WITH_FLOW = 2;
+
+/**
  * The place the seeded season was derived for, which is a real derived cell.
  *
  * The same Minneapolis garden every other harness fixture stands on, so a
  * photograph of step 1c shows a zone and two frost dates that were derived from
  * the ERA5-Land archive rather than typed here.
  */
-const SEEDED_PLACE = { location: loadSeason().space.location, climate: loadSeason().climate };
+const SEEDED_PLACE = { location: loadSeason().spaces[0].location, climate: loadSeason().climate };
 
 /**
  * Which band table the seeded answers are picked from.
@@ -77,9 +99,23 @@ const SEEDED_UNITS = defaultUnitPreferences(SEEDED_PLACE.location.country);
  * Which band each dimension is answered with, as an index into its own table.
  *
  * Indices rather than ids, because the table is chosen above and an index is
- * what "the second band" means in either of them. A bed of the second length,
- * the first width and the third depth: about a metre and a half by two thirds
- * of one, deep enough for everything the shortlist offers.
+ * what "the second band" means in either of them.
+ *
+ * **The bed those three indices draw is an imperial one**, because the table
+ * they index is chosen by the seeded garden's own country and that garden is
+ * in Minneapolis. The second length band is 3 ft to 6 ft, taken at its middle;
+ * the first width band is open at the bottom and taken at its boundary; the
+ * third depth band is 8 in to 12 in, taken at its middle. So the read-back
+ * states a bed of 4.5 ft by 3 ft, 10 in of soil and 1.5 yd² of growing area
+ * each, and it draws its shallow verdict rather than its deep-enough one.
+ *
+ * **That verdict is a fact about the catalogue rather than about these three
+ * indices, and no other answer would change it.** `deepestRooting` reads every
+ * curated record, the deepest of them wants 61 cm, and the deepest band either
+ * table offers is 12 in. Until 18 August 2026 this caption claimed a metric
+ * bed "deep enough for everything the shortlist offers", which was the bed the
+ * prototype draws rather than the bed this fixture shows, and was a depth no
+ * answer to these four questions can reach.
  */
 const SEEDED_BANDS = { length: 1, width: 0, depth: 2 } as const;
 
@@ -127,9 +163,20 @@ const SEEDED_PICKS = 3;
  * @returns The slugs of the first few crops it offers.
  */
 function pickedFrom(answers: OnboardingAnswers): readonly string[] {
-  const shortlist = shortlistFrom(answers, SEEDED_UNITS, Object.values(CROP_CATALOGUE));
+  const shortlist = shortlistFrom(answers, SEEDED_UNITS, Object.values(CROP_CATALOGUE), TODAY);
   return (shortlist?.offered ?? []).slice(0, SEEDED_PICKS).map((row) => row.crop.slug);
 }
+
+/**
+ * The day the seeded answers are picked against, which is the device's own.
+ *
+ * The shortlist narrows to what can still be sown, so which crops it offers is a
+ * question about today as well as about the bed. Ticking three crops chosen
+ * against any other day would photograph three ticks against four different
+ * rows. Read through `clock.ts`, which is the app's one reader of the wall
+ * clock, so this is the same instant the screen itself draws with.
+ */
+const TODAY = new Date(`${deviceDateOf(now())}T00:00:00.000Z`);
 
 /** Everything a gardener would have said by the last screen. */
 const SEEDED_ANSWERS: OnboardingAnswers = { ...ANSWERED, picks: pickedFrom(ANSWERED) };
@@ -137,6 +184,11 @@ const SEEDED_ANSWERS: OnboardingAnswers = { ...ANSWERED, picks: pickedFrom(ANSWE
 /** Whether this is a route the flow has, so a mistyped flag draws nothing odd. */
 function isRoute(name: string | undefined): name is OnboardingRoute {
   return name !== undefined && (ONBOARDING_ROUTES as readonly string[]).includes(name);
+}
+
+/** Whether this is one of the two flows, for the same reason. */
+function isFlowKind(name: string | undefined): name is FlowKind {
+  return name !== undefined && (FLOW_KINDS as readonly string[]).includes(name);
 }
 
 /**
@@ -160,38 +212,97 @@ function questionIn(parts: readonly string[]): number {
   return Number.isNaN(asked) ? 0 : asked;
 }
 
+/** Which flow a flag names, and the rest of it. */
+interface FlaggedFlow {
+  readonly kind: FlowKind | null;
+  readonly screen: string;
+}
+
 /**
- * The screen the harness asked for, or null where it asked for none.
+ * The flow half of a flag and the screen half, split.
  *
- * @returns The state to open on, or null.
+ * @param flag - Whatever the harness wrote.
+ * @returns The flow it named, or null, and the screen part.
  */
-function askedFor(): OnboardingState | null {
-  const flag = flagRead();
-  if (flag === null) return null;
-  const parts = flag.split(FLAG_SEPARATOR);
-  const [name] = parts;
-  if (!isRoute(name)) return null;
-  // The plant list is drawn over the shortlist rather than being a screen of
-  // its own, which is what `onboarding-screen.tsx` reads `plantsOpen` for. So
-  // asking for it stands the flow on the shortlist with the list open, which is
-  // exactly where a gardener who pressed the escape route would be.
-  const open = name === 'Plants';
+function flowIn(flag: string): FlaggedFlow {
+  const parts = flag.split(FLAG_FLOW_SEPARATOR);
+  const [named, rest] = parts;
+  if (parts.length !== FLAG_PARTS_WITH_FLOW || !isFlowKind(named) || rest === undefined) {
+    return { kind: null, screen: flag };
+  }
+  return { kind: named, screen: rest };
+}
+
+/** Which flow and which screen the harness asked for. */
+interface Asked {
+  readonly kind: FlowKind;
+  readonly state: OnboardingState;
+}
+
+/**
+ * The flow, standing on one named screen with everything before it answered.
+ *
+ * The plant list is drawn over the shortlist rather than being a screen of its
+ * own, which is what `onboarding-screen.tsx` reads `plantsOpen` for. So asking
+ * for it stands the flow on the shortlist with the list open, which is exactly
+ * where a gardener who pressed the escape route would be.
+ *
+ * @param options - Whatever the screen asked the real hook for.
+ * @param kind - Which flow to walk.
+ * @param route - The screen to stand on.
+ * @param question - Which question of step three, where the screen is one.
+ * @returns The state.
+ */
+function standingOn(
+  options: FlowOptions,
+  kind: FlowKind,
+  route: OnboardingRoute,
+  question: number,
+): OnboardingState {
+  const open = route === OVERLAY_ROUTE;
   return {
-    ...START,
-    cursor: { route: open ? 'Shortlist' : name, question: questionIn(parts) },
+    ...startFor(kind, options.carried),
+    cursor: { route: open ? 'Shortlist' : route, question },
     answers: SEEDED_ANSWERS,
     plantsOpen: open,
   };
 }
 
 /**
+ * The screen the harness asked for, or null where it asked for none.
+ *
+ * @param options - Whatever the screen asked the real hook for.
+ * @returns The flow and the state to open it on, or null.
+ */
+function askedFor(options: FlowOptions): Asked | null {
+  const flag = flagRead();
+  if (flag === null) return null;
+  const { kind, screen } = flowIn(flag);
+  const parts = screen.split(FLAG_SEPARATOR);
+  const [name] = parts;
+  if (!isRoute(name)) return null;
+  const asked = kind ?? options.kind;
+  return { kind: asked, state: standingOn(options, asked, name, questionIn(parts)) };
+}
+
+/**
  * The flow, opened where the harness asked for.
  *
- * @param units - The gardener's own units.
+ * **The flag can name the flow as well as the screen**, because the same route
+ * drawn under setting up and under adding a space differs in its step count and
+ * in one line of prose, and both are surfaces a reviewer has to be able to see.
+ * Only the screen that pushes the second flow can reach it in the product, and
+ * that screen is behind a garden the browser has not got. A flag that names no
+ * flow takes whichever one the calling screen asked for.
+ *
+ * @param options - Whatever the screen asked the real hook for.
  * @returns The real handle.
  */
-export function useOnboarding(units: UnitPreferences): OnboardingHandle {
-  return useRealOnboarding(units, askedFor() ?? START);
+export function useOnboarding(options: FlowOptions): OnboardingHandle {
+  const asked = askedFor(options);
+  return useRealOnboarding(
+    asked === null ? options : { ...options, kind: asked.kind, start: asked.state },
+  );
 }
 
 export type { OnboardingHandle };

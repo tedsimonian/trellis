@@ -3,6 +3,7 @@ import path from 'node:path';
 import { runArtefactCommand, type ArtefactCommand } from '@trellis/artefacts';
 import { argument, REPO_ROOT } from '@trellis/config';
 
+import { explainDrift } from './drift-report.js';
 import { generateAll, SUNLIGHT_JSON_PATH, TOKENS_JSON_PATH } from './generate.js';
 import { loadSunlightSource } from './sunlight-results.js';
 import { loadTokenSource } from './token-document.js';
@@ -72,9 +73,11 @@ export async function run(argv: readonly string[]): Promise<number> {
   return runArtefactCommand(argv, COMMAND, async () => {
     const source = await loadTokenSource(sourcePathFrom(argv));
     const sunlight = await loadSunlightSource(sunlightPathFrom(argv));
+    const artefacts = await generateAll(source, sunlight);
     return {
-      artefacts: await generateAll(source, sunlight),
+      artefacts,
       summary: `\nTokens ${source.document.name} version ${source.document.version}.`,
+      explain: async (drifted) => explainDrift(artefacts, drifted),
     };
   });
 }

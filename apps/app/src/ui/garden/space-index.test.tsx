@@ -166,6 +166,21 @@ describe.each(SCHEMES)('the garden index as it draws itself in %s', (scheme) => 
     expect(quiet['fontWeight']).not.toBe(asking['fontWeight']);
   });
 
+  it('holds a row’s line under its name to one line, however much it has to say', async () => {
+    // `garden-scale.html` draws every row of its own index at one line, and a
+    // row that takes a second pushes every row below it down the screen: an
+    // allotment with its eleven crops spelled out took this one from about 68dp
+    // to about 130dp. What the line says is capped in `rows.ts`; this is the
+    // floor under it, because a container a gardener named themselves has no
+    // length that cap can hold it to.
+    await drawTheIndex(scheme);
+
+    // Both rows say the same thing here, so this asserts the guard on each of them.
+    const lines = screen.getAllByText(ASKING.meta);
+    expect(lines).toHaveLength(2);
+    for (const line of lines) expect(line.props['numberOfLines']).toBe(1);
+  });
+
   it('rules off each group, so a heading reads as a division and not as a row', async () => {
     await drawTheIndex(scheme);
 

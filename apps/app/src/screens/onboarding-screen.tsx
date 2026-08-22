@@ -1,7 +1,12 @@
 import type { UnitPreferences } from '@trellis/domain';
 
+import type { FlowRoom } from '../entitlement/caps';
+import { roomForAFirstGarden } from '../entitlement/caps';
+import { CURRENT_ALLOWANCES } from '../entitlement/plan';
+import type { CarriedAnswers } from '../onboarding/carry-over';
+import type { EndingState } from '../onboarding/ending';
 import { stepCount } from '../onboarding/copy';
-import { TOTAL_STEPS, progressOf, stepOf, type OnboardingRoute } from '../onboarding/steps';
+import { progressOf, stepOf, totalSteps, type OnboardingRoute } from '../onboarding/steps';
 import { useOnboarding, type OnboardingHandle } from '../onboarding/use-onboarding';
 import { OnboardingFrame } from '../ui/onboarding';
 import {
@@ -12,7 +17,9 @@ import {
   TownFoot,
   TownScreen,
 } from './onboarding/place';
-import { PlantsScreen, ShortlistFoot, ShortlistScreen } from './onboarding/crops';
+import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
+import { FlowFoot } from './onboarding/flow-foot';
+import { NameScreen } from './onboarding/name';
 import { FacingFoot, FacingScreen, PurposeScreen, TimeScreen } from './onboarding/plan';
 import {
   GreenhouseScreen,
@@ -23,14 +30,20 @@ import {
 } from './onboarding/space';
 
 /**
- * Onboarding: the seven steps between signing in and having a garden.
+ * The two flows that describe a garden space, in the one frame they share.
  *
- * One screen and one frame, because that is what the flow is. The route decides
+ * Setting up is the seven steps between signing in and having a garden. Adding
+ * a space is six of the same screens plus a name, because the two answers that
+ * describe the gardener rather than a place are already known;
+ * `garden-plot.html` calls that "six asked, two carried over".
+ *
+ * One screen and one frame, because that is what a flow is. The route decides
  * what goes on the stage and what goes in the foot, and the frame draws the way
  * back and the progress over both. `flow.ts` is the only thing that knows which
- * route follows which.
+ * route follows which, and `steps.ts` is the only thing that knows how many
+ * there are.
  *
- * The escape route behind the shortlist is drawn over the top of step seven
+ * The escape route behind the shortlist is drawn over the top of the shortlist
  * rather than as a step of its own, which is what the plant-list card calls it:
  * "the screen behind the escape route on every shortlist".
  */
@@ -91,7 +104,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   Time: (flow) => ({ body: <TimeScreen flow={flow} />, foot: null, listed: false }),
   Shortlist: (flow, units) => ({
     body: <ShortlistScreen flow={flow} units={units} />,
-    foot: <ShortlistFoot flow={flow} />,
+    foot: <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />,
     listed: true,
   }),
   Plants: (flow, units) => ({
@@ -99,7 +112,17 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
     foot: null,
     listed: true,
   }),
+  Name: (flow) => ({
+    body: <NameScreen flow={flow} />,
+    foot: <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />,
+    listed: false,
+  }),
 };
+
+/** Where a flow stands, as the one control that ends it sees it. */
+function endingStateOf(flow: OnboardingHandle): EndingState {
+  return { kind: flow.state.kind, picks: flow.state.answers.picks.length, phase: flow.state.phase };
+}
 
 /**
  * What goes on the stage.
@@ -119,7 +142,61 @@ function stage(flow: OnboardingHandle, units: UnitPreferences): Stage {
 }
 
 /**
- * The flow.
+ * What the frame's back control does, or null where this screen has no way back.
+ *
+ * The captain's rule of 2026-08-12: a mark that promises a destination is drawn
+ * only where the destination exists, and `OnboardingFrame` already documents a
+ * null handler as "a screen with no way back". The first screen of a first
+ * garden is that screen, and it had been drawing a chevron wired to `back`,
+ * which moves focus and nothing else.
+ *
+ * The plant list is the one case where the control means something other than
+ * the flow's own way back: it is drawn over whichever step is up, so its way
+ * back is closing it.
+ *
+ * @param flow - The flow.
+ * @returns What the control does, or null where there is no control.
+ */
+function backControl(flow: OnboardingHandle): (() => void) | null {
+  if (flow.state.plantsOpen) {
+    return () => {
+      flow.openPlants(false);
+    };
+  }
+  return flow.hasWayBack ? flow.back : null;
+}
+
+/**
+ * The frame both flows are drawn in.
+ *
+ * @param props.flow - The flow, whichever one it is.
+ * @param props.units - The gardener's own units.
+ * @returns The screen the gardener is on.
+ */
+function FlowScreen({
+  flow,
+  units,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly units: UnitPreferences;
+}): React.JSX.Element {
+  const { kind, cursor } = flow.state;
+  const { body, foot, listed } = stage(flow, units);
+  return (
+    <OnboardingFrame
+      count={stepCount(stepOf(kind, cursor.route), totalSteps(kind))}
+      foot={foot}
+      listed={listed}
+      onBack={backControl(flow)}
+      progress={progressOf(kind, cursor.route)}
+    >
+      {body}
+    </OnboardingFrame>
+  );
+}
+
+/**
+ * Setting up: the seven steps between signing in and having a garden.
  *
  * @param props.units - The gardener's own units, which decide which band table
  *        an answer indexes and what every figure is written in.
@@ -130,24 +207,48 @@ export function OnboardingScreen({
 }: {
   readonly units: UnitPreferences;
 }): React.JSX.Element {
-  const flow = useOnboarding(units);
-  const { cursor, plantsOpen } = flow.state;
-  const { body, foot, listed } = stage(flow, units);
-  return (
-    <OnboardingFrame
-      count={stepCount(stepOf(cursor.route), TOTAL_STEPS)}
-      foot={foot}
-      listed={listed}
-      onBack={
-        plantsOpen
-          ? () => {
-              flow.openPlants(false);
-            }
-          : flow.back
-      }
-      progress={progressOf(cursor.route)}
-    >
-      {body}
-    </OnboardingFrame>
-  );
+  // A first garden has spent none of what the plan holds, so the whole of it is
+  // this flow's to describe. It still has a ceiling: a gardener who tells the
+  // product about eight beds on their first morning would otherwise build a
+  // garden the plan cannot hold and have it taken off them afterwards.
+  const flow = useOnboarding({
+    units,
+    kind: 'first-garden',
+    carried: null,
+    room: roomForAFirstGarden(CURRENT_ALLOWANCES),
+  });
+  return <FlowScreen flow={flow} units={units} />;
+}
+
+/**
+ * Adding a space: the same screens, with the account's own answers already in.
+ *
+ * A screen pushed over the Garden tab rather than a destination, so the way
+ * back off its first question is the way out of adding a space at all. See
+ * `navigation.tsx`, which is what pushes it.
+ *
+ * @param props.units - The gardener's own units.
+ * @param props.carried - Where they live and how much time they have.
+ * @param props.room - What the plan has not already spent on the garden this
+ *        space is joining, worked out by the route that pushes this screen
+ *        because that is where the garden is.
+ * @param props.onLeave - What backing out of the first question does.
+ * @param props.onFinished - What finishing does, once the space is written.
+ * @returns The screen the gardener is on.
+ */
+export function AddSpaceScreen({
+  units,
+  carried,
+  room,
+  onLeave,
+  onFinished,
+}: {
+  readonly units: UnitPreferences;
+  readonly carried: CarriedAnswers;
+  readonly room: FlowRoom;
+  readonly onLeave: () => void;
+  readonly onFinished: () => void;
+}): React.JSX.Element {
+  const flow = useOnboarding({ units, kind: 'another-space', carried, room, onLeave, onFinished });
+  return <FlowScreen flow={flow} units={units} />;
 }

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
-import { backFrom, FIRST, nextAfter, type Cursor } from './flow';
+import { backFrom, firstCursor, nextAfter, type Cursor } from './flow';
 import { questionsFor } from './questions';
-import { ONBOARDING_ROUTES } from './steps';
+import { ONBOARDING_ROUTES, type FlowKind } from './steps';
 
 /**
  * The line the gardener walks, and the way back along it.
@@ -12,13 +12,49 @@ import { ONBOARDING_ROUTES } from './steps';
  * Every test here holds the answers still and asks where the flow goes, because
  * the branches are functions of the answers and of nothing else. What that buys
  * is the property at the bottom of the file: back is the exact inverse of next,
- * on every branch, which is the only way "back always works" can be checked
- * rather than asserted.
+ * on every branch of both flows, which is the only way "back always works" can
+ * be checked rather than asserted.
  */
 
-/** A gardener who has said they will grow outdoors, in two raised beds. */
+/** Setting up a first garden, which is where the flow began. */
+const FIRST_GARDEN: FlowKind = 'first-garden';
+
+/** Adding one more space to a garden that already exists. */
+const ANOTHER_SPACE: FlowKind = 'another-space';
+
+/** The screen either flow opens on. */
+const FIRST = firstCursor(FIRST_GARDEN);
+
+/** Where a gardener ends up, whichever of the two ways they got there. */
+const MINNEAPOLIS = {
+  latitude: 44.98,
+  longitude: -93.27,
+  label: 'Minneapolis',
+  country: 'US',
+  timezone: 'America/Chicago',
+} as const;
+
+/**
+ * The place the phone's own fix answered with.
+ *
+ * No branch reads the climate, so the seeded cell stands in for it rather than a
+ * hand-written one that would have to be kept true.
+ */
+const FOUND_PLACE = {
+  location: { ...MINNEAPOLIS, source: 'gps' },
+  climate: loadSeason().climate,
+} as const;
+
+/**
+ * A gardener who has said they will grow outdoors, in two raised beds.
+ *
+ * They hold a place, because every screen after step one is reached by giving
+ * one: the two ways through step one both end in an answer, and a gardener who
+ * gives neither never leaves it. See the refusal branch below.
+ */
 const OUTDOOR_BED: OnboardingAnswers = {
   ...NO_ANSWERS,
+  place: FOUND_PLACE,
   exposure: 'outdoor',
   containerKind: 'raised_bed',
 };
@@ -29,30 +65,19 @@ const GREENHOUSE_BED: OnboardingAnswers = { ...OUTDOOR_BED, exposure: 'greenhous
 /** A gardener who typed their town rather than letting the phone answer. */
 const TYPED_TOWN: OnboardingAnswers = {
   ...OUTDOOR_BED,
-  place: {
-    location: {
-      latitude: 44.98,
-      longitude: -93.27,
-      label: 'Minneapolis',
-      country: 'US',
-      timezone: 'America/Chicago',
-      source: 'manual',
-    },
-    // No branch reads the climate, so the seeded cell stands in for it rather
-    // than a hand-written one that would have to be kept true.
-    climate: loadSeason().climate,
-  },
+  place: { ...FOUND_PLACE, location: { ...MINNEAPOLIS, source: 'manual' } },
 };
 
-/** Walks the whole flow forward and returns every screen it passed through. */
-function walk(answers: OnboardingAnswers): Cursor[] {
-  const seen: Cursor[] = [FIRST];
-  let at: Cursor | null = FIRST;
+/** Walks a whole flow forward and returns every screen it passed through. */
+function walk(answers: OnboardingAnswers, kind: FlowKind = FIRST_GARDEN): Cursor[] {
+  const start = firstCursor(kind);
+  const seen: Cursor[] = [start];
+  let at: Cursor | null = start;
   // The route list is the flow's whole vocabulary, so twice its length is a
   // ceiling no honest walk can reach and a loop would blow straight past.
   const CEILING = ONBOARDING_ROUTES.length * 2;
   while (at !== null && seen.length <= CEILING) {
-    at = nextAfter(at, answers);
+    at = nextAfter(at, answers, kind);
     if (at !== null) seen.push(at);
   }
   return seen;
@@ -61,7 +86,7 @@ function walk(answers: OnboardingAnswers): Cursor[] {
 describe('the line, forward', () => {
   it('ends, rather than running on', () => {
     const walked = walk(OUTDOOR_BED);
-    expect(nextAfter(walked.at(-1) ?? FIRST, OUTDOOR_BED)).toBeNull();
+    expect(nextAfter(walked.at(-1) ?? FIRST, OUTDOOR_BED, FIRST_GARDEN)).toBeNull();
   });
 
   it('walks the seven steps in order and stops on the shortlist', () => {
@@ -100,7 +125,7 @@ describe('the line, forward', () => {
   it('takes the greenhouse detour at step 2, and only there', () => {
     expect(walk(GREENHOUSE_BED).map((at) => at.route)).toContain('Greenhouse');
     expect(walk(OUTDOOR_BED).map((at) => at.route)).not.toContain('Greenhouse');
-    expect(nextAfter({ route: 'Greenhouse', question: 0 }, GREENHOUSE_BED)).toEqual({
+    expect(nextAfter({ route: 'Greenhouse', question: 0 }, GREENHOUSE_BED, FIRST_GARDEN)).toEqual({
       route: 'Question',
       question: 0,
     });
@@ -111,9 +136,24 @@ describe('the line, forward', () => {
   });
 
   it('lands on the same screen whether the place was found or typed', () => {
-    expect(nextAfter(FIRST, NO_ANSWERS)).toEqual({ route: 'Found', question: 0 });
-    expect(nextAfter({ route: 'Town', question: 0 }, TYPED_TOWN)).toEqual({
+    expect(nextAfter(FIRST, OUTDOOR_BED, FIRST_GARDEN)).toEqual({ route: 'Found', question: 0 });
+    expect(nextAfter({ route: 'Town', question: 0 }, TYPED_TOWN, FIRST_GARDEN)).toEqual({
       route: 'Found',
+      question: 0,
+    });
+  });
+
+  it('sends a gardener with no place to the town, not to a screen that has nothing to say', () => {
+    // The whole typed route was unreachable until 2026-08-13, because both ways
+    // out of step one led to the screen that states what was found. A gardener
+    // who refused the permission walked from there to the end of the flow with
+    // no place at all, past two screens that could draw nothing without one.
+    expect(nextAfter(FIRST, NO_ANSWERS, FIRST_GARDEN)).toEqual({ route: 'Town', question: 0 });
+  });
+
+  it('holds still on the town until a place has been found', () => {
+    expect(nextAfter({ route: 'Town', question: 0 }, NO_ANSWERS, FIRST_GARDEN)).toEqual({
+      route: 'Town',
       question: 0,
     });
   });
@@ -121,30 +161,30 @@ describe('the line, forward', () => {
 
 describe('the way back', () => {
   it('has nowhere to go from the first screen', () => {
-    expect(backFrom(FIRST, NO_ANSWERS)).toBeNull();
+    expect(backFrom(FIRST, NO_ANSWERS, FIRST_GARDEN)).toBeNull();
   });
 
   it('goes back to the town a gardener typed, not to the button they declined', () => {
-    expect(backFrom({ route: 'Found', question: 0 }, TYPED_TOWN)).toEqual({
+    expect(backFrom({ route: 'Found', question: 0 }, TYPED_TOWN, FIRST_GARDEN)).toEqual({
       route: 'Town',
       question: 0,
     });
   });
 
   it('goes back to the button when the phone was the one that answered', () => {
-    expect(backFrom({ route: 'Found', question: 0 }, NO_ANSWERS)).toEqual(FIRST);
+    expect(backFrom({ route: 'Found', question: 0 }, OUTDOOR_BED, FIRST_GARDEN)).toEqual(FIRST);
   });
 
   it('leaves the town screen for the button that offered the alternative', () => {
-    expect(backFrom({ route: 'Town', question: 0 }, TYPED_TOWN)).toEqual(FIRST);
+    expect(backFrom({ route: 'Town', question: 0 }, TYPED_TOWN, FIRST_GARDEN)).toEqual(FIRST);
   });
 
   it('goes back through the greenhouse rather than round it', () => {
-    expect(backFrom({ route: 'Question', question: 0 }, GREENHOUSE_BED)).toEqual({
+    expect(backFrom({ route: 'Question', question: 0 }, GREENHOUSE_BED, FIRST_GARDEN)).toEqual({
       route: 'Greenhouse',
       question: 0,
     });
-    expect(backFrom({ route: 'Question', question: 0 }, OUTDOOR_BED)).toEqual({
+    expect(backFrom({ route: 'Question', question: 0 }, OUTDOOR_BED, FIRST_GARDEN)).toEqual({
       route: 'Grow',
       question: 0,
     });
@@ -152,24 +192,76 @@ describe('the way back', () => {
 
   it('goes back from the read-back to the last question that was asked', () => {
     const last = questionsFor('outdoor', 'raised_bed').length - 1;
-    expect(backFrom({ route: 'ReadBack', question: 0 }, OUTDOOR_BED)).toEqual({
+    expect(backFrom({ route: 'ReadBack', question: 0 }, OUTDOOR_BED, FIRST_GARDEN)).toEqual({
       route: 'Question',
       question: last,
     });
   });
 
-  it('is the exact inverse of forward, on every branch', () => {
+  it('is the exact inverse of forward, on every branch of both flows', () => {
     const branches: readonly OnboardingAnswers[] = [
       OUTDOOR_BED,
       GREENHOUSE_BED,
       { ...OUTDOOR_BED, containerKind: 'pot' },
     ];
-    for (const answers of branches) {
-      const walked = walk(answers);
-      for (const [step, here] of walked.entries()) {
-        if (step === 0) continue;
-        expect(backFrom(here, answers)).toEqual(walked[step - 1]);
+    for (const kind of [FIRST_GARDEN, ANOTHER_SPACE]) {
+      for (const answers of branches) {
+        const walked = walk(answers, kind);
+        for (const [step, here] of walked.entries()) {
+          if (step === 0) continue;
+          expect(backFrom(here, answers, kind)).toEqual(walked[step - 1]);
+        }
       }
     }
+  });
+});
+
+describe('adding a space, which is six of the same screens and a name', () => {
+  it('never asks where the gardener lives or how much time they have', () => {
+    const routes = walk(OUTDOOR_BED, ANOTHER_SPACE).map((at) => at.route);
+    expect(routes).not.toContain('Live');
+    expect(routes).not.toContain('Town');
+    expect(routes).not.toContain('Found');
+    expect(routes).not.toContain('Time');
+  });
+
+  it('walks the six in the order the design system tables them, and ends on the name', () => {
+    // `garden-plot.html`, top to bottom: where you grow, the space, which way it
+    // faces, what it is for, what to grow, name it.
+    const routes = walk(OUTDOOR_BED, ANOTHER_SPACE).map((at) => at.route);
+    expect([...new Set(routes)]).toEqual([
+      'Grow',
+      'Question',
+      'ReadBack',
+      'Facing',
+      'Purpose',
+      'Shortlist',
+      'Name',
+    ]);
+    expect(routes.at(-1)).toBe('Name');
+  });
+
+  it('takes the same greenhouse detour, because a greenhouse cannot be inherited', () => {
+    expect(walk(GREENHOUSE_BED, ANOTHER_SPACE).map((at) => at.route)).toContain('Greenhouse');
+  });
+
+  it('has nowhere to step back to from its first question, which is the way out', () => {
+    expect(backFrom(firstCursor(ANOTHER_SPACE), OUTDOOR_BED, ANOTHER_SPACE)).toBeNull();
+  });
+
+  it('goes back from the name to the shortlist, skipping the step that was never asked', () => {
+    expect(backFrom({ route: 'Name', question: 0 }, OUTDOOR_BED, ANOTHER_SPACE)).toEqual({
+      route: 'Shortlist',
+      question: 0,
+    });
+    // The same screen under setting up has no name after it at all.
+    expect(nextAfter({ route: 'Shortlist', question: 0 }, OUTDOOR_BED, FIRST_GARDEN)).toBeNull();
+  });
+
+  it('steps from what it is for straight to the shortlist, with no time question between', () => {
+    expect(nextAfter({ route: 'Purpose', question: 0 }, OUTDOOR_BED, ANOTHER_SPACE)).toEqual({
+      route: 'Shortlist',
+      question: 0,
+    });
   });
 });

@@ -1,14 +1,15 @@
 import { tokens } from '@trellis/design-tokens';
+import { containerCount } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { gardenSpaceOf } from './garden.test-helper';
+import { containerWidth } from '../layout/width';
 import {
-  carouselCardWidth,
-  carouselThumbWidth,
-  containerCount,
-  containerRung,
-  spaceRung,
-} from './scale';
+  REFERENCE_PHONE,
+  UNFOLDED_LANDSCAPE,
+  UNFOLDED_PORTRAIT,
+} from '../layout/widths.test-helper';
+import { gardenSpaceOf } from './garden.test-helper';
+import { carouselCardWidth, containerRung, spaceRung } from './scale';
 
 /**
  * The ladder, at the exact counts the design system states.
@@ -57,7 +58,10 @@ describe('containerRung', () => {
   });
 });
 
-describe('containerCount', () => {
+describe('the count the ladder rungs are read against', () => {
+  // `containerCount` lives in `@trellis/domain` because the free tier's own
+  // ceiling reads it too, and the captain's reasoning for that figure is that
+  // the ladder and the ceiling count the same things.
   it('counts containers and not container records', () => {
     const space = gardenSpaceOf({
       id: 'space',
@@ -68,20 +72,49 @@ describe('containerCount', () => {
 });
 
 describe('carouselCardWidth', () => {
-  /** The frame the design system draws the carousel in. */
-  const DESIGN_ROW = 348;
+  /**
+   * The tracks the row is drawn on.
+   *
+   * The row sits in the same block as everything else on the tab, so its track
+   * is the container and never the window: the container is what the rail has
+   * already been taken off. It fills, so the track grows with the screen.
+   */
+  const REFERENCE_TRACK = containerWidth(REFERENCE_PHONE);
+  const FLOOR_TRACK = containerWidth(tokens.layout.bandNarrowFrom);
 
-  it('lands on the width the design system drew, on the frame it drew it in', () => {
-    expect(carouselCardWidth(DESIGN_ROW)).toBe(73);
-    expect(carouselThumbWidth(carouselCardWidth(DESIGN_ROW))).toBe(57);
+  /** The card `.spacecar button` measures in `garden-plot.html`, in dp. */
+  const DESIGN_CARD_WIDTH = 79;
+
+  /** The same card at the floor, where the track is two gutters narrower. */
+  const FLOOR_CARD_WIDTH = 66;
+
+  it('lands on the width the design system published, on the track it published it for', () => {
+    expect(REFERENCE_TRACK).toBe(372);
+    expect(carouselCardWidth(REFERENCE_TRACK)).toBe(DESIGN_CARD_WIDTH);
   });
 
-  it('fits exactly four cards on any row, which is what the first rung rests on', () => {
-    for (const row of [320, 348, 375, 412, 480]) {
-      const card = carouselCardWidth(row);
-      const CARDS = 4;
-      const used = card * CARDS + tokens.touch.gap * (CARDS - 1) + tokens.space.md * 2;
-      expect(used).toBeCloseTo(row);
+  it('narrows the card at the 360dp floor rather than dropping one', () => {
+    expect(carouselCardWidth(FLOOR_TRACK)).toBe(FLOOR_CARD_WIDTH);
+    expect(carouselCardWidth(FLOOR_TRACK)).toBeGreaterThanOrEqual(tokens.touch.min);
+  });
+
+  it('grows the card with the container, because a container fills', () => {
+    // The card was held at 79 by a block capped at 412 until 17 August 2026.
+    // The captain reversed that, so the row takes the width it is given and the
+    // card takes a quarter of it. Fed the window rather than the container it
+    // would reach 163 at 707dp, because the rail's 80 would be in the sum.
+    expect(carouselCardWidth(containerWidth(UNFOLDED_PORTRAIT))).toBe(132.75);
+    expect(carouselCardWidth(containerWidth(UNFOLDED_LANDSCAPE))).toBe(161.75);
+  });
+
+  it('fits exactly the visible count on any track, which is what the first rung rests on', () => {
+    for (const track of [FLOOR_TRACK, REFERENCE_TRACK, 348, 480]) {
+      const card = carouselCardWidth(track);
+      const visible = tokens.layout.spaceCarouselVisible;
+      // One gap per card rather than one per join, because the last gap is what
+      // lets the peek show a fifth card's edge.
+      const used = card * visible + tokens.touch.gap * visible + tokens.layout.spaceCarouselPeek;
+      expect(used).toBeCloseTo(track);
     }
   });
 });

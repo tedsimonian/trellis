@@ -10,7 +10,7 @@
 # more of them rather than to keep cutting one plant.
 
 slug: sunflower
-version: 1
+version: 3
 common_name: Sunflower
 scientific_name: Helianthus annuus
 crop_family: asteraceae
@@ -162,6 +162,18 @@ sowing:
   # at week zero. The far end is a derivation and the field is marked low
   # because of it. See the conflict note.
   sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 4 }
+  # The one ornamental in this set a source dates against the autumn frost.
+  # Missouri staggers the sowings "every 2 to 3 weeks" and dates each one by
+  # counting its days to bloom back on the calendar from the day the bloom is
+  # wanted, and Mississippi State names the day that count stops: "Count
+  # backward 60 days from the first frost date to let you know when to stop
+  # planting new seeds and setting out seedlings." So there is a sowing left
+  # after the band above shuts. The day it shuts on is not restated here
+  # because it can be read: this record's own days to maturity, counted back
+  # from the first autumn frost this crop's frost tolerance selects. See the
+  # conflict note for the margin Mississippi State adds and this record does
+  # not need.
+  late_sowing_habit: counted_back_from_frost
   # Missouri starts seedlings indoors "4 to 6 weeks before last average frost
   # date" and Illinois "typically 2-3 weeks before planting outdoors". Both
   # count back to the same moment, because the plants go out at the frost date.
@@ -200,7 +212,9 @@ sowing:
       url: https://extension.missouri.edu/publications/ym102
       read_on: 2026-08-12
       curator: ted
-      locator: Planting, the one inch depth, the three spacings, the 7 to 10 days and the 70 to 120 days to bloom
+      locator: >-
+        Planting, the one inch depth, the three spacings, the 7 to 10 days, the 70 to 120 days to bloom, and
+        "Stagger planting times to extend continuous bloom. Can be planted every 2 to 3 weeks."
     - tier: 1
       publisher: University of Minnesota Extension
       title: Sunflowers
@@ -229,6 +243,15 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Hardening off
+    - tier: 1
+      publisher: Mississippi State University Extension Service
+      title: How to sow sunflowers in successful succession
+      url: https://extension.msstate.edu/news/southern-gardening/2023/how-sow-sunflowers-successful-succession
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        "Count backward 60 days from the first frost date to let you know when to stop planting new seeds and
+        setting out seedlings", and the weekly round of sowings it stops
   conflicts:
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
@@ -264,6 +287,17 @@ sowing:
         between sunflower seeds at sowing. Iowa State is explicit that its
         figure is a thinning distance, and Missouri and Minnesota both give
         theirs as what the plants stand at.
+    - field: late_sowing_habit
+      resolution: unresolved
+      note: >-
+        Mississippi State stops the sowings 60 days before the first frost for
+        a cultivar it says blooms in about 50, which is a margin of ten days on
+        top of the count. This record carries no margin of its own and does not
+        need one: the engine reads days to maturity at its slow end, which is
+        120 days here against the 70 of the fastest cultivar the same sources
+        publish, so the last sowing it dates is already seven weeks earlier
+        than a fast cultivar would justify. Adding the source's margin on top
+        of that would be counting the same caution twice.
 
 water:
   water_need: moderate
@@ -411,7 +445,20 @@ stages:
     recurring: false
     year_index: 1
   - stage_key: vegetative
-    entry_condition: { kind: elapsed_days, days: 14 }
+    # A plant raised under cover reaches this stage by going into the ground.
+    # Until 21 August 2026 this was the condition below, which a plant standing
+    # in a tray can meet: the look, or the days, arrived while the plants were
+    # still indoors and carried them off `seedling`, which is the stage the
+    # hardening-off run is asked at. So the run stopped part way through the
+    # fortnight the record states, no planting-out job was ever offered, and the
+    # season went on picking from a plant the record still said was under cover.
+    # Hardening off exists only to precede planting out, so the record has to
+    # say what planting out is.
+    entry_condition: { kind: task_completed, family: transplant }
+    # A sunflower sown where it will grow is never transplanted, so the gate above
+    # can never be met for it. This is what the stage was entered by before the
+    # split, carried across unchanged: the same look, or the same count of days.
+    entry_condition_direct_sown: { kind: elapsed_days, days: 14 }
     typical_duration_days: { min: 30, max: 55 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: tender
@@ -475,4 +522,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-08-21

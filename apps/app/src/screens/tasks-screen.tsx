@@ -6,7 +6,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { weekdayName } from '../day/calendar';
 import type { CompletionDay } from '../day/completion';
 import {
-  ADD_A_NOTE,
+  LAST_OF_IT,
+  LOOK_AT_THE_GARDEN,
   NOT_TODAY,
   REST_SENTENCE,
   countedLine,
@@ -15,16 +16,28 @@ import {
   finishedSentence,
 } from '../day/copy';
 import type { NextThing } from '../day/day';
+import { offersTheLastOfIt } from '../day/last-of-it';
+import type { Season } from '../day/season';
 import type { DayScreen, Stage } from '../day/state';
+import { confirmationOf, type Confirmation, type ConfirmationDegree } from '../day/confirmation';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
+import { usePlanMoved } from '../day/use-plan-moved';
 import { textStyle, useThemed } from '../theme';
 import type { SeasonSheet } from '../season/sheet';
-import { ChoiceButton, CountedLine, PrimaryButton, QuietButton } from '../ui/controls';
+import { ContentBlock } from '../ui/block';
+import {
+  ChoiceButton,
+  CountedLine,
+  OutlineButton,
+  PrimaryButton,
+  QuietButton,
+} from '../ui/controls';
 import { DateHeader } from '../ui/date-header';
 import { DayCount, DayProgress } from '../ui/day-progress';
 import { DayPickerSheet } from '../ui/day-picker';
 import { SeasonSheetView } from '../ui/season-sheet';
+import { useTabBottomInset } from '../ui/screen-edges';
 import { NoticeStrip, Statement } from '../ui/statements';
 import { TaskCard } from '../ui/task-card';
 import { WhenQuestion } from '../ui/when-question';
@@ -68,6 +81,13 @@ import { WhenQuestion } from '../ui/when-question';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The one block the whole day is drawn in: the bar, the pips, the count
+    // line, the stage and the foot all take the same left edge and the same
+    // width, so the screen reads as one column rather than as a bar over a
+    // column. It fills the page, because the stage is what grows.
+    block: {
+      flex: 1,
+    },
     // The line under the card, which is the other half of the count line above
     // the stage. `counted` is the one step the token document names for a line
     // that counts the day, and muted ink is what keeps it under the card rather
@@ -104,30 +124,86 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+/**
+ * The card on the stage: a question with its degrees, or a job that opens.
+ *
+ * A question leads nowhere, so it is drawn without the handler rather than with
+ * one that opens nothing. The task detail view explains a job and offers the
+ * same primary control as the card; a question has neither, and a card that
+ * reported itself as a button and then did nothing would be exactly the control
+ * this product refuses to draw.
+ */
+function StageCard({
+  task,
+  at,
+  units,
+  confirmation,
+  onOpenTask,
+  onAnswerDegree,
+}: {
+  readonly task: Task;
+  readonly at: Date;
+  readonly units: UnitPreferences;
+  readonly confirmation: Confirmation | null;
+  readonly onOpenTask: (taskId: string) => void;
+  readonly onAnswerDegree: (degree: ConfirmationDegree) => void;
+}): React.JSX.Element {
+  if (confirmation !== null) {
+    return (
+      <TaskCard
+        at={at}
+        degrees={confirmation.degrees}
+        onAnswer={onAnswerDegree}
+        surface="day"
+        task={task}
+        units={units}
+      />
+    );
+  }
+  return (
+    <TaskCard
+      at={at}
+      onPress={() => {
+        onOpenTask(task.id);
+      }}
+      surface="day"
+      task={task}
+      units={units}
+    />
+  );
+}
+
 /** The stage: a job, a confirmation, or the statement that there is no job. */
 function StageView({
   stage,
   at,
   next,
   filed,
+  restReason,
   units,
   onOpenTask,
+  confirmation,
+  onAnswerDegree,
 }: {
   readonly stage: Stage;
   readonly at: Date;
   readonly next: NextThing | null;
   readonly filed: string | null;
+  /** Why nothing is needed, on a quiet day the app holds a reason for. */
+  readonly restReason: string | null;
   readonly units: UnitPreferences;
   readonly onOpenTask: (taskId: string) => void;
+  /** The question this job is, or null on ordinary work. */
+  readonly confirmation: Confirmation | null;
+  readonly onAnswerDegree: (degree: ConfirmationDegree) => void;
 }): React.JSX.Element {
   if (stage.kind === 'working') {
     return (
-      <TaskCard
+      <StageCard
         at={at}
-        onPress={() => {
-          onOpenTask(stage.task.id);
-        }}
-        surface="day"
+        confirmation={confirmation}
+        onAnswerDegree={onAnswerDegree}
+        onOpenTask={onOpenTask}
         task={stage.task}
         units={units}
       />
@@ -142,47 +218,122 @@ function StageView({
       />
     );
   }
-  return <Statement next={next} sentence={REST_SENTENCE} />;
+  return <Statement detail={restReason} next={next} sentence={REST_SENTENCE} />;
 }
 
 /**
  * The footer, which is a different pair of controls in each state.
  *
  * Working hands over one job with two ways to answer it, and both advance the
- * stack. A quiet day offers the diary at the weight of an invitation, because
- * there is no job on the screen and nothing on it may look like one.
+ * stack. A quiet day offers the garden at the weight of an invitation, because
+ * there is no job on the screen and nothing on it may look like one, and the
+ * garden is what `scenario-quiet-day.html` says the one control on it is for.
  */
 function FooterView({
   stage,
   asking,
+  asksDegrees,
+  offersLastOfIt,
   windowClosed,
   onDone,
+  onFinish,
   onDefer,
   onAnswerWhen,
   onPickADay,
-  onOpenDiary,
+  onOpenGarden,
 }: {
   readonly stage: Stage;
   readonly asking: boolean;
+  /**
+   * True when the job on the stage is a question.
+   *
+   * The two degrees are drawn inside the card, which `voice-confirmation.html`
+   * states outright, so the footer has nothing to offer beside them. A primary
+   * here would be a third answer competing with the two real ones, and the quiet
+   * one would be a deferral of a question that costs nothing to leave: the card
+   * is explicit that missing a confirmation costs nothing except that the record
+   * stays open. The card's own quiet control is the unsure route, which is a
+   * photograph and is not built.
+   */
+  readonly asksDegrees: boolean;
+  /**
+   * True where the gardener can say this harvest was the last of it.
+   *
+   * Decided by `day/last-of-it.ts` off the crop's own record, never here: this
+   * draws the control and holds no rule about which crops carry it.
+   */
+  readonly offersLastOfIt: boolean;
   /** True once the job on the stage is past its own window, which renames the primary. */
   readonly windowClosed: boolean;
   readonly onDone: () => void;
+  readonly onFinish: () => void;
   readonly onDefer: () => void;
   readonly onAnswerWhen: (answer: CompletionDay) => void;
   readonly onPickADay: () => void;
-  readonly onOpenDiary: () => void;
+  readonly onOpenGarden: () => void;
 }): React.JSX.Element | null {
   if (stage.kind === 'working') {
-    if (asking) return <WhenQuestion onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
     return (
-      <>
-        <PrimaryButton label={donePrimaryLabel(windowClosed)} onPress={onDone} />
-        <QuietButton label={NOT_TODAY} onPress={onDefer} />
-      </>
+      <WorkingFooter
+        asking={asking}
+        asksDegrees={asksDegrees}
+        offersLastOfIt={offersLastOfIt}
+        onAnswerWhen={onAnswerWhen}
+        onDefer={onDefer}
+        onDone={onDone}
+        onFinish={onFinish}
+        onPickADay={onPickADay}
+        windowClosed={windowClosed}
+      />
     );
   }
-  if (stage.kind === 'rest') return <ChoiceButton label={ADD_A_NOTE} onPress={onOpenDiary} />;
+  if (stage.kind === 'rest')
+    return <ChoiceButton label={LOOK_AT_THE_GARDEN} onPress={onOpenGarden} />;
   return null;
+}
+
+/**
+ * The footer under a job: the question of which day, nothing, or the answers.
+ *
+ * **A harvest on a crop picked again and again carries a third.** The captain
+ * settled on 20 August 2026 that the answer which ends a planting goes on the
+ * card the gardener is already looking at rather than on a surface of its own,
+ * and the three weights `component-controls.html` states are what hold it apart
+ * from the other two: Done is the ink primary because it is what the screen is
+ * asking for, "That was the last of it" is the boundary control because it is a
+ * second true answer and not the expected one, and the deferral stays the quiet
+ * one. Which jobs carry it is `day/last-of-it.ts`.
+ */
+function WorkingFooter({
+  asking,
+  asksDegrees,
+  offersLastOfIt,
+  windowClosed,
+  onDone,
+  onFinish,
+  onDefer,
+  onAnswerWhen,
+  onPickADay,
+}: {
+  readonly asking: boolean;
+  readonly asksDegrees: boolean;
+  readonly offersLastOfIt: boolean;
+  readonly windowClosed: boolean;
+  readonly onDone: () => void;
+  readonly onFinish: () => void;
+  readonly onDefer: () => void;
+  readonly onAnswerWhen: (answer: CompletionDay) => void;
+  readonly onPickADay: () => void;
+}): React.JSX.Element | null {
+  if (asking) return <WhenQuestion onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
+  if (asksDegrees) return null;
+  return (
+    <>
+      <PrimaryButton label={donePrimaryLabel(windowClosed)} onPress={onDone} />
+      {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={onFinish} /> : null}
+      <QuietButton label={NOT_TODAY} onPress={onDefer} />
+    </>
+  );
 }
 
 /** What either sheet over the day needs, and nothing else. */
@@ -232,13 +383,30 @@ interface DayViewProps {
   readonly screen: DayScreen;
   readonly day: DayHandle;
   readonly units: UnitPreferences;
-  readonly onOpenDiary: () => void;
+  readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
 }
 
 /** The job on the stage, or null in every other state. */
 function taskOn(stage: Stage): Task | null {
   return stage.kind === 'working' ? stage.task : null;
+}
+
+/**
+ * The question the job on the stage is, or null wherever there is not one.
+ *
+ * Beside `taskOn` because it answers the same shape of question about the same
+ * stage, and derived once for the whole screen: the card draws the degrees, the
+ * footer stands down for them, and answering files against the job underneath.
+ *
+ * @param stage - What the day is showing.
+ * @param season - The gardener's season, which holds the job it asks about.
+ * @param units - The two unit settings the subject's words are written in.
+ * @returns The question, or null.
+ */
+function confirmationOn(stage: Stage, season: Season, units: UnitPreferences): Confirmation | null {
+  const task = taskOn(stage);
+  return task === null ? null : confirmationOf(task, season, units);
 }
 
 /**
@@ -249,10 +417,19 @@ function taskOn(stage: Stage): Task | null {
  * own, and a layer that had to cope with there being no day yet would have to
  * invent one.
  */
-function DayView({ screen, day, units, onOpenDiary, onOpenTask }: DayViewProps): React.JSX.Element {
+function DayView({
+  screen,
+  day,
+  units,
+  onOpenGarden,
+  onOpenTask,
+}: DayViewProps): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const tabInset = useTabBottomInset();
   const [seasonOpen, setSeasonOpen] = useState(false);
-  const answering = useAnswering(taskOn(screen.stage), screen.at, day.today);
+  const onStage = taskOn(screen.stage);
+  const confirmation = confirmationOn(screen.stage, day.season, units);
+  const answering = useAnswering(onStage, screen.at, day.today, undefined, confirmation);
   const counted = countedLine(screen.heldBack, screen.heldBackHorizon);
 
   const openSeason = (): void => {
@@ -260,40 +437,50 @@ function DayView({ screen, day, units, onOpenDiary, onOpenTask }: DayViewProps):
   };
 
   return (
-    <View style={styles.page}>
-      <DateHeader
-        date={screen.date}
-        onOpenSeason={openSeason}
-        units={units}
-        weather={screen.weather}
-      />
-      <DayProgress segments={screen.progress} />
-      <DayCount label={screen.countLine} />
-      <View style={styles.stage}>
-        {screen.notice === null ? null : <NoticeStrip notice={screen.notice} onRetry={day.retry} />}
-        <StageView
-          at={screen.at}
-          filed={answering.filed}
-          next={screen.next}
-          onOpenTask={onOpenTask}
-          stage={screen.stage}
+    <View style={[styles.page, { paddingBottom: tabInset }]}>
+      <ContentBlock style={styles.block}>
+        <DateHeader
+          date={screen.date}
+          onOpenSeason={openSeason}
           units={units}
+          weather={screen.weather}
         />
-        {screen.afterLine === null ? null : <Text style={styles.after}>{screen.afterLine}</Text>}
-      </View>
-      <View style={styles.footer}>
-        <FooterView
-          asking={answering.asking}
-          onAnswerWhen={answering.answerWhen}
-          onDefer={answering.defer}
-          onDone={answering.done}
-          onOpenDiary={onOpenDiary}
-          onPickADay={answering.pickADay}
-          stage={screen.stage}
-          windowClosed={answering.windowClosed}
-        />
-        {counted === null ? null : <CountedLine label={counted} onPress={openSeason} />}
-      </View>
+        <DayProgress segments={screen.progress} />
+        <DayCount label={screen.countLine} />
+        <View style={styles.stage}>
+          {screen.notice === null ? null : (
+            <NoticeStrip notice={screen.notice} onRetry={day.retry} />
+          )}
+          <StageView
+            at={screen.at}
+            confirmation={confirmation}
+            filed={answering.filed}
+            next={screen.next}
+            onAnswerDegree={answering.answerDegree}
+            onOpenTask={onOpenTask}
+            restReason={screen.restReason}
+            stage={screen.stage}
+            units={units}
+          />
+          {screen.afterLine === null ? null : <Text style={styles.after}>{screen.afterLine}</Text>}
+        </View>
+        <View style={styles.footer}>
+          <FooterView
+            asking={answering.asking}
+            asksDegrees={confirmation !== null}
+            offersLastOfIt={offersTheLastOfIt(onStage, day.season)}
+            onAnswerWhen={answering.answerWhen}
+            onDefer={answering.defer}
+            onDone={answering.done}
+            onFinish={answering.finish}
+            onOpenGarden={onOpenGarden}
+            onPickADay={answering.pickADay}
+            stage={screen.stage}
+            windowClosed={answering.windowClosed}
+          />
+          {counted === null ? null : <CountedLine label={counted} onPress={openSeason} />}
+        </View>
+      </ContentBlock>
       <SheetsOver
         answering={answering}
         onCloseSeason={() => {
@@ -310,21 +497,34 @@ function DayView({ screen, day, units, onOpenDiary, onOpenTask }: DayViewProps):
  * The Tasks tab.
  *
  * @param props.units - The gardener's two unit settings.
- * @param props.onOpenDiary - Moves to the Diary tab, which the quiet day offers.
+ * @param props.onOpenGarden - Moves to the Garden tab, which the quiet day offers.
  * @param props.onOpenTask - Pushes the task detail view over this screen.
  */
 export function TasksScreen({
   units,
-  onOpenDiary,
+  onOpenGarden,
   onOpenTask,
+  showing,
 }: {
   readonly units: UnitPreferences;
-  readonly onOpenDiary: () => void;
+  readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
+  /**
+   * Whether this is the screen in front of the gardener.
+   *
+   * The tab a gardener leaves stays mounted behind the one they went to, so a
+   * screen that is drawn is not the same thing as a screen that is read. Only
+   * the strip reads this, and only to write the plan-moved line down as said.
+   */
+  readonly showing: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const day = useDay(units);
   const screen = day.screen;
+  // The one thing the strip does as well as say something. The line about a
+  // rebuilt plan is said once, on the first day the day is seen after it, so
+  // the day that draws it is the day that writes it down. See `use-plan-moved.ts`.
+  usePlanMoved(screen?.notice ?? null, day.today, showing);
 
   // No skeleton, ever. The plan and the forecast are cached, so this screen
   // opens on the day it already had; the only read is what the gardener
@@ -334,7 +534,7 @@ export function TasksScreen({
   return (
     <DayView
       day={day}
-      onOpenDiary={onOpenDiary}
+      onOpenGarden={onOpenGarden}
       onOpenTask={onOpenTask}
       screen={screen}
       units={units}

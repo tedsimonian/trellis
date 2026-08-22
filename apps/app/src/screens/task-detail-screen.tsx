@@ -1,32 +1,32 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task, UnitPreferences } from '@trellis/domain';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { weatherTag } from '../day/card';
 import {
   BACK,
   COULD_NOT_DO_THIS_TODAY,
   KNOW_IT_WORKED,
+  LAST_OF_IT,
   THE_FIGURES,
   WHY_NOW,
-  donePrimaryLabel,
 } from '../day/copy';
 import { taskDetail, type TaskDetail } from '../day/detail';
+import { offersTheLastOfIt } from '../day/last-of-it';
 import type { Season } from '../day/season';
 import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay } from '../day/use-day';
 import { HIDE_THE_REASON } from '../garden/copy';
-import { textStyle, useScheme, useThemed } from '../theme';
-import { DisclosedRegion, DisclosureButton, PrimaryButton } from '../ui/controls';
+import { textStyle, useThemed } from '../theme';
+import { BackControl } from '../ui/app-bar';
+import { ContentBlock } from '../ui/block';
+import { Disclosure, DisclosureButton, OutlineButton, PrimaryButton } from '../ui/controls';
 import { DayPickerSheet } from '../ui/day-picker';
-import { BackIcon } from '../ui/icons';
-import { Pressable } from '../ui/pressable';
-import { TaskFigures } from '../ui/task-figures';
+import { FiguresTable } from '../ui/figures-table';
+import { useFootPadding } from '../ui/screen-edges';
 import { WhenQuestion } from '../ui/when-question';
 import { WindowBar } from '../ui/window-bar';
+import { PROSE_MEASURE } from '../ui/prose';
 
 /**
  * The task detail view: where a gardener goes when the card is not enough.
@@ -50,11 +50,14 @@ import { WindowBar } from '../ui/window-bar';
  * serif, and it does that because the job is the subject of the whole screen
  * there; here the job is the subject of a document about it.
  *
- * **The action is the card's action.** The design system states it outright:
- * the same primary control as the card, and tapping it here does exactly what
- * tapping it there does. So it carries the same label the card's does, asks the
- * same question of a job answered after its window closed, and files the same
- * answer, all through `useAnswering`, which is the one place that flow lives.
+ * **The action is the card's action, said in the job's own words.** It is the
+ * same control doing the same thing: it asks the same question of a job answered
+ * after its window closed and files the same answer, through `useAnswering`,
+ * which is the one place that flow lives. What it does not share is the label.
+ * The captain settled that on 2026-08-17, decision `task-detail-primary-label`:
+ * the day card says "Done" and this says "I have sown them". `jobPrimaryLabel` in
+ * `day/copy.ts` holds the wording and the reasoning; `day/detail.ts` reads it,
+ * because the screen draws what that module decides.
  * Answering closes this screen, because the job it is about has been answered.
  *
  * **This screen pays the phone's own bottom inset itself.** The tab bar is not
@@ -62,16 +65,6 @@ import { WindowBar } from '../ui/window-bar';
  * Android's navigation, and a control that ended level with the last of the
  * content would end under it.
  */
-
-/**
- * How far the back control is pulled towards the screen's edge, in dp.
- *
- * `.btn-icon` is a 48 by 48 target carrying a 24 glyph, set at `margin: -12px`
- * so that the glyph rather than the target sits on the gutter. Half the
- * difference between the two, which is what centres the glyph in the target,
- * and it is stated rather than typed as a number for that reason.
- */
-const BACK_TARGET_INSET = (tokens.touch.min - tokens.icon.size.md) / 2;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -85,17 +78,6 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
     },
-    back: {
-      alignItems: 'center',
-      height: tokens.touch.min,
-      justifyContent: 'center',
-      marginLeft: -BACK_TARGET_INSET,
-      width: tokens.touch.min,
-    },
-    backPressed: {
-      backgroundColor: color('bg.sunken', scheme),
-      borderRadius: tokens.radius.sm,
-    },
     // The escape at the foot of the screen, which is the same answer the card's
     // quiet control gives. It stands clear of the primary above it rather than
     // under its edge.
@@ -108,8 +90,18 @@ function createStyles(scheme: ColorScheme) {
     },
     instruction: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.primary', scheme),
       marginTop: tokens.space.md,
+    },
+    // The one block the screen is drawn in: the bar and everything under it
+    // take the same left edge and the same width, and it fills. The figures
+    // table is the part that feels it most, because each row is a label and a
+    // figure at opposite ends of the container. It is a row rather than a run,
+    // so the prose measure deliberately does not reach it; what a two-ended row
+    // does on a wide screen belongs to the design system.
+    block: {
+      flex: 1,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -141,6 +133,7 @@ function createStyles(scheme: ColorScheme) {
     },
     success: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
     },
     window: {
@@ -151,58 +144,6 @@ function createStyles(scheme: ColorScheme) {
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
-
-/** The way back to the day, which is one of the three glyphs allowed to stand alone. */
-function BackControl({ onPress }: { readonly onPress: () => void }): React.JSX.Element {
-  const scheme = useScheme();
-  const styles = useThemed(THEMES);
-  return (
-    <Pressable
-      accessibilityLabel={BACK}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.back, pressed && styles.backPressed]}
-    >
-      <BackIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />
-    </Pressable>
-  );
-}
-
-/**
- * One disclosure and whatever it opens.
- *
- * Closed by default, always. A gardener who already knows how to thin must
- * never scroll past an explanation of it, and an expanded-by-default control is
- * that failure with extra steps.
- *
- * @param props.closed - What the control says while the region is shut.
- * @param props.open - What it says once the region is showing, which is what the
- *        next press will do.
- * @param props.text - The explanation.
- */
-function Disclosure({
-  closed,
-  open,
-  text,
-}: {
-  readonly closed: string;
-  readonly open: string;
-  readonly text: string;
-}): React.JSX.Element {
-  const [showing, setShowing] = useState(false);
-  return (
-    <View>
-      <DisclosureButton
-        expanded={showing}
-        label={showing ? open : closed}
-        onPress={() => {
-          setShowing((was) => !was);
-        }}
-      />
-      {showing ? <DisclosedRegion text={text} /> : null}
-    </View>
-  );
-}
 
 /**
  * The figures, under their own legend, or nothing at all.
@@ -217,7 +158,7 @@ function Figures({ rows }: { readonly rows: TaskDetail['figures'] }): React.JSX.
   return (
     <>
       <Text style={styles.panelTitle}>{THE_FIGURES}</Text>
-      <TaskFigures rows={rows} />
+      <FiguresTable columns="answerLed" rows={rows} />
     </>
   );
 }
@@ -260,7 +201,7 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
       <Text style={styles.headline}>{task.headline}</Text>
       {detail.bar === null ? null : (
         <View style={styles.window}>
-          <WindowBar bar={detail.bar} tag={weatherTag(task)} />
+          <WindowBar bar={detail.bar} />
         </View>
       )}
       <Text style={styles.instruction}>{detail.instruction}</Text>
@@ -273,13 +214,32 @@ function DetailBody({ detail }: { readonly detail: TaskDetail }): React.JSX.Elem
 }
 
 /**
- * The action at the foot of the screen, which is the card's action.
+ * The action at the foot of the screen, which is the card's action in this job's
+ * own words.
  *
- * The same primary the card carries, the same question a job answered after its
- * window closed is asked, and the same quiet way out, all through the one hook
- * that files an answer.
+ * The same primary component the card carries, the same question a job answered
+ * after its window closed is asked, and the same quiet way out, all through the
+ * one hook that files an answer. The label is the one thing that differs, and it
+ * is handed down already decided.
+ *
+ * **The answer that ends a plant is on both surfaces, in the same words.** The
+ * design system is explicit that the card and this screen are one action, so a
+ * gardener who opened the job to read what it asks of them must be able to
+ * finish it here rather than going back for a control that was on the other
+ * screen. It stays the boundary control in both places; see `WorkingFooter` in
+ * `screens/tasks-screen.tsx`.
  */
-function DetailFooter({ answering }: { readonly answering: Answering }): React.JSX.Element {
+function DetailFooter({
+  answering,
+  label,
+  offersLastOfIt,
+}: {
+  readonly answering: Answering;
+  /** What the primary says, from `TaskDetail`. */
+  readonly label: string;
+  /** True where the gardener can say this harvest was the last of it. */
+  readonly offersLastOfIt: boolean;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   if (answering.asking) {
     return (
@@ -291,8 +251,13 @@ function DetailFooter({ answering }: { readonly answering: Answering }): React.J
   return (
     <>
       <View style={styles.primary}>
-        <PrimaryButton label={donePrimaryLabel(answering.windowClosed)} onPress={answering.done} />
+        <PrimaryButton label={label} onPress={answering.done} />
       </View>
+      {offersLastOfIt ? (
+        <View style={styles.primary}>
+          <OutlineButton label={LAST_OF_IT} onPress={answering.finish} />
+        </View>
+      ) : null}
       <View style={styles.escape}>
         <DisclosureButton label={COULD_NOT_DO_THIS_TODAY} onPress={answering.defer} />
       </View>
@@ -368,23 +333,31 @@ function TaskInFull({
   onClose,
 }: TaskInFullProps): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const insets = useSafeAreaInsets();
   const answering = useAnswering(task, at, today, onClose);
 
   // The screen's own gap under the last control, above whatever the phone
   // reserves for its own navigation. The tab bar is not drawn here, so this is
-  // the only thing paying that inset.
-  const footPadding = insets.bottom + tokens.space.lg;
+  // the only thing paying that inset. See `useFootPadding`.
+  const footPadding = useFootPadding(tokens.space.lg);
+  // Built once and read twice: the body draws from it and the primary at the
+  // foot takes its words from it, and the two are one decision about one job.
+  const detail = taskDetail(season, task, at, units);
 
   return (
     <View style={styles.page}>
-      <View style={styles.bar}>
-        <BackControl onPress={onClose} />
-      </View>
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}>
-        <DetailBody detail={taskDetail(season, task, at, units)} />
-        <DetailFooter answering={answering} />
-      </ScrollView>
+      <ContentBlock style={styles.block}>
+        <View style={styles.bar}>
+          <BackControl label={BACK} onPress={onClose} />
+        </View>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}>
+          <DetailBody detail={detail} />
+          <DetailFooter
+            answering={answering}
+            label={detail.primaryLabel}
+            offersLastOfIt={offersTheLastOfIt(task, season)}
+          />
+        </ScrollView>
+      </ContentBlock>
       <PickerOver answering={answering} />
     </View>
   );

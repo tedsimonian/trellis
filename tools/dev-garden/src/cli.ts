@@ -1,0 +1,75 @@
+import { parseArgs } from 'node:util';
+
+import { climateCellKey, loadClimateCells } from '@trellis/climate';
+import { runCommandLine } from '@trellis/command-line';
+import { resolvePublishTarget } from '@trellis/crop-publish';
+import { loadGuardedCell, loadSpaceFile, loadValidatedCrops } from '@trellis/garden-loader';
+
+import { createDevGardenClient, loadGarden } from './apply.js';
+
+/**
+ * Loads a committed garden fixture into the development Supabase project.
+ *
+ * Nothing writes a garden at run time yet: onboarding keeps its answers on the
+ * device, so the six tables a pass reads are empty in a fresh project and the
+ * scheduler has nothing to plan for. This is the stand-in, and it is a
+ * development command rather than a product path: the fixtures under
+ * `data/fixtures` are the same ones the simulator runs, so a pass against a
+ * garden loaded here plans against exactly the garden the printed season does.
+ *
+ * It is deliberately not in CI. It needs a secret and it writes to a live
+ * project, which is the same reason `pnpm crops:publish` is not in CI either.
+ *
+ *   pnpm dev:garden --space fixtures/minneapolis-app-seed.yaml --profile <uuid>
+ */
+
+/** The exit code a shell reads as success. */
+const SUCCESS = 0;
+
+/** The length of `YYYY-MM-DD`, which is the front of an ISO timestamp. */
+const ISO_DATE_LENGTH = 10;
+
+/**
+ * Runs the load.
+ *
+ * @param argv - The process arguments, as `process.argv`.
+ * @returns The exit code.
+ * @throws {Error} When an argument is missing, or a read or a write fails.
+ */
+export async function run(argv: readonly string[]): Promise<number> {
+  const { values } = parseArgs({
+    args: [...argv.slice(2)],
+    options: {
+      space: { type: 'string' },
+      profile: { type: 'string' },
+    },
+  });
+  if (values.space === undefined || values.profile === undefined) {
+    throw new Error(
+      'Usage: pnpm dev:garden --space fixtures/<file>.yaml --profile <the profile that will own it>',
+    );
+  }
+
+  const space = await loadSpaceFile(values.space);
+  // The guard refuses a garden with no derived cell, and says which command
+  // derives one, in the same words every other tool refuses in. What gets
+  // stored is the measured cell rather than the guarded one, because the guard
+  // runs where a cell is read and storing its output would run it twice.
+  await loadGuardedCell(space, new Date().toISOString().slice(0, ISO_DATE_LENGTH));
+  const key = climateCellKey(space.location.latitude, space.location.longitude);
+  const measured = (await loadClimateCells()).get(key);
+  if (measured === undefined) throw new Error(`No climate cell for ${key}.`);
+
+  const records = new Map((await loadValidatedCrops()).map((record) => [record.slug, record]));
+  const target = resolvePublishTarget();
+  const client = createDevGardenClient(target.url, target.secretKey);
+  const loaded = await loadGarden(client, values.profile, space, measured, records);
+
+  console.log(
+    `Loaded ${space.name} into ${target.projectRef} as ${loaded.spaceId}: ` +
+      `${String(loaded.containers)} containers, ${String(loaded.plantings)} plantings.`,
+  );
+  return SUCCESS;
+}
+
+await runCommandLine(run);

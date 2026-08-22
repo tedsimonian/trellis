@@ -1,13 +1,15 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ReadinessMark, UnitPreferences } from '@trellis/domain';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { deviceDateOf } from '../day/calendar';
+import { useContainerWidth } from '../layout/use-width';
 
+import { useRecord } from '../record/provider';
 import { useClock } from '../use-clock';
-import { useSeason } from '../use-season';
+import { useSeason, useSeasonStore } from '../use-season';
 import { gardenOf } from './garden';
-import { MARKS_KEY, marksFrom, nextMark, withMark, type SupplyMarks } from './marks';
+import { countAfterStep } from './group';
+import { nextMark } from './marks';
 import { gardenScreen, type GardenScreen } from './screen';
 
 /**
@@ -35,8 +37,31 @@ export interface GardenHandle {
   readonly open: (spaceId: string) => void;
   /** Steps back up to the index, where the ladder has one. */
   readonly openIndex: () => void;
-  /** Moves one plant's supply mark on to the gardener's other answer. */
-  readonly mark: (plantingId: string, current: ReadinessMark) => void;
+  /**
+   * Moves one plant's have-or-need mark on to the gardener's other answer.
+   *
+   * The space as well as the plant, because the mark is written onto the
+   * planting in the gardener's own garden rather than into a store of this tab's
+   * own. That is the whole of the change of 20 August 2026: there was a device
+   * store here keyed on the plant alone, the engine reads a mark per plant and
+   * per supply off the planting, and the two never met.
+   */
+  readonly mark: (spaceId: string, plantingId: string, current: ReadinessMark) => void;
+  /** The group whose counted field is open, or null while none is. */
+  readonly counting: string | null;
+  /** Opens the counted field on one group. */
+  readonly openCount: (plantingId: string) => void;
+  /** Closes it, which changes nothing further. */
+  readonly closeCount: () => void;
+  /**
+   * Moves one group's count by one press of the counted field.
+   *
+   * The step and not the new total, because the count it is moving from is the
+   * season's rather than the sheet's: a second press landing in the same tick
+   * would otherwise be worked out from the number the first press was drawn
+   * with, and the two presses would count as one.
+   */
+  readonly count: (spaceId: string, plantingId: string, step: number) => void;
 }
 
 /**
@@ -51,52 +76,38 @@ export function useGarden(units: UnitPreferences): GardenHandle {
   const PLANTINGS = GARDEN.spaces.reduce((total, space) => total + space.plantings.length, 0);
   const clock = useClock();
   const today = deviceDateOf(clock);
+  // What the index has to say a space holds in. It is read here rather than in
+  // the drawing, because how much a row can name is a rule and not a style.
+  const trackWidth = useContainerWidth();
 
+  const store = useSeasonStore();
+  // The answer log, so a job the gardener has already dealt with stops lighting
+  // its bed up. It lives above the tab bar rather than here for the same reason
+  // the Tasks screen reads it from there: two copies would disagree the moment a
+  // job was marked done on the other tab.
+  const log = useRecord().log;
   const [openSpaceId, setOpenSpaceId] = useState<string | null>(null);
+  const [counting, setCounting] = useState<string | null>(null);
   const [atIndex, setAtIndex] = useState(false);
-  const [marks, setMarks] = useState<SupplyMarks>({});
-  const [ready, setReady] = useState(false);
-  // What was on the device when the app opened, so the read is not written
-  // straight back. Every value after it is a mark the gardener made.
-  const opened = useRef<SupplyMarks | null>(null);
 
-  useEffect(() => {
-    let subscribed = true;
-    void AsyncStorage.getItem(MARKS_KEY).then((stored) => {
-      if (!subscribed) return;
-      const read = marksFrom(stored);
-      opened.current = read;
-      setMarks(read);
-      setReady(true);
-    });
-    return () => {
-      subscribed = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    // Before the read lands there is nothing to store, and writing the empty
-    // starting value now would erase the marks being read.
-    if (!ready || marks === opened.current) return;
-    // The mark stays on screen whatever the store does. Nothing is lost when the
-    // write fails: the gardener said it, and they can say it again on the next
-    // screen they open. There is no error to report and nobody to blame, so the
-    // screen says nothing.
-    void AsyncStorage.setItem(MARKS_KEY, JSON.stringify(marks)).catch(() => undefined);
-  }, [ready, marks]);
-
-  const screen = ready
-    ? gardenScreen({
-        garden: GARDEN,
-        season: SEASON,
-        today,
-        clock,
-        units,
-        openSpaceId,
-        atIndex,
-        marks,
-      })
-    : null;
+  // The answer log has to have landed first. It is the provider's read, and a
+  // screen drawn before it lands would draw a garden still asking for work the
+  // gardener finished yesterday. The marks need no read of their own any more:
+  // they are on the plantings, and the season is already here.
+  const screen =
+    log === null
+      ? null
+      : gardenScreen({
+          garden: GARDEN,
+          season: SEASON,
+          today,
+          clock,
+          units,
+          openSpaceId,
+          atIndex,
+          log,
+          trackWidth,
+        });
 
   return {
     screen,
@@ -108,12 +119,30 @@ export function useGarden(units: UnitPreferences): GardenHandle {
     openIndex: () => {
       setAtIndex(true);
     },
-    // Each mark is folded into whatever React holds rather than into the set the
-    // card was drawn from, so marking two plants before either render lands
-    // keeps both. The card knows the mark it is moving on from, which is what
-    // `current` is; the set it belongs to is React's to supply.
-    mark: (plantingId: string, current: ReadinessMark) => {
-      setMarks((existing) => withMark(existing, plantingId, nextMark(current)));
+    // The card knows the mark it is moving on from, which is what `current` is,
+    // and the garden it belongs to is the store's. `setSupplyMark` folds it into
+    // whatever React holds rather than into the season this render was drawn
+    // from, so marking two plants before either render lands keeps both.
+    //
+    // The container and no other supply, because the container spec card is what
+    // this mark is on. A supply the engine reads is marked by answering the job
+    // that asks for it; see `season/stocked.ts`.
+    mark: (spaceId: string, plantingId: string, current: ReadinessMark) => {
+      store.setSupplyMark(spaceId, plantingId, 'container', nextMark(current));
+    },
+    counting,
+    openCount: (plantingId: string) => {
+      setCounting(plantingId);
+    },
+    closeCount: () => {
+      setCounting(null);
+    },
+    // The step is handed on rather than a total, so the fold happens where the
+    // current count is. Two presses inside one tick are two plants; working the
+    // total out here would work both of them out from the number this render was
+    // drawn with and keep only the second.
+    count: (spaceId: string, plantingId: string, step: number) => {
+      store.setCount(spaceId, plantingId, (held) => countAfterStep(held, step));
     },
   };
 }

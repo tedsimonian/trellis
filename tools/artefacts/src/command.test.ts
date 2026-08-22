@@ -137,3 +137,35 @@ describe('checking', () => {
     expect(await runOver('check', artefact)).toBe(1);
   });
 });
+
+describe('explaining a drift', () => {
+  it('says what differs under the file list, when the generator can', async () => {
+    const { artefact } = await scratchArtefact(FORMATTED);
+    await runOver('generate', artefact);
+    const explain = vi.fn(() => Promise.resolve(['  the answer moved from 42 to 43']));
+
+    const code = await runArtefactCommand(['node', 'cli', 'check'], COMMAND, () =>
+      Promise.resolve({
+        artefacts: [{ ...artefact, contents: 'export const answer = 43;\n' }],
+        explain,
+      }),
+    );
+
+    expect(code).toBe(1);
+    expect(explain).toHaveBeenCalledWith([artefact.path]);
+    expect(printed.error).toHaveBeenCalledWith('  the answer moved from 42 to 43');
+  });
+
+  it('asks for no explanation when nothing drifted', async () => {
+    const { artefact } = await scratchArtefact(FORMATTED);
+    await runOver('generate', artefact);
+    const explain = vi.fn(() => Promise.resolve(['unreachable']));
+
+    const code = await runArtefactCommand(['node', 'cli', 'check'], COMMAND, () =>
+      Promise.resolve({ artefacts: [artefact], explain }),
+    );
+
+    expect(code).toBe(0);
+    expect(explain).not.toHaveBeenCalled();
+  });
+});

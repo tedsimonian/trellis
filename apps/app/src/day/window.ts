@@ -1,7 +1,9 @@
-import { taskWindowState, type Task } from '@trellis/domain';
+import { lastUsableDate, taskWindowState, type Task, type WindowClosing } from '@trellis/domain';
+import { familyOf } from '@trellis/task-engine';
 
 import { daysBetween, shortDate, windowDateOf } from './calendar';
-import { daysLeftSentence, daysPastSentence } from './copy';
+import { WINDOW_NAME_BY_FAMILY, daysLeftSentence, daysPastSentence } from './copy';
+import { weatherTag } from './weather';
 
 /**
  * The window bar, as numbers.
@@ -21,8 +23,12 @@ export type WindowFill = 'growth' | 'due' | 'cold';
  *
  * Three quarters, from the window bar card: "Past three quarters spent the fill
  * switches to ochre. That is the only automatic colour change in the system."
+ *
+ * Exported because the card's own status rule turns at the same point and the
+ * two are the same statement drawn twice. There were two copies of this number
+ * until 16 August 2026.
  */
-const CLOSING_FROM_SPENT_SHARE = 0.75;
+export const CLOSING_FROM_SPENT_SHARE = 0.75;
 
 /** The whole track, as a share. */
 const WHOLE_TRACK = 1;
@@ -51,6 +57,15 @@ export interface WindowBar {
   readonly closingHatch: number | null;
   /** How much slack is left, in words. */
   readonly sentence: string;
+  /**
+   * The word for this window, which the legend writes at its trailing end.
+   *
+   * The legend is a two-ended row and this is the other end of it: `12 days
+   * left` against `Sowing window`. It is read off the family the engine already
+   * decided rather than off anything a surface knows, so the same job is named
+   * the same word on the day, in the task detail view and on a garden card.
+   */
+  readonly name: string;
 }
 
 /** The share of the window that falls on its last day, which is where the event is. */
@@ -67,46 +82,39 @@ export function spentShare(task: Task, at: Date): number {
   return Math.min(WHOLE_TRACK, Math.max(0, elapsed / length));
 }
 
-/** Which hue fills the bar: weather, a closing window, or routine work. */
-export function windowFill(task: Task, spent: number): WindowFill {
-  if (task.weather_dependent) return 'cold';
-  return spent >= CLOSING_FROM_SPENT_SHARE ? 'due' : 'growth';
-}
-
 /**
- * The last day the job can still be done on.
+ * Which hue fills the bar: weather, a closing window, or routine work.
  *
- * A window ends at an instant, and a window closing at midnight on Wednesday
- * leaves the whole of Tuesday and none of Wednesday. So the day a gardener is
- * told about is the day the window's final instant falls on, not the day it
- * expires into.
- *
- * Exported because the completion picker names the same day: it is both the
- * right-hand end of the bar and the row the list marks as the day the window
- * closed, and the two must never disagree.
- *
- * @param task - The released task.
- * @returns The date in `YYYY-MM-DD` form.
+ * The weather is the two events the design system names rather than every job
+ * the engine reads a forecast for, which is the same test the card's own status
+ * makes. See `./weather`, which is where both of them ask it.
  */
-export function lastUsableDate(task: Task): string {
-  return windowDateOf(new Date(task.window_end.getTime() - 1));
+export function windowFill(task: Task, spent: number): WindowFill {
+  if (weatherTag(task) !== null) return 'cold';
+  return spent >= CLOSING_FROM_SPENT_SHARE ? 'due' : 'growth';
 }
 
 /**
  * Whole days from the day being shown to the last day the job can be done.
  *
  * Counted between calendar days rather than between instants, because "3 days
- * left" is a promise about days and not about a rolling 72 hours.
+ * left" is a promise about days and not about a rolling 72 hours. The last day
+ * is `lastUsableDate` in `@trellis/domain`, which is the one place a window's
+ * end instant becomes a day; counting to the end instant itself would be a day
+ * out, and every reader that names the deadline would then disagree with the
+ * one that draws it.
  *
  * Exported because the status kicker above the card names the same deadline in
- * words. The kicker and the bar under it are two statements about one window,
- * so they count it once.
+ * words, and because the day's own ordering asks the same question of a
+ * candidate that has not been written into a task yet. The kicker, the bar
+ * under it and the rank the job takes are three statements about one window, so
+ * they count it once.
  *
- * @param task - The released task.
+ * @param task - The released task, or anything carrying a window end.
  * @param at - The instant the day is being drawn at.
  * @returns Whole days left, negative once the window has closed.
  */
-export function daysLeft(task: Task, at: Date): number {
+export function daysLeft(task: WindowClosing, at: Date): number {
   return daysBetween(windowDateOf(at), lastUsableDate(task)) ?? 0;
 }
 
@@ -128,8 +136,9 @@ export function windowBar(task: Task, at: Date): WindowBar | null {
     endLabel: shortDate(lastUsableDate(task)),
     spent,
     fill: windowFill(task, spent),
-    closingHatch: task.weather_dependent ? closingHatchShare(task) : null,
+    closingHatch: weatherTag(task) === null ? null : closingHatchShare(task),
     sentence: daysLeftSentence(daysLeft(task, at)),
+    name: WINDOW_NAME_BY_FAMILY[familyOf(task.template_id)],
   };
 }
 

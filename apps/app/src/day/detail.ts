@@ -10,6 +10,7 @@ import {
 } from '@trellis/domain';
 import { familyOf, techniqueFor, type TaskTechnique } from '@trellis/task-engine';
 
+import { measured, words, type TableFigure } from '../figures';
 import {
   HOW_DEEP,
   HOW_FAR_APART,
@@ -18,8 +19,9 @@ import {
   THIN_TO,
   daysRange,
   figureRange,
+  jobPrimaryLabel,
 } from './copy';
-import type { Season } from './season';
+import { spaceIn, type Season } from './season';
 import { windowBar, type WindowBar } from './window';
 
 /**
@@ -50,15 +52,14 @@ interface Range {
   readonly max: number;
 }
 
-/** One row of the figures table. */
-export interface FigureRow {
-  /** The question, in the gardener's own words. */
-  readonly question: string;
-  /** The figure, in the gardener's own units, with its unit on it. */
-  readonly figure: string;
-  /** What follows the figure in plain weight, or null where nothing qualifies it. */
-  readonly qualifier: string | null;
-}
+/**
+ * What joins a qualifier to the figure it follows.
+ *
+ * The card writes the two as one phrase, so the comma belongs to the answer
+ * rather than to the component drawing it: `ui/figures-table.tsx` states runs
+ * and never punctuates between them.
+ */
+const QUALIFIER_JOINER = ', ';
 
 /**
  * One figure the detail view knows how to draw, keyed by the path that cites it.
@@ -187,16 +188,17 @@ export function figuresFrom(
   crop: CropRecord,
   family: TaskFamily,
   units: UnitPreferences,
-): readonly FigureRow[] {
-  const rows: FigureRow[] = [];
+): readonly TableFigure[] {
+  const rows: TableFigure[] = [];
   for (const [path, spec] of FIGURES) {
     if (!cited.includes(path)) continue;
     const range = spec.read(crop, family);
     if (range === null) continue;
+    const figure = measured(writeFigure(range, spec.unit, units));
+    const qualifier = spec.qualifier(family);
     rows.push({
-      question: spec.question(family),
-      figure: writeFigure(range, spec.unit, units),
-      qualifier: spec.qualifier(family),
+      name: spec.question(family),
+      answer: qualifier === null ? [figure] : [figure, words(`${QUALIFIER_JOINER}${qualifier}`)],
     });
   }
   return rows;
@@ -248,16 +250,26 @@ export interface TaskDetail {
   /** The whole instruction, with the timing sentence lifted out of it. */
   readonly instruction: string;
   /** Every figure the record holds for this job, in the fixed order. */
-  readonly figures: readonly FigureRow[];
+  readonly figures: readonly TableFigure[];
   /** The named action behind the figures, or null where the job has no technique. */
   readonly technique: TaskTechnique | null;
   /** The timing, in the words the task was written with, or null. */
   readonly whyNow: string | null;
+  /**
+   * What the primary at the foot of the screen says, in the job's own words.
+   *
+   * Decided here rather than in the screen for the reason every other value on
+   * this interface is: the screen draws what this module decides. See
+   * `jobPrimaryLabel`, which is where the wording and the captain's decision
+   * behind it are written down.
+   */
+  readonly primaryLabel: string;
 }
 
 /** The planting a task belongs to, and through it the crop record behind it. */
 function cropFor(season: Season, candidate: TaskCandidate): CropRecord | null {
-  const planting = season.space.plantings.find((row) => row.id === candidate.planting_id);
+  const space = spaceIn(season, candidate.garden_space_id);
+  const planting = space?.plantings.find((row) => row.id === candidate.planting_id);
   if (planting === undefined) return null;
   return season.crops.get(planting.crop_slug) ?? null;
 }
@@ -296,6 +308,7 @@ export function taskDetail(
   const candidate = candidateFor(season, task);
   const crop = candidate === null ? null : cropFor(season, candidate);
   const whyNow = whyNowFrom(task);
+  const family = familyOf(task.template_id);
   return {
     task,
     bar: windowBar(task, at),
@@ -303,8 +316,9 @@ export function taskDetail(
     figures:
       candidate === null || crop === null
         ? []
-        : figuresFrom(candidate.justification.crop_fields, crop, familyOf(task.template_id), units),
+        : figuresFrom(candidate.justification.crop_fields, crop, family, units),
     technique: techniqueFor(task.template_id),
     whyNow,
+    primaryLabel: jobPrimaryLabel(family),
   };
 }

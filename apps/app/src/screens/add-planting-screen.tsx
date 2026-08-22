@@ -1,0 +1,122 @@
+import type { ClimateCell, GardenSpace, UnitPreferences, WeeklyTimeBudget } from '@trellis/domain';
+
+import { BACK } from '../day/copy';
+import { useAddPlanting, type AddPlantingHandle } from '../garden/use-add-planting';
+import { PushedScreen } from '../ui/pushed-screen';
+import { GroupsView } from '../ui/garden/space-view';
+import type { PlantGroup } from '../garden/group';
+import { PlantsBody, ShortlistBody, type NarrowingProps } from './onboarding/crops';
+import { FlowFoot } from './onboarding/flow-foot';
+
+/**
+ * One question, asked on the space the gardener is already looking at.
+ *
+ * `scenario-add-planting.html` is the whole of it, and its own count of what is
+ * new here is one control and one screen: everything else is a surface this
+ * product already draws. So this file composes rather than draws. The narrowing
+ * and the screen behind its escape route are setting up's own, computed for a
+ * bed that already has plants in it part way through a season; the roll call
+ * under the line is the space's own chip row; the control at the foot is the
+ * one that ends every flow; and the frame is the one every pushed screen takes.
+ *
+ * **No step counter, and the absence is the point.** "One question makes no
+ * promise to keep, and a bar reading 1 of 1 is a progress bar that has never not
+ * been full." So the counter comes off, exactly as it comes off the purpose
+ * screen, and the app bar the screen is pushed under carries the way back.
+ *
+ * **The space is named in the bar** for the reason the purpose screen names it:
+ * the question says *this bed*, and in a garden that holds seven that sentence
+ * is ambiguous on its own.
+ */
+
+/** Everything the screen needs that is not a handler. */
+export interface AddPlantingScreenProps {
+  /** The space the plants are going into, which the bar is titled with. */
+  readonly space: GardenSpace;
+  /** The cell the season was planned against, after the terrain guard. */
+  readonly climate: ClimateCell;
+  /** The band the gardener said their week holds. */
+  readonly timeBudget: WeeklyTimeBudget;
+  /** The gardener's own units, which every figure in a reason is written in. */
+  readonly units: UnitPreferences;
+  /** How many more plantings the plan holds, or null where it sets no ceiling. */
+  readonly roomLeft: number | null;
+  /** What is already growing here, as the space's own chips state it. */
+  readonly groups: readonly PlantGroup[];
+  /** What landing back on the space does, which both ways out call. */
+  readonly onLeave: () => void;
+}
+
+/**
+ * The one screen between the control and the garden.
+ *
+ * @param props - The space, what it is planned against, and the two ways out.
+ */
+export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Element {
+  const flow = useAddPlanting({
+    space: props.space,
+    climate: props.climate,
+    timeBudget: props.timeBudget,
+    units: props.units,
+    roomLeft: props.roomLeft,
+    onFinished: props.onLeave,
+  });
+  const narrowing = narrowingFrom(flow, props);
+  return (
+    <PushedScreen
+      backLabel={BACK}
+      foot={
+        flow.plantsOpen ? null : (
+          <FlowFoot
+            onFinish={flow.finish}
+            state={{ kind: 'a-plant-here', picks: flow.picks.length, phase: flow.phase }}
+          />
+        )
+      }
+      listed
+      onBack={() => {
+        // The escape route is drawn over the shortlist rather than beside it, so
+        // the way back off it is closing it. The same rule the flow frame keeps.
+        if (flow.plantsOpen) flow.openPlants(false);
+        else props.onLeave();
+      }}
+      title={props.space.name}
+    >
+      {flow.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />}
+    </PushedScreen>
+  );
+}
+
+/**
+ * The flow's own state, in the shape the narrowing draws from.
+ *
+ * The roll call of what is already growing is carried in as a node, which is the
+ * card's own instruction: "The space's own chips, carried on to the screen under
+ * the line. Not a new component, and not a fourth group on the escape-route
+ * screen." It is evidence rather than a list of choices, so it is drawn with no
+ * handler behind it and states nothing the space does not already state.
+ *
+ * @param flow - The flow.
+ * @param props - What the screen was opened with.
+ * @returns Everything the narrowing reads.
+ */
+function narrowingFrom(flow: AddPlantingHandle, props: AddPlantingScreenProps): NarrowingProps {
+  return {
+    shortlist: flow.shortlist,
+    climate: props.climate,
+    today: flow.today,
+    picks: flow.picks,
+    roomLeft: props.roomLeft,
+    aspect: flow.aspect,
+    // A space written before the question existed has genuinely not answered it,
+    // and `trying_it` is the answer that means no preference rather than the
+    // absence of one. See `shortlistForSpace`.
+    purpose: props.space.purpose ?? 'trying_it',
+    onToggle: flow.toggle,
+    onOpenPlants: () => {
+      flow.openPlants(true);
+    },
+    onGrow: flow.grow,
+    growing: <GroupsView groups={props.groups} onOpenGroup={null} />,
+  };
+}

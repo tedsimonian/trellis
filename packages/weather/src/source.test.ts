@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { multiModelProvider } from './frost.js';
 import type { ForecastRequest } from './open-meteo.js';
-import { liveCoversDate, resolveForecast } from './source.js';
+import { SEASON_FIXTURE_DIR, liveCoversDate, readRecording, resolveForecast } from './source.js';
 
 /** The one committed recording, which is the real ERA5 week of 2024-04-15 relabelled. */
 const RECORDED_CELL = '44.98,-93.26';
@@ -70,5 +70,28 @@ describe('the weather resolver', () => {
         requested: RECORDED_DATE,
       }),
     ).rejects.toThrow(/pnpm weather:record/);
+  });
+});
+
+describe('the recordings on disk', () => {
+  it('reads a week recorded before wind and drying were asked for, and says so with nulls', async () => {
+    // Committed on 12 August 2026, which is before the two fields existed. It
+    // has to keep parsing: a schema addition that made the repository's own
+    // data unreadable would be a migration disguised as a field.
+    const recording = await readRecording(RECORDED_CELL, '2027-04-15');
+
+    expect(recording).not.toBeNull();
+    expect(recording?.days.every((day) => day.wind_speed_max_kmh === null)).toBe(true);
+    expect(recording?.days.every((day) => day.reference_evapotranspiration_mm === null)).toBe(true);
+  });
+
+  it('reads the fresh season recording, and every day of it carries both figures', async () => {
+    const season = await readRecording(RECORDED_CELL, '2027-03-01', SEASON_FIXTURE_DIR);
+
+    expect(season).not.toBeNull();
+    expect(season?.days.every((day) => typeof day.wind_speed_max_kmh === 'number')).toBe(true);
+    expect(
+      season?.days.every((day) => typeof day.reference_evapotranspiration_mm === 'number'),
+    ).toBe(true);
   });
 });

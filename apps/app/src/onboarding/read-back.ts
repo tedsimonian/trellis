@@ -1,10 +1,12 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { formatArea, formatMeasurement, type UnitPreferences } from '@trellis/domain';
 
+import { measured, words, type AnswerRun, type TableFigure } from '../figures';
 import {
   AREA_EACH,
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
+  DEEPER_THAN,
   GROWING_AREA,
   OVERHEAD,
   OVERHEAD_VALUE,
@@ -12,6 +14,7 @@ import {
   SHADED_FROM_VALUE,
   SIZE_JOINER,
   SOIL_DEPTH,
+  UNDER,
   containerPhrase,
   deepEnoughLine,
   tooShallowLine,
@@ -23,8 +26,11 @@ import {
   figureOf,
   growingArea,
   lengthBands,
+  openEndOf,
+  type Band,
 } from './bands';
 import type { OnboardingAnswers } from './answers';
+import { depthSuffices } from './depth';
 import { isBed } from './questions';
 
 /**
@@ -46,10 +52,29 @@ import { isBed } from './questions';
 /** How deep a bed is stated in, which is the unit the schema holds. */
 const CENTIMETRES = 'cm' as const;
 
-/** One row of the read-back: what it is, and the figure. */
-export interface ReadBackRow {
-  readonly name: string;
-  readonly value: string;
+/**
+ * How deep the soil is, in the words the gardener answered in.
+ *
+ * A closed band is its middle figure and nothing else, which is the card's own
+ * rule and its own reason: "showing the figure is what lets them catch a band
+ * they misjudged". A band open at one end has no middle, so the figure the
+ * product plans with is the boundary itself, and a boundary printed bare is a
+ * claim the gardener never made. Somebody who pressed "Deeper than 24 in" is not
+ * told their soil is 24 in; they are told back what they pressed, with the
+ * planning figure still marked out inside it.
+ *
+ * The open end keeps the word from the control it was pressed on, so the row and
+ * the answer are the same sentence rather than two wordings of one.
+ *
+ * @param band - The depth band the gardener picked.
+ * @param units - The gardener's two settings.
+ * @returns The runs of the row's answer.
+ */
+function depthAnswer(band: Band, units: UnitPreferences): readonly AnswerRun[] {
+  const figure = measured(formatMeasurement(figureMeasurementOf(band), units));
+  const end = openEndOf(band);
+  if (end === null) return [figure];
+  return [words(`${end === 'low' ? UNDER : DEEPER_THAN} `), figure];
 }
 
 /**
@@ -63,7 +88,7 @@ export interface ReadBackRow {
  * screen's to write rather than this module's to return.
  */
 export interface ReadBack {
-  readonly rows: readonly ReadBackRow[];
+  readonly rows: readonly TableFigure[];
   /** Whether the deepest curated crop fits, with both figures in it. */
   readonly depthLine: string;
 }
@@ -129,28 +154,33 @@ export function readBackRows(
         }
       : null;
 
-  // The space itself is the first pair, and its figure is empty on a container:
+  // The space itself is the first pair, and its answer is empty on a container:
   // the card asks a container only for its depth, so there is no size to state.
-  const rows: ReadBackRow[] = [
+  const rows: TableFigure[] = [
     {
       name: containerPhrase(count, containerNoun(containerKind, count)),
-      value:
+      answer:
         bed === null
-          ? ''
+          ? []
           : [
-              formatMeasurement(figureMeasurementOf(bed.length), units),
-              SIZE_JOINER,
-              formatMeasurement(figureMeasurementOf(bed.width), units),
-            ].join(' '),
+              measured(formatMeasurement(figureMeasurementOf(bed.length), units)),
+              words(` ${SIZE_JOINER} `),
+              measured(formatMeasurement(figureMeasurementOf(bed.width), units)),
+            ],
     },
-    { name: SOIL_DEPTH, value: formatMeasurement(figureMeasurementOf(depthBand), units) },
+    { name: SOIL_DEPTH, answer: depthAnswer(depthBand, units) },
   ];
   if (bed !== null) {
     const area = formatArea(growingArea(figureOf(bed.length), figureOf(bed.width), units), units);
-    rows.push({ name: GROWING_AREA, value: count === 1 ? area : `${area} ${AREA_EACH}` });
+    rows.push({
+      name: GROWING_AREA,
+      answer: count === 1 ? [measured(area)] : [measured(area), words(` ${AREA_EACH}`)],
+    });
   }
-  rows.push({ name: SHADED_FROM, value: SHADED_FROM_VALUE[beside] });
-  if (answers.above !== null) rows.push({ name: OVERHEAD, value: OVERHEAD_VALUE[answers.above] });
+  rows.push({ name: SHADED_FROM, answer: [words(SHADED_FROM_VALUE[beside])] });
+  if (answers.above !== null) {
+    rows.push({ name: OVERHEAD, answer: [words(OVERHEAD_VALUE[answers.above])] });
+  }
 
   return { rows, depthLine: depthVerdict(catalogue, depthCm, units) };
 }
@@ -161,6 +191,10 @@ export function readBackRows(
  * It states the shortfall and stops. It never refuses and never narrows the
  * shortlist early, because the shortlist two steps later is where a crop is
  * chosen and this screen has no business deciding for it.
+ *
+ * The verdict is `depthSuffices`, which is the shortlist's own comparison. This
+ * line and that list would otherwise disagree about the same bed on two screens
+ * a step apart.
  *
  * @param catalogue - Every curated record.
  * @param depthCm - What the gardener's container is.
@@ -175,7 +209,7 @@ function depthVerdict(
   const deepest = deepestRooting(catalogue);
   if (deepest === null) return '';
   const name = deepest.crop.common_name.toLowerCase();
-  return deepest.depthCm <= depthCm
+  return depthSuffices(deepest.depthCm, depthCm)
     ? deepEnoughLine(name, lengthIn(deepest.depthCm, units))
     : tooShallowLine(name, lengthIn(deepest.depthCm, units));
 }

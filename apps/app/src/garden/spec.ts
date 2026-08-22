@@ -29,7 +29,6 @@ import {
   showTheReasonLabel,
   spacingLine,
 } from './copy';
-import type { SupplyMarks } from './marks';
 
 /**
  * The container spec card, as content rather than as drawing.
@@ -231,14 +230,12 @@ function specOf(
  * @param space - The space.
  * @param crops - The curated records, keyed by slug.
  * @param units - The gardener's two unit settings.
- * @param marks - What the gardener has said on this device, which outranks the record.
  * @returns The cards.
  */
 export function containerSpecs(
   space: GardenSpace,
   crops: ReadonlyMap<string, CropRecord>,
   units: UnitPreferences,
-  marks: SupplyMarks,
 ): readonly ContainerSpec[] {
   const containers = new Map(space.containers.map((container) => [container.id, container]));
   const specs: ContainerSpec[] = [];
@@ -246,8 +243,7 @@ export function containerSpecs(
     const crop = crops.get(planting.crop_slug);
     const container = containers.get(planting.container_id);
     if (crop === undefined || container === undefined) continue;
-    const mark = marks[planting.id] ?? readinessMarkFor(planting, 'container');
-    specs.push(specOf(planting, crop, container, units, mark));
+    specs.push(specOf(planting, crop, container, units, readinessMarkFor(planting, 'container')));
   }
   return specs;
 }

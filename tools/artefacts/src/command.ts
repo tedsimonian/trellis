@@ -43,6 +43,15 @@ export interface ArtefactRun {
   readonly artefacts: readonly GeneratedArtefact[];
   /** A line printed after the last file, where the file list does not say enough. */
   readonly summary?: string;
+  /**
+   * Says what actually differs, under the list of files that drifted.
+   *
+   * Naming a file is enough for a generator whose artefacts are short. It is
+   * not enough for a document of a thousand keys, where finding the one that
+   * moved otherwise means diffing two files by hand, so a generator that can
+   * explain itself does.
+   */
+  readonly explain?: (drifted: readonly string[]) => Promise<readonly string[]>;
 }
 
 /** Writes every artefact over the copy in the repository. */
@@ -70,6 +79,7 @@ async function check(run: ArtefactRun, command: ArtefactCommand): Promise<number
 
   console.error(`${command.stale}\n`);
   for (const file of drifted) console.error(`  ${file}`);
+  for (const line of (await run.explain?.(drifted)) ?? []) console.error(line);
   console.error(`\nRun \`${command.regenerate}\` and commit the result.`);
   return 1;
 }

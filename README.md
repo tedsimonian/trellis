@@ -16,12 +16,13 @@ Today the growing brain works, and you can watch it think.
 - The growing rules, which turn a crop record and a local forecast into a dated instruction, and which say out loud what they held back and why.
 - The shape of the database, along with a checker that proves the rules it enforces still hold.
 - A season simulator you can run from a terminal, which plays a whole season out of archived weather so the same day always gives the same answer.
+- The phone app, which signs you in with your Google account, asks seven questions about where you grow and what you want to plant, and then opens on four tabs: today's tasks, a drawing of your own garden, the diary the season files itself into, and your account.
 
 Not yet:
 
-- The phone app is being built right now, and so far it only signs you in with your Google account; it shows no gardens and no tasks yet.
-- Nothing runs on a schedule, so today's advice only appears when you ask for it.
-- There is no writing assistant yet, so the wording you see is assembled from the crop data rather than composed.
+- Nothing has run on a schedule yet. The service that would wake every hour and plan each garden at five in its own morning is written and deployed, and it has produced nothing: no garden has been planned by it and no model call has been made through it.
+- So the model layer has not spoken to anybody either. It is written, and it may only strike out a job the growing rules proposed or add one connecting sentence about the weather, but it only ever runs inside that service.
+- The phone does not read what the service would plan. It works your first season out on the handset when you finish answering, and the two halves are joined by the slice that has the app read its tasks from the database.
 
 ## Running it
 
@@ -56,17 +57,30 @@ Nobody invents a component, a colour, a spacing step or a piece of product voice
 Where a genuine need is not covered, the system gets extended on purpose: name the addition, define its tokens, say why the existing components could not do the job, and take it back into the system.
 A quiet one-off is the exact failure the system exists to prevent.
 
-Two things are worth saying plainly so nobody goes hunting.
-The design system is not in this repository yet; it is held in its own design workspace for now.
-Bringing it in here, so the app can read its tokens directly instead of retyping the values, is separate work that is already queued.
+The system is kept in two places, and it is worth knowing which holds what before you go hunting.
+
+Its measurable half is in this repository, as the workspace package `packages/design-tokens`.
+That is the token document and the sunlight measurements copied out of the design project byte for byte, plus the typed modules the app imports, so a colour, a spacing step, a type step, a line weight or a duration is read from there and never retyped.
+`pnpm design:check` proves those five generated files still agree with one another, offline and with no credential, which is the failure a hand edit produces.
+`pnpm design:pull` regenerates them, and only firstmate pulls a fresh token file out of the design project.
+
+Everything the system states in words or pictures is still held in that design workspace: the component cards, the screen and scenario cards, the foundation cards the tokens were drawn from, and the copy voice.
+None of those are in this repository, so ask for the card rather than approximating what it says.
 
 ## Where the decisions live
 
 [AGENTS.md](AGENTS.md) carries the working notes: the commands, where the data lives, and the handful of rules that everything else rests on.
 
+Work lands on `develop` and `main` is production, so a pull request goes to `develop` unless you are cutting a release.
+The release itself has a procedure with a step that is easy to skip and awkward to undo, and it is written down in [Cutting a release](AGENTS.md#cutting-a-release).
+
 Two of those rules are worth knowing before you touch anything.
 The free plan of the weather service, [Open-Meteo](https://open-meteo.com/), is for non-commercial use only, which is a gate on releasing rather than a preference; the [licensing note](docs/licensing.md) has the detail.
 The closed vocabularies the whole system shares are declared in one place and generated from there, so a new value follows [its own short procedure](docs/enum-extension.md) rather than being typed in by hand.
 
-The outside tools Trellis leans on are [Expo](https://expo.dev/) for the phone app, [Supabase](https://supabase.com/) for the database and sign-in, [Inngest](https://www.inngest.com/) for the daily pass that will decide what a garden needs, the [Vercel AI Gateway](https://vercel.com/ai-gateway) so a model can be swapped without touching the code, and [Maestro](https://maestro.dev/) for testing on a real phone.
-The first two are in use today; the rest arrive with the parts that need them.
+The outside tools Trellis leans on are [Expo](https://expo.dev/) for the phone app, [Supabase](https://supabase.com/) for the database and sign-in, [Inngest](https://www.inngest.com/) for the daily pass over each garden, the [Vercel AI Gateway](https://vercel.com/ai-gateway) so a model can be swapped without touching the code, and [Maestro](https://maestro.dev/) for testing on a real phone.
+Expo and Supabase are the two doing work today: the app runs on a phone and signs a gardener in against a real project.
+Inngest and the Vercel AI Gateway are wired and idle, because the service that would call them has planned nothing yet, and the gateway key is deliberately kept out of the phone's bundle.
+The Maestro flows are written and are started by hand, because running them on every change needs a paid plan the project is not on.
+New builds of the phone app are started by hand too, once enough work has gathered to be worth one, because every build spends credit on the Expo account.
+The contributor notes carry the command and what to weigh before running it.

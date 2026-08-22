@@ -137,6 +137,12 @@ sowing:
   # Utah State: "Seeded lettuce may be planted 2-3 weeks earlier" than
   # transplants, "which should be planted near the last frost-free date".
   sow_outdoor_weeks_relative_to_last_frost: { min: -3, max: -2 }
+  # All three name leaf lettuce, so there is a sowing left after the band
+  # above shuts. The day it shuts on is not restated here because it can be
+  # read: this record's own days to maturity, counted back from the first
+  # autumn frost this crop's frost tolerance selects, which is the rule Iowa
+  # State publishes.
+  late_sowing_habit: counted_back_from_frost
   # Utah State: lettuce can be seeded "as soon as soils reach 40 degrees F",
   # which is 4.4 C. See the conflict note for UC's lower laboratory minimum.
   soil_temp_germination_min_c: 4.4
@@ -176,6 +182,30 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Soil temperature conditions for vegetable seed germination, lettuce row
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Planting vegetables in midsummer for fall harvest
+      url: https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest
+      read_on: 2026-08-14
+      curator: ted
+      locator: Vegetables for midsummer planting, the crop list and its days to maturity
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: Fall Vegetable Gardening
+      url: https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening
+      read_on: 2026-08-14
+      curator: ted
+      locator: The fall vegetable planting chart, and the crops it names for a fall sowing
   conflicts:
     - field: soil_temp_germination_min_c
       resolution: unresolved

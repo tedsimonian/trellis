@@ -356,20 +356,24 @@ const QUIET_HEADING = '2 more containers';
 const VIEW: SpaceView = {
   spaceId: 'back-beds',
   name: SPACE_NAME,
-  meta: '2 containers',
+  meta: 'Outdoors · south · 6 h sun',
+  containers: '2 containers',
   shortlist: null,
   askingCount: null,
   scene: SCENE,
   needs: new Map(),
-  chips: [],
-  summary: null,
+  groups: [],
   tasks: [],
   quiet: [],
   quietHeading: QUIET_HEADING,
   quietSentence: 'The soonest wants something on 20 Aug.',
+  // Nothing here is waiting on a sowing: every plant in this fixture is already in.
+  waiting: [],
   specs: [],
   outstanding: 0,
   empty: false,
+  purpose: null,
+  names: [],
 };
 
 /** The instant the opened space is drawn at, which nothing here depends on. */
@@ -504,7 +508,7 @@ const CONTROLS: readonly ControlCase[] = [
   },
   {
     what: 'a space card in the carousel',
-    surface: <SpaceCarousel cards={CARDS} onOpen={() => undefined} />,
+    surface: <SpaceCarousel cards={CARDS} onAdd={() => undefined} onOpen={() => undefined} />,
     find: () => screen.getByRole('button', { name: new RegExp(SPACE_NAME, 'u') }),
   },
   {

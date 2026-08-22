@@ -3,7 +3,7 @@ import {
   type BottomTabBarProps,
   type BottomTabNavigationProp,
 } from '@react-navigation/bottom-tabs';
-import { NavigationContainer, useNavigation } from '@react-navigation/native';
+import { NavigationContainer, useIsFocused, useNavigation } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
   type NativeStackScreenProps,
@@ -13,17 +13,54 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from './account';
-import { TAB_LABELS } from './day/copy';
+import { deviceDateOf } from './day/calendar';
+import { BACK, TAB_LABELS } from './day/copy';
+import {
+  gardenCaps,
+  heldFromAddingAPlant,
+  heldFromAddingASpace,
+  roomForAnotherSpace,
+} from './entitlement/caps';
+import { ADDING_A_SPACE_IS_PAID, GROWING_MORE_IS_PAID } from './entitlement/copy';
+import { CURRENT_ALLOWANCES } from './entitlement/plan';
+import {
+  whatYouCall,
+  ADD_A_PLANT,
+  ADD_A_SPACE,
+  BACK_FROM_NAME,
+  BACK_FROM_PURPOSE,
+  WHAT_THIS_BED_IS_FOR,
+} from './garden/copy';
+import { rememberAccountName } from './garden/identity-store';
+import { nameRowFor, type NameTarget } from './garden/naming';
+import { SPACE_NOUN } from './onboarding/copy';
+import { gardenOf } from './garden/garden';
+import { plantGroups } from './garden/group';
 import { signOut } from './google-auth';
+import { useNavigationRail } from './layout/use-width';
+import { carriedFrom } from './onboarding/carry-over';
+import { readBuildIdentity } from './read-build-identity';
 import { AccountScreen } from './screens/account-screen';
+import { DailyMessageScreen } from './screens/daily-message-screen';
 import { DiaryScreen } from './screens/diary-screen';
+import { AddPlantingScreen } from './screens/add-planting-screen';
 import { GardenScreen } from './screens/garden-screen';
+import { MissingAnswerScreen } from './screens/missing-answer-screen';
+import { NoticesScreen } from './screens/notices-screen';
+import { AddSpaceScreen } from './screens/onboarding-screen';
+import { PlaceScreen } from './screens/place-screen';
+import { PlanHeldScreen } from './screens/plan-held-screen';
+import { NamingScreen } from './screens/naming-screen';
+import { SpacePurposeScreen } from './screens/space-purpose-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
 import { TasksScreen } from './screens/tasks-screen';
 import { YouScreen } from './screens/you-screen';
 import { textStyle, useScheme, useThemed } from './theme';
+import { useClock } from './use-clock';
+import { useSeason, useSeasonStore } from './use-season';
 import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from './ui/icons';
 import { Pressable } from './ui/pressable';
+import { useHeadPadding } from './ui/screen-edges';
 
 /**
  * Four destinations, and nothing else competing with them.
@@ -40,10 +77,32 @@ import { Pressable } from './ui/pressable';
  * icon, a full-contrast label, and nothing else. Chrome carries no hue in this
  * system, so the tab bar cannot be the one place it does.
  *
- * **The Account screen is a screen pushed over You, for the same reason.** The
- * You tab's last row names the account and carries a chevron, and a chevron row
- * means the screen changes. `component-sign-out.html` puts the one control that
- * ends the session on that screen rather than at the foot of the list.
+ * **From `layout.bandMediumFrom` the bar stands on its left edge and becomes a
+ * rail**, which `component-navigation-rail.html` states in full: the same four
+ * destinations, the same four glyphs and the same mark, with 60dp of height
+ * handed back to every screen and the app's navigation taken off the edge the
+ * system's own navigation sits on. It is one component in two arrangements
+ * rather than two components, so everything inside a destination is the bar's
+ * own and unchanged and only the axis they run along is different. Which
+ * arrangement is drawn is read from `useWindowDimensions` and never from a
+ * device constant, because a window can be resized without the device changing.
+ *
+ * **Four screens are pushed over You, for the same reason.** A You row that
+ * carries a chevron means the screen changes, and four of the five chevrons that
+ * tab draws change it to a screen in this stack: the zone row opens the place the
+ * garden is in, the daily-message row opens what the product sends, the notices
+ * row opens every font, picture, service and package the app carries and the
+ * terms each one is carried under, and the account row opens the account.
+ * `component-sign-out.html` puts the one control that ends the session on the
+ * last of those rather than at the foot of the list. All four are reachable: the
+ * daily-message row has carried its handler, and with it its chevron, since the
+ * screen was rebuilt to `screens-daily-message.html` on 2026-08-18, and
+ * `you/message-entry.ts` is the one answer both the row and its mark are read
+ * from. The fifth is the spaces row: `gardenRows` in `screens/you-screen.tsx`
+ * gives it a caption and a handler and no value, which is what `ui/pick-row.tsx`
+ * draws the mark from, and `onOpenGarden` below calls `tabs.navigate('Garden')`,
+ * so that chevron crosses to another destination rather than pushing a screen
+ * here.
  *
  * **The task detail view is a screen pushed over Tasks, not a fifth
  * destination.** It is one job in full, reached by tapping the card that job is
@@ -93,13 +152,18 @@ interface TasksStackParamList extends Record<string, object | undefined> {
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
 
 /**
- * What sits inside the You tab: the list, and the account over it.
+ * What sits inside the You tab: the list, and the four screens over it.
  *
  * The first screen carries the tab's own name for the same reason the Tasks
  * stack's does: the browser title on the web is the innermost focused route.
+ * None of the other four takes a parameter, because each one is about the one
+ * account, or the one build, the tab is already showing.
  */
 interface YouStackParamList extends Record<string, object | undefined> {
   You: undefined;
+  Place: undefined;
+  Message: undefined;
+  Notices: undefined;
   Account: undefined;
 }
 
@@ -107,24 +171,57 @@ const YouStack = createNativeStackNavigator<YouStackParamList>();
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The row of destinations. `.tabbar` is `gap: 4px; padding: 0 8px`, and
+    // both figures are why the four tabs divide 396dp of a 412dp phone rather
+    // than the whole of it: without them each destination is 103dp wide and
+    // every centre after the first drifts right of where the design puts it,
+    // even once the four are equal.
     bar: {
       backgroundColor: color('bg.raised', scheme),
       borderTopColor: color('border.hairline', scheme),
       borderTopWidth: tokens.border.hairline,
       flexDirection: 'row',
+      gap: tokens.space['2xs'],
+      paddingHorizontal: tokens.space.xs,
     },
-    // The mark on the current destination: a short bar above the icon, at the
-    // meaningful weight, which is what the tab bar draws it at. Which tab you
-    // are on is meaning and not state, so it is not the heavy weight the status
-    // rule takes. It keeps its place on every tab so the row does not move as
-    // the current one changes.
+    // The mark on the current destination: a short bar hung off the top edge of
+    // the destination, at the meaningful weight, which is what the tab bar
+    // draws it at. Which tab you are on is meaning and not state, so it is not
+    // the heavy weight the status rule takes.
+    //
+    // **It is out of the column, not the first row of it.** `.tabbar button` in
+    // the design system's shared stylesheet draws this as a `::before` at
+    // `position: absolute; top: 0`, so it takes no height of its own and does
+    // not pay the column's 4dp gap either. Standing it in the flex column made
+    // the whole bar 2 plus 4 taller than the drawing's on every tabbed screen,
+    // which is the 6dp the comparison register measured on 2026-08-14, and it
+    // put the mark 9dp below the hairline rather than against it. The two lower
+    // corners alone are rounded, for the same reason: the mark hangs off an
+    // edge rather than floating clear of one.
     mark: {
-      borderRadius: tokens.radius.pill,
+      borderBottomLeftRadius: tokens.radius.pill,
+      borderBottomRightRadius: tokens.radius.pill,
       height: tokens.border.meaningful,
+      position: 'absolute',
+      top: 0,
       width: tokens.icon.size.md,
     },
     markCurrent: {
       backgroundColor: color('text.primary', scheme),
+    },
+    // The same mark, read correctly for the other arrangement. The surfaces
+    // card states it as "a 2px bar above the icon", and above is where the
+    // content is when the bar is at the foot, so on a rail that edge is the
+    // trailing one. It keeps `border.meaningful`, it keeps the glyph's own
+    // 24dp measure taken across the axis the destinations run along, and its
+    // two rounded corners still face into the chrome.
+    railMark: {
+      borderBottomLeftRadius: tokens.radius.pill,
+      borderTopLeftRadius: tokens.radius.pill,
+      height: tokens.icon.size.md,
+      position: 'absolute',
+      right: 0,
+      width: tokens.border.meaningful,
     },
     label: {
       ...textStyle('labelSmall'),
@@ -132,17 +229,71 @@ function createStyles(scheme: ColorScheme) {
     // One destination. The system sets the bar's own floor at the control
     // height rather than the 48dp minimum every target has to clear, because a
     // tab carries a glyph above a word and the two need the room.
+    //
+    // `flexBasis: 0` is what makes the four destinations equal: `.tabbar button`
+    // is `flex: 1 1 0`, and growing from each label's own width instead shares
+    // only the free space, which sizes every tab by the length of its word and
+    // leaves no two touch targets the same. The padding is the design's own
+    // `padding: 8px 0`, top and bottom alike, so the row stands where it is
+    // drawn rather than 8dp lower.
     tab: {
       alignItems: 'center',
+      flexBasis: 0,
       flexGrow: 1,
       flexShrink: 1,
       gap: tokens.space['2xs'],
       justifyContent: 'center',
       minHeight: tokens.touch.control,
+      paddingBottom: tokens.space.xs,
       paddingTop: tokens.space.xs,
     },
     tabPressed: {
       backgroundColor: color('bg.sunken', scheme),
+    },
+    // The rail. `.railnav` is `flex-direction: column; justify-content: center;
+    // gap: 4px; padding: 8px 0; width: var(--nav-rail-width); border-right:
+    // 1px`, and the hairline is inside the 80 exactly as the bar's 60dp height
+    // carries its own, which is what leaves a destination 79dp of ink.
+    //
+    // The run is centred on the rail's own height because that is the placement
+    // farthest from both system bars, which is the whole reason the bar moved.
+    // At the foot the lowest destination would stand beside the system's own
+    // Back button again, which is the adjacency this arrangement removes.
+    rail: {
+      backgroundColor: color('bg.raised', scheme),
+      borderRightColor: color('border.hairline', scheme),
+      borderRightWidth: tokens.border.hairline,
+      flexGrow: 0,
+      flexShrink: 0,
+      gap: tokens.space['2xs'],
+      justifyContent: 'center',
+      width: tokens.layout.navRailWidth,
+    },
+    // One destination on the rail. Everything inside it is the bar's own and
+    // unchanged: the 24dp glyph, the `2xs` gap, the `xs` padding and
+    // `labelSmall` declared in full, which is what makes it 59dp of ink here
+    // exactly as it is on the bar. What it does not take is the bar's `flex`,
+    // because the four are a centred run on the rail rather than four equal
+    // shares of a row.
+    railTab: {
+      alignItems: 'center',
+      gap: tokens.space['2xs'],
+      justifyContent: 'center',
+      minHeight: tokens.touch.control,
+      paddingBottom: tokens.space.xs,
+      paddingTop: tokens.space.xs,
+    },
+    // The content region the navigator lays a screen out in, which is what
+    // keeps the head strip now that the rail runs the full height of the glass.
+    //
+    // It states the canvas because the strip is the one part of this region no
+    // screen paints over. React Navigation's own default theme paints
+    // `rgb(242, 242, 242)` there, which is not a colour in either palette, and
+    // it drew a grey band across the top of every tab the day the strip moved
+    // here. Measured 17 August 2026 at 823dp: `#F2F2F2` against the canvas's
+    // own `#F7F0E5`.
+    scene: {
+      backgroundColor: color('bg.canvas', scheme),
     },
   });
 }
@@ -150,49 +301,130 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
+/** What one destination needs, whichever axis the four are running along. */
+interface DestinationProps {
+  readonly name: keyof typeof TABS;
+  readonly current: boolean;
+  /** True while the four stand on the leading edge rather than at the foot. */
+  readonly rail: boolean;
+  readonly onPress: () => void;
+}
+
 /**
- * The tab bar.
+ * One destination: its glyph, its word, and the mark when it is the current one.
  *
- * The height includes the bottom inset rather than a fixed value, because
- * Android gesture navigation and three-button navigation give different insets
- * on the same device.
+ * One component for both arrangements, because they are one component in the
+ * design system too. The mark is drawn on every destination and coloured only
+ * on the current one, so the run does not shift as the gardener moves between
+ * them, and it is out of the flex line rather than the first thing in it: on
+ * the bar it hangs off the top edge and on the rail off the trailing edge, and
+ * standing it in the line would make the whole chrome 2 plus 4 larger than the
+ * drawing on every screen.
  */
-function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | null {
+function Destination({ name, current, rail, onPress }: DestinationProps): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
-  const insets = useSafeAreaInsets();
-
-  if (coveredByAScreen(state)) return null;
-
+  const tab = TABS[name];
+  const ink = color(current ? 'text.primary' : 'text.muted', scheme);
+  const mark = rail ? styles.railMark : styles.mark;
   return (
-    <View style={[styles.bar, { paddingBottom: insets.bottom }]}>
-      {state.routes.map((route, index) => {
-        const tab = TABS[route.name as keyof typeof TABS];
-        const current = state.index === index;
-        const ink = color(current ? 'text.primary' : 'text.muted', scheme);
-        return (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: current }}
-            key={route.key}
-            onPress={() => {
-              const event = navigation.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
-              });
-              if (!current && !event.defaultPrevented) navigation.navigate(route.name);
-            }}
-            style={({ pressed }) => [styles.tab, pressed && styles.tabPressed]}
-          >
-            <View style={[styles.mark, current && styles.markCurrent]} />
-            <tab.Icon color={ink} size={tokens.icon.size.md} />
-            <Text style={[styles.label, { color: ink }]}>{tab.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: current }}
+      onPress={onPress}
+      style={({ pressed }) => [rail ? styles.railTab : styles.tab, pressed && styles.tabPressed]}
+    >
+      <View style={[mark, current && styles.markCurrent]} />
+      <tab.Icon color={ink} size={tokens.icon.size.md} />
+      <Text style={[styles.label, { color: ink }]}>{tab.label}</Text>
+    </Pressable>
   );
+}
+
+/**
+ * The four destinations, in the arrangement this width asks for.
+ *
+ * The bar goes away behind a pushed screen because the two want the same edge
+ * of one column, and a pushed screen has already replaced everything the bar
+ * would sit under. **The rail stays**, because it is on the other axis: a
+ * pushed screen replaces the content region beside it and nothing competes.
+ * Taking it away and putting it back on every push would also slide the whole
+ * content region 80dp sideways twice per visit, which is a larger movement than
+ * the one it would be hiding.
+ *
+ * The bar's height includes the bottom inset rather than a fixed value, because
+ * Android gesture navigation and three-button navigation give different insets
+ * on the same device. It reads the inset directly rather than through
+ * `useFootPadding`, because it is the one surface that adds no gap of its own:
+ * the bar grows to swallow exactly what the phone reserved.
+ *
+ * **A rail is nearest three edges instead of one, and it pays two of them.**
+ * The top it does not pay at all: the captain answered on 17 August 2026 that
+ * the rail runs the full height of the glass, so its band, its hairline and its
+ * background reach the top edge of the window and the head strip is kept by the
+ * content region beside it instead. See `TabShell` below and `HeadStrip` in
+ * `app.tsx`. The leading edge is the display cutout, which is nothing in
+ * portrait and is where the rail stands in landscape, and it is paid as width
+ * rather than out of the destination so that a destination is 79dp of ink on
+ * every configuration. The bottom is whatever the phone reserved for its own
+ * navigation. The reserve and the clearance stay two figures: the run keeps its
+ * `space.xs` at each end whether the phone reserved anything or not, and it is
+ * now centred on the whole window rather than on what was left under a strip.
+ */
+function TabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  const insets = useSafeAreaInsets();
+  const rail = useNavigationRail();
+
+  if (!rail && coveredByAScreen(state)) return null;
+
+  const press = (route: BottomTabBarProps['state']['routes'][number], current: boolean): void => {
+    const event = navigation.emit({
+      type: 'tabPress',
+      target: route.key,
+      canPreventDefault: true,
+    });
+    if (!current && !event.defaultPrevented) navigation.navigate(route.name);
+  };
+
+  const destinations = state.routes.map((route, index) => (
+    <Destination
+      current={state.index === index}
+      key={route.key}
+      name={route.name as keyof typeof TABS}
+      onPress={() => {
+        press(route, state.index === index);
+      }}
+      rail={rail}
+    />
+  ));
+
+  if (rail) {
+    // Both figures are worked out here rather than in the style, because the
+    // lint rule that keeps a size on the scale reads arithmetic inside one as a
+    // size landing on the scale by accident. The end of the run is the run's own
+    // clearance over whatever the phone reserved, and the width grows by the
+    // leading inset so that a destination keeps its 79dp of ink whatever the
+    // cutout takes.
+    const runEnd = insets.bottom + tokens.space.xs;
+    const railWidth = tokens.layout.navRailWidth + insets.left;
+    return (
+      <View
+        style={[
+          styles.rail,
+          {
+            paddingBottom: runEnd,
+            paddingLeft: insets.left,
+            paddingTop: tokens.space.xs,
+            width: railWidth,
+          },
+        ]}
+      >
+        {destinations}
+      </View>
+    );
+  }
+  return <View style={[styles.bar, { paddingBottom: insets.bottom }]}>{destinations}</View>;
 }
 
 /**
@@ -208,20 +440,32 @@ function coveredByAScreen(state: BottomTabBarProps['state']): boolean {
   return nested !== undefined && (nested.index ?? 0) > 0;
 }
 
-/** The day itself, wired to the account and to the two places it leads. */
+/**
+ * The day itself, wired to the account and to the two places it leads.
+ *
+ * It is told whether it is the screen on the glass, which is the one thing the
+ * day cannot work out for itself: a tab the gardener has left stays mounted
+ * behind the one they went to, so the strip would otherwise write the
+ * plan-moved line down as said to nobody. `useIsFocused` is React Navigation's
+ * own answer and it accounts for the tab as well as for the detail view pushed
+ * over this screen, so it is read here rather than in the screen, which is what
+ * keeps the navigator this file's alone. See `day/use-plan-moved.ts`.
+ */
 function DayScreenRoute({
   navigation,
 }: NativeStackScreenProps<TasksStackParamList, 'Tasks'>): React.JSX.Element {
   const { units } = useAccount();
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
+  const showing = useIsFocused();
   return (
     <TasksScreen
-      onOpenDiary={() => {
-        tabs.navigate('Diary');
+      onOpenGarden={() => {
+        tabs.navigate('Garden');
       }}
       onOpenTask={(taskId) => {
         navigation.navigate('Task', { taskId });
       }}
+      showing={showing}
       units={units.preferences}
     />
   );
@@ -254,10 +498,388 @@ function TasksTab(): React.JSX.Element {
   );
 }
 
-/** The Garden tab, which draws the gardener's own spaces. */
-function GardenTab(): React.JSX.Element {
+/**
+ * What sits inside the Garden tab: the gardener's spaces, and the one answer on
+ * a space that is theirs to change.
+ *
+ * The first screen carries the tab's own name for the same reason the Tasks and
+ * You stacks' first screens do: the browser title on the web is the innermost
+ * focused route.
+ *
+ * Which space is open stays state inside `GardenScreen` rather than becoming a
+ * route, which is `useGarden`'s own rule: stepping into a space is not a new
+ * place in the product. The purpose screen is a route because it is: it is
+ * pushed over the tab, it takes the tab bar off the screen while it is up, and
+ * Android's own back control leaves it.
+ *
+ * It takes the space's identifier and not the space, for the reason the task
+ * detail route takes a task's: a navigation parameter has to survive being
+ * written down and read back.
+ *
+ * **The naming screen is a route on the same three counts**, and it takes the
+ * space and, where the row was a container's, the container inside it. Two
+ * plain identifiers rather than the row itself, for the same reason: a
+ * navigation parameter has to survive being written down and read back, and a
+ * row carries prose the screen rebuilds from the garden anyway.
+ *
+ * **Adding a space is the third, and it takes no parameter at all.** Everything
+ * it inherits is read off the season it is being added to. It is a route rather
+ * than a state inside the tab for the same reason the purpose screen is: it is
+ * pushed over the tab, the tab bar goes off the screen while it is up, and
+ * Android's own back control leaves it.
+ */
+interface GardenStackParamList extends Record<string, object | undefined> {
+  Garden: undefined;
+  Purpose: { spaceId: string };
+  Name: { spaceId: string; containerId?: string };
+  AddSpace: undefined;
+  AddPlanting: { spaceId: string };
+}
+
+const GardenStack = createNativeStackNavigator<GardenStackParamList>();
+
+/** The gardener's own spaces, drawn. */
+function GardenScreenRoute({
+  navigation,
+}: NativeStackScreenProps<GardenStackParamList, 'Garden'>): React.JSX.Element {
   const { units } = useAccount();
-  return <GardenScreen units={units.preferences} />;
+  return (
+    <GardenScreen
+      onAddPlanting={(spaceId) => {
+        navigation.navigate('AddPlanting', { spaceId });
+      }}
+      onAddSpace={() => {
+        navigation.navigate('AddSpace');
+      }}
+      onOpenName={(target) => {
+        // The key is left off rather than set to nothing, because the parameter
+        // list is exact: a space's row names no container at all.
+        navigation.navigate(
+          'Name',
+          target.thing === 'container'
+            ? { spaceId: target.spaceId, containerId: target.containerId }
+            : { spaceId: target.spaceId },
+        );
+      }}
+      onOpenPurpose={(spaceId) => {
+        navigation.navigate('Purpose', { spaceId });
+      }}
+      units={units.preferences}
+    />
+  );
+}
+
+/**
+ * The six steps that describe one more space, over the garden it joins.
+ *
+ * Both ways out land on the same screen, and both are the gardener's own act:
+ * stepping back off the first question is leaving, and finishing is the space
+ * being added. What separates them is what the garden looks like afterwards,
+ * which is the whole of the visible consequence the design system asks for.
+ *
+ * A season that names no week says so and is left by the way back, rather than
+ * drawing nothing. That is the seeded garden and only the seeded garden: it is
+ * a fixture with nobody behind it, so nobody was ever asked, and a shortlist
+ * sized from a band nobody gave would be the product guessing. See
+ * `carriedFrom`, and `garden/missing-answer.ts` for what is drawn instead: this
+ * route answered `null` until 19 August 2026, which is a page with no bar, no
+ * words and no drawn way off it.
+ */
+function AddSpaceRoute({
+  navigation,
+}: NativeStackScreenProps<GardenStackParamList, 'AddSpace'>): React.JSX.Element {
+  const { units } = useAccount();
+  const season = useSeason();
+  const carried = carriedFrom(season);
+  const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
+  const held = heldFromAddingASpace(caps);
+  const back = (): void => {
+    navigation.popTo('Garden');
+  };
+
+  // Before the flow rather than inside it. The plan is asked once, here, so a
+  // gardener whose plan holds no more garden is told so instead of being walked
+  // through six questions and refused at the end of them.
+  if (held !== null) {
+    return (
+      <PlanHeldScreen
+        body={ADDING_A_SPACE_IS_PAID}
+        cap={held.cap}
+        ceiling={held.ceiling}
+        onBack={back}
+        title={ADD_A_SPACE}
+      />
+    );
+  }
+  if (carried === null) {
+    return (
+      <MissingAnswerScreen backLabel={BACK} missing="week" onBack={back} title={ADD_A_SPACE} />
+    );
+  }
+  return (
+    <AddSpaceScreen
+      carried={carried}
+      onFinished={back}
+      onLeave={back}
+      room={roomForAnotherSpace(caps)}
+      units={units.preferences}
+    />
+  );
+}
+
+/**
+ * The one question that puts a plant in a space the gardener already has.
+ *
+ * The plan is asked before the flow starts, exactly as adding a space asks it,
+ * and only the plantings ceiling is asked about: this flow describes no place
+ * and buys no container, so the other two counts cannot move.
+ *
+ * A season that names no week says so and is left by the way back, for the
+ * reason adding a space does the same: that is the seeded garden and only the
+ * seeded garden, a fixture with nobody behind it, and a shortlist sized from a
+ * band nobody gave would be the product guessing.
+ *
+ * A space the identifier no longer names says so as well, and it is a different
+ * card because it is a different fact: it is a race rather than a fault, and
+ * the gardener is told the space went rather than being teleported. Both used
+ * to be one `null`, which is the blank page the walkthrough of 19 August 2026
+ * met three times. See `garden/missing-answer.ts`.
+ */
+function AddPlantingRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'AddPlanting'>): React.JSX.Element {
+  const { units } = useAccount();
+  const season = useSeason();
+  // The app's one clock, as every other surface reads it. The chip row this
+  // screen carries states one fact about the calendar, so it needs the day.
+  const today = deviceDateOf(useClock());
+  const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
+  const held = heldFromAddingAPlant(caps);
+  const space = season.spaces.find((held_) => held_.id === route.params.spaceId);
+  const back = (): void => {
+    navigation.popTo('Garden');
+  };
+
+  if (held !== null) {
+    return (
+      <PlanHeldScreen
+        body={GROWING_MORE_IS_PAID}
+        cap={held.cap}
+        ceiling={held.ceiling}
+        onBack={back}
+        title={ADD_A_PLANT}
+      />
+    );
+  }
+  if (space === undefined) {
+    return (
+      <MissingAnswerScreen backLabel={BACK} missing="space" onBack={back} title={ADD_A_PLANT} />
+    );
+  }
+  if (season.timeBudget === null) {
+    return (
+      <MissingAnswerScreen backLabel={BACK} missing="week" onBack={back} title={ADD_A_PLANT} />
+    );
+  }
+  return (
+    <AddPlantingScreen
+      climate={season.climate}
+      groups={plantGroups(space, season.crops, season.climate, today)}
+      onLeave={back}
+      roomLeft={caps.plantings.left}
+      space={space}
+      timeBudget={season.timeBudget}
+      units={units.preferences}
+    />
+  );
+}
+
+/**
+ * What one space is for, over the space it belongs to.
+ *
+ * Choosing records the answer and leaves, which is the whole act: the row this
+ * was opened from already stated what stood, so there is nothing further to do
+ * here once a different answer has been pressed.
+ *
+ * **A space the identifier no longer names says so, and the way back is the
+ * bar.** It is reachable only if the space went while the screen was opening,
+ * which is a race rather than a fault. This route drew nothing at all and this
+ * comment claimed it stepped out; it did neither, so what a gardener got was a
+ * page with no bar, no words and no drawn way off it. Stepping out is not the
+ * fix either, because a screen that closes itself is as silent as a blank one:
+ * the gardener pressed a row and would be handed back the garden with nothing
+ * said about why. So it states the fact and leaves the leaving to them.
+ *
+ * A space that is here and states no purpose is the other half of the same
+ * guard and gets its own card, because it is a different fact: nothing has gone
+ * anywhere and there is simply no answer yet to change. Nothing reaches it
+ * today, because the row that opens this screen is not drawn on a space with no
+ * purpose, and it is kept whole for the day something else opens it. See
+ * `garden/missing-answer.ts`.
+ */
+function SpacePurposeRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Purpose'>): React.JSX.Element {
+  const season = useSeason();
+  const store = useSeasonStore();
+  // Found by identifier and never by falling back to the first space. `spaceOf`
+  // does fall back, deliberately, because the tab always has a space open; a
+  // screen that changes one named space must not write to a different one.
+  const space = gardenOf(season).spaces.find((held) => held.id === route.params.spaceId);
+  const back = (): void => {
+    navigation.popTo('Garden');
+  };
+
+  if (space === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_PURPOSE}
+        missing="space"
+        onBack={back}
+        title={WHAT_THIS_BED_IS_FOR}
+      />
+    );
+  }
+  if (space.purpose === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_PURPOSE}
+        missing="purpose"
+        onBack={back}
+        title={space.name}
+      />
+    );
+  }
+  return (
+    <SpacePurposeScreen
+      chosen={space.purpose}
+      onBack={back}
+      onChoose={(purpose) => {
+        store.setPurpose(space.id, purpose);
+        back();
+      }}
+      spaceName={space.name}
+    />
+  );
+}
+
+/**
+ * What the gardener calls one thing, over the space it belongs to.
+ *
+ * Pressing the control records the name and leaves, which is the whole act, the
+ * same way choosing ends the purpose screen beside it in the same block.
+ *
+ * **Two absences and two different cards.** A space the identifier no longer
+ * names is the same race the purpose route guards, and gets the same card. A
+ * space that is here and no longer holds the container the row was drawn on is
+ * the other, and is a different fact, so it says a different thing. Both state
+ * the fact and leave the leaving to the gardener, because a screen that closes
+ * itself is as silent as a blank one. See `garden/missing-answer.ts`.
+ *
+ * **The account is told the thing was called something else before the device's
+ * own copy changes**, and that ordering is the whole of why this route does two
+ * things rather than one. A garden written before the identities existed is
+ * recognised by the name the account holds, so the record of that name has to be
+ * written while it is still readable; a moment later the season carries the new
+ * word and nothing on the handset remembers the old one. It is fire and forget,
+ * like every other ledger write: what it costs when it is refused is the
+ * recognition of one bed and never the name. See `accountNameFor` in
+ * `garden/identities.ts`.
+ */
+function NamingRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Name'>): React.JSX.Element {
+  const season = useSeason();
+  const store = useSeasonStore();
+  const { spaceId, containerId } = route.params;
+  // Found by identifier and never by falling back to the first space, for the
+  // reason the purpose route gives: a screen that names one thing must not write
+  // to another.
+  const space = gardenOf(season).spaces.find((held) => held.id === spaceId);
+  const back = (): void => {
+    navigation.popTo('Garden');
+  };
+
+  if (space === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_NAME}
+        missing="space"
+        onBack={back}
+        title={whatYouCall(SPACE_NOUN)}
+      />
+    );
+  }
+  const target: NameTarget =
+    containerId === undefined
+      ? { thing: 'space', spaceId }
+      : { thing: 'container', spaceId, containerId };
+  const row = nameRowFor(space, target);
+  if (row === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_NAME}
+        missing="named"
+        onBack={back}
+        title={space.name}
+      />
+    );
+  }
+  return (
+    <NamingScreen
+      onBack={back}
+      onName={(name) => {
+        const named = target.thing === 'space' ? spaceId : containerId;
+        void rememberAccountName(named ?? spaceId, row.label);
+        if (target.thing === 'space') store.setSpaceName(spaceId, name);
+        else store.setContainerLabel(spaceId, target.containerId, name);
+        back();
+      }}
+      row={row}
+    />
+  );
+}
+
+/**
+ * The four routes of this stack that can be entered with nothing to draw.
+ *
+ * Exported for `screens/missing-answer-routes.test.tsx`, and mounted there with
+ * the parameters and the season that used to make each one draw nothing. React
+ * Navigation is a stand-in under the drawn test runner: every registered screen
+ * renders at once whatever the state says, `initialParams` is the only way a
+ * parameter reaches one, and the navigation object it hands a screen carries no
+ * `popTo`. So a walk through `GardenTab` can neither tell these three apart nor
+ * press the way off any of them, and handing a route its own two props is what
+ * can. `SeasonContextForTests` in `use-season.tsx` is the same idiom.
+ */
+export const GARDEN_ROUTES_FOR_TESTS = {
+  AddSpaceRoute,
+  AddPlantingRoute,
+  SpacePurposeRoute,
+  NamingRoute,
+} as const;
+
+/**
+ * The Garden tab: the gardener's spaces, with one answer's screen over them.
+ *
+ * Exported so that a walk can press the add card and land where a gardener
+ * lands, rather than mounting a route by name. `screens/add-space-walkthrough.test.tsx`
+ * is the one caller outside this file, and it is the stack rather than the tab
+ * bar because what it walks is the five screens inside this navigator.
+ */
+export function GardenTab(): React.JSX.Element {
+  return (
+    <GardenStack.Navigator screenOptions={{ headerShown: false }}>
+      <GardenStack.Screen component={GardenScreenRoute} name="Garden" />
+      <GardenStack.Screen component={SpacePurposeRoute} name="Purpose" />
+      <GardenStack.Screen component={NamingRoute} name="Name" />
+      <GardenStack.Screen component={AddSpaceRoute} name="AddSpace" />
+      <GardenStack.Screen component={AddPlantingRoute} name="AddPlanting" />
+    </GardenStack.Navigator>
+  );
 }
 
 /** The Diary tab: one book for the whole garden, filed by date. */
@@ -270,7 +892,7 @@ function DiaryTab(): React.JSX.Element {
 function YouScreenRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
-  const { session, units } = useAccount();
+  const { session, units, reach } = useAccount();
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   return (
     <YouScreen
@@ -280,11 +902,86 @@ function YouScreenRoute({
       onOpenGarden={() => {
         tabs.navigate('Garden');
       }}
+      onOpenMessage={() => {
+        navigation.navigate('Message');
+      }}
+      onOpenNotices={() => {
+        navigation.navigate('Notices');
+      }}
+      onOpenPlace={() => {
+        navigation.navigate('Place');
+      }}
+      reach={reach}
       session={session}
       units={units}
     />
   );
 }
+
+/** Where the garden is and what its climate record says, over the list it came off. */
+function PlaceRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'Place'>): React.JSX.Element {
+  const { units } = useAccount();
+  return (
+    <PlaceScreen
+      onBack={() => {
+        navigation.popTo('You');
+      }}
+      units={units.preferences}
+    />
+  );
+}
+
+/**
+ * What the product sends and when, over the list it was opened from.
+ *
+ * The setting is read from the account rather than from this screen, so the row
+ * behind it and the answers on it are one copy: see `account.tsx`. Nothing is
+ * confirmed and there is no way out but back, because each press is the whole
+ * change and the row already states what stands.
+ */
+function DailyMessageRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'Message'>): React.JSX.Element {
+  const { reach } = useAccount();
+  return (
+    <DailyMessageScreen
+      onBack={() => {
+        navigation.popTo('You');
+      }}
+      reach={reach}
+    />
+  );
+}
+
+/**
+ * Everything the app carries that somebody else owns, over the list it was
+ * opened from.
+ *
+ * It takes nothing from the account: the list is a property of the build rather
+ * than of the gardener, and it is the same on every phone running this copy.
+ */
+function NoticesRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'Notices'>): React.JSX.Element {
+  return (
+    <NoticesScreen
+      onBack={() => {
+        navigation.popTo('You');
+      }}
+    />
+  );
+}
+
+/**
+ * Which build is drawing all of this.
+ *
+ * Read once at module load rather than per render, the same reading the You tab
+ * takes of the account's own settings: both halves are module constants on the
+ * Expo side, so a copy cannot change build while it is running.
+ */
+const BUILD = readBuildIdentity();
 
 /** The account in full, over the list it was opened from. */
 function AccountRoute({
@@ -293,6 +990,7 @@ function AccountRoute({
   const { session } = useAccount();
   return (
     <AccountScreen
+      build={BUILD}
       email={session.user.email ?? null}
       onBack={() => {
         navigation.popTo('You');
@@ -310,6 +1008,9 @@ function YouTab(): React.JSX.Element {
   return (
     <YouStack.Navigator screenOptions={{ headerShown: false }}>
       <YouStack.Screen component={YouScreenRoute} name="You" />
+      <YouStack.Screen component={PlaceRoute} name="Place" />
+      <YouStack.Screen component={DailyMessageRoute} name="Message" />
+      <YouStack.Screen component={NoticesRoute} name="Notices" />
       <YouStack.Screen component={AccountRoute} name="Account" />
     </YouStack.Navigator>
   );
@@ -322,13 +1023,40 @@ function renderTabBar(props: BottomTabBarProps): React.JSX.Element | null {
 
 /**
  * The four-tab shell, with Tasks as home.
+ *
+ * **The head strip is the navigator's to keep, not the shell's.** `sceneStyle`
+ * is the style of the view the navigator wraps a screen in, which is the
+ * content region: at the foot it is everything above the bar, and beside a rail
+ * it is everything after it. Paying the strip there rather than above the whole
+ * app is what lets the rail reach the top of the glass, which is the captain's
+ * answer of 17 August 2026. The figure is `useHeadPadding` here as it is in
+ * `app.tsx`, so the two surfaces cannot drift apart.
+ *
+ * Nothing moves below `layout.bandMediumFrom`. At the foot the content region
+ * is the whole window less the bar, so a strip kept at the top of it and a
+ * strip kept above it are the same strip in the same place.
+ *
+ * @returns The four destinations, and whichever screen is open in one of them.
  */
 export function TabShell(): React.JSX.Element {
+  // Which edge the four destinations stand on. It is a screen option rather
+  // than something the bar decides for itself, because the navigator is what
+  // lays the chrome and the content region out: at the foot they stack, and
+  // beside each other they are a row. Read from the window on every render, so
+  // a phone unfolded while the app is open redraws rather than keeping the
+  // arrangement it opened in.
+  const rail = useNavigationRail();
+  const styles = useThemed(THEMES);
+  const headPadding = useHeadPadding();
   return (
     <NavigationContainer>
       <Tab.Navigator
         initialRouteName="Tasks"
-        screenOptions={{ headerShown: false }}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: [styles.scene, { paddingTop: headPadding }],
+          tabBarPosition: rail ? 'left' : 'bottom',
+        }}
         tabBar={renderTabBar}
       >
         <Tab.Screen component={TasksTab} name="Tasks" />

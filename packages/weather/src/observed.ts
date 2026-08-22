@@ -9,9 +9,11 @@ import {
   type ForecastDay,
 } from '@trellis/domain';
 import { archiveUrl } from '@trellis/climate';
+import { readOpenMeteo } from '@trellis/open-meteo';
 import { z } from 'zod';
 
 import { frostBandFor } from './frost.js';
+import { WIND_SPEED_UNIT, WIND_SPEED_UNIT_PARAMETER, sunshineFraction } from './open-meteo.js';
 
 /** The soil temperature band that contains the reference depth. */
 const SOIL_TEMPERATURE_VARIABLE = 'soil_temperature_0_to_7cm_mean';
@@ -37,11 +39,35 @@ const archiveSchema = z.object({
   daily: z.record(z.string(), z.union([z.array(z.string()), z.array(z.number().nullable())])),
 });
 
-/** The variables read, before the model suffix Open-Meteo appends to each. */
+/** The strongest sustained ten metre wind of the day, in the unit the request names. */
+const WIND_VARIABLE = 'wind_speed_10m_max';
+
+/** FAO-56 reference evapotranspiration for the day, in millimetres. */
+const EVAPOTRANSPIRATION_VARIABLE = 'et0_fao_evapotranspiration';
+
+/**
+ * The variables read, before the model suffix Open-Meteo appends to each.
+ *
+ * ERA5-Land publishes no sunshine at all, so both sunshine variables come back
+ * null on it and `firstAvailable` takes them from ERA5. That is the fallback
+ * doing the job it was written for rather than a special case: two measured
+ * series, and the first one that has the value wins.
+ *
+ * Wind and evapotranspiration are the same story, measured against the live
+ * archive on 18 August 2026: ERA5-Land answered null for both on every day
+ * asked for and ERA5 answered both, so a replayed day carries its temperature
+ * and soil from the finer model and its wind and drying from the coarser one.
+ * That is worth knowing before a threshold is read off these numbers, because
+ * ERA5 is a 25 km grid and a grid mean is not a garden.
+ */
 const VARIABLES: readonly string[] = [
   'temperature_2m_min',
   'temperature_2m_max',
   'precipitation_sum',
+  'sunshine_duration',
+  'daylight_duration',
+  WIND_VARIABLE,
+  EVAPOTRANSPIRATION_VARIABLE,
   SOIL_TEMPERATURE_VARIABLE,
 ];
 
@@ -77,6 +103,16 @@ export interface ObservedRequest {
   /** The first day of the real window to read. */
   readonly startDate: string;
   /**
+   * How many days to read, counting the start date.
+   *
+   * Defaults to the forecast horizon, which is what a simulator run standing in
+   * for a live forecast wants: the engine reads `forecast.days` as the days
+   * ahead of it, so handing it more than a forecast could ever hold would be
+   * handing it foresight. A whole-season recording asks for the span instead,
+   * and `simulate:season` re-slices it to the horizon on every simulated day.
+   */
+  readonly days?: number | undefined;
+  /**
    * The date the window is replayed as, when it stands in for a season that has
    * not happened yet. The dates in the result are relabelled and the provenance
    * says so in one sentence, so nothing downstream can mistake a recorded April
@@ -111,6 +147,8 @@ export function toObservedDays(
     const maximum = firstAvailable(daily, 'temperature_2m_max', index);
     const precipitation = firstAvailable(daily, 'precipitation_sum', index);
     const soilTemperature = firstAvailable(daily, SOIL_TEMPERATURE_VARIABLE, index);
+    const sunshine = firstAvailable(daily, 'sunshine_duration', index);
+    const daylight = firstAvailable(daily, 'daylight_duration', index);
     if (minimum === null || maximum === null || precipitation === null) return;
 
     const probability = minimum <= FROST_THRESHOLD_C ? 1 : 0;
@@ -121,6 +159,9 @@ export function toObservedDays(
       precipitation_mm: precipitation,
       precipitation_probability: null,
       soil_temperature_c: soilTemperature,
+      sunshine_fraction: sunshineFraction(sunshine, daylight),
+      wind_speed_max_kmh: firstAvailable(daily, WIND_VARIABLE, index),
+      reference_evapotranspiration_mm: firstAvailable(daily, EVAPOTRANSPIRATION_VARIABLE, index),
       frost_probability: probability,
       frost_band: frostBandFor(probability, 'observed'),
       frost_probability_resolution: 'observed',
@@ -158,17 +199,25 @@ export function replayNoteFor(replayAs: string | undefined): string {
  * does exist is what the weather actually did on the same days of a past year
  * at the same coordinate, and that is what this returns, labelled as such.
  *
+ * The read goes through `readOpenMeteo`, so a recording survives a blink the same
+ * way onboarding's climate read does. It is the same host and the same free
+ * tier, and the walkthrough of 17 August 2026 lost a recording to a two minute
+ * outage of it. `timeoutMs` stays the ceiling on one attempt, so the worst case
+ * is that ceiling three times over plus the backoff, which is just over a
+ * minute at the command line's twenty second default. Nothing upstream of
+ * `pnpm weather:record` is waiting on it but the person who typed it.
+ *
  * @param request - Host, coordinate, window and optional replay date.
  * @param retrievedAt - When it was read, injected rather than taken from the clock.
  * @returns A forecast-shaped record whose frost resolution is `observed`.
- * @throws {Error} On a transport failure, a timeout, or a rejected response shape.
+ * @throws {Error} When every attempt blinked, or on a status, a timeout or a rejected shape.
  */
 export async function fetchObserved(
   request: ObservedRequest,
   retrievedAt: Date,
 ): Promise<Forecast> {
   const start = parseIsoDate(request.startDate);
-  const end = addDays(start, FORECAST_HORIZON_DAYS - 1);
+  const end = addDays(start, (request.days ?? FORECAST_HORIZON_DAYS) - 1);
 
   const url = archiveUrl({
     ...request,
@@ -176,11 +225,13 @@ export async function fetchObserved(
     daily: VARIABLES,
     models: ARCHIVE_MODELS,
   });
+  // Set here rather than inside `archiveUrl`, because the climate derivation is
+  // that builder's other caller and it asks for no wind at all. The unit is
+  // named rather than left to Open-Meteo's default, so a stored figure cannot
+  // change meaning the day the default does.
+  url.searchParams.set(WIND_SPEED_UNIT_PARAMETER, WIND_SPEED_UNIT);
 
-  const response = await fetch(url, { signal: AbortSignal.timeout(request.timeoutMs) });
-  if (!response.ok)
-    throw new Error(`The archive returned ${String(response.status)} for ${url.pathname}.`);
-  const parsed = archiveSchema.parse(await response.json());
+  const parsed = archiveSchema.parse(await readOpenMeteo(url, request.timeoutMs));
   const time = parsed.daily['time'];
   if (!Array.isArray(time)) throw new Error('The archive returned no time series.');
 

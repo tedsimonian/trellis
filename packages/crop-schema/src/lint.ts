@@ -9,6 +9,7 @@ import {
   type DaysToMaturityBasis,
   type PlantArchetype,
   type StageKey,
+  type TaskFamily,
 } from '@trellis/domain';
 
 import {
@@ -34,7 +35,7 @@ import {
   WATER_MM_PER_WEEK_BOUND,
   type Bound,
 } from './bounds.js';
-import { fieldConfidence, type CropRecord, type CuratedRange } from './schema.js';
+import { fieldConfidence, type CropRecord, type CropStage, type CuratedRange } from './schema.js';
 
 /**
  * Any field group that carries its own three references and its own confidence.
@@ -960,6 +961,131 @@ function checkSupportPath(record: CropRecord, push: Push): void {
   );
 }
 
+/**
+ * The family a stage may be gated on that only one of the two routes ever
+ * generates.
+ *
+ * `transplant` is the whole list, and it is a list rather than a constant
+ * because the reason is general: a job the engine only ever offers to a plant
+ * raised under cover cannot be the thing that moves a plant sown where it will
+ * grow. `packages/task-engine/src/generate.ts` gates `ruleTransplant` on
+ * `isUnderCover`, which is what makes that true.
+ */
+const UNDER_COVER_ONLY_FAMILIES: readonly TaskFamily[] = ['transplant'];
+
+/**
+ * A crop that can be sown where it will grow needs a spine a plant sown there
+ * can walk to the end of.
+ *
+ * Named by pull request 212 and settled here. Basil, broccoli, cabbage and
+ * cauliflower publish `direct_sow` beside `sow_indoor_transplant` and gate
+ * `vegetative` on a completed `transplant`. A gardener who sowed one of them
+ * where it would grow had a plant that could never be transplanted, so that gate
+ * could never be met: the plant stood at `seedling` from spring to autumn,
+ * watered at the seedling rate, never protected and never picked. The record has
+ * to carry the second route or stop claiming it, and this refuses the third
+ * option of claiming it and not describing it.
+ *
+ * Three checks, and each one refuses a different way of getting it wrong.
+ *
+ * A gate only a raised plant can meet, on a crop that can be sown in place, with
+ * no alternative beside it, is the fault itself.
+ *
+ * An alternative on a crop that cannot be sown in place is data nothing will
+ * ever read, because `wasRaisedUnderCover` answers true for every planting of a
+ * crop with only the one route.
+ *
+ * An alternative that is itself a job only a raised plant can meet is the fault
+ * written twice.
+ */
+function checkDirectSownRoute(record: CropRecord, push: Push): void {
+  const directSown = record.sowing.propagation_methods.includes('direct_sow');
+  for (const stage of record.stages) {
+    const path = `stages.${stage.stage_key}`;
+    const alternative = stage.entry_condition_direct_sown;
+    if (underCoverOnlyGate(stage.entry_condition) && directSown && alternative === undefined) {
+      push(
+        'direct-sown-route',
+        `${path}.entry_condition_direct_sown`,
+        'The crop can be sown where it will grow, and this stage is entered by a job only a plant raised under cover is ever offered. A plant sown in place would stand at the stage before it for the whole season.',
+      );
+    }
+    if (alternative === undefined) continue;
+    if (!directSown) {
+      push(
+        'direct-sown-route',
+        `${path}.entry_condition_direct_sown`,
+        'The crop cannot be sown where it will grow, so nothing would ever read this condition.',
+      );
+    }
+    if (underCoverOnlyGate(alternative)) {
+      push(
+        'direct-sown-route',
+        `${path}.entry_condition_direct_sown`,
+        'A plant sown where it will grow is never offered this job, so this condition can never be met.',
+      );
+    }
+  }
+}
+
+/**
+ * A crop raised under cover has to reach the ground.
+ *
+ * The mirror of the rule above, and finding 1 of MVP walkthrough 7 is what it
+ * refuses. Eleven of the thirty-five records stated `sow_indoor_transplant`,
+ * listed `harden_off` among a stage's actions and stated a fortnight of it, and
+ * then gated every stage after `seedling` on a look or a count of days. So the
+ * record asked for a fortnight of hardening off and gave the move into the
+ * ground nothing to satisfy: `stageBeforePlantingOut` in the task engine finds
+ * the stage entered by a completed `transplant` and finds nothing, `isUnderCover`
+ * is false for every planting of that crop, and no planting-out job can be
+ * offered. Courgette is on the four-crop shortlist a Minneapolis gardener is
+ * offered in April, so six of its cards named the day the plant would go in the
+ * ground, the run stopped at day four when the stage question carried the plant
+ * off `seedling`, and the season handed over thirty pickings from a plant the
+ * record still said was in a tray.
+ *
+ * Two checks, and the second is what makes the first reachable.
+ *
+ * A stage entered by a completed `transplant` is what planting out means to
+ * this engine. Without one the plant never leaves the tray.
+ *
+ * A stage that asks for `harden_off` is what makes the run offerable, and
+ * `transplantHold` will not set a soft plant out without it. `ruleHardenOff`
+ * reads the stage a planting stands at, so a record stating a hardening-off
+ * period that no stage asks for holds the plants on a run they can never earn a
+ * day of. Mustard was that record.
+ *
+ * Both are asked of every record that states `sow_indoor_transplant`, because
+ * that method is the tray and the move together, and
+ * `checkPropagationCompleteness` already refuses one that states no
+ * hardening-off period at all.
+ */
+function checkPlantingOutRoute(record: CropRecord, push: Push): void {
+  if (!record.sowing.propagation_methods.includes('sow_indoor_transplant')) return;
+  if (!record.stages.some((stage) => underCoverOnlyGate(stage.entry_condition))) {
+    push(
+      'planting-out-route',
+      'stages',
+      'The crop is raised under cover and no stage is entered by a completed transplant, so the plant can never be planted out and would be picked from while the record still says it is in a tray.',
+    );
+  }
+  if (!record.stages.some((stage) => stage.actions.includes('harden_off'))) {
+    push(
+      'planting-out-route',
+      'stages',
+      'The crop is raised under cover and no stage asks for hardening off, so no day of the run can ever be offered and the planting out that waits on it is held for the whole season.',
+    );
+  }
+}
+
+/** Whether this condition is a job only a plant raised under cover is offered. */
+function underCoverOnlyGate(condition: CropStage['entry_condition']): boolean {
+  return (
+    condition.kind === 'task_completed' && UNDER_COVER_ONLY_FAMILIES.includes(condition.family)
+  );
+}
+
 /** Every propagation method the record claims needs the fields that method uses. */
 function checkPropagationCompleteness(record: CropRecord, push: Push): void {
   const { sowing } = record;
@@ -1070,6 +1196,72 @@ function checkSuccessionFitsWindow(record: CropRecord, push: Push): void {
       `The gap between sowings is ${String(interval.min)} days and the outdoor sowing window is only ${String(windowDays)} days long, so a second sowing never fits inside it.`,
     );
   }
+}
+
+/** A late sowing is a direct sowing, so the record has to support one at all. */
+function checkLateSowingIsSowable(sowing: CropRecord['sowing'], push: Push): void {
+  if (!sowing.propagation_methods.includes('direct_sow')) {
+    push(
+      'late-sowing-path',
+      'sowing.propagation_methods',
+      'The crop states a late sowing but cannot be direct sown, and a late sowing is an outdoor sowing, so no sow.direct task would ever be generated from it.',
+    );
+  }
+  if (sowing.sow_outdoor_weeks_relative_to_last_frost === undefined) {
+    push(
+      'late-sowing-path',
+      'sowing.sow_outdoor_weeks_relative_to_last_frost',
+      'The crop states a late sowing but no outdoor sowing window, and the late window is held off the front by the day the curated band shuts, so it has nothing to start behind.',
+    );
+  }
+}
+
+/**
+ * The late window is dated by counting a span back from the frost.
+ *
+ * The same two facts the succession chain needs, and for the same reason: both
+ * stop at the last sowing that still reaches picking, so a record that states
+ * no span from sowing to harvest cannot date either of them.
+ */
+function checkLateSowingCanBeDated(sowing: CropRecord['sowing'], push: Push): void {
+  if (!SUCCESSION_MATURITY_BASES.includes(sowing.days_to_maturity_basis)) {
+    push(
+      'late-sowing-path',
+      'sowing.days_to_maturity_basis',
+      `A ${sowing.days_to_maturity_basis} basis gives no span from sowing to harvest, so the last sowing that can still mature before the frost cannot be worked out.`,
+    );
+  }
+  if (
+    sowing.days_to_maturity_basis === 'transplant' &&
+    sowing.sow_indoor_weeks_before_transplant === undefined
+  ) {
+    push(
+      'late-sowing-path',
+      'sowing.sow_indoor_weeks_before_transplant',
+      'Days to maturity are counted from transplanting, so the lead time under cover is the other half of the span from sowing to harvest, and it is missing.',
+    );
+  }
+}
+
+/**
+ * A crop that claims a late sowing has to be able to take one.
+ *
+ * `late_sowing_habit` is where the product's claim about sowing late in the
+ * year lives, and only `none` and `not_curated` are not claims. This is the gate
+ * on the two that offer a sowing: a record may not say a late sowing exists
+ * unless the rest of the record can date it, because a claim nothing can act on
+ * reads as curated and behaves as absent.
+ *
+ * Both habits need a direct sowing and a curated band to sit behind, and only
+ * one of them needs a span from sowing to harvest. An overwintering autumn
+ * sowing is dated from `sowing.germination_days`, which the schema requires of
+ * every record, so there is nothing left for a gate to check on that side.
+ */
+function checkLateSowingPath(record: CropRecord, push: Push): void {
+  const habit = record.sowing.late_sowing_habit;
+  if (habit === 'none' || habit === 'not_curated') return;
+  checkLateSowingIsSowable(record.sowing, push);
+  if (habit === 'counted_back_from_frost') checkLateSowingCanBeDated(record.sowing, push);
 }
 
 /**
@@ -1254,7 +1446,10 @@ const RECORD_RULES: readonly ((record: CropRecord, push: Push) => void)[] = [
   checkMediumCoherence,
   checkSupportPath,
   checkPropagationCompleteness,
+  checkDirectSownRoute,
+  checkPlantingOutRoute,
   checkSuccessionPath,
+  checkLateSowingPath,
   checkFrostSafety,
   checkHeatStages,
   checkHeatNightBand,
@@ -1300,6 +1495,7 @@ function collectTopLevelEnums(record: CropRecord, use: Use): void {
   for (const method of record.sowing.propagation_methods) use('propagation_method', method);
   use('days_to_maturity_basis', record.sowing.days_to_maturity_basis);
   use('succession_habit', record.sowing.succession_habit);
+  use('late_sowing_habit', record.sowing.late_sowing_habit);
   use('water_need', record.water.water_need);
   use('harvest_method', record.harvest.harvest_method);
 

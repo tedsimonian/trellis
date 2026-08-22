@@ -1,0 +1,124 @@
+name: Visual comparison
+
+# Every screen against a frozen picture of that same screen.
+#
+# This is its own workflow rather than a step in `ci.yml`, because `ci.yml` is
+# deliberately a gate that needs no service and no credential and this one starts
+# a dev server and a browser.
+#
+# **A green run here means the app has not changed since the baseline was taken.
+# It does not mean the app matches the design.** The prototype comparison was
+# retired on 21 August 2026 and a card-driven reference has still to be built.
+# `tools/visual-harness/README.md` says that in full and carries the register of
+# what was already wrong when the pictures were frozen, which is what a red run
+# should be read against.
+#
+# **It reports and it does not gate, and the reason has changed.** It used to be
+# that every pair drifted. Against a frozen picture of itself every pair matches,
+# so gating is now a check that can be green. What is not proved yet is that the
+# frozen pictures reproduce on a runner rather than only on the maintainer's box.
+# The first run of this workflow is that evidence.
+#
+# **Turning it into a gate is one word.** Add `--gate` to the comparison step
+# below, once a run here has come back clean. Tracked as issue #98 rather than as
+# this comment.
+#
+# A run that could not do its job still fails, with or without `--gate`: an
+# unreadable register entry, a stale one, or a pair whose picture is missing.
+# This job cannot pass by having skipped.
+#
+# It runs where it can say something: a change to the app is a change to one
+# side of the comparison, and a change to the harness is a change to the
+# instrument. Anything else leaves both sides where they were.
+on:
+  pull_request:
+    paths:
+      - 'apps/app/**'
+      - 'packages/design-tokens/**'
+      - 'tools/visual-harness/**'
+      - '.github/workflows/visual-comparison.yml'
+  push:
+    branches: [develop, main]
+    paths:
+      - 'apps/app/**'
+      - 'packages/design-tokens/**'
+      - 'tools/visual-harness/**'
+  workflow_dispatch:
+
+concurrency:
+  group: visual-comparison-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pinned so a release of the browser wrapper cannot change a picture without a
+  # commit here, which is the same reason `ci.yml` pins fallow.
+  CHROME_DEVTOOLS_AXI_VERSION: 0.1.29
+  # A runner's Chrome has no user namespace to sandbox itself into, and its
+  # /dev/shm is small enough that a page of this size exhausts it.
+  CHROME_DEVTOOLS_AXI_CHROME_ARGS: '--no-sandbox --disable-dev-shm-usage'
+
+jobs:
+  compare:
+    name: Compare
+    runs-on: ubuntu-latest
+    # The app side is captured surface by surface through a real browser, which
+    # is minutes rather than seconds. Nothing here is parallel, because both
+    # sides share one browser session and one dev server.
+    timeout-minutes: 45
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # npm rather than pnpm, because a runner's PNPM_HOME is not on PATH and
+      # `pnpm add -g` refuses rather than installing. The harness spawns this by
+      # name, so it has to be on PATH.
+      - name: Install the browser wrapper
+        run: npm install -g chrome-devtools-axi@"$CHROME_DEVTOOLS_AXI_VERSION"
+
+      - name: Check the browser wrapper answers
+        run: chrome-devtools-axi --version
+
+      # One side is captured here and the other is checked in. The fresh side is
+      # this repository's own code at the commit under test, because a comparison
+      # against a stale app picture would prove nothing about the change being
+      # reviewed. The frozen side is `tools/visual-harness/baseline`, refreshed
+      # only by `pnpm shots baseline`, deliberately, by a person.
+      #
+      # A frozen picture that is not there becomes a pair with the outcome
+      # `missing`, which is counted, printed and fails the run whether or not
+      # this is gating, so this job cannot pass by having skipped and a surface
+      # added without re-baselining is caught here.
+      #
+      # Add `--gate` here to make drift fail the run. See the note at the top.
+      - name: Capture the app and compare it against the frozen pictures
+        run: pnpm shots compare --capture all
+
+      # Written whether the comparison passed or failed, because a green run that
+      # found drift is now the ordinary case and its pictures are the whole
+      # point of it.
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-comparison
+          path: shots/
+          # A warning rather than an error. Whether the comparison ran is the
+          # comparison step's own verdict; a second failure here would only say
+          # the same thing again, less clearly.
+          if-no-files-found: warn
+          retention-days: 14

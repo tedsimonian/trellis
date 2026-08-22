@@ -28,6 +28,19 @@ export interface SourcedForecast {
   readonly resolved: ResolvedSource;
 }
 
+/**
+ * Where a whole-season recording lives.
+ *
+ * A subdirectory rather than a naming convention, because the two kinds of
+ * recording are read by different things and must never be picked up by
+ * accident. A week-long recording stands in for a forecast and `resolveForecast`
+ * may reach for one; a season recording is hundreds of days of measured weather
+ * and is only ever read by `pnpm simulate:season`, which re-slices it to the
+ * forecast horizon on every simulated day. Handing one to the engine whole would
+ * be handing it foresight.
+ */
+export const SEASON_FIXTURE_DIR = path.join(WEATHER_FIXTURE_DIR, 'seasons');
+
 function fixturePath(cellKey: string, date: string, directory: string): string {
   return path.join(directory, `${cellKey.replace(',', '_')}_${date}.json`);
 }

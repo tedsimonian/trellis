@@ -4,7 +4,7 @@ import { climateCellKey } from '@trellis/climate';
 import { frostProviderFor } from './frost.js';
 import { fetchForecast } from './open-meteo.js';
 import { fetchObserved } from './observed.js';
-import { writeRecording } from './source.js';
+import { SEASON_FIXTURE_DIR, writeRecording } from './source.js';
 
 /**
  * Records a week of weather to `data/fixtures/weather` so a simulator run can
@@ -19,6 +19,14 @@ import { writeRecording } from './source.js';
  *   pnpm weather:record -- --latitude 44.98 --longitude -93.26 \
  *     --timezone America/Chicago --now 2026-08-07 \
  *     --observed-from 2024-04-15 --replay-as 2027-04-15
+ *
+ * A third shape, which is the archive mode with `--days`. It records a whole
+ * season rather than a week, into `data/fixtures/weather/seasons`, and it is
+ * what `pnpm simulate:season` replays:
+ *
+ *   pnpm weather:record -- --latitude 44.98 --longitude -93.26 \
+ *     --timezone America/Chicago --now 2026-08-12 \
+ *     --observed-from 2025-03-01 --replay-as 2027-03-01 --days 245
  */
 const env = loadEnv();
 const latitude = Number(required('latitude'));
@@ -27,6 +35,11 @@ const timezone = required('timezone');
 const now = new Date(`${required('now')}T00:00:00Z`);
 const cellKey = climateCellKey(latitude, longitude);
 const observedFrom = argument('observed-from');
+// A span, in days. Absent means the forecast horizon, which is what a recording
+// standing in for a forecast has to be. Present means a season, and a season
+// recording is written somewhere else because nothing may hand one to the
+// engine whole.
+const days = argument('days') === undefined ? undefined : Number(required('days'));
 
 const forecast =
   observedFrom === undefined
@@ -52,18 +65,25 @@ const forecast =
           cellKey,
           timeoutMs: env.TRELLIS_REQUEST_TIMEOUT_MS,
           startDate: observedFrom,
+          days,
           replayAs: argument('replay-as'),
         },
         now,
       );
 
-const written = await writeRecording(forecast);
+const written = await writeRecording(forecast, days === undefined ? undefined : SEASON_FIXTURE_DIR);
 console.log(forecast.provenance);
-for (const day of forecast.days) {
-  console.log(
-    `  ${day.date}  tmin ${day.temperature_min_c.toFixed(1)}C  tmax ${day.temperature_max_c.toFixed(1)}C  ` +
-      `rain ${day.precipitation_mm.toFixed(1)}mm  soil ${day.soil_temperature_c?.toFixed(1) ?? '-'}C  ` +
-      `P(frost) ${String(Math.round(day.frost_probability * 100))}% ${day.frost_band}`,
-  );
+// A season is hundreds of rows and printing all of them buries the provenance,
+// so only a week-long recording is listed day by day.
+if (days === undefined) {
+  for (const day of forecast.days) {
+    console.log(
+      `  ${day.date}  tmin ${day.temperature_min_c.toFixed(1)}C  tmax ${day.temperature_max_c.toFixed(1)}C  ` +
+        `rain ${day.precipitation_mm.toFixed(1)}mm  soil ${day.soil_temperature_c?.toFixed(1) ?? '-'}C  ` +
+        `wind ${day.wind_speed_max_kmh?.toFixed(1) ?? '-'}km/h  ` +
+        `et0 ${day.reference_evapotranspiration_mm?.toFixed(2) ?? '-'}mm  ` +
+        `P(frost) ${String(Math.round(day.frost_probability * 100))}% ${day.frost_band}`,
+    );
+  }
 }
-console.log(`wrote ${written}`);
+console.log(`wrote ${written}, ${String(forecast.days.length)} days`);

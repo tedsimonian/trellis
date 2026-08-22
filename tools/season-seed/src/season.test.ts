@@ -1,5 +1,5 @@
 import { driftedArtefacts, formatArtefact } from '@trellis/artefacts';
-import { parseIsoDate } from '@trellis/domain';
+import { formatIsoDate, fromDayOfYear, parseIsoDate } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { buildSeededSeason, generateAll } from './generate.js';
@@ -14,10 +14,30 @@ import { SEED } from './season.js';
 const seeded = await buildSeededSeason();
 
 describe('the replayed season', () => {
-  it('runs one generation pass per day of the recording, in order', () => {
-    expect(seeded.season.days.map((day) => day.date)).toStrictEqual(
+  it('opens on the recording, which is the part of the plan that is not an estimate', () => {
+    const dates = seeded.season.days.map((day) => day.date);
+
+    expect(dates.slice(0, seeded.forecast.days.length)).toStrictEqual(
       seeded.forecast.days.map((day) => day.date),
     );
+  });
+
+  it('carries on past the recording to the end of the growing season', () => {
+    // The captain settled it on 13 August 2026: a plan reaches as far as the
+    // words on it. The recording is a week and the sheet drawn from it is headed
+    // "Your first season", so the pass runs to the median first autumn frost the
+    // derived cell publishes.
+    const dates = seeded.season.days.map((day) => day.date);
+    const seasonEnd = formatIsoDate(
+      fromDayOfYear(
+        parseIsoDate(SEED.firstDay).getUTCFullYear(),
+        seeded.climate.first_autumn_frost.p50_day_of_year,
+      ),
+    );
+
+    expect(dates.length).toBeGreaterThan(seeded.forecast.days.length);
+    expect(dates[dates.length - 1]).toBe(seasonEnd);
+    expect(dates).toStrictEqual([...new Set(dates)]);
   });
 
   it('starts on the day the seed names, which is what the three files agree on', () => {

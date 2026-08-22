@@ -1,9 +1,14 @@
-import { CONTAINER_KIND_NAMES, formatMeasurement, defaultUnitPreferences } from '@trellis/domain';
+import {
+  CONTAINER_KIND_NAMES,
+  formatMeasurement,
+  defaultUnitPreferences,
+  withSupplyMark,
+  type GardenSpace,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { SHOW_THE_REASON, showTheReasonLabel } from './copy';
 import { SEEDED_CROPS, SEEDED_SPACE } from './garden.test-helper';
-import type { SupplyMarks } from './marks';
 import { containerSpecs, outstandingCount } from './spec';
 
 /**
@@ -21,12 +26,17 @@ const METRIC = defaultUnitPreferences('DE');
 /** A gardener who reads inches and Fahrenheit. */
 const IMPERIAL = defaultUnitPreferences('US');
 
-/** Nothing has been said about owning anything, which is where every planting starts. */
-const NOTHING_SAID: SupplyMarks = {};
+/** The same space, with the container marked off on every plant in it. */
+function everythingOwned(space: GardenSpace): GardenSpace {
+  return {
+    ...space,
+    plantings: space.plantings.map((planting) => withSupplyMark(planting, 'container', 'have_it')),
+  };
+}
 
 describe('containerSpecs', () => {
   it('states the depth and volume floors the crop record publishes', () => {
-    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC, NOTHING_SAID);
+    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC);
     const radish = specs.find((spec) => spec.cropName.toLowerCase().includes('radish'));
     const record = SEEDED_CROPS.get('radish');
 
@@ -46,7 +56,7 @@ describe('containerSpecs', () => {
   });
 
   it('asks its question about the container the gardener actually planted into', () => {
-    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC, NOTHING_SAID);
+    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC);
 
     for (const spec of specs) {
       const container = SEEDED_SPACE.containers.find((held) =>
@@ -65,13 +75,13 @@ describe('containerSpecs', () => {
   });
 
   it('writes the same floors in the units the gardener chose', () => {
-    const metric = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC, NOTHING_SAID);
-    const imperial = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, IMPERIAL, NOTHING_SAID);
+    const metric = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC);
+    const imperial = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, IMPERIAL);
     expect(imperial[0]?.summary).not.toBe(metric[0]?.summary);
   });
 
   it('states the published spacing range as a range and never as a midpoint', () => {
-    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC, NOTHING_SAID);
+    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC);
     const radish = specs.find((spec) => spec.cropName.toLowerCase().includes('radish'));
     const spacing = radish?.blocks.find((block) => block.heading === 'Spacing');
     // The record's own range, widened because Utah State and Maryland disagreed.
@@ -88,14 +98,14 @@ describe('containerSpecs', () => {
   });
 
   it('cites where every figure came from, publisher and locator', () => {
-    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC, NOTHING_SAID);
+    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC);
     const why = specs[0]?.blocks.find((block) => block.heading === 'Why');
     expect(why?.body).toContain('Extension');
     expect(why?.body.length).toBeGreaterThan(0);
   });
 
   it('always draws all four blocks, in the order the system states them', () => {
-    for (const spec of containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC, NOTHING_SAID)) {
+    for (const spec of containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC)) {
       expect(spec.blocks.map((block) => block.heading)).toStrictEqual([
         'Material',
         'Fill',
@@ -105,27 +115,25 @@ describe('containerSpecs', () => {
     }
   });
 
-  it('lets what the gardener said on this device outrank what the record holds', () => {
+  it("reads the mark off the planting, which is where the gardener's answer lives", () => {
     const first = SEEDED_SPACE.plantings[0]!;
-    const said: SupplyMarks = { [first.id]: 'have_it' };
-    const marked = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC, said);
-    expect(marked[0]?.mark).toBe('have_it');
+    const said: GardenSpace = {
+      ...SEEDED_SPACE,
+      plantings: [
+        withSupplyMark(first, 'container', 'have_it'),
+        ...SEEDED_SPACE.plantings.slice(1),
+      ],
+    };
+    expect(containerSpecs(said, SEEDED_CROPS, METRIC)[0]?.mark).toBe('have_it');
   });
 });
 
 describe('outstandingCount', () => {
   it('counts unknown and need it the same way, because unknown is not fine', () => {
-    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC, NOTHING_SAID);
+    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC);
     expect(outstandingCount(specs)).toBe(specs.length);
 
-    const everything: SupplyMarks = Object.fromEntries(
-      SEEDED_SPACE.plantings.map((planting): readonly [string, 'have_it'] => [
-        planting.id,
-        'have_it',
-      ]),
-    );
-    expect(outstandingCount(containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC, everything))).toBe(
-      0,
-    );
+    const owned = containerSpecs(everythingOwned(SEEDED_SPACE), SEEDED_CROPS, METRIC);
+    expect(outstandingCount(owned)).toBe(0);
   });
 });

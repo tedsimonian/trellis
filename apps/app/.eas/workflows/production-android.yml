@@ -1,4 +1,23 @@
-# The production pipeline. Ships what a release merge puts on `main`.
+# The production pipeline. Ships what a release merge has put on `main`, when a
+# person asks it to.
+#
+# It declares no trigger at all, and that absence is the point of the file.
+# An EAS build costs credits, automatic building spent them faster than the
+# work justified, and the captain's direction of 18 August 2026 is that a
+# person decides when a build is worth spending, once enough has landed on
+# `develop` and been released. So nothing may start this: no push, no pull
+# request, no schedule and no tag. Reconnecting automatic building is a captain
+# decision rather than a convenience, and `apps/app/eas-workflows.test.ts`
+# fails the suite the moment a trigger of any kind reappears here.
+#
+# Run it from a terminal, after the release procedure in AGENTS.md has put the
+# work on `main`:
+#
+#   pnpm eas workflow:run .eas/workflows/production-android.yml --ref main
+#
+# `--ref` runs the pipeline from exactly what that branch holds, rather than
+# uploading this working copy. What to weigh before spending a build is written
+# once, in AGENTS.md under "Shipping a build is a deliberate act".
 #
 # Deliberately the same shape as preview-android.yml, so there is one thing to
 # understand rather than two: fingerprint the native project, look for a build
@@ -14,13 +33,6 @@
 #
 # Android only, for the reason given in e2e-test-android.yml.
 name: Production (Android)
-
-on:
-  push:
-    branches: ['main']
-    paths:
-      - apps/app/**
-      - '!apps/app/**/*.md'
 
 jobs:
   fingerprint:

@@ -92,12 +92,28 @@ jobs:
       - name: Check the generated design tokens
         run: pnpm run design:check
 
+      # The brand marks, which are generated from the same design system the
+      # tokens come from. It is in `pnpm run check` and was missing here, so a
+      # hand edit to a generated mark would have passed CI and failed a local
+      # gate run.
+      - name: Check the generated brand artefacts
+        run: pnpm run brand:check
+
       # The artefact the app opens on. Every task, window and garden the
       # gardener sees is replayed into it at build time, so a hand edit to it,
       # or curated data that changed without a regenerate, has to fail here
       # rather than drift quietly into a build.
       - name: Check the generated season artefact
         run: pnpm run seed:check
+
+      # The third-party notices the app draws on its own notices screen. They
+      # are generated from the app's production dependency tree and from the
+      # licence files committed beside the bundled assets, so a dependency added
+      # without a regenerate is a build that ships something it does not notice.
+      # `docs/licensing.md` is why that is a release gate rather than a
+      # nice-to-have.
+      - name: Check the generated third-party notices
+        run: pnpm run notices:check
 
       - name: Typecheck
         run: pnpm run typecheck

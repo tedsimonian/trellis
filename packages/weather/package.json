@@ -14,6 +14,7 @@
     "@trellis/climate": "workspace:*",
     "@trellis/config": "workspace:*",
     "@trellis/domain": "workspace:*",
+    "@trellis/open-meteo": "workspace:*",
     "zod": "^4.1.12"
   }
 }

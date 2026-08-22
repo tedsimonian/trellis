@@ -5,20 +5,28 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { QuietContainer } from '../../garden/attention';
 import {
+  ADD_A_PLANT,
   ASKING_TODAY,
+  CHANGE_HOW_MANY_THERE_ARE,
+  CHANGE_WHAT_THIS_BED_IS_FOR,
   NOTHING_DATED,
   NOTHING_PLANTED,
   NOTHING_PLANTED_SENTENCE,
+  THIS_SPACE,
 } from '../../garden/copy';
-import type { PlantChip } from '../../garden/planting';
+import type { PlantGroup } from '../../garden/group';
+import type { NameRow, NameTarget } from '../../garden/naming';
 import type { SpaceView } from '../../garden/screen';
 import { textStyle, useScheme, useThemed } from '../../theme';
-import { LeafIcon, PotIcon, SeedIcon, type IconProps } from '../icons';
+import { OutlineButton } from '../controls';
+import { LeafIcon, PlantingSiteIcon, PotIcon, SeedIcon } from '../icons';
+import { PickRow } from '../pick-row';
 import { Pressable } from '../pressable';
 import { TaskCard } from '../task-card';
 import { ContainerSpecList } from './container-spec-card';
 import { PlotSceneView } from './plot-scene';
 import { SpaceThumbnail } from './space-thumbnail';
+import { PROSE_MEASURE } from '../prose';
 
 /**
  * One space, opened: the place drawn, then everything the picture cannot carry.
@@ -26,14 +34,19 @@ import { SpaceThumbnail } from './space-thumbnail';
  * The order is the design system's own and it is an argument rather than a
  * layout. The drawing comes first because the question this tab answers is what
  * have I got, and a picture answers it in less time than a list. What is growing
- * follows it in at most two chips. The jobs open here come next, drawn with the
+ * follows it, one chip per group, and nothing at all where the picture has
+ * become a shortlist. The jobs open here come next, drawn with the
  * same card the Tasks screen uses, because two drawings of one job would be two
  * claims about it. What each plant needs to grow in is last, because it is the
  * only part of the screen that is a job rather than a fact.
  *
  * Nothing on this screen opens a per-plant history. The diary is one book for
  * the whole garden and is never filed by plant, so a plant glyph is not a target
- * and tapping one does nothing.
+ * and tapping one does nothing. What is a target is the group: the captain
+ * settled on 9 August 2026 that "the whole tomato group is interactive, and same
+ * with other groups", and the chip under the picture is where that lives. It is
+ * outside the drawing on purpose, because a shape inside an SVG cannot carry the
+ * focus ring and a glyph in a full bed is drawn far under the touch floor.
  */
 
 /**
@@ -46,10 +59,10 @@ import { SpaceThumbnail } from './space-thumbnail';
  * here with the rule they came from, and they belong with the window bar's track
  * height in the set of numbers the system draws and carries no token for.
  *
- * The height is `layout.labelChipHeight` and not a touch floor: the system's own
- * rule is that a chip you tick is a control and carries the floor, while a chip
- * that only states a fact is a label at that height and is not a target. This
- * chip states what is growing, unlike the 48dp choice chips on the inputs card.
+ * **Its height is the label height whether it is a control or not**, which is
+ * what `garden-plot.html` draws under a plot and what `CHIP_REACH` below exists
+ * to leave alone. `component-inputs.html` reads like it says otherwise, and the
+ * two are reconciled where the reach is defined.
  */
 const CHIP_ICON_GAP = 6;
 const CHIP_ICON_SIZE = 16;
@@ -59,11 +72,14 @@ const CHIP_LABEL_WEIGHT = '600' as const;
 /**
  * The box the drawing at the head of a quiet container's row sits in.
  *
- * `garden-scale.html` draws `.crow .mini` 34 wide with a 5dp radius. It is the
- * index thumbnail's own column at two thirds the width, because a row inside a
- * folded panel is shorter than a row on a screen of its own; neither the width
- * nor the radius is a step of any scale, in the same way the index thumbnail's
- * is not.
+ * `garden-scale.html` draws `.crow .mini` 34 wide. It is the index thumbnail's
+ * own column at two thirds the width, because a row inside a folded panel is
+ * shorter than a row on a screen of its own; the width is no step of any scale,
+ * in the same way the index thumbnail's is not.
+ *
+ * The radius is a token, and the same rule names it: `var(--radius-xs)`, one
+ * step under the index thumbnail's, which is the rest of the card's own
+ * relationship between the two boxes.
  *
  * The height follows the width at `layout.drawnBoxAspect`, which is the one
  * shape every box that holds a drawing takes. The 26 the card drew was that
@@ -71,37 +87,89 @@ const CHIP_LABEL_WEIGHT = '600' as const;
  */
 const MINI_WIDTH = 34;
 const MINI_HEIGHT = MINI_WIDTH / tokens.layout.drawnBoxAspect;
-const MINI_RADIUS = 5;
 
 /**
- * Which glyph a chip carries, which is what the design system distinguishes its
+ * What brings a chip that is a control up to the touch floor, in dp.
+ *
+ * `foundations-space-shape.html` settles this for the whole product: "48 is the
+ * pressable area, not the drawn control", and "every size in a screen drawing is
+ * the drawn size and the target is 48 regardless". It names four controls in
+ * this app already drawn under the floor and pressed at it, the season ring at
+ * 36 among them.
+ *
+ * So a chip that opens the counted field is drawn at `layout.labelChipHeight`,
+ * exactly as `garden-plot.html` draws it, and reaches eight dp past its own ink
+ * above and below. Growing the chip instead would have made the picture of a
+ * space disagree with the card over a target nobody can see.
+ *
+ * Top and bottom only. A chip's width is already far past the floor, and reach
+ * at the sides would put two chips' targets closer than the eight dp the same
+ * card puts between any two independent targets.
+ */
+const CHIP_REACH = (tokens.touch.min - tokens.layout.labelChipHeight) / 2;
+
+/** That reach, as the prop takes it. Built once, because it never varies. */
+const CHIP_HIT_SLOP = { bottom: CHIP_REACH, top: CHIP_REACH } as const;
+
+/**
+ * The glyph a chip carries, which is what the design system distinguishes its
  * chips by.
  *
  * A seed for a crop with nothing above ground yet, and otherwise the shape of
  * the thing it is standing in: `garden-plot.html` draws lettuce in the raised
- * beds with the leaf and the two potted tomatoes with the pot. The dashed
- * outline the app used instead is the system's mark for a thing that is folded
- * or does not exist yet, which is the horizon, the add card and the panel of
- * quiet containers, and spending it here left that meaning shared between two
- * different things.
+ * beds with the leaf and the two potted tomatoes with the pot. A crop that is
+ * not in the ground at all carries neither, because both would claim something
+ * is there; it carries the same planting site the picture above it draws, so one
+ * mark says one thing on both surfaces. See `planting-site.tsx`.
  *
- * @param chip - The chip.
- * @returns The component that draws its glyph.
+ * **Which of the three a state takes is decided in `garden/group.ts`**, and this
+ * reads the answer off the group. It chose with a run of `if`s on the state
+ * until 2026-08-21, so a state added to that module got the container's leaf by
+ * falling through rather than by anybody deciding it should.
+ *
+ * It draws the glyph rather than answering which component draws it, because a
+ * component chosen inside a render is a component built inside a render, and its
+ * state would be thrown away on every pass.
+ *
+ * @param props.group - The group the chip states.
+ * @param props.ink - The colour to draw it in, which steps when the chip is held.
  */
-function glyphFor(chip: PlantChip): (props: IconProps) => React.JSX.Element {
-  if (chip.sown) return SeedIcon;
-  return chip.form === 'pot' ? PotIcon : LeafIcon;
+function GroupGlyph({
+  group,
+  ink,
+}: {
+  readonly group: PlantGroup;
+  readonly ink: string;
+}): React.JSX.Element {
+  if (group.mark === 'site') return <PlantingSiteIcon color={ink} size={CHIP_ICON_SIZE} />;
+  if (group.mark === 'seed') return <SeedIcon color={ink} size={CHIP_ICON_SIZE} />;
+  if (group.form === 'pot') return <PotIcon color={ink} size={CHIP_ICON_SIZE} />;
+  return <LeafIcon color={ink} size={CHIP_ICON_SIZE} />;
 }
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The gutter above and below, and nothing down the sides: the drawing reaches
+    // further out than the words do, so each child states its own column. See
+    // `column` and `scene`.
     body: {
       gap: tokens.space.lg,
-      padding: tokens.layout.screenGutter,
+      paddingVertical: tokens.layout.screenGutter,
+    },
+    // Everything that is read rather than looked at sits in the screen's own
+    // column.
+    column: {
+      paddingHorizontal: tokens.layout.screenGutter,
+    },
+    // The same rhythm the body has between its own children, for the run of them
+    // that shares that column.
+    stack: {
+      gap: tokens.space.lg,
     },
     // A chip: a filled pill with a glyph and a word. Filled and never outlined,
-    // because an outline in this system is a control and a chip is a statement,
-    // and it never counts anything the gardener could be blamed for.
+    // because an outline in this system belongs to the choice control, and it
+    // never counts anything the gardener could be blamed for. One height whether
+    // it is pressed or not, which is `CHIP_REACH`'s own argument.
     chip: {
       alignItems: 'center',
       backgroundColor: color('bg.sunken', scheme),
@@ -116,10 +184,23 @@ function createStyles(scheme: ColorScheme) {
       fontSize: CHIP_LABEL_SIZE,
       fontWeight: CHIP_LABEL_WEIGHT,
     },
+    // Pressed. The ink steps and the ground stays, which is what the counted
+    // line already does for a control the system draws with no fill of its own:
+    // a chip already sits on the sunken step, so a second step of the paper ramp
+    // would have to go the wrong way up it.
+    chipLabelPressed: {
+      color: color('text.primary', scheme),
+    },
+    // The row of them. Eight apart across, which is the system's own gap between
+    // two targets, and 24 apart down, because a chip reaches `CHIP_REACH` past
+    // its own ink at the top and the bottom: 8 of gap plus two reaches of 8 is
+    // exactly `space.lg`, so two wrapped rows still stand 8 apart where it
+    // counts, which is under the finger rather than in the picture.
     chips: {
+      columnGap: tokens.touch.gap,
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: tokens.touch.gap,
+      rowGap: tokens.space.lg,
     },
     empty: {
       gap: tokens.space['2xs'],
@@ -157,13 +238,25 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
+    // The inset the heading over the naming and purpose rows takes, on top of
+    // the row shape every counted heading on this screen shares. The inset is
+    // the card's own `margin:0 8px 4px`, which is the xs step at the sides and
+    // the 2xs step under it, and it is the same inset the You tab's own group
+    // heading takes. Its type is `groupHeadingLabel` and its count is
+    // `groupHeadingCount`, because `garden-plot.html` draws this heading at the
+    // same 12 over 15 at 0.9 tracking the group heading above it takes, and one
+    // heading written twice reads as one heading only if it is.
+    purposeHeading: {
+      paddingBottom: tokens.space['2xs'],
+      paddingHorizontal: tokens.space.xs,
+    },
     // The frame around a quiet row's drawing. A hairline, as the index row's is,
     // because the box is small enough that a heavier line would be most of what
     // a gardener saw of it.
     mini: {
       backgroundColor: color('bg.sunken', scheme),
       borderColor: color('border.hairline', scheme),
-      borderRadius: MINI_RADIUS,
+      borderRadius: tokens.radius.xs,
       borderWidth: tokens.border.hairline,
       overflow: 'hidden',
     },
@@ -203,6 +296,30 @@ function createStyles(scheme: ColorScheme) {
     },
     sentence: {
       ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
+      color: color('text.secondary', scheme),
+    },
+    // One waiting crop: the name it is called by and the two dates under it.
+    waiting: {
+      gap: tokens.space.md,
+    },
+    // The same step `emptyHeading` above takes and stated separately rather than
+    // borrowed, because the space this heads is not an empty one and a style
+    // named for the other case is how the two start being changed together.
+    waitingName: {
+      ...textStyle('titleMedium'),
+      color: color('text.primary', scheme),
+    },
+    waitingRow: {
+      gap: tokens.space.xs,
+    },
+    // The same pair the shortlist row already draws, because it is the same
+    // statement: the crop at `titleMedium` over the reason at `bodyMedium`, and
+    // the reason is prose so it takes the measure every run of prose takes. See
+    // `CropPick` in `ui/onboarding.tsx`.
+    waitingWhy: {
+      ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
     },
     tasks: {
@@ -214,22 +331,119 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** What is growing here, in at most two chips. */
-function ChipsView({ chips }: { readonly chips: readonly PlantChip[] }): React.JSX.Element | null {
+/**
+ * One group, as the chip that states it and opens the counted field.
+ *
+ * A statement where nothing has wired the sheet behind it, which is the rule the
+ * purpose row keeps and for the same reason: a control that does not behave is
+ * worse than a line that simply states the fact. Both are drawn identically,
+ * because the system draws one chip under a garden plot and the difference
+ * between them is a press rather than a shape: the control answers a finger over
+ * a taller area than it paints, it holds the focus ring the statement cannot,
+ * and it steps its ink when it is held.
+ */
+function GroupChip({
+  group,
+  onOpen,
+}: {
+  readonly group: PlantGroup;
+  readonly onOpen: ((plantingId: string) => void) | null;
+}): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
-  if (chips.length === 0) return null;
+
+  if (onOpen === null) {
+    return (
+      <View style={styles.chip}>
+        <GroupGlyph group={group} ink={color('text.secondary', scheme)} />
+        <Text style={styles.chipLabel}>{group.label}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityHint={CHANGE_HOW_MANY_THERE_ARE}
+      accessibilityRole="button"
+      hitSlop={CHIP_HIT_SLOP}
+      onPress={() => {
+        onOpen(group.plantingId);
+      }}
+      style={styles.chip}
+    >
+      {({ pressed }: { readonly pressed: boolean }) => (
+        <>
+          <GroupGlyph
+            group={group}
+            ink={color(pressed ? 'text.primary' : 'text.secondary', scheme)}
+          />
+          <Text style={[styles.chipLabel, pressed && styles.chipLabelPressed]}>{group.label}</Text>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+/**
+ * What is growing here, one chip per group.
+ *
+ * Every group and never a shortlist. The chips were capped at two and merged by
+ * crop while they were statements; a group is what a tap acts on, so a cap would
+ * leave a group with no way to be reached and a merge would leave a control that
+ * could not say which sowing it was changing. See `garden/group.ts`.
+ *
+ * Exported because the flow that adds a plant carries this same row on to its
+ * own screen, with no handler behind it: `scenario-add-planting.html` calls it
+ * "the same chip row, in the same order, with no count and no reason added to
+ * it, because it is evidence rather than a list of choices", and says plainly
+ * that it is "Not a new component".
+ */
+export function GroupsView({
+  groups,
+  onOpenGroup,
+}: {
+  readonly groups: readonly PlantGroup[];
+  readonly onOpenGroup: ((plantingId: string) => void) | null;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (groups.length === 0) return null;
   return (
     <View style={styles.chips}>
-      {chips.map((chip) => {
-        const Glyph = glyphFor(chip);
-        return (
-          <View key={chip.key} style={styles.chip}>
-            <Glyph color={color('text.secondary', scheme)} size={CHIP_ICON_SIZE} />
-            <Text style={styles.chipLabel}>{chip.label}</Text>
-          </View>
-        );
-      })}
+      {groups.map((group) => (
+        <GroupChip group={group} key={group.plantingId} onOpen={onOpenGroup} />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The crops here a sowing window has not opened for yet, one line each.
+ *
+ * **The other half of what a chip cannot say.** A chosen plant's chip reads
+ * `Radish to plant`, which is a promise with no date in it, and PR 246 gave that
+ * promise an ending by turning the chip into the plant list's own refusal once
+ * the last window shut. This is the beginning: the two days the engine is
+ * waiting on, in the sentence the crop shortlist already says them in, so a
+ * gardener meets one fact twice rather than two facts.
+ *
+ * It is a statement and not a control. There is nothing behind a waiting crop to
+ * open, so it carries no mark, no rule and no surface of its own, which is the
+ * captain's decision of 12 August 2026 about a mark that promises a destination.
+ *
+ * The pair is the shortlist row's own, without the box and the season bar that
+ * make that row a choice. See `CropPick` in `ui/onboarding.tsx`.
+ */
+function WaitingView({ space }: { readonly space: SpaceView }): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (space.waiting.length === 0) return null;
+  return (
+    <View style={styles.waiting}>
+      {space.waiting.map((crop) => (
+        <View key={crop.cropSlug} style={styles.waitingRow}>
+          <Text style={styles.waitingName}>{crop.cropName}</Text>
+          <Text style={styles.waitingWhy}>{crop.sentence}</Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -259,7 +473,7 @@ function QuietPanel({
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => {
-          setOpen(!open);
+          setOpen((current) => !current);
         }}
         style={styles.panelToggle}
       >
@@ -285,16 +499,21 @@ function QuietPanel({
 }
 
 /**
- * What the space holds, in one line under the picture.
+ * What a space with nothing in it says, and nothing at all where it holds something.
  *
  * A space with nothing in it says so and never apologises. The space itself is
  * the empty state: it is already the gardener's, already the right shape, and
  * the only thing missing is a plant, which is why there is no illustration of a
  * place drawn above a place.
+ *
+ * A planted space said `Eleven plants in two containers.` here until 2026-08-14.
+ * No card in the bundle draws that line, and the chips above it already state
+ * the same two counts, so the captain's decision of that date dropped it and put
+ * nothing in its place. See `data/decisions/2026-08-14-space-summary-line.md`.
  */
-function HoldingView({ space }: { readonly space: SpaceView }): React.JSX.Element {
+function HoldingView({ space }: { readonly space: SpaceView }): React.JSX.Element | null {
   const styles = useThemed(THEMES);
-  if (!space.empty) return <Text style={styles.sentence}>{space.summary}</Text>;
+  if (!space.empty) return null;
   return (
     <View style={styles.empty}>
       <Text style={styles.emptyHeading}>{NOTHING_PLANTED}</Text>
@@ -340,7 +559,7 @@ function AskingHeading({ count }: { readonly count: string | null }): React.JSX.
   const styles = useThemed(THEMES);
   if (count === null) return null;
   return (
-    <View style={styles.groupHeading}>
+    <View style={[styles.column, styles.groupHeading]}>
       <Text style={styles.groupHeadingLabel}>{ASKING_TODAY}</Text>
       <Text style={styles.groupHeadingCount}>{count}</Text>
     </View>
@@ -360,35 +579,217 @@ function QuietView({ space }: { readonly space: SpaceView }): React.JSX.Element 
 }
 
 /**
+ * The control that adds one plant to this space, or nothing where none is wired.
+ *
+ * The outlined control, which `component-controls.html` gives one meaning: this
+ * is worth doing on its own. Not the primary, because the space screen's subject
+ * is the drawing above it and one ink fill here would outrank the job the space
+ * is actually asking for; not the quiet control, which means a way out; and not
+ * a chevron row, because the block below it holds what the gardener wrote about
+ * this bed and an act is not an answer.
+ *
+ * Drawn at every plant count, including none. It is the same reasoning that
+ * draws the add card from one space up: an empty space is a place whose only
+ * missing thing is a plant, so a way in that arrived once something was growing
+ * would leave that space with nothing to press.
+ *
+ * @param props.onAddPlanting - What it opens, or null where nothing has wired
+ *        the flow behind it.
+ */
+function AddPlantingControl({
+  onAddPlanting,
+}: {
+  readonly onAddPlanting: (() => void) | null;
+}): React.JSX.Element | null {
+  if (onAddPlanting === null) return null;
+  return <OutlineButton label={ADD_A_PLANT} onPress={onAddPlanting} />;
+}
+
+/**
+ * Every line on a space the gardener wrote rather than the agent worked out.
+ *
+ * Last on the screen and under a heading of its own, which is
+ * `garden-plot.html`'s own argument for where it goes: "everything above it is
+ * what the space is doing and this is the only line on the screen the gardener
+ * wrote". On a full space that puts it below the fold, and the card weighs that
+ * against the alternative and takes it, because a mark in the app bar would
+ * need an icon-only control the controls card permits for back, close and
+ * camera and nothing else.
+ *
+ * The naming card is what made it a block rather than one row, and the order is
+ * that card's: what the gardener calls the space, then what they call each thing
+ * in it, then what the space is for. The purpose row is the last of them and is
+ * unchanged, chevron and all.
+ *
+ * Every row is the settings row from the You tab unchanged, "because the same
+ * shape has to mean the same thing in both places". The heading over them is
+ * this tab's own step rather than that tab's: the two headings already on this
+ * screen are `labelSmall`, which is what `garden-scale.html` draws a group
+ * heading on the garden at.
+ *
+ * **The heading also states what is in the space**, which is where the fourth
+ * fact of the app bar went on 20 August 2026: four facts beside a 98dp back
+ * control wrapped the bar and pushed every row of this screen down with them.
+ * It is here rather than anywhere else on the screen because the rows under it
+ * are what the gardener calls each thing in the space, so the fact and the things
+ * it is about are read together. See `garden/copy.ts`.
+ *
+ * @param props.space - The space, as a value.
+ * @param props.onOpenPurpose - What tapping the purpose row does, or null.
+ * @param props.onOpenName - What tapping a naming row does, or null.
+ */
+function SpaceBlockView({
+  space,
+  onOpenPurpose,
+  onOpenName,
+}: {
+  readonly space: SpaceView;
+  readonly onOpenPurpose: (() => void) | null;
+  readonly onOpenName: ((target: NameTarget) => void) | null;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  // The chevron and the hint both follow the destination rather than the shape,
+  // so a row nothing has wired yet is drawn as the statement it is. `PickRow`
+  // holds that rule; this is only how a row with no destination says so.
+  const changePurpose =
+    onOpenPurpose === null ? {} : { hint: CHANGE_WHAT_THIS_BED_IS_FOR, onPress: onOpenPurpose };
+  return (
+    <View>
+      {/*
+        The heading states what is in the space, which the app bar carried until
+        20 August 2026 and had no room for beside the back control. It is the
+        same heading-and-count shape the shortlist heading takes at the top of
+        this screen, drawn over the rows naming each thing in the space.
+      */}
+      <View style={[styles.groupHeading, styles.purposeHeading]}>
+        <Text style={styles.groupHeadingLabel}>{THIS_SPACE}</Text>
+        <Text style={styles.groupHeadingCount}>{space.containers}</Text>
+      </View>
+      {space.names.map((row) => (
+        <NameRowView key={rowKey(row.target)} onOpenName={onOpenName} row={row} />
+      ))}
+      {space.purpose === null ? null : (
+        <PickRow caption={space.purpose.caption} label={space.purpose.label} {...changePurpose} />
+      )}
+    </View>
+  );
+}
+
+/** What tells one row of the block apart from the next, for React's own list. */
+function rowKey(target: NameTarget): string {
+  return target.thing === 'space' ? target.spaceId : target.containerId;
+}
+
+/**
+ * One naming row, drawn exactly as the purpose row under it.
+ *
+ * The same rule as every other row on this tab: the chevron and the hint follow
+ * the handler, so a row that leads nowhere is drawn as the statement it is.
+ *
+ * @param props.row - What it is called, what that answers, and where it leads.
+ * @param props.onOpenName - What tapping it does, or null.
+ */
+function NameRowView({
+  row,
+  onOpenName,
+}: {
+  readonly row: NameRow;
+  readonly onOpenName: ((target: NameTarget) => void) | null;
+}): React.JSX.Element {
+  const open = onOpenName;
+  const destination =
+    open === null
+      ? {}
+      : {
+          hint: row.hint,
+          onPress: () => {
+            open(row.target);
+          },
+        };
+  return <PickRow caption={row.caption} label={row.label} {...destination} />;
+}
+
+/**
  * Draws one opened space.
  *
  * @param props.space - The space, as a value.
  * @param props.at - The instant every window state on it was derived at.
  * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.onMark - What tapping a have-or-need mark does.
+ * @param props.onOpenGroup - What tapping a group's chip does, or null where
+ *        nothing has wired the counted field behind it. The chip follows the
+ *        handler, so a chip that leads nowhere is drawn as the statement it is.
+ * @param props.onOpenPurpose - What tapping the purpose row does, or null where
+ *        nothing has wired the screen behind it. The chevron follows the
+ *        handler, so a row that leads nowhere is drawn as the statement it is.
+ * @param props.onOpenName - What tapping a naming row does, or null. Same rule.
+ * @param props.onAddPlanting - What the outlined control under the roll call
+ *        does, or null where nothing has wired the flow behind it. Same rule as
+ *        the two above: a control that leads nowhere is not drawn at all.
  */
 export function SpaceViewBody({
   space,
   at,
   units,
   onMark,
+  onOpenGroup = null,
+  onOpenPurpose = null,
+  onOpenName = null,
+  onAddPlanting = null,
 }: {
   readonly space: SpaceView;
   readonly at: Date;
   readonly units: UnitPreferences;
   readonly onMark: (plantingId: string, current: ReadinessMark) => void;
+  readonly onOpenGroup?: ((plantingId: string) => void) | null;
+  readonly onOpenPurpose?: (() => void) | null;
+  readonly onOpenName?: ((target: NameTarget) => void) | null;
+  readonly onAddPlanting?: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const shortlisted = space.askingCount !== null;
 
   return (
     <View style={styles.body}>
       <AskingHeading count={space.askingCount} />
-      <PlotSceneView label={space.meta} needs={space.needs} scene={space.scene} />
-      <ChipsView chips={space.chips} />
-      <HoldingView space={space} />
-      <QuietView space={space} />
-      <TaskList at={at} tasks={space.tasks} units={units} />
-      <ContainerSpecList onMark={onMark} outstanding={space.outstanding} specs={space.specs} />
+      <PlotSceneView
+        label={space.meta}
+        needs={space.needs}
+        scene={space.scene}
+        width={shortlisted ? 'column' : 'space'}
+      />
+      <View style={[styles.column, styles.stack]}>
+        {/*
+          The jobs come first, and the chips follow them. `garden-plot.html`
+          orders the space plot, caption, space row, card, chips, and the reason
+          is the one job the space is asking for: a card pushed under two rows of
+          chips is the answer put below the inventory of the question. This
+          screen drew the chips first until 2026-08-14.
+        */}
+        <TaskList at={at} tasks={space.tasks} units={units} />
+        <GroupsView groups={space.groups} onOpenGroup={onOpenGroup} />
+        {/*
+          Straight under the chips, because every sentence in it is about a chip
+          in the row above: the chip names the crop and says it is still to
+          plant, and the line under the row says when. Anything between the two
+          would be an answer separated from its question.
+        */}
+        <WaitingView space={space} />
+        <HoldingView space={space} />
+        {/*
+          The way in to adding a plant, under the roll call of what is growing
+          here "because that roll call is what it adds to". The chips and the
+          sentence a bare space draws in their place are the same slot, which is
+          why it follows both. `scenario-add-planting.html` also draws it as the
+          last thing above `This space`; the two readings differ only on a space
+          whose drawing has become a shortlist, and the roll call is the one the
+          card argues for.
+        */}
+        <AddPlantingControl onAddPlanting={onAddPlanting} />
+        <QuietView space={space} />
+        <ContainerSpecList onMark={onMark} outstanding={space.outstanding} specs={space.specs} />
+        <SpaceBlockView onOpenName={onOpenName} onOpenPurpose={onOpenPurpose} space={space} />
+      </View>
     </View>
   );
 }

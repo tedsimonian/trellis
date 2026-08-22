@@ -1,0 +1,282 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import {
+  formatIsoDate,
+  parseIsoDate,
+  type ClimateCell,
+  type FrostTolerance,
+  type GardenSpace,
+  type HarvestMethod,
+  type Planting,
+  type PlantingStatus,
+} from '@trellis/domain';
+
+import { endOfTheGrowingSeason } from './frost-anchor.js';
+import { frostToleranceAtStage, isUnderCover } from './generate.js';
+import { greenhouseProfileOf } from './greenhouse.js';
+import { advancedSpace } from './stage.js';
+
+/**
+ * How a planting stops.
+ *
+ * `data/enums/planting_status.yaml` has declared `harvested`, `failed` and
+ * `removed` terminal since the catalogue was written, and until 20 August 2026
+ * nothing in the product wrote any of them. Onboarding wrote `planned` and
+ * `season/sown.ts` wrote `active`, and there the lifecycle stopped: a radish
+ * that reached its harvest stage on 17 May was still being asked for on 12
+ * August, seventeen harvest cards and thirty-two heat-protection cards later,
+ * for a crop whose own shortlist row says "ready in 25 to 45 days". Two of the
+ * four highest-volume families in every measured season existed only because
+ * nothing could end.
+ *
+ * The captain settled the shape on 20 August 2026 and it is three parts with no
+ * new drawn surface between them.
+ *
+ * **One picking ends the plants a picking takes.** Read off the crop's own
+ * `harvest.harvest_method`, which `data/enums/harvest_method.yaml` wrote for
+ * exactly this: its summary says the value "decides whether `harvest` is one
+ * task or a repeating one and therefore how the task volume for the crop
+ * behaves". A radish is `lift_whole` and is pulled up once; a cherry tomato is
+ * `successive_pick` and is picked all summer. There is no list of crops here and
+ * there must never be one.
+ *
+ * **The gardener ends the rest.** A crop that is picked again and again is over
+ * when they say it is, which is an answer on the harvest card they are already
+ * looking at; see `apps/app/src/day/last-of-it.ts`.
+ *
+ * **The first autumn frost ends a tender crop.** The engine already knows that
+ * date and already plans against it, so this reads the same anchor the sowing
+ * rules read rather than a second one.
+ *
+ * Pure, and it is the engine's rather than the app's for the reason
+ * `plantingAfterCompletedTask` is: the season simulator folds the same answers,
+ * and two readings of one rule drift the first time either is edited.
+ */
+
+/**
+ * Whether taking the harvest takes the whole plant, by the method the record
+ * publishes.
+ *
+ * Exhaustive over `HarvestMethod`, so a value added to
+ * `data/enums/harvest_method.yaml` fails to compile here rather than quietly
+ * deciding that the plant carries on. Every row is that value's own rationale in
+ * the catalogue and nothing else: `single_cut` is "cut once and the plant is
+ * finished", `lift_whole` is "the whole plant is pulled and the planting ends",
+ * and `dig` is the same act with a tool in it. `cut_and_come_again` says the
+ * plant "regrows for several more cuts" and `successive_pick` says fruits "ripen
+ * over weeks and are picked as they do", so neither ends at one.
+ */
+const HARVEST_TAKES_THE_WHOLE_PLANT: Readonly<Record<HarvestMethod, boolean>> = {
+  single_cut: true,
+  lift_whole: true,
+  dig: true,
+  cut_and_come_again: false,
+  successive_pick: false,
+};
+
+/**
+ * Whether one completed harvest is the whole of this crop's harvest.
+ *
+ * The single reader of `harvest.harvest_method` outside the generator, and what
+ * both the automatic ending below and the app's decision to offer the gardener
+ * the answer at all are built on: the answer is worth asking for exactly where
+ * this is false.
+ *
+ * @param crop - The curated record behind the plant.
+ * @returns True where picking it once finishes it.
+ */
+export function harvestTakesTheWholePlant(crop: CropRecord): boolean {
+  return HARVEST_TAKES_THE_WHOLE_PLANT[crop.harvest.harvest_method];
+}
+
+/**
+ * What the gardener said about a harvest beyond the fact that they took one.
+ *
+ * `the_usual` is the ordinary answer and says nothing about whether more is
+ * coming, which leaves the crop record to decide. `that_was_the_last_of_it` is
+ * the gardener stating that the plant is finished, and it is the only thing that
+ * can end a crop picked again and again: no figure in any record can say when a
+ * particular cherry tomato has stopped.
+ */
+export type HarvestAnswer = 'the_usual' | 'that_was_the_last_of_it';
+
+/**
+ * The planting after a harvest job the gardener answered Done.
+ *
+ * **The guard is the planting's own status, and it is the whole of the
+ * idempotence**, which is the rule `plantingAfterCompletedTask` and
+ * `plantingAfterObservation` both keep: replaying a whole answer log ends
+ * nothing twice, and a stale list worked out from an earlier render ends nothing
+ * again.
+ *
+ * Only the status moves. The stage stays where it was, because the plant really
+ * is standing at its harvest stage and rewriting `stage_entered_on` would claim
+ * it arrived there on the day it finished.
+ *
+ * @param crop - The curated record behind the plant.
+ * @param planting - The planting as it stands.
+ * @param answer - What the gardener said beyond Done.
+ * @returns The planting, harvested, or exactly as it was.
+ */
+export function plantingAfterHarvest(
+  crop: CropRecord,
+  planting: Planting,
+  answer: HarvestAnswer,
+): Planting {
+  if (planting.status !== 'active') return planting;
+  if (answer === 'the_usual' && !harvestTakesTheWholePlant(crop)) return planting;
+  return { ...planting, status: 'harvested' };
+}
+
+/**
+ * The tolerances the first autumn frost is the end of.
+ *
+ * The same two values `frost-anchor.ts` will not let a sowing be planned past,
+ * and for the same reason `data/enums/frost_tolerance.yaml` gives them: both are
+ * "damaged at or slightly above 0 C", which is a killing rather than a checking.
+ * `half_hardy` is deliberately not one of them, because its own rationale says
+ * it "survives a light air frost", and a plant that survives is not over.
+ */
+const KILLED_BY_THE_FIRST_AUTUMN_FROST: readonly FrostTolerance[] = ['tender', 'very_tender'];
+
+/**
+ * Whether the outdoor night is the night this plant will actually spend.
+ *
+ * The same question `facesTheNight` asks of the forecast, asked of the calendar,
+ * with one deliberate narrowing. A heated house is where the gardener's answer
+ * to the first frost already is, and nothing here knows what its heater held on
+ * the night in question, so a plant under one is left standing and keeps being
+ * asked about. An unheated house is not a shelter from a frost at all:
+ * `data/enums/greenhouse_heating.yaml` says an unheated structure "loses heat to
+ * a clear sky all night and by dawn sits close to outside air", which is why the
+ * frost rule gives it no offset whatsoever, and the same physics ends the plant.
+ *
+ * A tray still under cover is excluded for the reason it is excluded from the
+ * frost warning: the space is where it is going rather than where it is.
+ */
+function facesTheAutumn(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
+  if (isUnderCover(crop, planting)) return false;
+  return space.exposure === 'outdoor' || greenhouseProfileOf(space)?.heating === 'none';
+}
+
+/**
+ * Whether this plant is one the first autumn frost is the end of, standing
+ * where that frost reaches it.
+ *
+ * The tolerance is the stage's own where the record states one, which is the
+ * same reading the frost warning takes: a seedling of a hardy crop is not yet
+ * hardy, and the plant that is standing in October is not the plant that was
+ * sown in April.
+ */
+function isStandingTender(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
+  if (planting.status !== 'active') return false;
+  if (!KILLED_BY_THE_FIRST_AUTUMN_FROST.includes(frostToleranceAtStage(crop, planting)))
+    return false;
+  return facesTheAutumn(space, crop, planting);
+}
+
+/**
+ * Whether this plant ever reached the point of being picked.
+ *
+ * What the status the ending writes turns on, and it is read off the record's
+ * own spine rather than from anything the gardener said: a stage carrying the
+ * `harvest` action is the record saying that a plant standing there is a plant
+ * there is something to take from.
+ */
+function reachedItsHarvest(crop: CropRecord, planting: Planting): boolean {
+  const standing = crop.stages.findIndex((stage) => stage.stage_key === planting.current_stage_key);
+  const picking = crop.stages.findIndex((stage) => stage.actions.includes('harvest'));
+  return standing >= 0 && picking >= 0 && standing >= picking;
+}
+
+/**
+ * Which terminal status the season's own end writes.
+ *
+ * Both are the catalogue's own words. A plant that reached its harvest stage is
+ * `harvested`, which `data/enums/planting_status.yaml` calls "finished and
+ * taken. Terminal for an annual", and taken is what a season of picking is. A
+ * plant the frost caught before it ever produced is `failed`, which the same
+ * file calls "died or never produced", and that is exactly what happened.
+ *
+ * Neither is `removed`. That value is "pulled out deliberately", and a frost is
+ * nobody's decision.
+ */
+function statusAtTheEndOfTheSeason(crop: CropRecord, planting: Planting): PlantingStatus {
+  return reachedItsHarvest(crop, planting) ? 'harvested' : 'failed';
+}
+
+/**
+ * The planting as the first autumn frost leaves it.
+ *
+ * **The date is the engine's own and never a second one.**
+ * `endOfTheGrowingSeason` is the median first autumn frost, which is the day
+ * `replaySeason` already walks its plan to and the day the season sheet already
+ * counts its weeks to, read off the cell the terrain guard already moved. So a
+ * mountain garden's season ends 34 days sooner without this function knowing
+ * anything about terrain, and a second spelling of that date here would be the
+ * product holding two answers to when a season stops.
+ *
+ * @param space - The space the plant stands in, which decides whether the night
+ *        reaches it.
+ * @param crop - The curated record behind the plant.
+ * @param planting - The planting as it stands.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param on - The day being asked about, as `YYYY-MM-DD`.
+ * @returns The planting, ended, or exactly as it was.
+ */
+export function plantingAfterAutumn(
+  space: GardenSpace,
+  crop: CropRecord,
+  planting: Planting,
+  climate: ClimateCell,
+  on: string,
+): Planting {
+  if (!isStandingTender(space, crop, planting)) return planting;
+  const frost = endOfTheGrowingSeason(climate, parseIsoDate(on).getUTCFullYear());
+  if (on < formatIsoDate(frost)) return planting;
+  return { ...planting, status: statusAtTheEndOfTheSeason(crop, planting) };
+}
+
+/** One plant, grown into the day and then ended by it where the day ends it. */
+function settledPlanting(
+  space: GardenSpace,
+  crops: ReadonlyMap<string, CropRecord>,
+  planting: Planting,
+  when: { readonly climate: ClimateCell; readonly on: string },
+): Planting {
+  const crop = crops.get(planting.crop_slug);
+  if (crop === undefined) return planting;
+  return plantingAfterAutumn(space, crop, planting, when.climate, when.on);
+}
+
+/**
+ * One space with each of its plants where the day has left it.
+ *
+ * The day does two things to a garden and they are both properties of the
+ * calendar rather than of anything the gardener did: a plant crosses a stage
+ * because the days for it have passed, and a tender plant is over because the
+ * first autumn frost has come. `advancedSpace` is the first and this is both, so
+ * that the three callers that walk days - the plan, the season simulator and the
+ * phone - all reach one garden rather than three.
+ *
+ * The same object back where nothing moved, which is the ordinary day.
+ *
+ * @param space - The space as the caller holds it.
+ * @param crops - The curated record behind every crop it plants, keyed by slug.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param on - The day being asked about, as `YYYY-MM-DD`.
+ * @returns The space, as the day leaves it.
+ */
+export function settledSpace(
+  space: GardenSpace,
+  crops: ReadonlyMap<string, CropRecord>,
+  climate: ClimateCell,
+  on: string,
+): GardenSpace {
+  const grown = advancedSpace(space, crops, on);
+  const plantings = grown.plantings.map((planting) =>
+    settledPlanting(grown, crops, planting, { climate, on }),
+  );
+  return plantings.every((planting, at) => planting === grown.plantings[at])
+    ? grown
+    : { ...grown, plantings };
+}

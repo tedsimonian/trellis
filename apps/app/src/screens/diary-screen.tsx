@@ -7,6 +7,7 @@ import { DIARY_TITLE, seasonProgressLine } from '../diary/copy';
 import { useDiary } from '../diary/use-diary';
 import type { Notice } from '../notice';
 import { textStyle, useThemed } from '../theme';
+import { ContentBlock } from '../ui/block';
 import {
   DiaryChapter,
   DiaryEntryRow,
@@ -14,6 +15,7 @@ import {
   DiaryQuietLine,
   DiaryTodayMark,
 } from '../ui/diary-entry';
+import { useTabBottomInset } from '../ui/screen-edges';
 import { DiarySkeleton } from '../ui/skeleton';
 import { NoticeStrip } from '../ui/statements';
 
@@ -41,11 +43,27 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The app bar. A title and one line saying what the book covers, which is
     // the whole argument for the screen.
+    //
+    // `.appbar` is `padding: 4px var(--gutter) 8px`, which is the 2xs step over
+    // the gutter over the xs step, and it is the same three sides `AppBar` and
+    // the You screen's own head already take. This drew the sm step on top,
+    // which put the title 8dp below where the drawing puts it on both palettes;
+    // measured by the comparison register on 2026-08-14. The gap between the
+    // title and the line under it is none at all, for the same reason: the two
+    // are one block in `.appbar`, each set at the leading its own type step
+    // states, and a step under them held the line 4dp below where the drawing
+    // puts it.
     bar: {
-      gap: tokens.space['2xs'],
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
-      paddingTop: tokens.space.sm,
+      paddingTop: tokens.space['2xs'],
+    },
+    // The one block the book is drawn in: the bar, the month strip and the lane
+    // all take the same left edge and the same width. The strip stays six equal
+    // shares of the block rather than of the panel, and the date lane stays
+    // beside the entry it dates rather than a screen of canvas away from it.
+    block: {
+      flex: 1,
     },
     lane: {
       paddingBottom: tokens.space.xl,
@@ -64,6 +82,11 @@ function createStyles(scheme: ColorScheme) {
       flex: 1,
     },
     // The strip of months the season spans. An indicator, never a filter.
+    //
+    // `.months` in `ds-shared.css` is `padding: 4px var(--gutter) 8px`, so the
+    // three sides are not one step: the strip sits closer to the bar above it
+    // than to the book below it. The top step was missing until 2026-08-13,
+    // which pushed the strip up against the line the bar ends on.
     strip: {
       borderBottomColor: color('border.hairline', scheme),
       borderBottomWidth: tokens.border.hairline,
@@ -71,6 +94,7 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space['2xs'],
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
+      paddingTop: tokens.space['2xs'],
     },
     stripMonth: {
       ...textStyle('labelSmall'),
@@ -172,25 +196,28 @@ function BookView({
   readonly onRetry: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const tabInset = useTabBottomInset();
   return (
-    <View style={styles.page}>
-      <View style={styles.bar}>
-        <Text style={styles.title}>{DIARY_TITLE}</Text>
-        <Text style={styles.meta}>{seasonProgressLine(chrome.weeksIn)}</Text>
-      </View>
-      <MonthStrip months={chrome.strip} />
-      {notice === null ? null : (
-        <View style={styles.notice}>
-          <NoticeStrip notice={notice} onRetry={onRetry} />
+    <View style={[styles.page, { paddingBottom: tabInset }]}>
+      <ContentBlock style={styles.block}>
+        <View style={styles.bar}>
+          <Text style={styles.title}>{DIARY_TITLE}</Text>
+          <Text style={styles.meta}>{seasonProgressLine(chrome.weeksIn)}</Text>
         </View>
-      )}
-      <ScrollView contentContainerStyle={styles.lane}>
-        {rows === null ? (
-          <DiarySkeleton />
-        ) : (
-          rows.map((row, index) => <LaneRow key={keyOf(row, index)} row={row} />)
+        <MonthStrip months={chrome.strip} />
+        {notice === null ? null : (
+          <View style={styles.notice}>
+            <NoticeStrip notice={notice} onRetry={onRetry} />
+          </View>
         )}
-      </ScrollView>
+        <ScrollView contentContainerStyle={styles.lane}>
+          {rows === null ? (
+            <DiarySkeleton />
+          ) : (
+            rows.map((row, index) => <LaneRow key={keyOf(row, index)} row={row} />)
+          )}
+        </ScrollView>
+      </ContentBlock>
     </View>
   );
 }

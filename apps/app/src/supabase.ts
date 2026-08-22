@@ -1,9 +1,9 @@
 import 'react-native-url-polyfill/auto';
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 
 import { env } from './env';
+import { sessionStore } from './session/store';
 
 /**
  * The Supabase client, holding the signed-in session for the whole app.
@@ -11,8 +11,9 @@ import { env } from './env';
  * Three of these options are what makes the browser-shaped default work on a
  * phone, and each one is load bearing:
  *
- * - `storage` puts the session in device storage, because there is no browser
- *   local storage to fall back on.
+ * - `storage` puts the session in the phone's keystore, because there is no
+ *   browser local storage to fall back on and because a refresh token is a
+ *   long-lived bearer credential. See `session/store.ts`.
  * - `detectSessionInUrl` is off, because native Google sign-in never redirects
  *   through a URL. The ID token arrives in process from Play Services.
  * - `autoRefreshToken` is paired with the app-state listener in `use-session`,
@@ -34,7 +35,7 @@ export const supabase = createClient(
   env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   {
     auth: {
-      storage: AsyncStorage,
+      storage: sessionStore,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,

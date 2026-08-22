@@ -3,7 +3,7 @@ import type { UnitPreferences } from '@trellis/domain';
 import { deviceDateOf } from '../day/calendar';
 import { lastDate } from '../day/season';
 import { noticeFor, type Notice } from '../notice';
-import { useReachability } from '../reachability';
+import { useReachability } from '../use-reachability';
 import { useRecord } from '../record/provider';
 import { useClock } from '../use-clock';
 import { useSeason } from '../use-season';
@@ -60,6 +60,15 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
     lastKnown: reach < today ? reach : today,
     reachability,
     saveFailed: record.saveFailed,
+    // Null here and read on the day, which is where every answer is given and
+    // where the job a refusal names is. The book is a record of what happened
+    // rather than a place anything is answered, so a refusal drawn over it would
+    // be the product explaining itself on the one surface that is not about it.
+    refusedJob: null,
+    // Null here too, and for the same reason. A plan that moved is something
+    // the day says once, on the day it happened, beside the work it moved. The
+    // book is a record of what has already been done and nothing in it changed.
+    replan: null,
   });
 
   return { chrome, rows, notice, retry: record.retry };

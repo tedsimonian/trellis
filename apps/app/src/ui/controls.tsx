@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { Children } from 'react';
+import { Children, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from '../theme';
@@ -93,22 +93,19 @@ const CHOICE_TICK_SIZE = tokens.icon.size.sm;
 export const CHOICE_GLYPH_SIZE = tokens.icon.size.md;
 
 /**
- * How big a glyph standing inside the primary control is, in dp.
+ * How far a glyph standing inside the primary control stands from the label it
+ * introduces, in dp.
  *
- * `screens-sign-in.html` draws it at 24 and names the token: `icon.size.md`.
- * This was 22 until 2026-08-12, taken off `scenario-onboarding.html`, which drew
- * 22 before the rhythm push moved that card onto the icon scale. The caller
- * draws the glyph, so the size the control expects is stated here rather than
- * assumed there.
- */
-export const PRIMARY_ICON_SIZE = tokens.icon.size.md;
-
-/**
- * How far that glyph stands from the label it introduces, in dp.
+ * `scenario-onboarding.html` draws `margin-right:12px` and names the token:
+ * `space.sm`. This was 10 until 2026-08-12, taken off the same card before the
+ * rhythm push moved it onto the spacing scale.
  *
- * `screens-sign-in.html` draws `margin-right:12px` and names the token:
- * `space.sm`. This was 10 until 2026-08-12, for the same reason
- * `PRIMARY_ICON_SIZE` was 22.
+ * The size that glyph is drawn at was a constant beside this one until
+ * 2026-08-13, when the sign-in screen's control became Google's own and left it
+ * with no caller at all. The one primary in the system that still carries a
+ * glyph is the photo route at onboarding step 3, which is undrawn, so the size
+ * is named in the `icon` prop's own documentation rather than kept as a constant
+ * nothing reads.
  */
 const PRIMARY_ICON_GAP = tokens.space.sm;
 
@@ -143,11 +140,37 @@ const WORKING_PIP_OPACITIES = [0.9, 0.55, 0.25] as const;
 /**
  * The arrow at the end of a counted line that leads somewhere, in dp.
  *
- * `.seasonlink svg` draws 12. The icon scale starts at 20, so there is no step
- * anywhere near it: this arrow is set beside 13.5dp text and a 20dp glyph would
- * outweigh the words it follows.
+ * `icon.size.sm`, which is the icon scale's floor and what every drawing of
+ * `.seasonlink svg` has ever set: 20 by 20 in all nine cards that state the
+ * control and in the prototype's own stylesheet, with no smaller figure
+ * anywhere. This constant said 12 and claimed the card drew 12, which was
+ * false. `foundations-iconography.html` settles it in its own words: an inline
+ * mark beside text is 20dp, that is a floor rather than a default, and "where
+ * 20dp looks heavy against the words, the drawing around it changes and the
+ * mark does not shrink". The 12 retired here is one of the five figures that
+ * card names as the drift it was written to end. The app already holds the
+ * other four glyphs beside smaller words to the same step: the status line's
+ * flake stands at 20 beside 13dp, and the diary badge's leaf at 20 beside 13dp.
  */
-const COUNTED_ARROW_SIZE = 12;
+const COUNTED_ARROW_SIZE = tokens.icon.size.sm;
+
+/**
+ * The label and its three pips as one line, so the pips read as punctuation on
+ * the verb rather than as a mark of their own beside it.
+ *
+ * Outside the per-palette stylesheets because it carries no colour, and exported
+ * because a fourth control has a working state and is not drawn by this system:
+ * `./google-button` draws Google's own button and takes the working state from
+ * here, which is where it belongs, since Google publishes the resting state and
+ * nothing else. A second copy of this row is how the two would drift apart.
+ */
+export const WORKING_LABEL_ROW = StyleSheet.create({
+  row: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: WORKING_PIP_GAP,
+  },
+}).row;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -165,7 +188,8 @@ function createStyles(scheme: ColorScheme) {
     // The label and whatever stands before it. The two marks that can take that
     // place are given different gaps by the design system, and both are drawn
     // in `scenario-onboarding.html`: a kind glyph sits 12 before the label and
-    // the tick that replaces it when the answer is chosen sits 8.
+    // a tick standing in its place sits 8. A choice that keeps its glyph keeps
+    // the 12 as well, because the glyph is still the thing before the label.
     choiceBody: {
       alignItems: 'center',
       flexDirection: 'row',
@@ -174,9 +198,24 @@ function createStyles(scheme: ColorScheme) {
     choiceBodyTicked: {
       gap: tokens.space.xs,
     },
+    // The body of a choice that keeps its glyph and takes its tick at the far
+    // end. It stretches so that the tick has somewhere to be pushed to, which
+    // is what `margin-left:auto` does on the card. The glyph and the label are
+    // where they were, so the row does not move as it is marked.
+    choiceBodyWide: {
+      alignSelf: 'stretch',
+    },
     choiceLabel: {
       ...textStyle('titleMedium'),
       color: color('action.secondaryLabel', scheme),
+    },
+    // The label of a marked row that keeps its glyph. It takes whatever is left
+    // over once the glyph and the words have had theirs, which puts the tick
+    // after it at the far end: the same geometry the card writes as
+    // `margin-left:auto` on the tick, expressed on the sibling that yields the
+    // room rather than as a size this file would have to name.
+    choiceLabelWide: {
+      flexGrow: 1,
     },
     // The label starting at the leading edge rather than in the middle of the
     // control. Which screens do that is the design system's call and not a rule
@@ -195,8 +234,9 @@ function createStyles(scheme: ColorScheme) {
     choicePressed: {
       backgroundColor: color('bg.sunken', scheme),
     },
-    // The answer already chosen. The outline takes the primary fill and thickens,
-    // and a tick joins the label. Both, because colour alone is not a state:
+    // The answer already chosen. The outline takes the primary fill and thickens
+    // to `border.heavy`, and a tick joins the label. Both, because colour alone
+    // is not a state:
     // the same card's own rule, and the reason every selected thing in this app
     // carries a mark as well as a hue.
     choiceSelected: {
@@ -266,8 +306,10 @@ function createStyles(scheme: ColorScheme) {
     // The same line once it leads somewhere. It stops being a statement and
     // becomes a target, so it takes the quiet label colour, the system's target
     // floor and an arrow, and the rule moves off the box and under the words.
-    // The card draws the target at 44 and the row at a 7dp gap; the system's own
-    // floor is 48 and its smallest spacing step is 8, and both of those win.
+    // `.seasonlink` drew the target at 44 until 16 August 2026, when the captain
+    // raised it to the stated floor everywhere rather than let the system exempt
+    // its most-used link from its own minimum. The card and this rule now agree
+    // on both figures: `touch.min` down the box, and `space.xs` across the row.
     countedLink: {
       alignItems: 'center',
       alignSelf: 'stretch',
@@ -374,13 +416,6 @@ function createStyles(scheme: ColorScheme) {
     outlineWorking: {
       backgroundColor: color('bg.sunken', scheme),
     },
-    // The label and its three pips as one line, so the pips read as punctuation
-    // on the verb rather than as a mark of their own beside it.
-    workingBody: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      gap: WORKING_PIP_GAP,
-    },
     workingPip: {
       borderRadius: tokens.radius.pill,
       height: WORKING_PIP_SIZE,
@@ -421,9 +456,13 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * says on each of the three. React Native has no `currentColor`, so the caller
  * resolves the role its own label is drawn in and hands it over.
  *
+ * Exported for `./google-button`, which is Google's own control and therefore
+ * has none of this system's fills to step along, but still has a working state,
+ * because Google publishes the resting state and nothing else.
+ *
  * @param props.ink - The colour the label beside them is drawn in.
  */
-function WorkingPips({ ink }: { readonly ink: string }): React.JSX.Element {
+export function WorkingPips({ ink }: { readonly ink: string }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <>
@@ -449,10 +488,13 @@ function WorkingPips({ ink }: { readonly ink: string }): React.JSX.Element {
  *        drawing says the control is shut, and a control mid-act is the opposite
  *        of shut. The caller supplies the verb, because only the caller knows
  *        what was pressed.
- * @param props.icon - A glyph before the label, drawn at `PRIMARY_ICON_SIZE` in
- *        the `action.primaryLabel` role. The system puts one here only where the
- *        control hands off to something outside the product, so it is the
- *        caller's to supply and never a decoration this control adds.
+ * @param props.icon - A glyph before the label, drawn at `tokens.icon.size.md`
+ *        in the `action.primaryLabel` role. The system puts one here only where
+ *        the control hands off to something outside the product, so it is the
+ *        caller's to supply and never a decoration this control adds. Nothing in
+ *        the app passes one today: the screen that did now draws Google's own
+ *        control instead, and the only other one the system draws is the
+ *        undrawn photo route at onboarding step 3.
  */
 export function PrimaryButton({
   label,
@@ -487,7 +529,7 @@ export function PrimaryButton({
     >
       <View style={styles.primaryContent}>
         {icon}
-        <View style={styles.workingBody}>
+        <View style={WORKING_LABEL_ROW}>
           <Text style={[styles.primaryLabel, shut && styles.primaryDisabledLabel]}>{label}</Text>
           {working ? <WorkingPips ink={color('action.primaryLabel', scheme)} /> : null}
         </View>
@@ -506,12 +548,17 @@ export function PrimaryButton({
  *        grow, and none on a choice that names a quantity. The caller draws it
  *        at `CHOICE_GLYPH_SIZE`, and picks the role it is coloured by.
  * @param props.selected - Whether this is the answer already chosen. A choice
- *        that is never chosen and only ever pressed leaves it alone. The tick
- *        takes the glyph's place rather than joining it, which is the only
- *        reading `component-inputs.html` allows: it draws the tick leading, in
- *        the slot a kind glyph occupies, and calls selection an outline and a
- *        tick, so neither dropping the tick nor moving it elsewhere is open.
- *        Settled by the captain on 2026-08-12.
+ *        that is never chosen and only ever pressed leaves it alone. Where the
+ *        choice carries no glyph the tick sits leading, in the slot a glyph
+ *        would occupy, which is what `component-inputs.html` draws. Where it
+ *        does carry one the glyph is kept and the tick goes to the far end:
+ *        `garden-plot.html` states that as "the one departure from step 6's
+ *        marking", because "on a row that already opens with a glyph, a second
+ *        glyph before the words would read as two icons arguing". Both drawings
+ *        are an outline and a tick, which is the rule colour alone cannot meet.
+ *        The tick replaced the glyph until 2026-08-12, decided that way while
+ *        the system was silent on it; the card-corrections push answered the
+ *        question and this follows the card.
  * @param props.leading - Whether the label starts at the leading edge. The
  *        design system decides this per screen rather than from what the choice
  *        carries, so the caller says and names the card it read.
@@ -529,6 +576,12 @@ export function ChoiceButton({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
+  const tick = <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />;
+  // Where the tick goes. A choice carrying a glyph keeps it and takes the tick
+  // at the far end; a choice carrying none takes the tick in the glyph's own
+  // place. See the note on `selected` above.
+  const wide = selected && icon !== null;
+  const ticked = selected && icon === null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -541,13 +594,16 @@ export function ChoiceButton({
         pressed && styles.choicePressed,
       ]}
     >
-      <View style={[styles.choiceBody, selected && styles.choiceBodyTicked]}>
-        {selected ? (
-          <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />
-        ) : (
-          icon
-        )}
-        <Text style={styles.choiceLabel}>{label}</Text>
+      <View
+        style={[
+          styles.choiceBody,
+          ticked && styles.choiceBodyTicked,
+          wide && styles.choiceBodyWide,
+        ]}
+      >
+        {ticked ? tick : icon}
+        <Text style={[styles.choiceLabel, wide && styles.choiceLabelWide]}>{label}</Text>
+        {wide ? tick : null}
       </View>
     </Pressable>
   );
@@ -716,6 +772,47 @@ export function DisclosedRegion({ text }: { readonly text: string }): React.JSX.
 }
 
 /**
+ * One disclosure and whatever it opens, as a pair that holds its own state.
+ *
+ * Closed by default, always. A gardener who already knows how to thin must
+ * never scroll past an explanation of it, and an expanded-by-default control is
+ * that failure with extra steps.
+ *
+ * The pair is here rather than on either screen that draws it, because the two
+ * halves only work together: the label says what the next press will do, so the
+ * control and the region have to agree about whether the region is showing.
+ * Two copies of that agreement is one copy too many.
+ *
+ * @param props.closed - What the control says while the region is shut.
+ * @param props.open - What it says once the region is showing, which is what the
+ *        next press will do.
+ * @param props.text - The explanation.
+ */
+export function Disclosure({
+  closed,
+  open,
+  text,
+}: {
+  readonly closed: string;
+  readonly open: string;
+  readonly text: string;
+}): React.JSX.Element {
+  const [showing, setShowing] = useState(false);
+  return (
+    <View>
+      <DisclosureButton
+        expanded={showing}
+        label={showing ? open : closed}
+        onPress={() => {
+          setShowing((was) => !was);
+        }}
+      />
+      {showing ? <DisclosedRegion text={text} /> : null}
+    </View>
+  );
+}
+
+/**
  * A secondary action that is neither an answer nor a way out.
  *
  * A boundary rather than a fill, which is what puts it below the primary; full
@@ -758,7 +855,7 @@ export function OutlineButton({
         working && styles.outlineWorking,
       ]}
     >
-      <View style={styles.workingBody}>
+      <View style={WORKING_LABEL_ROW}>
         <Text style={styles.outlineLabel}>{label}</Text>
         {working ? <WorkingPips ink={color('action.secondaryLabel', scheme)} /> : null}
       </View>

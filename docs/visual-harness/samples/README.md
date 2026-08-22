@@ -32,3 +32,21 @@ They are kept because they are the evidence that it no longer does.
 
 Both sides are on their own day: the app is on the real clock and the prototype is fixed on Monday 13 April, so the two never carry the same words.
 Compare the shape.
+
+## Six statuses, from 16 August 2026
+
+Twelve pictures, the six statuses `component-status-line.html` settles, each in both palettes, from one run.
+There is no prototype side: the card states the six as a set rather than drawing a screen for each, so these are the app alone.
+
+Each one is a garden built for its status in `apps/app/src/garden/harness-garden.ts`, so the day opens on exactly one card and the whole picture is that card.
+
+| Surface           | What it shows                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| `day-late`        | A window that closed during the day. Rust, the alert mark, and the sentence where the bar was.    |
+| `day-frost`       | A night that kills. Blue, the flake, and the word, because the hue is shared with heat.           |
+| `day-heat`        | A run of hot days. The same blue and the flame, which is the only thing that tells the two apart. |
+| `day-closing`     | Three quarters of the window gone. Ochre and the clock, which used to draw the leaf.              |
+| `day-routine`     | Work with the whole window still ahead of it. Green and the leaf.                                 |
+| `day-unconfirmed` | A gap in the record. The dashed boundary, the question mark, and two answers.                     |
+
+Every one is on 15 April 2027, which is the day the fixtures state.

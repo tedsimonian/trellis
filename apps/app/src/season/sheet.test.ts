@@ -2,9 +2,17 @@ import { tokens } from '@trellis/design-tokens';
 import { describe, expect, it } from 'vitest';
 
 import { addDays } from '../day/calendar';
-import { loadSeason, type Season, type SeededDay } from '../day/season';
-import { candidateOf, METRIC, seasonOf, type CandidateSpec } from '../day/season.test-helper';
+import { loadSeason, type Season } from '../day/season';
+import {
+  candidateOf,
+  METRIC,
+  seasonOf,
+  type CandidateSpec,
+  type DaySpec,
+} from '../day/season.test-helper';
+import { SEEDED_SPACE } from '../garden/garden.test-helper';
 import type { AnswerLog } from '../record/answers';
+import { secondBed, SECOND_BED } from './season.test-helper';
 import { seasonSheet, type SeasonSheet, type SeasonSheetRow } from './sheet';
 
 /**
@@ -30,7 +38,7 @@ const NOTHING_ANSWERED: AnswerLog = [];
 const SEEDED_ZONE = loadSeason().climate.hardiness_zone;
 
 /** One day of a season, from the jobs released into it. */
-function day(date: string, specs: readonly CandidateSpec[]): SeededDay {
+function day(date: string, specs: readonly CandidateSpec[]): DaySpec {
   return { date, released: specs.map(candidateOf) };
 }
 
@@ -119,6 +127,33 @@ describe('the when-label', () => {
     const season = seasonOf([
       day('2026-06-01', [{ id: 'a', from: '2026-06-01', to: '2026-06-02', planting: 'p' }]),
       day('2026-06-02', [{ id: 'b', from: '2026-06-02', to: '2026-06-03', planting: 'p' }]),
+    ]);
+    expect(allRows(sheetOf(season))[0]?.when).toBe('Ongoing');
+  });
+
+  it("says Today rather than Ongoing on a repeating job's own last day", () => {
+    // The day screen over this sheet says `Today is the last day` about the
+    // same occurrence, and it reads the same `lastUsableDate` to say it.
+    const season = seasonOf([
+      day(MONDAY, [{ id: 'a', from: MONDAY, to: '2026-04-14', planting: 'p' }]),
+      day('2026-04-14', [{ id: 'b', from: '2026-04-14', to: '2026-04-15', planting: 'p' }]),
+    ]);
+    expect(allRows(sheetOf(season))[0]?.when).toBe('Today');
+  });
+
+  it('keeps Ongoing on every other day of the run', () => {
+    // The same job with a day still to go on the occurrence it speaks for.
+    const season = seasonOf([
+      day(MONDAY, [{ id: 'a', from: MONDAY, to: '2026-04-15', planting: 'p' }]),
+      day('2026-04-15', [{ id: 'b', from: '2026-04-15', to: '2026-04-16', planting: 'p' }]),
+    ]);
+    expect(allRows(sheetOf(season))[0]?.when).toBe('Ongoing');
+  });
+
+  it("keeps Ongoing once a repeating job's last day has gone, rather than Late", () => {
+    const season = seasonOf([
+      day('2026-04-09', [{ id: 'a', from: '2026-04-09', to: '2026-04-10', planting: 'p' }]),
+      day('2026-04-10', [{ id: 'b', from: '2026-04-10', to: '2026-04-11', planting: 'p' }]),
     ]);
     expect(allRows(sheetOf(season))[0]?.when).toBe('Ongoing');
   });
@@ -298,18 +333,141 @@ describe('the head', () => {
   });
 });
 
+describe('where each job is', () => {
+  /**
+   * The two beds, both of them the seeded one under its own identities.
+   *
+   * A copy rather than something hand-built, because the case worth proving is
+   * two spaces asking for the same work: that is when the headline stops telling
+   * one row from another and the place line is the only thing that does. The two
+   * carry the same container labels, which is what a real garden of two beds
+   * does as well, so this is also what fixes the line on the space's own name.
+   */
+  function twoBeds(days: readonly DaySpec[]): Season {
+    const season = seasonOf(days);
+    return { ...season, spaces: [season.spaces[0], secondBed()] };
+  }
+
+  /** A job in one of the two beds, on the design system's own Monday. */
+  function inBed(id: string, space: string, planting: string): CandidateSpec {
+    return { id, from: MONDAY, to: nextDay(MONDAY), planting, space };
+  }
+
+  it("says the gardener's own name for the space", () => {
+    const season = twoBeds([day(MONDAY, [inBed('job', SEEDED_SPACE.id, 'planting-radish-first')])]);
+
+    expect(allRows(sheetOf(season))[0]?.place).toBe(SEEDED_SPACE.name);
+  });
+
+  it('tells two beds apart where the headline and the container label cannot', () => {
+    const season = twoBeds([
+      day(MONDAY, [
+        inBed('here', SEEDED_SPACE.id, 'planting-radish-first'),
+        inBed('there', SECOND_BED, `${SECOND_BED}-planting-radish-first`),
+      ]),
+    ]);
+    const rows = allRows(sheetOf(season));
+
+    // Both beds run the same crops in containers carrying the same labels, so
+    // the headline is the same sentence twice and only the place separates them.
+    expect(rows.map((row) => row.sentence)).toEqual([rows[0]?.sentence, rows[0]?.sentence]);
+    expect(rows.map((row) => row.place)).toEqual([SEEDED_SPACE.name, 'The second bed']);
+  });
+
+  it('says the space where the job belongs to no planting at all', () => {
+    const spaceJob = { ...candidateOf(inBed('job', SECOND_BED, 'unused')), planting_id: null };
+    const season: Season = {
+      ...twoBeds([]),
+      days: [{ date: MONDAY, released: [spaceJob], held: [] }],
+    };
+
+    expect(allRows(sheetOf(season))[0]?.place).toBe('The second bed');
+  });
+
+  it('says the space where its planting has since gone', () => {
+    const season = twoBeds([day(MONDAY, [inBed('job', SEEDED_SPACE.id, 'planting-that-went')])]);
+
+    expect(allRows(sheetOf(season))[0]?.place).toBe(SEEDED_SPACE.name);
+  });
+
+  it('says nothing where the season no longer holds the space', () => {
+    const season = twoBeds([day(MONDAY, [inBed('job', 'space-somebody-else', 'planting-x')])]);
+
+    expect(allRows(sheetOf(season))[0]?.place).toBeNull();
+  });
+
+  it('says nothing at all in a garden of one space, where the space is the garden', () => {
+    const season = seasonOf([
+      day(MONDAY, [inBed('job', SEEDED_SPACE.id, 'planting-radish-first')]),
+    ]);
+
+    expect(season.spaces).toHaveLength(1);
+    expect(allRows(sheetOf(season))[0]?.place).toBeNull();
+  });
+
+  it('keeps one chronology across both beds rather than one list each', () => {
+    const season = twoBeds([
+      day(MONDAY, [
+        {
+          id: 'late-here',
+          from: '2026-05-04',
+          to: '2026-05-05',
+          planting: 'p1',
+          space: SEEDED_SPACE.id,
+        },
+        { id: 'early-there', from: MONDAY, to: nextDay(MONDAY), planting: 'p2', space: SECOND_BED },
+        {
+          id: 'mid-here',
+          from: '2026-04-20',
+          to: '2026-04-21',
+          planting: 'p3',
+          space: SEEDED_SPACE.id,
+        },
+      ]),
+    ]);
+
+    expect(allRows(sheetOf(season)).map((row) => row.id)).toEqual([
+      'support.stake|p2',
+      'support.stake|p3',
+      'support.stake|p1',
+    ]);
+  });
+});
+
+/** The sheet the app itself draws, on a day inside the seeded season. */
+function seededSheet(): SeasonSheet {
+  return seasonSheet({
+    season: loadSeason(),
+    date: '2026-08-11',
+    at: new Date('2026-08-11T07:42:00.000Z'),
+    units: METRIC,
+    log: NOTHING_ANSWERED,
+  });
+}
+
 describe('the seeded season', () => {
   it('draws every job it holds, grouped under the month it is in', () => {
-    const sheet = seasonSheet({
-      season: loadSeason(),
-      date: '2026-08-11',
-      at: new Date('2026-08-11T07:42:00.000Z'),
-      units: METRIC,
-      log: NOTHING_ANSWERED,
-    });
-    expect(sheet.groups).toHaveLength(1);
+    const sheet = seededSheet();
+
     expect(sheet.groups[0]?.heading).toBe('August');
     expect(sheet.groups[0]?.now).toBe(true);
-    expect(sheet.groups[0]?.count).toBe(allRows(sheet).length);
+    // Every row sits under exactly one heading, and each heading counts its own.
+    expect(sheet.groups.map((group) => group.count)).toStrictEqual(
+      sheet.groups.map((group) => group.rows.length),
+    );
+    expect(sheet.groups.reduce((total, group) => total + group.count, 0)).toBe(
+      allRows(sheet).length,
+    );
+  });
+
+  it('draws a season rather than the week of weather it opens on', () => {
+    // The captain settled it on 13 August 2026: a plan reaches as far as the
+    // words on it. The recording behind the seeded season covers seven days and
+    // this sheet is headed "The whole season", so while the plan stopped where
+    // the weather did every row fell under one month and the heading was wrong.
+    const sheet = seededSheet();
+
+    expect(sheet.groups.length).toBeGreaterThan(1);
+    expect(sheet.groups.some((group) => !group.now)).toBe(true);
   });
 });

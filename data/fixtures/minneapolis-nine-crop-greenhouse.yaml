@@ -1,0 +1,146 @@
+# The same nine plants under glass, in an unheated polytunnel.
+#
+# The greenhouse half of finding 2 of MVP walkthrough 6: three of the nine ended
+# the season standing at `planned` after two hundred and forty-five days,
+# because only three indoor sowing cards were released for the seven crops that
+# needed one. Two of the three grow and crop perfectly when walked alone, so it
+# was contention rather than the crops.
+#
+#   pnpm simulate:season --space fixtures/minneapolis-nine-crop-greenhouse.yaml \
+#     --recording 44.98_-93.26_2027-03-01.json --behaviour diligent \
+#     --time-budget hour_plus
+
+id: space-minneapolis-nine-crop-greenhouse
+name: Nine crop polytunnel
+exposure: greenhouse
+placement: greenhouse_interior
+location:
+  label: Minneapolis, MN
+  latitude: 44.98
+  longitude: -93.26
+  timezone: America/Chicago
+  country: US
+  admin1: Minnesota
+  source: manual
+aspect_degrees: 180
+sun_hours_estimate: 6
+shade_level: none
+grow_light: none
+
+greenhouse:
+  structure: polytunnel
+  heating: none
+  ventilation: manual_vents_only
+  shading: none
+  thermometer: min_max_thermometer
+  glazing_layers: 1
+  floor_area_m2: 12
+
+containers:
+  - id: nine-crop-glass-bed
+    kind: raised_bed
+    label: the tunnel bed
+    depth_cm: 40
+    volume_l: 900
+    growing_medium: raised_bed_mix
+    quantity: 1
+
+plantings:
+  - id: planting-aubergine
+    container_id: nine-crop-glass-bed
+    crop_slug: aubergine
+    cultivar: Black Beauty
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-basil
+    container_id: nine-crop-glass-bed
+    crop_slug: basil
+    cultivar: Genovese
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-broccoli
+    container_id: nine-crop-glass-bed
+    crop_slug: broccoli
+    cultivar: Green Magic
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-cabbage
+    container_id: nine-crop-glass-bed
+    crop_slug: cabbage
+    cultivar: Golden Acre
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-cauliflower
+    container_id: nine-crop-glass-bed
+    crop_slug: cauliflower
+    cultivar: Snow Crown
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-celosia
+    container_id: nine-crop-glass-bed
+    crop_slug: celosia
+    cultivar: Flamingo Feather
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-cherry-tomato
+    container_id: nine-crop-glass-bed
+    crop_slug: cherry-tomato
+    cultivar: Sungold
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-kale
+    container_id: nine-crop-glass-bed
+    crop_slug: kale
+    cultivar: Red Russian
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1
+
+  - id: planting-sweet-pepper
+    container_id: nine-crop-glass-bed
+    crop_slug: sweet-pepper
+    cultivar: California Wonder
+    quantity: 3
+    source: seed
+    status: planned
+    current_stage_key: sown
+    stage_entered_on: '2027-03-01'
+    planting_year_index: 1

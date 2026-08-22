@@ -8,11 +8,8 @@ import {
 } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 
-import {
-  UNIT_PREFERENCES_KEY,
-  deviceUnitPreferences,
-  unitPreferencesFrom,
-} from './unit-preferences';
+import { UNIT_PREFERENCES_KEY } from './device-keys';
+import { deviceUnitPreferences, unitPreferencesFrom } from './unit-preferences';
 
 /**
  * The two settings, and the two ways to change one.

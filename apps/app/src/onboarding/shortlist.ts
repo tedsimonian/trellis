@@ -1,31 +1,44 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
+import { canHoldAFinalPosition, differenceInDays } from '@trellis/domain';
 import type {
+  ClimateCell,
   ContainerKind,
   CropCategory,
   Exposure,
   SpacePurpose,
   WeeklyTimeBudget,
 } from '@trellis/domain';
+import {
+  dateOfFirstAutumnFrost,
+  daysFromSowingToHarvest,
+  lastSowingThatMatures,
+  sowingOutlookFor,
+  type SowingOutlook,
+} from '@trellis/task-engine';
 
+import { dayAndMonth, windowDateOf } from '../day/calendar';
 import {
   DISTINGUISHING_CLAUSE,
-  NEEDS_TO_BE_OUTSIDE,
-  NOT_DEEP_ENOUGH,
-  NOT_ENOUGH_SUN,
-  RUNS_PAST_YOUR_SEASON,
-  WRONG_CONTAINER,
+  barelyTooShallowLine,
   crowdedOutLine,
   maturityClause,
+  neverReachesTheGroundLine,
+  noSowingLeftLine,
   notEnoughSunLine,
   notIndoorsLine,
+  notSownUntilLine,
   notWhatThisBedIsForLine,
   plantListReason,
   runsPastSeasonLine,
   shortlistFullLine,
   shortlistReason,
+  sownOutdoorsOnlyLine,
+  tooLateThisYearLine,
   tooShallowForItLine,
+  underCoverWindowShutLine,
   wrongContainerLine,
 } from './copy';
+import { depthSuffices } from './depth';
 
 /**
  * Which crops onboarding puts in front of a gardener, and why each one is
@@ -56,11 +69,40 @@ import {
  * full, no distinguishing clause is used twice on one list, and both long lists
  * are ordered so a gardener can find one specific crop by eye.
  *
- * One reason the card writes is deliberately absent. "Left off because it needs
- * 1 m² on its own, which is most of one bed" needs a footprint, and a footprint
- * needs the gap between rows as well as the gap along one. `spacing_in_row_cm`
- * is the only spacing a curated record carries, so squaring it would be this
- * module inventing an area no source published.
+ * **A row says when the crop can next be sown, and the offer is not narrowed for
+ * it.** The captain settled that on 20 August 2026, against finding 5 of the
+ * fifth walkthrough: in Seville on 1 March the shortlist offered basil first and
+ * said nothing about the fact that nothing would be sown until 14 August, and a
+ * hundred and ten days later it never had been. Narrowing the list instead would
+ * hide a crop somebody may legitimately want to plan for and would make the
+ * shortlist quieter the later in the year a gardener joins. `sowingWindowFor`
+ * reads those dates off the engine's own judgement, so the row and the held
+ * reason on the Tasks screen cannot name two different days.
+ *
+ * **It says both ends of the window, and it says them where a choice is made.**
+ * Both ends as of 21 August 2026 and finding 3 of MVP walkthrough 8: cantaloupe
+ * and watermelon have three days in a Minneapolis bed, and the near end alone
+ * would have described a season they do not have. The same change put the
+ * sentence on every row of the long list as well, and finding 2 of the ninth
+ * walkthrough took it back off the fitting group the next day. A row there
+ * carries no tick, neither melon reached the shortlist in any of the eight
+ * situations that walkthrough probed, and walked alone in a deep enough bed each
+ * one ends the season still planned, so the product was naming a plan nothing
+ * could take up. Saying instead that the window would probably not open
+ * would need the day a Minneapolis cell reaches the 18.3 C both records publish,
+ * which no curated figure anywhere states, so that sentence would be the product
+ * inventing the number the whole catalogue discipline exists to prevent. The
+ * shortlist keeps the sentence, and so do the ticked rows the plant list carries
+ * across from it; `leftOffReason` and `plantListReason` hold the other half.
+ *
+ * **A left-off reason that states how much of a bed one plant takes is retired
+ * rather than pending.** The area a plant occupies needs the gap between rows as
+ * well as the gap along one, and `spacing_in_row_cm` is the only spacing a
+ * curated record carries, so squaring it would be this module inventing an area
+ * no source published. The captain settled it on 18 August 2026: nothing here is
+ * waiting on a curated footprint, and no reason on either list states a figure
+ * for what a bed has left. `garden/add-planting.ts` keeps the same rule where it
+ * chooses which container a plant goes in.
  */
 
 /**
@@ -131,30 +173,80 @@ const SHORTLIST_SIZE_BY_TIME_BUDGET: Readonly<Record<WeeklyTimeBudget, number>> 
   hour_plus: 8,
 };
 
+/** One container the narrowing may put a crop in. */
+export interface FactContainer {
+  readonly kind: ContainerKind;
+  /** Usable rooting depth, in centimetres, which is the unit the schema holds. */
+  readonly depthCm: number;
+}
+
 /**
- * The physical facts about a space that decide whether a crop can grow in it.
+ * The facts a narrowing is made against: the space, its place and the day.
  *
- * Every one of them is something the gardener answered or the climate cell
- * derived. There is no purpose here on purpose: purpose decides what is
- * offered, never what is possible.
+ * Every one of them is something the gardener answered, something the climate
+ * cell derived, or the date the question is being asked on. There is no purpose
+ * here on purpose: purpose decides what is offered, never what is possible.
  */
 export interface SpaceFacts {
   readonly exposure: Exposure;
-  /** What the plants will be growing in. */
-  readonly containerKind: ContainerKind;
-  /** Usable rooting depth, in centimetres, which is the unit the schema holds. */
-  readonly depthCm: number;
+  /**
+   * What the plants will be growing in, which is every container the space has.
+   *
+   * A list rather than one kind and one depth, because a space that exists can
+   * hold a raised bed and a windowsill tray at once and a crop that suits either
+   * of them suits the space. Onboarding describes one container and hands over a
+   * list of one, which is the same answer it always gave.
+   */
+  readonly containers: readonly FactContainer[];
   /** Hours of sun a day the space is reckoned to get. */
   readonly sunHours: number;
-  /** `growing_season_days` from the climate cell. */
-  readonly growingSeasonDays: number;
+  /** The cell for the place, after the terrain guard. */
+  readonly climate: ClimateCell;
+  /**
+   * The day the shortlist is being asked on.
+   *
+   * Injected, never read from a clock, for the reason the engine's own rules
+   * take an instant: a narrowing that reads the clock cannot be replayed, and
+   * this one narrows on the date. `apps/app/src/clock.ts` is where the app reads
+   * it, once, for every surface.
+   */
+  readonly today: Date;
 }
 
-/** Why a crop cannot be grown in this space, in the two forms a row needs. */
+/**
+ * The ways a crop cannot be grown in this space this year.
+ *
+ * Named as well as written, because one of them is read rather than only drawn:
+ * a shortlist that offers nothing says a different sentence when the place is
+ * wrong from the one it says when the year has simply run out.
+ */
+export type StruggleKind =
+  | 'runs_past_your_season'
+  | 'too_late_this_year'
+  | 'no_sowing_left'
+  | 'needs_to_be_outside'
+  | 'sown_outdoors_only'
+  | 'never_reaches_the_ground'
+  | 'wrong_container'
+  | 'not_deep_enough'
+  | 'not_enough_sun';
+
+/**
+ * Why a crop cannot be grown in this space, in the forms a row needs.
+ *
+ * One sentence and not two. It used to carry a short label as well, on the
+ * understanding that the label sat beside the crop's name and the sentence went
+ * under it. Nothing ever drew it there: the row prefixed the label onto the
+ * sentence instead, and three of the six sentences already opened with their own
+ * constraint, so a gardener setting a garden up in August read "Too late this
+ * year. Too late to start this year. It needs 70 days from sowing". The card
+ * settles it, and it draws one caption under the crop's name: "Runs past your
+ * season. It needs 100 days of warmth and you have 74 before the first frost."
+ */
 export interface Struggle {
-  /** The constraint, beside the crop's name. */
-  readonly label: string;
-  /** The same constraint with both numbers in it, under the name. */
+  /** Which constraint it broke, for the one reader that has to tell them apart. */
+  readonly kind: StruggleKind;
+  /** The constraint it breaks, with both numbers, in one sentence. */
   readonly reason: string;
 }
 
@@ -182,11 +274,27 @@ export interface Shortlist {
   /** The crops offered, in the order they are drawn. Never longer than the band allows. */
   readonly offered: readonly ShortlistRow[];
   /**
-   * Every curated crop that will grow in this place, including the offered
-   * ones, with the reason each carries on the long list.
+   * Why the shortlist offered nothing, or null where it offered something.
+   *
+   * Two different facts and they need two different sentences. `nothing_curated`
+   * is the honest failure the plant-list card names: no curated record suits this
+   * place, and padding the list would be the failure the whole product exists to
+   * avoid. `nothing_left_to_sow` is the year having run out, which is the state
+   * the captain accepted on 13 August 2026 as the cost of a shortlist that only
+   * offers what can still be sown.
+   */
+  readonly offeredNothingBecause: 'nothing_curated' | 'nothing_left_to_sow' | null;
+  /**
+   * Every crop that will grow in this place, including the offered ones, with
+   * the reason each carries on the long list.
+   *
+   * Every crop the product can speak about, rather than every curated crop:
+   * `speakableIn` drops a crop it could build no sowing job for today, and such
+   * a crop is on none of these three lists. See that function for why it gets
+   * no refusal sentence instead.
    */
   readonly fits: readonly ShortlistRow[];
-  /** Every curated crop that does not fit, with the way it does not. */
+  /** Every one of those that does not fit, with the way it does not. */
   readonly struggles: readonly ShortlistRow[];
   /** How long the band allows the list to be, which the left-off reason states. */
   readonly size: number;
@@ -198,6 +306,15 @@ export interface Shortlist {
  * Checked in the order a gardener would notice, which is also the order from
  * hardest to softest: a season that is too short cannot be argued with, a
  * container can be swapped, and a sun estimate corrects itself as things grow.
+ *
+ * **The exposure is asked twice and both answers sit at the hard end.** A crop
+ * that will not live indoors is one refusal, and a crop whose record states no
+ * way of starting it that this space could take is another; neither can be
+ * argued with and neither changes tomorrow, so both stand above the container.
+ * The second is `sowingOutlookFor`'s answer rather than a reading of the record
+ * taken here, which is the whole discipline of this seam: a second reading is
+ * how the shortlist and the rules that release a sowing job came to disagree
+ * about the same crop three times running.
  *
  * @param crop - The curated record.
  * @param facts - What the gardener said about the space.
@@ -212,32 +329,312 @@ export function struggleFor(
   containerName: string,
 ): Struggle | null {
   const { suitability } = crop;
-  if (crop.sowing.days_to_maturity.max > facts.growingSeasonDays) {
+  const season = facts.climate.growing_season_days;
+  if (crop.sowing.days_to_maturity.max > season) {
     return {
-      label: RUNS_PAST_YOUR_SEASON,
-      reason: runsPastSeasonLine(crop.sowing.days_to_maturity.max, facts.growingSeasonDays),
+      kind: 'runs_past_your_season',
+      reason: runsPastSeasonLine(crop.sowing.days_to_maturity.max, season),
     };
   }
   if (facts.exposure === 'indoor' && suitability.indoor_viable === 'no') {
-    return { label: NEEDS_TO_BE_OUTSIDE, reason: notIndoorsLine() };
+    return { kind: 'needs_to_be_outside', reason: notIndoorsLine() };
   }
-  if (!suitability.container_kinds.includes(facts.containerKind)) {
-    return { label: WRONG_CONTAINER, reason: wrongContainerLine(containerName) };
+  const outlook = outlookFor(crop, facts);
+  if (outlook.kind === 'needs_outdoors') {
+    return { kind: 'sown_outdoors_only', reason: sownOutdoorsOnlyLine() };
   }
-  const minimumDepth = suitability.container_depth_min_cm;
-  if (minimumDepth !== undefined && minimumDepth > facts.depthCm) {
-    return {
-      label: NOT_DEEP_ENOUGH,
-      reason: tooShallowForItLine(depthOf(minimumDepth), depthOf(facts.depthCm)),
-    };
+  if (outlook.kind === 'never_reaches_the_ground') {
+    return { kind: 'never_reaches_the_ground', reason: neverReachesTheGroundLine() };
   }
+  const container = containerStruggleFor(crop, facts, depthOf, containerName);
+  if (container !== null) return container;
   if (suitability.sun_hours_min > facts.sunHours) {
     return {
-      label: NOT_ENOUGH_SUN,
+      kind: 'not_enough_sun',
       reason: notEnoughSunLine(suitability.sun_hours_min, facts.sunHours),
     };
   }
-  return null;
+  return outOfYearFor(crop, outlook, facts);
+}
+
+/**
+ * What the product can still do about starting this crop in this space today.
+ *
+ * One line, and the only place this module asks the question. `speakableIn` and
+ * `struggleFor` both need the answer and neither may derive it, so both come
+ * here and here alone reads the four things the engine's own judgement takes.
+ *
+ * @param crop - The curated record.
+ * @param facts - The space, its cell, its exposure and the day being asked about.
+ * @returns Whether a sowing is open, silent, out of year, or out of this space.
+ */
+function outlookFor(crop: CropRecord, facts: SpaceFacts): SowingOutlook {
+  return sowingOutlookFor(crop, facts.climate, facts.today, facts.exposure);
+}
+
+/**
+ * The shortlist row's sentence about when this crop is sown here, or null where
+ * a sowing is open today.
+ *
+ * **Asked of a shortlist row and of nothing else.** The plant list's fitting
+ * group carries no tick, so a date on one of its rows names a plan the gardener
+ * has no way of taking up; `plantListReason` carries that argument in full. The
+ * ticked group of the plant list still says it, because that group is the
+ * shortlist's own row carried across word for word.
+ *
+ * **The engine's own dates, never a second reading of them.** `sowingOutlookFor`
+ * gives both: the day the next sowing opens and the last day one is taken here
+ * at all this year. They are `SowWindow`'s own, which is what `sowDirectHold`
+ * and `sowingIsOverReason` write into the held reasons. From 22 August 2026 the
+ * Garden tab states the same two days about a crop already chosen, off the held
+ * reason itself, and `held/spoken.ts` is where both surfaces take the words
+ * from. Working either one out here from the record's own offset would be the
+ * second answer this whole seam exists to prevent.
+ *
+ * **Nothing is said where a sowing is open today**, which the fifth walkthrough
+ * settled and this change leaves alone: the product is not holding the seed
+ * back, so there is nothing for it to explain, and a sentence on every row would
+ * be noise on the screen where the gardener chooses. Where a day is named at
+ * all, both are, because a crop with three days in the year has its whole story
+ * in the second one. `notSownUntilLine` says why in full.
+ *
+ * A crop the calendar has run past has neither: `struggleFor` has already taken
+ * it off the shortlist and given it the calendar's own sentence, and this is
+ * only ever asked of a crop that fits.
+ *
+ * @param crop - The curated record.
+ * @param facts - The space, its cell, its exposure and the day being asked about.
+ * @returns The row's sowing sentence, or null where the crop can be sown today.
+ */
+function sowingWindowFor(crop: CropRecord, facts: SpaceFacts): string | null {
+  const outlook = outlookFor(crop, facts);
+  if (outlook.kind !== 'available') return null;
+  if (outlook.opens === null || outlook.closes === null) return null;
+  return notSownUntilLine(
+    dayAndMonth(windowDateOf(outlook.opens)),
+    dayAndMonth(windowDateOf(outlook.closes)),
+  );
+}
+
+/** Whether the crop's record names this kind of container at all. */
+function kindSuits(crop: CropRecord, container: FactContainer): boolean {
+  return crop.suitability.container_kinds.includes(container.kind);
+}
+
+/**
+ * Whether this container could hold this crop, on both curated gates at once.
+ *
+ * Exported because the flow that adds a plant to a space that already exists
+ * chooses which container to put it in, and it chooses from the containers this
+ * rule allows. Asking a second function would be a second answer to a question
+ * the shortlist has already given, and the two would come to disagree about a
+ * bed the gardener can see.
+ *
+ * @param crop - The curated record.
+ * @param container - One container of the space.
+ * @returns True where the crop could stand in it.
+ */
+export function containerSuitsCrop(crop: CropRecord, container: FactContainer): boolean {
+  return (
+    kindSuits(crop, container) &&
+    depthSuffices(crop.suitability.container_depth_min_cm, container.depthCm)
+  );
+}
+
+/**
+ * Whether anything in this space could hold this crop, and how it could not.
+ *
+ * Two answers rather than one, and the order is the order a gardener would
+ * notice: a container of the wrong kind is the wrong thing altogether, and a
+ * container of the right kind that is too shallow is the right thing too small.
+ * The depth reported is the deepest of the right kind, because that is the one
+ * the gardener would have reached for.
+ *
+ * **The comparison is `depthSuffices` and not a second reading of the two
+ * numbers.** A bed of exactly the wanted depth has never been refused here, and
+ * one short of it by less than the rounding both figures carry is not refused
+ * either; that module says why. What is left is a real shortfall, and
+ * `tooShallowLine` states it in whichever shape the gardener's own units allow.
+ *
+ * @param crop - The curated record.
+ * @param facts - The space and its containers.
+ * @param depthOf - Writes a length in centimetres in the gardener's own units.
+ * @param containerName - What the space's containers are called, in the gardener's words.
+ * @returns The struggle, or null where something in the space would hold it.
+ */
+function containerStruggleFor(
+  crop: CropRecord,
+  facts: SpaceFacts,
+  depthOf: (centimetres: number) => string,
+  containerName: string,
+): Struggle | null {
+  const rightKind = facts.containers.filter((container) => kindSuits(crop, container));
+  if (rightKind.length === 0) {
+    return { kind: 'wrong_container', reason: wrongContainerLine(containerName) };
+  }
+  const minimumDepth = crop.suitability.container_depth_min_cm;
+  if (minimumDepth === undefined) return null;
+  const deepest = Math.max(...rightKind.map((container) => container.depthCm));
+  if (depthSuffices(minimumDepth, deepest)) return null;
+  return {
+    kind: 'not_deep_enough',
+    reason: tooShallowLine(depthOf(minimumDepth), depthOf(deepest)),
+  };
+}
+
+/**
+ * The depth refusal, in whichever of its two shapes the figures allow.
+ *
+ * Both figures where they are written differently, and the requirement alone
+ * where they are not. `barelyTooShallowLine` says why the second shape exists;
+ * this is the one place that chooses between them, so the sentence cannot come
+ * apart from the comparison that produced it.
+ *
+ * @param needs - The crop's minimum, in the gardener's units.
+ * @param has - The deepest suitable container, in the same units.
+ * @returns The row's reason.
+ */
+function tooShallowLine(needs: string, has: string): string {
+  return needs === has ? barelyTooShallowLine(needs) : tooShallowForItLine(needs, has);
+}
+
+/**
+ * Whether the year has run out for this crop, and by how much.
+ *
+ * Last of the checks and deliberately so. Every one above it is a fact about the
+ * place and stays true tomorrow; this one is a fact about today. A crop in the
+ * wrong container is in the wrong container in March as well, and telling a
+ * gardener it is too late would be answering a question they did not ask.
+ *
+ * The captain settled it on 13 August 2026: the shortlist offers only what can
+ * still be sown today. Before that a gardener who set a garden up in August was
+ * offered crops whose season opened in April, under a sentence that said so, and
+ * planting three of them produced a week with nothing in it.
+ *
+ * Both figures come from the same two places every other reason here does: the
+ * record's own span from sowing to picking, and the frost the cell publishes at
+ * the percentile this crop's own frost tolerance selects.
+ *
+ * @param crop - The curated record.
+ * @param outlook - What the product can still do about starting this crop here.
+ * @param facts - The space, its cell and the day being asked about.
+ * @returns The struggle, or null where there is still time.
+ */
+function outOfYearFor(
+  crop: CropRecord,
+  outlook: SowingOutlook,
+  facts: SpaceFacts,
+): Struggle | null {
+  const shut = sowingIsShutFor(crop, outlook, facts);
+  if (shut !== null) return shut;
+  if (aSowingIsStillAhead(outlook)) return null;
+  return tooLateFor(crop, facts);
+}
+
+/**
+ * Whether the outlook still names a sowing this crop has ahead of it here.
+ *
+ * **The countback below may not contradict the outlook, and until 22 August 2026
+ * one crop could make it.** `tooLateFor` asks whether the crop still reaches
+ * picking before the frost, which is the right question for every late sowing
+ * meant to be picked in the year it goes in and the wrong one for a sowing that
+ * goes in around the frost on purpose and is picked the following year. Sweet
+ * pea in Minneapolis runs that countback down on 16 June and is offered an
+ * autumn sowing until 23 September, so it would have sat on the struggle list
+ * saying "too late to start this year" while the sowing rule was releasing it a
+ * job. That disagreement between the shortlist and the engine is the one this
+ * module's own doc says has already cost three faults.
+ *
+ * So the outlook is asked first and it is the authority. Nothing else changes:
+ * on every other crop the last dated way ahead closes on the same day the
+ * countback runs out, so the two already agreed and this only makes the order
+ * explicit.
+ *
+ * `closes` rather than the variant alone, because a record that states no sowing
+ * whatsoever is also `available` and has no date on it; the calendar has nothing
+ * to say about that crop and this is not the line that decides so.
+ *
+ * @param outlook - What the product can still do about starting this crop here.
+ * @returns True where a dated sowing has not passed yet.
+ */
+function aSowingIsStillAhead(outlook: SowingOutlook): boolean {
+  return outlook.kind === 'available' && outlook.closes !== null;
+}
+
+/**
+ * A crop every way of starting has run out for, and how long ago it did.
+ *
+ * **Which of the two sentences the calendar writes is the record's answer, and
+ * the date under it is the engine's.** `late_sowing_habit` is the record saying
+ * outright that no consulted source publishes a later sowing for this crop, so
+ * "no second sowing" is only ever the record's own claim repeated back; the
+ * countback below is what speaks for every other crop. `sowingOutlookFor` is
+ * where the date comes from, so the shortlist and the rules that release a
+ * sowing job cannot disagree about the same crop on the same day.
+ *
+ * Deriving that date here instead is what left this screen offering kale on
+ * every day of the Minneapolis year. Kale is only ever raised under cover, this
+ * check read the outdoor sowing window alone, and a crop with no outdoor window
+ * fell straight through it to the countback below, which measures a different
+ * thing and answers months too late. Four other crops fell through the same
+ * hole: aubergine, celosia, cherry tomato and sweet pepper.
+ *
+ * **A space that can hold no final position gets a third sentence, and it is the
+ * only one true there.** Under cover is the whole of what such a space can be
+ * offered, so a record's own claim about a late sowing is a claim about a window
+ * that space could never take, and the countback below measures a season that
+ * was never the constraint. Saying either would be the list explaining the wrong
+ * refusal. It is also the one branch here that may not fall through: a bed whose
+ * windows have all shut has always run its countback down too, and a windowsill
+ * in June has not, so a crop reaching this with nothing left to say would go
+ * back on the list of what fits with no sowing behind it.
+ *
+ * **A greenhouse left this branch on 20 August 2026.** A bed under glass is a
+ * final position now, so a greenhouse is judged on both ways of starting and
+ * "that is the only way to start it here" would be a sentence about a route it
+ * has. `canHoldAFinalPosition` is the same line `waysHere` in the engine draws,
+ * read here rather than restated.
+ *
+ * @param crop - The curated record.
+ * @param outlook - What the product can still do about starting this crop here.
+ * @param facts - The space, its cell and the day being asked about.
+ * @returns The struggle, or null where a sowing is still open to this crop.
+ */
+function sowingIsShutFor(
+  crop: CropRecord,
+  outlook: SowingOutlook,
+  facts: SpaceFacts,
+): Struggle | null {
+  if (outlook.kind !== 'shut') return null;
+  const shutDaysAgo = Math.max(0, differenceInDays(outlook.on, facts.today));
+  if (!canHoldAFinalPosition(facts.exposure)) {
+    return { kind: 'no_sowing_left', reason: underCoverWindowShutLine(shutDaysAgo) };
+  }
+  if (crop.sowing.late_sowing_habit !== 'none') return null;
+  return { kind: 'no_sowing_left', reason: noSowingLeftLine(shutDaysAgo) };
+}
+
+/**
+ * A crop the year has run down past, counted off its own span and the frost.
+ *
+ * Asked only once the outlook has agreed there is nothing ahead, because this
+ * countback measures one thing and the outlook measures the year. `outOfYearFor`
+ * is where that order is kept.
+ *
+ * @param crop - The curated record.
+ * @param facts - The space, its cell and the day being asked about.
+ * @returns The struggle, or null where there is still time.
+ */
+function tooLateFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
+  const year = facts.today.getUTCFullYear();
+  const last = lastSowingThatMatures(crop, facts.climate, year);
+  const needs = daysFromSowingToHarvest(crop);
+  if (last === null || needs === null || last.getTime() >= facts.today.getTime()) return null;
+  const frost = dateOfFirstAutumnFrost(facts.climate, year, crop.suitability.frost_tolerance);
+  return {
+    kind: 'too_late_this_year',
+    reason: tooLateThisYearLine(needs, Math.max(0, differenceInDays(facts.today, frost))),
+  };
 }
 
 /**
@@ -334,6 +731,22 @@ function maturityOf(crop: CropRecord): string {
 }
 
 /**
+ * An offered crop's reason, in both the wordings the two lists draw.
+ *
+ * The distinguishing clause is assigned once across the whole offered set, so
+ * the long list may not work one out for itself. It takes this crop's own,
+ * which is what the plant-list card means by "never reworded, or it reads as a
+ * different crop"; the only thing it drops is the sentence about the calendar.
+ */
+interface OfferedReason {
+  readonly crop: CropRecord;
+  /** The whole reason, which the shortlist row draws. */
+  readonly onTheShortlist: string;
+  /** The same reason with nothing said about the calendar, for the plant list. */
+  readonly onTheLongList: string;
+}
+
+/**
  * The reason on every shortlist row, assigned so that no two rows say the same
  * thing.
  *
@@ -342,10 +755,17 @@ function maturityOf(crop: CropRecord): string {
  * per row. `longest` is withheld from a list of one, where being the longest
  * crop on it says nothing.
  *
+ * The day the sowing opens is not one of the four and never competes with them:
+ * it is a fact about the calendar rather than about what tells this crop apart
+ * from the one under it, so every shortlist row that has one carries it. It is
+ * also the only difference between the two wordings, which is why both are built
+ * here from one clause rather than by a second reading somewhere else.
+ *
  * @param offered - Every crop the shortlist offers, in the order it draws them.
- * @returns One reason per crop, in the same order.
+ * @param facts - The space, its cell and the day being asked about.
+ * @returns One pair of reasons per crop, in the same order.
  */
-function reasonsFor(offered: readonly CropRecord[]): readonly string[] {
+function reasonsFor(offered: readonly CropRecord[], facts: SpaceFacts): readonly OfferedReason[] {
   const longest = Math.max(...offered.map((crop) => crop.sowing.days_to_maturity.max));
   const sunniest = Math.max(...offered.map((crop) => crop.suitability.sun_hours_min));
   const spokenFor = new Set<string>();
@@ -357,13 +777,24 @@ function reasonsFor(offered: readonly CropRecord[]): readonly string[] {
         candidate.holds(crop, longest, sunniest),
     );
     if (rule !== undefined) spokenFor.add(rule.clause);
-    return shortlistReason(maturityOf(crop), rule?.clause ?? null);
+    const clause = rule?.clause ?? null;
+    return {
+      crop,
+      onTheLongList: shortlistReason(maturityOf(crop), clause, null),
+      onTheShortlist: shortlistReason(maturityOf(crop), clause, sowingWindowFor(crop, facts)),
+    };
   });
 }
 
 /** What the narrowing rule needs to know. */
 export interface ShortlistInput {
-  /** Every curated crop, in whatever order the catalogue holds them. */
+  /**
+   * Every curated crop, in whatever order the catalogue holds them.
+   *
+   * The whole catalogue, and the narrowing is this module's. A caller that
+   * filtered it first would be making the same judgement in a second place,
+   * which is the shape of defect `speakableIn` exists to close.
+   */
   readonly catalogue: readonly CropRecord[];
   readonly facts: SpaceFacts;
   /** What the gardener said the space is for, which decides what is eligible. */
@@ -374,6 +805,50 @@ export interface ShortlistInput {
   readonly depthOf: (centimetres: number) => string;
   /** What the space's container is called, in the gardener's words. */
   readonly containerName: string;
+}
+
+/**
+ * The crops the product can say anything at all about sowing here today.
+ *
+ * Not a narrowing of the list so much as a narrowing of the catalogue, and it
+ * runs before every other check for that reason. `struggleFor` answers how a
+ * crop does not fit a place; this answers whether the product has a sowing to
+ * offer for it at all, and where it has none there is no honest row to draw.
+ * A crop that is neither offered, nor on the list of what fits, nor on the list
+ * of what struggles is simply not put in front of the gardener, and
+ * `plantingsFor` in `garden/add-planting.ts` already skips a slug on none of the
+ * three lists.
+ *
+ * That silence is the same one `sowing.field_confidence` asks for everywhere
+ * else. `AGENTS.md` states it as an invariant: a field marked low confidence
+ * blocks every task built from it, and marking a figure low is a decision to
+ * stay silent about it rather than a note in the margin. So the crop gets no
+ * refusal sentence either, because every sentence the plant list can write
+ * would be about the place or the year and this is about neither: it would say
+ * "past its sowing window" of a crop whose window is open, or "too late to
+ * start this year" of a crop the season is long enough for.
+ *
+ * The judgement itself is the task engine's, through `sowingOutlookFor`, which
+ * dates the same windows the sowing rules are offered from and reads confidence
+ * off the same lists they cite. Asking the crop record here instead is what let
+ * this list offer seven of thirty-five curated crops that the validator would
+ * then build no job from.
+ *
+ * **It answers about a crop in a space on a day**, which is why a crop can leave
+ * the catalogue in May and be back in it in June, and why a greenhouse and the
+ * bed beside it do not draw the same list. Sunflower is the case:
+ * the product raises it under cover on figures nothing objects to and can never
+ * date it a direct sowing, so it is real until the window under cover closes on
+ * 19 April, silent while the only windows ahead of the gardener are the two the
+ * record asked for silence about, and back on the list of what struggles once
+ * those have passed too and the calendar has something true to say.
+ *
+ * @param catalogue - Every curated crop.
+ * @param facts - The space, its cell and the day being asked about.
+ * @returns The crops there is still something true to say about.
+ */
+function speakableIn(catalogue: readonly CropRecord[], facts: SpaceFacts): readonly CropRecord[] {
+  return catalogue.filter((crop) => outlookFor(crop, facts).kind !== 'silenced');
 }
 
 /**
@@ -388,7 +863,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
 
   const struggles: ShortlistRow[] = [];
   const fitting: CropRecord[] = [];
-  for (const crop of catalogue) {
+  for (const crop of speakableIn(catalogue, facts)) {
     const struggle = struggleFor(crop, facts, depthOf, containerName);
     if (struggle === null) fitting.push(crop);
     else struggles.push({ crop, reason: struggle.reason, struggle });
@@ -396,23 +871,64 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
 
   const wanted = fitting.filter((crop) => eligibleFor(purpose, crop)).sort(orderFor(purpose));
   const offeredCrops = wanted.slice(0, size);
-  const reasons = reasonsFor(offeredCrops);
-  const offered = offeredCrops.map((crop, index) => ({
-    crop,
-    reason: reasons[index] ?? shortlistReason(maturityOf(crop), null),
+  const reasons = reasonsFor(offeredCrops, facts);
+  const offered = reasons.map((row) => ({
+    crop: row.crop,
+    reason: row.onTheShortlist,
     struggle: null,
   }));
 
-  const onTheShortlist = new Map(offered.map((row) => [row.crop.slug, row.reason]));
+  const carriedAcross = new Map(reasons.map((row) => [row.crop.slug, row.onTheLongList]));
   const fits = fitting
     .map((crop) => ({
       crop,
-      reason: onTheShortlist.get(crop.slug) ?? leftOffReason(crop, offeredCrops, size, purpose),
+      reason: carriedAcross.get(crop.slug) ?? leftOffReason(crop, offeredCrops, size, purpose),
       struggle: null,
     }))
     .sort(byName);
 
-  return { offered, fits, struggles: struggles.sort(byName), size };
+  return {
+    offered,
+    fits,
+    struggles: struggles.sort(byName),
+    size,
+    offeredNothingBecause: emptyBecause(offered, struggles),
+  };
+}
+
+/**
+ * The two struggles the calendar causes rather than the place.
+ *
+ * A crop the year has run down past, and a crop whose one sowing window shut.
+ * Both mean the same thing to the empty state below, which is that the list is
+ * short because of the date rather than because the catalogue is thin, and
+ * neither of them reads the same in March.
+ */
+const OUT_OF_YEAR_KINDS: readonly StruggleKind[] = ['too_late_this_year', 'no_sowing_left'];
+
+/** Whether this struggle is one the calendar caused. */
+function isOutOfYear(struggle: Struggle | null): boolean {
+  return struggle !== null && OUT_OF_YEAR_KINDS.includes(struggle.kind);
+}
+
+/**
+ * Which of the two silences this is, or null where the list is not silent.
+ *
+ * A crop that ran out of year is a crop this place suits in every other way,
+ * because the date is the last check `struggleFor` makes. So one of those is
+ * enough to say the year is what emptied the list rather than the place.
+ *
+ * @param offered - What the shortlist offered.
+ * @param struggles - Every crop that could not be offered, with the way it could not.
+ * @returns The reason, or null.
+ */
+function emptyBecause(
+  offered: readonly ShortlistRow[],
+  struggles: readonly ShortlistRow[],
+): Shortlist['offeredNothingBecause'] {
+  if (offered.length > 0) return null;
+  const outOfYear = struggles.some((row) => isOutOfYear(row.struggle));
+  return outOfYear ? 'nothing_left_to_sow' : 'nothing_curated';
 }
 
 /**
@@ -424,6 +940,28 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
  * took that place, and the card writes exactly that sentence for the spring
  * onion. A crop of a category nothing on the list shares simply ran off the end
  * of a list the gardener's own week set the length of.
+ *
+ * **And it says nothing about when the crop would be sown.** It said both ends
+ * of the window for one day, on 21 August 2026, so that the row a gardener
+ * hunting for one particular crop reads would carry the product's own judgement
+ * about the calendar; finding 2 of the ninth walkthrough took it back off,
+ * because this row carried no tick and the shortlist did not offer the crop, so
+ * a date on it was a plan with no way for either party to take it up.
+ * `plantListReason` holds the argument, and the sentence stands where a choice
+ * is made: on the shortlist, and on the ticked rows the plant list carries
+ * across from it word for word.
+ *
+ * **Half of that argument stopped being true later the same day**, when the
+ * captain gave the fitting group a control; see `PlantCard` in
+ * `screens/onboarding/crops.tsx`. The row does carry a way to take the crop now,
+ * and the crop it costs most on is the melon: cantaloupe and watermelon are
+ * `very_tender`, so their one outdoor sowing opens on the ninth-in-ten frost and
+ * shuts three days later, and a gardener who takes one gets two acquisition
+ * cards and nothing else all season. Putting the sentence back is a decision
+ * about wording that a design audit owns rather than one to make here, so it is
+ * filed in
+ * `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` and
+ * this row is unchanged.
  *
  * @param crop - The crop that was left off.
  * @param offered - What the shortlist offered instead.
@@ -437,14 +975,33 @@ function leftOffReason(
   size: number,
   purpose: SpacePurpose,
 ): string {
-  const maturity = maturityOf(crop);
+  return plantListReason(maturityOf(crop), leftOffClause(crop, offered, size, purpose));
+}
+
+/**
+ * Which of the three left-off clauses this crop takes.
+ *
+ * Split out from the row above so that choosing the clause and writing the row
+ * are one job each, which is what keeps either of them inside the branch ceiling
+ * the gate holds this repository to.
+ *
+ * @param crop - The crop that was left off.
+ * @param offered - What the shortlist offered instead.
+ * @param size - How long the band allowed the list to be.
+ * @param purpose - What the gardener said the bed is for.
+ * @returns The clause, without the maturity sentence in front of it.
+ */
+function leftOffClause(
+  crop: CropRecord,
+  offered: readonly CropRecord[],
+  size: number,
+  purpose: SpacePurpose,
+): string {
   if (purpose === 'food' || purpose === 'flowers') {
-    if (!eligibleFor(purpose, crop)) {
-      return plantListReason(maturity, notWhatThisBedIsForLine(purpose));
-    }
+    if (!eligibleFor(purpose, crop)) return notWhatThisBedIsForLine(purpose);
   }
   const sameKind = offered.find((row) => row.crop_category === crop.crop_category);
   return sameKind === undefined
-    ? plantListReason(maturity, shortlistFullLine(size))
-    : plantListReason(maturity, crowdedOutLine(sameKind.common_name.toLowerCase()));
+    ? shortlistFullLine(size)
+    : crowdedOutLine(sameKind.common_name.toLowerCase());
 }

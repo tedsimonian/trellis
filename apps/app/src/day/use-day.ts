@@ -1,13 +1,16 @@
-import type { UnitPreferences } from '@trellis/domain';
+import type { TaskStatus, UnitPreferences } from '@trellis/domain';
+import { synthesise } from '@trellis/task-engine';
 
-import { useReachability } from '../reachability';
-import { answersOn, type AnswerDraft } from '../record/answers';
+import type { Reachability } from '../notice';
+import { useReachability } from '../use-reachability';
+import type { Answer, AnswerDraft, AnswerLog } from '../record/answers';
 import { useRecord } from '../record/provider';
+import { useOutbox } from '../record/use-outbox';
 import { seasonSheet, type SeasonSheet } from '../season/sheet';
 import { useClock } from '../use-clock';
 import { useSeason } from '../use-season';
 import { deviceDateOf } from './calendar';
-import type { Season } from './season';
+import { candidatesById, type Season } from './season';
 import { dayScreen, type DayScreen } from './state';
 
 /**
@@ -63,6 +66,127 @@ export interface DayHandle {
 }
 
 /**
+ * What each answer means to the database's own status lattice.
+ *
+ * Exhaustive over `Answer`, so a fifth answer fails to compile here rather than
+ * quietly falling through to `released`. A deferral is `released`: putting a job
+ * off says nothing happened, so the job stands exactly where the engine left it.
+ *
+ * `Not yet` is `completed`, and that is not a slip. The job it answers is a
+ * question, and the job was to go and look; the gardener did, and the question
+ * has nothing left to ask. What they saw is a fact about the plant rather than
+ * about the question, and the plant is not in this lattice at all: a stage that
+ * did not move is `plantings.current_stage_key` staying where it is. Calling it
+ * `expired` would say the gardener refused to answer.
+ */
+const STATUS_OF_ANSWER: Readonly<Record<Answer, TaskStatus>> = {
+  done: 'completed',
+  declined: 'expired',
+  'not-today': 'released',
+  'not-yet': 'completed',
+};
+
+/**
+ * What the device believes a job's status is, for the outbox's own reading of
+ * the lattice.
+ *
+ * A season the app is holding contains released jobs and nothing else: nothing
+ * in it has ever been completed, cancelled or expired, because a status is not
+ * part of a season and the app has no read of one. So the belief comes from the
+ * answer log, which is the only thing on the device that knows a job has been
+ * settled, and a job with no answer is `released`.
+ *
+ * Null for a job the season does not hold at all, which sends the answer anyway:
+ * the database is the authority and a season the phone has not caught up with is
+ * not a reason to throw an answer away.
+ *
+ * @param season - The gardener's season.
+ * @param log - Everything they have answered, or null before the device answers.
+ * @param taskId - The job in question.
+ * @returns What the device believes, or null where it believes nothing.
+ */
+function statusOfTask(season: Season, log: AnswerLog | null, taskId: string): TaskStatus | null {
+  if (log === null || !candidatesById(season).has(taskId)) return null;
+  const answered = log.filter((record) => record.taskId === taskId).at(-1);
+  // Nothing said means the job is where the engine left it. It is not `null`,
+  // which means the device has no opinion at all, and the two are different to
+  // the lattice: `released` lets an ordinary answer through and `null` is what
+  // sends one blind.
+  return answered === undefined ? 'released' : STATUS_OF_ANSWER[answered.answer];
+}
+
+/**
+ * The headline of the most recently refused answer, or null.
+ *
+ * The most recent one alone, because a refusal is rare and two at once would be
+ * a screen full of the product explaining itself. The words come from the job
+ * rather than from the answer, because the gardener remembers the job.
+ *
+ * @param season - The gardener's season.
+ * @param units - The two unit settings the headline is written in.
+ * @param refused - Every refusal the outbox is holding.
+ * @returns The headline, or null.
+ */
+function refusedHeadline(
+  season: Season,
+  units: UnitPreferences,
+  refused: readonly { readonly record: { readonly taskId: string } }[],
+): string | null {
+  const last = refused.at(-1);
+  if (last === undefined) return null;
+  const candidate = candidatesById(season).get(last.record.taskId);
+  return candidate === undefined
+    ? null
+    : synthesise(candidate, candidate.window_start, units).headline;
+}
+
+/** Everything the two readings below are derived from. */
+interface ReadingInput {
+  readonly season: Season;
+  /** Everything the gardener has answered, or null before the device answers. */
+  readonly log: AnswerLog | null;
+  readonly today: string;
+  readonly clock: Date;
+  readonly units: UnitPreferences;
+  readonly reachability: Reachability;
+  /** True while the last save is still owed to device storage. */
+  readonly saveFailed: boolean;
+  /** The headline of the most recently refused answer, or null. */
+  readonly refusedJob: string | null;
+}
+
+/**
+ * The day and the season sheet over it, or a pair of nulls until the log is in.
+ *
+ * The two are built together because the sheet is derived from the day rather
+ * than from the clock: the day the screen settled on is the day the sheet is
+ * about, so a season that does not reach today shows its last known day on both.
+ * Deriving them apart is what would let them disagree.
+ *
+ * @param input - The season, the log, the instant and the gardener's settings.
+ * @returns The screen and the sheet.
+ */
+function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'sheet'> {
+  const { season, log, today, clock, units, reachability, saveFailed, refusedJob } = input;
+  if (log === null) return { screen: null, sheet: null };
+
+  const screen = dayScreen({
+    season,
+    today,
+    clock,
+    units,
+    log,
+    reachability,
+    saveFailed,
+    refusedJob,
+  });
+  return {
+    screen,
+    sheet: seasonSheet({ season, date: screen.date, at: screen.at, units, log }),
+  };
+}
+
+/**
  * Follows the day the gardener is working through.
  *
  * @param units - The gardener's two unit settings, which every figure is written in.
@@ -76,26 +200,28 @@ export function useDay(units: UnitPreferences): DayHandle {
   const record = useRecord();
   const log = record.log;
 
-  const screen =
-    log === null
-      ? null
-      : dayScreen({
-          season: SEASON,
-          today,
-          clock,
-          units,
-          answers: answersOn(log, today),
-          reachability,
-          saveFailed: record.saveFailed,
-        });
+  // The outbox drains from here because this is the first place with both halves
+  // of what it needs: the log, and the season that says where the season came
+  // from. It sends nothing while that answer is `device`, which is every season
+  // the app can read today.
+  const outbox = useOutbox({
+    log,
+    origin: SEASON.origin,
+    statusOf: (taskId) => statusOfTask(SEASON, log, taskId),
+  });
+  // No guard on the log here: with no log the outbox holds no refusals, so this
+  // is already null before it is asked.
+  const refusedJob = refusedHeadline(SEASON, units, outbox.refused);
+  const reading = readingOf({
+    season: SEASON,
+    log,
+    today,
+    clock,
+    units,
+    reachability,
+    saveFailed: record.saveFailed,
+    refusedJob,
+  });
 
-  // The sheet is derived from the day rather than from the clock, because the
-  // day the screen settled on is the day the sheet is about: a season that does
-  // not reach today shows its last known day on both.
-  const sheet =
-    screen === null || log === null
-      ? null
-      : seasonSheet({ season: SEASON, date: screen.date, at: screen.at, units, log });
-
-  return { screen, sheet, today, season: SEASON, answer: record.append, retry: record.retry };
+  return { ...reading, today, season: SEASON, answer: record.append, retry: record.retry };
 }

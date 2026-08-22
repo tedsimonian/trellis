@@ -406,9 +406,8 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         value: 'other',
         label: 'other',
         rationale:
-          'Families with a single member in the crop set, such as nasturtium (Tropaeolaceae) and sweet pea. The linter skips cross-crop family comparison for this value rather than comparing unrelated plants.',
-        reserved:
-          'The escape hatch for a crop outside the named families. Unused, and a record reaching for it is a prompt to add the real family.',
+          'Families with a single member in the crop set. Nasturtium is the first and so far the only one: Tropaeolaceae carries no other crop the product would ever offer, so a value of its own would be a vocabulary entry with one member for good. The linter skips cross-crop family comparison for this value rather than comparing unrelated plants.',
+        reserved: null,
       },
     ],
   },
@@ -1180,6 +1179,40 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       },
     ],
   },
+  late_sowing_habit: {
+    summary:
+      "Whether the crop has a second sowing late in the year, after its curated spring band has shut, and how that sowing is dated. The curated band opens on an offset every extension service publishes and closes on a bound ten of the thirteen conflict notes on that field call the curator's own, so a gardener who set a garden up in August was offered nothing at all. The engine answered that by deriving a late window for every crop alike. This field is where the answer belongs instead, because when a crop may be sown is agronomic advice and a beginner given the wrong one loses their first crop.",
+    options: [
+      {
+        value: 'counted_back_from_frost',
+        label: 'counted_back_from_frost',
+        rationale:
+          'There is a late sowing, and it is dated by counting the record\'s own `sowing.days_to_maturity` back from the first autumn frost the crop\'s frost tolerance selects. That is the rule the consulted fall gardening publications state and it is the whole of it: Iowa State says "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date", and adds that a tender crop needs longer because it will not stand a light frost, which is the percentile the frost band is already read at. Both figures are curated already, so the record states that the rule applies here rather than restating a number it can read.',
+        reserved: null,
+      },
+      {
+        value: 'overwinters_from_autumn_sowing',
+        label: 'overwinters_from_autumn_sowing',
+        rationale:
+          'There is a late sowing, it goes in in autumn, and what it is sown for is the following spring. Iowa State names the cool season annuals a fall planting takes and says what is planted in fall "can be left in the ground through the winter months"; Clemson marks the annuals that "can be sown as seed in the fall"; Georgia lists Annuals to Sow in Fall. Not one of the three dates that sowing off days to maturity, because maturity is not what it is racing. What has to happen before the winter is emergence, so the window closes on the last day the seed can still come up before the first autumn frost, which is the record\'s own `sowing.germination_days` counted back from it. The days to maturity are not read at all, which is the whole difference from the value above.',
+        reserved: null,
+      },
+      {
+        value: 'none',
+        label: 'none',
+        rationale:
+          "There is no late sowing. Either the crop is never sown outdoors at all, so a late outdoor window would be about a sowing that never happens, or the publications that name which crops a fall garden takes considered this crop's category and left it out. The product then says nothing once the curated band shuts, which is the silent direction and the safe one.",
+        reserved: null,
+      },
+      {
+        value: 'not_curated',
+        label: 'not_curated',
+        rationale:
+          "Nobody has read a source about a late sowing for this crop yet, and the engine's own derivation still answers for it. Every fall gardening publication consulted names vegetables only, so for an ornamental annual absence from one carries no information either way, and saying `none` on that basis would be inventing a refusal. This value is what makes the fallback visible rather than silent: a record carrying it is a curation job outstanding, and the derivation goes the day the last one is answered.",
+        reserved: null,
+      },
+    ],
+  },
   leaf_tone: {
     summary:
       "Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two crops on the same silhouette apart, and this is the half of it that answers for the leaves. The values are the earth palette's own leaf tokens and nothing else: a crop chooses a step of a ramp the design system already publishes, and never a colour of its own. The order is declared, from the lightest tone to the darkest, and the drawing reads it as an order rather than as a set of names. Like `plant_archetype` it is uncited, because no extension source publishes how green a plant is.",
@@ -1277,6 +1310,32 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         value: 'manual',
         label: 'manual',
         rationale: 'The user typed a place. A first-class path, never a fallback.',
+        reserved: null,
+      },
+    ],
+  },
+  notification_channel: {
+    summary:
+      'Which channel a notification was sent on. Three, and no fourth: two importance levels for the daily digest and one for the frost interrupt. A single digest that fires loudly on a day with nothing to do is muted within a fortnight, and muting it takes the interrupt down with it, so which level is used is decided by whether there is work rather than by how much attention the product wants. Closed because the phone creates one Android channel per value at first launch and the sender names one on every push, so a fourth has to break the compile at both ends.',
+    options: [
+      {
+        value: 'digest.quiet',
+        label: 'digest.quiet',
+        rationale:
+          'The daily digest on a day with no work. Posts to the shade with no sound, no vibration and no badge. It is there if you look, and it is what tells a beginner the system is still watching rather than broken.',
+        reserved: null,
+      },
+      {
+        value: 'digest.active',
+        label: 'digest.active',
+        rationale: 'The daily digest on a day with work. Sound, and one thing named.',
+        reserved: null,
+      },
+      {
+        value: 'frost.interrupt',
+        label: 'frost.interrupt',
+        rationale:
+          'The forecast crossed the frost threshold and a task about it is still open. Its own channel so it can be kept while the digest is muted, and the only class allowed to break through. It is not scheduled at all: it fires on a change in the weather, which is why it can be trusted to mean something.',
         reserved: null,
       },
     ],
@@ -1512,7 +1571,8 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       {
         value: 'direct_sow',
         label: 'direct_sow',
-        rationale: 'Seed goes straight into its final position outdoors.',
+        rationale:
+          'Seed goes straight into its final position rather than into a tray to be moved on later. A final position is a bed, a pot, a plastic container or a grow bag the crop is grown to harvest in, and it counts whether that stands under the open sky or under glass: sowing radish straight into a greenhouse bed is ordinary practice. A windowsill tray is not one, because nothing roots in it, and neither is anything inside a dwelling.',
         reserved: null,
       },
       {
@@ -1589,7 +1649,7 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
   },
   readiness_mark: {
     summary:
-      'What the gardener has said about already owning one kind of supply. The have-or-need mark the design system puts on the container spec card, in the vocabulary the engine reads: a specification nobody has confirmed is a document, and the mark is what turns it into a job. Three states, because unknown is not the same as fine. Its database column arrives with the slice that first writes a planting at run time.',
+      'What the gardener has said about already owning one kind of supply. The have-or-need mark the design system puts on the container spec card, in the vocabulary the engine reads: a specification nobody has confirmed is a document, and the mark is what turns it into a job. Three states, because unknown is not the same as fine. Stored a row at a time in `planting_supply_marks`, keyed on the plant and the supply together.',
     options: [
       {
         value: 'have_it',

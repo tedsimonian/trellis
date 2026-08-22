@@ -16,6 +16,7 @@ import {
   heatStressResponseSchema,
   humidityBandSchema,
   indoorViableSchema,
+  lateSowingHabitSchema,
   leafToneSchema,
   lifecycleSchema,
   pinchStyleSchema,
@@ -363,6 +364,22 @@ export const sowingSchema = withProvenance({
   /** Negative is before the last spring frost. Absent where the crop is never direct sown. */
   sow_outdoor_weeks_relative_to_last_frost: rangeSchema.optional(),
   /**
+   * Whether there is a second sowing after the curated band above has shut.
+   *
+   * Required, and answered on every record, for the reason `succession_habit`
+   * is: "this crop has no late sowing" is a fact a curator checked, and a field
+   * nobody has filled in is not. The engine has to tell them apart, and until
+   * this field existed it could not, so it derived a late window for every crop
+   * alike off the same arithmetic. That is agronomic advice, and where it lives
+   * is the whole point of the field.
+   *
+   * It sits in this group because it answers the question this group already
+   * answers, which is when the crop is started, and because both figures the
+   * late window is dated from are here: `days_to_maturity` and the basis it is
+   * counted from. The offset is not restated, because it can be read.
+   */
+  late_sowing_habit: lateSowingHabitSchema,
+  /**
    * How long before it is set out the seed is started under cover.
    *
    * Stated relative to transplanting rather than to the last frost, because
@@ -638,6 +655,30 @@ export const stageEntryConditionSchema = z.discriminatedUnion('kind', [
 export const stageSchema = z.strictObject({
   stage_key: stageKeySchema,
   entry_condition: stageEntryConditionSchema,
+  /**
+   * What enters this stage instead for a plant sown where it will grow.
+   *
+   * A spine describes one route and most crops only have one, so this is absent
+   * on 31 of the 35 records and reads exactly as it did before it existed. The
+   * four it is for are basil, broccoli, cabbage and cauliflower, which publish
+   * `direct_sow` beside `sow_indoor_transplant` and gate `vegetative` on a
+   * completed `transplant`. A gardener who sows one of those where it will grow
+   * has a plant that will never be transplanted, so that gate can never be met
+   * and the plant stood at `seedling` from spring to autumn: no watering at the
+   * stage's own rate, no protection, and never a word about picking it.
+   *
+   * **It is a second condition rather than a second spine because one stage of
+   * five differs.** Duplicating the other four would be four chances for the two
+   * copies to drift, and the durations, the water, the frost tolerance and the
+   * actions are facts about the plant rather than about how it was started.
+   *
+   * **It is read off the planting and never off the crop**, because the route is
+   * the gardener's own: `wasRaisedUnderCover` in the task engine is the one
+   * reader, and `plantings.raised_under_cover` is what it asks. A record that
+   * publishes no `direct_sow` must not carry this, and this must never name a
+   * `transplant`, both of which the linter refuses.
+   */
+  entry_condition_direct_sown: stageEntryConditionSchema.optional(),
   typical_duration_days: rangeSchema.optional(),
   water_mm_per_week: z.number().positive().optional(),
   frost_tolerance_at_stage: frostToleranceSchema,
@@ -801,6 +842,7 @@ export const cropRecordSchema = z.strictObject({
 export type CropRecord = z.infer<typeof cropRecordSchema>;
 export type CropAppearance = z.infer<typeof appearanceSchema>;
 export type CropStage = z.infer<typeof stageSchema>;
+export type StageEntryCondition = z.infer<typeof stageEntryConditionSchema>;
 export type CropTraining = z.infer<typeof trainingSchema>;
 export type CropHeat = z.infer<typeof heatSchema>;
 export type GreenhouseTarget = z.infer<typeof greenhouseTargetSchema>;

@@ -37,15 +37,80 @@ import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
  */
 
 /**
- * How long a request may take before it is a failure.
+ * How long one attempt at one read may take before it is a failure.
  *
- * Thirty seconds for the archive, because it is thirty years of daily rows and
- * the service computes it per request; ten for the forecast, which is a
- * fortnight. Both are the numbers `packages/config` defaults the same two
- * requests to for the command line tools.
+ * A ceiling bounds an honest answer. It is not a budget for a gardener's
+ * patience: patience is spent on the whole read, and the shared retry policy in
+ * `packages/open-meteo/src/read.ts` fixes that at three attempts, so what
+ * somebody actually sits through is the ceiling three times over plus 400 ms of
+ * backoff. The ceiling is the only lever this file has on that wait, and it
+ * moves it in threes.
+ *
+ * That cuts both ways, which is why neither figure below is picked.
+ *
+ * Above the slowest honest answer, every extra second buys nothing. A host that
+ * answers has already answered, so the seconds past that point are only ever
+ * spent on a host that was never going to answer, three times over.
+ *
+ * Below it, a host that is alive and working is cut off, and that does not save
+ * the wait. The gardener is handed the ruled failure card and their one move is
+ * to press the control again, so the whole wait is paid twice and a failure is
+ * added to it. Too low is worse than too high, which is why each figure is
+ * rounded up to the next whole second rather than to the nearest one.
+ *
+ * So each is the slowest that host was measured to answer, carried onto Chrome
+ * DevTools' Fast 3G profile, which is the standard stand-in for a usable but
+ * poor mobile connection. `docs/open-meteo-response-times.md` holds the
+ * measurement, the nineteen coordinates it was taken at and the arithmetic.
+ *
+ * The command line is deliberately not these two. It sends one number for both
+ * hosts, which is `TRELLIS_REQUEST_TIMEOUT_MS` in `packages/config/src/env.ts`
+ * and twenty seconds by default, because a script has nobody watching it and
+ * does not care which of the two is the slow one.
+ *
+ * What the gardener sees meanwhile is unchanged and is not this file's to
+ * decide. `component-states.html` gives this product no spinner at all and
+ * `component-controls.html` has a control mid-act draw its own working state,
+ * so the control that started the read carries `FINDING_YOU` or `LOOKING` for
+ * as long as the attempts run. A read that blinks three times still ends on the
+ * ruled failure card with every answer behind it kept.
  */
-const ARCHIVE_TIMEOUT_MS = 30_000;
-const FORECAST_TIMEOUT_MS = 10_000;
+
+/**
+ * The archive read, which is the place question.
+ *
+ * The archive is a computation rather than a lookup: thirty years of two daily
+ * variables, computed per request, and a gardener's own coordinate is a cold
+ * one by construction because the vendor caches on the URL. The slowest of
+ * nineteen cold coordinates spent 15.52 s on its own work and returned 248 kB,
+ * and seven of the nineteen landed within 2.5 s of it with none past it, so the
+ * slow end is a shoulder rather than an open tail.
+ * On Fast 3G that is 4.05 s of setup and request, 15.52 s of the host's own
+ * work, and 1.24 s of body, which is 20.81 s.
+ *
+ * Thirty seconds was 1.8 times that, so most of the ninety second wait it
+ * produced was never slack. It is the read that cannot be brought
+ * inside anybody's attention span, because its own work is already past ten
+ * seconds before a phone has been reached.
+ */
+const ARCHIVE_ATTEMPT_CEILING_MS = 21_000;
+
+/**
+ * The forecast read, which is the finish.
+ *
+ * The forecast is a lookup. Sixteen reads at eight coordinates landed inside a
+ * 40 ms band around 1.13 s, of which 0.98 s was DNS, the connection, TLS and one
+ * round trip, so the host's own share is 0.18 s and the 1.2 kB body is under one
+ * packet. On Fast 3G that is 4.05 s of setup and request plus 0.18 s, which is
+ * 4.23 s.
+ *
+ * Ten seconds was 8.6 times the measured worst, which is where the slack in
+ * onboarding's wait actually was. Five puts the whole read inside the ten
+ * seconds Miller 1968 and Nielsen 1993 give as the limit for holding somebody's
+ * attention on what they are doing: the common case reads in 1.16 s and one
+ * blink still clears in 2.3 s, and only a host that has gone dark takes it past.
+ */
+const FORECAST_ATTEMPT_CEILING_MS = 5_000;
 
 /** The free hosts, which is what the tools read and what needs no key. */
 const ARCHIVE_HOST = 'https://archive-api.open-meteo.com';
@@ -81,7 +146,7 @@ export async function climateFor(place: PlaceRequest, now: Date): Promise<Climat
     timezone: place.timezone,
     startDate: window.startDate,
     endDate: window.endDate,
-    timeoutMs: ARCHIVE_TIMEOUT_MS,
+    timeoutMs: ARCHIVE_ATTEMPT_CEILING_MS,
   };
   const days = await fetchArchive(request);
   return deriveClimateCell({
@@ -113,16 +178,18 @@ export async function forecastFor(place: PlaceRequest, now: Date): Promise<Forec
       longitude: place.longitude,
       timezone: place.timezone,
       cellKey: climateCellKey(place.latitude, place.longitude),
-      timeoutMs: FORECAST_TIMEOUT_MS,
+      timeoutMs: FORECAST_ATTEMPT_CEILING_MS,
       provider: multiModelProvider,
     },
     now,
   );
 }
 
-/** Everything the Tasks screen needs, for a garden that did not exist a minute ago. */
-export interface FirstSeason {
+/** Everything the Tasks screen needs, for a garden that was just planned. */
+export interface PlannedSeason {
   readonly climate: ClimateCell;
+  /** The band the plan was built against, carried through so the wire records it. */
+  readonly timeBudget: WeeklyTimeBudget;
   /** What the terrain guard said about this place, or null where it said nothing. */
   readonly climateWarning: string | null;
   readonly forecast: Forecast;
@@ -130,28 +197,57 @@ export interface FirstSeason {
 }
 
 /**
- * The gardener's own first season, run through the same engine as the seeded one.
+ * Everything a first plan is built from.
+ *
+ * A later plan is not built here. Adding a space rebuilds from today against
+ * the cell the season already holds, which the terrain guard has had its say
+ * about, and guarding it twice would pull the planting window in twice. See
+ * `season/replan.ts`.
+ */
+export interface PlanRequest {
+  /**
+   * Every space the plan covers, in the order the gardener added them.
+   *
+   * All of them, always. A gardener has one hour a week and not one hour per
+   * space, so planning a new space on its own would let two plans together
+   * exceed the promise the product printed. See the captain's decision of
+   * 12 August 2026.
+   */
+  readonly spaces: readonly GardenSpace[];
+  /** The curated record behind every crop any of them plants, keyed by slug. */
+  readonly crops: ReadonlyMap<string, CropRecord>;
+  readonly forecast: Forecast;
+  /** The cell for the place, before the terrain guard. */
+  readonly climate: ClimateCell;
+  /** What the gardener said their week holds. */
+  readonly timeBudget: WeeklyTimeBudget;
+}
+
+/**
+ * A gardener's plan, run through the same engine as the seeded season.
  *
  * `replaySeason` is the function `tools/season-seed` calls at build time. It is
  * in `@trellis/task-engine` rather than in the tool precisely so that this
- * caller exists: the phone replays a live forecast over a real space and gets
+ * caller exists: the phone replays a live forecast over real spaces and gets
  * the same tasks the printed season would have.
  *
- * @param space - The space onboarding just built.
- * @param crops - The curated record for every crop it planted, keyed by slug.
- * @param forecast - The forecast to plan against.
- * @param climate - The cell for the place, before the terrain guard.
- * @param timeBudget - What the gardener said their week holds.
+ * @param request - The spaces, the crops, the weather, the cell and the band.
  * @returns The season, and the guarded cell it was planned against.
  */
-export function firstSeason(
-  space: GardenSpace,
-  crops: ReadonlyMap<string, CropRecord>,
-  forecast: Forecast,
-  climate: ClimateCell,
-  timeBudget: WeeklyTimeBudget,
-): FirstSeason {
-  const { cell, warning } = guardFrostDates(climate);
-  const season = replaySeason({ space, crops, climate: cell, forecast, timeBudget });
-  return { climate: cell, climateWarning: warning, forecast, season };
+export function plannedSeason(request: PlanRequest): PlannedSeason {
+  const { cell, warning } = guardFrostDates(request.climate);
+  const season = replaySeason({
+    spaces: request.spaces,
+    crops: request.crops,
+    climate: cell,
+    forecast: request.forecast,
+    timeBudget: request.timeBudget,
+  });
+  return {
+    climate: cell,
+    climateWarning: warning,
+    timeBudget: request.timeBudget,
+    forecast: request.forecast,
+    season,
+  };
 }

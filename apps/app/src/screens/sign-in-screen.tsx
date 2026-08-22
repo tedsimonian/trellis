@@ -1,7 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SignInOutcome } from '../google-auth';
 import {
@@ -14,12 +13,14 @@ import {
   RETURNING_TITLE,
   SIGNING_YOU_IN,
 } from '../sign-in/copy';
-import { textStyle, useScheme, useThemed } from '../theme';
-import { PRIMARY_ICON_SIZE, PrimaryButton } from '../ui/controls';
-import { CheckIcon } from '../ui/icons';
-import { PlaceholderLogo } from '../ui/logo-placeholder';
+import { textStyle, useThemed } from '../theme';
+import { AppMark } from '../ui/app-mark';
+import { ContentBlock } from '../ui/block';
+import { useFootPadding } from '../ui/screen-edges';
+import { GoogleButton } from '../ui/google-button';
 import { FailureCard } from '../ui/statements';
-import { RestBand } from '../ui/weather-band';
+import { Band } from '../ui/band';
+import { PROSE_MEASURE } from '../ui/prose';
 
 /**
  * The first surface anybody sees, drawn the way the design system draws it.
@@ -35,7 +36,7 @@ import { RestBand } from '../ui/weather-band';
  * in a foot pinned to the bottom. That is what keeps the button under a thumb on
  * a tall phone and off the bottom edge on a short one. The stage scrolls and the
  * foot does not, which is the card's own container: at the largest font setting
- * Android offers, a three-line promise under a 28dp title would otherwise push
+ * Android offers, a three-line promise under a 32dp title would otherwise push
  * the mark off the top of a short phone with nothing to scroll back to.
  *
  * **Two variants, and which one is drawn is a fact rather than a guess.** A
@@ -53,22 +54,42 @@ import { RestBand } from '../ui/weather-band';
  * after the only thing that can act on it is a reason read too late. The note
  * keeps its own place under the control, because the two no longer share a slot.
  *
+ * **The one control is Google's own, and it is the only control in the product
+ * that this design system does not draw.** Google's branding rules govern the
+ * whole button rather than its mark alone, and following them is required for
+ * app verification, so a white slab on a screen of dark ones is correct here and
+ * is not a mistake to be corrected back. `ui/google-button.tsx` carries the
+ * whole of the reasoning, and `screens-sign-in.html` has a section of its own
+ * called "The one control this system does not own".
+ *
  * **While the sign-in runs the control draws its working state.** It is not
- * greyed out: the label becomes a verb, the fill steps along the ink ramp and
- * three pips stand after it, which is `component-controls.html`'s own drawing.
- * The control it replaced drew `action.primaryLabel` on `border.strong`, which
- * measures 1.59:1 and sat below every floor in `sunlight.floors` except the
- * decorative one, and it was the whole of what a gardener saw for as long as a
- * sign-in takes.
+ * greyed out: the label becomes a verb and three pips stand after it, which is
+ * `component-controls.html`'s own drawing. What does not happen on this one
+ * control is the other half of that rule, because the fill is Google's and a
+ * fourth fill is refused by its rules by name. The control this replaced greyed
+ * itself out, drawing `action.primaryLabel` on `border.strong`, which measures
+ * 1.59:1 and sat below every floor in `sunlight.floors` except the decorative
+ * one, and it was the whole of what a gardener saw for as long as a sign-in
+ * takes.
  *
  * The title takes `displayLarge`, which is the step the card sets it at and a
- * serif step. That is only safe because `DisplayFontGate` holds the first frame
+ * serif step. That is only safe because `BundledFontGate` holds the first frame
  * until Source Serif 4 is registered: an unregistered family substitutes rather
  * than failing, and this is the first screen anybody sees.
  */
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    // The one block the screen is drawn in, and the gutter is on it rather than
+    // on the canvas: the canvas is the ground and runs the whole screen, and the
+    // block is what stops growing. The mark, the title, the line and the control
+    // therefore all take the same left edge at every width. At 707 that leaves
+    // 147.5dp of canvas each side, and no rail, because sign-in is the one
+    // surface with no navigation at any width.
+    block: {
+      flex: 1,
+      paddingHorizontal: tokens.layout.screenGutter,
+    },
     // The one control, and whatever has to be said about it, pinned to the
     // bottom of the screen. One gap rather than a margin on each line, because
     // the card's measurement table gives the same 12dp to all three of the gaps
@@ -87,10 +108,10 @@ function createStyles(scheme: ColorScheme) {
     page: {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
-      paddingHorizontal: tokens.layout.screenGutter,
     },
     promise: {
       ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       marginTop: tokens.space.sm,
     },
@@ -152,17 +173,16 @@ export function SignInScreen({
   onSignIn,
   landingNote = null,
 }: SignInScreenProps): React.JSX.Element {
-  const scheme = useScheme();
   const styles = useThemed(THEMES);
-  const insets = useSafeAreaInsets();
   const [signingIn, setSigningIn] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   // The card's 16dp under the control, above whatever the phone reserves for
   // its own navigation. The tab bar reads the same inset for the same reason:
   // Android gesture navigation and three-button navigation give different
-  // answers on one device, so a fixed number is wrong on half of them.
-  const footPadding = insets.bottom + tokens.space.md;
+  // answers on one device, so a fixed number is wrong on half of them. See
+  // `useFootPadding`.
+  const footPadding = useFootPadding(tokens.space.md);
 
   const handleSignIn = async (): Promise<void> => {
     setSigningIn(true);
@@ -176,32 +196,38 @@ export function SignInScreen({
 
   return (
     <View style={styles.page}>
-      <ScrollView contentContainerStyle={styles.stage} style={styles.scroll}>
-        <PlaceholderLogo />
-        <Text style={styles.title}>{returning ? RETURNING_TITLE : FIRST_RUN_TITLE}</Text>
-        {returning ? null : <Text style={styles.promise}>{FIRST_RUN_PROMISE}</Text>}
-      </ScrollView>
-      <View style={[styles.foot, { paddingBottom: footPadding }]}>
-        {returning ? <RestBand sentence={landingNote ?? RETURNING_PROVIDER_LINE} /> : null}
-        {/* Above the control, because the control underneath is the retry the
+      <ContentBlock style={styles.block}>
+        <ScrollView contentContainerStyle={styles.stage} style={styles.scroll}>
+          <AppMark />
+          <Text style={styles.title}>{returning ? RETURNING_TITLE : FIRST_RUN_TITLE}</Text>
+          {returning ? null : <Text style={styles.promise}>{FIRST_RUN_PROMISE}</Text>}
+        </ScrollView>
+        <View style={[styles.foot, { paddingBottom: footPadding }]}>
+          {/* Resting and the question mark, which is the band `component-states.html`
+              draws for a fact with no urgency in it. */}
+          {returning ? (
+            <Band hue="rest" mark="question" sentence={landingNote ?? RETURNING_PROVIDER_LINE} />
+          ) : null}
+          {/* Above the control, because the control underneath is the retry the
             message offers and the card carries no second one of its own. */}
-        {problem === null ? null : (
-          <FailureCard heading={COULD_NOT_SIGN_YOU_IN} sentence={problem} />
-        )}
-        <PrimaryButton
-          icon={<CheckIcon color={color('action.primaryLabel', scheme)} size={PRIMARY_ICON_SIZE} />}
-          label={signingIn ? SIGNING_YOU_IN : CONTINUE_WITH_GOOGLE}
-          onPress={() => {
-            void handleSignIn();
-          }}
-          working={signingIn}
-        />
-        {/* The promise, which stays where it is whatever else is on the screen.
+          {problem === null ? null : (
+            <FailureCard heading={COULD_NOT_SIGN_YOU_IN} sentence={problem} />
+          )}
+          <GoogleButton
+            label={CONTINUE_WITH_GOOGLE}
+            onPress={() => {
+              void handleSignIn();
+            }}
+            working={signingIn}
+            workingLabel={SIGNING_YOU_IN}
+          />
+          {/* The promise, which stays where it is whatever else is on the screen.
             It shared a slot with the failure until 2026-08-12, when the failure
             moved above the control and left this one its own. The card gives
             the returning variant no note at all. */}
-        {returning ? null : <Text style={styles.note}>{FIRST_RUN_NOTE}</Text>}
-      </View>
+          {returning ? null : <Text style={styles.note}>{FIRST_RUN_NOTE}</Text>}
+        </View>
+      </ContentBlock>
     </View>
   );
 }

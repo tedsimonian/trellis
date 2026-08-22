@@ -22,8 +22,10 @@ import {
   questionCount,
   QUESTION_LABEL,
 } from '../../onboarding/copy';
+import { CONTAINER_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
 import { bandLabel, depthBands, lengthBands } from '../../onboarding/bands';
 import {
+  offeredWithin,
   questionsFor,
   totalQuestions,
   type Question as Step3Question,
@@ -32,6 +34,7 @@ import { readBackRows } from '../../onboarding/read-back';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { CHOICE_GLYPH_SIZE, ChoiceButton, OutlineButton, PrimaryButton } from '../../ui/controls';
+import { FiguresTable } from '../../ui/figures-table';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
 import { Card, Question } from '../../ui/onboarding';
 import type { UnitPreferences } from '@trellis/domain';
@@ -51,31 +54,14 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.space.xs,
       marginTop: tokens.space.md,
     },
+    // The note about what the plan has room for, held off the question above it
+    // by the same step the answers are held off whatever precedes them.
+    capped: {
+      marginTop: tokens.space.md,
+    },
     kicker: {
       ...textStyle('label'),
       color: color('text.muted', scheme),
-    },
-    // The read-back's own rows: a name on the left and the figure on the right,
-    // which is how the card draws every one of them.
-    row: {
-      alignItems: 'baseline',
-      flexDirection: 'row',
-      gap: tokens.space.sm,
-      justifyContent: 'space-between',
-      paddingVertical: tokens.space['2xs'],
-    },
-    rowName: {
-      ...textStyle('bodyMedium'),
-      color: color('text.muted', scheme),
-    },
-    rows: {
-      marginTop: tokens.space.xs,
-    },
-    rowValue: {
-      ...textStyle('bodyLarge'),
-      color: color('text.primary', scheme),
-      flexShrink: 1,
-      textAlign: 'right',
     },
     // The line under the rows. `.caption` in the system, which the card puts 12
     // under the last row of figures.
@@ -107,7 +93,19 @@ export function GrowScreen({ flow }: { readonly flow: OnboardingHandle }): React
   const scheme = useScheme();
   return (
     <>
-      <Question body={START_WITH_ONE} title={WHERE_WILL_YOU_GROW} />
+      {/*
+        The line under the question is setting up's alone. "You can add more
+        later. Start with one." is a reassurance offered to somebody who has no
+        garden yet, and a gardener adding a second space is doing the later, so
+        it is dropped rather than reworded. That is the same omission, for the
+        same reason, that the returning sign-in variant makes with its second
+        line: a sentence that is not true on this surface is taken off rather
+        than replaced with one the design system has not written.
+      */}
+      <Question
+        body={flow.state.kind === 'first-garden' ? START_WITH_ONE : null}
+        title={WHERE_WILL_YOU_GROW}
+      />
       <View style={styles.answers}>
         {GROW_CHOICES.map(({ value, label, glyph: Glyph }) => (
           <ChoiceButton
@@ -195,14 +193,17 @@ export function QuestionScreen({
   const question = questions[cursor.question];
   if (question === undefined) return <></>;
   const answered = answers[question.id];
+  const room = flow.room.containers;
+  const choices = bandChoices(question, units);
   return (
     <>
       <Text style={styles.kicker}>
         {`${questionCount(question.question, totalQuestions(answers.exposure))} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
       </Text>
-      <Question body={question.body} title={question.title} />
+      <Question above="label" body={question.body} title={question.title} />
+      <ContainerRoom choices={choices} question={question} room={room} />
       <View style={styles.answers}>
-        {bandChoices(question, units).map((option) => (
+        {offeredWithin(question, choices, room).map((option) => (
           <ChoiceButton
             key={option.value}
             label={option.label}
@@ -214,6 +215,39 @@ export function QuestionScreen({
         ))}
       </View>
     </>
+  );
+}
+
+/**
+ * What the agent says over a question the plan has narrowed.
+ *
+ * Above the answers and never under them, which is the placement rule the
+ * failure card sets: the answers are what the note is about, and a reason
+ * printed after them is a reason read too late. It is drawn only where the plan
+ * actually took an answer away, so a question no ceiling touched carries
+ * nothing extra.
+ *
+ * @param props.question - The question being drawn.
+ * @param props.choices - What it would offer with no ceiling on it.
+ * @param props.room - How many containers the plan has room for, or null.
+ */
+function ContainerRoom({
+  question,
+  choices,
+  room,
+}: {
+  readonly question: Step3Question;
+  readonly choices: readonly { readonly value: string; readonly label: string }[];
+  readonly room: number | null;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (room === null || offeredWithin(question, choices, room).length === choices.length) {
+    return null;
+  }
+  return (
+    <View style={styles.capped}>
+      <Card body={CONTAINER_ROOM_NOTE} heading={roomHeading('containers', room)} />
+    </View>
   );
 }
 
@@ -255,14 +289,11 @@ export function ReadBackScreen({
   if (read === null) return <></>;
   return (
     <Card heading={HERE_IS_WHAT_I_HAVE} rule="growth">
-      <View style={styles.rows}>
-        {read.rows.map((row) => (
-          <View key={row.name} style={styles.row}>
-            <Text style={styles.rowName}>{row.name}</Text>
-            <Text style={styles.rowValue}>{row.value}</Text>
-          </View>
-        ))}
-      </View>
+      {/* The card puts the table flush under its heading and lets the first
+          cell's own top padding be the whole gap, so nothing holds the rows off
+          it here. Equal shares because the card's two widest cells are near
+          enough equal; see `COLUMNS` in `ui/figures-table.tsx`. */}
+      <FiguresTable columns="even" rows={read.rows} />
       <Text style={styles.verdict}>{read.depthLine}</Text>
     </Card>
   );

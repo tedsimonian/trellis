@@ -5,7 +5,7 @@
 # the average (p50) last frost date.
 
 slug: cabbage
-version: 1
+version: 2
 common_name: Cabbage
 scientific_name: Brassica oleracea var. capitata
 crop_family: brassica
@@ -149,6 +149,13 @@ sowing:
   # free date for the growing area. Seeded cabbage may be planted at the same
   # time." The seeded window is therefore the transplant window.
   sow_outdoor_weeks_relative_to_last_frost: { min: -3, max: -2 }
+  # Iowa State names cabbage in its hardy table and Minnesota in its
+  # midsummer list, so there is a sowing left after the band above shuts.
+  # The day it shuts on is not restated here because it can be read: this
+  # record's own days to maturity, counted back from the first autumn frost
+  # this crop's frost tolerance selects, which is the rule Iowa State
+  # publishes.
+  late_sowing_habit: counted_back_from_frost
   # Utah State gives 6-7 weeks, Minnesota "four to six weeks before
   # transplanting" and NC State Table 16-3 five to seven. The range covers all
   # three.
@@ -213,6 +220,23 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Table 16-3, Temperatures and time required to grow plants for transplanting, cabbage row
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Planting vegetables in midsummer for fall harvest
+      url: https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest
+      read_on: 2026-08-14
+      curator: ted
+      locator: Vegetables for midsummer planting, the crop list and its days to maturity
   conflicts:
     - field: days_to_maturity
       resolution: unresolved
@@ -373,6 +397,20 @@ stages:
     year_index: 1
   - stage_key: vegetative
     entry_condition: { kind: task_completed, family: transplant }
+    # Cabbage sown where it will grow is never transplanted, so the gate above
+    # can never be met for it. Utah State is explicit that the route is real:
+    # "Seeded cabbage may be planted at the same time" as transplants, which is
+    # the window this record already publishes.
+    #
+    # A look rather than a count. No consulted source publishes a span from
+    # sowing to an established cabbage for a plant that was never moved, and
+    # this record's own `days_to_maturity` is counted from transplanting, so any
+    # number here would be invented. The plant is asked about instead, at the
+    # point it has opened out and before there is anything to feel for, which is
+    # what the harvest gate below asks about.
+    entry_condition_direct_sown:
+      kind: user_observation
+      prompt: Has the plant opened out into a wide circle of large flat leaves, with no head forming in the middle yet?
     typical_duration_days: { min: 60, max: 80 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: hardy
@@ -434,4 +472,4 @@ problems:
     severity: high
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-08-20

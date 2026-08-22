@@ -10,7 +10,7 @@
 # three sources say so and none of them says how much.
 
 slug: cosmos
-version: 1
+version: 3
 common_name: Cosmos
 scientific_name: Cosmos bipinnatus
 crop_family: asteraceae
@@ -168,6 +168,11 @@ sowing:
   # danger of frost has passed." The soil temperature gate below is what
   # actually protects it, and both Utah State and Illinois put that at 65 F.
   sow_outdoor_weeks_relative_to_last_frost: { min: 0, max: 0 }
+  # Three publications that enumerate a fall sowing for annual flowers were
+  # read and every one of them enumerates the cool season display, which a
+  # tender annual is no part of, so their silence still says nothing about this
+  # crop. See the conflict note below.
+  late_sowing_habit: not_curated
   # Clemson's annuals sheet: "Most summer annuals can be seeded indoors 6 to 8
   # weeks before the last frost." The plants go out at the frost date, so the
   # two counts are the same. No cosmos-specific figure exists. See the conflict
@@ -238,6 +243,29 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Hardening off
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Growing Cool Season Annuals
+      url: https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals
+      read_on: 2026-08-14
+      curator: ted
+      locator: Cool-Season Annuals for Iowa, which does not list cosmos, and When to Plant
+    - tier: 1
+      publisher: University of Georgia Extension
+      title: 'Flowering Annuals for Georgia Gardens, Bulletin 954'
+      url: https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/
+      read_on: 2026-08-14
+      curator: ted
+      locator: Annuals to Sow in Fall, which does not list cosmos
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Planting in Late Summer and Early Fall
+      url: https://yardandgarden.extension.iastate.edu/how-to/planting-late-summer-and-early-fall
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        Annuals, "many of the summer annuals like marigolds, coleus, and impatiens are looking tired" and
+        the cool-season annuals that replace them
   conflicts:
     - field: sow_indoor_weeks_before_transplant
       resolution: unresolved
@@ -264,6 +292,25 @@ sowing:
         between cosmos seeds at sowing. Georgia's figure is explicitly what the
         seedlings are thinned to or what transplants are set at, and Utah State
         gives a plant spacing rather than a seed one.
+    - field: late_sowing_habit
+      resolution: unresolved
+      note: >-
+        The three fall gardening publications read when this field was added
+        name vegetables only. Three more that enumerate a fall sowing for
+        annual flowers were read this time and they do not settle it either,
+        because every one of them enumerates the cool season display: Iowa
+        State's cool season annuals, the marked entries on Clemson's annuals
+        sheet and Georgia's Annuals to Sow in Fall are hardy and half hardy
+        annuals sown to hold the shoulder season or to overwinter. This crop is
+        tender and is on none of the three. Iowa State's late summer planting
+        article says what happens to a tender annual instead, naming
+        "marigolds, coleus, and impatiens" as the summer annuals pulled out and
+        replaced at that point, which is a statement about a bedding display
+        and not about seed. So the absence still carries no information about
+        whether a sowing made late enough would flower before the frost, and
+        refusing one on that basis would be inventing a bound nobody published.
+        The field stays not_curated, and the engine's own derivation still
+        dates a late window here in the meantime.
 
 water:
   # Utah State: cosmos "once established needs little water". Georgia: "Water
@@ -411,7 +458,20 @@ stages:
     recurring: false
     year_index: 1
   - stage_key: vegetative
-    entry_condition: { kind: elapsed_days, days: 14 }
+    # A plant raised under cover reaches this stage by going into the ground.
+    # Until 21 August 2026 this was the condition below, which a plant standing
+    # in a tray can meet: the look, or the days, arrived while the plants were
+    # still indoors and carried them off `seedling`, which is the stage the
+    # hardening-off run is asked at. So the run stopped part way through the
+    # fortnight the record states, no planting-out job was ever offered, and the
+    # season went on picking from a plant the record still said was under cover.
+    # Hardening off exists only to precede planting out, so the record has to
+    # say what planting out is.
+    entry_condition: { kind: task_completed, family: transplant }
+    # A cosmos sown where it will grow is never transplanted, so the gate above
+    # can never be met for it. This is what the stage was entered by before the
+    # split, carried across unchanged: the same look, or the same count of days.
+    entry_condition_direct_sown: { kind: elapsed_days, days: 14 }
     typical_duration_days: { min: 21, max: 28 }
     water_mm_per_week: 25.4
     frost_tolerance_at_stage: tender
@@ -467,4 +527,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-08-21

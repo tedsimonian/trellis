@@ -1,7 +1,9 @@
 import type { Exposure } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { isBed, questionsFor, totalQuestions } from './questions';
+import { roomForAFirstGarden } from '../entitlement/caps';
+import { CURRENT_ALLOWANCES } from '../entitlement/plan';
+import { isBed, offeredWithin, questionsFor, totalQuestions } from './questions';
 
 /**
  * Step 3, and the count that is a contract.
@@ -112,6 +114,60 @@ describe('what each place can hold', () => {
       if (one.answered.kind !== 'choice') continue;
       expect(one.answered.options.length).toBeGreaterThan(0);
       expect(one.answered.options.every((option) => option.label.length > 0)).toBe(true);
+    }
+  });
+});
+
+describe('what the plan leaves the count question to offer', () => {
+  /** The count question, whichever branch of step 3 it is asked on. */
+  function countQuestion() {
+    const found = questionsFor('outdoor', 'raised_bed').find((one) => one.id === 'count');
+    if (found === undefined) throw new Error('Step 3 no longer asks how many there are.');
+    return found;
+  }
+
+  /** The answers it offers with no ceiling on it. */
+  function allAnswers(): readonly { readonly value: string; readonly label: string }[] {
+    const question = countQuestion();
+    if (question.answered.kind !== 'choice') throw new Error('The count is no longer a choice.');
+    return question.answered.options;
+  }
+
+  it('offers every answer where the plan sets no ceiling', () => {
+    expect(offeredWithin(countQuestion(), allAnswers(), null)).toEqual(allAnswers());
+  });
+
+  it('offers all four to a gardener setting up today, the open ended one included', () => {
+    // The rule above joined to what the app really hands it. Setting up and
+    // adding a space both pass the room a first garden has, and while the MVP
+    // is being tested that is no ceiling at all, so `Four or more` stands for
+    // the first time and nobody with four pots is told to say three.
+    const room = roomForAFirstGarden(CURRENT_ALLOWANCES);
+    const offered = offeredWithin(countQuestion(), allAnswers(), room.containers);
+    expect(offered).toEqual(allAnswers());
+  });
+
+  it('stops at the number the plan has room for', () => {
+    const offered = offeredWithin(countQuestion(), allAnswers(), 2);
+    expect(offered.map((option) => option.value)).toEqual(['1', '2']);
+  });
+
+  it('drops the open ended answer the moment any ceiling applies', () => {
+    // `Four or more` claims an unbounded number, so no finite ceiling holds it.
+    const offered = offeredWithin(countQuestion(), allAnswers(), 10);
+    expect(offered).toHaveLength(allAnswers().length - 1);
+    expect(offered.map((option) => option.value)).not.toContain('4');
+  });
+
+  it('offers nothing at all where the plan has no room left', () => {
+    expect(offeredWithin(countQuestion(), allAnswers(), 0)).toEqual([]);
+  });
+
+  it('narrows no other question, because no other one asks for a quantity', () => {
+    for (const question of questionsFor('outdoor', 'raised_bed')) {
+      if (question.id === 'count' || question.answered.kind !== 'choice') continue;
+      const { options } = question.answered;
+      expect(offeredWithin(question, options, 1)).toEqual(options);
     }
   });
 });

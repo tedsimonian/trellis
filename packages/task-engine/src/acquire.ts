@@ -3,15 +3,16 @@ import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
   mediaForContainer,
-  readinessMarkFor,
   type Container,
   type GrowingMedium,
+  type SupplyKind,
   type SupportRequired,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext, ResolvedPlanting } from './context.js';
-import { hardeningOffOpens, indoorSowingOpens, plantOutDate, sowDirectWindow } from './dates.js';
+import { hardeningOffOpens, indoorSowWindow, nextSowWindow, plantOutDate } from './dates.js';
+import { supplyGroupKey, wantsSupply } from './supply.js';
 
 /** Hours in one day, for reading a window bound stated in hours back as days. */
 const HOURS_PER_DAY = 24;
@@ -62,6 +63,11 @@ export type SupplyNeed =
       readonly item: ResolvedPlanting;
       /** The day the job that consumes it opens. */
       readonly neededOn: Date;
+      /**
+       * The last day that job can still be taken, which is when the seed stops
+       * being any use this year. `lastUsefulDay` below is what reads it.
+       */
+      readonly usableUntil: Date;
       /** The crop field that decided `neededOn`, for the justification. */
       readonly citedField: string;
       /** How many plants the seed has to cover, across every planting of this crop. */
@@ -98,6 +104,8 @@ export type SupplyNeed =
       readonly supply: 'growing_medium';
       readonly item: ResolvedPlanting;
       readonly neededOn: Date;
+      /** The last day the sowing this fill is waiting on can still be taken. */
+      readonly usableUntil: Date;
       readonly citedField: string;
       /** The volume the container holds, which is the volume of fill it takes. */
       readonly litres: number;
@@ -110,10 +118,21 @@ export type SupplyNeed =
       readonly containerLabel: string;
     };
 
-/** The day a sowing could first happen, and the crop field that says so. */
+/** One chance to sow this crop: when it opens, when it runs out, and what dates it. */
 interface SowingStart {
+  /** The day the sowing job that consumes the seed opens. */
   readonly on: Date;
   readonly field: string;
+  /**
+   * The last day this chance can still be taken.
+   *
+   * A sowing window has two ends and the acquisition family had only ever read
+   * the first. That is what left a gardener who joined mid-season being offered
+   * a sowing and never being told to get the seed: the opening was behind them,
+   * so every date worked back from it was behind them too, while the sowing
+   * itself was on their list and stayed there for months.
+   */
+  readonly lastChance: Date;
 }
 
 /**
@@ -121,21 +140,34 @@ interface SowingStart {
  *
  * A record naming both propagation methods has two, and they can be weeks
  * apart: basil is started under cover in March and sown outdoors in May.
+ *
+ * The outdoor date is the opening of the window a sowing would now fall in
+ * rather than of the spring band, so a crop with a late sowing left in the year
+ * has its seed dated against the sowing that can still happen. Dating it against
+ * a window that shut in June would tell a gardener in July that the seed had to
+ * be here in March, about a job the same pass is about to offer them.
  */
 function sowingStarts(context: GenerationContext, crop: CropRecord): readonly SowingStart[] {
   const starts: SowingStart[] = [];
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
-  if (crop.sowing.propagation_methods.includes('direct_sow') && outdoor !== undefined) {
+  const outdoorWindow =
+    outdoor === undefined ? null : nextSowWindow(crop, context.climate, context.at, outdoor);
+  if (crop.sowing.propagation_methods.includes('direct_sow') && outdoorWindow !== null) {
     starts.push({
-      on: sowDirectWindow(context, crop, outdoor).opens,
+      on: outdoorWindow.opens,
       field: 'sowing.sow_outdoor_weeks_relative_to_last_frost',
+      lastChance: outdoorWindow.closes,
     });
   }
-  const indoorOpens = crop.sowing.propagation_methods.includes('sow_indoor_transplant')
-    ? indoorSowingOpens(context, crop)
+  const indoor = crop.sowing.propagation_methods.includes('sow_indoor_transplant')
+    ? indoorSowWindow(crop, context.climate, context.at.getUTCFullYear())
     : null;
-  if (indoorOpens !== null) {
-    starts.push({ on: indoorOpens, field: 'sowing.sow_indoor_weeks_before_transplant' });
+  if (indoor !== null) {
+    starts.push({
+      on: indoor.opens,
+      field: 'sowing.sow_indoor_weeks_before_transplant',
+      lastChance: indoor.closes,
+    });
   }
   return starts.sort((left, right) => left.on.getTime() - right.on.getTime());
 }
@@ -144,32 +176,41 @@ function sowingStarts(context: GenerationContext, crop: CropRecord): readonly So
  * The next sowing of this crop the gardener could still start, and the field
  * that dates it.
  *
- * The soonest one still ahead, and not simply the soonest. A crop raised both
- * ways gets two chances at the season and missing the first does not cost the
- * seed: on 15 April a Minneapolis gardener is a fortnight past sowing basil
- * under cover and three weeks short of sowing it outdoors, and it is the May
- * date they are still buying seed for. Taking the earlier one would have the
- * product answer a question about a job that can no longer happen.
+ * **The soonest chance that has not run out**, and not simply the soonest. A
+ * crop raised both ways gets two chances at the season and missing the first
+ * does not cost the seed: on 15 April a Minneapolis gardener is past sowing
+ * basil under cover and three weeks short of sowing it outdoors, and it is the
+ * May date they are still buying seed for. Taking the earlier one there would
+ * have the product answer a question about a job that can no longer happen.
  *
- * When every start is behind, the latest one is returned, so the sentence that
- * holds the task names the chance most recently missed rather than the first.
+ * **A chance runs out when its window shuts, not when its window opens**, and
+ * that is the whole of the fix of 20 August 2026. This read `on >= at` until
+ * then, which is the day the sowing starts rather than the day it stops, so
+ * every chance already under way counted as gone. A gardener who set their
+ * garden up mid-season had nothing ahead of them at all, so the fallback below
+ * handed back an opening weeks past, every date worked back from it had passed,
+ * and the seed task fell silent while `ruleSowDirect` offered the sowing every
+ * morning for the rest of the window. On a Minneapolis radish that was 173 days
+ * of being told to plant something the product never told anybody to buy.
+ *
+ * The same reading was costing thirteen days to every gardener who had been
+ * here all along, because it skipped a window that had opened for one that had
+ * not. Basil under cover opens on 22 March and shuts on 5 April; on 23 March
+ * the seed was being dated against the outdoor sowing in May, while the indoor
+ * sowing job stood on the list unfunded.
+ *
+ * **Failing that, the latest chance there was**, so the sentence that holds the
+ * task names the chance most recently missed rather than the first.
  *
  * @param context - The generation context, which carries the clock and the climate.
  * @param crop - The curated record.
- * @returns The date and the field it came from, or null when the record
+ * @returns The chance and the field it came from, or null when the record
  *          publishes no offset to count from.
  */
 function sowingOpensFor(context: GenerationContext, crop: CropRecord): SowingStart | null {
   const starts = sowingStarts(context, crop);
-  const ahead = starts.find((start) => start.on.getTime() >= context.at.getTime());
-  return ahead ?? starts[starts.length - 1] ?? null;
-}
-
-/** A planting that still has to be started, and whose gardener has not said they are stocked. */
-function wantsSupply(item: ResolvedPlanting, supply: SupplyNeed['supply']): boolean {
-  return (
-    item.planting.status === 'planned' && readinessMarkFor(item.planting, supply) !== 'have_it'
-  );
+  const open = starts.find((start) => start.lastChance.getTime() >= context.at.getTime());
+  return open ?? starts[starts.length - 1] ?? null;
 }
 
 /** What one crop's planned plantings amount to: one date, one planting to hang it on, one count. */
@@ -227,11 +268,7 @@ function seedNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
-  return needsPerCrop(
-    items,
-    (item) => item.planting.source === 'seed' && wantsSupply(item, 'seed'),
-    (group) => seedNeedFor(context, group),
-  );
+  return needsPerCrop(items, 'seed', (group) => seedNeedFor(context, group));
 }
 
 /** Everything one crop's planned sowings imply about seed, as one need. */
@@ -245,6 +282,7 @@ function seedNeedFor(
     supply: 'seed',
     item: need.item,
     neededOn: need.start.on,
+    usableUntil: need.start.lastChance,
     citedField: need.start.field,
     plantCount: need.plantCount,
   };
@@ -271,13 +309,24 @@ function seedNeedFor(
 function finalPositionFor(context: GenerationContext, crop: CropRecord): SowingStart | null {
   const plantOut = plantOutDate(context, crop);
   if (plantOut !== null) {
-    return { on: plantOut, field: 'sowing.transplant_weeks_relative_to_last_frost' };
+    return {
+      on: plantOut,
+      field: 'sowing.transplant_weeks_relative_to_last_frost',
+      // Planting out is one date rather than a window: `plantOutDate` reads one
+      // figure at its minimum and answers the first day the plants may go out.
+      // So the day it opens is the whole of the chance, and `lastUsefulDay`
+      // answers null for a support need whichever branch built it.
+      lastChance: plantOut,
+    };
   }
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (outdoor === undefined) return null;
+  const window = nextSowWindow(crop, context.climate, context.at, outdoor);
+  if (window === null) return null;
   return {
-    on: sowDirectWindow(context, crop, outdoor).opens,
+    on: window.opens,
     field: 'sowing.sow_outdoor_weeks_relative_to_last_frost',
+    lastChance: window.closes,
   };
 }
 
@@ -291,21 +340,27 @@ function finalPositionFor(context: GenerationContext, crop: CropRecord): SowingS
  * and in how the need is built, and in nothing else.
  *
  * @param items - Every planting paired with its crop record.
- * @param wanted - Which plantings this supply is outstanding for.
+ * @param supply - The kind of thing being got hold of, which is what keys the group.
  * @param build - How one crop's group becomes a need, or null when it cannot.
+ * @param alsoWanted - A gate the planting alone cannot answer, such as whether
+ *        the crop is ever staked. Everything a planting can answer for itself is
+ *        `wantsSupply`, in `supply.ts`, so the rule that raises a job and the
+ *        reader that works out what a job covered cannot disagree.
  * @returns One need per crop that produced one.
  */
 function needsPerCrop(
   items: readonly ResolvedPlanting[],
-  wanted: (item: ResolvedPlanting) => boolean,
+  supply: SupplyKind,
   build: (group: readonly ResolvedPlanting[]) => SupplyNeed | null,
+  alsoWanted: (item: ResolvedPlanting) => boolean = () => true,
 ): readonly SupplyNeed[] {
   const byCrop = new Map<string, ResolvedPlanting[]>();
   for (const item of items) {
-    if (!wanted(item)) continue;
-    const group = byCrop.get(item.crop.slug) ?? [];
+    if (!wantsSupply(item.planting, supply) || !alsoWanted(item)) continue;
+    const key = supplyGroupKey(item.planting, supply);
+    const group = byCrop.get(key) ?? [];
     group.push(item);
-    byCrop.set(item.crop.slug, group);
+    byCrop.set(key, group);
   }
 
   const needs: SupplyNeed[] = [];
@@ -330,8 +385,9 @@ function supportNeeds(
 ): readonly SupplyNeed[] {
   return needsPerCrop(
     items,
-    (item) => item.crop.suitability.support_required !== 'none' && wantsSupply(item, 'support'),
+    'support',
     (group) => supportNeedFor(context, group),
+    (item) => item.crop.suitability.support_required !== 'none',
   );
 }
 
@@ -371,11 +427,7 @@ function plantNeeds(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
 ): readonly SupplyNeed[] {
-  return needsPerCrop(
-    items,
-    (item) => item.planting.source === 'seedling' && wantsSupply(item, 'plant'),
-    (group) => plantNeedFor(context, group),
-  );
+  return needsPerCrop(items, 'plant', (group) => plantNeedFor(context, group));
 }
 
 /** Everything one crop's bought plantings imply, as one need. */
@@ -452,6 +504,7 @@ function mediumNeedFor(
       supply: 'growing_medium',
       item,
       neededOn: start.on,
+      usableUntil: start.lastChance,
       citedField: start.field,
       litres,
       medium,
@@ -474,10 +527,11 @@ function growingMediumNeeds(
 ): readonly SupplyNeed[] {
   const byContainer = new Map<string, ResolvedPlanting[]>();
   for (const item of items) {
-    if (!wantsSupply(item, 'growing_medium')) continue;
-    const group = byContainer.get(item.planting.container_id) ?? [];
+    if (!wantsSupply(item.planting, 'growing_medium')) continue;
+    const key = supplyGroupKey(item.planting, 'growing_medium');
+    const group = byContainer.get(key) ?? [];
     group.push(item);
-    byContainer.set(item.planting.container_id, group);
+    byContainer.set(key, group);
   }
 
   const needs: SupplyNeed[] = [];
@@ -514,23 +568,77 @@ export function collectSupplyNeeds(
   ];
 }
 
-/** The two dates one need implies: when the task opens, and when it closes. */
+/** The dates one need implies: when the task opens, when it closes, and which deadline that is. */
 export interface AcquisitionDates {
   /** The first day the task is offered: the whole lead time before the need. */
   readonly opens: Date;
-  /** The last day the item can arrive and still be there when the job is offered. */
+  /** The last day the item can arrive and still be of use. */
   readonly inHandBy: Date;
+  /**
+   * True when `inHandBy` is the last day the job can still be taken, rather
+   * than the day before that job first appears.
+   *
+   * Which of the two it is changes what the task says, so it is answered here
+   * beside the date rather than worked out a second time by the caller. See
+   * `lastUsefulDay` for the two answers and why they are different sentences.
+   */
+  readonly whileTheJobStands: boolean;
+}
+
+/**
+ * The last day the item can arrive, which is two different questions before and
+ * after the job it feeds appears.
+ *
+ * **Before the job appears** the answer is the one this family was built on and
+ * it is unchanged: `IN_HAND_LEAD_DAYS` before the job's window opens, which is
+ * the day `ruleSowDirect` first offers the sowing. The promise is that the seed
+ * is in the house before the product ever shows a job that spends it.
+ *
+ * **Once the job is on the list** that promise is spent, and it was spent by the
+ * calendar rather than by anything the gardener did: somebody who set their
+ * garden up in June has a sowing on their list on day one. It cannot be
+ * un-shown, so the honest deadline is the other end of the same window, which
+ * is the last day the sowing can still go in. After that the seed buys nothing
+ * this year, which is exactly when the task should stop.
+ *
+ * The captain's three candidates were today, the sowing's own close, or
+ * something between. Today is a deadline that moves every morning and so is not
+ * a deadline. Something between would be a number this file chose, and no
+ * source publishes one. The close is the record's own claim, already derived
+ * for the sowing rule, and the two therefore cannot disagree about the day the
+ * chance runs out.
+ *
+ * A need with no window behind it answers null and keeps the first deadline for
+ * the whole of its life. Support is dated against planting out and a bought
+ * plant against the day its hardening-off run opens, and each of those is one
+ * day rather than a stretch, so there is no far end for this to read.
+ *
+ * @param need - The need being dated.
+ * @returns The last day the job it feeds can be taken, or null where that job
+ *          is a single day.
+ */
+function lastUsefulDay(need: SupplyNeed): Date | null {
+  if (need.supply === 'seed' || need.supply === 'growing_medium') return need.usableUntil;
+  return null;
 }
 
 /**
  * When to say it, worked back from when it is needed.
  *
- * @param neededOn - The day the job that consumes the item opens.
- * @returns The day the task opens and the day the item has to be in hand.
+ * @param need - The need being dated.
+ * @param at - The instant the pass is running at.
+ * @returns The day the task opens, the day the item has to be in hand, and
+ *          which of the two deadlines that is.
  */
-export function acquisitionDates(neededOn: Date): AcquisitionDates {
-  return {
-    opens: addDays(neededOn, -ACQUISITION_LEAD_DAYS),
-    inHandBy: addDays(neededOn, -IN_HAND_LEAD_DAYS),
-  };
+export function acquisitionDates(need: SupplyNeed, at: Date): AcquisitionDates {
+  const opens = addDays(need.neededOn, -ACQUISITION_LEAD_DAYS);
+  const beforeTheJobAppears = addDays(need.neededOn, -IN_HAND_LEAD_DAYS);
+  if (at.getTime() <= beforeTheJobAppears.getTime()) {
+    return { opens, inHandBy: beforeTheJobAppears, whileTheJobStands: false };
+  }
+  const lastChance = lastUsefulDay(need);
+  if (lastChance === null) {
+    return { opens, inHandBy: beforeTheJobAppears, whileTheJobStands: false };
+  }
+  return { opens, inHandBy: lastChance, whileTheJobStands: true };
 }

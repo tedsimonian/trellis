@@ -2,14 +2,10 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { GeneratedArtefact } from '@trellis/artefacts';
-import { climateCellKey, guardFrostDates, loadClimateCells } from '@trellis/climate';
+import { climateCellKey } from '@trellis/climate';
 import { DATA_DIR } from '@trellis/config';
-import {
-  indexCropsBySlug,
-  lintCropSet,
-  loadCropRecords,
-  type CropRecord,
-} from '@trellis/crop-schema';
+import { indexCropsBySlug, type CropRecord } from '@trellis/crop-schema';
+import { loadGuardedCell, loadValidatedCrops } from '@trellis/garden-loader';
 import {
   gardenSpaceSchema,
   type ClimateCell,
@@ -34,8 +30,26 @@ const JSON_INDENT = 2;
 /**
  * The banner every generated file in this repository carries, and the two
  * sentences a reader of this one needs on top of it.
+ *
+ * It states the week the recording behind this season covers, because that
+ * week is the one thing here with an expiry date on it. A forecast reaches
+ * seven days and this plan reaches the autumn frost, so from the eighth day
+ * the app has no weather to draw and says so on its own quiet strip instead.
+ * Written into the file so that the reach shows in the file and in its diff
+ * rather than having to be counted out of two hundred rows.
+ *
+ * @param forecast - The recording this season was replayed against.
+ * @returns The banner.
+ * @throws {Error} When the recording carries no day at all, which no season can
+ *         be built from and which the banner could not state.
  */
-const HEADER = `// GENERATED FILE. DO NOT EDIT.
+function headerFor(forecast: Forecast): string {
+  const from = forecast.days.at(0)?.date;
+  const to = forecast.days.at(-1)?.date;
+  if (from === undefined || to === undefined) {
+    throw new Error('The seeded recording carries no day, so there is no season to write.');
+  }
+  return `// GENERATED FILE. DO NOT EDIT.
 // Source of truth: the curated data under \`data/\`, run through the task
 // engine one day at a time. See \`tools/season-seed\`.
 // Regenerate with: pnpm seed:generate
@@ -44,9 +58,23 @@ const HEADER = `// GENERATED FILE. DO NOT EDIT.
 // exist. The candidates carry no language: the app synthesises each one in the
 // gardener's own units, which is why a unit setting can change without this
 // file moving.
+//
+// The forecast behind it covers ${from} to ${to} and nothing
+// past that. After the last of those days the day's own quiet strip states that
+// the weather is out of date, which is what \`component-states.html\` asks for.
+// Retake it with \`pnpm weather:record\`, move \`SEED\` in
+// \`tools/season-seed/src/season.ts\` and the planting dates with it, then
+// regenerate.
 
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, Forecast, GardenSpace, TaskCandidate } from '@trellis/domain';
+import type {
+  ClimateCell,
+  Forecast,
+  GardenSpace,
+  HeldNote,
+  TaskCandidate,
+  WeeklyTimeBudget,
+} from '@trellis/domain';
 
 /**
  * A candidate as it crosses a boundary that cannot carry a Date.
@@ -59,15 +87,82 @@ export type WireCandidate = Omit<TaskCandidate, 'window_start' | 'window_end'> &
   readonly window_end: string;
 };
 
+/**
+ * What the last rebuild of a plan moved, which is the one thing a re-plan owes
+ * the gardener.
+ *
+ * Adding a space re-plans from today across every space under the one shared
+ * weekly budget, so work already promised in an existing space can move. The
+ * captain accepted that cost on 12 August 2026 on one condition: the gardener
+ * is told rather than having the plan quietly rewritten. This is what the day
+ * reads to tell them.
+ */
+export interface WireReplan {
+  /**
+   * The day the line about this rebuild was first said, or null for never.
+   *
+   * The one value behind the line, and it moves one way: never said, then said
+   * on this date, and never rewritten after that. \`scenario-add-space.html\`
+   * takes the rule from \`foundations-dark-theme.html\`'s own band and states it
+   * on 17 August 2026: the line is drawn while the stored date is today, so it
+   * is said on the first day the day screen is opened after the rebuild, it
+   * stands for the rest of that day, and it is gone by the morning after.
+   *
+   * The day the rebuild happened is deliberately not recorded, because keying
+   * the line to it "loses the line entirely for every gardener who adds a space
+   * in the evening and does not open the day again before midnight, which is
+   * most of them".
+   */
+  readonly saidOn: string | null;
+  /** How many jobs already promised changed the day or the window they sat on. */
+  readonly movedJobs: number;
+  /** What the gardener added, which the sentence names in its second slot. */
+  readonly added: WireReplanAdded;
+}
+
+/**
+ * What the gardener had just added when the plan was rebuilt.
+ *
+ * The sentence on the day was written for a space and says the same thing about
+ * a plant, so \`scenario-add-planting.html\` made its noun a counted slot on
+ * 17 August 2026 rather than writing a second sentence: "I have moved two jobs
+ * to fit your new plants in." Recorded here rather than worked out later,
+ * because by the morning the gardener reads it the only thing that still knows
+ * what they did is the plan.
+ */
+export interface WireReplanAdded {
+  /** Which noun the sentence takes. */
+  readonly noun: 'space' | 'plant';
+  /** How many of them, counted the way the moved jobs are. */
+  readonly count: number;
+}
+
 /** One day of the seeded season, and what the engine released into it. */
 export interface WireSeededDay {
   readonly date: string;
   readonly released: readonly WireCandidate[];
+  /**
+   * What the day decided not to ask for, filtered to the closed vocabulary.
+   *
+   * Never the engine's own sentence. A rule that declines writes a reason for a
+   * log, and those are uncapped, ungated, and in one family are the product
+   * admitting a curation hole. Only a value from the set \`@trellis/domain\`'s
+   * \`held.ts\` closes reaches a phone, and a hold with no such value is dropped
+   * rather than carried. See \`SeededDay\` in \`packages/task-engine\`.
+   */
+  readonly held: readonly HeldNote[];
 }
 
 /** The whole seeded season, as the generator wrote it down. */
 export interface WireSeededSeason {
-  readonly space: GardenSpace;
+  /**
+   * The gardener's spaces, in the order they were added.
+   *
+   * A list even where there is one, because a garden grows: adding a space
+   * re-plans every space under the one shared weekly budget, so nothing above
+   * this shape may assume a garden has exactly one bed in it.
+   */
+  readonly spaces: readonly GardenSpace[];
   /**
    * The curated record for every crop this garden has planted, keyed by slug.
    *
@@ -82,9 +177,26 @@ export interface WireSeededSeason {
   /** What the terrain guard said about this place, or null where it said nothing. */
   readonly climateWarning: string | null;
   readonly forecast: Forecast;
+  /**
+   * The band the gardener said their week holds, or null where nobody asked.
+   *
+   * Recorded on the plan because it is what the plan was built with, and
+   * because rebuilding it has to spend the same week rather than a fresh one.
+   * \`profiles.weekly_time_budget\` is its real home; it lives here until the app
+   * writes that table at run time, in the same way the two unit settings live
+   * on the device.
+   *
+   * Null is not a band and does not stand in for one: it means nobody was
+   * asked, which leaves the per-day and per-space caps to do the work on their
+   * own. That is what the seeded season carries.
+   */
+  readonly timeBudget: WeeklyTimeBudget | null;
+  /** What the last rebuild moved, or null for a plan built once and left alone. */
+  readonly replan: WireReplan | null;
   readonly days: readonly WireSeededDay[];
 }
 `;
+}
 
 /** Reads the seeded space fixture and validates it against the garden schema. */
 async function loadSeedSpace(): Promise<GardenSpace> {
@@ -129,38 +241,15 @@ export async function buildSeededSeason(): Promise<{
   readonly catalogue: readonly CropRecord[];
 }> {
   const space = await loadSeedSpace();
-
-  const { records, failures } = await loadCropRecords();
-  if (failures.length > 0) {
-    throw new Error(
-      `${String(failures.length)} crop records failed to load. Run pnpm crops:validate.`,
-    );
-  }
-  const lintIssues = lintCropSet(records);
-  if (lintIssues.length > 0) {
-    throw new Error(
-      `${String(lintIssues.length)} crop consistency issues. Run pnpm crops:validate.`,
-    );
-  }
-
-  const cellKey = climateCellKey(space.location.latitude, space.location.longitude);
-  const climate = (await loadClimateCells()).get(cellKey);
-  if (climate === undefined) {
-    throw new Error(
-      `No climate cell for ${cellKey}. Derive one with:\n` +
-        `  pnpm climate:derive --latitude ${String(space.location.latitude)} ` +
-        `--longitude ${String(space.location.longitude)} ` +
-        `--timezone ${space.location.timezone} --today ${SEED.firstDay}`,
-    );
-  }
+  const records = await loadValidatedCrops();
+  // The guard is a judgement about a place rather than a step of the pass, so
+  // it runs on the way in and the replay plans against whatever it hands back.
+  // See `replaySeason` in `@trellis/task-engine`.
+  const { cell: guarded, warning: climateWarning } = await loadGuardedCell(space, SEED.firstDay);
 
   const forecast = await loadSeedForecast(space);
   const bySlug = indexCropsBySlug(records);
-  // The guard is a judgement about a place rather than a step of the pass, so
-  // it runs here and the replay plans against whatever it hands back. See
-  // `replaySeason` in `@trellis/task-engine`.
-  const { cell: guarded, warning: climateWarning } = guardFrostDates(climate);
-  const season = replaySeason({ space, crops: bySlug, climate: guarded, forecast });
+  const season = replaySeason({ spaces: [space], crops: bySlug, climate: guarded, forecast });
   return {
     space,
     crops: cropsPlantedIn(space, bySlug),
@@ -255,8 +344,19 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = ${JSON.strin
 export async function generateAll(): Promise<readonly GeneratedArtefact[]> {
   const { space, crops, forecast, climate, climateWarning, season, catalogue } =
     await buildSeededSeason();
-  const value = { space, crops, climate, climateWarning, forecast, days: season.days };
-  const contents = `${HEADER}
+  const value = {
+    spaces: [space],
+    crops,
+    climate,
+    climateWarning,
+    forecast,
+    // Nobody was asked, because the seeded garden has no gardener behind it, and
+    // it has never been rebuilt because nothing has been added to it.
+    timeBudget: null,
+    replan: null,
+    days: season.days,
+  };
+  const contents = `${headerFor(forecast)}
 /** The season the app opens on. */
 export const SEEDED_SEASON: WireSeededSeason = ${JSON.stringify(value, null, JSON_INDENT)};
 `;

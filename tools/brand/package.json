@@ -1,0 +1,19 @@
+{
+  "name": "@trellis/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@trellis/app-mark": "workspace:*",
+    "@trellis/artefacts": "workspace:*",
+    "@trellis/config": "workspace:*",
+    "@trellis/design-tokens": "workspace:*",
+    "sharp": "^0.34.5"
+  }
+}

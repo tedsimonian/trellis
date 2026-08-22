@@ -1,6 +1,11 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import process from 'node:process';
+import { parseEnv } from 'node:util';
 
 import { z } from 'zod';
+
+import { REPO_ROOT } from './paths.js';
 
 /**
  * Open-Meteo's free endpoint host.
@@ -81,4 +86,53 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): TrellisEnv {
     throw new Error(`Invalid environment:\n${z.prettifyError(parsed.error)}`);
   }
   return parsed.data;
+}
+
+/**
+ * Which of the repository's two environment files to read.
+ *
+ * The two files hold the same names and describe different environments, so
+ * the file is the whole of the separation between them. Naming one of these
+ * rather than passing a filename means a caller cannot reach a third file, and
+ * cannot reach the production one by a typo.
+ */
+export type RepositoryEnvFile = 'development' | 'production';
+
+/**
+ * Each environment against the file at the repository root that holds it.
+ *
+ * One table, so the two readers and the sync to EAS name the same files.
+ *
+ * Exported because a command that refuses for want of a value has to name the
+ * file the reader must go and fill in, and a second copy of these two names is
+ * a second thing to keep in step.
+ */
+export const REPOSITORY_ENV_FILE_NAMES: Readonly<Record<RepositoryEnvFile, string>> = {
+  development: '.env',
+  production: '.env.production',
+};
+
+/**
+ * Reads one of the repository's environment files, when there is one.
+ *
+ * Parsed rather than loaded into `process.env`, deliberately. The development
+ * file holds an Expo access token for a different organisation, and pushing it
+ * into the process would change which account `expo` and `eas` authenticate as.
+ *
+ * There is no file at all wherever the repository is not: a deployed function
+ * carries its own environment and this returns nothing rather than failing.
+ *
+ * @param which - The environment whose file to read. The development one by
+ *   default, because that is the only file anything in this workspace reads
+ *   outside the sync to EAS.
+ * @returns The file's variables, or nothing when there is no file.
+ */
+export function readRepositoryEnvFile(
+  which: RepositoryEnvFile = 'development',
+): Record<string, string | undefined> {
+  try {
+    return parseEnv(readFileSync(path.join(REPO_ROOT, REPOSITORY_ENV_FILE_NAMES[which]), 'utf8'));
+  } catch {
+    return {};
+  }
 }

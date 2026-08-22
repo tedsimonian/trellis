@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from '../theme';
-import { ChevronIcon } from './icons';
+import { CheckIcon, ChevronIcon } from './icons';
 import { Pressable } from './pressable';
 
 /**
@@ -19,7 +19,17 @@ import { Pressable } from './pressable';
  *
  *   a name over a sentence, with a chevron, which leads somewhere;
  *   a name alone with its current answer on the right, which changes on a press;
- *   a name over a sentence with nothing on the right, which states a fact.
+ *   a name over a sentence with nothing on the right, which states a fact;
+ *   a name alone in a list of answers, with a tick on the one that stands.
+ *
+ * The fourth is the same box in `scenario-late-completion.html`'s day picker,
+ * which `screens-daily-message.html` takes for its list of hours and describes
+ * as "the day picker's drawing, unchanged": `bg.sunken` under the row that
+ * stands and a 24dp tick at the far end. That card also rules out the other
+ * reading of the same list, which is a control per answer: "fourteen 56dp boxes
+ * each carrying a 2dp boundary... reads as fourteen decisions rather than as one
+ * list". A choice control is for answers a gardener weighs against each other,
+ * and a list is for targets a gardener finds.
  *
  * The third is not a fourth shape but the first without its destination, and it
  * is the honest form of a row the product cannot yet lead anywhere from. The
@@ -50,6 +60,17 @@ export const SQUARED_CORNER = 0;
  */
 const CHEVRON_SIZE = tokens.icon.size.sm;
 
+/**
+ * How big the tick on the answer that stands is, in dp.
+ *
+ * `.pickrow .tick` is 24 by 24, which is the icon scale's own `md` step, and
+ * `screens-daily-message.html` names the figure again in prose. It is larger
+ * than the chevron beside it on purpose: a chevron says a row leads somewhere
+ * and a tick says this is the answer, and only one of the two is what the
+ * gardener came to the list to read.
+ */
+const TICK_SIZE = tokens.icon.size.md;
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The name and its sentence, which take whatever width is left once the
@@ -67,15 +88,18 @@ function createStyles(scheme: ColorScheme) {
     group: {
       alignSelf: 'stretch',
     },
-    // The heading over a group: the system's label step, which is uppercase by
-    // definition, in the quiet ink. The card sets it at 11.5 and the scale's
-    // nearest step is `label`, whose stated use names a kicker by that word.
+    // The heading over a group: `labelSmall`, which is uppercase by definition,
+    // in the quiet ink. `component-surfaces.html` draws all three of the You
+    // tab's own headings at 12 over 15 at weight 700 and 0.9 tracking, which is
+    // that step exactly, and `screens-daily-message.html` names the step in
+    // prose: "the smallest supporting words, never the sentence a surface exists
+    // to say". It was `label`, one step up, until 2026-08-18.
     //
     // Inset less than the rows are, which is the card's own drawing: the heading
     // sits a little left of the names it labels, so it reads as a division of
     // the list rather than as the first row of it.
     groupLabel: {
-      ...textStyle('label'),
+      ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
       paddingBottom: tokens.space['2xs'],
       paddingHorizontal: tokens.space.xs,
@@ -107,6 +131,16 @@ function createStyles(scheme: ColorScheme) {
     rowPressed: {
       backgroundColor: color('bg.sunken', scheme),
     },
+    // The row whose answer stands. The same one step along the paper ramp a
+    // press takes, which is deliberate on both sides: `screens-daily-message`
+    // measures `bg.sunken` against `bg.canvas` at 1.11 in light and 1.06 in
+    // dark, so it "is a reinforcement a reader sees when they are looking at the
+    // list and it carries nothing on its own". The tick is what marks the
+    // answer, and neither may be dropped: without the fill the tick has no row
+    // to sit in.
+    rowSelected: {
+      backgroundColor: color('bg.sunken', scheme),
+    },
     // The current answer, at the far end of the row. It never shrinks: the name
     // beside it wraps first, because the answer is the half a gardener came to
     // this screen to read.
@@ -135,6 +169,13 @@ export interface PickRowProps {
   readonly hint?: string;
   /** Whether a hairline separates it from the row above. `PickGroup` decides this. */
   readonly divided?: boolean;
+  /**
+   * Whether this is the answer that stands, on a row that is one of a list of
+   * answers. Absent on every other row, which is what tells a list of answers
+   * from a list of destinations: a row that could stand and does not is still a
+   * row in that list, and a row that is not in one has no mark at all.
+   */
+  readonly selected?: boolean;
 }
 
 /**
@@ -152,15 +193,37 @@ function accessibleName({ label, value, caption }: PickRowProps): string {
 }
 
 /**
+ * The tick on the answer that stands, in a list of answers.
+ *
+ * Drawn in `text.primary`, which is what `.pickrow .tick` sets. Never a hue:
+ * chrome carries none in this system, and an hour is not a status.
+ *
+ * @param props.selected - Whether this is the answer that stands.
+ */
+function StandingMark({ selected }: { readonly selected: boolean }): React.JSX.Element | null {
+  const scheme = useScheme();
+  return selected ? <CheckIcon color={color('text.primary', scheme)} size={TICK_SIZE} /> : null;
+}
+
+/**
+ * The chevron on a row that leads somewhere.
+ *
+ * @param props.leads - Whether there is a screen behind the row.
+ */
+function DestinationMark({ leads }: { readonly leads: boolean }): React.JSX.Element | null {
+  const scheme = useScheme();
+  return leads ? <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} /> : null;
+}
+
+/**
  * One row of a settings list, in whichever of its three shapes the caller asked
  * for.
  *
  * @param props - The row. See `PickRowProps`.
  */
 export function PickRow(props: PickRowProps): React.JSX.Element {
-  const { label, caption, value, onPress, hint, divided = false } = props;
+  const { label, caption, value, onPress, hint, divided = false, selected } = props;
   const styles = useThemed(THEMES);
-  const scheme = useScheme();
 
   const content = (
     <>
@@ -169,17 +232,22 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
         {caption === undefined ? null : <Text style={styles.caption}>{caption}</Text>}
       </View>
       {value === undefined ? null : <Text style={styles.value}>{value}</Text>}
-      {/* The chevron follows the destination and never the shape. A row whose
-          answer is on the right has nowhere to go and carries no mark, and a row
-          with no handler carries none either. */}
-      {value === undefined && onPress !== undefined ? (
-        <ChevronIcon color={color('text.muted', scheme)} size={CHEVRON_SIZE} />
-      ) : null}
+      {/* One mark at the far end, and which one is what the row is: a tick where
+          the row is one of a list of answers, and otherwise a chevron, which
+          follows the destination and never the shape. A row whose answer is on
+          the right has nowhere to go, and a row with no handler carries none. */}
+      {selected === undefined ? (
+        <DestinationMark leads={value === undefined && onPress !== undefined} />
+      ) : (
+        <StandingMark selected={selected} />
+      )}
     </>
   );
 
+  const box = [styles.row, divided && styles.rowDivided, selected === true && styles.rowSelected];
+
   if (onPress === undefined) {
-    return <View style={[styles.row, divided && styles.rowDivided]}>{content}</View>;
+    return <View style={box}>{content}</View>;
   }
 
   return (
@@ -187,12 +255,11 @@ export function PickRow(props: PickRowProps): React.JSX.Element {
       accessibilityHint={hint}
       accessibilityLabel={accessibleName(props)}
       accessibilityRole="button"
+      // Announced as well as drawn, which `screens-daily-message.html` asks for
+      // by name: "so the answer that stands is announced and not only seen".
+      accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        divided && styles.rowDivided,
-        pressed && styles.rowPressed,
-      ]}
+      style={({ pressed }) => [...box, pressed && styles.rowPressed]}
     >
       {content}
     </Pressable>

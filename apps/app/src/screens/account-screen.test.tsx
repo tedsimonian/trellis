@@ -3,6 +3,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { BuildIdentity } from '../build-identity';
 import { STILL_SIGNED_IN, type SignOutOutcome } from '../sign-out';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { drawn, styleOf, type Drawn } from '../ui/drawn.test-helper';
@@ -11,10 +12,15 @@ import {
   BACK_TO_YOU,
   COULD_NOT_SIGN_YOU_OUT,
   NO_ADDRESS,
+  NO_BUILD_NUMBER,
+  NO_COMMIT,
   SIGNED_IN_AS,
   SIGNED_IN_WITH_GOOGLE,
   SIGNING_YOU_OUT,
   SIGN_OUT,
+  THIS_BUILD,
+  buildLine,
+  commitLine,
 } from '../you/copy';
 import { AccountScreen } from './account-screen';
 
@@ -69,6 +75,22 @@ const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
 /** The address the screen states. */
 const ADDRESS = 'gardener@trellis.invalid';
 
+/**
+ * A build, as the phone would read one.
+ *
+ * Supplied rather than read, which is the whole point of the screen taking it as
+ * a prop: the two figures come off `expo-application` and the Expo manifest on a
+ * device, and a test that could only assert a constant would pass on a screen
+ * that had stopped reading either.
+ */
+const A_BUILD: BuildIdentity = {
+  versionCode: '19',
+  commit: '88f28ab5ea39108ade978de2d0d1adeedf0ece76',
+};
+
+/** A copy with no build behind it at all, which is what a browser draws. */
+const NO_BUILD: BuildIdentity = { versionCode: null, commit: null };
+
 /** A sign-out that never answers, for the tests that read the working drawing. */
 function neverAnswers(): Promise<SignOutOutcome> {
   return new Promise<SignOutOutcome>(() => undefined);
@@ -81,17 +103,19 @@ function neverAnswers(): Promise<SignOutOutcome> {
  * @param onSignOut - What the control does.
  * @param email - The address signed in with, or null.
  * @param onBack - The way back to the You tab.
+ * @param build - Which build is drawing it.
  */
 async function draw(
   scheme: ColorScheme,
   onSignOut: () => Promise<SignOutOutcome> = neverAnswers,
   email: string | null = ADDRESS,
   onBack: () => void = () => undefined,
+  build: BuildIdentity = A_BUILD,
 ): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
-      <AccountScreen email={email} onBack={onBack} onSignOut={onSignOut} />
+      <AccountScreen build={build} email={email} onBack={onBack} onSignOut={onSignOut} />
     </ThemeProvider>,
   );
 }
@@ -142,6 +166,48 @@ describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
     await draw(scheme, neverAnswers, null);
 
     expect(screen.getByText(NO_ADDRESS)).toBeTruthy();
+  });
+
+  it('names the build drawing it, from the identity it was handed', async () => {
+    // Finding 1 of the phone walkthrough of 2026-08-17: the captain's handset
+    // ran a build four days and six builds behind `develop` and nothing
+    // anywhere said so. Both figures are asserted against what the supplied
+    // identity yields rather than against a string, so a screen that started
+    // drawing a constant fails here.
+    await draw(scheme, neverAnswers, ADDRESS, () => undefined, A_BUILD);
+
+    expect(styleOf(screen.getByText(THIS_BUILD))).toMatchObject({
+      color: color('text.muted', scheme),
+      fontSize: tokens.type.scale.label.size,
+    });
+    expect(styleOf(screen.getByText(buildLine(A_BUILD.versionCode)))).toMatchObject({
+      color: color('text.primary', scheme),
+      fontSize: tokens.type.scale.titleMedium.size,
+    });
+    expect(styleOf(screen.getByText(commitLine(A_BUILD.commit)))).toMatchObject({
+      color: color('text.secondary', scheme),
+      fontSize: tokens.type.scale.bodyMedium.size,
+    });
+  });
+
+  it('draws that block in the same shape as the address, under it', async () => {
+    await draw(scheme);
+
+    // The card draws one legend-figure-sentence block and leaves the rest of
+    // the screen open. This is a second of the same block rather than a new
+    // one, and the account is what the screen is about, so it goes first.
+    const address = drawn(screen.getByText(SIGNED_IN_AS).parent, 'address block');
+    const list = drawn(address.parent, 'list');
+    expect(list.children).toHaveLength(2);
+    expect(list.children[0]).toBe(address);
+    expect(list.children[1]).toBe(drawn(screen.getByText(THIS_BUILD).parent, 'build block'));
+  });
+
+  it('states the absence where no build stands behind the copy', async () => {
+    await draw(scheme, neverAnswers, ADDRESS, () => undefined, NO_BUILD);
+
+    expect(screen.getByText(NO_BUILD_NUMBER)).toBeTruthy();
+    expect(screen.getByText(NO_COMMIT)).toBeTruthy();
   });
 
   it('carries one way back, at the target floor', async () => {

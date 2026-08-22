@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
+import { LEAF_BLADE_PATH, MARK_COLOURS, leafTransform } from '@trellis/app-mark';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { describe, expect, it, vi } from 'vitest';
@@ -15,9 +16,9 @@ import {
   SIGNING_YOU_IN,
 } from '../sign-in/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
-import { PRIMARY_ICON_SIZE } from '../ui/controls';
+import { APP_MARK_ID, APP_MARK_SIZE } from '../ui/app-mark';
 import { drawn, styleOf, type Drawn } from '../ui/drawn.test-helper';
-import { PLACEHOLDER_LOGO_ID, PLACEHOLDER_LOGO_SIZE } from '../ui/logo-placeholder';
+import { GOOGLE_MARK_ID } from '../ui/google-button';
 import { SignInScreen } from './sign-in-screen';
 
 /**
@@ -32,6 +33,13 @@ import { SignInScreen } from './sign-in-screen';
  * rather than typed, so a token that moves in the system moves the test with it
  * and a screen that stops following the system fails rather than merely looking
  * wrong.
+ *
+ * The one exception is the control itself, which since 13 August 2026 is
+ * Google's own button rather than this system's primary. Nothing this system
+ * owns states any figure on it, so its geometry, its colours and its face are
+ * held in `ui/google-button.test.tsx` against Google's published specification
+ * instead. What is asserted here is only that this screen reaches for that
+ * control and never for the product's own fill.
  *
  * All four drawings and both palettes, because a state nobody draws is a state
  * nobody has checked. The working state is here for a harder reason than
@@ -160,7 +168,7 @@ function ancestorStyled(from: Drawn, key: string): Drawn {
 }
 
 /**
- * The placeholder mark.
+ * The mark at the top of the screen.
  *
  * Found with hidden elements included, because the mark hides itself from a
  * screen reader on purpose: the title beside it is the word Trellis, and a
@@ -169,8 +177,27 @@ function ancestorStyled(from: Drawn, key: string): Drawn {
  * @returns The drawing itself, inside the box that carries the identifier.
  */
 function mark(): Drawn {
-  const box = screen.getByTestId(PLACEHOLDER_LOGO_ID, { includeHiddenElements: true });
-  return drawn(box.children[0], 'placeholder mark');
+  const box = screen.getByTestId(APP_MARK_ID, { includeHiddenElements: true });
+  return drawn(box.children[0], 'app mark');
+}
+
+/**
+ * Every shape the mark draws, at whatever depth it draws it.
+ *
+ * The leaf sits under a transform group and its mask sits under a `Defs`, so a
+ * check that the drawing is the one the brand publishes has to walk rather than
+ * read one level.
+ *
+ * @param from - Where to start walking, which is the drawing itself.
+ * @returns Every element beneath it.
+ */
+function shapes(from: Drawn): readonly Drawn[] {
+  const found: Drawn[] = [];
+  for (const child of from.children) {
+    if (typeof child === 'string') continue;
+    found.push(child, ...shapes(child));
+  }
+  return found;
 }
 
 describe.each(SCHEMES)('the first run, in %s', (scheme) => {
@@ -220,11 +247,18 @@ describe.each(SCHEMES)('the first run, in %s', (scheme) => {
     });
   });
 
-  it('draws the canvas out to the screen gutter and no further', async () => {
+  it('draws the canvas out to the screen edge and insets the block by the gutter', async () => {
     await drawSignIn(scheme, false);
 
+    // Two blocks and not one, since the reading column started capping: the
+    // canvas is the app's own ground and runs the whole screen at every width,
+    // and the gutter is on the block that stops growing at 412. Where the two
+    // were one view the surplus either side of a capped block would have been
+    // bare rather than canvas.
     expect(styleOf(ancestorStyled(line(FIRST_RUN_TITLE), 'backgroundColor'))).toMatchObject({
       backgroundColor: color('bg.canvas', scheme),
+    });
+    expect(styleOf(ancestorStyled(line(FIRST_RUN_TITLE), 'paddingHorizontal'))).toMatchObject({
       paddingHorizontal: tokens.layout.screenGutter,
     });
   });
@@ -263,33 +297,53 @@ describe.each(SCHEMES)('the first run, in %s', (scheme) => {
     });
   });
 
-  it('gives the control the primary shape, at the height a gloved hand can hit', async () => {
+  it('draws Google’s own control here, and never the product’s own fill', async () => {
     await drawSignIn(scheme, false);
 
-    expect(styleOf(control())).toMatchObject({
-      backgroundColor: color('action.primaryFill', scheme),
-      borderRadius: tokens.radius.md,
-      minHeight: tokens.touch.primary,
-    });
+    // The one control in the product this design system does not draw. Google's
+    // branding rules govern the whole button, not its mark alone, and following
+    // them is required for app verification, so `action.primaryFill` is refused
+    // here by Google's own Don't column. `ui/google-button.test.tsx` holds every
+    // figure; this only proves the screen reaches for that control.
+    expect(screen.getByTestId(GOOGLE_MARK_ID, { includeHiddenElements: true })).toBeTruthy();
+    expect(styleOf(control())['backgroundColor']).not.toBe(color('action.primaryFill', scheme));
   });
 
-  it('puts the glyph inside the control at the size the card draws it', async () => {
+  it('draws the mark at the size the card marks the screen with', async () => {
     await drawSignIn(scheme, false);
 
-    const glyph = drawn(control().children[0], 'control content').children[0];
-    expect(drawn(glyph, 'glyph').props).toMatchObject({
-      height: PRIMARY_ICON_SIZE,
-      width: PRIMARY_ICON_SIZE,
-    });
+    expect(mark().props).toMatchObject({ height: APP_MARK_SIZE, width: APP_MARK_SIZE });
   });
 
-  it('draws the placeholder mark at the size the card marks the screen with', async () => {
+  it('draws the leaf the brand publishes, and no trellis behind it', async () => {
     await drawSignIn(scheme, false);
 
-    expect(mark().props).toMatchObject({
-      height: PLACEHOLDER_LOGO_SIZE,
-      width: PLACEHOLDER_LOGO_SIZE,
-    });
+    // The blade, its fill and the transform that places it are read from
+    // `@trellis/app-mark`, which is the same source `splash-mark.svg` is written
+    // from. Asserting them here is what stops the screen quietly acquiring a
+    // second drawing of the leaf.
+    const blade = shapes(mark()).filter((shape) => shape.props['d'] === LEAF_BLADE_PATH);
+    expect(blade).toHaveLength(1);
+    expect(drawn(blade[0], 'the blade').props['fill']).toBe(MARK_COLOURS.leaf);
+    expect(drawn(drawn(blade[0], 'the blade').parent, 'its group').props['transform']).toBe(
+      leafTransform(),
+    );
+    // The captain settled this slot on the leaf alone on 2026-08-12: a sign-in
+    // screen is already drawn on the product's paper, so a trellis behind the
+    // leaf would be wallpaper. The battens are a stroke in the paper ramp, and
+    // nothing on this screen may draw one.
+    for (const shape of shapes(mark())) {
+      expect(shape.props['stroke']).not.toBe(MARK_COLOURS.batten);
+      expect(shape.props['fill']).not.toBe(MARK_COLOURS.ground);
+    }
+  });
+
+  it('dims the drawing in the dark palette rather than repainting it', async () => {
+    await drawSignIn(scheme, false);
+
+    // What `foundations-dark-theme.html` says about a picture, and what
+    // `splash-mark-dark.svg` already does with this same leaf.
+    expect(mark().props['opacity']).toBe(tokens.theme.sceneOpacity[scheme]);
   });
 });
 
@@ -342,17 +396,15 @@ describe.each(SCHEMES)('the screen while the sign-in runs, in %s', (scheme) => {
 
     await userEvent.press(control());
 
-    // The label is a verb, the fill steps along the ink ramp, and the label
-    // keeps the paper role it had. What it must never be again is
-    // `action.primaryLabel` on `border.strong`, which the disabled drawing gave
-    // it: 1.59:1, below every floor in `sunlight.floors` bar the decorative one.
+    // The label is a verb and the control still says Google's name in Google's
+    // own colours. What it must never be again is `action.primaryLabel` on
+    // `border.strong`, which the disabled drawing gave it: 1.59:1, below every
+    // floor in `sunlight.floors` bar the decorative one. Which colours the
+    // running control draws is `ui/google-button.test.tsx`; this proves the
+    // screen puts it into that state at all.
     const running = screen.getByRole('button', { name: new RegExp(SIGNING_YOU_IN, 'u') });
-    expect(styleOf(running)).toMatchObject({
-      backgroundColor: color('action.primaryFillPressed', scheme),
-    });
-    expect(styleOf(line(SIGNING_YOU_IN))).toMatchObject({
-      color: color('action.primaryLabel', scheme),
-    });
+    expect(running).toBeTruthy();
+    expect(screen.queryByText(CONTINUE_WITH_GOOGLE)).toBeNull();
   });
 
   it('says it is busy rather than shut, and answers no second press', async () => {

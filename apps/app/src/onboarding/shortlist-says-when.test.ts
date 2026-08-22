@@ -1,0 +1,229 @@
+import { guardFrostDates, loadClimateCells } from '@trellis/climate';
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import type { ClimateCell, WeeklyTimeBudget } from '@trellis/domain';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { tickedRows } from './chosen';
+import { notSownUntilLine } from './copy';
+import { shortlistFor, type Shortlist, type ShortlistRow, type SpaceFacts } from './shortlist';
+
+/**
+ * What a shortlist row says about the day the crop can next be sown.
+ *
+ * Finding 5 of the fifth walkthrough, measured on 20 August 2026 and settled by
+ * the captain the same day. In Seville on 1 March the shortlist offered basil
+ * first, captioned "Six weeks from planting out to the first picking, and it
+ * wants the sunniest corner you have". Basil's spring window at that latitude
+ * shut on 10 February and the engine's own held reason puts the next one on
+ * 14 August, and nothing on the row said so. The walk ran a hundred and ten days
+ * from that morning: basil was never once offered for sowing and ended still
+ * planned. Seoul is the same garden with mustard, ticked on 15 April and still
+ * unsown when the walk ended.
+ *
+ * The decision was to say the date and leave the offer alone, so these claims
+ * are about what the row says rather than about what is on the list.
+ *
+ * **The sentence names both ends of the window as of 21 August 2026.** It named
+ * the near end alone on the reading that a window is a fortnight or more wide;
+ * `narrow-window.test.ts` is the two crops that reading is false for, and
+ * `notSownUntilLine` carries the argument. Every claim here is unchanged in
+ * shape and gains a second date.
+ *
+ * **And it is said only where a crop can be chosen, as of 22 August 2026.** The
+ * shortlist is one such row and the plant list's ticked group is the other,
+ * because that group is the shortlist's own row carried across. The plant list's
+ * fitting group carries no tick, so it says nothing about the calendar;
+ * `narrow-window.test.ts` holds the measurement.
+ *
+ * **Both places are real derived cells rather than invented ones**, because the
+ * fault is a fact about a latitude: Seville's frost dates are what put basil's
+ * two windows either side of March, and a cell typed in here could be given any
+ * shape a claim needed. `data/climate/37.39_-5.98.yaml` and
+ * `data/climate/37.57_126.98.yaml` were derived by `pnpm climate:derive` from
+ * the same ERA5-Land archive every other cell in that directory comes from, and
+ * this reads them through the same loader the tools read them with.
+ */
+
+/** Where Seville is, as `data/climate` keys it. */
+const SEVILLE_KEY = '37.39,-5.98';
+
+/** Where Seoul is, as the same directory keys it. */
+const SEOUL_KEY = '37.57,126.98';
+
+/** Every curated crop, which is the list the narrowing rule is given. */
+const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
+
+/** The cells, read once, as the app would hold them after the terrain guard. */
+let cells: ReadonlyMap<string, ClimateCell>;
+
+beforeAll(async () => {
+  cells = await loadClimateCells();
+});
+
+/**
+ * One derived cell, guarded exactly as every edge that plans against one guards
+ * it.
+ *
+ * @param key - The cell key.
+ * @returns The cell the shortlist would be given.
+ */
+function cellFor(key: string): ClimateCell {
+  const cell = cells.get(key);
+  if (cell === undefined) throw new Error(`data/climate has no ${key}.`);
+  return guardFrostDates(cell).cell;
+}
+
+/**
+ * A bed nothing but the calendar can rule a crop out of.
+ *
+ * Deep, sunny and outdoors, so the only thing left to narrow on is the date,
+ * which is what every claim below is about.
+ *
+ * @param key - Which place.
+ * @param day - The day the garden is being set up on.
+ * @returns The facts the narrowing is made against.
+ */
+function bedIn(key: string, day: string): SpaceFacts {
+  return {
+    exposure: 'outdoor',
+    containers: [{ kind: 'raised_bed', depthCm: 60 }],
+    sunHours: 8,
+    climate: cellFor(key),
+    today: new Date(`${day}T00:00:00.000Z`),
+  };
+}
+
+/**
+ * The shortlist a gardener with a bed for food gets, at a stated time budget.
+ *
+ * The budget is a parameter because it decides how long the list is and nothing
+ * else: Seville's fault is on the first row of a list of four, and Seoul's
+ * mustard is the fifth crop by speed there, so a claim about the mustard row has
+ * to ask for a list long enough to hold it. Neither claim is about which crops
+ * are offered.
+ *
+ * @param key - Which place.
+ * @param day - The day the garden is being set up on.
+ * @param timeBudget - What the gardener said their week holds.
+ * @returns The whole narrowing.
+ */
+function listIn(key: string, day: string, timeBudget: WeeklyTimeBudget): Shortlist {
+  return shortlistFor({
+    catalogue: CATALOGUE,
+    facts: bedIn(key, day),
+    purpose: 'food',
+    timeBudget,
+    depthOf: (centimetres) => `${String(centimetres)} cm`,
+    containerName: 'a raised bed',
+  });
+}
+
+/** One row of a list, by slug, wherever the narrowing put it. */
+function rowFor(rows: readonly ShortlistRow[], slug: string): ShortlistRow {
+  const row = rows.find((each) => each.crop.slug === slug);
+  if (row === undefined) {
+    throw new Error(`no ${slug} among ${rows.map((each) => each.crop.slug).join(', ')}`);
+  }
+  return row;
+}
+
+describe('a crop whose next sowing is months away', () => {
+  it('names the day on the basil row, in Seville on 1 March', () => {
+    const basil = rowFor(listIn(SEVILLE_KEY, '2026-03-01', 'thirty_minutes').offered, 'basil');
+
+    // The offer is not narrowed: basil is still the first row of the shortlist,
+    // and it is still there for the reason the design system's own card gives
+    // it.
+    expect(basil.reason).toContain(
+      'Six weeks from planting out to the first picking, and it wants the sunniest corner you have.',
+    );
+
+    // And the row now says the part that was missing. 14 August is the opening
+    // of basil's late window in this cell, counted back from the first autumn
+    // frost, and it is the same day `sowDirectHold` names in the held reason the
+    // same gardener reads on the Tasks screen. 4 September is the last day any
+    // sowing of basil is taken here at all, which is where `sowingIsOverReason`
+    // stops.
+    expect(basil.reason).toContain(notSownUntilLine('14 August', '4 September'));
+    expect(basil.reason).toBe(
+      'Six weeks from planting out to the first picking, and it wants the sunniest corner you have. I will not sow it until 14 August, and I will take no sowing after 4 September.',
+    );
+  });
+
+  it('names the day on the mustard row, in Seoul on 15 April', () => {
+    const mustard = rowFor(listIn(SEOUL_KEY, '2026-04-15', 'hour_plus').offered, 'mustard');
+    expect(mustard.reason).toBe(
+      'Ready in 40 to 60 days. I will not sow it until 8 August, and I will take no sowing after 29 August.',
+    );
+  });
+
+  it('carries the same sentence onto the ticked rows of the plant list', () => {
+    // The escape route repeats the shortlist's own sentence on a crop that was
+    // ticked, "never reworded, or it reads as a different crop". So the date
+    // travels with it rather than being written a second time.
+    const seville = listIn(SEVILLE_KEY, '2026-03-01', 'thirty_minutes');
+    expect(tickedRows(seville, ['basil']).map((row) => row.reason)).toEqual([
+      rowFor(seville.offered, 'basil').reason,
+    ]);
+  });
+
+  it('drops it from the fitting group, where nothing can be ticked', () => {
+    // Finding 2 of MVP walkthrough 9, on 22 August 2026. That group carries no
+    // control at all, so a date on one of its rows is a plan nobody can take up;
+    // `narrow-window.test.ts` is the two crops that measured it. The rest of the
+    // row is the shortlist's own, word for word.
+    const seville = listIn(SEVILLE_KEY, '2026-03-01', 'thirty_minutes');
+    expect(rowFor(seville.fits, 'basil').reason).toBe(
+      'Six weeks from planting out to the first picking, and it wants the sunniest corner you have.',
+    );
+    expect(rowFor(seville.offered, 'basil').reason).toContain(rowFor(seville.fits, 'basil').reason);
+  });
+});
+
+describe('a crop that can be sown today', () => {
+  it('says nothing extra, and its reason is the one sentence it always was', () => {
+    // Radish in Seville on 1 March. Its spring band is open on the day, so there
+    // is no day to name and the row reads exactly as it read before.
+    const radish = rowFor(listIn(SEVILLE_KEY, '2026-03-01', 'thirty_minutes').offered, 'radish');
+    expect(radish.reason).toBe(
+      'Ready in 25 to 45 days, and it will take a cold night without minding.',
+    );
+    expect(radish.reason).not.toContain('I will not sow it');
+  });
+
+  it('stands beside a crop that cannot, on the same list', () => {
+    // The whole of the change, on one screen: two of the four rows say when, and
+    // two say nothing because there is nothing to say. A sentence that appeared
+    // on every row would be noise on the screen where the gardener chooses.
+    const said = listIn(SEVILLE_KEY, '2026-03-01', 'thirty_minutes').offered.map((row) => [
+      row.crop.slug,
+      row.reason.includes('I will not sow it'),
+    ]);
+    expect(said).toEqual([
+      ['basil', true],
+      ['radish', false],
+      ['courgette', true],
+      ['bush-bean', false],
+    ]);
+  });
+});
+
+describe('a crop with no sowing window left at all this year', () => {
+  it('keeps the calendar its own sentence and gains no date', () => {
+    // Basil in Seville on 5 September, one day after its late window shut. The
+    // year is what ran out, so it is on the list of what struggles with the
+    // calendar's own words, and the day a sowing opens is a thing there is no
+    // longer one of.
+    const struggle = rowFor(listIn(SEVILLE_KEY, '2026-09-05', 'thirty_minutes').struggles, 'basil');
+    expect(struggle.struggle?.kind).toBe('too_late_this_year');
+    expect(struggle.reason).toContain('Too late to start this year.');
+    expect(struggle.reason).not.toContain('I will not sow it');
+  });
+
+  it('is on no list that could have carried the sentence', () => {
+    const late = listIn(SEVILLE_KEY, '2026-09-05', 'thirty_minutes');
+    expect(late.offered.some((row) => row.crop.slug === 'basil')).toBe(false);
+    expect(late.fits.some((row) => row.crop.slug === 'basil')).toBe(false);
+  });
+});

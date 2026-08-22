@@ -1,15 +1,26 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
+import { parseEnv } from 'node:util';
 
 import { REPO_ROOT } from '@trellis/config';
 import { tokens } from '@trellis/design-tokens';
 
 import * as chrome from './chrome.js';
-import { captureFileName, type Theme } from './device.js';
-import { LOOPBACK, portAnswers } from './server.js';
-import type { AppSurface } from './surfaces.js';
+import { captureFileName, DRAWN_FRAME, type Frame, type Theme } from './device.js';
+import { pinTextFace, servePinnedFace } from './pinned-face.js';
+import { claimFor, computedClaimSource } from './proof.js';
+import {
+  readySignalFor,
+  sentenceSignal,
+  sentencesIn,
+  wrongScreensFor,
+  type Signal,
+  type WrongScreen,
+} from './ready.js';
+import { closeServer, LOOPBACK, portAnswers } from './server.js';
+import { seasonIsWithheld, type AppSurface } from './surfaces.js';
 import { countOf, formatDuration, formatSpans, startTrace, type Trace } from './trace.js';
 
 /**
@@ -45,7 +56,13 @@ export const APP_PORT = 19_006;
  */
 const HARNESS_FLAG = 'TRELLIS_VISUAL_HARNESS';
 
-/** Where the app reads which garden to draw. `use-garden.harness.ts` states the key. */
+/**
+ * Where the app reads which garden to draw, and which of the two it is.
+ *
+ * `use-garden.harness.ts` states the key and the two names it takes. A surface
+ * writes one of them or nothing at all, and nothing at all is the app's own
+ * garden.
+ */
 const HARNESS_GARDEN_KEY = 'trellis.harness.garden.v1';
 
 /**
@@ -76,12 +93,107 @@ const HARNESS_ONBOARDING_KEY = 'trellis.harness.onboarding.v1';
 const HARNESS_AUTH_KEY = 'trellis.harness.auth.v1';
 
 /**
+ * Where the app reads what to do about the daily message.
+ *
+ * `you/reach-account.harness.ts` reads it, and it decides what the account says
+ * about being reached. Without it the row is missing from every picture of the
+ * You tab: the session the harness seeds is a stub the real project would
+ * refuse, so a live read answers nothing at all.
+ */
+const HARNESS_REACH_KEY = 'trellis.harness.reach.v1';
+
+/**
+ * Where the app reads whether the phone will let anything through.
+ *
+ * `notify/use-permission.harness.ts` states the key and the one name it takes.
+ * The real read is a platform call a browser answers with a refusal, so without
+ * this every picture of the You tab and of the screen behind its daily-message
+ * row would draw the refused state, which is one of three rather than the
+ * resting one.
+ */
+const HARNESS_NOTIFICATIONS_KEY = 'trellis.harness.notifications.v1';
+
+/**
+ * Where the app reads whether to hold the diary's answer log unread.
+ *
+ * `use-diary.harness.ts` states the key and the one name it takes. Without it
+ * the lane's skeleton has no picture: the real read answers within a frame, so
+ * there is nothing for a shutter to be quick enough for.
+ */
+const HARNESS_DIARY_KEY = 'trellis.harness.diary.v1';
+
+/** The one state that key takes, which `use-diary.harness.ts` names. */
+const HARNESS_DIARY_LOADING = 'loading';
+
+/**
+ * Where the app reads which of the quiet strip's five states to draw.
+ *
+ * `notice.harness.ts` states the key and the five names it takes. Without it four
+ * of the five have no picture at all and the two freshness states depend on the
+ * day the run happened, so the set `scenario-add-space.html` draws as one set
+ * could never be reviewed as one.
+ */
+const HARNESS_NOTICE_KEY = 'trellis.harness.notice.v1';
+
+/**
+ * Where the app reads what the read of the gardener's garden answered.
+ *
+ * `garden/restore.harness.ts` states the key and the one name it takes. Without
+ * it the surface the app draws instead of setting up has no picture: reaching it
+ * needs a Supabase project that refuses a read, and this route carries none.
+ */
+const HARNESS_GARDEN_READ_KEY = 'trellis.harness.garden-read.v1';
+
+/**
  * How long the Expo dev server is given to start listening, in milliseconds.
  *
  * Metro's cold start is the slow part, and on a first run it is also resolving
- * the whole workspace.
+ * the whole workspace. Five minutes rather than three, because a continuous
+ * integration runner starts with no Metro cache at all and no warm workspace to
+ * resolve against, and three minutes was not enough for one on 2026-08-14.
+ *
+ * Ten rather than five from 16 August 2026, for the same reason a step further
+ * along: a machine running other work beside the capture failed twice at five
+ * minutes and finished at ten. It is a ceiling on a failure rather than a wait
+ * anybody sits through, because the poll returns the moment the port answers.
  */
-const SERVER_START_TIMEOUT_MS = 180_000;
+const SERVER_START_TIMEOUT_MS = 600_000;
+
+/**
+ * What the app's environment is filled in with when the repository has none.
+ *
+ * `apps/app/app.config.ts` refuses to return a config when a required public
+ * value is missing, which is correct: a build with half an environment is worse
+ * than no build. But a capture never signs in and never reaches Supabase, since
+ * the harness seeds a stub session into device storage, so on a machine with no
+ * `.env` the three values are the only thing standing between a fresh checkout
+ * and a picture.
+ *
+ * These are stand-ins that satisfy the contract in `apps/app/src/env-contract.ts`
+ * and reach nothing. The address is on `.invalid`, which RFC 2606 reserves so
+ * that it can never resolve, so a run that did try to call out would fail at
+ * once rather than quietly talking to a real project.
+ *
+ * They fill a gap and never cover a value. Anything the repository's own `.env`
+ * or the surrounding shell already carries is left exactly as it is.
+ */
+const STAND_IN_ENV: Readonly<Record<string, string>> = {
+  EXPO_PUBLIC_SUPABASE_URL: 'https://visual-harness.invalid',
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_visual_harness_stand_in',
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'visual-harness.apps.googleusercontent.com',
+};
+
+/** The repository's own environment file, which `apps/app/build-env.ts` reads too. */
+const REPO_ENV_FILE = '.env';
+
+/**
+ * How much of the dev server's own output is kept, in characters.
+ *
+ * Enough to hold whatever Expo said before it gave up, and bounded because
+ * Metro is chatty and nothing here should grow without a limit. The tail is
+ * kept rather than the head: a failure is at the end.
+ */
+const SERVER_OUTPUT_KEPT = 4_000;
 
 /** How often the harness looks to see whether the dev server is up, in milliseconds. */
 const SERVER_POLL_MS = 500;
@@ -98,6 +210,30 @@ const SERVER_POLL_MS = 500;
  * than to pace anything, so it is set well clear of a slow machine.
  */
 const RENDER_TIMEOUT_MS = 600_000;
+
+/**
+ * How long the surface itself is given to draw its own sentence, in
+ * milliseconds.
+ *
+ * Half a minute rather than ten of them, because the two waits are about two
+ * different things and only the first of them can be slow. By the time this
+ * one runs the bundle is built, the app has painted, the readiness gate has
+ * passed and every step has been pressed onto a page that had already stopped
+ * moving. A sentence that is not there within half a minute of that is not
+ * coming, and the ceiling is set at the same half minute the device route gives
+ * an arrival for the same reason.
+ *
+ * **It is the ten-minute silence this exists to end.** On 19 August 2026
+ * `diary-filed` waited here for a diary entry the seeded season was never going
+ * to file, held the whole run for its full ten minutes, and then reported a
+ * timeout that read like a bundling failure. A press is already bounded at
+ * fifteen seconds by `CONTROL_TIMEOUT_MS`, so this was the one wait in a capture
+ * that could go silent for that long. The words are stated by a fixture now and
+ * cannot move again, but the class can: any surface waiting on a sentence its
+ * own screen does not say fails here in seconds, with the sentence and the
+ * screen both named.
+ */
+const DRAWN_TIMEOUT_MS = 30_000;
 
 /** How often the harness looks to see whether the app has painted, in milliseconds. */
 const RENDER_POLL_MS = 500;
@@ -257,14 +393,47 @@ async function readProjectRoot(port: number): Promise<string> {
   return manifest.extra?.expoClient?._internal?.projectRoot ?? '';
 }
 
-/** Waits until something answers on a port, or gives up. */
-async function waitForPort(port: number, timeoutMs: number): Promise<void> {
+/**
+ * Waits until something answers on a port, or gives up saying what was said.
+ *
+ * The dev server's own output is quoted into the failure rather than pointed
+ * at. Until 2026-08-14 this said "See the Expo output above" while the server
+ * was spawned with its output discarded, so there never was any: a run that
+ * failed to start told the reader to go and read nothing. That cost a whole
+ * continuous integration cycle to work out.
+ *
+ * @param port - The port to wait on.
+ * @param timeoutMs - How long to wait.
+ * @param said - What the dev server has printed so far.
+ * @throws {Error} When nothing answers in time.
+ */
+async function waitForPort(port: number, timeoutMs: number, said: () => string): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await portAnswers(port)) return;
     await new Promise((next) => setTimeout(next, SERVER_POLL_MS));
   }
-  throw new Error(`Nothing came up on port ${String(port)}. See the Expo output above.`);
+  const output = said().trim();
+  const quoted = output.length === 0 ? 'It printed nothing at all.' : `It said:\n${output}`;
+  throw new Error(
+    `Nothing came up on port ${String(port)} in ${String(Math.round(timeoutMs / 1000))}s. ${quoted}`,
+  );
+}
+
+/**
+ * Keeps the tail of a child process's output, so a failure can quote it.
+ *
+ * @param child - The process.
+ * @returns What it has printed so far, on both its streams, newest at the end.
+ */
+function keptOutput(child: ChildProcess): () => string {
+  let kept = '';
+  const keep = (chunk: Buffer | string): void => {
+    kept = (kept + String(chunk)).slice(-SERVER_OUTPUT_KEPT);
+  };
+  child.stdout?.on('data', keep);
+  child.stderr?.on('data', keep);
+  return () => kept;
 }
 
 /**
@@ -279,6 +448,48 @@ function cacheDirectory(): string {
   const directory = join(REPO_ROOT, 'node_modules/.cache/visual-harness-metro');
   mkdirSync(directory, { recursive: true });
   return directory;
+}
+
+/**
+ * The stand-in values the repository has no answer for.
+ *
+ * The same two sources `resolveBuildEnv` in `apps/app/build-env.ts` merges, read
+ * the same way, so what this fills in is exactly what that would have failed on.
+ *
+ * @returns The names and values to add, which is empty on a configured machine.
+ */
+function standInEnv(): Record<string, string> {
+  const onDisk = readRepoEnvFile();
+  const filled: Record<string, string> = {};
+  for (const [name, value] of Object.entries(STAND_IN_ENV)) {
+    if (!alreadyAnswered(name, onDisk)) filled[name] = value;
+  }
+  return filled;
+}
+
+/**
+ * Whether the machine already has a value for one of the three.
+ *
+ * @param name - The variable's name.
+ * @param onDisk - What the repository's own environment file holds.
+ * @returns Whether anything is there to leave alone.
+ */
+function alreadyAnswered(name: string, onDisk: Record<string, string | undefined>): boolean {
+  const known = process.env[name] ?? onDisk[name];
+  return known !== undefined && known !== '';
+}
+
+/**
+ * The repository's environment file, as names to values.
+ *
+ * @returns What is in it, or nothing when there is no such file.
+ */
+function readRepoEnvFile(): Record<string, string | undefined> {
+  try {
+    return parseEnv(readFileSync(join(REPO_ROOT, REPO_ENV_FILE), 'utf8'));
+  } catch {
+    return {};
+  }
 }
 
 /** A dev server this harness started, and therefore has to stop. */
@@ -331,13 +542,19 @@ export async function startAppServer(port: number): Promise<StartedServer> {
       // photographs the sign-in screen. A directory of its own is the same cure
       // the browser session name got, applied to the bundler.
       TMPDIR: cacheDirectory(),
+      // Last, so it fills a gap and can never cover a real value.
+      ...standInEnv(),
     },
     detached: true,
-    stdio: 'ignore',
+    // Piped rather than discarded, so a server that never comes up can say why.
+    // Both streams are drained by `keptOutput`, which is what stops a chatty
+    // Metro filling the pipe and blocking the child it was meant to be watching.
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
+  const said = keptOutput(child);
   child.unref();
 
-  await waitForPort(port, SERVER_START_TIMEOUT_MS);
+  await waitForPort(port, SERVER_START_TIMEOUT_MS, said);
   return { process: child };
 }
 
@@ -367,6 +584,41 @@ function markWhen(wanted: boolean, value: string): string | null {
 }
 
 /**
+ * The stand-ins a surface names outright, and where each one reads its state.
+ *
+ * A table rather than a line each, so adding one is a row rather than another
+ * branch in the function below.
+ */
+const NAMED_STAND_INS: readonly {
+  readonly key: string;
+  readonly named: (surface: AppSurface) => string | undefined;
+}[] = [
+  { key: HARNESS_ONBOARDING_KEY, named: (surface) => surface.onboardingAt },
+  { key: HARNESS_AUTH_KEY, named: (surface) => surface.authAt },
+  { key: HARNESS_REACH_KEY, named: (surface) => surface.reachAt },
+  { key: HARNESS_NOTIFICATIONS_KEY, named: (surface) => surface.notificationsAt },
+  { key: HARNESS_NOTICE_KEY, named: (surface) => surface.noticeAt },
+  { key: HARNESS_GARDEN_READ_KEY, named: (surface) => surface.gardenReadAt },
+];
+
+/**
+ * The marks a surface names outright, each one the state a stand-in reads.
+ *
+ * Separate from the marks below because these are written through rather than
+ * decided: the surface names a state and the stand-in gets it. Keeping them apart
+ * is also what keeps either half legible as the list grows.
+ *
+ * @param surface - The surface being reached.
+ * @returns One entry per stand-in, with a null against every one this surface
+ *          does not name.
+ */
+function namedMarks(surface: AppSurface): Readonly<Record<string, string | null>> {
+  return Object.fromEntries(
+    NAMED_STAND_INS.map((standIn) => [standIn.key, standIn.named(surface) ?? null]),
+  );
+}
+
+/**
  * Everything a surface needs in device storage, keyed by where the app reads it.
  *
  * A season and a screen of onboarding are the two halves of the same gate, so
@@ -380,13 +632,16 @@ function marksFor(
   surface: AppSurface,
   storageKey: string,
 ): Readonly<Record<string, string | null>> {
-  const onboardingAt = surface.onboardingAt ?? null;
   return {
     [storageKey]: markWhen(surface.signedIn, JSON.stringify(stubSession())),
-    [HARNESS_GARDEN_KEY]: markWhen(surface.fixtureGarden === true, 'on'),
-    [HARNESS_SEASON_KEY]: markWhen(surface.signedIn && onboardingAt === null, 'on'),
-    [HARNESS_ONBOARDING_KEY]: onboardingAt,
-    [HARNESS_AUTH_KEY]: surface.authAt ?? null,
+    [HARNESS_GARDEN_KEY]: surface.fixtureGarden ?? null,
+    // A season, a screen of onboarding and a read that did not happen are three
+    // readings of one gate, so exactly one of them is ever written.
+    // `seasonIsWithheld` holds that rule, in the same file the check that a
+    // surface named one of the other two reads.
+    [HARNESS_SEASON_KEY]: markWhen(surface.signedIn && !seasonIsWithheld(surface), 'on'),
+    [HARNESS_DIARY_KEY]: markWhen(surface.diaryLoading === true, HARNESS_DIARY_LOADING),
+    ...namedMarks(surface),
   };
 }
 
@@ -460,56 +715,39 @@ async function navigate(target: string): Promise<void> {
   throw new Error(`The browser never reached ${target}. It is still on another page.`);
 }
 
-/**
- * Whether this text is on the screen the app has on top, ignoring case.
- *
- * The screen on top and not the whole page. `chrome.pageText` says why the two
- * differ and what reading the whole page cost.
- *
- * Without case, because a name comes back as the design system's own copy while
- * several labels are drawn in capitals.
- *
- * @param text - Everything the page is holding, in both halves.
- * @param needle - The text to look for.
- * @returns Whether the screen on top is drawing it.
- */
-function says(text: chrome.PageText, needle: string): boolean {
-  return text.visible.toLowerCase().includes(needle.toLowerCase());
-}
-
-/** How a wait for a surface ended. */
-type Arrival = 'drawn' | 'signed-out';
+/** How a wait for a signal ended: on the screen it wanted, or on a wrong one. */
+type Arrival = 'shown' | WrongScreen['arrival'];
 
 /**
- * What the app has drawn, out of one reading of the page.
+ * What the app is showing, out of one reading of the page.
  *
- * A surface behind the session is watched for the sign-in screen as well, and
- * that is not a nicety. The session is seeded under a key derived from the
- * address the app was built with, so an app running a bundle built against a
- * different address reads a different key, finds nothing, and draws sign-in.
- * Waiting the full deadline out and then blaming the bundler sent an afternoon
- * after the wrong cause on 2026-08-11: the bundle was fine and Metro's cache
- * was holding one built with the example environment. So the sign-in screen
- * ends the wait rather than running it down.
+ * The wrong screens are watched for alongside the right one, and that is not a
+ * nicety: each of them is a state the app really settles into and will never
+ * leave, so a wait that only watched for the signal would spend its whole
+ * ten-minute deadline on a page that had already answered. `wrongScreensFor` in
+ * `ready.ts` says which they are and what each one means.
  *
- * One reading answers both questions, because the page is read over the same
+ * One reading answers every question, because the page is read over the same
  * bridge every other browser command uses and asking it twice a poll doubled the
  * cost of the harness's busiest loop.
  *
- * @param text - Everything the page is holding.
- * @param needle - Text that is on the surface and nowhere before it.
- * @param signedIn - Whether the surface is behind the session.
- * @returns What the app has drawn, or null while it has drawn neither.
+ * @param page - What one reading of the page said.
+ * @param signal - What the app has to show.
+ * @param wrong - The screens this wait ends on because they are the wrong one.
+ * @returns What the app is showing, or null while it is showing none of them.
  */
-function arrivalIn(text: chrome.PageText, needle: string, signedIn: boolean): Arrival | null {
-  if (says(text, needle)) return 'drawn';
-  if (!signedIn) return null;
-  return says(text, SIGNED_OUT_TEXT) ? 'signed-out' : null;
+function arrivalIn(
+  page: chrome.PageReading,
+  signal: Signal,
+  wrong: readonly WrongScreen[],
+): Arrival | null {
+  if (signal.shown(page)) return 'shown';
+  return wrong.find((each) => each.signal.shown(page))?.arrival ?? null;
 }
 
-/** What a wait for a surface cost, and what it found. */
+/** What a wait for a signal cost, and what it found. */
 interface Waited {
-  /** What the app drew. */
+  /** What the app showed. */
   readonly arrival: Arrival;
   /** How many times the page was read. */
   readonly looks: number;
@@ -526,44 +764,6 @@ function describeWait(waited: Waited): string {
 }
 
 /**
- * Waits for one of those two answers, or gives up.
- *
- * **What it says when it gives up is the point.** A wait that only reports that
- * the app never drew something reads as a slow screen and is answered with a
- * longer deadline, which is how a day went on 2026-08-11. So this says how long
- * it waited, how many times it looked, what the screen on top was drawing, and
- * whether the words it wanted were on a screen the app was holding out of sight
- * behind that one. The last of those separates a screen that never arrived from
- * a step that never moved off the screen before it.
- *
- * @param needle - Text that is on the surface and nowhere before it.
- * @param signedIn - Whether the surface is behind the session.
- * @returns What the app drew, and what the wait cost.
- * @throws {Error} When the app never draws at all.
- */
-async function waitForText(needle: string, signedIn: boolean): Promise<Waited> {
-  const deadline = Date.now() + RENDER_TIMEOUT_MS;
-  const began = Date.now();
-  let looks = 0;
-  let text: chrome.PageText = { visible: '', buried: '' };
-
-  while (Date.now() < deadline) {
-    text = await chrome.pageText();
-    looks += 1;
-    const arrival = arrivalIn(text, needle, signedIn);
-    if (arrival !== null) return { arrival, looks };
-    await chrome.wait(RENDER_POLL_MS);
-  }
-
-  const behind = text.buried.toLowerCase().includes(needle.toLowerCase())
-    ? ' It is on a screen the app is holding behind the one on top, so the step before this one never moved off that screen.'
-    : '';
-  throw new Error(
-    `The app never drew ${needle}. It waited ${formatDuration(Date.now() - began)} and looked ${String(looks)} times.${behind}\nThe screen on top drew: ${text.visible.slice(0, PAGE_TEXT_QUOTED)}\nCheck the Expo output for a bundling failure.`,
-  );
-}
-
-/**
  * How much of the page's own text a failure quotes, in characters.
  *
  * Enough to recognise which screen is up and no more, because the rest of the
@@ -572,23 +772,93 @@ async function waitForText(needle: string, signedIn: boolean): Promise<Waited> {
 const PAGE_TEXT_QUOTED = 300;
 
 /**
- * What the app draws once it is back where every run starts.
+ * What the page was showing when a wait gave up, in the words the failure prints.
  *
- * Both are text that one screen says and no other does. The tab bar's own
- * labels were here until 2026-08-11, and `Tasks` is drawn by the tab bar on
- * every signed-in screen, so the gate passed on whatever screen happened to be
- * up and the steps were then clicked against it. `apps/app/src/day/copy.ts` and
- * `apps/app/src/sign-in/copy.ts` are where these two are written, and they are
- * restated rather than imported: the app is bundled by Metro and this harness
- * is run by Node, and the two programs are kept apart on purpose.
+ * The two answers are different failures and a reader has to be able to tell
+ * them apart. A page with nothing on it at all never received a bundle, and the
+ * dev server's own output is where that is; a page with a screen on it drew
+ * something and the wait was for the wrong thing or on the wrong screen, and
+ * the title names which screen it was.
+ *
+ * @param page - The last reading taken.
+ * @returns What to say about it.
  */
-const HOME_TEXT = {
-  signedOut: 'You will not be asked for anything else until it is needed.',
-  signedIn: 'Not today',
-} as const;
+function whatThePageShowed(page: chrome.PageReading): string {
+  if (page.visible.trim() === '') {
+    return 'The page drew nothing at all, so the bundle never reached the browser. The dev server output above is where that failure is.';
+  }
+  return `The router said the screen on top was ${page.title}, and it drew: ${page.visible.slice(0, PAGE_TEXT_QUOTED)}`;
+}
 
-/** A sentence only the sign-in screen says. */
-const SIGNED_OUT_TEXT = HOME_TEXT.signedOut;
+/**
+ * Whether what was waited for was out of sight behind the screen on top, in the
+ * words the failure prints.
+ *
+ * This is what separates a screen that never arrived from a step that never
+ * moved off the screen before it.
+ *
+ * @param signal - What the app had to show.
+ * @param page - The last reading taken.
+ * @returns The note, or nothing when it was not behind anything.
+ */
+function whatWasHeldBehind(signal: Signal, page: chrome.PageReading): string {
+  if (!signal.heldOutOfSight(page)) return '';
+  return ' It is on a screen the app is holding behind the one on top, so the step before this one never moved off that screen.';
+}
+
+/**
+ * Waits for one of those two answers, or gives up.
+ *
+ * **What it says when it gives up is the point.** Every failure this wait can
+ * produce is a timeout, and until 2026-08-16 it named itself a bundling failure
+ * instead. `garden-crowded` waits on a signed-in gate that the surface could
+ * never satisfy, spent its whole ten minutes on it and then sent the next
+ * person to read Metro's output, where there was nothing wrong. So this says
+ * what it is, which surface it was on, what it was waiting for, how long it
+ * waited, how many times it looked, what the page was showing, and whether what
+ * it wanted was out of sight behind the screen on top.
+ *
+ * **How long it waits is the caller's decision, and the two callers differ by a
+ * factor of twenty.** The readiness gate ahead of the steps pays for a cold web
+ * bundle and is given ten minutes for it; the shutter's own wait afterwards is
+ * given half a minute, because everything slow is already behind it. See
+ * `DRAWN_TIMEOUT_MS`.
+ *
+ * @param signal - What the app has to show.
+ * @param wrong - The screens this wait ends on because they are the wrong one.
+ * @param surfaceName - The surface being captured, which the failure names.
+ * @param timeoutMs - How long to give it.
+ * @returns What the app showed, and what the wait cost.
+ * @throws {Error} When the app never shows it.
+ */
+async function waitFor(
+  signal: Signal,
+  wrong: readonly WrongScreen[],
+  surfaceName: string,
+  timeoutMs: number,
+): Promise<Waited> {
+  const began = Date.now();
+  const deadline = began + timeoutMs;
+  let looks = 0;
+  let page: chrome.PageReading = { title: '', visible: '', buried: '' };
+
+  // Asked once rather than per look: a reading is bounded, so it has to be told
+  // which sentences to carry back, and the set does not change while the wait
+  // runs. See `Signal.sentence`.
+  const asking = sentencesIn([signal, ...wrong.map((each) => each.signal)]);
+
+  while (Date.now() < deadline) {
+    page = await chrome.readPage(asking);
+    looks += 1;
+    const arrival = arrivalIn(page, signal, wrong);
+    if (arrival !== null) return { arrival, looks };
+    await chrome.wait(RENDER_POLL_MS);
+  }
+
+  throw new Error(
+    `${surfaceName} timed out waiting to be ready. It waited ${formatDuration(Date.now() - began)} for ${signal.named} and looked ${countOf(looks, 'time')}.${whatWasHeldBehind(signal, page)}\n${whatThePageShowed(page)}`,
+  );
+}
 
 /**
  * How many times a surface is seeded before the run is called failed.
@@ -597,6 +867,28 @@ const SIGNED_OUT_TEXT = HOME_TEXT.signedOut;
  * seeded for it on its way out, and the cure for that is to seed it again.
  */
 const SEED_ATTEMPTS = 3;
+
+/**
+ * What the shutter's own wait watches for besides the sentence it wants, which
+ * is nothing.
+ *
+ * By then the readiness gate has already proved the app is on the surface, and
+ * the steps between the two are presses on that surface's own controls. A wrong
+ * screen at this point would be a step that navigated, which is a different
+ * failure and one the title check below already names.
+ */
+const NO_WRONG_SCREENS: readonly WrongScreen[] = [];
+
+/**
+ * What a surface that fell through to a real database read is told, in the
+ * words the failure prints.
+ *
+ * @param surfaceName - The surface that fell through.
+ * @returns The whole message.
+ */
+function fellThroughToTheRealRead(surfaceName: string): string {
+  return `${surfaceName} drew the screen the app draws when it cannot reach the gardener's garden, which is not the surface asked for. It is signed in with no season on the device, so the app asked the database, and the session this harness seeds is a stub no real project can decode. Name what the read answered with \`gardenReadAt\` on the surface in \`surfaces.ts\`, and give that answer a state in \`apps/app/src/garden/restore.harness.ts\`.`;
+}
 
 /** What it took to get the app back to where every run starts. */
 interface Reached {
@@ -607,29 +899,6 @@ interface Reached {
 }
 
 /**
- * What the app has to have drawn before a surface's steps are clicked.
- *
- * A surface with steps is reached by pressing them, so what has to be up first
- * is whichever half of the app those presses start from, and there is one
- * sentence for each half.
- *
- * **A surface with no steps is already the one the harness asked for**, so the
- * thing that proves the app arrived is the same sentence the shutter checks for.
- * That is true of onboarding, which is signed in and has no tab bar so neither
- * home sentence is ever drawn on it, and it is true of the sign-in screen's own
- * variants: the returning one draws Welcome back and none of the first run's
- * prose, so a run that waited on the home sentence waited its whole ten minutes
- * out on a screen that was already on the display. Measured 2026-08-12.
- *
- * @param surface - The surface being reached.
- * @returns Text that is on it and not on what came before it.
- */
-function readyTextFor(surface: AppSurface): string {
-  if (surface.steps.length === 0) return surface.drawnWhen;
-  return surface.signedIn ? HOME_TEXT.signedIn : HOME_TEXT.signedOut;
-}
-
-/**
  * Seeds a surface's storage and reloads onto it, until the app takes it.
  *
  * @param surface - The surface to reach.
@@ -637,18 +906,26 @@ function readyTextFor(surface: AppSurface): string {
  * @param context.url - The app's address.
  * @param context.storageKey - Where the app's Supabase client keeps its session.
  * @returns What getting there cost.
- * @throws {Error} When the app keeps drawing sign-in.
+ * @throws {Error} When the app keeps drawing sign-in, or drew the out-of-reach
+ *   screen because this surface fell through to a real database read.
  */
 async function reachSurface(
   surface: AppSurface,
   theme: Theme,
   context: { readonly url: string; readonly storageKey: string },
 ): Promise<Reached> {
-  const ready = readyTextFor(surface);
+  const ready = readySignalFor(surface);
+  const wrong = wrongScreensFor(surface);
   for (let attempt = 0; attempt < SEED_ATTEMPTS; attempt += 1) {
     await seedStorage(context.url, context.storageKey, theme, surface);
-    const waited = await waitForText(ready, surface.signedIn);
-    if (waited.arrival === 'drawn') return { seeds: attempt + 1, looks: waited.looks };
+    const waited = await waitFor(ready, wrong, surface.name, RENDER_TIMEOUT_MS);
+    if (waited.arrival === 'shown') return { seeds: attempt + 1, looks: waited.looks };
+    // Seeding again is the cure for a session the app wiped on its way out, and
+    // it is no cure at all for a read that went out and was refused. Seeding
+    // that surface twice more would only be refused twice more.
+    if (waited.arrival === 'garden-out-of-reach') {
+      throw new Error(fellThroughToTheRealRead(surface.name));
+    }
   }
   throw new Error(
     'The app kept refusing the seeded session and drawing sign-in. Its bundle is built against a different Supabase address than the manifest reports, so the session is in a key it never reads. Restart the dev server with `--clear`.',
@@ -706,6 +983,164 @@ async function blurTheLastPress(): Promise<void> {
 }
 
 /**
+ * Which end of its own scrolling boxes a picture is taken at.
+ *
+ * `head` is where every screen lands and where the prototype is drawn. `foot` is
+ * for a surface whose subject the design system puts last on a screen.
+ */
+type ScrollEdge = 'head' | 'foot';
+
+/** Where `scrollTop` is put for each end, as the browser's own expression. */
+const SCROLL_TOP_AT: Readonly<Record<ScrollEdge, string>> = {
+  head: '0',
+  foot: 'box.scrollHeight',
+};
+
+/**
+ * Scrolls every scrolling box on the page to one of its own ends.
+ *
+ * **The foot** is for a surface whose subject is below the fold. The Garden
+ * tab's purpose row is the one that needs it, and `garden-plot.html` is explicit
+ * that being below the fold is the design rather than an accident: "on a space
+ * as full as this one the row is below the fold and is reached by scrolling the
+ * space the gardener is already looking at, which is the right trade". A harness
+ * that could only photograph the fold could never review it.
+ *
+ * **The head** is every other surface, and it is stated rather than assumed
+ * because a press moves the page. `clickByName` presses through the developer
+ * tools, which bring a control into view before clicking it, so a surface whose
+ * last step names a control below the fold is photographed wherever that scroll
+ * left it. That is a fact about how the harness reached the screen and not about
+ * the screen, and the prototype is never scrolled at all, so the two sides then
+ * hold different content in the same rows.
+ *
+ * `garden-allotment-quiets` is where that was measured, on 18 August 2026: the
+ * prototype draws its quiet panel's heading at row 611, on screen, and the app
+ * draws it several hundred rows below the fold, so the click scrolled first and
+ * wherever it left the box was what got photographed. That surface now names the
+ * sentence its picture starts at instead, which is `scrollToTheHeadOf` below:
+ * pinning it to the head was what made its two pictures byte for byte identical.
+ *
+ * Every box rather than a named one, because a React Native `ScrollView` is a
+ * plain overflowing element on the web with no handle of its own to ask for.
+ * On a 412dp phone screen only one box on any of these surfaces scrolls at all,
+ * so the sweep and a named lookup reach the same element.
+ *
+ * @param edge - Which end of each box to put the picture at.
+ */
+async function scrollEveryBoxTo(edge: ScrollEdge): Promise<void> {
+  await chrome.evaluate(`() => {
+    const boxes = Array.from(document.querySelectorAll('*')).filter(
+      (node) => node.scrollHeight - node.clientHeight > 1,
+    );
+    for (const box of boxes) box.scrollTop = ${SCROLL_TOP_AT[edge]};
+    return String(boxes.length);
+  }`);
+}
+
+/**
+ * Scrolls the box a sentence is in until that sentence stands at its head.
+ *
+ * For a subject at neither end of a long screen. The allotment's disclosed quiet
+ * panel is the one: it sits under a scene, two task cards and the roll call of
+ * what is growing here, so the head of the box holds the space and the foot
+ * holds the rows that name and describe it, and neither picture holds the panel.
+ *
+ * The first element with no children of its own that carries the sentence,
+ * rather than any element containing it: every ancestor up to the document
+ * carries it too, and scrolling the outermost of those would move nothing.
+ * Matched without case, which is the rule `sentenceSignal` states and for the
+ * same reason: a name comes back as the design system's own copy while several
+ * labels are drawn in capitals.
+ *
+ * `scrollIntoView` rather than arithmetic over `scrollTop`, so that the browser
+ * decides which of the nested boxes actually scrolls and clamps the result at
+ * the end of whichever one does. A screen with too little under its subject to
+ * put it at the head therefore comes to rest at the foot, which is the honest
+ * answer rather than a failure.
+ *
+ * Every box goes back to its head first, because `scrollIntoView` moves only the
+ * boxes the sentence is inside and a press earlier in the run may have moved one
+ * it is not. Only one box scrolls on any of these surfaces at a phone's width,
+ * so today that costs nothing and the picture is the same one whether or not
+ * that stays true.
+ *
+ * @param sentence - The words the picture starts at.
+ * @throws {Error} When the page is not drawing them, which would file a picture
+ *   of the head under a name that promises the subject.
+ */
+async function scrollToTheHeadOf(sentence: string): Promise<void> {
+  await scrollEveryBoxTo('head');
+  const found = await chrome.evaluate<string>(`() => {
+    const wanted = ${JSON.stringify(sentence.toLowerCase())};
+    const holder = Array.from(document.querySelectorAll('*')).find(
+      (node) =>
+        node.children.length === 0 && (node.textContent ?? '').toLowerCase().includes(wanted),
+    );
+    if (holder === undefined) return 'nowhere';
+    holder.scrollIntoView({ block: 'start', inline: 'nearest' });
+    return 'scrolled';
+  }`);
+  if (found === 'scrolled') return;
+  throw new Error(
+    `The picture was to start at ${JSON.stringify(sentence)} and the page is not drawing those words, so it would hold the head of the screen under a name that promises the subject.`,
+  );
+}
+
+/**
+ * Puts the box where the surface says its picture is taken from.
+ *
+ * @param surface - The surface about to be photographed.
+ */
+async function scrollForTheShutter(surface: AppSurface): Promise<void> {
+  const scrolledTo = surface.scrolledTo;
+  if (scrolledTo === undefined) {
+    await scrollEveryBoxTo('head');
+    return;
+  }
+  if (scrolledTo === 'foot') {
+    await scrollEveryBoxTo('foot');
+    return;
+  }
+  await scrollToTheHeadOf(scrolledTo.headOf);
+}
+
+/** What every capture in a run shares: where the app is, and where the face is. */
+interface CaptureContext {
+  /** The app's address. */
+  readonly url: string;
+  /** Where the app's Supabase client keeps its session. */
+  readonly storageKey: string;
+  /** Where the picture goes. */
+  readonly outputDirectory: string;
+  /** The port the pinned text face is served on. */
+  readonly facePort: number;
+  /** The rectangle the picture is taken in. */
+  readonly frame: Frame;
+}
+
+/**
+ * Refuses a capture whose page is not drawing the stylesheet this branch is about.
+ *
+ * The one check that is not about words. A surface whose whole subject is a
+ * geometry says what its own box has to compute to, so a capture taken against a
+ * bundle Metro cached before the change fails here rather than being filed as a
+ * picture of the change. `proof.ts` says what it proves and what it does not.
+ *
+ * @param surface - The surface about to be photographed.
+ * @throws {Error} When the page answers something other than the surface's claim.
+ */
+async function refuseAnotherStylesheet(surface: AppSurface): Promise<void> {
+  const claim = claimFor(surface);
+  if (claim === null) return;
+  const drawn = await chrome.evaluate<string>(computedClaimSource(surface.drawnWhen));
+  if (drawn === claim.is) return;
+  throw new Error(
+    `${surface.name} would be filed with ${claim.named} reading ${drawn} rather than ${claim.is}. The page is drawing another stylesheet than the one this branch is about.`,
+  );
+}
+
+/**
  * Drives the app to one surface in one palette and photographs it.
  *
  * @param surface - The surface to reach.
@@ -714,13 +1149,15 @@ async function blurTheLastPress(): Promise<void> {
  * @param context.url - The app's address.
  * @param context.storageKey - Where the app's Supabase client keeps its session.
  * @param context.outputDirectory - Where the picture goes.
+ * @param context.facePort - The port the pinned text face is served on.
+ * @param context.frame - The rectangle the picture is taken in.
  * @returns The file that was written.
  */
 async function capture(
   surface: AppSurface,
   theme: Theme,
   trace: Trace,
-  context: { readonly url: string; readonly storageKey: string; readonly outputDirectory: string },
+  context: CaptureContext,
 ): Promise<string> {
   await trace.measure(
     'reach',
@@ -746,7 +1183,13 @@ async function capture(
   // surface and the surface has to be the one on the screen.
   await trace.measure(
     'drawn',
-    async () => await waitForText(surface.drawnWhen, false),
+    async () =>
+      await waitFor(
+        sentenceSignal(surface.drawnWhen),
+        NO_WRONG_SCREENS,
+        surface.name,
+        DRAWN_TIMEOUT_MS,
+      ),
     describeWait,
   );
   const title = await chrome.evaluate<string>('() => document.title');
@@ -756,13 +1199,31 @@ async function capture(
     );
   }
 
+  await refuseAnotherStylesheet(surface);
+
+  // Pinned here rather than as the page loaded, because the declarations that
+  // have to be rewritten are read off what the page is asking for and a page
+  // that has drawn nothing is asking for nothing. It is one more reflow before
+  // the resize, and the wait for a still page below covers both.
+  await pinTextFace(context.facePort);
+
   // Resized before the page is asked whether it has stopped changing, because
   // the resize is itself a change: a layout at another width is one more commit,
   // and a shutter that beat it would photograph the page mid-reflow.
-  await chrome.resizeToDevice();
+  await chrome.resizeToFrame(context.frame);
+  // After the resize and not before it. A layout at another width is a reflow,
+  // and a box scrolled at one width is not scrolled to the same place at
+  // another. Said for every surface rather than only for the two that ask to be
+  // scrolled: the presses above reach a control by scrolling to it, so where the
+  // picture is taken from is decided here rather than left to whichever step
+  // happened to be last.
+  await scrollForTheShutter(surface);
   await trace.measure('still', async () => await chrome.waitUntilStill(), describeStillness);
 
-  const file = join(context.outputDirectory, captureFileName(surface.name, theme, 'app'));
+  const file = join(
+    context.outputDirectory,
+    captureFileName(surface.name, theme, 'app', context.frame.width),
+  );
   await chrome.screenshot(file);
   return file;
 }
@@ -780,40 +1241,47 @@ async function capture(
  * @param context.url - The app's address.
  * @param context.storageKey - Where the app's Supabase client keeps its session.
  * @param context.outputDirectory - Where the picture goes.
+ * @param context.facePort - The port the pinned text face is served on.
+ * @param context.frame - The rectangle the picture is taken in.
  * @returns The file that was written.
  */
 async function tracedCapture(
   surface: AppSurface,
   theme: Theme,
-  context: { readonly url: string; readonly storageKey: string; readonly outputDirectory: string },
+  context: CaptureContext,
 ): Promise<string> {
   const trace = startTrace();
+  const at = context.frame.width === DRAWN_FRAME.width ? '' : `@${String(context.frame.width)}`;
   try {
     return await capture(surface, theme, trace, context);
   } finally {
     process.stdout.write(
-      `${surface.name}.${theme}  ${formatDuration(trace.elapsed())}  ${formatSpans(trace.spans())}\n`,
+      `${surface.name}${at}.${theme}  ${formatDuration(trace.elapsed())}  ${formatSpans(trace.spans())}\n`,
     );
   }
 }
 
 /**
- * Stops a run that would photograph the wrong garden.
+ * Stops a run that would photograph the wrong garden, or the wrong day.
  *
- * A dev server somebody else started does not carry the flag that links the
- * fixture in, and a bundle without it draws the app's own one-space garden. The
- * surfaces that need the fixture would then quietly photograph the wrong thing
- * under the right name, which is the one failure a comparison harness must
- * never produce.
+ * A dev server somebody else started does not carry the flag that links a
+ * stand-in in, and a bundle without it draws the app's own one-space garden and
+ * the app's own answer about how fresh it is. The surfaces that name one of those
+ * two would then quietly photograph the wrong thing under the right name, which
+ * is the one failure a comparison harness must never produce.
  *
  * @param started - What `startAppServer` returned.
  * @param surfaces - The surfaces this run was asked for.
- * @throws {Error} When a fixture surface was asked for on a reused server.
+ * @throws {Error} When such a surface was asked for on a reused server.
  */
 function refuseReusedServer(started: StartedServer, surfaces: readonly AppSurface[]): void {
   if (started.process !== null) return;
   const needing = surfaces.filter(
-    (surface) => surface.fixtureGarden === true || surface.onboardingAt !== undefined,
+    (surface) =>
+      surface.fixtureGarden !== undefined ||
+      surface.onboardingAt !== undefined ||
+      surface.noticeAt !== undefined ||
+      surface.gardenReadAt !== undefined,
   );
   if (needing.length === 0) return;
   throw new Error(
@@ -826,40 +1294,66 @@ function refuseReusedServer(started: StartedServer, surfaces: readonly AppSurfac
  *
  * @param options.surfaces - The surfaces to capture.
  * @param options.themes - The palettes to capture each one in.
+ * @param options.frames - The rectangles to capture each one in.
  * @param options.outputDirectory - Where the pictures go.
  * @param options.port - The port the dev server runs on.
+ * @param options.facePort - The port to serve the pinned text face on.
  * @returns Every file written, in the order it was written.
  */
 export async function captureAppWeb({
   surfaces,
   themes,
+  frames,
   outputDirectory,
   port,
+  facePort,
 }: {
   readonly surfaces: readonly AppSurface[];
   readonly themes: readonly Theme[];
+  readonly frames: readonly Frame[];
   readonly outputDirectory: string;
   readonly port: number;
+  readonly facePort: number;
 }): Promise<readonly string[]> {
+  // The face server first, because it is the one that can refuse. A port a
+  // neighbour already answers on is the ordinary way this run ends, and taking
+  // the dev server first left an Expo process running with nothing to stop it:
+  // the guard below throws before the `finally` that would have.
+  const faceServer = await servePinnedFace(facePort);
   const started = await startAppServer(port);
-  refuseReusedServer(started, surfaces);
   try {
+    refuseReusedServer(started, surfaces);
     const url = `http://${LOOPBACK}:${String(port)}/`;
     const storageKey = sessionStorageKey(await readSupabaseUrl(port));
 
     // The first navigation is what pays for the cold bundle, so that the first
     // capture's own deadline is not spent on it. Nothing is captured from it.
     await navigate(url);
-    await chrome.resizeToDevice();
+    await chrome.resizeToFrame();
 
     const written: string[] = [];
-    for (const surface of surfaces) {
-      for (const theme of themes) {
-        written.push(await tracedCapture(surface, theme, { url, storageKey, outputDirectory }));
+    // The frame is the outermost loop, because a surface is reached from a cold
+    // navigation either way and the resize is the cheap half. Grouping by frame
+    // instead keeps the printed trace in the order a reviewer reads the
+    // pictures in: one whole width, then the next.
+    for (const frame of frames) {
+      for (const surface of surfaces) {
+        for (const theme of themes) {
+          written.push(
+            await tracedCapture(surface, theme, {
+              url,
+              storageKey,
+              outputDirectory,
+              facePort,
+              frame,
+            }),
+          );
+        }
       }
     }
     return written;
   } finally {
     stopAppServer(started);
+    await closeServer(faceServer);
   }
 }

@@ -1,6 +1,7 @@
 import {
   AUTUMN_FROST_DERIVATION_THRESHOLD_C,
   AUTUMN_FROST_SAFETY_MARGIN_DAYS,
+  SOIL_TEMPERATURE_GATE_C,
   SPRING_FROST_DERIVATION_THRESHOLD_C,
   dayOfYear,
   parseIsoDate,
@@ -22,9 +23,6 @@ import { deriveHardinessZone } from './zone.js';
  * product runs.
  */
 const MIDSUMMER_DAY_OF_YEAR = 182;
-
-/** The soil temperature that a warm-soil crop waits for, in Celsius. */
-const SOIL_TEMPERATURE_GATE_C = 10;
 
 /** One daily row of the reanalysis archive. */
 export interface ArchiveDay {

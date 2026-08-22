@@ -1,0 +1,12 @@
+{
+  "name": "@trellis/open-meteo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint src"
+  }
+}

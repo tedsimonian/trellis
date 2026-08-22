@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from '../theme';
-import type { IconProps } from './icons';
+import { BackIcon, type IconProps } from './icons';
 import { Pressable } from './pressable';
 
 /**
@@ -19,7 +19,28 @@ import { Pressable } from './pressable';
  * the index, and on the index it is the same shape saying this is the index and
  * there is nowhere further up. Two drawings of that would be two claims about
  * the ladder.
+ *
+ * **A screen pushed over a tab carries a different bar**, and `BackBar` is it: a
+ * single glyph and the screen's own title, which is what `component-sign-out.html`
+ * draws over the account. It is here rather than on either screen that draws it,
+ * because the pulled target and the pressed step have to be the same on both or
+ * a gardener leaving one screen and then the other feels the difference.
  */
+
+/**
+ * How far the back control is pulled towards the screen's edge, in dp.
+ *
+ * `.btn-icon` is a 48 by 48 target carrying a 24 glyph, set at `margin: -12px`
+ * so that the glyph rather than the target sits on the gutter. Half the
+ * difference between the two, which is what centres the glyph in the target.
+ *
+ * It is pulled on all four sides and not only the leading one, because the
+ * design system's own rule is a single `margin`: a target pulled on one axis
+ * alone leaves the bar 24dp taller than the card draws it and drops the glyph
+ * 12dp below where it sits. Onboarding draws the same control and imports this
+ * for that reason.
+ */
+export const BACK_TARGET_INSET = (tokens.touch.min - tokens.icon.size.md) / 2;
 
 /**
  * How wide the gap inside the pill is, between its glyph and its word.
@@ -42,6 +63,30 @@ const UP_ICON_SIZE = 13;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
+    back: {
+      alignItems: 'center',
+      height: tokens.touch.min,
+      justifyContent: 'center',
+      margin: -BACK_TARGET_INSET,
+      width: tokens.touch.min,
+    },
+    // Pressed is a step along the paper ramp rather than a change of opacity,
+    // which is the rule every control in this system presses by.
+    backPressed: {
+      backgroundColor: color('bg.sunken', scheme),
+      borderRadius: tokens.radius.sm,
+    },
+    // The same `.appbar` geometry the garden's bar takes, without the canvas
+    // behind it: a screen pushed over a tab scrolls under nothing, so the bar is
+    // the page's own colour rather than a surface laid over it.
+    backBar: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: tokens.space.sm,
+      paddingBottom: tokens.space.xs,
+      paddingHorizontal: tokens.layout.screenGutter,
+      paddingTop: tokens.space['2xs'],
+    },
     // The bar: whatever steps up, the title block, and whatever marks the
     // surface. `.appbar` is `padding: 4px var(--gutter) 8px` with a 12px gap,
     // which is the 2xs step over the gutter over the xs step.
@@ -181,6 +226,62 @@ export function AppBar({
         <Text style={styles.meta}>{meta}</Text>
       </View>
       {trailing}
+    </View>
+  );
+}
+
+/**
+ * The way back off a screen pushed over a tab.
+ *
+ * One of the three glyphs the iconography card lets stand without a word beside
+ * it, which is why it carries an accessible label instead.
+ *
+ * @param props.label - What a screen reader says in place of the glyph.
+ * @param props.onPress - The way back.
+ */
+export function BackControl({
+  label,
+  onPress,
+}: {
+  readonly label: string;
+  readonly onPress: () => void;
+}): React.JSX.Element {
+  const scheme = useScheme();
+  const styles = useThemed(THEMES);
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.back, pressed && styles.backPressed]}
+    >
+      <BackIcon color={color('text.primary', scheme)} size={tokens.icon.size.md} />
+    </Pressable>
+  );
+}
+
+/**
+ * The bar over a screen pushed over a tab: the way back, and the screen's name.
+ *
+ * @param props.title - The screen's own name, at the step a narrative surface
+ *        sets a title.
+ * @param props.backLabel - What a screen reader says in place of the glyph.
+ * @param props.onBack - The way back.
+ */
+export function BackBar({
+  title,
+  backLabel,
+  onBack,
+}: {
+  readonly title: string;
+  readonly backLabel: string;
+  readonly onBack: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={styles.backBar}>
+      <BackControl label={backLabel} onPress={onBack} />
+      <Text style={styles.title}>{title}</Text>
     </View>
   );
 }

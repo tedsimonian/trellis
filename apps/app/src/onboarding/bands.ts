@@ -114,6 +114,25 @@ export function figureMeasurementOf(band: Band): Measurement {
 }
 
 /**
+ * Which end a band is open at, or null where it is closed at both.
+ *
+ * The read-back reads this rather than the two ends itself, because an open band
+ * is the one case where the figure the product plans with is not what the
+ * gardener answered: "Deeper than 24 in" is planned as 24 in, and stating that
+ * back as a flat 24 in tells somebody with a thirty-inch bed their soil is two
+ * feet deep.
+ *
+ * @param band - The band the gardener picked.
+ * @returns `low` where it has no floor, `high` where it has no ceiling, null
+ *          where it has both.
+ */
+export function openEndOf(band: Band): 'low' | 'high' | null {
+  if (band.from === null) return 'low';
+  if (band.to === null) return 'high';
+  return null;
+}
+
+/**
  * What the band says, in the gardener's own units.
  *
  * @param band - The band.
@@ -191,34 +210,46 @@ const LENGTH_BANDS: Readonly<Record<UnitSystem, readonly Band[]>> = {
  *
  * The boundaries are the decision points the curated set actually has. Every
  * crop record states `container_depth_min_cm`, and across the whole catalogue
- * those figures take three distinct values: 10.2, 20.3 and 30.5 centimetres,
- * which are four, eight and twelve inches, because NC State Extension's own
- * Table 18-1 publishes them in inches. So a depth band boundary is not a number
- * chosen for this screen, it is the number that decides whether a crop can be
- * grown, and the imperial table is the source's own figures untouched.
+ * those figures are whole inches: four, six, eight, ten, twelve and twenty-four,
+ * because NC State Extension's own Table 18-1 publishes them in inches. So a
+ * depth band boundary is not a number chosen for this screen, it is the number
+ * that decides whether a crop can be grown, and the imperial table is the
+ * source's own figures untouched. The two boundaries a band table cannot carry,
+ * six and ten inches, are the middles of the two closed bands, which is the
+ * figure `figureOf` plans a bed of that band with.
  *
- * The metric table rounds those three to 10, 20 and 30 centimetres, because a
- * boundary has to be something a gardener can judge by eye and 10.2 is not. The
- * rounding is downward at every boundary, which keeps a band from claiming a
- * depth the crop would refuse.
+ * **Twenty-four inches is the catalogue's deepest decision point and the table
+ * now carries it.** It used to stop at twelve and stand open above it, so the
+ * deepest bed anybody could describe was planned as exactly twelve inches and
+ * the cantaloupe and the watermelon, which each state 61 cm, were refused in
+ * every band a gardener could pick. A bed deeper than two feet is an ordinary
+ * thing to own and there was no way to say so.
+ *
+ * The metric table rounds those to 10, 20, 30 and 60 centimetres, because a
+ * boundary has to be something a gardener can judge by eye and 10.2 is not. That
+ * rounding is why `depthSuffices` exists rather than a bare comparison: a bed the
+ * metric table calls sixty centimetres deep is the same twenty-four inches the
+ * record holds as 61, and comparing the two figures as written refused it.
  */
 const DEPTH_BANDS: Readonly<Record<UnitSystem, readonly Band[]>> = {
   metric: [
     { id: 'under-10cm', from: null, to: centimetres(10) },
     { id: '10cm-20cm', from: centimetres(10), to: centimetres(20) },
     { id: '20cm-30cm', from: centimetres(20), to: centimetres(30) },
-    { id: 'over-30cm', from: centimetres(30), to: null },
+    { id: '30cm-60cm', from: centimetres(30), to: centimetres(60) },
+    { id: 'over-60cm', from: centimetres(60), to: null },
   ],
   imperial: [
     { id: 'under-4in', from: null, to: inches(4) },
     { id: '4in-8in', from: inches(4), to: inches(8) },
     { id: '8in-12in', from: inches(8), to: inches(12) },
-    { id: 'over-12in', from: inches(12), to: null },
+    { id: '12in-24in', from: inches(12), to: inches(24) },
+    { id: 'over-24in', from: inches(24), to: null },
   ],
 };
 
 /**
- * The four length bands for a gardener's own unit system.
+ * The length bands for a gardener's own unit system.
  *
  * @param system - The length half of the gardener's settings.
  * @returns The bands, in the order they are drawn.
@@ -228,7 +259,7 @@ export function lengthBands(system: UnitSystem): readonly Band[] {
 }
 
 /**
- * The four depth bands for a gardener's own unit system.
+ * The depth bands for a gardener's own unit system.
  *
  * @param system - The length half of the gardener's settings.
  * @returns The bands, in the order they are drawn.
@@ -248,7 +279,7 @@ export function depthBands(system: UnitSystem): readonly Band[] {
  * @param id - The stored identity.
  * @returns The band.
  * @throws {Error} When the table is empty, which no table here is and no caller
- *         can produce: both are module constants of four bands each.
+ *         can produce: both are module constants with bands in them.
  */
 export function bandById(bands: readonly Band[], id: string): Band {
   const band = bands.find((candidate) => candidate.id === id) ?? bands[0];

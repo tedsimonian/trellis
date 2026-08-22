@@ -1,10 +1,22 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-  "entry": ["src/index.{ts,tsx}", "src/cli.{ts,tsx}", "**/*.harness.{ts,tsx}"],
+  "entry": [
+    "src/index.{ts,tsx}",
+    "src/cli.{ts,tsx}",
+    "**/api/*.{ts,tsx,js}",
+    "**/*.harness.{ts,tsx}"
+  ],
+  "ignoreUnresolvedImports": ["../dist/inngest.js"],
   "workspaces": {
     "patterns": ["apps/*", "packages/*", "tools/*"]
   },
-  "ignoreDependencies": ["expo-dev-client", "expo-updates", "react-dom", "react-native-web"],
+  "ignoreDependencies": [
+    "expo-dev-client",
+    "expo-splash-screen",
+    "expo-updates",
+    "react-dom",
+    "react-native-web"
+  ],
   "duplicates": {
     "ignore": ["**/generated/**"]
   },

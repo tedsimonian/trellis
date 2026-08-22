@@ -17,7 +17,8 @@ A closed vocabulary buys four things at once, from one source file:
 - a curator dropdown with no free-text escape, so drift cannot be typed in
 
 All four are generated from the same YAML by `pnpm enums:generate`.
-None of them may be edited by hand.
+A fifth artefact goes with them, `tools/codegen/src/generated/shipped-enums.ts`, which records what the migrations have already put in front of a deployed database.
+None of the five may be edited by hand.
 
 ## The procedure
 
@@ -60,13 +61,23 @@ The cross-crop consistency linter requires either a use or that note.
 pnpm enums:generate
 ```
 
-That rewrites all four artefacts, including the Postgres migration.
+That rewrites all five artefacts, including the Postgres migration, and writes the catch-up migration described below.
 `pnpm enums:check` fails the build if the artefacts and the catalogue ever disagree, so the regenerated files are part of the same commit.
 
-### 6. Add the value to the database
+### 6. The database catches up on its own
 
-`ALTER TYPE ... ADD VALUE` is additive and cheap.
-Two PostgreSQL facts are worth knowing before you write the migration rather than after:
+`0001_enums.sql` is generated and is rewritten in place every time the catalogue grows.
+A project that recorded it as applied can therefore never receive a type or a value added afterwards, and nothing reports that: the migration ledger reads as current on both sides, and `pnpm db:verify` applies every migration to an empty database where 0001 is always current.
+That cost a blocked migration on 14 August 2026, when `0016_notifications.sql` met a `notification_channel` type the development project had never been given.
+
+So the generator writes the catch-up step itself.
+Regenerating after an addition produces a new numbered migration, `NNNN_enum_catchup.sql`, holding one `ALTER TYPE ... ADD VALUE IF NOT EXISTS` per new label and a guarded `CREATE TYPE` per new type.
+Every statement is additive and idempotent, so the file does nothing at all on a database built from the current 0001, and each new label names the neighbour it goes next to, so an upgraded database ends with the label order a fresh one gets.
+
+Unlike the five artefacts, that migration is history: it is written once and never rewritten, and the next addition writes the next numbered migration beside it.
+`shipped-enums.ts` is what makes that possible, because it is the only record of what a deployed database has already been given.
+
+Two PostgreSQL facts are worth knowing before you read the generated file rather than after:
 
 - a value added inside a transaction cannot be **used** in that same transaction
 - **removing** a value is not supported at all, and needs the type rebuilt and every dependent column rewritten
@@ -74,6 +85,9 @@ Two PostgreSQL facts are worth knowing before you write the migration rather tha
 So the asymmetry is real.
 Adding is easy and removing is a migration nobody wants.
 Err toward not adding.
+
+That asymmetry is also why the generator refuses rather than guesses.
+Removing a label, reordering two labels that have already shipped, and dropping or renaming a Postgres type are each refused by name, with the conflict stated, because no additive statement can express them and the migration that could would destroy rows.
 
 ### 7. Record the extension
 

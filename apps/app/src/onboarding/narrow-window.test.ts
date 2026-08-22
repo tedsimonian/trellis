@@ -1,0 +1,259 @@
+import { guardFrostDates, loadClimateCells } from '@trellis/climate';
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import type { ClimateCell } from '@trellis/domain';
+import { formatIsoDate } from '@trellis/domain';
+import { sowingOutlookFor } from '@trellis/task-engine';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { tickedRows } from './chosen';
+import { shortlistFor, type Shortlist, type ShortlistRow, type SpaceFacts } from './shortlist';
+
+/**
+ * What the plant list says about a crop whose sowing window is three days wide.
+ *
+ * Finding 3 of MVP walkthrough 8, measured on 21 August 2026. Cantaloupe and
+ * watermelon became reachable when the depth bands opened up to twenty-four
+ * inches, and a deep Minneapolis bed holding both of them produced, across the
+ * whole 245 day committed recording, its acquisition cards and nothing else:
+ * `sow.direct` was generated on every one of the 490 candidate days and held by
+ * a rule on every one of them. The walkthrough's own bed released five of those
+ * cards and three questions about a plant; `data/fixtures/minneapolis-melon-bed.yaml`
+ * is barer and releases two. The 490 are the same either way, because they are
+ * two crops over 245 days.
+ *
+ * The engine is right on all 490. Both crops are `very_tender`, so the safety
+ * anchor holds their opening to the ninth-in-ten frost on 3 May; both state a
+ * curated band of nought to two weeks after the average frost, which closes on
+ * 5 May; and both mark `hardening_off_days` low, which silences the tray and
+ * leaves the direct sowing as the only way in. Three days, and on all three the
+ * archived soil sat near 10 C against the 18.3 C both records publish as their
+ * germination minimum.
+ *
+ * **The product was not wrong about the crop, it was silent about it.** Neither
+ * date reached the gardener. The sowing sentence the fifth walkthrough added
+ * names the near end only, on the stated reading that a window is a fortnight or
+ * more wide, and it is written onto shortlist rows; in this bed the courgette is
+ * faster and covers the same category, so both melons sit on the long list,
+ * where the reason said nothing about the calendar at all.
+ *
+ * **Saying it on the long list lasted one day.** The change of 21 August 2026 put
+ * both dates on every row of the long list, and finding 2 of the ninth
+ * walkthrough, the following day, measured what the gardener could do with them:
+ * nothing. A row of the fitting group carries no tick, `PlantsBody` hands that
+ * group no control at all, and neither melon reached the shortlist in any of the
+ * eight situations probed, so the date named a plan neither the gardener nor the
+ * product would ever take up. The alternative, saying the window
+ * will probably not open, would need the day a Minneapolis cell reaches the
+ * 18.3 C both records publish, and no curated figure anywhere states it. So the
+ * sentence stays where a choice is made and goes from the fitting group, which is
+ * what the second half of this file measures.
+ *
+ * These claims are about what a row says. Nothing here is about which crops are
+ * offered: refusing them would refuse a crop that can finish, because a 3 May
+ * sowing of either matures more than seven weeks before the frost. Nothing here
+ * is about what the engine does either, and `pnpm simulate:season` is byte for
+ * byte identical across this change.
+ *
+ * **The cell is the real derived one**, because the fault is a fact about a
+ * latitude: 21 April and 3 May are Minneapolis's own median and ninth-in-ten
+ * last frost, and the twelve days between them are what leaves a fourteen-day
+ * band three days wide. A cell typed in here could be given any shape a claim
+ * needed.
+ */
+
+/** Where Minneapolis is, as `data/climate` keys it. */
+const MINNEAPOLIS_KEY = '44.98,-93.26';
+
+/** Every curated crop, which is the list the narrowing rule is given. */
+const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
+
+/** The two crops the finding is about. */
+const MELONS: readonly string[] = ['cantaloupe', 'watermelon'];
+
+/** The cell, read once, as the app would hold it after the terrain guard. */
+let cell: ClimateCell;
+
+beforeAll(async () => {
+  const cells = await loadClimateCells();
+  const derived = cells.get(MINNEAPOLIS_KEY);
+  if (derived === undefined) throw new Error(`data/climate has no ${MINNEAPOLIS_KEY}.`);
+  cell = guardFrostDates(derived).cell;
+});
+
+/**
+ * The bed the walkthrough measured: deep enough for a melon and sunny enough.
+ *
+ * Sixty-one centimetres is what both records ask for, so the container is not
+ * what any claim below turns on.
+ *
+ * @param day - The day the garden is being set up on.
+ * @returns The facts the narrowing is made against.
+ */
+function deepBedOn(day: string): SpaceFacts {
+  return {
+    exposure: 'outdoor',
+    containers: [{ kind: 'raised_bed', depthCm: 61 }],
+    sunHours: 8,
+    climate: cell,
+    today: new Date(`${day}T00:00:00.000Z`),
+  };
+}
+
+/**
+ * The whole narrowing for a gardener with a bed for food and the longest week.
+ *
+ * The longest week on purpose: a list of eight is the most the product ever
+ * offers, so a melon that is still not on it is one the shortlist genuinely has
+ * no room for rather than one a short list crowded out.
+ *
+ * @param day - The day the garden is being set up on.
+ * @returns The whole narrowing.
+ */
+function listOn(day: string): Shortlist {
+  return shortlistFor({
+    catalogue: CATALOGUE,
+    facts: deepBedOn(day),
+    purpose: 'food',
+    timeBudget: 'hour_plus',
+    depthOf: (centimetres) => `${String(Math.round(centimetres / 2.54))} in`,
+    containerName: 'a raised bed',
+  });
+}
+
+/** One row of a list, by slug, wherever the narrowing put it. */
+function rowFor(rows: readonly ShortlistRow[], slug: string): ShortlistRow {
+  const row = rows.find((each) => each.crop.slug === slug);
+  if (row === undefined) {
+    throw new Error(`no ${slug} among ${rows.map((each) => each.crop.slug).join(', ')}`);
+  }
+  return row;
+}
+
+/** The engine's own two dates for a crop in this bed, which the row must repeat. */
+function windowOn(slug: string, day: string): readonly [string, string] {
+  const crop = CATALOGUE.find((each) => each.slug === slug);
+  if (crop === undefined) throw new Error(`The catalogue has no ${slug}.`);
+  const outlook = sowingOutlookFor(crop, cell, new Date(`${day}T00:00:00.000Z`), 'outdoor');
+  if (outlook.kind !== 'available' || outlook.opens === null || outlook.closes === null) {
+    throw new Error(`${slug} has no window ahead of it on ${day}.`);
+  }
+  return [formatIsoDate(outlook.opens), formatIsoDate(outlook.closes)];
+}
+
+describe('a crop with a three-day sowing window', () => {
+  it('is on the long list rather than the shortlist, which is where it was silent', () => {
+    const list = listOn('2027-03-01');
+    for (const slug of MELONS) {
+      expect(list.offered.some((row) => row.crop.slug === slug)).toBe(false);
+      expect(list.struggles.some((row) => row.crop.slug === slug)).toBe(false);
+      expect(list.fits.some((row) => row.crop.slug === slug)).toBe(true);
+    }
+  });
+
+  it('says what it is and why it is not on the shortlist, and no more', () => {
+    // The row answers the question a gardener opened the long list to ask. What
+    // it no longer answers is when the crop would be sown, because this row is
+    // not a way to choose the crop and the shortlist never offers it.
+    const list = listOn('2027-03-01');
+
+    expect(rowFor(list.fits, 'cantaloupe').reason).toBe(
+      'Ready in 75 to 85 days. Not on your shortlist only because the courgette already covers this kind of crop.',
+    );
+    expect(rowFor(list.fits, 'watermelon').reason).toBe(
+      'Ready in 80 to 100 days. Not on your shortlist only because the courgette already covers this kind of crop.',
+    );
+  });
+
+  it('names the two days the engine would really take a sowing on', () => {
+    // The judgement did not move, and this is what says so. Both dates come off
+    // the same `SowWindow` the sowing rule opens on and `sowingIsOverReason`
+    // stops on, and they are the same two either side of this change. What
+    // changed is which rows repeat them.
+    for (const slug of MELONS) {
+      expect(windowOn(slug, '2027-03-01')).toEqual(['2027-05-03', '2027-05-05']);
+    }
+  });
+
+  it('says the same thing on 2 January, because the row is silent on every day', () => {
+    for (const day of ['2027-01-02', '2027-03-01', '2027-04-15']) {
+      expect(rowFor(listOn(day).fits, 'cantaloupe').reason).not.toContain('I will not sow it');
+    }
+  });
+
+  it('keeps the calendar its own sentence once the window has gone', () => {
+    // Unchanged by both this change and the one before it. From 6 May the crop
+    // leaves the long list for the list of what struggles, and the sentence
+    // there is the record's own claim repeated back. That row states a real
+    // refusal, so it stays exactly as it is.
+    const list = listOn('2027-06-01');
+    for (const slug of MELONS) {
+      const struggle = rowFor(list.struggles, slug);
+      expect(struggle.struggle?.kind).toBe('no_sowing_left');
+      expect(struggle.reason).toBe(
+        'Past its sowing window. It shut 27 days ago and this crop has no second sowing.',
+      );
+      expect(struggle.reason).not.toContain('I will not sow it');
+    }
+  });
+});
+
+describe('the rest of the long list', () => {
+  it('says nothing about the calendar on any row of it, on any day', () => {
+    // The whole of the change, stated over the whole list rather than over the
+    // two crops that found it. Bush bean waits until 3 May in this bed and
+    // broccoli until 7 May, and neither says so here.
+    for (const day of ['2027-01-02', '2027-03-01', '2027-04-01', '2027-06-01']) {
+      const said = listOn(day).fits.filter((row) => row.reason.includes('I will not sow it'));
+      expect(said.map((row) => row.crop.slug)).toEqual([]);
+    }
+  });
+
+  it('leaves the shortlist saying it, which is the row a crop is ticked on', () => {
+    // Basil on 2 January in the same bed. Its tray opens on 22 March and shuts on
+    // 5 April, and it is still sown outdoors until 3 July. A sentence naming the
+    // tray's own far end would have been true of a window and false about the
+    // crop, so the second date is the last day any sowing of it is taken here.
+    expect(rowFor(listOn('2027-01-02').offered, 'basil').reason).toContain(
+      'I will not sow it until 22 March, and I will take no sowing after 3 July.',
+    );
+  });
+
+  it('drops the sentence from the copy without severing the copy', () => {
+    // The long list repeats an offered crop's own reason rather than working one
+    // out for itself, and the distinguishing clause is assigned across the whole
+    // offered set, so a second reading here would drift. What the long list drops
+    // is the last sentence and nothing else.
+    const list = listOn('2027-01-02');
+    const offered = rowFor(list.offered, 'basil').reason;
+    const fits = rowFor(list.fits, 'basil').reason;
+
+    expect(fits).toBe(
+      'Six weeks from planting out to the first picking, and it wants the sunniest corner you have.',
+    );
+    expect(offered).toBe(
+      `${fits} I will not sow it until 22 March, and I will take no sowing after 3 July.`,
+    );
+  });
+
+  it('gives a crop that can be sown today the same one sentence on both lists', () => {
+    // Radish on 1 April in this bed. There was never a sowing sentence on it to
+    // drop, because the product is not holding the seed back, so this row is
+    // untouched by both changes and the two lists still read alike.
+    const list = listOn('2027-04-01');
+    const radish = 'Ready in 25 to 45 days, and it will take a cold night without minding.';
+    expect(rowFor(list.offered, 'radish').reason).toBe(radish);
+    expect(rowFor(list.fits, 'radish').reason).toBe(radish);
+  });
+
+  it('keeps the shortlist row for a crop the gardener ticked', () => {
+    // The plant-list card asks that a ticked crop keep "the same sentence the
+    // shortlist gave. Never reworded, or it reads as a different crop". A ticked
+    // crop is one the product will sow, so the wait it names is real, and
+    // `everyRow` reaches for the offered row rather than the fitting one.
+    const list = listOn('2027-01-02');
+    const ticked = tickedRows(list, ['basil']);
+
+    expect(ticked.map((row) => row.reason)).toEqual([rowFor(list.offered, 'basil').reason]);
+  });
+});

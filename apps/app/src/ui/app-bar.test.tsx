@@ -3,7 +3,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
-import { AppBar, UpPill } from './app-bar';
+import { AppBar, BackBar, UpPill } from './app-bar';
 import { drawn, styleOf, type Drawn } from './drawn.test-helper';
 import { GridIcon } from './icons';
 
@@ -17,6 +17,12 @@ import { GridIcon } from './icons';
  * fully rounded target at the touch floor, because the alternative the app drew
  * before it was a bare row of text that read as a sentence rather than as a way
  * out of the screen.
+ *
+ * `BackBar` is the third claim, and it is the one two screens now share: the
+ * account and the place. Its glyph is a 48dp target pulled half the difference
+ * between the target and the glyph towards the edge, so the glyph rather than
+ * the target sits on the gutter, and that is a figure a second copy would
+ * eventually get wrong.
  */
 
 /** The palette every case below is drawn in, swapped per test. */
@@ -125,5 +131,60 @@ describe('the pill at the end of the bar', () => {
     await screen.unmount();
     await drawBar('light', null);
     expect(screen.queryByRole('button', { name: UP_LABEL })).toBeNull();
+  });
+});
+
+describe('the bar over a screen pushed over a tab', () => {
+  /** What the glyph is called for a screen reader, since it carries no word. */
+  const BACK = 'Back';
+
+  /** The title that stands beside it. */
+  const SCREEN = 'Account';
+
+  /**
+   * Draws the bar.
+   *
+   * @param scheme - The palette to draw it in.
+   * @param onBack - The way back.
+   */
+  async function drawBackBar(scheme: ColorScheme, onBack: () => void): Promise<void> {
+    palette.scheme = scheme;
+    await render(
+      <ThemeProvider>
+        <BackBar backLabel={BACK} onBack={onBack} title={SCREEN} />
+      </ThemeProvider>,
+    );
+  }
+
+  it.each(SCHEMES)('sets the screen’s name at the title step, in %s', async (scheme) => {
+    await drawBackBar(scheme, () => undefined);
+
+    expect(styleOf(screen.getByText(SCREEN))).toMatchObject({
+      color: color('text.primary', scheme),
+      fontFamily: DISPLAY_FONT_FAMILY,
+      fontSize: tokens.type.scale.displayMedium.size,
+    });
+  });
+
+  it('pulls the target so the glyph rather than the target sits on the gutter', async () => {
+    await drawBackBar('light', () => undefined);
+
+    const target = styleOf(screen.getByLabelText(BACK));
+
+    expect(target).toMatchObject({ height: tokens.touch.min, width: tokens.touch.min });
+    // All four sides, which is the single `margin` `.btn-icon` sets. Pulled on
+    // the leading edge alone the glyph still sat on the gutter and 12dp below
+    // the bar's own padding, and the bar stood 24dp taller than the card draws
+    // it, which is what the captures of 14 August 2026 measured.
+    expect(target['margin']).toBe(-(tokens.touch.min - tokens.icon.size.md) / 2);
+  });
+
+  it('leads back on a press', async () => {
+    const back = vi.fn();
+    await drawBackBar('light', back);
+
+    await userEvent.press(screen.getByLabelText(BACK));
+
+    expect(back).toHaveBeenCalledTimes(1);
   });
 });

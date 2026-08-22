@@ -381,9 +381,6 @@ EOF_DEVICES
     else
       note "no phone is announcing itself. Check that Wireless debugging is on"
       note "and that the phone is on the same Wi-Fi as this machine"
-      if have_value ANDROID_DEVICE_ADDR; then
-        note "last known address: $(_existing ANDROID_DEVICE_ADDR)"
-      fi
     fi
   fi
 
@@ -536,16 +533,14 @@ else
   # A phone that is already paired advertises itself, so look before asking.
   if [ "$PHONE_READY" = no ]; then
     say "Looking for a phone this machine already knows."
+    # Never remembered between runs: Android picks a new port every time
+    # Wireless debugging is toggled, so a stored address is wrong by
+    # construction. The phone announces the current one instead.
     _addr=$(adb_mdns _adb-tls-connect._tcp)
-    if [ -z "$_addr" ] && have_value ANDROID_DEVICE_ADDR; then
-      _addr=$(_existing ANDROID_DEVICE_ADDR)
-      note "nothing announced itself; trying the address used last time"
-    fi
     if [ -n "$_addr" ]; then
       note "$_addr"
       if adb_connect "$_addr"; then
         ok "connected"
-        write_env ANDROID_DEVICE_ADDR "$_addr"
         PHONE_READY=yes
       else
         warn "the phone is there but it does not trust this machine yet."
@@ -619,7 +614,6 @@ else
           done
           if [ -n "$_addr" ] && adb_connect "$_addr"; then
             ok "connected at $_addr"
-            write_env ANDROID_DEVICE_ADDR "$_addr"
             PHONE_READY=yes
           else
             warn "paired, but the connection did not come up."

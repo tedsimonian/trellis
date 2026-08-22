@@ -213,7 +213,7 @@ describe('the training group', () => {
       .map((record) => record.slug)
       .sort();
 
-    expect(trained).toEqual(['basil', 'celosia', 'cherry-tomato', 'marigold']);
+    expect(trained).toEqual(['basil', 'celosia', 'cherry-tomato', 'marigold', 'sweet-pea']);
   });
 
   it('states the opposite pinch on the two crops that are pinched', async () => {
@@ -411,6 +411,40 @@ describe('the succession habit', () => {
     expect(issues.map((issue) => issue.path)).toContain(
       'sowing.sow_outdoor_weeks_relative_to_last_frost',
     );
+  });
+
+  it('refuses a late sowing on a crop nothing could ever sow late', async () => {
+    // Cherry tomato is never sown outdoors, so claiming a late outdoor sowing on
+    // it is a claim the generator cannot act on: it reads as curated on the
+    // record and behaves exactly as `none` does in the product.
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      (draft.sowing as { late_sowing_habit: string }).late_sowing_habit = 'counted_back_from_frost';
+    });
+
+    const issues = lintCropSet([broken]).filter((issue) => issue.rule === 'late-sowing-path');
+    expect(issues.map((issue) => issue.path)).toContain('sowing.propagation_methods');
+    expect(issues.map((issue) => issue.path)).toContain(
+      'sowing.sow_outdoor_weeks_relative_to_last_frost',
+    );
+  });
+
+  it('refuses a late sowing on a crop whose record gives it no span to count back', async () => {
+    // The late window's closing date is days to maturity counted back from the
+    // frost, so a record that publishes no span from sowing to picking cannot
+    // date one. Kale is the real case behind this: it states the transplant path
+    // alone and therefore states `none`.
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.sowing as { days_to_maturity_basis: string }).days_to_maturity_basis = 'last_frost';
+    });
+
+    expect(
+      lintCropSet([broken]).some(
+        (issue) =>
+          issue.rule === 'late-sowing-path' && issue.path === 'sowing.days_to_maturity_basis',
+      ),
+    ).toBe(true);
   });
 
   it('refuses an interval too long to fit twice inside the sowing window', async () => {
@@ -758,10 +792,127 @@ describe('the consistency linter', () => {
 
   it('catches a value used in a record that the enumeration marks reserved', async () => {
     const radish = (await records()).find((row) => row.slug === 'radish');
+    // `rosaceae` is declared for the post-v1 fruit pass and no record carries it
+    // yet, which is what `reserved` means in `data/enums/crop_family.yaml`.
     const broken = mutate(radish!, (draft) => {
-      (draft as { crop_family: string }).crop_family = 'other';
+      (draft as { crop_family: string }).crop_family = 'rosaceae';
     });
     expect(lintCropSet([broken]).some((issue) => issue.rule === 'enum-reserved')).toBe(true);
+  });
+});
+
+describe('the route a plant sown in place can walk', () => {
+  it('catches a stage a plant sown in place could never leave', async () => {
+    // The fault pull request 212 named. Broccoli publishes both routes and gates
+    // `vegetative` on a completed planting-out job, which a plant standing where
+    // it was sown is never offered.
+    const broccoli = (await records()).find((row) => row.slug === 'broccoli');
+    const broken = mutate(broccoli!, (draft) => {
+      for (const stage of draft.stages) {
+        (stage as { entry_condition_direct_sown?: unknown }).entry_condition_direct_sown =
+          undefined;
+      }
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.rule === 'direct-sown-route')).toBe(true);
+    expect(issues.some((issue) => issue.message.includes('stand at the stage before it'))).toBe(
+      true,
+    );
+  });
+
+  it('leaves a crop that is only ever started under cover alone', async () => {
+    // Cherry tomato gates `vegetative` on the same job and publishes only the
+    // one route, so the gate is the whole truth about it.
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    expect(
+      lintCropSet([tomato!]).filter((issue) => issue.rule === 'direct-sown-route'),
+    ).toHaveLength(0);
+  });
+
+  it('catches a second condition on a crop that cannot be sown in place', async () => {
+    const tomato = (await records()).find((row) => row.slug === 'cherry-tomato');
+    const broken = mutate(tomato!, (draft) => {
+      const stage = draft.stages.find((one) => one.stage_key === 'vegetative');
+      (stage as { entry_condition_direct_sown?: unknown }).entry_condition_direct_sown = {
+        kind: 'user_observation',
+        prompt: 'Has the plant made a bush of proper leaves?',
+      };
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.message.includes('would ever read this condition'))).toBe(
+      true,
+    );
+  });
+
+  it('catches a second condition that is the same job written twice', async () => {
+    const broccoli = (await records()).find((row) => row.slug === 'broccoli');
+    const broken = mutate(broccoli!, (draft) => {
+      const stage = draft.stages.find((one) => one.stage_key === 'vegetative');
+      (stage as { entry_condition_direct_sown?: unknown }).entry_condition_direct_sown = {
+        kind: 'task_completed',
+        family: 'transplant',
+      };
+    });
+    const issues = lintCropSet([broken]);
+    expect(issues.some((issue) => issue.message.includes('never offered this job'))).toBe(true);
+  });
+});
+
+describe('the route a plant raised under cover has to walk', () => {
+  it('catches a record that hardens a plant off and never plants it out', async () => {
+    // Finding 1 of MVP walkthrough 7, as a rule. Courgette listed `harden_off`
+    // among its `seedling` actions, stated a fortnight of it, and gated
+    // `vegetative` on a look. So the run had nothing to lead to: no rule could
+    // offer the move into the ground, the run stopped the moment the stage
+    // question carried the plant off `seedling`, and the season went on picking
+    // from a plant the record still said was in a tray.
+    const courgette = (await records()).find((row) => row.slug === 'courgette');
+    const broken = mutate(courgette!, (draft) => {
+      const stage = draft.stages.find((one) => one.stage_key === 'vegetative');
+      if (stage?.entry_condition_direct_sown === undefined) throw new Error('no second condition');
+      (stage as { entry_condition: unknown }).entry_condition = stage.entry_condition_direct_sown;
+      (stage as { entry_condition_direct_sown?: unknown }).entry_condition_direct_sown = undefined;
+    });
+    const issues = lintCropSet([broken]).filter((issue) => issue.rule === 'planting-out-route');
+
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.message).toContain('can never be planted out');
+  });
+
+  it('catches a record that states a run no stage ever asks for', async () => {
+    // The other half, and mustard was it. `propagation-completeness` already
+    // insists a crop raised under cover states a hardening-off period, and
+    // `ruleHardenOff` reads the stage the plant stands at, so a period no stage
+    // asks for is a run the plants can never earn a day of and a planting out
+    // held on it every morning until the season ends.
+    const courgette = (await records()).find((row) => row.slug === 'courgette');
+    const broken = mutate(courgette!, (draft) => {
+      for (const stage of draft.stages) {
+        (stage as { actions: string[] }).actions = stage.actions.filter(
+          (action) => action !== 'harden_off',
+        );
+      }
+    });
+    const issues = lintCropSet([broken]).filter((issue) => issue.rule === 'planting-out-route');
+
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.message).toContain('no stage asks for hardening off');
+  });
+
+  it('leaves a crop that is only ever sown where it will grow alone', async () => {
+    // Radish states one route and it is the bed itself, so there is no tray for
+    // a plant to leave and neither half of the rule has anything to say.
+    const radish = (await records()).find((row) => row.slug === 'radish');
+
+    expect(
+      lintCropSet([radish!]).filter((issue) => issue.rule === 'planting-out-route'),
+    ).toHaveLength(0);
+  });
+
+  it('passes every curated record as the catalogue stands', async () => {
+    expect(
+      lintCropSet(await records()).filter((issue) => issue.rule === 'planting-out-route'),
+    ).toHaveLength(0);
   });
 });
 

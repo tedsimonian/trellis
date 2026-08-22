@@ -1,12 +1,14 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { render, screen, userEvent, within } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { containerCount, containersNamed, uniformContainerKind } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
 import { METRIC } from '../../day/season.test-helper';
 import type { QuietContainer } from '../../garden/attention';
-import { ASKING_TODAY } from '../../garden/copy';
+import { ASKING_TODAY, THIS_SPACE, spaceAspect, spaceMeta } from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
-import type { PlantChip } from '../../garden/planting';
+import type { PlantGroup } from '../../garden/group';
+import { nameRows, type NameTarget } from '../../garden/naming';
 import { plotScene } from '../../garden/plot';
 import type { SpaceView } from '../../garden/screen';
 import { ThemeProvider } from '../../theme';
@@ -49,46 +51,113 @@ vi.mock('../../use-theme', () => ({
 /** Both palettes, because a dashed edge is the weaker of the two marks in the dark one. */
 const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
 
+/**
+ * Which way the space faces, in degrees, and the word the screen puts on the bar.
+ *
+ * South, which is the bearing `garden-plot.html` draws this exact scene at. The
+ * word is typed because the table that spells an exposure is private to
+ * `garden/screen.ts`; everything else on the line is read off the module.
+ */
+const SOUTH = 180;
+const OUTDOORS = 'Outdoors';
+
 /** What the panel of folded containers is called here, and what it says under that. */
 const QUIET_HEADING = '2 more containers';
 const QUIET_SENTENCE = 'The soonest wants something on 20 Aug.';
 
 /**
- * Three chips, one per glyph the system distinguishes.
+ * Three groups, one per glyph the system distinguishes.
  *
- * A crop still under the ground, a crop in a bed and a crop in a pot: the same
- * three the plot card draws, and the whole of what `glyphFor` decides between.
+ * A crop the gardener has chosen and not yet put in, a crop still under the
+ * ground, a crop in a bed and a crop in a pot: the three the plot card draws
+ * plus the planting site the design system has no glyph for, and the whole of
+ * what `GroupGlyph` decides between.
  */
-const CHIPS: readonly PlantChip[] = [
-  { key: 'sown', label: '6 carrots', sown: true, form: 'bed' },
-  { key: 'bed', label: '4 lettuce', sown: false, form: 'bed' },
-  { key: 'pot', label: '2 tomatoes', sown: false, form: 'pot' },
+const GROUPS: readonly PlantGroup[] = [
+  {
+    plantingId: 'planned',
+    containerId: 'bed-one',
+    cropName: 'Beetroot',
+    count: 1,
+    label: 'Beetroot to plant',
+    state: 'planned',
+    form: 'bed',
+    mark: 'site',
+  },
+  {
+    plantingId: 'sown',
+    containerId: 'bed-one',
+    cropName: 'Carrot',
+    count: 6,
+    label: '6 carrots',
+    state: 'sown',
+    form: 'bed',
+    mark: 'seed',
+  },
+  {
+    plantingId: 'bed',
+    containerId: 'bed-one',
+    cropName: 'Lettuce',
+    count: 4,
+    label: '4 lettuce',
+    state: 'growing',
+    form: 'bed',
+    mark: 'container',
+  },
+  {
+    plantingId: 'pot',
+    containerId: 'bed-two',
+    cropName: 'Tomato',
+    count: 2,
+    label: '2 tomatoes',
+    state: 'growing',
+    form: 'pot',
+    mark: 'container',
+  },
 ];
 
 const SPACE = gardenSpaceOf({
   id: 'back-beds',
   name: 'Back beds',
+  aspect: SOUTH,
   containers: [{ id: 'bed-one' }, { id: 'bed-two' }],
 });
+
+/**
+ * What is in the space, named by the function that names it on every surface.
+ *
+ * Read off the module rather than typed, because this is the fact the app bar
+ * dropped on 20 August 2026 and the body took on: a test that typed the words
+ * would still pass on a screen drawing a different count from the one the
+ * decision half worked out.
+ */
+const CONTAINERS = containersNamed(uniformContainerKind(SPACE.containers), containerCount(SPACE));
+
+/** The line the app bar over this body draws, written the way the screen writes it. */
+const META = spaceMeta(OUTDOORS, spaceAspect(SPACE.aspect_degrees), SPACE.sun_hours_estimate);
 
 /** One opened space, carrying the two surfaces this file is about and nothing else. */
 const VIEW: SpaceView = {
   spaceId: 'back-beds',
   name: 'Back beds',
-  meta: '2 containers',
+  meta: META,
+  containers: CONTAINERS,
   shortlist: null,
   askingCount: null,
   scene: plotScene({ space: SPACE, plants: new Map(), asking: new Set() }),
   needs: new Map(),
-  chips: CHIPS,
-  summary: 'Three crops growing.',
+  groups: GROUPS,
   tasks: [],
   quiet: [],
   quietHeading: QUIET_HEADING,
   quietSentence: QUIET_SENTENCE,
+  // Nothing here is waiting on a sowing: every plant in this fixture is already in.
+  waiting: [],
   specs: [],
   outstanding: 0,
   empty: false,
+  purpose: null,
+  names: nameRows(SPACE),
 };
 
 /** What the heading over a shortlisted drawing counts, on the surface below. */
@@ -122,9 +191,18 @@ const QUIET: readonly QuietContainer[] = [
   },
 ];
 
-/** The same space at the rung where the drawing has become a shortlist. */
+/**
+ * The same space at the rung where the drawing has become a shortlist.
+ *
+ * It carries no groups, because a shortlisted space has none to carry: the
+ * captain dropped the chip row on this rung on 18 August 2026, `screen.ts` is
+ * where that is decided and `screen.test.ts` holds it from both sides. Built the
+ * way the screen builds one, so a view of a shape the product cannot produce is
+ * never drawn here.
+ */
 const SHORTLISTED: SpaceView = {
   ...VIEW,
+  groups: [],
   shortlist: '14 containers · 2 asking',
   askingCount: ASKING_COUNT,
   quiet: QUIET,
@@ -135,13 +213,20 @@ const SHORTLISTED: SpaceView = {
  *
  * @param scheme - The palette to draw it in.
  */
-async function drawTheSpace(scheme: ColorScheme, space: SpaceView = VIEW): Promise<void> {
+async function drawTheSpace(
+  scheme: ColorScheme,
+  space: SpaceView = VIEW,
+  onOpenGroup: ((plantingId: string) => void) | null = null,
+  onOpenName: ((target: NameTarget) => void) | null = null,
+): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
       <SpaceViewBody
         at={new Date('2027-04-15T09:00:00Z')}
         onMark={() => undefined}
+        onOpenGroup={onOpenGroup}
+        onOpenName={onOpenName}
         space={space}
         units={METRIC}
       />
@@ -169,9 +254,9 @@ function holdsShape(root: Drawn, type: string): boolean {
  * @returns The element carrying the chip's own style.
  * @throws {Error} When the chip drew a word with nothing around it.
  */
-function chipElementOf(chip: PlantChip): Drawn {
-  const pill = screen.getByText(chip.label).parent;
-  if (pill === null) throw new Error(`The ${chip.label} chip drew no pill around its word.`);
+function chipElementOf(group: PlantGroup): Drawn {
+  const pill = screen.getByText(group.label).parent;
+  if (pill === null) throw new Error(`The ${group.label} chip drew no pill around its word.`);
   return pill;
 }
 
@@ -181,25 +266,42 @@ function chipElementOf(chip: PlantChip): Drawn {
  * @param element - The element to read, and everything under it.
  * @returns The path data, in the order it was drawn.
  */
-function pathsUnder(element: Drawn): readonly string[] {
-  const here = typeof element.props['d'] === 'string' ? [element.props['d']] : [];
+function shapeOf(element: Drawn): readonly string[] {
+  const props: Record<string, unknown> = element.props;
+  if (typeof props['d'] === 'string') return [props['d']];
+  if (typeof props['width'] !== 'number') return [];
+  const box = `${String(props['width'])} ${String(props['height'])}`;
+  return [`rect ${box} ${String(props['strokeDasharray'])}`];
+}
+
+/**
+ * Every shape in one drawing, which is the whole of what a glyph is.
+ *
+ * A path states itself as its own data and a rectangle as its box and its dash:
+ * the planting site is a rectangle rather than a path, and reading only paths
+ * would have found its chip empty and called two different chips one drawing.
+ *
+ * @param element - The element to read, and everything under it.
+ * @returns The geometry, in the order it was drawn.
+ */
+function shapesUnder(element: Drawn): readonly string[] {
   const below = element.children.flatMap((child) =>
-    typeof child === 'string' ? [] : pathsUnder(child),
+    typeof child === 'string' ? [] : shapesUnder(child),
   );
-  return [...here, ...below];
+  return [...shapeOf(element), ...below];
 }
 
 /**
  * The glyph one chip carries.
  *
- * @param chip - The chip to read.
- * @returns Its paths, which is what separates one glyph from another.
+ * @param group - The chip to read.
+ * @returns Its shapes, which is what separates one glyph from another.
  * @throws {Error} When the chip carries no glyph, which the system's chip always does.
  */
-function glyphOf(chip: PlantChip): readonly string[] {
-  const paths = pathsUnder(chipElementOf(chip));
-  if (paths.length === 0) throw new Error(`The ${chip.label} chip carries no glyph.`);
-  return paths;
+function glyphOf(group: PlantGroup): readonly string[] {
+  const shapes = shapesUnder(chipElementOf(group));
+  if (shapes.length === 0) throw new Error(`The ${group.label} chip carries no glyph.`);
+  return shapes;
 }
 
 /**
@@ -214,12 +316,28 @@ function panelElement(): Drawn {
   return panel;
 }
 
+/**
+ * What a screen reader hears on one row of the block, which is how it is found.
+ *
+ * The row joins its label and its caption, so naming one by its label alone
+ * would find nothing.
+ *
+ * @param label - What the row is called.
+ * @returns The name to press by.
+ * @throws {Error} When the block draws no row with that label.
+ */
+function rowNamed(label: string): string {
+  const row = VIEW.names.find((held) => held.label === label);
+  if (row === undefined) throw new Error(`The block draws no row called ${label}.`);
+  return `${row.label}, ${row.caption}`;
+}
+
 describe.each(SCHEMES)('the opened space as it draws itself in %s', (scheme) => {
   it('draws every chip filled, in the one shape the system gives a chip', async () => {
     await drawTheSpace(scheme);
 
-    for (const chip of CHIPS) {
-      const style = styleOf(chipElementOf(chip));
+    for (const group of GROUPS) {
+      const style = styleOf(chipElementOf(group));
 
       expect(style).toMatchObject({
         backgroundColor: color('bg.sunken', scheme),
@@ -230,16 +348,21 @@ describe.each(SCHEMES)('the opened space as it draws itself in %s', (scheme) => 
     }
   });
 
-  it('separates the three chips by their glyph and not by their outline', async () => {
+  it('separates every chip by its glyph and not by its outline', async () => {
     // The defect of 2026-08-10 in one assertion. A dashed chip said "still under
     // the ground" with the mark this system reserves for a folded thing, and it
     // said nothing at all about what the plant is standing in. The glyph carries
-    // both, so all three chips can stay the same shape.
+    // both, so all four chips can stay the same shape.
+    //
+    // The fourth is the crop the gardener has chosen and not yet put in, and it
+    // is here for the same reason: a gardener has to be able to tell at a glance
+    // which of their crops are in the ground, and a chip that borrowed the seed
+    // would say seed is in soil nobody has touched.
     await drawTheSpace(scheme);
 
-    const glyphs = CHIPS.map((chip) => JSON.stringify(glyphOf(chip)));
+    const glyphs = GROUPS.map((group) => JSON.stringify(glyphOf(group)));
 
-    expect(new Set(glyphs).size).toBe(CHIPS.length);
+    expect(new Set(glyphs).size).toBe(GROUPS.length);
   });
 
   it('draws the panel of folded containers dashed, on no surface of its own', async () => {
@@ -274,6 +397,17 @@ describe('the space whose drawing has become a shortlist', () => {
     expect(screen.queryByText(ASKING_TODAY)).toBeNull();
   });
 
+  it('draws no roll call of what is growing, in a word or in a pill', async () => {
+    // Which groups this rung carries is the screen's to decide and this proves
+    // the other half: nothing here builds a chip out of anything but the groups
+    // it was handed, so the row cannot come back from the drawing's own side.
+    await drawTheSpace('light', SHORTLISTED);
+
+    for (const group of GROUPS) {
+      expect(screen.queryByText(group.label)).toBeNull();
+    }
+  });
+
   it('draws each folded container at the head of its own row', async () => {
     await drawTheSpace('light', SHORTLISTED);
     await userEvent.press(screen.getByRole('button', { name: QUIET_HEADING }));
@@ -282,5 +416,144 @@ describe('the space whose drawing has become a shortlist', () => {
       const row = drawn(screen.getByText(container.label).parent, `${container.label} row`);
       expect(holdsShape(row, 'Svg')).toBe(true);
     }
+  });
+
+  it('folds the panel shut again on a second press', async () => {
+    // The heading is a disclosure, so it has to fold both ways. What a screen
+    // reader is told about it is read off the same press, because the expanded
+    // state is the only thing on the control that says which way it will go.
+    await drawTheSpace('light', SHORTLISTED);
+    const heading = screen.getByRole('button', { name: QUIET_HEADING });
+    const oneQuietContainer = QUIET[0];
+    if (oneQuietContainer === undefined) {
+      throw new Error('the shortlisted space states quiet containers, so it states one.');
+    }
+
+    expect(heading.props['accessibilityState']).toMatchObject({ expanded: false });
+    expect(screen.queryByText(oneQuietContainer.label)).toBeNull();
+
+    await userEvent.press(heading);
+    expect(heading.props['accessibilityState']).toMatchObject({ expanded: true });
+    expect(screen.getByText(oneQuietContainer.label)).toBeTruthy();
+
+    await userEvent.press(heading);
+    expect(heading.props['accessibilityState']).toMatchObject({ expanded: false });
+    expect(screen.queryByText(oneQuietContainer.label)).toBeNull();
+  });
+});
+
+describe.each(SCHEMES)('a group chip as the control on its group, in %s', (scheme) => {
+  it('is drawn at the label height, and carries no reach, while it opens nothing', async () => {
+    // The mark follows the destination rather than the shape, which is the rule
+    // the purpose row already keeps: a chip nothing has wired is a statement,
+    // and a statement is not a target at all.
+    await drawTheSpace(scheme);
+
+    for (const group of GROUPS) {
+      const chip = chipElementOf(group);
+
+      expect(styleOf(chip)['minHeight']).toBe(tokens.layout.labelChipHeight);
+      expect(chip.props['hitSlop']).toBeUndefined();
+    }
+  });
+
+  it('reaches the touch floor once it opens the counted field, without drawing to it', async () => {
+    // `garden-plot.html` draws one chip under a plot, at
+    // `layout.labelChipHeight`, and `foundations-space-shape.html` settles what
+    // happens when that becomes a control: "every size in a screen drawing is
+    // the drawn size and the target is 48 regardless". So the ink does not
+    // move and the finger gets the difference, shared between top and bottom.
+    // A chip grown to 48 would be a picture that disagreed with the card over
+    // an area with no ink in it.
+    await drawTheSpace(scheme, VIEW, () => undefined);
+
+    for (const group of GROUPS) {
+      const chip = chipElementOf(group);
+      const slop = chip.props['hitSlop'] as { readonly top: number; readonly bottom: number };
+      const drawnHeight = Number(styleOf(chip)['minHeight']);
+
+      expect(drawnHeight).toBe(tokens.layout.labelChipHeight);
+      expect(drawnHeight).toBeLessThan(tokens.touch.min);
+      expect(drawnHeight + slop.top + slop.bottom).toBe(tokens.touch.min);
+    }
+  });
+
+  it('acts on the group it names, and never on one plant of it', async () => {
+    const opened: string[] = [];
+    await drawTheSpace(scheme, VIEW, (plantingId) => {
+      opened.push(plantingId);
+    });
+
+    await userEvent.press(screen.getByText('2 tomatoes'));
+
+    expect(opened).toStrictEqual(['pot']);
+  });
+});
+
+describe('the naming rows in the block under a space', () => {
+  it('opens the thing the row stands for, and never the one under it', async () => {
+    // What makes the screen reachable by a person rather than only callable. A
+    // space and everything in it are named from one block, so the row has to
+    // carry which of them it is about; a row that opened the space would rename
+    // the wrong thing from the right screen.
+    const opened: NameTarget[] = [];
+    await drawTheSpace('light', VIEW, null, (target) => {
+      opened.push(target);
+    });
+
+    const [space, container] = VIEW.names;
+    if (space === undefined || container === undefined) {
+      throw new Error('The block drew no row for the space and the thing in it.');
+    }
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(space.label) }));
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(container.label) }));
+
+    expect(opened).toStrictEqual([space.target, container.target]);
+  });
+
+  it('draws a row that leads nowhere as the statement it is', async () => {
+    // The rule every row on this tab keeps: the chevron follows the handler, so
+    // a naming row with nothing behind it is not a control at all.
+    await drawTheSpace('light');
+
+    const [space] = VIEW.names;
+    if (space === undefined) throw new Error('The block drew no row for the space.');
+    expect(screen.getByText(space.label)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: rowNamed(space.label) })).toBeNull();
+  });
+});
+
+describe.each(SCHEMES)('what is in the space, in %s', (scheme) => {
+  it('is stated in the heading over the rows that name what is in the space', async () => {
+    // The fourth fact of the app bar, and where it went on 20 August 2026: four
+    // facts beside a 98dp back control wrapped that bar and pushed every row of
+    // this screen down a line, so the drawing's own three stayed up there and
+    // this one came down here. It has to sit in the heading rather than near it,
+    // because a figure adrift from the block it is about is a figure a gardener
+    // has to guess the subject of.
+    await drawTheSpace(scheme);
+
+    const heading = drawn(screen.getByText(THIS_SPACE).parent, `${THIS_SPACE} heading`);
+
+    expect(within(heading).getByText(VIEW.containers)).toBeTruthy();
+  });
+
+  it('is said once on the screen, and never twice', async () => {
+    await drawTheSpace(scheme);
+
+    expect(screen.getAllByText(VIEW.containers)).toHaveLength(1);
+  });
+
+  it('is drawn as a statement, at the muted step the heading beside it takes', async () => {
+    // `garden-scale.html` draws a heading and its count in one row: the word at
+    // `labelSmall` and the figure at `counted`, both muted, both hard against
+    // their own edge. This is the same shape the shortlist heading above it
+    // takes, and one heading written twice reads as one heading only if it is.
+    await drawTheSpace(scheme);
+
+    expect(styleOf(screen.getByText(VIEW.containers))).toMatchObject({
+      color: color('text.muted', scheme),
+      fontSize: tokens.type.scale.counted.size,
+    });
   });
 });

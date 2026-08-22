@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -19,6 +19,11 @@ import { SpaceCarousel } from './space-carousel';
  * short coloured bar above it, which is an element the system never draws. Both
  * halves of that are only visible in the tree the component produced, so this
  * file mounts it.
+ *
+ * The last card is the second thing only the tree can answer. It draws the way
+ * into adding a space, and until the flow behind it existed it was a plain view
+ * that looked exactly like a control. Whether it is one is a property of the
+ * element rather than of any decision a pure module makes.
  */
 
 /** The palette the row is drawn in, swapped per test. */
@@ -67,12 +72,19 @@ const CARDS: readonly SpaceCard[] = [CURRENT, OTHER];
  * Draws the whole row in one palette.
  *
  * @param scheme - The palette to draw it in.
+ * @param onAdd - What the add card does, where a test presses it.
+ * @param cards - The spaces to draw, which is every one of them unless a test
+ *        is about the row with none.
  */
-async function drawTheRow(scheme: ColorScheme): Promise<void> {
+async function drawTheRow(
+  scheme: ColorScheme,
+  onAdd: () => void = () => undefined,
+  cards: readonly SpaceCard[] = CARDS,
+): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
-      <SpaceCarousel cards={CARDS} onOpen={() => undefined} />
+      <SpaceCarousel cards={cards} onAdd={onAdd} onOpen={() => undefined} />
     </ThemeProvider>,
   );
 }
@@ -141,7 +153,7 @@ describe.each(SCHEMES)('the space carousel as it draws itself in %s', (scheme) =
     expect(shapeOf(CURRENT)).toStrictEqual(shapeOf(OTHER));
   });
 
-  it('draws the card that adds a space dashed, because it is a card and not a control', async () => {
+  it('draws the card that adds a space dashed, in the box the system gives it', async () => {
     await drawTheRow(scheme);
 
     const box = drawn(screen.getByText(ADD_A_SPACE).parent?.children[0], 'box on the add card');
@@ -151,5 +163,60 @@ describe.each(SCHEMES)('the space carousel as it draws itself in %s', (scheme) =
       borderStyle: 'dashed',
       borderWidth: tokens.border.meaningful,
     });
+  });
+
+  it('opens the flow when the card that adds a space is pressed', async () => {
+    // It was a plain view until the flow behind it existed, and a card that
+    // draws a destination it cannot reach is a control that does not behave.
+    // Only the tree says which it is, which is why this is a drawn test.
+    const opened = vi.fn();
+    await drawTheRow(scheme, opened);
+
+    await fireEvent.press(cardElementOf(ADD_A_SPACE));
+
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws the card that adds a space on one line, never broken mid-phrase', async () => {
+    // Walkthrough 5's finding 12. "Add a space" came out as "Add a" over
+    // "space", which reads as a control that did not fit rather than as a name
+    // that is long. It is a fixed string of known length, so two lines is never
+    // right for it, and the drawing beside it says the same in both palettes.
+    await drawTheRow(scheme);
+
+    expect(screen.getByText(ADD_A_SPACE).props['numberOfLines']).toBe(1);
+  });
+
+  it('gives the words the whole card, because the card spends nothing on padding', async () => {
+    // The cause of the wrap above, and the reason it showed here and not in the
+    // design system's own row: `.spacecar button` has no padding, so the drawing
+    // and the words each take the card's full width. The app spent 8dp a side,
+    // which left the words a fifth less room than the card they sit on.
+    await drawTheRow(scheme);
+
+    for (const card of CARDS) {
+      expect(styleOf(cardElementOf(card.name))['padding']).toBeUndefined();
+      expect(styleOf(thumbnailOf(card.name))['width']).toBe(
+        styleOf(cardElementOf(card.name))['width'],
+      );
+    }
+  });
+
+  it('still gives a space its own name two lines, because a gardener typed it', async () => {
+    // The other half of the same rule. A space name has no length this row can
+    // hold it to, so it wraps; the fixed label above it does not.
+    await drawTheRow(scheme);
+
+    expect(screen.getByText(CURRENT.name).props['numberOfLines']).toBe(2);
+  });
+
+  it('draws the add card even where there is nothing to switch between', async () => {
+    // A garden of one space is the space, so the row carries no card for it. The
+    // way into the flow is the whole of the row then, and it still has to be
+    // there. See `garden/add-entry.ts` for which rungs draw the row at all.
+    await drawTheRow(scheme, () => undefined, []);
+
+    expect(screen.getByText(ADD_A_SPACE)).toBeTruthy();
+    expect(screen.queryByText(CURRENT.name)).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import { loadSeason, type Season } from './day/season';
+import { harnessGardenAsked } from './garden/harness-garden-asked';
+import { harnessSeasonFor } from './garden/use-garden.harness.ts';
 import {
-  SEASON_KEY,
   SeasonProvider as RealProvider,
   useSeason as useRealSeason,
   useSeasonStore as useRealStore,
@@ -49,13 +50,109 @@ function seededAsked(): boolean {
 /** The seeded season, revived once. */
 const SEEDED = loadSeason();
 
+/**
+ * Whichever season the flags name, resolved once.
+ *
+ * A surface that draws eight spaces on the Garden tab and one behind it is a
+ * garden disagreeing with itself, and the season sheet is where that shows: the
+ * place line under a row is drawn only where a garden holds more than one
+ * space, so the seeded season can never photograph it. `harnessSeasonFor` in
+ * the garden's own stand-in is the single answer both halves read, which is
+ * what stops the two drifting again: until 16 August 2026 this file compared
+ * the garden's flag against a value nothing ever wrote, so every fixture
+ * surface but the Garden tab itself drew the seeded Minneapolis bed.
+ *
+ * @returns The fixture's season where one was asked for, and the seeded one otherwise.
+ */
+function harnessSeason(): Season {
+  const which = harnessGardenAsked();
+  return which === null ? SEEDED : harnessSeasonFor(which);
+}
+
 /** The handle a harness run gets: a season already planted, and nothing to write. */
 const HARNESS_HANDLE: SeasonHandle = {
-  season: SEEDED,
+  get season(): Season {
+    return harnessSeason();
+  },
   reading: false,
   plant: () => {
     // A harness run never finishes onboarding. Nothing to store and nowhere to
     // store it, and a stub that threw would fail a surface rather than skip it.
+  },
+  setPurpose: () => {
+    // The same, for the one answer a space carries that a gardener can change.
+    // The screen behind the row is photographed on its own, so a run never has
+    // to see the row change.
+  },
+  setSpaceName: () => {
+    // The same, for what the gardener calls a bed. The naming screen is
+    // photographed on its own, so a run never has to see a row change.
+  },
+  setContainerLabel: () => {
+    // The same, for what they call the thing the plants are in.
+  },
+  setCount: () => {
+    // The same, for the count on a group. The counted field is photographed by
+    // opening it, and a run never has to see the number move.
+  },
+  addPlanting: () => {
+    // The same again. The one screen of adding a plant is photographed by
+    // naming it, so a run reaches it without ever finishing the flow.
+  },
+  sow: () => {
+    // The same again. A harness run answers nothing, so no sowing job is ever
+    // completed and no planting ever goes into the ground mid-run.
+  },
+  stock: () => {
+    // The same again, for a job asking the gardener to get something. A run
+    // answers nothing, so no supply is ever marked off and no acquisition card
+    // leaves a picture part way through a capture.
+  },
+  setSupplyMark: () => {
+    // The same again. The have-or-need mark is photographed in each of its
+    // states by the garden a surface names, so a tap must not move one under the
+    // shutter.
+  },
+  observe: () => {
+    // The same again, for a question about a plant. A run answers nothing, so
+    // nothing is ever said about what a plant looks like and no plant moves on.
+  },
+  work: () => {
+    // The same again, for a job the plant itself was waiting on. A run answers
+    // nothing, so no plant is ever planted out and no day of a hardening-off
+    // run is ever counted.
+  },
+  settle: () => {
+    // The same again, for a job that only ever happens once. A run answers
+    // nothing, so no stake is ever recorded as driven in and no card is retired
+    // part way through a capture.
+  },
+  water: () => {
+    // The same again, for a plant that has just been watered. A run answers
+    // nothing, so no plant is ever recorded as watered and no watering card
+    // disappears part way through a capture.
+  },
+  shade: () => {
+    // The same again, for a bed that has just been shaded. A run answers
+    // nothing, so no cloth is ever recorded as up and no cover card disappears
+    // part way through a capture.
+  },
+  grow: () => {
+    // Nothing, and this one matters most of the four: a stand-in season is
+    // photographed at one fixed moment, so a plant crossing a stage part way
+    // through a run would change the picture under the shutter.
+  },
+  addSpace: () => {
+    // The same again. Every screen of adding a space is photographed by naming
+    // it, so a run reaches all six without ever finishing the flow.
+  },
+  refreshForecast: () => {
+    // Nothing, and this one is not a photograph at all: the harness has no
+    // network, so a run must never wait on a forecast that cannot arrive.
+  },
+  sayPlanMoved: () => {
+    // Nothing either. The plan-moved band is photographed by naming the state,
+    // in `notice.harness.ts`, so a run never has a rebuild to write down.
   },
   saveFailed: false,
 };
@@ -85,7 +182,7 @@ export function useSeason(): Season {
   // clears it while it runs. See `use-garden.harness.ts`, which is the same
   // shape for the same reason.
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  return seededAsked() ? SEEDED : useRealSeason();
+  return seededAsked() ? harnessSeason() : useRealSeason();
 }
 
 /**
@@ -97,5 +194,3 @@ export function useSeasonStore(): SeasonHandle {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   return seededAsked() ? HARNESS_HANDLE : useRealStore();
 }
-
-export { SEASON_KEY };

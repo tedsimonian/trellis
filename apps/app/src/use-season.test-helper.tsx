@@ -17,7 +17,29 @@ export function SeededSeasonProvider({
 }): React.JSX.Element {
   return (
     <SeasonContextForTests.Provider
-      value={{ season: loadSeason(), reading: false, plant: () => undefined, saveFailed: false }}
+      value={{
+        season: loadSeason(),
+        reading: false,
+        plant: () => undefined,
+        setPurpose: () => undefined,
+        setSpaceName: () => undefined,
+        setContainerLabel: () => undefined,
+        setCount: () => undefined,
+        addPlanting: () => undefined,
+        sow: () => undefined,
+        stock: () => undefined,
+        setSupplyMark: () => undefined,
+        observe: () => undefined,
+        work: () => undefined,
+        settle: () => undefined,
+        water: () => undefined,
+        shade: () => undefined,
+        grow: () => undefined,
+        addSpace: () => undefined,
+        refreshForecast: () => undefined,
+        sayPlanMoved: () => undefined,
+        saveFailed: false,
+      }}
     >
       {children}
     </SeasonContextForTests.Provider>

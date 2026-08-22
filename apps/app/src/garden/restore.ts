@@ -1,0 +1,389 @@
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import {
+  climateCellFrom,
+  gardenSpaceFrom,
+  heldCellSchema,
+  heldGreenhouseSchema,
+  heldProfileSchema,
+  heldSpaceSchema,
+  type HeldGreenhouse,
+  type HeldSpace,
+  type MintedGarden,
+} from '@trellis/db/garden';
+import {
+  weeklyTimeBudgetSchema,
+  type ClimateCell,
+  type Forecast,
+  type GardenSpace,
+} from '@trellis/domain';
+import { z } from 'zod';
+
+import type { WireSeededSeason } from '../generated/seeded-season';
+import { plannedSeason, type PlaceRequest } from '../onboarding/season-for';
+import { wireOf } from '../season/wire';
+
+/**
+ * Reading a gardener's garden back out of the database, which is what a phone
+ * that has never seen it before does after signing in.
+ *
+ * Setting up writes the device copy first and the database after, because a
+ * gardener who has just answered seven screens must lose nothing to a database
+ * that is briefly not there. That order has one cost, and this is it: a handset
+ * is the only thing that has ever read a garden, so replacing the handset lost
+ * the garden from the gardener's side even though every row of it was still
+ * there. This is the read that closes that.
+ *
+ * **Nothing here is a fallback and nothing here invents a garden.** Every space,
+ * container and plant comes out of the gardener's own rows, and the plan over
+ * them is the same engine setting up runs, against a fresh forecast for the
+ * place those rows name. The only thing this asks the network for that the rows
+ * do not hold is the weather, which is a fact about the sky rather than about
+ * the garden.
+ *
+ * **Three answers, and the difference between two of them is the whole point.**
+ * A read that found no space at all means the gardener has no garden yet, and
+ * setting up is where they belong. A read that failed means nothing is known,
+ * and a gardener with a garden must never be sent through setting up because a
+ * phone was on a train. `garden/use-restore.ts` keeps them apart on the screen.
+ *
+ * The rules are here and every call is passed in, which is the split
+ * `onboarding/publish.ts` and `garden/publish-planting.ts` both keep.
+ */
+
+/** Whatever one read answered with. */
+export interface ReadAnswer {
+  readonly data: unknown;
+  readonly error: { readonly message: string } | null;
+}
+
+/** Everything this needs from outside the app. */
+export interface GardenReadSteps {
+  /** The gardener's own live spaces, each with its place, containers and plants. */
+  readonly readSpaces: () => PromiseLike<ReadAnswer>;
+  /** The greenhouse profile of every space of theirs that is under glass. */
+  readonly readGreenhouses: () => PromiseLike<ReadAnswer>;
+  /** Their own profile row, for the week they said they have. */
+  readonly readProfile: () => PromiseLike<ReadAnswer>;
+  /** The measured climate cell their garden's place sits in. */
+  readonly readCell: (cellKey: string) => PromiseLike<ReadAnswer>;
+  /** A fresh forecast for that place, reaching forward from today. */
+  readonly readForecast: (place: PlaceRequest, now: Date) => PromiseLike<Forecast>;
+}
+
+/** One space's identities, as the ledger records them. */
+export interface RestoredIdentity {
+  /** The identifier the device now knows the space by, which is the row's own. */
+  readonly spaceId: string;
+  readonly minted: MintedGarden;
+}
+
+/** What one attempt at reading a garden back produced. */
+export type GardenRestoreOutcome =
+  | {
+      readonly kind: 'restored';
+      /** The garden, planned from today, in the shape the device stores. */
+      readonly wire: WireSeededSeason;
+      /** What the database calls each space, ready for the ledger. */
+      readonly identities: readonly RestoredIdentity[];
+      /**
+       * The measured cell the garden's place sits in, as the column holds it.
+       *
+       * Carried out rather than left inside, because the season keeps only the
+       * guarded reading and a handset that has just read a garden back has no
+       * other way to learn the measurement. It is what a space added to this
+       * garden afterwards is handed over with. See `garden/measured-cells.ts`.
+       */
+      readonly measured: ClimateCell;
+    }
+  /** The database answered, and this gardener owns no garden. Setting up is next. */
+  | { readonly kind: 'no-garden' }
+  /**
+   * Nothing could be read, so nothing is known.
+   *
+   * The reason is for a log rather than for a screen: what a gardener is told
+   * is that their garden could not be reached, which is the only thing they can
+   * act on. See `garden/copy.ts`.
+   */
+  | { readonly kind: 'out-of-reach'; readonly reason: string };
+
+/** What a garden is read against. */
+export interface GardenRestoreRequest {
+  /** The moment the caller considers now, injected rather than read. */
+  readonly now: Date;
+  /** Every curated crop the app carries, keyed by slug. */
+  readonly catalogue: Readonly<Record<string, CropRecord>>;
+}
+
+const heldSpacesSchema = z.array(heldSpaceSchema);
+const heldGreenhousesSchema = z.array(heldGreenhouseSchema);
+const heldCellsSchema = z.array(heldCellSchema);
+const heldProfilesSchema = z.array(heldProfileSchema);
+
+/** Said when the garden's place names no cell, so nothing can be planned against it. */
+const NO_CELL = 'the place this garden sits in names no climate cell';
+
+/** Said when the gardener's own profile row did not come back. */
+const NO_PROFILE = 'this gardener has no profile row, so nothing knows what their week holds';
+
+/** Whatever was thrown, as one line worth keeping. */
+function reasonFrom(thrown: unknown): string {
+  return thrown instanceof Error ? thrown.message : String(thrown);
+}
+
+/**
+ * Whatever a read answered with, refusing a read that failed.
+ *
+ * @param call - The read.
+ * @returns The rows.
+ * @throws {Error} When the database refused the read, which is caught above and
+ *   becomes a garden that could not be reached.
+ */
+async function answered(call: () => PromiseLike<ReadAnswer>): Promise<unknown> {
+  const { data, error } = await call();
+  if (error !== null) throw new Error(error.message);
+  return data;
+}
+
+/**
+ * The curated record behind every crop a garden plants, keyed by slug.
+ *
+ * A slug the app carries no record for is left out, and so is the plant naming
+ * it. That is a build whose catalogue is older or newer than the crops this
+ * project has published, not anything a gardener did, and the row stays exactly
+ * where it is: the plant comes back the next time the app carries its record.
+ * Refusing the whole garden over one crop would be the worse answer, because
+ * there would be no way back from it.
+ *
+ * @param spaces - The spaces the database holds.
+ * @param catalogue - Every curated record the app carries.
+ * @returns The records, keyed by slug.
+ */
+function grownCrops(
+  spaces: readonly HeldSpace[],
+  catalogue: Readonly<Record<string, CropRecord>>,
+): ReadonlyMap<string, CropRecord> {
+  const grown = new Map<string, CropRecord>();
+  for (const space of spaces) {
+    for (const planting of space.plantings) {
+      const record = catalogue[planting.crops.slug];
+      if (record !== undefined) grown.set(planting.crops.slug, record);
+    }
+  }
+  return grown;
+}
+
+/** One space with only the plants the app can draw left standing in it. */
+function withKnownCrops(space: HeldSpace, grown: ReadonlyMap<string, CropRecord>): HeldSpace {
+  return { ...space, plantings: space.plantings.filter((row) => grown.has(row.crops.slug)) };
+}
+
+/** Puts two spaces in the order the gardener added them. */
+function byCreation(left: HeldSpace, right: HeldSpace): number {
+  return left.created_at < right.created_at ? -1 : Number(left.created_at > right.created_at);
+}
+
+/**
+ * The gardener's spaces, as the domain states them, in the order they were added.
+ *
+ * @param held - The space rows.
+ * @param greenhouses - The greenhouse profile rows, for the spaces under glass.
+ * @param grown - The curated record behind every crop the app can draw.
+ * @returns The spaces.
+ * @throws {Error} When a row does not make a space the domain accepts.
+ */
+function spacesFrom(
+  held: readonly HeldSpace[],
+  greenhouses: readonly HeldGreenhouse[],
+  grown: ReadonlyMap<string, CropRecord>,
+): readonly GardenSpace[] {
+  const glass = new Map(greenhouses.map((row) => [row.garden_space_id, row]));
+  return [...held]
+    .sort(byCreation)
+    .map((space) => gardenSpaceFrom(withKnownCrops(space, grown), glass.get(space.id) ?? null));
+}
+
+/**
+ * What the database calls each space, in the shape the ledger keeps.
+ *
+ * Every identifier is the row's own, on both sides. A garden built on this
+ * phone is keyed on identifiers the phone minted and needs a ledger to say what
+ * the database calls them; a garden read back out of the database is keyed on
+ * the database's own, so the ledger says each row is itself. That is not a
+ * formality: it is what lets `garden/publish-planting.ts` write a plant into a
+ * garden this phone has never set up, with no second mapping beside the one
+ * that already exists.
+ *
+ * @param spaces - The space rows.
+ * @returns One entry per space.
+ */
+function identitiesFor(spaces: readonly HeldSpace[]): readonly RestoredIdentity[] {
+  return spaces.map((space) => ({
+    spaceId: space.id,
+    minted: {
+      space: space.id,
+      // The place the row sits in, which nothing on a handset that has only
+      // ever read a garden could name. It is what a bed described afterwards
+      // attaches to, instead of minting a second place for a garden that has
+      // one; see `add_space` in `0021_add_space.sql`.
+      location: space.locations.id,
+      containers: Object.fromEntries(space.containers.map((row) => [row.id, row.id])),
+      // The plants, the same way and for the same reason the containers are.
+      // A count changed on one of them is written by identity, and a handset
+      // that has only ever read this garden minted none; see
+      // `0022_changing_a_bed_and_its_plants.sql`.
+      plantings: Object.fromEntries(space.plantings.map((row) => [row.id, row.id])),
+    },
+  }));
+}
+
+/** The week the gardener said they have, as the column states it. */
+function budgetFrom(rows: unknown): string {
+  const [profile] = heldProfilesSchema.parse(rows);
+  if (profile === undefined) throw new Error(NO_PROFILE);
+  return profile.weekly_time_budget;
+}
+
+/** The measured cell the garden's place sits in. */
+function onlyCell(rows: unknown): ClimateCell {
+  const [cell] = heldCellsSchema.parse(rows);
+  if (cell === undefined) throw new Error(NO_CELL);
+  return climateCellFrom(cell);
+}
+
+/** Everything one read of the database produced, before any of it is a season. */
+interface HeldGarden {
+  readonly spaces: readonly HeldSpace[];
+  readonly greenhouses: readonly HeldGreenhouse[];
+  /**
+   * Where the garden is, taken from the first space.
+   *
+   * One place for the whole garden, which is the same account fact
+   * `onboarding/carry-over.ts` reads the same way: a gardener has one postcode
+   * and every space of theirs carries it.
+   */
+  readonly place: PlaceRequest;
+  /** The week the gardener said they have, as the column states it. */
+  readonly budget: string;
+  readonly cell: ClimateCell;
+}
+
+/**
+ * Everything the database holds about this gardener's garden.
+ *
+ * The spaces first, because the cell the rest of the read needs is named by the
+ * place they sit in. The other three are asked for together, because none of
+ * them depends on another and a phone in a garden pays for every round trip.
+ *
+ * @param steps - The reads.
+ * @param held - The spaces, already parsed.
+ * @returns The garden.
+ * @throws {Error} When a read failed or answered with something unreadable.
+ */
+async function heldGardenFrom(
+  steps: GardenReadSteps,
+  held: readonly HeldSpace[],
+): Promise<HeldGarden> {
+  const [first] = held;
+  const cellKey = first === undefined ? null : first.locations.climate_cell_key;
+  if (first === undefined || cellKey === null) throw new Error(NO_CELL);
+  const [greenhouses, profile, cell] = await Promise.all([
+    answered(steps.readGreenhouses),
+    answered(steps.readProfile),
+    answered(() => steps.readCell(cellKey)),
+  ]);
+  return {
+    spaces: held,
+    greenhouses: heldGreenhousesSchema.parse(greenhouses),
+    place: {
+      latitude: first.locations.latitude,
+      longitude: first.locations.longitude,
+      timezone: first.locations.timezone,
+    },
+    budget: budgetFrom(profile),
+    cell: onlyCell(cell),
+  };
+}
+
+/**
+ * The garden the database holds, planned from today.
+ *
+ * @param garden - Everything the read produced.
+ * @param request - Now, and the crops the app carries.
+ * @param steps - The forecast call.
+ * @returns The garden, ready to store, and its identities.
+ */
+async function plannedFrom(
+  garden: HeldGarden,
+  request: GardenRestoreRequest,
+  steps: GardenReadSteps,
+): Promise<GardenRestoreOutcome> {
+  const grown = grownCrops(garden.spaces, request.catalogue);
+  const spaces = spacesFrom(garden.spaces, garden.greenhouses, grown);
+  const forecast = await steps.readForecast(garden.place, request.now);
+  const planned = plannedSeason({
+    spaces,
+    crops: grown,
+    forecast,
+    // The measured cell, which is what the column holds. `plannedSeason` runs
+    // the terrain guard over it, in the one place every plan runs it.
+    climate: garden.cell,
+    timeBudget: weeklyTimeBudgetSchema.parse(garden.budget),
+  });
+  return {
+    kind: 'restored',
+    wire: wireOf({ spaces, crops: grown, planned }),
+    identities: identitiesFor(garden.spaces),
+    measured: garden.cell,
+  };
+}
+
+/**
+ * Whether the database should be asked for a garden at all.
+ *
+ * **This is the rule that stops one garden becoming two.** The device has the
+ * last word and is read first: nothing is asked while it is still answering,
+ * and nothing at all once it holds a season. A phone that already has the
+ * gardener's garden and reads a second copy of it out of the database would
+ * draw the same beds twice, and every plant in them twice with it.
+ *
+ * It is here rather than inside the hook that calls it because it is a decision,
+ * and every decision in this app is testable without a renderer behind it.
+ *
+ * @param reading - Whether the device is still answering.
+ * @param hasGarden - Whether the device answered with a garden.
+ * @returns Whether to read one out of the database.
+ */
+export function readIsWanted(reading: boolean, hasGarden: boolean): boolean {
+  return !reading && !hasGarden;
+}
+
+/**
+ * Reads this gardener's garden back, and never throws whatever happens.
+ *
+ * A phone in a garden with no signal is the ordinary case, and so is a hosted
+ * database that is briefly not there. Both have to leave the gardener where
+ * they were rather than in front of a question they have already answered.
+ *
+ * **A read that found rows it cannot understand is out of reach, not empty.**
+ * That is the whole reason the two answers are told apart here rather than by a
+ * count of spaces at the call site: rows that exist and will not parse mean the
+ * database disagrees with this build, and offering setting up would invite a
+ * gardener to write a second garden beside the one they already have.
+ *
+ * @param steps - The four reads and the forecast.
+ * @param request - Now, and every curated crop the app carries.
+ * @returns The garden, or the reason there is none to draw.
+ */
+export async function restoreGarden(
+  steps: GardenReadSteps,
+  request: GardenRestoreRequest,
+): Promise<GardenRestoreOutcome> {
+  try {
+    const rows = await answered(steps.readSpaces);
+    const held = heldSpacesSchema.parse(rows);
+    if (held.length === 0) return { kind: 'no-garden' };
+    return await plannedFrom(await heldGardenFrom(steps, held), request, steps);
+  } catch (thrown) {
+    return { kind: 'out-of-reach', reason: reasonFrom(thrown) };
+  }
+}

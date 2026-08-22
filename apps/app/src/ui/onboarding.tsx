@@ -1,14 +1,20 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import type { Bearing } from '../onboarding/answers';
 import type { SeasonSpan } from '../onboarding/span';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { elevation } from './elevation';
+import { useBottomInset, useFootPadding } from './screen-edges';
 import { BACK } from '../day/copy';
+import { BACK_TARGET_INSET } from './app-bar';
+import { ContentBlock } from './block';
+import { ChoiceButton } from './controls';
 import { CheckIcon } from './icons';
 import { Pressable } from './pressable';
+import { FailureCard } from './statements';
+import { PROSE_MEASURE } from './prose';
 
 /**
  * The frame every onboarding screen is drawn in, and the four pieces only this
@@ -35,6 +41,20 @@ import { Pressable } from './pressable';
 const STEP_TRACK_HEIGHT = tokens.space.xs;
 
 /**
+ * How tall the bar over every step is, in dp.
+ *
+ * The glyph the back control carries and the padding the bar sets around it,
+ * which is the 36dp `.appbar` draws: `padding: 4px var(--gutter) 8px` around a
+ * `.btn-icon` whose `margin: -12px` collapses its 48dp target to the 24dp
+ * glyph inside it. The row holds one target and nothing else, so on the one
+ * screen with no way back it would otherwise collapse to its padding and pull
+ * the progress track up the phone between step one and step two. Worked out
+ * here rather than inside the style, because a size written as arithmetic
+ * inside one lands on the scale by accident.
+ */
+const BAR_MIN_HEIGHT = tokens.icon.size.md + tokens.space['2xs'] + tokens.space.xs;
+
+/**
  * The compass, in the box the prototype draws it in.
  *
  * `viewBox="0 0 300 150"`, an arc from (20,130) to (280,130), the pivot at
@@ -47,11 +67,20 @@ const STEP_TRACK_HEIGHT = tokens.space.xs;
 const COMPASS_BOX = { width: 300, height: 150 };
 const COMPASS_ARC = 'M20 130a130 130 0 01260 0';
 const COMPASS_PIVOT = { cx: 150, cy: 130, r: 9 };
-const BEARING_PLACES = {
+/**
+ * Where each bearing sits on the arc, keyed on the answer vocabulary itself.
+ *
+ * `Record<Bearing, ...>` rather than a table of its own, so a bearing added to
+ * `AspectAnswer` with nowhere to draw it fails to compile. This had been the
+ * other way round, with the drawing declaring a second `Bearing` of its own
+ * that happened to agree; the two would have parted the first time either side
+ * gained a direction.
+ */
+const BEARING_PLACES: Readonly<Record<Bearing, { readonly cx: number; readonly cy: number }>> = {
   east: { cx: 60, cy: 86 },
   south: { cx: 150, cy: 42 },
   west: { cx: 240, cy: 86 },
-} as const;
+};
 
 /**
  * How big a bearing is drawn, chosen and not.
@@ -96,11 +125,15 @@ const BEARING_TARGET_REACH = tokens.touch.gap;
 /**
  * The tick and the empty box on a shortlist row, in dp.
  *
- * `.pick .tk` and `.pick .box` are both 22 square, which is off the icon scale
- * and is the size that makes the two states the same size. A tick that grew the
- * row when it appeared would move every row under it.
+ * `.pick .tk` and `.pick .box` are both 24 square, which is the icon scale's own
+ * `md` step and the size that makes the two states the same size. A tick that
+ * grew the row when it appeared would move every row under it.
+ *
+ * It was 22 until 17 August 2026, taken from a card that drew the row before the
+ * system settled it. `scenario-add-space.html` copies the row unchanged at 24, so
+ * the system has moved onto the scale and the app follows it.
  */
-const PICK_MARK_SIZE = 22;
+const PICK_MARK_SIZE = tokens.icon.size.md;
 
 /** How thick the outline of a chosen shortlist row is. */
 const PICK_CHOSEN_BORDER = tokens.border.meaningful;
@@ -134,15 +167,22 @@ function createStyles(scheme: ColorScheme) {
     // The bar with nothing in it but the way out. The prototype's `.appbar`
     // with a single icon button, which is the one place in this product an icon
     // stands without a word: back is one of the three the icon rule allows.
+    // The bar holds its height whether or not there is a way back in it, so the
+    // track under it sits in the same place on every screen of the flow.
     bar: {
       alignItems: 'flex-start',
+      minHeight: BAR_MIN_HEIGHT,
       paddingBottom: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
     },
+    // `.btn-icon`, pulled on all four sides so the glyph rather than the target
+    // sits on the gutter and on the bar's own padding. The inset comes from the
+    // bar every pushed screen draws, because the two are one control.
     backButton: {
       alignItems: 'center',
       justifyContent: 'center',
+      margin: -BACK_TARGET_INSET,
       minHeight: tokens.touch.min,
       minWidth: tokens.touch.min,
     },
@@ -152,6 +192,7 @@ function createStyles(scheme: ColorScheme) {
     },
     body: {
       ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       marginTop: tokens.space.sm,
     },
@@ -182,6 +223,7 @@ function createStyles(scheme: ColorScheme) {
     },
     cardBody: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       marginTop: tokens.space['2xs'],
     },
@@ -236,30 +278,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
-    // The one free-text field in this flow. 56dp so it matches the choice
-    // control it stands in place of, and outlined at the same weight, because a
-    // field and a choice are both the gardener answering.
-    field: {
-      ...textStyle('bodyLarge'),
-      alignSelf: 'stretch',
-      backgroundColor: color('bg.raised', scheme),
-      borderColor: color('action.outline', scheme),
-      borderRadius: tokens.radius.md,
-      borderWidth: tokens.border.meaningful,
-      color: color('text.primary', scheme),
-      minHeight: tokens.touch.control,
-      paddingHorizontal: tokens.space.md,
-    },
-    // The label above the one free-text field. `component-inputs.html` draws it
-    // in sentence case, semibold, in the secondary ink, 8 above the field, and
-    // it had been drawn at the `label` step, which is upper case by definition
-    // and whose usage names dates, kickers and status words rather than a
-    // control. `titleMedium` is the step whose usage says "control labels".
-    fieldLabel: {
-      ...textStyle('titleMedium'),
-      color: color('text.secondary', scheme),
-      marginBottom: tokens.space.xs,
-    },
     foot: {
       gap: tokens.space.xs,
       paddingHorizontal: tokens.layout.screenGutter,
@@ -271,6 +289,14 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.muted', scheme),
       marginTop: tokens.space.md,
+    },
+    // The one block a step is drawn in: the way back, the progress track, the
+    // question and whatever is pinned under it all take the same left edge and
+    // the same width. The track is capped with everything else rather than run
+    // to the panel edge, because a 567dp track over a 372dp question is a bar
+    // pointing at nothing, and it makes one step of seven 81dp of travel.
+    block: {
+      flex: 1,
     },
     page: {
       backgroundColor: color('bg.canvas', scheme),
@@ -325,6 +351,7 @@ function createStyles(scheme: ColorScheme) {
     // the gap goes back to the system rather than being invented here.
     pickWhy: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       marginTop: tokens.space.xs,
     },
@@ -371,10 +398,12 @@ function createStyles(scheme: ColorScheme) {
       marginTop: tokens.space['2xs'],
       overflow: 'hidden',
     },
+    // The question itself. It carries no top margin of its own, because how far
+    // it stands under whatever precedes it is that thing's business rather than
+    // the title's: see `TITLE_GAP_ABOVE`.
     title: {
       ...textStyle('actionTitle'),
       color: color('text.primary', scheme),
-      marginTop: tokens.space.sm,
     },
     track: {
       backgroundColor: color('bg.sunken', scheme),
@@ -424,6 +453,12 @@ function StepBar({
 }
 
 /**
+ * How the page itself is found, for the one test that reads the gap it keeps
+ * under a screen that pins no control beneath its stage.
+ */
+export const ONBOARDING_PAGE_ID = 'onboarding-page';
+
+/**
  * The frame: the way back, the progress, the stage and the foot.
  *
  * @param props.progress - How far along, from nought to one.
@@ -450,35 +485,44 @@ export function OnboardingFrame({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
-  const insets = useSafeAreaInsets();
-  // The card's 16dp under the control, above whatever the phone reserves for its
-  // own navigation. Worked out here rather than inside the style, because a size
-  // written as arithmetic inside one lands on the scale by accident.
-  const footPadding = insets.bottom + tokens.space.md;
+  // The card's 16dp under the control, above whatever the phone reserves for
+  // its own navigation. See `useFootPadding`.
+  const footPadding = useFootPadding(tokens.space.md);
+  // A screen with no control down there owes the phone the same strip, and the
+  // page pays it in the foot's place. Without it the stage centres its question
+  // against the whole of the glass rather than against the part of it the
+  // gardener can see, which puts the question low by whatever the phone took.
+  // The strip alone and not the card's gap: the stage already draws its own.
+  const bottomInset = useBottomInset();
   return (
-    <View style={styles.page}>
-      <View style={styles.bar}>
-        {onBack === null ? null : (
-          <Pressable
-            accessibilityLabel={BACK}
-            accessibilityRole="button"
-            onPress={onBack}
-            style={({ pressed }) => [styles.backButton, pressed && styles.backPressed]}
-          >
-            <BackChevron colour={color('text.primary', scheme)} />
-          </Pressable>
+    <View
+      style={[styles.page, foot === null && { paddingBottom: bottomInset }]}
+      testID={ONBOARDING_PAGE_ID}
+    >
+      <ContentBlock style={styles.block}>
+        <View style={styles.bar}>
+          {onBack === null ? null : (
+            <Pressable
+              accessibilityLabel={BACK}
+              accessibilityRole="button"
+              onPress={onBack}
+              style={({ pressed }) => [styles.backButton, pressed && styles.backPressed]}
+            >
+              <BackChevron colour={color('text.primary', scheme)} />
+            </Pressable>
+          )}
+        </View>
+        <StepBar count={count} progress={progress} />
+        <ScrollView
+          contentContainerStyle={listed ? styles.stageList : styles.stage}
+          style={styles.scroll}
+        >
+          {children}
+        </ScrollView>
+        {foot === null ? null : (
+          <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
         )}
-      </View>
-      <StepBar count={count} progress={progress} />
-      <ScrollView
-        contentContainerStyle={listed ? styles.stageList : styles.stage}
-        style={styles.scroll}
-      >
-        {children}
-      </ScrollView>
-      {foot === null ? null : (
-        <View style={[styles.foot, { paddingBottom: footPadding }]}>{foot}</View>
-      )}
+      </ContentBlock>
     </View>
   );
 }
@@ -499,20 +543,92 @@ function BackChevron({ colour }: { readonly colour: string }): React.JSX.Element
   );
 }
 
-/** A screen's question, and the line under it. */
+/**
+ * What sits above a question's title on the screen that draws it.
+ *
+ * Three answers and no fourth, because the design system draws three: nothing,
+ * a glyph, or a line of label type. It is what the caller says rather than what
+ * the component works out, because only the screen knows what it put first.
+ */
+export type QuestionLeadIn = 'nothing' | 'glyph' | 'label';
+
+/**
+ * How far a question's title stands under whatever precedes it, in dp.
+ *
+ * Read off all nine titles in `scenario-onboarding.html` and the prototype's
+ * own nine: a title first in its block takes `margin: 0`, a title under a 40dp
+ * glyph takes `margin: 12px 0 0`, and a title under a `t-label` line takes
+ * `margin: 8px 0 0`, which is the gap the read-back's own kicker already draws.
+ * `Question` applied the middle of those three to every title it drew, so the
+ * eight screens with nothing above the question stood 12dp low; measured by the
+ * comparison register on 2026-08-14 and settled by the design system on
+ * 2026-08-15.
+ */
+const TITLE_GAP_ABOVE: Record<QuestionLeadIn, number> = {
+  nothing: 0,
+  glyph: tokens.space.sm,
+  label: tokens.space.xs,
+};
+
+/**
+ * A screen's question, and the line under it.
+ *
+ * @param props.title - The question.
+ * @param props.body - The line under it, or null where the question stands alone.
+ * @param props.above - What the screen put above the title, which is what the
+ *        gap over it follows. Nothing by default, which is what eight of the
+ *        eleven screens draw.
+ */
 export function Question({
   title,
   body = null,
+  above = 'nothing',
 }: {
   readonly title: string;
   readonly body?: string | null;
+  readonly above?: QuestionLeadIn;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={[styles.title, { marginTop: TITLE_GAP_ABOVE[above] }]}>{title}</Text>
       {body === null ? null : <Text style={styles.body}>{body}</Text>}
     </>
+  );
+}
+
+/**
+ * What a step draws when an answer it cannot do without is missing.
+ *
+ * `component-states.html`'s ruled late card, which is what a failure the app has
+ * to say is drawn in: the agent's own heading, the reason under it, and at most
+ * one action. Two steps of this flow can be reached with the answer they draw
+ * from absent, and both used to answer an empty fragment, which draws a blank
+ * stage under a progress bar and a Next that both still work.
+ *
+ * Drawing only. Every sentence arrives as a prop from `onboarding/copy.ts`, and
+ * what the action does is the caller's.
+ *
+ * @param props.heading - The agent's own heading.
+ * @param props.sentence - The reason under it.
+ * @param props.action - What the one control says.
+ * @param props.onAction - What it does.
+ */
+export function MissingAnswer({
+  heading,
+  sentence,
+  action,
+  onAction,
+}: {
+  readonly heading: string;
+  readonly sentence: string;
+  readonly action: string;
+  readonly onAction: () => void;
+}): React.JSX.Element {
+  return (
+    <FailureCard heading={heading} sentence={sentence}>
+      <ChoiceButton label={action} onPress={onAction} />
+    </FailureCard>
   );
 }
 
@@ -609,9 +725,6 @@ function CardTitle({
     </>
   );
 }
-
-/** Which way the space faces, on the arc the prototype draws. */
-export type Bearing = keyof typeof BEARING_PLACES;
 
 /**
  * A length in the drawing's own units, as a share of the box it is drawn in.
@@ -846,44 +959,5 @@ export function CropPick({
       {span === null ? null : <SeasonSpanBar span={span} />}
       <Text style={styles.pickWhy}>{reason}</Text>
     </Pressable>
-  );
-}
-
-/**
- * The one free-text field in the flow, which is the town somebody types.
- *
- * @param props.label - What it is asking for.
- * @param props.value - What has been typed.
- * @param props.onChange - What typing does.
- * @param props.onSubmit - What the keyboard's own go key does.
- */
-export function TownField({
-  label,
-  value,
-  onChange,
-  onSubmit,
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly onChange: (next: string) => void;
-  readonly onSubmit: () => void;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const scheme = useScheme();
-  return (
-    <View>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        autoCapitalize="words"
-        autoCorrect={false}
-        onChangeText={onChange}
-        onSubmitEditing={onSubmit}
-        placeholderTextColor={color('text.muted', scheme)}
-        returnKeyType="search"
-        style={styles.field}
-        value={value}
-      />
-    </View>
   );
 }

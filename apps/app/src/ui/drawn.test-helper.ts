@@ -31,15 +31,30 @@ function flattenStyle(node: unknown, into: Record<string, unknown>): void {
 }
 
 /**
+ * One style prop, folded the way the renderer would fold it.
+ *
+ * `style` is the common one and `styleOf` is the way to it. This is for the
+ * others: a `ScrollView` puts the padding a reader sees on
+ * `contentContainerStyle`, and that prop accepts the same nest of arrays and
+ * conditionals.
+ *
+ * @param style - Whatever was passed for that prop.
+ * @returns The flattened style.
+ */
+export function flatten(style: unknown): Record<string, unknown> {
+  const flat: Record<string, unknown> = {};
+  flattenStyle(style, flat);
+  return flat;
+}
+
+/**
  * Every style a component put on one element.
  *
  * @param element - The drawn element to read.
  * @returns The flattened style, as the renderer would resolve it.
  */
 export function styleOf(element: Drawn): Record<string, unknown> {
-  const flat: Record<string, unknown> = {};
-  flattenStyle(element.props['style'], flat);
-  return flat;
+  return flatten(element.props['style']);
 }
 
 /**

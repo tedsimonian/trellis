@@ -124,6 +124,12 @@ sowing:
   # date of the average last spring frost". Utah State gives calendar dates for
   # Utah instead, which do not transfer.
   sow_outdoor_weeks_relative_to_last_frost: { min: -4, max: -2 }
+  # Minnesota names peas in its midsummer list and New Hampshire in its fall
+  # chart, so there is a sowing left after the band above shuts. The day it
+  # shuts on is not restated here because it can be read: this record's own
+  # days to maturity, counted back from the first autumn frost this crop's
+  # frost tolerance selects, which is the rule Iowa State publishes.
+  late_sowing_habit: counted_back_from_frost
   # UC: minimum 40 F for pea seed. 40 F is 4.4 C.
   soil_temp_germination_min_c: 4.4
   # Utah State says 55 to 65 F and UC gives an optimum of 65 to 75 F. The range
@@ -167,6 +173,30 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Soil temperature conditions for vegetable seed germination, peas row
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Planting vegetables in midsummer for fall harvest
+      url: https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest
+      read_on: 2026-08-14
+      curator: ted
+      locator: Vegetables for midsummer planting, the crop list and its days to maturity
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: Fall Vegetable Gardening
+      url: https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening
+      read_on: 2026-08-14
+      curator: ted
+      locator: The fall vegetable planting chart, and the crops it names for a fall sowing
   conflicts:
     - field: days_to_maturity
       resolution: widened_range

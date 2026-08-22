@@ -119,6 +119,10 @@ sowing:
   # See the conflict note. Mississippi State does publish a successive planting
   # for this crop and the vocabulary cannot hold it.
   succession_habit: single_sowing
+  # The crop is never sown outdoors, so there is no outdoor window for a
+  # late one to sit behind. This states a consequence of propagation_methods
+  # above rather than a claim any source makes about sowing this crop late.
+  late_sowing_habit: none
   # Mississippi State sows "6-8 weeks before the last frost date" and Minnesota
   # starts seed "about 10 weeks prior to the anticipated outdoor planting date".
   # The range covers both.

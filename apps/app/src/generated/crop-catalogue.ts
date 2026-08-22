@@ -120,6 +120,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     sowing: {
       propagation_methods: ['sow_indoor_transplant'],
       succession_habit: 'single_sowing',
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 10,
@@ -496,7 +497,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   basil: {
     slug: 'basil',
-    version: 1,
+    version: 3,
     common_name: 'Basil',
     scientific_name: 'Ocimum basilicum',
     gbif_usage_key: 2927096,
@@ -659,6 +660,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 0,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 4,
         max: 6,
@@ -739,6 +741,25 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-11',
           curator: 'ted',
           locator: 'Spacing and seeding, the eight to 10 seeds per inch for direct seeding',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
         },
       ],
       conflicts: [
@@ -970,6 +991,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           kind: 'task_completed',
           family: 'transplant',
         },
+        entry_condition_direct_sown: {
+          kind: 'user_observation',
+          prompt:
+            'Is the plant standing up on a firm stem, with new leaves coming in much larger than the first pointed pair?',
+        },
         typical_duration_days: {
           min: 30,
           max: 50,
@@ -1045,7 +1071,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-09',
+    last_reviewed: '2026-08-20',
   },
   beetroot: {
     slug: 'beetroot',
@@ -1189,6 +1215,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: 8,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -1240,6 +1267,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, beets row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -1493,7 +1548,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   broccoli: {
     slug: 'broccoli',
-    version: 1,
+    version: 2,
     common_name: 'Broccoli',
     scientific_name: 'Brassica oleracea var. italica',
     crop_family: 'brassica',
@@ -1651,6 +1706,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 5,
         max: 7,
@@ -1742,6 +1798,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Vegetables Planting Chart, broccoli row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -1919,6 +2003,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           kind: 'task_completed',
           family: 'transplant',
         },
+        entry_condition_direct_sown: {
+          kind: 'user_observation',
+          prompt:
+            'Have the leaves grown large and blue-green on stiff stalks, wide enough to shade the soil around the plant?',
+        },
         typical_duration_days: {
           min: 50,
           max: 90,
@@ -1999,11 +2088,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-20',
   },
   'bush-bean': {
     slug: 'bush-bean',
-    version: 1,
+    version: 2,
     common_name: 'Bush bean',
     scientific_name: 'Phaseolus vulgaris',
     crop_family: 'fabaceae',
@@ -2133,8 +2222,9 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       sow_outdoor_weeks_relative_to_last_frost: {
         min: 0,
-        max: 4,
+        max: 3,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 15.6,
       soil_temp_germination_optimal_c: {
         min: 18.3,
@@ -2162,9 +2252,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 7.6,
       },
       confidence: 'high',
-      field_confidence: {
-        sow_outdoor_weeks_relative_to_last_frost: 'low',
-      },
+      field_confidence: {},
       sources: [
         {
           tier: 1,
@@ -2193,12 +2281,41 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Days to emergence at different soil temperatures, Beans Snap row',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Vegetable Garden Calendar, Circular 943',
+          url: 'https://fieldreport.caes.uga.edu/publications/C943/',
+          read_on: '2026-08-20',
+          curator: 'ted',
+          locator:
+            'April, "Make a second planting within 2 to 3 weeks of the first planting of snap beans, corn, and squash"',
+        },
       ],
       conflicts: [
         {
           field: 'sow_outdoor_weeks_relative_to_last_frost',
           resolution: 'unresolved',
-          note: 'Utah State starts beans "one week before the last frost-free date", which is advice for Utah\'s own frost dates and would put a tender crop out before the last frost anywhere else. The record starts at the frost date with Colorado State instead. The far end is a derivation rather than a published figure, because Utah State closes the window with a calendar date, mid-July, which does not transfer, so the field is marked low.',
+          note: "Utah State starts beans \"one week before the last frost-free date\", which is advice for Utah's own frost dates and would put a tender crop out before the last frost anywhere else. The record starts at the frost date with Colorado State instead, and that half of the field is what stays unsettled. The far end no longer is. It used to be a derivation from Utah State's mid-July, a calendar date written for Utah's own frost dates, and it is now Georgia's published interval to the second planting of snap beans, which is a count of weeks rather than a date and therefore carries to any latitude. What this field never states is when the season closes: that is `late_sowing_habit` below, counted back from the first autumn frost.",
         },
         {
           field: 'germination_days',
@@ -2497,11 +2614,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-20',
   },
   cabbage: {
     slug: 'cabbage',
-    version: 1,
+    version: 2,
     common_name: 'Cabbage',
     scientific_name: 'Brassica oleracea var. capitata',
     crop_family: 'brassica',
@@ -2637,6 +2754,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 4,
         max: 7,
@@ -2720,6 +2838,25 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator:
             'Table 16-3, Temperatures and time required to grow plants for transplanting, cabbage row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
         },
       ],
       conflicts: [
@@ -2893,6 +3030,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           kind: 'task_completed',
           family: 'transplant',
         },
+        entry_condition_direct_sown: {
+          kind: 'user_observation',
+          prompt:
+            'Has the plant opened out into a wide circle of large flat leaves, with no head forming in the middle yet?',
+        },
         typical_duration_days: {
           min: 60,
           max: 80,
@@ -2974,11 +3116,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-20',
   },
   calendula: {
     slug: 'calendula',
-    version: 1,
+    version: 3,
     common_name: 'Calendula',
     scientific_name: 'Calendula officinalis',
     crop_family: 'asteraceae',
@@ -3117,6 +3259,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -1,
         max: 4,
       },
+      late_sowing_habit: 'not_curated',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 8,
@@ -3189,6 +3332,35 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Growing Cool Season Annuals',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Cool-Season Annuals for Iowa, the pot marigold entry, and the fall planting set out mid to late September under When to Plant',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Hardy & Half-Hardy Annuals, the mark on the ones that "can be sown as seed in the fall", which pot marigold carries',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Annuals to Sow in Fall, which lists calendula',
+        },
       ],
       conflicts: [
         {
@@ -3205,6 +3377,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'The field is absent, because no consulted source publishes a distance between calendula seeds at sowing. Utah State thins seedlings to its figure and New Hampshire gives a plant and row spacing, and neither is a distance between one seed and the next.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: 'Three publications that enumerate a fall sowing for annual flowers were read for this field, all three name this crop, and none of them settles it. Iowa State puts it among the cool season annuals a fall planting takes, set out mid to late September from seed sown six to eight weeks before that; Clemson marks it as one that can be sown as seed in the fall; Georgia lists it under Annuals to Sow in Fall. All three describe a sowing that overwinters or holds the shoulder season, which Iowa State says outright: what is planted in fall "can be left in the ground through the winter months". That is the opposite of what counted_back_from_frost claims, which is a sowing dated so the crop reaches picking before the frost, and none would refuse a sowing all three publish. So the answer for this crop is a third habit the vocabulary cannot hold, and the field stays not_curated rather than taking the nearer of two wrong values. The engine\'s own derivation still dates a late window here in the meantime.',
         },
       ],
     },
@@ -3365,6 +3542,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 7,
         },
@@ -3455,11 +3636,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
   cantaloupe: {
     slug: 'cantaloupe',
-    version: 1,
+    version: 2,
     common_name: 'Cantaloupe',
     scientific_name: 'Cucumis melo',
     crop_family: 'cucurbit',
@@ -3586,6 +3767,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 2,
       },
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 6,
@@ -3661,6 +3843,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Transplants, hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
       ],
       conflicts: [
         {
@@ -3672,6 +3882,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'Utah State sows "1-2 inches deep, in mounds 4 feet apart" and thins to two plants per mound, which is a distance between stations rather than between seeds. The field is absent rather than carrying a distance the source did not mean.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source names this crop among those a sowing made late in the year is made of. Iowa State's tender, semi-hardy and hardy fall planting tables, Minnesota's midsummer list and New Hampshire's fall chart name cucumber, summer squash and green beans between them, and not one of the three names this crop. So the refusal is the curator's own bound rather than a figure any source publishes, and it is the silent direction: the product says nothing once the curated band above shuts rather than dating a sowing on arithmetic alone.",
         },
       ],
     },
@@ -3829,6 +4044,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'user_observation',
           prompt: 'Has the plant started running, with vines reaching away from the crown?',
         },
@@ -3947,7 +4166,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
   carrot: {
     slug: 'carrot',
@@ -4097,6 +4316,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: 8,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -4148,6 +4368,25 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, carrots row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -4402,7 +4641,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cauliflower: {
     slug: 'cauliflower',
-    version: 1,
+    version: 2,
     common_name: 'Cauliflower',
     scientific_name: 'Brassica oleracea var. botrytis',
     crop_family: 'brassica',
@@ -4543,6 +4782,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 7,
@@ -4608,6 +4848,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Transplanting cole crops, hardening off and days to harvest',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -4778,6 +5046,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           kind: 'task_completed',
           family: 'transplant',
         },
+        entry_condition_direct_sown: {
+          kind: 'user_observation',
+          prompt:
+            'Has the plant made a spreading circle of long upright leaves, with nothing showing at its centre yet?',
+        },
         typical_duration_days: {
           min: 50,
           max: 80,
@@ -4870,7 +5143,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-20',
   },
   celosia: {
     slug: 'celosia',
@@ -4983,6 +5256,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     sowing: {
       propagation_methods: ['sow_indoor_transplant'],
       succession_habit: 'single_sowing',
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 10,
@@ -5389,7 +5663,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'cherry-tomato': {
     slug: 'cherry-tomato',
-    version: 1,
+    version: 2,
     common_name: 'Cherry tomato',
     scientific_name: 'Solanum lycopersicum var. cerasiforme',
     gbif_usage_key: 2930137,
@@ -5542,6 +5816,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     sowing: {
       propagation_methods: ['sow_indoor_transplant'],
       succession_habit: 'single_sowing',
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 5,
         max: 8,
@@ -6239,7 +6514,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   cosmos: {
     slug: 'cosmos',
-    version: 1,
+    version: 3,
     common_name: 'Cosmos',
     scientific_name: 'Cosmos bipinnatus',
     crop_family: 'asteraceae',
@@ -6386,6 +6661,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 0,
       },
+      late_sowing_habit: 'not_curated',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 8,
@@ -6472,6 +6748,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Growing Cool Season Annuals',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Cool-Season Annuals for Iowa, which does not list cosmos, and When to Plant',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Annuals to Sow in Fall, which does not list cosmos',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Planting in Late Summer and Early Fall',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/planting-late-summer-and-early-fall',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Annuals, "many of the summer annuals like marigolds, coleus, and impatiens are looking tired" and the cool-season annuals that replace them',
+        },
       ],
       conflicts: [
         {
@@ -6488,6 +6792,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: "The field is absent, because no consulted source publishes a distance between cosmos seeds at sowing. Georgia's figure is explicitly what the seedlings are thinned to or what transplants are set at, and Utah State gives a plant spacing rather than a seed one.",
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "The three fall gardening publications read when this field was added name vegetables only. Three more that enumerate a fall sowing for annual flowers were read this time and they do not settle it either, because every one of them enumerates the cool season display: Iowa State's cool season annuals, the marked entries on Clemson's annuals sheet and Georgia's Annuals to Sow in Fall are hardy and half hardy annuals sown to hold the shoulder season or to overwinter. This crop is tender and is on none of the three. Iowa State's late summer planting article says what happens to a tender annual instead, naming \"marigolds, coleus, and impatiens\" as the summer annuals pulled out and replaced at that point, which is a statement about a bedding display and not about seed. So the absence still carries no information about whether a sowing made late enough would flower before the frost, and refusing one on that basis would be inventing a bound nobody published. The field stays not_curated, and the engine's own derivation still dates a late window here in the meantime.",
         },
       ],
     },
@@ -6666,6 +6975,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 14,
         },
@@ -6745,11 +7058,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
   courgette: {
     slug: 'courgette',
-    version: 1,
+    version: 3,
     common_name: 'Courgette',
     scientific_name: 'Cucurbita pepo',
     gbif_usage_key: 2874508,
@@ -6895,6 +7208,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 6,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 2,
         max: 4,
@@ -7023,6 +7337,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator:
             'Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
         },
       ],
       conflicts: [
@@ -7299,6 +7623,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'user_observation',
           prompt: 'Has the plant made a low bush of large leaves on thick stalks?',
         },
@@ -7406,11 +7734,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-09',
+    last_reviewed: '2026-08-21',
   },
   cucumber: {
     slug: 'cucumber',
-    version: 1,
+    version: 3,
     common_name: 'Cucumber',
     scientific_name: 'Cucumis sativus',
     gbif_usage_key: 2874569,
@@ -7571,6 +7899,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 6,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 2,
         max: 4,
@@ -7686,6 +8015,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator:
             'Warm Season Vegetables, Tender Vegetables, and note 3 on transplanting vine crops',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
         },
       ],
       conflicts: [
@@ -7957,6 +8296,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'user_observation',
           prompt: 'Has the plant sent out a long trailing stem that is starting to climb or run?',
         },
@@ -8064,7 +8407,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-09',
+    last_reviewed: '2026-08-21',
   },
   kale: {
     slug: 'kale',
@@ -8169,6 +8512,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     sowing: {
       propagation_methods: ['sow_indoor_transplant'],
       succession_habit: 'single_sowing',
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 4,
         max: 6,
@@ -8243,6 +8587,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
       ],
       conflicts: [
         {
@@ -8259,6 +8631,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'The field is absent. The crop is never sown along a line in the ground on this record, so there is no gap between seeds for any task to state.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: 'All three fall gardening publications name kale, and this record still states no late sowing, because it states no outdoor sowing window at all. The reason is the one the conflict above gives: no consulted source publishes a kale sowing date as an offset from a frost, so the record carries the transplant path alone and a late window would have nothing to be dated inside. This field is the one to revisit the day an offset arrives.',
         },
       ],
     },
@@ -8617,6 +8994,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: -1,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_optimal_c: {
         min: 18.3,
         max: 21.1,
@@ -8667,6 +9045,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Cool Season Vegetables, Hardy Vegetables, when to plant',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -9042,6 +9448,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -9093,6 +9500,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, lettuce row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -9379,7 +9814,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   marigold: {
     slug: 'marigold',
-    version: 1,
+    version: 3,
     common_name: 'French marigold',
     scientific_name: 'Tagetes patula',
     crop_family: 'asteraceae',
@@ -9536,6 +9971,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 0,
       },
+      late_sowing_habit: 'not_curated',
       sow_indoor_weeks_before_transplant: {
         min: 4,
         max: 10,
@@ -9629,6 +10065,44 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Growing Cool Season Annuals',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Cool-Season Annuals for Iowa, which does not list marigold, and When to Plant',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Hardy & Half-Hardy Annuals, the fall sowing mark, and the tender annuals planted after the danger of frost',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Annuals to Sow in Fall, which does not list marigold',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Planting in Late Summer and Early Fall',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/planting-late-summer-and-early-fall',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Annuals, "many of the summer annuals like marigolds, coleus, and impatiens are looking tired" and the cool-season annuals that replace them',
+        },
       ],
       conflicts: [
         {
@@ -9650,6 +10124,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'hardening_off_days',
           resolution: 'unresolved',
           note: 'NC State says the process should start at least two weeks before planting out, which is a floor and not a range. No consulted source gives an upper bound for a marigold, so the record states the floor twice rather than inventing a ceiling.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "The three fall gardening publications read when this field was added name vegetables only. Three more that enumerate a fall sowing for annual flowers were read this time and they do not settle it either, because every one of them enumerates the cool season display: Iowa State's cool season annuals, the marked entries on Clemson's annuals sheet and Georgia's Annuals to Sow in Fall are hardy and half hardy annuals sown to hold the shoulder season or to overwinter. This crop is tender and is on none of the three. Iowa State's late summer planting article says what happens to a tender annual instead, naming \"marigolds, coleus, and impatiens\" as the summer annuals pulled out and replaced at that point, which is a statement about a bedding display and not about seed. So the absence still carries no information about whether a sowing made late enough would flower before the frost, and refusing one on that basis would be inventing a bound nobody published. The field stays not_curated, and the engine's own derivation still dates a late window here in the meantime.",
         },
       ],
     },
@@ -9865,6 +10344,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 10,
         },
@@ -9977,11 +10460,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
   mustard: {
     slug: 'mustard',
-    version: 1,
+    version: 2,
     common_name: 'Mustard',
     scientific_name: 'Brassica juncea',
     crop_family: 'brassica',
@@ -10086,6 +10569,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 5,
         max: 6,
@@ -10148,6 +10632,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Hardening off',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -10314,13 +10826,17 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         water_mm_per_week: 25.4,
         frost_tolerance_at_stage: 'hardy',
         task_cadence_days: 4,
-        actions: ['water', 'thin'],
+        actions: ['water', 'thin', 'harden_off'],
         recurring: false,
         year_index: 1,
       },
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 12,
         },
@@ -10393,7 +10909,584 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
+  },
+  nasturtium: {
+    slug: 'nasturtium',
+    version: 3,
+    common_name: 'Nasturtium',
+    scientific_name: 'Tropaeolum majus',
+    crop_family: 'other',
+    crop_category: 'flowering_annual',
+    lifecycle: 'annual',
+    difficulty: 1,
+    flower_sexes: ['perfect'],
+    appearance: {
+      archetype: 'flower',
+      leaf: 'leaf2',
+      crop_part: '#E2571B',
+    },
+    suitability: {
+      sun_requirement: 'full_sun',
+      sun_hours_min: 6,
+      frost_tolerance: 'tender',
+      container_suitable: true,
+      container_depth_min_cm: 15.2,
+      container_kinds: ['ground', 'raised_bed', 'pot', 'plastic_container', 'grow_bag'],
+      indoor_viable: 'no',
+      daylength_sensitivity: 'day_neutral',
+      support_required: 'none',
+      confidence: 'medium',
+      field_confidence: {
+        container_depth_min_cm: 'low',
+      },
+      sources: [
+        {
+          tier: 1,
+          publisher: 'University of Wisconsin-Madison Division of Extension',
+          title: 'Nasturtium, Tropaeolum species',
+          url: 'https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Landscape uses, the full sun and well-drained soil line, and the note that trailing types lack tendrils',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Quick Reference to Common Annuals, nasturtium row, height 12 to 72 inches, hardiness Tender, exposure Sun to Semi-shade',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Tropaeolum majus',
+          url: 'https://plants.ces.ncsu.edu/plants/tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Cultural Conditions, light and soil drainage, and Landscape Location, Container',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Maryland Extension',
+          title: 'Nasturtium',
+          url: 'https://extension.umd.edu/resource/nasturtium',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Culture, full sun to semi-shade in well-drained soil that is not too fertile',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Selecting a container, the minimum potting mix depth for shallow-rooted annual plants',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'container_depth_min_cm',
+          resolution: 'unresolved',
+          note: "No consulted source publishes a container depth for nasturtium by name. NC State states a minimum potting mix depth of six to eight inches for shallow-rooted annual plants, and Clemson's annuals sheet prepares a flower bed to a depth of six to ten inches. The record takes the six inches both of them name, which is a figure published for the class rather than for this species, and the field is marked low for that reason.",
+        },
+        {
+          field: 'sun_requirement',
+          resolution: 'unresolved',
+          note: 'Wisconsin says nasturtiums will grow in partial shade "but will not bloom well under those conditions", and Maryland\'s herb page says they "will grow in full sun but seem to do better in semi-shade". The two are reading different halves of the plant: Maryland\'s page is about the flavour of the leaves and Wisconsin\'s is about the flowers. The record takes full sun, because the product recommends this crop as a flower, and Clemson does not carry nasturtium on its shade list.',
+        },
+      ],
+    },
+    medium: {
+      media: ['garden_soil', 'raised_bed_mix', 'soilless_potting_mix'],
+      confidence: 'medium',
+      field_confidence: {},
+      sources: [
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Potting mixes, substrates, or growing media, and why field soil does not go in a container',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Soil preparation, spading the bed and amending clay and sandy soils',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Maryland Extension',
+          title: 'Nasturtium',
+          url: 'https://extension.umd.edu/resource/nasturtium',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Culture, well-drained soil that is not too fertile',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Tropaeolum majus',
+          url: 'https://plants.ces.ncsu.edu/plants/tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Cultural Conditions, soil texture loam and sand, soil drainage good drainage',
+        },
+      ],
+      conflicts: [],
+    },
+    sowing: {
+      propagation_methods: ['direct_sow', 'sow_indoor_transplant'],
+      succession_habit: 'single_sowing',
+      sow_outdoor_weeks_relative_to_last_frost: {
+        min: 0,
+        max: 0,
+      },
+      late_sowing_habit: 'not_curated',
+      sow_indoor_weeks_before_transplant: {
+        min: 5,
+        max: 6,
+      },
+      transplant_weeks_relative_to_last_frost: {
+        min: 0,
+        max: 0,
+      },
+      soil_temp_germination_optimal_c: {
+        min: 18.3,
+        max: 21.1,
+      },
+      sow_depth_mm: {
+        min: 12.7,
+        max: 12.7,
+      },
+      germination_days: {
+        min: 7,
+        max: 14,
+      },
+      hardening_off_days: {
+        min: 14,
+        max: 14,
+      },
+      days_to_maturity: {
+        min: 120,
+        max: 120,
+      },
+      days_to_maturity_basis: 'sowing',
+      sow_spacing_cm: {
+        min: 25.4,
+        max: 30.5,
+      },
+      spacing_in_row_cm: {
+        min: 30.5,
+        max: 61,
+      },
+      confidence: 'medium',
+      field_confidence: {
+        days_to_maturity: 'low',
+      },
+      sources: [
+        {
+          tier: 1,
+          publisher: 'University of Wisconsin-Madison Division of Extension',
+          title: 'Nasturtium, Tropaeolum species',
+          url: 'https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Propagating Nasturtium, the half inch depth, the 10 to 12 inch spacing, the seven to ten days and the peat pots',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Germination Requirements for Annuals and Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/germination-requirements-annuals-and-vegetables',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Germination Requirements for Select Annuals, Nasturtium row, 65 to 70 F, darkness, 10 to 14 days, 5 to 6 weeks',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Direct Seeding Vegetables and Annuals - Preparation and Care',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/direct-seeding-vegetables-and-annuals',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Direct Seeding Annuals, Prepare the Soil, the three to four weeks before the last frost for cool-season annuals',
+        },
+        {
+          tier: 1,
+          publisher: 'Penn State Extension',
+          title: 'Sowing Annual Seeds',
+          url: 'https://extension.psu.edu/sowing-annual-seeds',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Table 1, representative spacings for annual flowering plant seeds, Tropaeolum majus row',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Maryland Extension',
+          title: 'Nasturtium',
+          url: 'https://extension.umd.edu/resource/nasturtium',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Culture, sowing outdoors after the danger of frost has passed and the soil has warmed',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Arizona Cooperative Extension',
+          title: 'Flower Planting Guide for the Low Desert, AZ1100',
+          url: 'https://extension.arizona.edu/sites/default/files/2024-08/az1100a.pdf',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'The planting chart, Nasturtiums row, Days from Seed to Bloom column',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 13: Propagation',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/13-propagation',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Hardening off',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Growing Cool Season Annuals',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Cool-Season Annuals for Iowa, the nasturtium entry, and the fall planting set out mid to late September under When to Plant',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Hardy & Half-Hardy Annuals, "Nasturtium (Tropaeolum majus) - seed in early spring", carrying no fall sowing mark',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Annuals to Sow in Fall, which does not list nasturtium',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'days_to_maturity',
+          resolution: 'unresolved',
+          note: "Arizona's chart is the only consulted source that publishes a days-from-seed-to-bloom figure for nasturtium, and it gives 120. That chart is written for the Arizona low desert, where the plant is sown in autumn and flowers through the winter, so its figure carries months of cool-season growth that a temperate spring sowing does not have. Wisconsin and NC State both describe a spring-sown plant flowering through the summer and neither publishes a count. The record states the one published figure rather than a corrected one, because correcting it would mean stating a number nobody published, and marks the field low so that no task is ever built from it.",
+        },
+        {
+          field: 'sow_outdoor_weeks_relative_to_last_frost',
+          resolution: 'unresolved',
+          note: 'Five tier 1 sources and they do not agree about whether nasturtium is frost hardy. Wisconsin sows "once all danger of frost has passed", Maryland sows "after the danger of frost has passed and the soil has had a chance to warm up", and Georgia\'s quick reference marks the crop Tender. Against that, Iowa State puts nasturtium among the cool-season annuals that "can be sown 3 to 4 weeks before the last frost", and Clemson carries it on its hardy and half-hardy annuals list with the note "seed in early spring". The record takes the later window, because the cost of being wrong is not symmetrical: sowing three weeks early loses the seed and sowing at the frost date loses three weeks of season. That reading is also what the record\'s own tender frost tolerance allows, and the two are deliberately consistent.',
+        },
+        {
+          field: 'sow_indoor_weeks_before_transplant',
+          resolution: 'unresolved',
+          note: "Wisconsin starts the seed \"4 to 6 weeks before the date of the last expected spring frost\" and Iowa State's table gives five to six weeks from sowing to planting out. The two are counted from different days, so they are not two readings of one figure and the record does not widen one into the other. Iowa State's column is this field's own definition and is the one taken.",
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: 'Three publications that enumerate a fall sowing for annual flowers were read for this field and they do not agree about this crop. Iowa State puts it among the cool season annuals a fall planting takes, set out mid to late September; Clemson lists it without the mark it gives the ones that can be sown as seed in the fall and gives it as "seed in early spring" instead; Georgia leaves it off its Annuals to Sow in Fall list. The one publication that does include it means a sowing that holds the shoulder season rather than one dated so the crop reaches picking before the frost, so it cannot support counted_back_from_frost, and two publications leaving a crop off a list of that other kind of sowing cannot support none. The field stays not_curated, and the engine\'s own derivation still dates a late window here in the meantime.',
+        },
+      ],
+    },
+    water: {
+      water_need: 'moderate',
+      water_mm_per_week: {
+        min: 25.4,
+        max: 38.1,
+      },
+      consistency_faults: [],
+      confidence: 'medium',
+      field_confidence: {},
+      sources: [
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Watering, one to one and a half inches per week from rain or irrigation',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Wisconsin-Madison Division of Extension',
+          title: 'Nasturtium, Tropaeolum species',
+          url: 'https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Propagating Nasturtium, watering regularly through the season to keep the plants blooming',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Maryland Extension',
+          title: 'Nasturtium',
+          url: 'https://extension.umd.edu/resource/nasturtium',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Description, keeping the plants watered through the hottest and driest part of the summer',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Tropaeolum majus',
+          url: 'https://plants.ces.ncsu.edu/plants/tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Tags, drought tolerant and dry soils tolerant',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'water_mm_per_week',
+          resolution: 'unresolved',
+          note: "The only figure any consulted source publishes is Clemson's rate for annuals in general, so the number is a class figure rather than a nasturtium one. The two sources that do speak about nasturtium pull in opposite directions without giving a rate: NC State calls it drought tolerant and Maryland says to keep it watered through the driest part of the summer. Both are why this group is medium.",
+        },
+      ],
+    },
+    harvest: {
+      harvest_method: 'cut_and_come_again',
+      harvest_window_days: {
+        min: 60,
+        max: 120,
+      },
+      ripeness_cues: [
+        'The flower is fully open and the spur at the back of it is plump rather than shrivelled',
+        'The leaf beside it is young and firm, because an old leaf turns bitter',
+        'There are more buds coming behind it on the same stem, so picking this one costs nothing',
+      ],
+      overripe_cost:
+        'A faded flower left on the plant sets a three-part seed, and a plant putting its strength into seed opens fewer new flowers',
+      confidence: 'medium',
+      field_confidence: {
+        harvest_window_days: 'low',
+      },
+      sources: [
+        {
+          tier: 1,
+          publisher: 'University of Wisconsin-Madison Division of Extension',
+          title: 'Nasturtium, Tropaeolum species',
+          url: 'https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Propagating Nasturtium, deadheading or picking the flowers, and blooming until frost',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Maryland Extension',
+          title: 'Nasturtium',
+          url: 'https://extension.umd.edu/resource/nasturtium',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Harvesting, using fresh young leaves and flowers through the season',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Tropaeolum majus',
+          url: 'https://plants.ces.ncsu.edu/plants/tropaeolum-majus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Flowers, Flower Value To Gardener, Edible, Good Cut and Long Bloom Season',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Maintenance, removing faded flowers before seeds are formed',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'harvest_window_days',
+          resolution: 'unresolved',
+          note: "No consulted source publishes a picking period in days for a nasturtium, and none of them could: Wisconsin ends the season at the first autumn frost rather than after a number of days, and NC State simply calls the bloom season long. The number in this field is the curator's reading of those two sentences and is marked low, so no deadline is ever stated from it, exactly as the marigold record does with the same field.",
+        },
+      ],
+    },
+    training: null,
+    heat: null,
+    stages: [
+      {
+        stage_key: 'sown',
+        entry_condition: {
+          kind: 'task_completed',
+          family: 'sow.direct',
+        },
+        typical_duration_days: {
+          min: 7,
+          max: 14,
+        },
+        frost_tolerance_at_stage: 'tender',
+        task_cadence_days: 2,
+        actions: ['water'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'germinated',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt: 'Have the first shoots pushed through, each carrying one small round leaf?',
+        },
+        typical_duration_days: {
+          min: 10,
+          max: 16,
+        },
+        frost_tolerance_at_stage: 'tender',
+        task_cadence_days: 2,
+        actions: ['water', 'thin'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'seedling',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt: 'Does the plant carry several round leaves on their own long stalks?',
+        },
+        typical_duration_days: {
+          min: 14,
+          max: 21,
+        },
+        frost_tolerance_at_stage: 'tender',
+        task_cadence_days: 3,
+        actions: ['water', 'pot_on', 'harden_off'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'vegetative',
+        entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
+          kind: 'elapsed_days',
+          days: 14,
+        },
+        typical_duration_days: {
+          min: 30,
+          max: 55,
+        },
+        water_mm_per_week: 25.4,
+        frost_tolerance_at_stage: 'tender',
+        task_cadence_days: 4,
+        actions: ['water'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'flowering',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt: 'Are there buds showing colour on stalks held above the leaves?',
+        },
+        typical_duration_days: {
+          min: 7,
+          max: 20,
+        },
+        water_mm_per_week: 25.4,
+        frost_tolerance_at_stage: 'tender',
+        task_cadence_days: 4,
+        actions: ['water'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'harvest',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt: 'Is at least one flower fully open, with more buds behind it?',
+        },
+        water_mm_per_week: 25.4,
+        frost_tolerance_at_stage: 'tender',
+        task_cadence_days: 4,
+        actions: ['water', 'harvest'],
+        recurring: false,
+        year_index: 1,
+      },
+    ],
+    greenhouse: {
+      targets: [],
+      sources: [],
+      conflicts: [],
+    },
+    perennial: null,
+    problems: [
+      {
+        kind: 'pest',
+        name: 'Aphid',
+        symptoms: [
+          'Clusters of small soft insects packed along the newest stems and under the flower buds',
+          'A sticky shine on the leaves below them',
+        ],
+        stages_affected: ['seedling', 'vegetative', 'flowering'],
+        conditions_that_favour_it:
+          'Soft fast growth, which on this crop usually means the ground was fed when it did not need to be',
+        severity: 'moderate',
+      },
+      {
+        kind: 'pest',
+        name: 'Imported cabbageworm',
+        symptoms: [
+          'Velvety green caterpillars lying along the leaf veins, hard to see against the leaf',
+          'Ragged holes eaten out of the middle of the round leaves',
+        ],
+        stages_affected: ['vegetative', 'flowering', 'harvest'],
+        conditions_that_favour_it: 'Small white butterflies flying over the bed through the summer',
+        severity: 'moderate',
+      },
+      {
+        kind: 'pest',
+        name: 'Leafminer',
+        symptoms: [
+          'Pale winding trails just under the surface of a leaf, which spoil how it looks without weakening the plant',
+        ],
+        stages_affected: ['vegetative', 'flowering', 'harvest'],
+        conditions_that_favour_it: 'Warm settled weather, on the older leaves lower down the plant',
+        severity: 'moderate',
+      },
+    ],
+    regional_overrides: [],
+    last_reviewed: '2026-08-21',
   },
   parsnip: {
     slug: 'parsnip',
@@ -10515,6 +11608,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -2,
         max: 0,
       },
+      late_sowing_habit: 'none',
       soil_temp_germination_min_c: 0,
       soil_temp_germination_optimal_c: {
         min: 18.3,
@@ -10567,12 +11661,45 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, parsnips row',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
       ],
       conflicts: [
         {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'Clemson sows "2 to 3 seeds per inch of row", which is a rate rather than a distance between seeds, and it sows thickly on purpose because the seed germinates poorly. The field is absent rather than carrying a distance derived by dividing.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source names this crop among those a sowing made late in the year is made of. Iowa State's tender, semi-hardy and hardy fall planting tables, Minnesota's midsummer list and New Hampshire's fall chart name carrot, beetroot, radish, turnip and rutabaga between them, and not one of the three names this crop. So the refusal is the curator's own bound rather than a figure any source publishes, and it is the silent direction: the product says nothing once the curated band above shuts rather than dating a sowing on arithmetic alone.",
         },
       ],
     },
@@ -10918,6 +12045,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -10973,6 +12101,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, peas row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -11276,7 +12432,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   radish: {
     slug: 'radish',
-    version: 1,
+    version: 2,
     common_name: 'Radish',
     scientific_name: 'Raphanus sativus',
     gbif_usage_key: 3042782,
@@ -11438,6 +12594,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: 6,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -11504,6 +12661,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator:
             'Radish, Cultural Practices, the seven to 10 day planting interval and the inch between seeds',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -11964,6 +13149,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -3,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 7.2,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -12028,6 +13214,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, spinach row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -12327,7 +13541,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'spring-onion': {
     slug: 'spring-onion',
-    version: 1,
+    version: 2,
     common_name: 'Spring onion',
     scientific_name: 'Allium cepa',
     crop_family: 'allium',
@@ -12446,6 +13660,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 0,
       soil_temp_germination_optimal_c: {
         min: 18.3,
@@ -12461,7 +13676,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
       days_to_maturity: {
         min: 50,
-        max: 50,
+        max: 70,
       },
       days_to_maturity_basis: 'sowing',
       sow_spacing_cm: {
@@ -12473,9 +13688,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 10.2,
       },
       confidence: 'medium',
-      field_confidence: {
-        days_to_maturity: 'low',
-      },
+      field_confidence: {},
       sources: [
         {
           tier: 1,
@@ -12504,6 +13717,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Table 18-1, Minimum container size needed for vegetables, scallions row',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
       ],
       conflicts: [
         {
@@ -12513,8 +13754,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         },
         {
           field: 'days_to_maturity',
-          resolution: 'unresolved',
-          note: "Utah State publishes only the earliest date a green onion can be pulled and no late end, because the crop is thinned and used over weeks rather than lifted on a day. Clemson's chart gives 35 to 45 days but counts from sets rather than from seed, which is a different crop. The field carries the one figure that matches how this record is sown and is marked low.",
+          resolution: 'widened_range',
+          note: "Utah State publishes only the earliest date a green onion can be pulled and no late end, because the crop is thinned and used over weeks rather than lifted on a day. That one open-ended figure is why the field was a point and was marked low. Minnesota closes it: its midsummer table gives green onion 60 to 70 days, counted from a sowing rather than from sets, which is how this record is sown. The range now covers both tier 1 figures rather than either alone. Clemson's chart gives 35 to 45 days but counts from sets, which is a different crop, and stays out of the range.",
         },
       ],
     },
@@ -12740,11 +13981,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-20',
   },
   squash: {
     slug: 'squash',
-    version: 1,
+    version: 3,
     common_name: 'Winter squash',
     scientific_name: 'Cucurbita maxima',
     gbif_usage_key: 2874515,
@@ -12910,6 +14151,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 2,
         max: 4,
       },
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 2,
         max: 4,
@@ -13028,6 +14270,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           locator:
             'Warm Season Vegetables, Very Tender Vegetables, and note 3 on transplanting vine crops',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
       ],
       conflicts: [
         {
@@ -13084,6 +14354,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'spacing_in_row_cm',
           resolution: 'widened_range',
           note: 'Clemson gives 2 to 3 feet within the row for a bush type and 3 to 5 feet for a large-vined one, Minnesota gives 24 to 36 inches, and Maryland gives 3 to 4 feet. The range covers every figure. It is wide because a bush winter squash and a large-vined one are two different plants and the sources say so.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source names this crop among those a sowing made late in the year is made of. Iowa State's tender, semi-hardy and hardy fall planting tables, Minnesota's midsummer list and New Hampshire's fall chart name summer squash, cucumber and green beans between them, and not one of the three names this crop. So the refusal is the curator's own bound rather than a figure any source publishes, and it is the silent direction: the product says nothing once the curated band above shuts rather than dating a sowing on arithmetic alone.",
         },
       ],
     },
@@ -13302,6 +14577,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'user_observation',
           prompt: 'Has the plant sent out long trailing stems running away from the crown?',
         },
@@ -13409,11 +14688,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-09',
+    last_reviewed: '2026-08-21',
   },
   sunflower: {
     slug: 'sunflower',
-    version: 1,
+    version: 3,
     common_name: 'Sunflower',
     scientific_name: 'Helianthus annuus',
     crop_family: 'asteraceae',
@@ -13555,6 +14834,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 4,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       sow_indoor_weeks_before_transplant: {
         min: 2,
         max: 6,
@@ -13597,7 +14877,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator:
-            'Planting, the one inch depth, the three spacings, the 7 to 10 days and the 70 to 120 days to bloom',
+            'Planting, the one inch depth, the three spacings, the 7 to 10 days, the 70 to 120 days to bloom, and "Stagger planting times to extend continuous bloom. Can be planted every 2 to 3 weeks."',
         },
         {
           tier: 1,
@@ -13638,6 +14918,16 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Mississippi State University Extension Service',
+          title: 'How to sow sunflowers in successful succession',
+          url: 'https://extension.msstate.edu/news/southern-gardening/2023/how-sow-sunflowers-successful-succession',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            '"Count backward 60 days from the first frost date to let you know when to stop planting new seeds and setting out seedlings", and the weekly round of sowings it stops',
+        },
       ],
       conflicts: [
         {
@@ -13659,6 +14949,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'The field is absent, because no consulted source publishes a distance between sunflower seeds at sowing. Iowa State is explicit that its figure is a thinning distance, and Missouri and Minnesota both give theirs as what the plants stand at.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "Mississippi State stops the sowings 60 days before the first frost for a cultivar it says blooms in about 50, which is a margin of ten days on top of the count. This record carries no margin of its own and does not need one: the engine reads days to maturity at its slow end, which is 120 days here against the 70 of the fastest cultivar the same sources publish, so the last sowing it dates is already seven weeks earlier than a fast cultivar would justify. Adding the source's margin on top of that would be counting the same caution twice.",
         },
       ],
     },
@@ -13824,6 +15119,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 14,
         },
@@ -13914,7 +15213,606 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
+  },
+  'sweet-pea': {
+    slug: 'sweet-pea',
+    version: 4,
+    common_name: 'Sweet pea',
+    scientific_name: 'Lathyrus odoratus',
+    crop_family: 'fabaceae',
+    crop_category: 'flowering_annual',
+    lifecycle: 'annual',
+    difficulty: 2,
+    flower_sexes: ['perfect'],
+    appearance: {
+      archetype: 'flower',
+      leaf: 'leaf1',
+      crop_part: '#9B6FB5',
+    },
+    suitability: {
+      sun_requirement: 'full_sun',
+      sun_hours_min: 6,
+      frost_tolerance: 'half_hardy',
+      container_suitable: true,
+      container_depth_min_cm: 25.4,
+      container_kinds: ['ground', 'raised_bed', 'pot', 'plastic_container', 'grow_bag'],
+      indoor_viable: 'no',
+      daylength_sensitivity: 'day_neutral',
+      support_required: 'trellis',
+      confidence: 'medium',
+      field_confidence: {
+        container_depth_min_cm: 'low',
+      },
+      sources: [
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Lathyrus odoratus',
+          url: 'https://plants.ces.ncsu.edu/plants/lathyrus-odoratus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Description, Cultural Conditions light and soil drainage, Dimensions, and the support structure for climbers',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-22',
+          curator: 'ted',
+          locator:
+            'Quick Reference to Common Annuals, sweetpea row, height 12 to 96 inches, spacing 12 inches, hardiness Half-hardy, exposure Sun',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Hardy & Half-Hardy Annuals, the Sweet Peas entry and the note that a starred entry can be sown as seed in the fall',
+        },
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension Service',
+          title: 'Sweet peas add color and fragrance to Oregon gardens',
+          url: 'https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Planting and care, Location and Soil prep, the sunny well-drained site and the trench about 10 inches deep',
+        },
+        {
+          tier: 1,
+          publisher: 'Cornell University High Tunnel Production',
+          title: 'Cut flower crops: Sweet peas',
+          url: 'https://blogs.cornell.edu/hightunnels/flowers/cut-flowers/cut-flower-crops/sweet-pea/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Growing, the trellis requirement, and Propagation, the seedlings being cold tolerant down to 25 F',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'container_depth_min_cm',
+          resolution: 'unresolved',
+          note: "No consulted source publishes a container depth for sweet pea. Oregon State's own bed preparation digs a trench about ten inches deep and fills the bottom half with rotted manure or compost, which is the only rooting depth any of them states for this crop, so the record takes it and marks the field low. It is a bed figure read as a container one, which is why it cannot be trusted the way a published container table could be.",
+        },
+      ],
+    },
+    medium: {
+      media: ['garden_soil', 'raised_bed_mix', 'soilless_potting_mix'],
+      ph: {
+        min: 7,
+        max: 7.5,
+      },
+      confidence: 'medium',
+      field_confidence: {},
+      sources: [
+        {
+          tier: 1,
+          publisher: 'University of Missouri Extension',
+          title: 'Planting wonderful sweet peas',
+          url: 'https://extension.missouri.edu/news/planting-wonderful-sweet-peas',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'The moist well-drained soil with a neutral pH of 7.0 to 7.5, and amending heavy clay with organic matter',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Lathyrus odoratus',
+          url: 'https://plants.ces.ncsu.edu/plants/lathyrus-odoratus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Cultural Conditions, soil texture High Organic Matter and soil drainage Good Drainage and Moist',
+        },
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension Service',
+          title: 'Sweet peas add color and fragrance to Oregon gardens',
+          url: 'https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Soil prep, filling the trench with well-rotted manure or compost',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Extension Gardener Handbook, chapter 18: Plants Grown in Containers',
+          url: 'https://content.ces.ncsu.edu/extension-gardener-handbook/18-plants-grown-in-containers',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Potting mixes, substrates, or growing media, and why field soil does not go in a container',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'ph',
+          resolution: 'unresolved',
+          note: 'Missouri is the only consulted source that publishes a pH band for sweet pea. NC State asks for high organic matter and good drainage without a figure, and Oregon State prescribes a manure and compost trench without one. A single figure is why this group is medium rather than high.',
+        },
+      ],
+    },
+    sowing: {
+      propagation_methods: ['direct_sow'],
+      succession_habit: 'single_sowing',
+      sow_outdoor_weeks_relative_to_last_frost: {
+        min: -4,
+        max: -3,
+      },
+      late_sowing_habit: 'overwinters_from_autumn_sowing',
+      soil_temp_germination_optimal_c: {
+        min: 15.6,
+        max: 23.9,
+      },
+      sow_depth_mm: {
+        min: 19.1,
+        max: 25.4,
+      },
+      germination_days: {
+        min: 10,
+        max: 21,
+      },
+      days_to_maturity: {
+        min: 120,
+        max: 120,
+      },
+      days_to_maturity_basis: 'sowing',
+      sow_spacing_cm: {
+        min: 5.1,
+        max: 5.1,
+      },
+      spacing_in_row_cm: {
+        min: 12.7,
+        max: 30.5,
+      },
+      confidence: 'medium',
+      field_confidence: {
+        days_to_maturity: 'low',
+      },
+      sources: [
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension Service',
+          title: 'Sweet peas add color and fragrance to Oregon gardens',
+          url: 'https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Planting, the three quarter to one inch depth, the two inch sowing gap and thinning to five to six inches',
+        },
+        {
+          tier: 1,
+          publisher: 'Cornell University High Tunnel Production',
+          title: 'Cut flower crops: Sweet peas',
+          url: 'https://blogs.cornell.edu/hightunnels/flowers/cut-flowers/cut-flower-crops/sweet-pea/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Propagation, the 24 hour soak and germination in 10 to 21 days at 60 F',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Direct Seeding Vegetables and Annuals - Preparation and Care',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/direct-seeding-vegetables-and-annuals',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Direct Seeding Annuals, the three to four weeks before the last frost for cool-season annuals, the scarification note for sweet pea seed, and the direct-seeded annuals list',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Growing Cool Season Annuals',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
+          read_on: '2026-08-22',
+          curator: 'ted',
+          locator:
+            'Cool-Season Annuals for Iowa, the sweet pea entry, and the light frost tolerance of the group; When to Plant, "For the fall season in Iowa, cool-season annuals can be planted mid-to late September"; and Removing Cool-Season Annuals, Fall Planted, where what is planted in fall "can be left in the ground through the winter months"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Missouri Extension',
+          title: 'Planting wonderful sweet peas',
+          url: 'https://extension.missouri.edu/news/planting-wonderful-sweet-peas',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Planting seeds outdoors as soon as the ground is workable in very early spring, and the 60 to 75 degree location for sown pots',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Quick Reference to Common Annuals, sweetpea row, spacing 12 inches; and Annuals for Specific Uses, the Annuals to Sow in Fall list, which names sweetpea',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Arizona Cooperative Extension',
+          title: 'Flower Planting Guide for the Low Desert, AZ1100',
+          url: 'https://extension.arizona.edu/sites/default/files/2024-08/az1100a.pdf',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'The planting chart, Sweet Peas row, Days from Seed to Bloom column',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Hardy & Half-Hardy Annuals, the mark on the ones that "can be sown as seed in the fall", which sweet peas carry',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'days_to_maturity',
+          resolution: 'unresolved',
+          note: "Arizona's chart is the only consulted source that publishes a days-from-seed-to-bloom figure for sweet pea, and it gives 120. That chart is written for the Arizona low desert, where the crop is sown in autumn and flowers in spring, so its figure carries a whole cool season that a temperate spring sowing does not have. Cornell describes a sowing in the second half of March flowering in the second half of June in zone 5, which is about three months rather than four, and states it as months rather than as a count. The record carries the one published number rather than a figure worked out from a pair of month names, and marks the field low so that no task is ever built from it.",
+        },
+        {
+          field: 'sow_outdoor_weeks_relative_to_last_frost',
+          resolution: 'unresolved',
+          note: 'No consulted source states a sweet pea sowing date as an offset from the last frost. Missouri sows "as soon as the ground is workable in very early spring", Oregon State plants "before mid-March" in western Oregon, Cornell sows in the second half of March in zone 5 and Clemson allows an autumn sowing in South Carolina, and every one of those is a calendar date for a named place. The offset here is Iowa State\'s rule for cool-season annuals, which is three to four weeks before the last frost, applied to a crop Iowa State\'s own cool-season annuals list names. That is a figure published for the class rather than for the species, in the same way the marigold record\'s container depth is, and it is why this group is medium.',
+        },
+        {
+          field: 'spacing_in_row_cm',
+          resolution: 'widened_range',
+          note: "Oregon State thins to five to six inches and Georgia's quick reference gives twelve. Both are tier 1 and they are describing different things: Oregon State is growing a row of stems up a trellis for cutting and Georgia is placing a plant in a bed. The record covers both rather than picking one, and states no midpoint because no source states one.",
+        },
+      ],
+    },
+    water: {
+      water_need: 'moderate',
+      water_mm_per_week: {
+        min: 25.4,
+        max: 38.1,
+      },
+      consistency_faults: [],
+      confidence: 'medium',
+      field_confidence: {},
+      sources: [
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Watering, one to one and a half inches per week from rain or irrigation',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Missouri Extension',
+          title: 'Planting wonderful sweet peas',
+          url: 'https://extension.missouri.edu/news/planting-wonderful-sweet-peas',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Watering regularly to keep plants thriving and blooming, and watering in the morning to avoid powdery mildew',
+        },
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension Service',
+          title: 'Sweet peas add color and fragrance to Oregon gardens',
+          url: 'https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Ongoing care, Watering, irrigating as needed and especially in dry periods',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Arizona Cooperative Extension',
+          title: 'Annual Flowers for Northern Arizona Above 6,000 Foot Elevations, AZ1255',
+          url: 'https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1255.pdf',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Table 1, Annual Sweet Pea row, the remark that it needs plenty of organic matter and constant moisture',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'water_mm_per_week',
+          resolution: 'unresolved',
+          note: "The only figure any consulted source publishes is Clemson's rate for annuals in general, so the number is a class figure rather than a sweet pea one. The three sources that speak about this crop by name all ask for even or constant moisture and none of them gives a rate.",
+        },
+      ],
+    },
+    harvest: {
+      harvest_method: 'cut_and_come_again',
+      harvest_window_days: {
+        min: 60,
+        max: 120,
+      },
+      ripeness_cues: [
+        'The lowest two or three flowers on the stem are open and the ones above them are still in bud',
+        'The stem is long and firm right down to where it joins the plant, so it will stand in water',
+        'No pod has started to swell anywhere on that shoot',
+      ],
+      overripe_cost:
+        'A pod left to swell tells the plant its season is over and it stops making flowers, and the pods are never food, because every source that mentions them says they are poisonous',
+      confidence: 'medium',
+      field_confidence: {
+        harvest_window_days: 'low',
+      },
+      sources: [
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension Service',
+          title: 'Sweet peas add color and fragrance to Oregon gardens',
+          url: 'https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Ongoing care, Deadheading, removing spent flowers before pods form, and the note that the peas are inedible and toxic',
+        },
+        {
+          tier: 1,
+          publisher: 'Cornell University High Tunnel Production',
+          title: 'Cut flower crops: Sweet peas',
+          url: 'https://blogs.cornell.edu/hightunnels/flowers/cut-flowers/cut-flower-crops/sweet-pea/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Postharvest Handling, cutting flower stems or leafy shoots and the vase life of around five days',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Illinois Extension',
+          title: 'Sweet Pea, Lathyrus odoratus',
+          url: 'https://extension.illinois.edu/flowers/sweet-pea',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Notes, keep cutting to promote flowering',
+        },
+        {
+          tier: 1,
+          publisher: 'NC State Extension',
+          title: 'Plant Toolbox: Lathyrus odoratus',
+          url: 'https://plants.ces.ncsu.edu/plants/lathyrus-odoratus/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Description, deadheading spent flowers to prolong bloom, flowering will decrease if seed pods develop, and Edibility',
+        },
+      ],
+      conflicts: [
+        {
+          field: 'harvest_window_days',
+          resolution: 'unresolved',
+          note: "No consulted source publishes a picking period in days for a sweet pea. Every one of them ends the season with the summer heat rather than after a number of days: NC State says the crop is a challenge in hot humid summers, Illinois says it grows poorly in high temperatures, and Cornell says flower size and yield fall as temperatures rise. The number in this field is the curator's reading of those sentences and is marked low, so no deadline is ever stated from it.",
+        },
+      ],
+    },
+    training: {
+      pinch_style: 'growing_tip',
+      confidence: 'medium',
+      field_confidence: {},
+      sources: [
+        {
+          tier: 1,
+          publisher: 'Oregon State University Extension Service',
+          title: 'Sweet peas add color and fragrance to Oregon gardens',
+          url: 'https://extension.oregonstate.edu/news/old-fashioned-sweet-peas-fill-garden-fragrance',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Planting and care, Training, pinching the tips above the top leaves to encourage bushier growth',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Missouri Extension',
+          title: 'Planting wonderful sweet peas',
+          url: 'https://extension.missouri.edu/news/planting-wonderful-sweet-peas',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator: 'Pinch the growing tip on young plants to encourage branching',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-13',
+          curator: 'ted',
+          locator:
+            'Planting, pinching off buds and flowers at planting to promote better branching',
+        },
+      ],
+      conflicts: [],
+    },
+    heat: null,
+    stages: [
+      {
+        stage_key: 'sown',
+        entry_condition: {
+          kind: 'task_completed',
+          family: 'sow.direct',
+        },
+        typical_duration_days: {
+          min: 10,
+          max: 21,
+        },
+        frost_tolerance_at_stage: 'half_hardy',
+        task_cadence_days: 2,
+        actions: ['water'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'germinated',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt:
+            'Have the shoots come through, each one a stout pale stem with a pair of leaflets?',
+        },
+        typical_duration_days: {
+          min: 14,
+          max: 21,
+        },
+        frost_tolerance_at_stage: 'half_hardy',
+        task_cadence_days: 2,
+        actions: ['water', 'thin'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'seedling',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt:
+            'Are the young plants about {{10.2 cm}} tall, with three or four pairs of leaflets up the stem?',
+        },
+        typical_duration_days: {
+          min: 14,
+          max: 21,
+        },
+        frost_tolerance_at_stage: 'half_hardy',
+        task_cadence_days: 3,
+        actions: ['water', 'pinch', 'support'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'vegetative',
+        entry_condition: {
+          kind: 'elapsed_days',
+          days: 14,
+        },
+        typical_duration_days: {
+          min: 30,
+          max: 50,
+        },
+        water_mm_per_week: 25.4,
+        frost_tolerance_at_stage: 'half_hardy',
+        task_cadence_days: 4,
+        actions: ['water', 'support'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'flowering',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt: 'Are there buds showing colour on stems coming out of the climbing growth?',
+        },
+        typical_duration_days: {
+          min: 7,
+          max: 14,
+        },
+        water_mm_per_week: 25.4,
+        frost_tolerance_at_stage: 'half_hardy',
+        task_cadence_days: 4,
+        actions: ['water'],
+        recurring: false,
+        year_index: 1,
+      },
+      {
+        stage_key: 'harvest',
+        entry_condition: {
+          kind: 'user_observation',
+          prompt: 'Is at least one stem carrying open flowers at the bottom and buds above them?',
+        },
+        water_mm_per_week: 25.4,
+        frost_tolerance_at_stage: 'half_hardy',
+        task_cadence_days: 4,
+        actions: ['water', 'harvest'],
+        recurring: false,
+        year_index: 1,
+      },
+    ],
+    greenhouse: {
+      targets: [],
+      sources: [],
+      conflicts: [],
+    },
+    perennial: null,
+    problems: [
+      {
+        kind: 'pest',
+        name: 'Slug',
+        symptoms: [
+          'Whole seedlings gone overnight, leaving a bare stump or nothing at all',
+          'Silvery dried trails across the soil and up the lower stems in the morning',
+        ],
+        stages_affected: ['germinated', 'seedling'],
+        conditions_that_favour_it:
+          'A damp cool spring, which is exactly the weather this crop is sown into',
+        severity: 'moderate',
+      },
+      {
+        kind: 'disease',
+        name: 'Powdery mildew',
+        symptoms: [
+          'A dusty white bloom on the upper side of the leaves, spreading up the plant',
+          'Leaves going yellow and dropping from the bottom of the plant first',
+        ],
+        stages_affected: ['vegetative', 'flowering', 'harvest'],
+        conditions_that_favour_it:
+          'Plants packed together where the air does not move, and watering late in the day so the leaves stay wet overnight',
+        severity: 'moderate',
+      },
+      {
+        kind: 'pest',
+        name: 'Aphid',
+        symptoms: [
+          'Clusters of small soft insects packed along the newest stems and under the flower buds',
+          'A sticky shine on the leaves below them',
+        ],
+        stages_affected: ['seedling', 'vegetative', 'flowering'],
+        conditions_that_favour_it: 'Soft fast growth early in the season, before the weather warms',
+        severity: 'moderate',
+      },
+      {
+        kind: 'disease',
+        name: 'Pea enation virus',
+        symptoms: [
+          'New leaves come out puckered, with small raised blisters on the underside',
+          'The plant stops growing and the flowers that open are small and few',
+        ],
+        stages_affected: ['vegetative', 'flowering', 'harvest'],
+        conditions_that_favour_it:
+          'Hot weather, and aphids moving through the planting, which is what carries it',
+        severity: 'high',
+      },
+    ],
+    regional_overrides: [],
+    last_reviewed: '2026-08-13',
   },
   'sweet-pepper': {
     slug: 'sweet-pepper',
@@ -14048,6 +15946,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
     sowing: {
       propagation_methods: ['sow_indoor_transplant'],
       succession_habit: 'single_sowing',
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 8,
         max: 10,
@@ -14449,7 +16348,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   sweetcorn: {
     slug: 'sweetcorn',
-    version: 1,
+    version: 2,
     common_name: 'Sweet corn',
     scientific_name: 'Zea mays',
     crop_family: 'poaceae',
@@ -14573,6 +16472,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 4,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 15.6,
       soil_temp_germination_optimal_c: {
         min: 18.3,
@@ -14600,9 +16500,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         max: 22.9,
       },
       confidence: 'high',
-      field_confidence: {
-        sow_outdoor_weeks_relative_to_last_frost: 'low',
-      },
+      field_confidence: {},
       sources: [
         {
           tier: 1,
@@ -14631,6 +16529,26 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Days to emergence at different soil temperatures, Corn Sweet row',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Vegetable Garden Calendar, Circular 943',
+          url: 'https://fieldreport.caes.uga.edu/publications/C943/',
+          read_on: '2026-08-20',
+          curator: 'ted',
+          locator:
+            'April, "Make a second planting within 2 to 3 weeks of the first planting of snap beans, corn, and squash" and "Within 3 to 4 weeks of the first planting, plant more lima beans and corn"',
+        },
       ],
       conflicts: [
         {
@@ -14640,8 +16558,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         },
         {
           field: 'sow_outdoor_weeks_relative_to_last_frost',
-          resolution: 'unresolved',
-          note: 'Utah State closes the sowing window with a calendar date, early July, which does not transfer to another latitude. The far end here is the shortest window in which the published 10 to 14 day interval can repeat, so it is a derivation rather than a figure and the field is marked low.',
+          resolution: 'widened_range',
+          note: 'Utah State closes the sowing window with a calendar date, early July, which does not transfer to another latitude, so the far end used to be a derivation from its 10 to 14 day interval and the field was marked low over it. Georgia publishes the figure instead, and names corn twice: a second planting "within 2 to 3 weeks of the first" and more corn "within 3 to 4 weeks of the first planting". The record takes the outer of the two rather than the nearer, which is what covering both means here, and it is a count of weeks rather than a date so it carries to any latitude. What this field never states is when the season closes: that is `late_sowing_habit` above, counted back from the first autumn frost.',
         },
       ],
     },
@@ -14906,7 +16824,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-20',
   },
   'swiss-chard': {
     slug: 'swiss-chard',
@@ -15044,6 +16962,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: -3,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 12.8,
@@ -15099,6 +17018,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Soil temperature conditions for vegetable seed germination, chard row',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -15458,6 +17405,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: -4,
         max: -2,
       },
+      late_sowing_habit: 'counted_back_from_frost',
       soil_temp_germination_min_c: 4.4,
       soil_temp_germination_optimal_c: {
         min: 15.6,
@@ -15518,6 +17466,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           read_on: '2026-08-12',
           curator: 'ted',
           locator: 'Cool Season Vegetables, Hardy Vegetables, when to plant',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
         },
       ],
       conflicts: [
@@ -15759,7 +17735,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   watermelon: {
     slug: 'watermelon',
-    version: 1,
+    version: 2,
     common_name: 'Watermelon',
     scientific_name: 'Citrullus lanatus',
     crop_family: 'cucurbit',
@@ -15886,6 +17862,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 2,
       },
+      late_sowing_habit: 'none',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 6,
@@ -15961,6 +17938,34 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Transplants, hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Fall Planting of Vegetables',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you have the total time needed to produce a crop, work backward from the average first frost to find the sowing date"',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Minnesota Extension',
+          title: 'Planting vegetables in midsummer for fall harvest',
+          url: 'https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Vegetables for midsummer planting, the crop list and its days to maturity',
+        },
+        {
+          tier: 1,
+          publisher: 'University of New Hampshire Extension',
+          title: 'Fall Vegetable Gardening',
+          url: 'https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'The fall vegetable planting chart, and the crops it names for a fall sowing',
+        },
       ],
       conflicts: [
         {
@@ -15977,6 +17982,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'Utah State sows "4-6 seeds in mounds 4 feet apart", which is a distance between stations rather than between seeds. The field is absent rather than carrying a distance the source did not mean.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "No consulted source names this crop among those a sowing made late in the year is made of. Iowa State's tender, semi-hardy and hardy fall planting tables, Minnesota's midsummer list and New Hampshire's fall chart name cucumber, summer squash and green beans between them, and not one of the three names this crop. So the refusal is the curator's own bound rather than a figure any source publishes, and it is the silent direction: the product says nothing once the curated band above shuts rather than dating a sowing on arithmetic alone.",
         },
       ],
     },
@@ -16131,6 +18141,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'user_observation',
           prompt: 'Has the plant started running, with vines reaching away from the crown?',
         },
@@ -16249,11 +18263,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
   zinnia: {
     slug: 'zinnia',
-    version: 1,
+    version: 3,
     common_name: 'Zinnia',
     scientific_name: 'Zinnia elegans',
     crop_family: 'asteraceae',
@@ -16401,6 +18415,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
         min: 0,
         max: 0,
       },
+      late_sowing_habit: 'not_curated',
       sow_indoor_weeks_before_transplant: {
         min: 6,
         max: 8,
@@ -16484,6 +18499,44 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           curator: 'ted',
           locator: 'Hardening off',
         },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Growing Cool Season Annuals',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Cool-Season Annuals for Iowa, which does not list zinnia, and When to Plant',
+        },
+        {
+          tier: 1,
+          publisher: 'Clemson Cooperative Extension',
+          title: 'Growing Annuals',
+          url: 'https://hgic.clemson.edu/factsheet/growing-annuals/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Hardy & Half-Hardy Annuals, the fall sowing mark, and the tender annuals planted after the danger of frost',
+        },
+        {
+          tier: 1,
+          publisher: 'University of Georgia Extension',
+          title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
+          url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator: 'Annuals to Sow in Fall, which does not list zinnia',
+        },
+        {
+          tier: 1,
+          publisher: 'Iowa State University Extension and Outreach',
+          title: 'Planting in Late Summer and Early Fall',
+          url: 'https://yardandgarden.extension.iastate.edu/how-to/planting-late-summer-and-early-fall',
+          read_on: '2026-08-14',
+          curator: 'ted',
+          locator:
+            'Annuals, "many of the summer annuals like marigolds, coleus, and impatiens are looking tired" and the cool-season annuals that replace them',
+        },
       ],
       conflicts: [
         {
@@ -16500,6 +18553,11 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           field: 'sow_spacing_cm',
           resolution: 'unresolved',
           note: 'The field is absent, because no consulted source publishes a distance between zinnia seeds at sowing. Clemson comes closest by spacing the rows a foot apart, which is a distance between rows and not between seeds along one.',
+        },
+        {
+          field: 'late_sowing_habit',
+          resolution: 'unresolved',
+          note: "The three fall gardening publications read when this field was added name vegetables only. Three more that enumerate a fall sowing for annual flowers were read this time and they do not settle it either, because every one of them enumerates the cool season display: Iowa State's cool season annuals, the marked entries on Clemson's annuals sheet and Georgia's Annuals to Sow in Fall are hardy and half hardy annuals sown to hold the shoulder season or to overwinter. This crop is tender and is on none of the three. Iowa State's late summer planting article says what happens to a tender annual instead, naming \"marigolds, coleus, and impatiens\" as the summer annuals pulled out and replaced at that point, which is a statement about a bedding display and not about seed. So the absence still carries no information about whether a sowing made late enough would flower before the frost, and refusing one on that basis would be inventing a bound nobody published. The field stays not_curated, and the engine's own derivation still dates a late window here in the meantime.",
         },
       ],
     },
@@ -16666,6 +18724,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       {
         stage_key: 'vegetative',
         entry_condition: {
+          kind: 'task_completed',
+          family: 'transplant',
+        },
+        entry_condition_direct_sown: {
           kind: 'elapsed_days',
           days: 14,
         },
@@ -16756,6 +18818,6 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
       },
     ],
     regional_overrides: [],
-    last_reviewed: '2026-08-12',
+    last_reviewed: '2026-08-21',
   },
 };

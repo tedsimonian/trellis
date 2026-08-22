@@ -1,0 +1,512 @@
+/**
+ * The comparison itself: pictures on the disk in, a verdict a pair and a stated
+ * account of what was not judged out.
+ *
+ * Nothing here reads a browser or a clock. It takes the pictures a capture
+ * already wrote, so a reviewer can capture once and compare as often as they
+ * like, and every number it produces is a function of the files it read.
+ *
+ * **Each app surface is judged against a frozen picture of itself**, kept in
+ * `../baseline` and refreshed by `pnpm shots baseline`. The two pictures carry
+ * the same file name and differ only in which directory they were read from.
+ * `coverage.ts` says why the prototype pairing went; `../README.md` says what a
+ * green run means now.
+ */
+
+import { access, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { isJudgedSurface, judgedSurfaces } from './coverage.js';
+import { captureFileName, DEVICE_WIDTH, readCaptureFileName, type Theme } from './device.js';
+import {
+  comparePair,
+  measurePair,
+  scoreInside,
+  verdictOf,
+  type PairMaps,
+  type PairMeasurement,
+  type Score,
+} from './measure.js';
+import { isOneColour, readRaster, type Raster } from './raster.js';
+import type { Region } from './region.js';
+import {
+  appliesTo,
+  excludedShare,
+  regionOf,
+  registerFaults,
+  type Divergence,
+  type PictureIdentity,
+} from './register.js';
+
+/** What a comparison of one pair came to. */
+export type Outcome =
+  /** The two agree, everywhere the register left judgeable. */
+  | 'matches'
+  /** They do not. */
+  | 'drifted'
+  /** The register took the whole picture out, so nothing was judged. */
+  | 'excluded'
+  /** One of the two pictures is not on the disk. */
+  | 'missing'
+  /** One of the two pictures is on the disk and drew nothing. */
+  | 'blank';
+
+/** One register entry, as it was applied to one pair. */
+export interface AppliedExclusion {
+  /** The entry. */
+  readonly entry: Divergence;
+  /** What share of the picture it took out of the judgement. */
+  readonly share: number;
+  /** What the region it covers scores on its own. */
+  readonly inside: Score;
+  /** Whether the region it covers now agrees, which makes the entry stale. */
+  readonly stale: boolean;
+}
+
+/** Everything one pair of pictures came to. */
+export interface PairOutcome {
+  /** The app surface's name, which is what the pair is called. */
+  readonly surface: string;
+  /** The palette both were drawn in. */
+  readonly theme: Theme;
+  /** The width both were captured at. */
+  readonly width: number;
+  /** What the comparison came to. */
+  readonly outcome: Outcome;
+  /** The scores, or null when a picture was missing. */
+  readonly measurement: PairMeasurement | null;
+  /** Every register entry that applied, whether or not it is still needed. */
+  readonly exclusions: readonly AppliedExclusion[];
+  /** The picture files that were asked for and are not there. */
+  readonly absent: readonly string[];
+  /**
+   * The picture files that are there and carry one colour and nothing else.
+   *
+   * Paths rather than surface names, because the two pictures share a file name
+   * and differ only in their directory, so naming the surface would not say
+   * which of the two has to be taken again.
+   */
+  readonly blank: readonly string[];
+  /**
+   * Where the two pictures were actually read from, or null when one was absent.
+   *
+   * Recorded rather than derived a second time, so the report opens the files
+   * the comparison read rather than working the paths out again and disagreeing
+   * with it.
+   */
+  readonly sources: PairSources | null;
+}
+
+/** One pair's two pictures, read, with where each of them came from. */
+interface PairPictures {
+  /** The frozen picture of this surface. */
+  readonly reference: Raster;
+  /** The picture just taken. */
+  readonly app: Raster;
+  /** Where the two were read from. */
+  readonly sources: PairSources;
+}
+
+/** Where one pair's two pictures were read from. */
+export interface PairSources {
+  /** The frozen picture's path. */
+  readonly reference: string;
+  /** The freshly captured picture's path. */
+  readonly app: string;
+}
+
+/** What a whole run came to. */
+export interface Comparison {
+  /** Every pair, in the order the app catalogue names them. */
+  readonly pairs: readonly PairOutcome[];
+  /** What is wrong with the register itself, before any picture was read. */
+  readonly registerFaults: readonly string[];
+  /** Entries that excuse a region the two sides now agree about. */
+  readonly stale: readonly Divergence[];
+  /** Every width a pair was judged at, smallest first. */
+  readonly widths: readonly number[];
+}
+
+/** What a run is asked to compare. */
+export interface CompareRequest {
+  /** Where the pictures are. */
+  readonly directory: string;
+  /**
+   * Where the frozen pictures are.
+   *
+   * The checked-in baseline, which is a photograph of the app taken at a moment
+   * somebody looked at it. It is read from here and never from the output
+   * directory: the two pictures of a pair carry the same file name, so a
+   * fallback would let a run compare a picture with itself and call it clean.
+   */
+  readonly baseline: string;
+  /** The surfaces asked for, empty for all of them. */
+  readonly surfaces: readonly string[];
+  /** The palettes asked for. */
+  readonly themes: readonly Theme[];
+  /** The widths asked for, empty for every one the directory holds. */
+  readonly widths: readonly number[];
+  /** The divergence register to read. */
+  readonly register: readonly Divergence[];
+}
+
+/**
+ * Every width the pictures in a directory were captured at.
+ *
+ * Discovered rather than declared, because the width tiers are a design decision
+ * that has not been made and a list here would be this harness inventing one. A
+ * directory holding only the drawn width answers with that one width, which is
+ * what every run does today.
+ *
+ * @param directory - Where the pictures are.
+ * @returns The widths, smallest first.
+ */
+async function widthsIn(directory: string): Promise<readonly number[]> {
+  const files = await readdir(directory);
+  const widths = new Set<number>();
+  for (const file of files) {
+    const name = readCaptureFileName(file);
+    if (name !== null) widths.add(name.width);
+  }
+  if (widths.size === 0) widths.add(DEVICE_WIDTH);
+  return [...widths].sort((first, second) => first - second);
+}
+
+/**
+ * The two pictures of one pair, where both are on the disk.
+ *
+ * @param request - What the run was asked for.
+ * @param pair - The pair.
+ * @param theme - The palette.
+ * @param width - The width.
+ * @returns Both pictures, or the names of the ones that are absent.
+ */
+async function picturesFor(
+  request: CompareRequest,
+  surface: string,
+  theme: Theme,
+  width: number,
+): Promise<PairPictures | { absent: readonly string[] }> {
+  const file = captureFileName(surface, theme, 'app', width);
+  const reference = await found(file, [request.baseline]);
+  const app = await found(file, [request.directory]);
+  const absent = [
+    reference === null ? join(request.baseline, file) : null,
+    app === null ? join(request.directory, file) : null,
+  ].filter((name): name is string => name !== null);
+  if (reference === null || app === null) return { absent };
+  return {
+    reference: await readRaster(reference),
+    app: await readRaster(app),
+    sources: { reference, app },
+  };
+}
+
+/**
+ * The first directory of several that holds a file.
+ *
+ * @param file - The file name.
+ * @param directories - Where to look, in order.
+ * @returns The path, or null when none of them has it.
+ */
+async function found(file: string, directories: readonly string[]): Promise<string | null> {
+  for (const directory of directories) {
+    const path = join(directory, file);
+    try {
+      await access(path);
+      return path;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+/**
+ * How every register entry that speaks about one picture applied to it.
+ *
+ * @param register - The whole register.
+ * @param picture - Which picture the entries are being applied to.
+ * @param maps - The two agreements at every pixel.
+ * @returns One record an entry, in register order.
+ */
+function applyRegister(
+  register: readonly Divergence[],
+  picture: PictureIdentity,
+  maps: PairMaps,
+): readonly AppliedExclusion[] {
+  return register
+    .filter((entry) => appliesTo(entry, picture))
+    .map((entry) => {
+      const inside = scoreInside(maps, regionOf(entry, maps.width, maps.height));
+      return {
+        entry,
+        share: excludedShare(entry, maps.width, maps.height),
+        inside,
+        stale: verdictOf(inside) === 'matches',
+      };
+    });
+}
+
+/**
+ * What a measured pair is called.
+ *
+ * @param measurement - The scores.
+ * @returns The outcome.
+ */
+function outcomeOf(measurement: PairMeasurement): Outcome {
+  return measurement.judged === 0 ? 'excluded' : measurement.verdict;
+}
+
+/**
+ * Compares one pair in one palette.
+ *
+ * @param request - What the run was asked for.
+ * @param pair - The pair.
+ * @param theme - The palette.
+ * @param width - The width.
+ * @returns What it came to.
+ */
+async function comparePairAt(
+  request: CompareRequest,
+  surface: string,
+  theme: Theme,
+  width: number,
+): Promise<PairOutcome> {
+  const pictures = await picturesFor(request, surface, theme, width);
+  const shared = { surface, theme, width };
+  if ('absent' in pictures) {
+    return {
+      ...shared,
+      outcome: 'missing',
+      measurement: null,
+      exclusions: [],
+      absent: pictures.absent,
+      blank: [],
+      sources: null,
+    };
+  }
+  const blank = blankPictures(pictures);
+  if (blank.length > 0) {
+    return {
+      ...shared,
+      outcome: 'blank',
+      measurement: null,
+      exclusions: [],
+      absent: [],
+      blank,
+      sources: pictures.sources,
+    };
+  }
+  const maps = comparePair(pictures.reference, pictures.app);
+  const exclusions = applyRegister(request.register, { surface, theme, width }, maps);
+  const regions: readonly Region[] = exclusions.map((applied) =>
+    regionOf(applied.entry, maps.width, maps.height),
+  );
+  const measurement = measurePair(maps, regions);
+  return {
+    ...shared,
+    outcome: outcomeOf(measurement),
+    measurement,
+    exclusions,
+    absent: [],
+    blank: [],
+    sources: pictures.sources,
+  };
+}
+
+/**
+ * Which of a pair's two pictures drew nothing.
+ *
+ * Both are asked, because a capture that produced one flat colour is the same
+ * failure whether it is the frozen picture or the fresh one, and the sentence a
+ * run prints names the path so that the reader knows which to take again.
+ *
+ * @param pictures - The two pictures and where they were read from.
+ * @returns The paths of the ones that carry one colour, in reading order.
+ */
+function blankPictures(pictures: PairPictures): readonly string[] {
+  const sides = [
+    { raster: pictures.reference, path: pictures.sources.reference },
+    { raster: pictures.app, path: pictures.sources.app },
+  ];
+  return sides.filter((side) => isOneColour(side.raster)).map((side) => side.path);
+}
+
+/**
+ * Whether a pair was asked for.
+ *
+ * @param asked - The surface names asked for, empty for all of them.
+ * @param name - The app surface's name.
+ * @returns Whether to compare it.
+ */
+function wanted(asked: readonly string[], name: string): boolean {
+  return asked.length === 0 || asked.includes(name);
+}
+
+/**
+ * Runs the whole comparison.
+ *
+ * @param request - What to compare.
+ * @returns Every pair, the coverage account and what the register did.
+ * @throws {Error} When a surface was asked for that has no pair.
+ */
+export async function compare(request: CompareRequest): Promise<Comparison> {
+  refuseUnknownSurfaces(request.surfaces);
+  const surfaces = judgedSurfaces().filter((name) => wanted(request.surfaces, name));
+  const widths = request.widths.length > 0 ? request.widths : await widthsIn(request.directory);
+
+  const outcomes: PairOutcome[] = [];
+  for (const width of widths) {
+    for (const surface of surfaces) {
+      for (const theme of request.themes) {
+        outcomes.push(await comparePairAt(request, surface, theme, width));
+      }
+    }
+  }
+  return {
+    pairs: outcomes,
+    registerFaults: registerFaults(request.register, new Set(judgedSurfaces())),
+    stale: staleEntries(request.register, outcomes),
+    widths,
+  };
+}
+
+/**
+ * Refuses a run that asked for a surface the app catalogue does not hold.
+ *
+ * Silence would be the wrong answer: a reviewer who mistyped a name would get an
+ * empty report and read it as a clean one.
+ *
+ * @param asked - The surface names asked for.
+ * @throws {Error} When one of them is not a surface.
+ */
+function refuseUnknownSurfaces(asked: readonly string[]): void {
+  const unknown = asked.filter((name) => !isJudgedSurface(name));
+  if (unknown.length === 0) return;
+  throw new Error(
+    `${unknown.join(', ')} is not an app surface, so there is nothing to compare. tools/visual-harness/SURFACES.md names every one.`,
+  );
+}
+
+/**
+ * Which entries excused a region every pair they touched now agrees about.
+ *
+ * An entry is only stale when it is stale everywhere: an entry that covers both
+ * palettes and is still needed in one of them is doing its job.
+ *
+ * @param register - The whole register.
+ * @param outcomes - Every pair, measured.
+ * @returns The entries that are excusing nothing.
+ */
+function staleEntries(
+  register: readonly Divergence[],
+  outcomes: readonly PairOutcome[],
+): readonly Divergence[] {
+  return register.filter((entry) => {
+    const applied = outcomes.flatMap((pair) =>
+      pair.exclusions.filter((exclusion) => exclusion.entry === entry),
+    );
+    return applied.length > 0 && applied.every((exclusion) => exclusion.stale);
+  });
+}
+
+/**
+ * Which surfaces a comparison would find no fresh picture for.
+ *
+ * Only the fresh side is answered, because the frozen side cannot be taken by a
+ * comparison: it is refreshed deliberately by `pnpm shots baseline` and a run
+ * that quietly took it would be a run that re-baselined itself.
+ *
+ * @param request - Where to look and what for.
+ * @param width - The width the capture commands write at.
+ * @returns The surface names, in catalogue order.
+ */
+export async function missingPictures(
+  request: Pick<CompareRequest, 'directory' | 'surfaces' | 'themes'>,
+  width: number = DEVICE_WIDTH,
+): Promise<readonly string[]> {
+  const absent = new Set<string>();
+  for (const surface of judgedSurfaces().filter((name) => wanted(request.surfaces, name))) {
+    for (const theme of request.themes) {
+      const file = captureFileName(surface, theme, 'app', width);
+      if ((await found(file, [request.directory])) === null) absent.add(surface);
+    }
+  }
+  return [...absent];
+}
+
+/** What a run counted, for the three lines every run prints. */
+export interface CoverageCounts {
+  /** Pairs the comparison judged. */
+  readonly compared: number;
+  /** Pairs the register took out of the judgement entirely. */
+  readonly excluded: number;
+  /** Pairs whose pictures are not on the disk. */
+  readonly missing: number;
+  /** Pairs one of whose pictures is on the disk and drew nothing. */
+  readonly blank: number;
+  /** Of the pairs judged, how many matched. */
+  readonly matched: number;
+  /** How many widths a pair was judged at. */
+  readonly widths: number;
+}
+
+/**
+ * Counts what a run covered.
+ *
+ * @param comparison - The run.
+ * @returns The counts every run prints.
+ */
+export function coverageOf(comparison: Comparison): CoverageCounts {
+  const count = (outcome: Outcome): number =>
+    comparison.pairs.filter((pair) => pair.outcome === outcome).length;
+  return {
+    compared: count('matches') + count('drifted'),
+    excluded: count('excluded'),
+    missing: count('missing'),
+    blank: count('blank'),
+    matched: count('matches'),
+    widths: comparison.widths.length,
+  };
+}
+
+/**
+ * Whether the run could not do its job, which always fails the command.
+ *
+ * Four things, and none of them is a finding about the app. A register entry
+ * that cannot be read, or one whose region the two sides now agree about, means
+ * the exclusions cannot be trusted. A pair with a picture missing means that
+ * pair was not looked at. A pair with a blank picture means the same, and it is
+ * the one of the four that hid: a picture that is present and empty was scored
+ * eight times before anybody read it, because every check the harness had asked
+ * whether a file was there rather than whether anything was in it.
+ *
+ * Each of those is the instrument being broken or the work having silently
+ * skipped, and a run that reported any of them while exiting 0 would be a check
+ * that passes by not having run.
+ *
+ * @param comparison - The run.
+ * @returns Whether the run is untrustworthy.
+ */
+export function runCouldNotDoItsJob(comparison: Comparison): boolean {
+  return (
+    comparison.registerFaults.length > 0 ||
+    comparison.stale.length > 0 ||
+    comparison.pairs.some((pair) => pair.outcome === 'missing' || pair.outcome === 'blank')
+  );
+}
+
+/**
+ * Whether any pair the run judged fell short of the thresholds.
+ *
+ * This is a finding about the app rather than about the run, so on its own it
+ * does not fail the command. `--gate` is what makes it fail; see `GATING_FLAG`
+ * in `cli.ts` for why that is a switch rather than the default.
+ *
+ * @param comparison - The run.
+ * @returns Whether anything drifted.
+ */
+export function anythingDrifted(comparison: Comparison): boolean {
+  return comparison.pairs.some((pair) => pair.outcome === 'drifted');
+}

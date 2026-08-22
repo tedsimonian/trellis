@@ -1,9 +1,12 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { bandAppearance, type QuietNotice } from '../band';
 import { weekdayName } from '../day/calendar';
 import {
   FAILED_HEADING,
+  REFUSED_HEADING,
+  refusedSentence,
   FAILED_SENTENCE,
   NEXT_LABEL,
   TRY_AGAIN,
@@ -13,9 +16,12 @@ import {
 } from '../day/copy';
 import type { NextThing } from '../day/day';
 import type { Notice } from '../notice';
+import { planMovedLine } from '../onboarding/copy';
 import { textStyle, useScheme, useThemed } from '../theme';
+import { Band } from './band';
 import { ChoiceButton } from './controls';
 import { RingedCheck } from './icons';
+import { PROSE_MEASURE } from './prose';
 
 /**
  * The two things that fill the stage when there is no card on it, and the three
@@ -36,6 +42,7 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     detail: {
       ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       textAlign: 'center',
     },
@@ -67,10 +74,12 @@ function createStyles(scheme: ColorScheme) {
     },
     failedSentence: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
     },
     next: {
       ...textStyle('bodyLarge'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       textAlign: 'center',
     },
@@ -78,18 +87,6 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('label'),
       color: color('text.muted', scheme),
       textAlign: 'center',
-    },
-    // The quiet strip. It states what is true, timestamps it, and gets out of
-    // the way, which is why it is a line above the day rather than a card over it.
-    notice: {
-      alignSelf: 'stretch',
-      backgroundColor: color('status.rest.surface', scheme),
-      borderRadius: tokens.radius.sm,
-      padding: tokens.space.sm,
-    },
-    noticeText: {
-      ...textStyle('bodyMedium'),
-      color: color('status.rest.ink', scheme),
     },
     // The one thing on the stage when there is no card on it, which is what
     // `displayStage` is for: its stated use is the task in hand or the reason
@@ -198,9 +195,9 @@ export function FailureCard({
 }
 
 /**
- * What the app says when it is showing something it could not check.
+ * The quiet strip at the top of the day, and the two cards that replace it.
  *
- * @param props.notice - Which of the three applies.
+ * @param props.notice - Which of the five applies.
  * @param props.onRetry - What the one action on the failed state does.
  */
 export function NoticeStrip({
@@ -210,7 +207,12 @@ export function NoticeStrip({
   readonly notice: Notice;
   readonly onRetry: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
+  // The ruled late card carries at most one action, and a refusal has none: the
+  // lattice has spoken and pressing anything would ask it the same question
+  // again. Saying so with nothing under it is the honest drawing.
+  if (notice.kind === 'refused') {
+    return <FailureCard heading={REFUSED_HEADING} sentence={refusedSentence(notice.job)} />;
+  }
 
   if (notice.kind === 'failed') {
     return (
@@ -220,14 +222,23 @@ export function NoticeStrip({
     );
   }
 
-  const line =
-    notice.kind === 'offline'
-      ? offlineLine(weekdayName(notice.lastKnown))
-      : staleWeatherLine(weekdayName(notice.lastKnown));
+  // The three remaining states are the one band component, which carries the
+  // boundary and the mark the strip used to be drawn without. Which hue and which
+  // mark is `band.ts`'s table rather than a choice made here.
+  const { hue, mark } = bandAppearance(notice);
+  return <Band hue={hue} mark={mark} sentence={quietLine(notice)} />;
+}
 
-  return (
-    <View style={styles.notice}>
-      <Text style={styles.noticeText}>{line}</Text>
-    </View>
-  );
+/**
+ * What the quiet strip says, for the three states that are a statement rather
+ * than a card.
+ *
+ * @param notice - Which one applies.
+ * @returns The line.
+ */
+function quietLine(notice: QuietNotice): string {
+  if (notice.kind === 'replanned') return planMovedLine(notice.movedJobs, notice.added);
+  return notice.kind === 'offline'
+    ? offlineLine(weekdayName(notice.lastKnown))
+    : staleWeatherLine(weekdayName(notice.lastKnown));
 }

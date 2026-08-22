@@ -4,7 +4,8 @@ import { URGENCY_VALUES, type Urgency } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
 import { statusKicker } from '../day/card';
-import { METRIC, taskOf } from '../day/season.test-helper';
+import { confirmationOf, type ConfirmationDegree } from '../day/confirmation';
+import { METRIC, candidateOf, seasonOf, taskOf } from '../day/season.test-helper';
 import { windowBar } from '../day/window';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { drawn, holdDown, styleOf } from './drawn.test-helper';
@@ -250,5 +251,127 @@ describe('one statement about how long is left', () => {
     await drawCard(<TaskCard at={AT} surface="elsewhere" task={closing} units={METRIC} />);
 
     expect(screen.getByText(windowBar(closing, AT)?.sentence ?? '')).toBeTruthy();
+  });
+});
+
+/**
+ * The question, and the job it asks about.
+ *
+ * The degrees below are the ones the app really draws rather than a pair written
+ * here, because what is under test is the card obeying `day/confirmation.ts` and
+ * a second list of answers would let the two drift.
+ */
+const MISSED = { id: 'job-missed', from: '2026-08-01', to: '2026-08-04' } as const;
+const QUESTION = {
+  id: 'job-question',
+  from: '2026-08-09',
+  to: '2026-08-16',
+  asksAbout: MISSED.id,
+} as const;
+
+/** The season holding both, which is what resolves the question's subject. */
+const SEASON = seasonOf([
+  { date: '2026-08-01', released: [candidateOf(MISSED)] },
+  { date: '2026-08-09', released: [candidateOf(QUESTION)] },
+]);
+
+/** The two answers, exactly as the day decided them. */
+const DEGREES: readonly ConfirmationDegree[] =
+  confirmationOf(taskOf(QUESTION), SEASON, METRIC)?.degrees ?? [];
+
+/**
+ * A question card and an ordinary one must not look alike.
+ *
+ * `card.ts` decides the hue and the glyph and is covered by ordinary tests, but
+ * nothing in a pure module can say whether the card obeyed it, and this is the
+ * shape the design system is explicit about: a dashed boundary in place of the
+ * solid card and its status rule, and no window bar at all. That is the same
+ * reason `garden/container-spec-card.test.tsx` exists, and it is the only reason
+ * a drawn test earns its place here.
+ */
+/**
+ * The outer box of one card, from a render of its own.
+ *
+ * Scoped to the render rather than to the screen, because two cards are compared
+ * in one case and the global screen only ever names the last tree drawn. Both
+ * are left standing for the setup file to clear.
+ *
+ * @param card - The card to draw.
+ * @param headline - The headline it writes, which is what locates the box.
+ * @returns Every style the card put on its own outermost view.
+ */
+async function boxOf(card: React.JSX.Element, headline: string): Promise<Record<string, unknown>> {
+  const view = await render(<ThemeProvider>{card}</ThemeProvider>);
+  return styleOf(drawn(view.getByText(headline).parent, 'card'));
+}
+
+describe('the card a question is drawn as', () => {
+  it('draws every answer the day decided on, and no other control', async () => {
+    await drawCard(
+      <TaskCard at={AT} degrees={DEGREES} surface="day" task={taskOf(QUESTION)} units={METRIC} />,
+    );
+
+    expect(screen.getAllByRole('button')).toHaveLength(DEGREES.length);
+    for (const degree of DEGREES) {
+      expect(screen.getByText(degree.label)).toBeTruthy();
+    }
+  });
+
+  it('hands the day back the degree that was pressed, not the words on it', async () => {
+    const answered = vi.fn();
+    const [first] = DEGREES;
+    if (first === undefined) throw new Error('The day decided on no answers at all.');
+    await drawCard(
+      <TaskCard
+        at={AT}
+        degrees={DEGREES}
+        onAnswer={answered}
+        surface="day"
+        task={taskOf(QUESTION)}
+        units={METRIC}
+      />,
+    );
+
+    await userEvent.press(screen.getByText(first.label));
+
+    expect(answered).toHaveBeenCalledWith(first);
+  });
+
+  it.each(['light', 'dark'] as const)(
+    'is told apart from a job by its boundary and not by a colour, in %s',
+    async (scheme) => {
+      palette.scheme = scheme;
+      const question = await boxOf(
+        <TaskCard at={AT} degrees={DEGREES} surface="day" task={taskOf(QUESTION)} units={METRIC} />,
+        taskOf(QUESTION).headline,
+      );
+      const job = await boxOf(
+        <TaskCard at={AT} surface="day" task={A_JOB} units={METRIC} />,
+        A_JOB.headline,
+      );
+      palette.scheme = 'light';
+
+      // Dashed against solid, and 2dp all the way round against a hairline with
+      // a 4dp status rule down one side. Neither claim is about a colour, which
+      // is what makes the two tell apart on a phone in the sun.
+      expect(question['borderStyle']).toBe('dashed');
+      expect(job['borderStyle']).toBeUndefined();
+      expect(question['borderWidth']).toBe(tokens.border.meaningful);
+      expect(question['borderLeftWidth']).toBe(tokens.border.meaningful);
+      expect(job['borderLeftWidth']).toBe(tokens.border.heavy);
+    },
+  );
+
+  it('draws no window bar, because its own window is not what it is about', async () => {
+    // The job the question asks about has been and gone. A bar counting down the
+    // days left to answer would be measuring the wrong thing, and the same task
+    // drawn as ordinary work does draw one.
+    await drawCard(
+      <TaskCard at={AT} degrees={DEGREES} surface="day" task={taskOf(QUESTION)} units={METRIC} />,
+    );
+    const sentence = windowBar(taskOf(QUESTION), AT)?.sentence ?? '';
+
+    expect(sentence).not.toBe('');
+    expect(screen.queryByText(sentence)).toBeNull();
   });
 });

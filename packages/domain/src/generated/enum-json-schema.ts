@@ -254,6 +254,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     type: 'string',
     enum: ['no', 'yes', 'yes_with_grow_light'],
   },
+  late_sowing_habit: {
+    description:
+      "Whether the crop has a second sowing late in the year, after its curated spring band has shut, and how that sowing is dated. The curated band opens on an offset every extension service publishes and closes on a bound ten of the thirteen conflict notes on that field call the curator's own, so a gardener who set a garden up in August was offered nothing at all. The engine answered that by deriving a late window for every crop alike. This field is where the answer belongs instead, because when a crop may be sown is agronomic advice and a beginner given the wrong one loses their first crop.",
+    type: 'string',
+    enum: ['counted_back_from_frost', 'overwinters_from_autumn_sowing', 'none', 'not_curated'],
+  },
   leaf_tone: {
     description:
       "Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two crops on the same silhouette apart, and this is the half of it that answers for the leaves. The values are the earth palette's own leaf tokens and nothing else: a crop chooses a step of a ramp the design system already publishes, and never a colour of its own. The order is declared, from the lightest tone to the darkest, and the drawing reads it as an order rather than as a set of names. Like `plant_archetype` it is uncited, because no extension source publishes how green a plant is.",
@@ -278,6 +284,12 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'Where the coordinates came from. Recorded because location must be a first-class editable field rather than implicitly the device, which is both a documented category-wide complaint and the thing that makes testing a North American garden from another continent work.',
     type: 'string',
     enum: ['gps', 'manual'],
+  },
+  notification_channel: {
+    description:
+      'Which channel a notification was sent on. Three, and no fourth: two importance levels for the daily digest and one for the frost interrupt. A single digest that fires loudly on a day with nothing to do is muted within a fortnight, and muting it takes the interrupt down with it, so which level is used is decided by whether there is work rather than by how much attention the product wants. Closed because the phone creates one Android channel per value at first launch and the sender names one on every push, so a fourth has to break the compile at both ends.',
+    type: 'string',
+    enum: ['digest.quiet', 'digest.active', 'frost.interrupt'],
   },
   pinch_style: {
     description:
@@ -347,7 +359,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   readiness_mark: {
     description:
-      'What the gardener has said about already owning one kind of supply. The have-or-need mark the design system puts on the container spec card, in the vocabulary the engine reads: a specification nobody has confirmed is a document, and the mark is what turns it into a job. Three states, because unknown is not the same as fine. Its database column arrives with the slice that first writes a planting at run time.',
+      'What the gardener has said about already owning one kind of supply. The have-or-need mark the design system puts on the container spec card, in the vocabulary the engine reads: a specification nobody has confirmed is a document, and the mark is what turns it into a job. Three states, because unknown is not the same as fine. Stored a row at a time in `planting_supply_marks`, keyed on the plant and the supply together.',
     type: 'string',
     enum: ['have_it', 'need_it', 'not_said'],
   },

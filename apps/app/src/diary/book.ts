@@ -1,11 +1,29 @@
-import type { GardenSpace, TaskCandidate, UnitPreferences } from '@trellis/domain';
-import { synthesise } from '@trellis/task-engine';
+import {
+  formatIsoDate,
+  parseIsoDate,
+  type GardenSpace,
+  type Planting,
+  type TaskCandidate,
+  type UnitPreferences,
+} from '@trellis/domain';
+import { endOfTheGrowingSeason, synthesise } from '@trellis/task-engine';
 
 import { daysBetween, monthKey, monthName } from '../day/calendar';
 import { freezingFigures } from '../day/frost';
-import type { Season } from '../day/season';
+import { candidatesById, placeOf, type Season } from '../day/season';
+import { sowingClosedOn } from '../garden/sowing-closed';
 import { completions, type AnswerLog, type Completion } from '../record/answers';
-import { NOTHING_FILED, NOTHING_WRITTEN, chapterCount } from './copy';
+import {
+  NOTHING_FILED,
+  NOTHING_WRITTEN,
+  STOPPED_PLANNING_A_SOWING,
+  STOPPED_PLANNING_WORK,
+  chapterCount,
+  nothingCameOf,
+  nothingCameOfNote,
+  sowingTimeRanOut,
+  sowingTimeRanOutNote,
+} from './copy';
 
 /**
  * The diary, as a value.
@@ -19,17 +37,34 @@ import { NOTHING_FILED, NOTHING_WRITTEN, chapterCount } from './copy';
  * kind.
  *
  * **The product writes the entries, and the gardener's answers are what release
- * them.** A job the gardener said they did files one dated entry, in the past
- * tense, out of the same template the task itself was written from. Nothing is
- * generated at completion time and no figure is invented: the entry states the
- * numbers the task carried, rendered in whichever units the account is set to.
+ * most of them.** A job the gardener said they did files one dated entry, in the
+ * past tense, out of the same template the task itself was written from. Nothing
+ * is generated at completion time and no figure is invented: the entry states
+ * the numbers the task carried, rendered in whichever units the account is set
+ * to.
+ *
+ * **Two entries no answer releases**, because nobody did anything and there was
+ * no job to answer. Both are filed off the garden's own record instead.
+ *
+ * The first is a plant that came to nothing: a planting the season left `failed`
+ * is a plant the first autumn frost caught short of a picking, and
+ * `data/enums/planting_status.yaml` says of that status that "the diary must
+ * carry why". Until 2026-08-21 nothing did, on any screen: the Garden tab called
+ * the plant one plant growing and the book said nothing about it at all.
+ *
+ * The second is a plant whose sowing time ran out, which is the other end of the
+ * same silence and the larger one. It never reaches `failed`, because it never
+ * reaches `active`, so the ending above can never speak for it: a cantaloupe in
+ * a Minneapolis raised bed gets one card in 245 days and a kale gets none.
+ * `closingsOf` is that half and `garden/sowing-closed.ts` is the judgement
+ * behind it.
  *
  * **The design system's diary draws six kinds of entry and this draws four of
- * them.** The record and the today mark were here already; the failure entry and
- * the first-of-the-year badge are declared below and are dormant, each with the
- * table it is waiting on named. The weather line and the photo plate are absent
- * on purpose and are not declared at all: nothing joins an observation history
- * to this lane, and there is nowhere in the product to keep a photograph.
+ * them.** The record, the today mark and the failure entry are live; the
+ * first-of-the-year badge is declared below and is dormant, with the table it is
+ * waiting on named. The weather line and the photo plate are absent on purpose
+ * and are not declared at all: nothing joins an observation history to this
+ * lane, and there is nowhere in the product to keep a photograph.
  *
  * The whole book is a pure function of the season, the answer log and a day, so
  * every rule below is testable without a device or a renderer.
@@ -39,26 +74,28 @@ import { NOTHING_FILED, NOTHING_WRITTEN, chapterCount } from './copy';
 const DAYS_PER_WEEK = 7;
 
 /**
- * The rule the product changed after a job went wrong, keyed by that job.
+ * The rule the product changed after a *job* went wrong, keyed by that job.
  *
  * **Empty in this build, and that is a statement about the data rather than a
- * placeholder.** Two things have to exist before an entry can be written in this
- * voice, and neither does.
+ * placeholder.** It is the half of the second voice that is still dormant, and
+ * `endingsOf` below is the half that is not: a plant coming to nothing is a fact
+ * about the garden, which the season carries, and a job going wrong is a fact
+ * about a task, which nothing records.
  *
- * The first is the record itself. `diary_entries` in migration 0005 is where a
- * failure would live: it carries `kind`, so `stage_change` and
+ * The record is what is missing. `diary_entries` in migration 0005 is where a
+ * job's own failure would live: it carries `kind`, so `stage_change` and
  * `engine_assumption` are told apart from a job the gardener did, and it carries
  * `actor`, which its own comment says is there so an assumption renders "in two
  * visually distinct voices" with "a one-tap correction". The app reads no such
- * table. It derives the whole book from the answer log and the season, and the
- * answer log holds two answers: the work happened, or not today. Neither is a
- * failure, and neither is a rule change.
+ * table. The answer log it reads instead holds two answers, the work happened or
+ * not today, and neither is a job going wrong.
  *
- * The second is the sentence. The diary never writes a line of its own: every
- * entry comes out of the template the task was written from, which is what
- * `entryFor` refuses to work around. No template in the catalogue is written in
- * the failure voice and none carries a rule that changed, so there is nothing
- * for this to say even where a job could be shown to have gone wrong.
+ * The sentence is missing too, and for a reason that does not apply to a plant:
+ * an entry about a job comes out of the template that job was written from,
+ * which is what `entryFor` refuses to work around, and no template in the
+ * catalogue is written in the failure voice. A plant that came to nothing has no
+ * template because it was never a task, so its three lines are written in
+ * `diary/copy.ts` instead.
  *
  * The row is drawn and waiting. When those entries arrive this reads them and
  * the lane picks them up with nothing else moving.
@@ -174,59 +211,237 @@ export interface DiaryChrome {
   readonly weeksIn: number;
 }
 
-/** Every candidate the season holds, keyed by the identifier an answer carries. */
-function candidatesById(season: Season): ReadonlyMap<string, TaskCandidate> {
-  const byId = new Map<string, TaskCandidate>();
-  for (const day of season.days) {
-    for (const candidate of day.released) byId.set(candidate.id, candidate);
-  }
-  return byId;
-}
-
 /**
- * Where a job happened, in the gardener's own words for the place.
+ * One entry, or null when the job it records files none.
  *
- * The container the planting sits in, because that is the thing a person walks
- * up to. A job that belongs to the whole space rather than to one planting says
- * the space instead, and a job whose planting has since gone says nothing rather
- * than guessing.
- */
-function placeOf(candidate: TaskCandidate, space: GardenSpace): string | null {
-  if (candidate.planting_id === null) return space.name;
-  const planting = space.plantings.find((each) => each.id === candidate.planting_id);
-  if (planting === undefined) return null;
-  return space.containers.find((each) => each.id === planting.container_id)?.label ?? space.name;
-}
-
-/**
- * One entry, or null when the season no longer holds the job it records.
+ * Two reasons for null and they are different facts. A log written against an
+ * older season can name a job this build has never heard of, and the product has
+ * no words for a task it cannot find; dropping the row is the honest answer,
+ * because inventing a sentence for it would be exactly the thing the template
+ * catalogue exists to prevent.
  *
- * A log written against an older season can name a job this build has never
- * heard of, and the product has no words for a task it cannot find. Dropping the
- * row is the honest answer: inventing a sentence for it would be exactly the
- * thing the template catalogue exists to prevent.
+ * The second is `observe.confirm`, which carries no diary pair at all. Answering
+ * a question is not something that happened in the garden: it is how the record
+ * of something else gets settled, and the entry it settles is the missed job's
+ * own, filed on the day the gardener named. A book that also wrote "checked the
+ * beetroot" beside "watered the beetroot" would be the log the design system's
+ * diary card says a diary must not become.
  */
 function entryFor(
   completion: Completion,
   candidates: ReadonlyMap<string, TaskCandidate>,
-  space: GardenSpace,
+  season: Season,
   units: UnitPreferences,
-): DiaryEntry | null {
+): BookEntry | null {
   const candidate = candidates.get(completion.taskId);
   if (candidate === undefined) return null;
   // The instant is only ever `created_at` on the synthesised task, which the
   // diary does not read. The window's own start is the honest value to hand it:
   // it is a property of the job rather than a clock this module went looking for.
   const task = synthesise(candidate, candidate.window_start, units);
+  if (task.diary_headline === null || task.diary_note === null) return null;
   return {
-    id: completion.taskId,
-    date: completion.effectiveOn,
-    headline: task.diary_headline,
-    note: task.diary_note,
-    freezing: freezingFigures(task, units),
-    place: placeOf(candidate, space),
-    firstOfYear: FIRSTS_OF_THE_YEAR.has(completion.taskId),
+    entry: {
+      id: completion.taskId,
+      date: completion.effectiveOn,
+      headline: task.diary_headline,
+      note: task.diary_note,
+      freezing: freezingFigures(task, units),
+      place: placeOf(season, candidate),
+      firstOfYear: FIRSTS_OF_THE_YEAR.has(completion.taskId),
+    },
+    changed: CHANGED_RULES.get(completion.taskId) ?? null,
   };
+}
+
+/**
+ * What the identifier of an ending is built from.
+ *
+ * The planting's own identifier and this suffix. A planting comes to nothing
+ * once, so the pair is stable across every rebuild of the book, and the suffix
+ * is what keeps it out of the task identifiers every other entry is keyed on.
+ */
+const ENDING_KEY = ':came-to-nothing';
+
+/**
+ * The day the season ends for the garden being read, or null where there is no
+ * season to read it off.
+ *
+ * **The engine's own date and never a second one.** `endOfTheGrowingSeason` is
+ * the median first autumn frost, which is the day `replaySeason` walks its plan
+ * to, the day the season sheet counts its weeks to, and the day `end.ts` ends a
+ * tender plant on. Reading it here rather than storing a day beside the status
+ * is what stops the book and the plan disagreeing about when a season stopped.
+ *
+ * The year is the season's own first day rather than today, so a book opened in
+ * January still dates last autumn's endings in last autumn.
+ *
+ * @param season - The season.
+ * @returns The day, as `YYYY-MM-DD`, or null.
+ */
+function seasonEndsOn(season: Season): string | null {
+  const first = season.days[0]?.date;
+  if (first === undefined) return null;
+  return formatIsoDate(endOfTheGrowingSeason(season.climate, parseIsoDate(first).getUTCFullYear()));
+}
+
+/**
+ * One plant that came to nothing, as the entry that says so.
+ *
+ * Null where the crop has no curated record, which is the same refusal every
+ * other surface makes for the same reason: there is no name to put in the
+ * sentence, and that is not a reason to drop the rest of the book.
+ *
+ * @param planting - The planting the season left `failed`.
+ * @param space - The space it stood in, which is the line under the note.
+ * @param season - The season, for the curated record behind the crop.
+ * @param on - The day the season ended, as `YYYY-MM-DD`.
+ * @returns The entry and the rule that changed, or null.
+ */
+function endingOf(
+  planting: Planting,
+  space: GardenSpace,
+  season: Season,
+  on: string,
+): BookEntry | null {
+  const crop = season.crops.get(planting.crop_slug);
+  if (crop === undefined) return null;
+  return {
+    entry: {
+      id: `${planting.id}${ENDING_KEY}`,
+      date: on,
+      headline: nothingCameOf(crop.common_name.toLowerCase()),
+      note: nothingCameOfNote(planting.started_on ?? null),
+      // No figure, so nothing to mark. The frost that ended it is a percentile
+      // of a climate cell rather than a temperature anybody measured, and
+      // printing one would be the book inventing the night.
+      freezing: [],
+      // The space's own name, which is what every other entry's place line is.
+      // Never optional on a space, so there is nothing to fall back to.
+      place: space.name,
+      firstOfYear: false,
+    },
+    changed: STOPPED_PLANNING_WORK,
+  };
+}
+
+/**
+ * Every plant the season ended without a harvest, as entries in the second
+ * voice.
+ *
+ * **Read off the garden rather than off the answer log**, because nobody
+ * answered anything: the plant stopped and the product stopped asking. The
+ * status is written on the device by `season/grown.ts` on the morning the season
+ * end passes, so an entry exists only once the thing it states has happened.
+ *
+ * Nothing is filed ahead of today. The status and the clock are settled by two
+ * different hooks, so a frame where the garden has run past the day being drawn
+ * is possible, and a book that stated a plant would come to nothing would be the
+ * product predicting a death.
+ *
+ * @param season - The season, which carries the garden and its climate cell.
+ * @param today - The day the book ends on, in `YYYY-MM-DD` form.
+ * @returns One entry per plant that came to nothing, in no particular order.
+ */
+function endingsOf(season: Season, today: string): readonly BookEntry[] {
+  const on = seasonEndsOn(season);
+  if (on === null || on > today) return [];
+  return season.spaces.flatMap((space) => endingsIn(space, season, on));
+}
+
+/** The endings in one space, which is where a planting finds its place line. */
+function endingsIn(space: GardenSpace, season: Season, on: string): readonly BookEntry[] {
+  return space.plantings
+    .filter((planting) => planting.status === 'failed')
+    .map((planting) => endingOf(planting, space, season, on))
+    .filter((book): book is BookEntry => book !== null);
+}
+
+/**
+ * What the identifier of a closed sowing is built from.
+ *
+ * The same shape `ENDING_KEY` has and for the same reason: a crop's sowing time
+ * runs out once, so the pair is stable across every rebuild of the book, and the
+ * suffix keeps it out of both the task identifiers and the endings.
+ */
+const CLOSED_SOWING_KEY = ':sowing-time-ran-out';
+
+/**
+ * One plant whose every way of starting ran out, as the entry that says so.
+ *
+ * Null on a plant that still has a window ahead of it, on a bought plant, on one
+ * already in the ground, and on a crop the catalogue has no record for, which is
+ * the same refusal every other surface makes for the same reason.
+ *
+ * @param planting - The planting.
+ * @param space - The space it was going into, which is the line under the note.
+ * @param season - The season, for the curated record and the climate cell.
+ * @param today - The day the book ends on, in `YYYY-MM-DD` form.
+ * @returns The entry and the rule that changed, or null.
+ */
+function closingOf(
+  planting: Planting,
+  space: GardenSpace,
+  season: Season,
+  today: string,
+): BookEntry | null {
+  const crop = season.crops.get(planting.crop_slug);
+  const on = sowingClosedOn(planting, crop, season.climate, space.exposure, today);
+  if (crop === undefined || on === null) return null;
+  return {
+    entry: {
+      id: `${planting.id}${CLOSED_SOWING_KEY}`,
+      // The day the window shut, which is the day the product decided it rather
+      // than the day the book happened to be opened. `sowingOutlookFor` holds a
+      // window open on its own closing date, so this day is always behind today
+      // and the book never files anything ahead of itself.
+      date: on,
+      headline: sowingTimeRanOut(crop.common_name.toLowerCase()),
+      note: sowingTimeRanOutNote(on),
+      // No figure, so nothing to mark. The date is a calendar day rather than a
+      // measurement, and a sowing window carries no temperature of its own.
+      freezing: [],
+      place: space.name,
+      firstOfYear: false,
+    },
+    changed: STOPPED_PLANNING_A_SOWING,
+  };
+}
+
+/**
+ * Every plant whose sowing time ran out, as entries in the second voice.
+ *
+ * **Read off the garden and the calendar rather than off the answer log**, for
+ * the reason the endings above are: nobody answered anything, because there was
+ * never a job to answer. The engine has written the reason on every one of those
+ * days and thrown it away; this is the one surface besides the chip that says it
+ * out loud.
+ *
+ * @param season - The season, which carries the garden and its climate cell.
+ * @param today - The day the book ends on, in `YYYY-MM-DD` form.
+ * @returns One entry per plant the calendar shut the door on.
+ */
+function closingsOf(season: Season, today: string): readonly BookEntry[] {
+  return season.spaces.flatMap((space) =>
+    space.plantings
+      .map((planting) => closingOf(planting, space, season, today))
+      .filter((book): book is BookEntry => book !== null),
+  );
+}
+
+/**
+ * One entry on its way into the lane, with the rule that changed beside it.
+ *
+ * The pair rather than the entry alone, because the two things that fill the
+ * second voice are found in two different places and neither of them is the
+ * entry: a job's rule would come from `CHANGED_RULES` and a plant's comes from
+ * the ending itself. Carrying it here means `rowFor` asks one question rather
+ * than consulting a table for one kind of row and a property for the other.
+ */
+interface BookEntry {
+  readonly entry: DiaryEntry;
+  /** The rule that changed, or null on an ordinary record. */
+  readonly changed: string | null;
 }
 
 /**
@@ -236,35 +451,55 @@ function entryFor(
  * of it, because that is what the design system's failure variant is: the same
  * dated entry, in the late ink, with the rule under the note.
  *
- * @param entry - The entry.
+ * @param book - The entry and whatever rule it changed.
  * @returns The row it is drawn as.
  */
-function rowFor(entry: DiaryEntry): DiaryRow {
-  const changed = CHANGED_RULES.get(entry.id);
-  if (changed === undefined) return { kind: 'entry', entry };
-  return { kind: 'failure', entry: { ...entry, changed } };
+function rowFor(book: BookEntry): DiaryRow {
+  const changed = book.changed;
+  if (changed === null) return { kind: 'entry', entry: book.entry };
+  return { kind: 'failure', entry: { ...book.entry, changed } };
 }
 
-/** Every entry the log releases, oldest day first. */
-function entriesOf(season: Season, log: AnswerLog, units: UnitPreferences): readonly DiaryEntry[] {
+/**
+ * Every entry the book holds, oldest day first.
+ *
+ * Three sources and one lane. What the gardener answered, what the season ended
+ * without being answered, and what the calendar shut the door on; all three are
+ * dated facts about the same garden and the design system's diary draws them as
+ * one run of entries.
+ */
+function entriesOf(
+  season: Season,
+  log: AnswerLog,
+  today: string,
+  units: UnitPreferences,
+): readonly BookEntry[] {
   const candidates = candidatesById(season);
-  return completions(log)
-    .map((completion) => entryFor(completion, candidates, season.space, units))
-    .filter((entry): entry is DiaryEntry => entry !== null)
-    .sort((left, right) => left.date.localeCompare(right.date));
+  const answered = completions(log)
+    .map((completion) => entryFor(completion, candidates, season, units))
+    .filter((book): book is BookEntry => book !== null);
+  const unasked = [...endingsOf(season, today), ...closingsOf(season, today)];
+  return [...answered, ...unasked].sort((left, right) =>
+    left.entry.date.localeCompare(right.entry.date),
+  );
 }
 
 /** The month keys the book has chapters for, in order, always including today's. */
-function chapterKeys(entries: readonly DiaryEntry[], today: string): readonly string[] {
-  const keys = new Set(entries.map((entry) => monthKey(entry.date)));
+function chapterKeys(books: readonly BookEntry[], today: string): readonly string[] {
+  const keys = new Set(books.map((book) => monthKey(book.entry.date)));
   keys.add(monthKey(today));
   return [...keys].sort((left, right) => left.localeCompare(right));
 }
 
+/** The entries one chapter holds, which three of the rules below each need. */
+function inMonthOf(books: readonly BookEntry[], key: string): readonly BookEntry[] {
+  return books.filter((book) => monthKey(book.entry.date) === key);
+}
+
 /** What a chapter's heading says, given everything the month holds. */
-function chapterRow(key: string, entries: readonly DiaryEntry[], today: string): DiaryRow {
-  const inMonth = entries.filter((entry) => monthKey(entry.date) === key);
-  const first = inMonth[0]?.date ?? today;
+function chapterRow(key: string, books: readonly BookEntry[], today: string): DiaryRow {
+  const inMonth = inMonthOf(books, key);
+  const first = inMonth[0]?.entry.date ?? today;
   return {
     kind: 'chapter',
     key,
@@ -276,21 +511,21 @@ function chapterRow(key: string, entries: readonly DiaryEntry[], today: string):
 /** The rows one chapter contributes, with the today mark inside the current one. */
 function chapterRows(
   key: string,
-  entries: readonly DiaryEntry[],
+  books: readonly BookEntry[],
   today: string,
   bookEmpty: boolean,
 ): readonly DiaryRow[] {
-  const inMonth = entries.filter((entry) => monthKey(entry.date) === key);
-  const rows: DiaryRow[] = [chapterRow(key, entries, today)];
+  const inMonth = inMonthOf(books, key);
+  const rows: DiaryRow[] = [chapterRow(key, books, today)];
   if (key !== monthKey(today)) {
     rows.push(...inMonth.map(rowFor));
     return rows;
   }
   // The current chapter carries the mark that separates what happened from the
   // day the gardener is standing in, and today's own entries sit under it.
-  rows.push(...inMonth.filter((entry) => entry.date < today).map(rowFor));
+  rows.push(...inMonth.filter((book) => book.entry.date < today).map(rowFor));
   rows.push({ kind: 'today', date: today });
-  const filedToday = inMonth.filter((entry) => entry.date >= today);
+  const filedToday = inMonth.filter((book) => book.entry.date >= today);
   if (filedToday.length === 0) {
     rows.push({ kind: 'quiet', sentence: bookEmpty ? NOTHING_FILED : NOTHING_WRITTEN });
   }
@@ -348,7 +583,7 @@ export function bookRows(
   today: string,
   units: UnitPreferences,
 ): readonly DiaryRow[] {
-  const entries = entriesOf(season, log, units);
+  const entries = entriesOf(season, log, today, units);
   const bookEmpty = entries.length === 0;
   return chapterKeys(entries, today).flatMap((key) => chapterRows(key, entries, today, bookEmpty));
 }

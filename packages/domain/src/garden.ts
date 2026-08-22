@@ -22,6 +22,7 @@ import {
   stageKeySchema,
   supplyKindSchema,
   type ContainerKind,
+  type Exposure,
   type GrowingMedium,
   type ReadinessMark,
   type SupplyKind,
@@ -83,6 +84,64 @@ export const MEDIA_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, readonly Gr
 };
 
 /**
+ * Whether a seed sown into this kind of container is already where it will grow.
+ *
+ * The question `direct_sow` turns on, and it is a property of the container
+ * rather than of the crop or of the roof over it, which is why it sits beside
+ * `MEDIA_BY_CONTAINER_KIND` and takes the same shape. A bed, a pot, a plastic
+ * container and a grow bag are all places a crop is grown on to harvest, and
+ * that is true under the open sky and under glass alike.
+ *
+ * A windowsill tray is the one kind that is not. Its own rationale in
+ * `data/enums/container_kind.yaml` calls it "a shallow indoor tray" and "the
+ * only container that suits microgreens and nothing that roots", so a seed sown
+ * into one is a seed waiting to be moved, which is `sow_indoor_transplant` and
+ * not this.
+ */
+const FINAL_POSITION_BY_CONTAINER_KIND: Readonly<Record<ContainerKind, boolean>> = {
+  ground: true,
+  raised_bed: true,
+  pot: true,
+  plastic_container: true,
+  grow_bag: true,
+  windowsill_tray: false,
+};
+
+/**
+ * Whether a seed sown into this container is in its final position.
+ *
+ * @param kind - What the container is.
+ * @returns True where the crop would be grown on to harvest in it.
+ */
+export function isFinalPosition(kind: ContainerKind): boolean {
+  return FINAL_POSITION_BY_CONTAINER_KIND[kind];
+}
+
+/**
+ * Whether a space of this exposure can hold a final position at all.
+ *
+ * The other half of the same question, asked of the space rather than of the
+ * container. Open ground and a greenhouse border are both somewhere a crop is
+ * grown to harvest, and `data/enums/exposure.yaml` already treats a greenhouse
+ * as "a first-class third model" joined to the weather tables rather than as a
+ * variety of indoors.
+ *
+ * A dwelling is the exception and it is refused deliberately rather than by
+ * omission. `exposure.yaml` says an indoor space "never joins the weather
+ * tables at all", the containers onboarding offers one are the three that stand
+ * on a sill or a table, and whether a crop produces anything there is a
+ * question the crop record answers for itself in `suitability.indoor_viable`.
+ * Sowing a carrot straight into a pot in a living room is not a thing the
+ * product should tell anybody to do.
+ *
+ * @param exposure - What the space is exposed to.
+ * @returns True where a seed sown in this space could be sown where it grows.
+ */
+export function canHoldAFinalPosition(exposure: Exposure): boolean {
+  return exposure !== 'indoor';
+}
+
+/**
  * What each fill is called in a sentence a gardener reads.
  *
  * The enumeration's values are identifiers, and two of the three do not read as
@@ -122,6 +181,98 @@ export const CONTAINER_KIND_NAMES: Readonly<Record<ContainerKind, string>> = {
   grow_bag: 'a grow bag',
   windowsill_tray: 'a windowsill tray',
 };
+
+/**
+ * What a number of containers of one kind is called, in one word and its plural.
+ *
+ * `CONTAINER_KIND_NAMES` names one container inside a sentence, so it carries an
+ * article and cannot be counted. This is the same vocabulary as a count: `4
+ * pots`, `2 trays`, `2 beds`. Each word is the one the design system's own
+ * garden cards write for that kind, and where no card draws a kind the word is
+ * the enumeration's own, in the same way its sibling above takes its words from
+ * `data/enums/container_kind.yaml`.
+ *
+ * `garden-scale.html` draws four of the five: pots on the porch step and in the
+ * greenhouse, trays on the kitchen sill and in the propagator, beds in the back
+ * garden, and grow bags down the side alley. `plastic_container` is the one kind
+ * no card has drawn a count of, so it keeps the enumeration's own words.
+ *
+ * Open ground is not in this table at all, because it is not countable. See
+ * `containersNamed`.
+ */
+const CONTAINER_KIND_COUNTED: Readonly<
+  Record<Exclude<ContainerKind, 'ground'>, { readonly one: string; readonly many: string }>
+> = {
+  raised_bed: { one: 'bed', many: 'beds' },
+  pot: { one: 'pot', many: 'pots' },
+  plastic_container: { one: 'plastic container', many: 'plastic containers' },
+  grow_bag: { one: 'grow bag', many: 'grow bags' },
+  windowsill_tray: { one: 'tray', many: 'trays' },
+};
+
+/**
+ * The category word, which is what a mixture of kinds is called.
+ *
+ * `garden-scale.html` uses it in exactly one place: the allotment, which holds
+ * beds, pots, trays and open ground together and reads `14 containers · 3
+ * asking`. Every space on that card holding one kind is named by the kind
+ * instead.
+ */
+const CONTAINER_CATEGORY = { one: 'container', many: 'containers' } as const;
+
+/**
+ * What a space's containers are, named by their kind rather than by the
+ * category word.
+ *
+ * Open ground is not counted at all. It has no edges and no units, so `3 open
+ * grounds` is not a thing anybody owns; the design system writes `Open ground`
+ * and leaves the number to the plantings beside it.
+ *
+ * @param kind - The kind every container in the space is, or null where they
+ *        are not all one kind.
+ * @param count - How many individual containers there are.
+ * @returns The phrase, with its number where it takes one.
+ */
+export function containersNamed(kind: ContainerKind | null, count: number): string {
+  if (kind === 'ground') return CONTAINER_KIND_NAMES.ground;
+  const words = kind === null ? CONTAINER_CATEGORY : CONTAINER_KIND_COUNTED[kind];
+  return `${String(count)} ${count === 1 ? words.one : words.many}`;
+}
+
+/**
+ * The one word a gardener would use for one container of this kind.
+ *
+ * The singular of the same vocabulary a count is written in, which is the
+ * vocabulary the design system's naming card asks for by name: "bed, pot, tray,
+ * grow bag, plastic container, and open ground, which is the one kind that is
+ * never counted". It is the noun the naming question is asked with, so *What do
+ * you call this bed?* and *What you call this bed* are one question in one voice
+ * on the two surfaces that write them.
+ *
+ * Open ground keeps the article-free word `CONTAINER_KIND_NAMES` already holds
+ * for it, because it has no singular of its own to take: the counted table
+ * deliberately does not carry it.
+ *
+ * @param kind - The kind of container.
+ * @returns The noun, with no article and no number in front of it.
+ */
+export function containerNoun(kind: ContainerKind): string {
+  return kind === 'ground' ? CONTAINER_KIND_NAMES.ground : CONTAINER_KIND_COUNTED[kind].one;
+}
+
+/**
+ * The one kind every container in a space is, or null where they differ.
+ *
+ * @param containers - The space's containers.
+ * @returns The shared kind, or null.
+ */
+export function uniformContainerKind(
+  containers: readonly { readonly kind: ContainerKind }[],
+): ContainerKind | null {
+  const first = containers[0];
+  if (first === undefined) return null;
+  return containers.every((container) => container.kind === first.kind) ? first.kind : null;
+}
 
 /**
  * What this crop may be grown in, in this kind of container.
@@ -213,16 +364,39 @@ export type GreenhouseReading = z.infer<typeof greenhouseReadingSchema>;
  * the mark is what turns it into a job, which is why the acquisition rule
  * consults it before it raises anything.
  *
- * A row per supply kind rather than a map, because that is the row a table will
- * hold when a planting is first written at run time, and because a mark carries
- * its own state rather than being present or absent: `not_said` is a genuine
- * third answer and collapsing it into a missing key would lose it.
+ * A row per supply kind rather than a map, because that is the row
+ * `planting_supply_marks` holds, and because a mark carries its own state rather
+ * than being present or absent: `not_said` is a genuine third answer and
+ * collapsing it into a missing key would lose it.
  */
 export const supplyMarkSchema = z.strictObject({
   supply: supplyKindSchema,
   mark: readinessMarkSchema,
 });
 export type SupplyMark = z.infer<typeof supplyMarkSchema>;
+
+/**
+ * One job that only ever happens once to a plant, and the day it happened.
+ *
+ * `REPEAT_BY_FAMILY` says which families those are. A rule of one of them stops
+ * firing when a row is here for it, which is the whole mechanism: until this
+ * existed, a job whose act wrote nothing on the garden came back on the same
+ * cadence for the rest of the season however many times it was answered.
+ *
+ * The template rather than the family, because that is the rule the schema
+ * already keeps: `tasks` stores the template it was written from and `familyOf`
+ * derives the family, so there is one definition of which family a job belongs
+ * to rather than two that can disagree. The reader below is where the derivation
+ * happens.
+ *
+ * The day is a calendar date and it is the day the work happened, which is the
+ * day a late completion asked the gardener for and not the instant we heard.
+ */
+export const jobDoneSchema = z.strictObject({
+  template_id: z.string().min(1),
+  on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+export type JobDone = z.infer<typeof jobDoneSchema>;
 
 /** One plant or group of plants of a single crop, in one container. */
 export const plantingSchema = z.strictObject({
@@ -251,6 +425,28 @@ export const plantingSchema = z.strictObject({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
   /**
+   * Whether this planting was raised under cover rather than sown where it grows.
+   *
+   * Three answers and the third one matters. True is a seed started in a tray or
+   * a plant somebody else raised, both of which spend every stage up to planting
+   * out indoors; false is a seed sown straight into its final position, which
+   * has never been under cover at all. **Absent means nobody has said**, which is
+   * every planting written before this field existed, and `isUnderCover` in the
+   * task engine falls back to the crop record's own `propagation_methods` for
+   * one rather than guessing.
+   *
+   * It is a fact about this planting and not about the crop, which is the whole
+   * reason it exists. Basil, broccoli, cabbage and cauliflower can each be
+   * started either way, so the record settles nothing for them and a tray of
+   * broccoli seedlings on a windowsill was being told to cover itself against a
+   * frost it was never in.
+   *
+   * `plantings.source` is the neighbouring question and not this one: it says
+   * whether the gardener began at a seed or at a bought plant, which leaves
+   * where a seed was sown unanswered.
+   */
+  raised_under_cover: z.boolean().optional(),
+  /**
    * How many days of the hardening-off run the gardener has confirmed.
    *
    * A count of days done and not a date the plan expects, because those two
@@ -264,10 +460,10 @@ export const plantingSchema = z.strictObject({
    *
    * Zero is the normal state and means the run has not begun.
    *
-   * Its database column arrives with the slice that first writes a planting at
-   * run time, which is where `last_watered_on` and `supply_marks` are waiting
-   * too. Nothing writes this table yet, so a column now would be a column with
-   * no writer.
+   * `plantings.hardening_off_days_done` is where it lives, as of
+   * `0031_what_the_gardener_did_on_the_day.sql`, and the count and the day below
+   * it move together: a check constraint refuses one without the other, because
+   * a run that has begun and records no day could count the same day twice.
    */
   hardening_off_days_done: z.number().int().nonnegative().default(0),
   /**
@@ -286,8 +482,46 @@ export const plantingSchema = z.strictObject({
    * When this planting was last watered, as a calendar date. Absent means it
    * has never been watered, which for a sown-but-not-germinated planting is the
    * normal state on day one.
+   *
+   * `plantings.last_watered_on` is where it lives, as of
+   * `0031_what_the_gardener_did_on_the_day.sql`. Both watering rules hold the
+   * next card back on it and it had no column until that day, so a gardener who
+   * reinstalled mid-season was asked to water everything on the first morning
+   * back whatever they had done.
    */
   last_watered_on: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  /**
+   * The last day the shade the gardener put up over this plant is standing for,
+   * as a calendar date. Absent means no shade is up, which is the normal state.
+   *
+   * **An "until" and not an "on", which is what makes it exact.** Every other
+   * date on a planting records a day something happened; this records the day
+   * the thing that happened stops being true. Shade cloth goes over a bed before
+   * a hot run and comes off when the heat breaks, so the useful fact is not when
+   * it went up but how long it is up for, and the heat card already carries that
+   * number: its window runs to the last day the forecast had this crop above its
+   * own onset temperature. So the answer writes the card's own last usable day
+   * here, and `ruleHeatProtect` stays silent while today is inside it rather than
+   * asking a gardener to shade a bed they already shaded.
+   *
+   * Read across the plants of one crop in one container rather than off one
+   * plant, because the cloth is one sheet over a bed; see `JobSubject` in the
+   * constants. So a batch sown under a cloth that is already up is covered by it
+   * without anything having to write to the new planting.
+   *
+   * Frost cover is deliberately not this field. Fleece comes off at dawn so the
+   * plants get light and goes back on at dusk, so a frost card is one card per
+   * night and there is nothing standing between two of them.
+   *
+   * `plantings.shade_up_until` is where it lives, as of
+   * `0032_what_the_shade_is_standing_until.sql`, and it is the one date on a
+   * planting that is deliberately in the future: `set_planting_shade_up` has no
+   * "cannot be after today" guard, because the cloth is standing until then.
+   */
+  shade_up_until: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
@@ -298,8 +532,35 @@ export const plantingSchema = z.strictObject({
    *
    * Empty is the normal state and means nothing has been said about anything,
    * which counts as outstanding rather than as fine.
+   *
+   * Read by `readinessMarkFor`, which the acquisition family consults before it
+   * raises a job, and stored in `planting_supply_marks`. It is written by the
+   * gardener answering the job asking them to get something, and by the
+   * have-or-need mark on the container spec card.
    */
   supply_marks: z.array(supplyMarkSchema).default([]),
+  /**
+   * The jobs that only ever happen once to this plant and have been done.
+   *
+   * One row per finished job, appended and never amended, which is the same
+   * append-only shape `task_status_events` keeps about the answer that produced
+   * it. Read by `oneTimeJobIsDone` in the task engine, which the validator
+   * consults before it releases a candidate of a `once_per_planting` family.
+   *
+   * Empty is the normal state and means the plant has finished none of them,
+   * which is exactly what a plant nobody has answered anything about has done.
+   *
+   * Defaulted like `supply_marks` beside it, and the difference between them is
+   * gone. It was absent while nothing on the phone wrote one, so that every
+   * garden the app already held kept compiling and the seeded artefact stayed as
+   * it was; `season/once.ts` in the app is the write, so this is now a field
+   * every planting carries and no reader guards against its absence.
+   *
+   * A garden written to a device before that day carries no field at all, and
+   * `liftedSeason` in the app is where that is settled: a stored season is cast
+   * rather than parsed, so this default never runs over one.
+   */
+  jobs_done: z.array(jobDoneSchema).default([]),
 });
 export type Planting = z.infer<typeof plantingSchema>;
 
@@ -315,6 +576,121 @@ export type Planting = z.infer<typeof plantingSchema>;
  */
 export function readinessMarkFor(planting: Planting, supply: SupplyKind): ReadinessMark {
   return planting.supply_marks.find((row) => row.supply === supply)?.mark ?? 'not_said';
+}
+
+/**
+ * The planting with one supply mark on it.
+ *
+ * The writer beside the reader, so nothing else has to know that the marks are a
+ * list keyed on the supply rather than a map. A supply already carrying that
+ * answer hands the same planting back, which is what keeps a replayed answer log
+ * from rewriting a garden it has already moved.
+ *
+ * `not_said` is stored rather than removed. It is a genuine third answer and the
+ * gardener can only reach it by never having said anything, so nothing writes it
+ * today; storing it keeps the fold total rather than making the absence of a row
+ * mean two things.
+ *
+ * @param planting - The planting the mark sits on.
+ * @param supply - The kind of supply being answered about.
+ * @param mark - What the gardener said.
+ * @returns The planting, or the same one where it already said that.
+ */
+/**
+ * The day one job was done to one plant, or null where it has not been.
+ *
+ * The single reader of `jobs_done`, so nothing else has to know that an absent
+ * field and an empty list are the same answer.
+ *
+ * @param planting - The planting the record would sit on.
+ * @param templateId - The template the job was written from.
+ * @returns The calendar date, or null when the product has not been told.
+ */
+export function jobDoneOn(planting: Planting, templateId: string): string | null {
+  return planting.jobs_done.find((row) => row.template_id === templateId)?.on ?? null;
+}
+
+/**
+ * The planting with one finished one-time job written on it.
+ *
+ * The writer beside the reader. A job already recorded hands the same planting
+ * back rather than restating the day, because the first time the work happened
+ * is the fact and a replayed answer log must not move it.
+ *
+ * @param planting - The planting the record sits on.
+ * @param templateId - The template the job was written from.
+ * @param on - The day the work happened, as a calendar date.
+ * @returns The planting, or the same one where the job was already recorded.
+ */
+export function withJobDone(planting: Planting, templateId: string, on: string): Planting {
+  if (jobDoneOn(planting, templateId) !== null) return planting;
+  return {
+    ...planting,
+    jobs_done: [...planting.jobs_done, { template_id: templateId, on }],
+  };
+}
+
+/**
+ * The planting with the day it was last watered written on it.
+ *
+ * **The latest day wins, and it is the opposite of `withJobDone` above.** A
+ * stake going in is one act and the first answer is the true one, so a replayed
+ * log must not move the day it was recorded on. Watering is a thing that happens
+ * again: the field is the answer to "how long has it been", so a watering three
+ * days after the last one is a new answer to that question and it replaces the
+ * old one. Keeping the first would freeze the plant on the day it was first
+ * watered and hold every card back for the rest of the season, which is worse
+ * than the defect.
+ *
+ * Forward only, so an answer given late about a day already passed cannot pull
+ * the record backwards and hand the gardener a card they have already dealt
+ * with. That is the same guard `plantingAfterHardeningDay` makes and for the
+ * same reason: an answer log replayed in any order lands on one day.
+ *
+ * It is also the rule the account keeps. `set_planting_watered` in
+ * `0031_what_the_gardener_did_on_the_day.sql` moves `plantings.last_watered_on`
+ * forward and never back, so a handset that is behind cannot pull the record
+ * backwards on a garden another one has already answered for.
+ *
+ * @param planting - The planting the day sits on.
+ * @param on - The day the gardener says they watered, as a calendar date.
+ * @returns The planting, or the same one where it already knew a later day.
+ */
+export function withWatering(planting: Planting, on: string): Planting {
+  if (on <= (planting.last_watered_on ?? '')) return planting;
+  return { ...planting, last_watered_on: on };
+}
+
+/**
+ * The planting with the day the shade over it is standing until written on it.
+ *
+ * The furthest day wins, and forward only, which is the same rule `withWatering`
+ * above keeps and for the same reason: an answer log replayed in any order has
+ * to land on one day, and a spell already covered to Friday is not uncovered by
+ * a later answer about a card that only reached Wednesday.
+ *
+ * It is also the rule the account keeps. `set_planting_shade_up` in
+ * `0032_what_the_shade_is_standing_until.sql` moves `plantings.shade_up_until`
+ * further out and never nearer, so a handset holding a shorter spell cannot
+ * uncover a bed another one has already answered for.
+ *
+ * @param planting - The planting the day sits on.
+ * @param until - The last day the shade is up for, as a calendar date.
+ * @returns The planting, or the same one where it already knew a later day.
+ */
+export function withShadeUp(planting: Planting, until: string): Planting {
+  if (until <= (planting.shade_up_until ?? '')) return planting;
+  return { ...planting, shade_up_until: until };
+}
+
+export function withSupplyMark(
+  planting: Planting,
+  supply: SupplyKind,
+  mark: ReadinessMark,
+): Planting {
+  if (readinessMarkFor(planting, supply) === mark) return planting;
+  const others = planting.supply_marks.filter((row) => row.supply !== supply);
+  return { ...planting, supply_marks: [...others, { supply, mark }] };
 }
 
 /**

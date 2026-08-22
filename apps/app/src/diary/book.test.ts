@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Season } from '../day/season';
 import { METRIC, candidateOf, seasonOf } from '../day/season.test-helper';
+import { SEEDED_SPACE, curatedCrop, gardenSpaceOf } from '../garden/garden.test-helper';
+import { SECOND_BED, secondBed } from '../season/season.test-helper';
 import { stamp, type AnswerLog } from '../record/answers';
-import { bookChrome, bookRows, type DiaryEntry, type DiaryRow } from './book';
+import {
+  bookChrome,
+  bookRows,
+  type DiaryEntry,
+  type DiaryFailureEntry,
+  type DiaryRow,
+} from './book';
 
 /**
  * One book for the whole garden, filed by date.
@@ -43,6 +52,43 @@ const SEASON = seasonOf([
   },
 ]);
 
+/**
+ * The same two days, one job in each of two beds.
+ *
+ * The place line is the one thing in the book that names a space, so proving it
+ * needs a garden that holds two. Both beds run the same crops in containers
+ * carrying the same labels, which is what a real garden of two beds does, so the
+ * space's own name is all that separates the two entries.
+ */
+const TWO_BEDS = {
+  ...seasonOf([
+    {
+      date: '2026-07-30',
+      released: [
+        candidateOf({
+          id: 'job-basil',
+          from: '2026-07-30',
+          to: '2026-08-02',
+          planting: 'planting-basil',
+        }),
+      ],
+    },
+    {
+      date: '2026-08-11',
+      released: [
+        candidateOf({
+          id: 'job-tomato',
+          from: '2026-08-11',
+          to: '2026-08-14',
+          planting: `${SECOND_BED}-planting-cherry-tomato`,
+          space: SECOND_BED,
+        }),
+      ],
+    },
+  ]),
+  spaces: [SEEDED_SPACE, secondBed()] as const,
+};
+
 /** One completion, filed on whichever day the test says the work happened. */
 function done(taskId: string, effectiveOn: string): AnswerLog[number] {
   return stamp(
@@ -71,16 +117,17 @@ describe('the book', () => {
 
   it('states the place as a line under the note and never as a way to file', () => {
     const rows = bookRows(
-      SEASON,
+      TWO_BEDS,
       [done('job-basil', '2026-07-31'), done('job-tomato', '2026-08-11')],
       '2026-08-12',
       METRIC,
     );
     const entries = entriesOf(rows);
-    expect(entries.map((entry) => entry.place)).toEqual([
-      'back raised bed',
-      'grow bags by the fence',
-    ]);
+    // The gardener's own name for the space, which is what the design system's
+    // own book draws under its notes and what `garden-plot.html` says a task
+    // uses to say where to go. Never the container's label: onboarding writes
+    // that out of what the container is, so two beds carry the same one.
+    expect(entries.map((entry) => entry.place)).toEqual([SEEDED_SPACE.name, 'The second bed']);
     // Two places, one book: the two entries sit in date order in the same lane
     // rather than under a heading each.
     expect(entries.map((entry) => entry.date)).toEqual(['2026-07-31', '2026-08-11']);
@@ -162,16 +209,17 @@ describe('the book', () => {
   });
 });
 
-describe('the two rows the book cannot fill yet', () => {
+describe('the rows the book cannot fill yet', () => {
   /** Both entries the season can produce, which is every entry there is. */
   const BOTH = [done('job-basil', '2026-07-31'), done('job-tomato', '2026-08-11')];
 
   it('writes every answered job as a record and never in the second voice', () => {
     const rows = bookRows(SEASON, BOTH, '2026-08-12', METRIC);
 
-    // The failure entry needs two things this build has neither of: a
-    // `diary_entries` row saying an assumption was made, and a template written
-    // in that voice carrying the rule that changed. See `CHANGED_RULES`.
+    // A job going wrong is still unrecorded: it needs a `diary_entries` row
+    // saying an assumption was made, and a template written in that voice
+    // carrying the rule that changed. See `CHANGED_RULES`. A plant coming to
+    // nothing is a different fact and is filed below.
     expect(rows.filter((row) => row.kind === 'failure')).toEqual([]);
     expect(entriesOf(rows)).toHaveLength(BOTH.length);
   });
@@ -182,6 +230,224 @@ describe('the two rows the book cannot fill yet', () => {
     // `planting_stage_events` is what decides one, and the app carries a stage
     // snapshot rather than the transitions. See `FIRSTS_OF_THE_YEAR`.
     expect(entriesOf(rows).map((entry) => entry.firstOfYear)).toEqual([false, false]);
+  });
+});
+
+/**
+ * A bed the season ended twice over: one plant picked, one that came to nothing.
+ *
+ * Both are terminal and the drawing draws them identically, which is the whole
+ * reason the book has to tell them apart. Neither of them is a job, so no answer
+ * in the log can release either.
+ */
+const ENDED_BED = gardenSpaceOf({
+  id: 'space-ended',
+  name: 'The long bed',
+  containers: [{ id: 'bed' }],
+  plantings: [
+    {
+      id: 'picked',
+      container: 'bed',
+      crop: 'radish',
+      status: 'harvested',
+      stage: 'harvest',
+      startedOn: '2026-08-20',
+    },
+    {
+      id: 'came-to-nothing',
+      container: 'bed',
+      crop: 'basil',
+      status: 'failed',
+      stage: 'seedling',
+      startedOn: '2026-09-01',
+    },
+  ],
+});
+
+/** The same season, standing on that bed rather than on the seeded one. */
+const ENDED: Season = { ...SEASON, spaces: [ENDED_BED] };
+
+/** The second-voice rows a book holds, which is what every test below counts. */
+function failuresOf(rows: readonly DiaryRow[]): readonly DiaryFailureEntry[] {
+  return rows.filter((row) => row.kind === 'failure').map((row) => row.entry);
+}
+
+describe('a plant that came to nothing', () => {
+  /** After the median first autumn frost, which is the day the season ends. */
+  const AFTERWARDS = '2026-10-20';
+
+  it('files one entry for it, and none for the plant that was picked', () => {
+    const failures = failuresOf(bookRows(ENDED, [], AFTERWARDS, METRIC));
+
+    expect(failures).toHaveLength(1);
+    expect(failures[0]?.id).toContain('came-to-nothing');
+  });
+
+  it('says what happened, why, and what the product changed', () => {
+    const entry = failuresOf(bookRows(ENDED, [], AFTERWARDS, METRIC))[0];
+
+    // The three parts the design system's failure card is made of, and the
+    // place line every other entry in the lane carries.
+    expect(entry?.headline).toBe('Nothing came of the basil');
+    expect(entry?.note).toBe(
+      'It went in on 1 Sep and the season ended before there was anything to pick.',
+    );
+    expect(entry?.changed).toBe('We stopped planning work for it.');
+    expect(entry?.place).toBe('The long bed');
+  });
+
+  it('dates it the day the season ended rather than the day the book is opened', () => {
+    // Two different days to open the book on, and one date on the entry. The
+    // day comes from the climate cell the plan was built against, which is the
+    // same reading `end.ts` took when it wrote the status.
+    const early = failuresOf(bookRows(ENDED, [], AFTERWARDS, METRIC))[0];
+    const late = failuresOf(bookRows(ENDED, [], '2026-12-25', METRIC))[0];
+
+    expect(early?.date).toBe(late?.date);
+    expect(early?.date).not.toBe(AFTERWARDS);
+    expect(early?.date.localeCompare(AFTERWARDS)).toBeLessThan(0);
+  });
+
+  it('files nothing ahead of the day the book is opened on', () => {
+    // The garden's status and the app's clock are settled by two different
+    // hooks, so a garden that has run past the day being drawn is reachable.
+    // A book that stated it would come to nothing would be a prediction.
+    expect(failuresOf(bookRows(ENDED, [], '2026-08-12', METRIC))).toEqual([]);
+  });
+
+  it('stands in the one dated lane, in date order, beside the answered jobs', () => {
+    const rows = bookRows(ENDED, [done('job-basil', '2026-07-31')], AFTERWARDS, METRIC);
+    const dated = rows.flatMap((row) =>
+      row.kind === 'entry' || row.kind === 'failure' ? [row.entry.id] : [],
+    );
+
+    expect(dated).toEqual(['job-basil', 'came-to-nothing:came-to-nothing']);
+    // The answered job is still an ordinary record; only the ending is not.
+    expect(entriesOf(rows).map((entry) => entry.id)).toEqual(['job-basil']);
+  });
+});
+
+/**
+ * The bed the melon and the kale were chosen for and never went into.
+ *
+ * Both are the crops the silence was measured on, and both are still `planned`,
+ * which is why the ending above can never speak for either: `end.ts` ends an
+ * `active` planting, and neither of these ever becomes one.
+ */
+const NEVER_SOWN_BED = gardenSpaceOf({
+  id: 'space-never-sown',
+  name: 'Deep melon bed',
+  containers: [{ id: 'deep-bed', depthCm: 61 }],
+  plantings: [
+    { id: 'melon', container: 'deep-bed', crop: 'cantaloupe', quantity: 2, status: 'planned' },
+    { id: 'radish-ahead', container: 'deep-bed', crop: 'radish', quantity: 40, status: 'planned' },
+  ],
+});
+
+/**
+ * The same season, standing on that bed.
+ *
+ * The cantaloupe's own curated record is added to the season's crops, because a
+ * season carries the records for what its own garden plants and the seeded one
+ * plants no melon. The book refuses a crop it has no record for, which is the
+ * same refusal every other surface makes.
+ */
+const NEVER_SOWN: Season = {
+  ...SEASON,
+  crops: new Map([...SEASON.crops, ['cantaloupe', curatedCrop('cantaloupe')]]),
+  spaces: [NEVER_SOWN_BED],
+};
+
+describe('a plant whose sowing time ran out', () => {
+  /**
+   * Past the melon's own three-day window and inside the radish's.
+   *
+   * The melon shuts on 5 May and the radish sows again counted back from the
+   * first autumn frost until 30 August, so on this day the same bed holds one
+   * of each and the book has to tell them apart.
+   */
+  const MIDSUMMER = '2026-06-20';
+
+  /** The day the engine says the melon's window shut, in the season's own year. */
+  const SHUT_ON = '2026-05-05';
+
+  /** The one entry the melon files, wherever the book is opened. */
+  function melonEntry(today: string): DiaryFailureEntry | undefined {
+    return failuresOf(bookRows(NEVER_SOWN, [], today, METRIC)).find((entry) =>
+      entry.id.startsWith('melon'),
+    );
+  }
+
+  it('files one entry for it, and none for the crop still holding a window', () => {
+    const failures = failuresOf(bookRows(NEVER_SOWN, [], MIDSUMMER, METRIC));
+
+    expect(failures).toHaveLength(1);
+    expect(failures[0]?.id).toBe('melon:sowing-time-ran-out');
+  });
+
+  it('says what happened, why, and what the product changed', () => {
+    const entry = melonEntry(MIDSUMMER);
+
+    expect(entry?.headline).toBe('Sowing time ran out for the cantaloupe');
+    expect(entry?.note).toBe(
+      'The last day it could have gone in was 5 May, and it was still to plant.',
+    );
+    expect(entry?.changed).toBe('We stopped planning a sowing for it.');
+    expect(entry?.place).toBe('Deep melon bed');
+  });
+
+  it('dates it the day the product decided it, not the day the book is opened', () => {
+    // The engine's own day, off `sowingOutlookFor`, which is the same
+    // `SowWindow` closing date the sowing rules stop on. Two days to open the
+    // book on, one date on the entry.
+    expect(melonEntry(MIDSUMMER)?.date).toBe(SHUT_ON);
+    expect(melonEntry('2026-12-25')?.date).toBe(SHUT_ON);
+  });
+
+  it('files nothing while the window is still open', () => {
+    expect(failuresOf(bookRows(NEVER_SOWN, [], '2026-05-04', METRIC))).toEqual([]);
+  });
+
+  it('files one for the radish too, once its own last window has gone', () => {
+    // Its record states a late sowing counted back from the frost, so it holds
+    // a window three months after the melon has lost every one of its own.
+    const ids = failuresOf(bookRows(NEVER_SOWN, [], '2026-12-25', METRIC)).map((e) => e.id);
+
+    expect(ids).toStrictEqual(['melon:sowing-time-ran-out', 'radish-ahead:sowing-time-ran-out']);
+  });
+
+  it('files nothing about a plant the gardener bought rather than sowed', () => {
+    const bought: Season = {
+      ...NEVER_SOWN,
+      spaces: [
+        gardenSpaceOf({
+          id: 'space-bought',
+          name: 'Bought bed',
+          containers: [{ id: 'deep-bed', depthCm: 61 }],
+          plantings: [
+            {
+              id: 'melon',
+              container: 'deep-bed',
+              crop: 'cantaloupe',
+              source: 'seedling',
+              status: 'planned',
+            },
+          ],
+        }),
+      ],
+    };
+
+    expect(failuresOf(bookRows(bought, [], MIDSUMMER, METRIC))).toEqual([]);
+  });
+
+  it('stands in the one dated lane, in date order, beside the answered jobs', () => {
+    const rows = bookRows(NEVER_SOWN, [done('job-basil', '2026-07-31')], MIDSUMMER, METRIC);
+    const dated = rows.flatMap((row) =>
+      row.kind === 'entry' || row.kind === 'failure' ? [row.entry.id] : [],
+    );
+
+    // May before July, which is the whole of what the lane does with it.
+    expect(dated).toEqual(['melon:sowing-time-ran-out', 'job-basil']);
   });
 });
 

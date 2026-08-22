@@ -1,4 +1,5 @@
 import { countWord, countWordCapitalised } from '../day/copy';
+import type { WireReplanAdded } from '../generated/seeded-season';
 
 /**
  * Every sentence onboarding says, in one file.
@@ -117,6 +118,47 @@ export const NO_SUCH_PLACE = 'I could not find that one. Try the nearest town in
  */
 export const COULD_NOT_LOOK = 'I could not reach the map. Try again when you have signal.';
 
+/**
+ * The heading over either of those two, on the ruled card that carries them.
+ *
+ * One heading for both because it names the act that did not happen and they
+ * are two reasons for the same one. The sentence under it is whichever of the
+ * two applies, so the card says what happened and what to do about it without
+ * either half repeating the other.
+ */
+export const COULD_NOT_PLACE_YOU = 'I could not find where you are';
+
+/**
+ * What the end of a flow says when it did not happen.
+ *
+ * Two headings and one sentence, because the two flows end in two different
+ * acts and both fail the same way: the climate archive or the forecast did not
+ * answer. `component-states.html`'s ruled late card is the shape, so the heading
+ * is the agent's own statement and the reason sits under it, and it is drawn
+ * above the control that failed because that control is the retry it offers.
+ *
+ * Until 14 August 2026 neither was drawn anywhere. The flow set a failed phase,
+ * no screen read it, and the gardener was left on a shortlist with a button that
+ * had done nothing twice.
+ */
+export const COULD_NOT_PLANT_YOUR_GARDEN = 'I could not plant your garden';
+
+/** The same, for the flow that adds one more space. */
+export const COULD_NOT_ADD_THIS_SPACE = 'I could not add this space';
+
+/**
+ * The same again, for the flow that adds one plant to a space that exists.
+ *
+ * `scenario-add-planting.html` builds it out of the line above with the same
+ * verb swap the control below takes, and the captain took it as written on
+ * 17 August 2026: the agent's own *I*, no code on the surface, and none of the
+ * three words `voice-rules.html` bans.
+ */
+export const COULD_NOT_PLANT_THAT = 'I could not plant that';
+
+/** What sits under either heading, which is the same fact and the same remedy. */
+export const COULD_NOT_FINISH = 'Nothing has been lost. Try again when you have signal.';
+
 /* ---------------------------------------------------------------------------
  * The refusal, which is a route and never a dead end
  * ------------------------------------------------------------------------ */
@@ -134,6 +176,46 @@ export const LOCATION_REFUSED =
 
 /** What the screen says when the fix itself failed rather than being refused. */
 export const LOCATION_FAILED = 'I could not read your location just now. Tell me the town instead.';
+
+/* ---------------------------------------------------------------------------
+ * What a step says when it finds it has nothing to draw from
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The heading over a step that needs a place and has not got one.
+ *
+ * Two steps of this flow can only be drawn from the place: step 1c states what
+ * was found, and step 7 narrows a shortlist against the season it opens. Both
+ * used to answer an empty fragment, which is a blank stage under a working
+ * progress bar and a working Next, and it is how a route nobody could reach
+ * stayed invisible through nine slices. `component-states.html`'s ruled late
+ * card is what a failure the app has to say is drawn in, and this is one: the
+ * agent's own heading, the reason under it, and one action that helps.
+ *
+ * It never uses the word error and never blames the gardener, which is the same
+ * rule the two step-one failures above are written to.
+ */
+export const NO_PLACE_HEADING = 'I do not know where you are yet';
+
+/** What it says under that heading, which is the fact and nothing else. */
+export const NO_PLACE_SENTENCE =
+  'Your frost dates come from where you live, and I have not got a place to read them off. Tell me the town and nothing else changes.';
+
+/** The one action under it, which opens the screen that takes a typed town. */
+export const TELL_ME_THE_TOWN = 'Tell me the town';
+
+/**
+ * The heading over step 7 when an answer behind the shortlist is missing.
+ *
+ * A different fact from the one above and it needs a different action, so it is
+ * a different card: the place is there and one of the answers about the space
+ * is not, and the way to give it is the way back rather than the town.
+ */
+export const NOT_ENOUGH_YET_HEADING = 'I cannot narrow this down yet';
+
+/** What it says under that heading. */
+export const NOT_ENOUGH_YET_SENTENCE =
+  'I am missing something about the bed itself, so anything I offered would be a guess. Go back a step and I will ask again.';
 
 /* ---------------------------------------------------------------------------
  * Step 1c: found you
@@ -353,8 +435,30 @@ export const NOT_SURE_WHICH_WAY = 'I am not sure which way it faces';
 export const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
 
 /** Why the question exists at all, which is the one thing nothing else can answer. */
-export const PURPOSE_BODY =
-  'This is the one thing I cannot work out from anywhere else. Your bed suits food and flowers equally well.';
+export const PURPOSE_BODY = 'This is the one thing I cannot work out from anywhere else.';
+
+/**
+ * The claim the agent earned about one bed, which only setting up has earned.
+ *
+ * `garden-plot.html` ruled on this sentence for the surface that *changes* the
+ * answer: it is true of a south-facing bed with six hours of sun and false of a
+ * shaded one, so it stays where it was earned rather than being said of every
+ * bed. `scenario-add-space.html` carries the same ruling into adding a space,
+ * where the gardener has just described a shaded pot under a roof and this
+ * sentence would tell them it suits flowers as well as food.
+ *
+ * Not exported, because the one surface that still says it says it through the
+ * constant below. Where the claim can be derived per bed it can come back.
+ */
+const SUITS_FOOD_AND_FLOWERS = 'Your bed suits food and flowers equally well.';
+
+/**
+ * The two sentences setting up says under the question.
+ *
+ * Composed here rather than at the screen, for the reason `PURPOSE_NOTE` below is:
+ * a sentence two surfaces share is written once and joined once.
+ */
+export const PURPOSE_BODY_SETTING_UP = `${PURPOSE_BODY} ${SUITS_FOOD_AND_FLOWERS}`;
 
 /**
  * What the shortlist's own line says the bed is for.
@@ -376,9 +480,20 @@ export const FLOWERS_TO_LOOK_AT = 'Flowers to look at';
 export const BOTH = 'Both';
 export const JUST_WANT_TO_TRY_IT = 'I just want to try it';
 
+/**
+ * What answering it changes, which is the whole of the promise it makes.
+ *
+ * Its own constant because two surfaces say it and only one of them says the
+ * sentence after it. `garden-plot.html` drops *Change it whenever you like* on
+ * the screen that changes the answer, "because this surface **is** the change,
+ * and telling a gardener they may change something while they are changing it
+ * is the product not listening". Splitting the note is what keeps the sentence
+ * both surfaces share written once.
+ */
+export const PURPOSE_CHANGES_WHAT_IS_NEXT = 'It changes what I put in front of you next.';
+
 /** What it changes, and that it is never locked in. */
-export const PURPOSE_NOTE =
-  'It changes what I put in front of you next. Change it whenever you like.';
+export const PURPOSE_NOTE = `${PURPOSE_CHANGES_WHAT_IS_NEXT} Change it whenever you like.`;
 
 /* ---------------------------------------------------------------------------
  * Step 6: how much time
@@ -413,11 +528,17 @@ export const TIME_NOTE = 'Ten minutes a week still grows radishes. It grows fewe
 /**
  * The heading over the shortlist, which names how many are on it.
  *
+ * `scenario-onboarding.html` draws it at four, "Four that suit this bed", and
+ * the same card puts the count as low as one. The verb agrees with the count,
+ * because a list of one headed "One that suit this bed" is the agent writing
+ * badly, and a shortlist narrowed to what can still be sown today reaches one
+ * late in the year.
+ *
  * @param count - How many crops the shortlist holds.
  * @returns The heading.
  */
 export function shortlistTitle(count: number): string {
-  return `${countWordCapitalised(count)} that suit this bed`;
+  return `${countWordCapitalised(count)} that ${count === 1 ? 'suits' : 'suit'} this bed`;
 }
 
 /**
@@ -450,6 +571,24 @@ export function plantLabel(count: number): string {
 /** What it says with nothing ticked, when it is disabled. */
 export const PLANT_NOTHING_YET = 'Tick at least one to carry on';
 
+/**
+ * The same control while the garden is being planted.
+ *
+ * Pressing it derives the gardener's climate cell, reads a forecast and replays
+ * the whole first season on the device, which took eight seconds on a browser
+ * over a fast connection. Until 14 August 2026 it said nothing at all for the
+ * whole of that, which is what the captain reported as a button that does
+ * nothing. The label is the state, which is the rule every other working control
+ * in this flow is built on: `FINDING_YOU`, `LOOKING` and `ADDING_THIS_SPACE` are
+ * the same shape, and the states card gives this product no spinner to reach
+ * for.
+ *
+ * It names the garden rather than the crops because the count is on the resting
+ * label and a working label that changed with it would be two facts moving at
+ * once.
+ */
+export const PLANTING_YOUR_GARDEN = 'Planting it...';
+
 /** The escape route, and the second line that is the whole argument for it. */
 export const SEE_EVERYTHING_ELSE = 'See everything else that grows here';
 export const INCLUDING_THE_ONES_I_LEFT_OFF = 'Including the ones I left off, and why.';
@@ -468,6 +607,31 @@ export const NOTHING_SUITS_YET = 'Nothing I have curated suits this bed yet.';
 /** What it offers instead, which is the same escape route the shortlist carries. */
 export const NOTHING_SUITS_BODY =
   'I only put a crop in front of you once I have read three sources on it. Look at everything that does grow here and pick for yourself.';
+
+/**
+ * What the shortlist says when the year has run out rather than the catalogue.
+ *
+ * An extension to the system rather than a card it draws, and
+ * `docs/design-requests/2026-08-13-a-first-season-out-of-season.md` is the
+ * request it is staged in. It is built out of vocabulary the system publishes:
+ * voice rule 1, the action first and the reason behind it; voice rule 4, which
+ * is why the frost date is named rather than the season being called over; and
+ * voice rule 5, which is why it points at the full list rather than stopping.
+ *
+ * The shortlist offers only what can still be sown, so in late autumn it offers
+ * nothing. That is the state the captain accepted knowingly on 13 August 2026.
+ */
+export const NOTHING_LEFT_TO_SOW = 'Nothing left to sow this year.';
+
+/**
+ * The line under it, which names the frost that closed the year.
+ *
+ * @param frost - The first autumn frost for this place, already written as a date.
+ * @returns The line.
+ */
+export function nothingLeftToSowBody(frost: string): string {
+  return `Sown today, nothing that suits this bed would be ready before your first frost around ${frost}. Everything that grows here is still open to you.`;
+}
 
 /* ---------------------------------------------------------------------------
  * The escape route: everything that grows here
@@ -505,6 +669,39 @@ export function groupHeading(label: string, count: number): string {
 
 /** The control on a crop that does not fit, which never asks whether you are sure. */
 export const GROW_IT_ANYWAY = 'Grow it anyway';
+
+/**
+ * The control on a crop that fits, which says the same thing without the excuse.
+ *
+ * The word the struggling control carries is the word this one must not: there
+ * is nothing here to overrule. The app has already said the crop suits the
+ * place, so all that is left is the gardener saying they want it, and "anyway"
+ * would put an argument in front of a press that has none.
+ *
+ * The captain settled the control itself on 21 August 2026; `PlantCard` in
+ * `screens/onboarding/crops.tsx` records what was decided and why.
+ */
+export const GROW_IT = 'Grow it';
+
+/**
+ * The heading over a press of that control the app cannot honour.
+ *
+ * Eight of the nine struggles are the app's opinion about a garden it has never
+ * seen, and the gardener may overrule every one of them. The ninth is the app
+ * saying it has no curated route from a tray into the ground, and there is
+ * nothing in that for a gardener to disagree with; see
+ * `onboarding/grow-anyway.ts`.
+ *
+ * The sentence under it is the row's own reason, taken from the card rather than
+ * written again here. A second sentence saying the same thing is a second
+ * sentence to keep true, and this one is already right and already in the
+ * gardener's own words.
+ *
+ * It says what the app cannot do and never says the gardener chose wrongly,
+ * which is the rule the two step-one failures and both missing-answer cards
+ * above are written to.
+ */
+export const CANNOT_PLAN_THIS_ONE = 'I cannot plan this one';
 
 /* ---------------------------------------------------------------------------
  * The reason on a row, which is what makes a shortlist a shortlist
@@ -573,14 +770,87 @@ export const DISTINGUISHING_CLAUSE = {
 } as const;
 
 /**
+ * When the product will first sow a crop it is offering today.
+ *
+ * **An extension to the design system, marked as one.** The shortlist card
+ * writes one caption per row and it is the reason the crop is on the list;
+ * nothing on either card says when the work on that row starts, because the
+ * cards were drawn against a garden set up in spring where every offered crop
+ * could go in that week. Finding 5 of the fifth walkthrough measured what that
+ * silence costs: Seville on 1 March offers basil first, its next sowing is on
+ * 14 August, and a hundred and ten days later it had never once been offered.
+ * The captain settled the shape on 20 August 2026, which is to say the date and
+ * leave the crop where it is. The wording is the app's, and this note is it.
+ *
+ * **The voice picks the pronoun.** `voice-rules.html` gives "I" to what the
+ * agent decided and "you" to what the gardener must do, and this is the first
+ * kind: the crop can be ticked today and the product is the one holding the
+ * seed back. Saying "you can sow it from" would read as an instruction for a
+ * day four months off.
+ *
+ * **It named the near end alone until 21 August 2026, on a premise two crops
+ * break.** The reasoning was that a window is a fortnight or more wide, so its
+ * far end describes a season rather than a fact a gardener could act on.
+ * Cantaloupe and watermelon in Minneapolis have three days: the safety anchor
+ * holds the opening to the ninth-in-ten frost on 3 May and the curated band
+ * closes on 5 May, and neither record states a late sowing to follow it.
+ * Finding 3 of MVP walkthrough 8 measured a whole season of that silence, and on
+ * a window that narrow the far end is the whole of what the gardener needed to
+ * know. So both days are named wherever a day is named at all.
+ *
+ * **The second clause is about the year and not about the window the first names**,
+ * which is what lets one sentence carry a crop with two ways of starting. Basil
+ * in Minneapolis on 2 January opens under cover on 22 March and is still being
+ * sown outdoors on 3 July; a sentence naming the tray's own far end would have
+ * been true of a window and false about the crop.
+ *
+ * Neither date is a promise that a sowing will be offered: the soil gate can
+ * hold one inside its own window, which is exactly what happened to those two.
+ * Both are statements about when the product will take a sowing at all, and the
+ * far end is the harder of the two, because after it there is nothing.
+ *
+ * **Two rows draw it where a choice is being made, and one states it about a
+ * choice already made.** The shortlist is the first and the ticked group of the
+ * plant list is the second, because that group carries the shortlist's own row
+ * across word for word. The third is the Garden tab, from 22 August 2026: a crop
+ * the gardener has already chosen stands under a chip reading `to plant`, and
+ * this is what turns that promise into two dates. The fitting group of the plant
+ * list is none of the three, and `plantListReason` says why it therefore says
+ * nothing about the calendar.
+ *
+ * The Garden tab reads the engine's own held reason rather than working the
+ * window out again, which is what keeps the sentence identical on both surfaces.
+ * See `held/spoken.ts`, which is where every held sentence is written.
+ *
+ * @param opensOn - The day the sowing opens, already written as the day and month.
+ * @param lastDay - The last day a sowing of it is taken this year, written the same way.
+ * @returns The second sentence of the row's reason.
+ */
+export function notSownUntilLine(opensOn: string, lastDay: string): string {
+  return `I will not sow it until ${opensOn}, and I will take no sowing after ${lastDay}.`;
+}
+
+/**
  * The whole reason on a shortlist row.
+ *
+ * Two sentences where the sowing is still ahead, which is the same shape the
+ * plant-list card already draws on a row it has two things to say about:
+ * "Ready in 60 to 80 days. Not on your shortlist only because radish already
+ * covers the quick crop." The derived fact about the crop comes first and the
+ * product's own judgement second.
  *
  * @param maturity - What `maturityClause` returned.
  * @param distinguishing - One of `DISTINGUISHING_CLAUSE`, or null.
- * @returns One sentence.
+ * @param sownWhen - What `notSownUntilLine` returned, or null where a sowing is open today.
+ * @returns One sentence, or two where the sowing has not opened yet.
  */
-export function shortlistReason(maturity: string, distinguishing: string | null): string {
-  return distinguishing === null ? `${maturity}.` : `${maturity}, and ${distinguishing}.`;
+export function shortlistReason(
+  maturity: string,
+  distinguishing: string | null,
+  sownWhen: string | null,
+): string {
+  const reason = distinguishing === null ? `${maturity}.` : `${maturity}, and ${distinguishing}.`;
+  return sownWhen === null ? reason : `${reason} ${sownWhen}`;
 }
 
 /**
@@ -606,6 +876,21 @@ export function crowdedOutLine(taken: string): string {
  * crop." The first half is the same clause the shortlist would have given the
  * crop, so a gardener reading the long list gets what the plant is before they
  * get why it is not on the short one.
+ *
+ * **It said when the crop would be sown, for one day.** The sentence was added
+ * here on 21 August 2026 against finding 3 of MVP walkthrough 8, so that a
+ * gardener hunting for one particular crop read the product's own judgement
+ * about the calendar; finding 2 of the ninth walkthrough took it back off again
+ * the next day. What the ninth measured is that this row is not a way to choose
+ * the crop: the fitting group of the plant list carries no tick, `PlantsBody`
+ * hands it no control at all, and cantaloupe and watermelon, which are the two
+ * crops the date was added for, are on no shortlist in any of the eight
+ * situations that walkthrough probed.
+ * So the date named a plan neither party could take up. A sowing sentence exists
+ * to inform a choice, and there is no choice on this row to inform.
+ *
+ * What the row still says is the answer to the question a gardener opened this
+ * list to ask: the crop grows here, and here is why it is not on the short list.
  *
  * @param maturity - What `maturityClause` returned.
  * @param leftOff - Why the crop is not on the shortlist.
@@ -660,8 +945,59 @@ export function runsPastSeasonLine(needs: number, has: number): string {
   return `Runs past your season. It needs ${String(needs)} days of warmth and you have ${String(has)} before the first frost.`;
 }
 
-/** The short form of the same fact, which sits beside the crop's name. */
-export const RUNS_PAST_YOUR_SEASON = 'Runs past your season';
+/**
+ * A crop this place suits, whose year has run out.
+ *
+ * The same shape as the sentence above it and for the same reason: the
+ * plant-list card requires "the constraint it breaks, with both numbers". The
+ * two are different facts, though, and the difference is the whole of the
+ * captain's decision of 13 August 2026. Running past the season is about the
+ * place and reads the same in March. This is about today, and in March the same
+ * crop is on the shortlist.
+ *
+ * @param needs - The crop's own span from sowing to picking, in days.
+ * @param left - Days from today to the first frost this crop is planned against.
+ * @returns The row's reason.
+ */
+export function tooLateThisYearLine(needs: number, left: number): string {
+  return `Too late to start this year. It needs ${String(needs)} days from sowing and you have ${String(left)} before the first frost.`;
+}
+
+/**
+ * A crop whose sowing window shut, and whose record gives it no later one.
+ *
+ * The third of the three, and the design system settled its words on 16 August
+ * 2026. The two above are both about a crop the calendar could still take: one
+ * says the place is too short for it and the other says the year has run down
+ * past what it needs. This one is a fact about the record instead. The crop
+ * would still ripen in the days that are left, and `sowing.late_sowing_habit`
+ * says outright that no consulted source publishes a sowing this late for it,
+ * so the product refuses one rather than dating it on arithmetic alone.
+ *
+ * Saying "Too late to start this year. It needs 110 days from sowing and you
+ * have 129 before the first frost" there would read as a sum that does not add
+ * up, because it does not: the season is long enough and the sowing is still
+ * refused. So the sentence names the window instead, and says there is no second
+ * sowing, which is the part a gardener would otherwise wait for.
+ *
+ * **The label is the card's, and "Too late to sow this year" is refused by
+ * name.** `scenario-plant-list.html` states it as a rule: no two refusals may
+ * open with the same words, and that label stood one row away from "Too late to
+ * start this year" on a real list, differing by one verb in the middle. A
+ * Minneapolis raised bed on 20 June 2027 draws cabbage, cantaloupe and
+ * cauliflower next to each other, and start and sow are the same act to a
+ * beginner, so the verb cannot carry the difference. "Past its sowing window"
+ * names the thing that shut, and it is the only one of the three that speaks
+ * about the crop rather than about the gardener's place or year. "No second
+ * sowing" is the card's own phrase too, the negative of the lettuce row's "so a
+ * second sowing still has time".
+ *
+ * @param shutDaysAgo - Days from the day the window closed to today.
+ * @returns The row's reason.
+ */
+export function noSowingLeftLine(shutDaysAgo: number): string {
+  return `Past its sowing window. It shut ${String(shutDaysAgo)} days ago and this crop has no second sowing.`;
+}
 
 /**
  * A crop that wants deeper soil than the space has.
@@ -671,11 +1007,30 @@ export const RUNS_PAST_YOUR_SEASON = 'Runs past your season';
  * @returns The row's reason.
  */
 export function tooShallowForItLine(needs: string, has: string): string {
-  return `It wants ${needs} of soil and this one is ${has}.`;
+  return `Not deep enough. It wants ${needs} of soil and this one is ${has}.`;
 }
 
-/** The short form of the same fact. */
-export const NOT_DEEP_ENOUGH = 'Not deep enough';
+/**
+ * The same refusal where both figures are written the same way.
+ *
+ * A container depth is stated to the whole inch, because that is the precision a
+ * source publishes one at and the precision a gardener has. So two depths that
+ * really do differ can be written the same word, and the sentence above then
+ * reads "it wants 12 in of soil and this one is 12 in", which argues with
+ * itself. The gardener reads that as the product being broken rather than as a
+ * fact about their bed, which is the one thing a refusal must never do.
+ *
+ * The requirement is stated once and the bed is described rather than measured
+ * again. "Just short" is the whole of what is known and it is exactly true: the
+ * two figures were written the same, so the shortfall is under one step of the
+ * precision they were written at.
+ *
+ * @param needs - `container_depth_min_cm`, already written in the gardener's units.
+ * @returns The row's reason.
+ */
+export function barelyTooShallowLine(needs: string): string {
+  return `Not deep enough. It wants ${needs} of soil, and this one is just short of that.`;
+}
 
 /**
  * A crop that wants more sun than the space is reckoned to get.
@@ -685,11 +1040,8 @@ export const NOT_DEEP_ENOUGH = 'Not deep enough';
  * @returns The row's reason.
  */
 export function notEnoughSunLine(needs: number, has: number): string {
-  return `It wants ${String(needs)} hours of sun a day and this one is reckoned at ${String(has)}.`;
+  return `Not enough sun. It wants ${String(needs)} hours of sun a day and this one is reckoned at ${String(has)}.`;
 }
-
-/** The short form of the same fact. */
-export const NOT_ENOUGH_SUN = 'Not enough sun';
 
 /**
  * A crop that cannot be grown in the kind of container this space has.
@@ -698,11 +1050,8 @@ export const NOT_ENOUGH_SUN = 'Not enough sun';
  * @returns The row's reason.
  */
 export function wrongContainerLine(kind: string): string {
-  return `It cannot be grown in ${kind}.`;
+  return `Wrong container. It cannot be grown in ${kind}.`;
 }
-
-/** The short form of the same fact. */
-export const WRONG_CONTAINER = 'Wrong container';
 
 /**
  * A crop that cannot be grown indoors, in a space that is indoors.
@@ -713,8 +1062,80 @@ export function notIndoorsLine(): string {
   return 'It needs to be outside. Nothing indoors gives it the light it wants.';
 }
 
-/** The short form of the same fact. */
-export const NEEDS_TO_BE_OUTSIDE = 'Needs to be outside';
+/**
+ * A crop whose record states no way of starting it that this space could take.
+ *
+ * The fifth refusal about the place, and the design system's cards are silent
+ * on it, so the wording is settled here and named in the pull request that made
+ * it. `data/enums/propagation_method.yaml` defines `direct_sow` as seed straight
+ * into its final position, and `ruleSowDirect` refuses one where the space holds
+ * no final position, so a record that states nothing else has no way onto a
+ * windowsill.
+ *
+ * **A greenhouse stopped reaching this row on 20 August 2026**, when the
+ * enumeration widened to say that a bed under glass is a final position too. A
+ * dwelling is the only place left that reaches it, and the sentence stays true
+ * of one: a windowsill is under cover. It waits on a crop rather than being
+ * dead, because the fourteen records that state nothing but a direct sowing all
+ * answer `indoor_viable: 'no'` and are refused one row earlier; the crop this
+ * speaks for is the microgreen or the chive the enumeration reserves
+ * `indoor_viable: 'yes'` for.
+ *
+ * **It opens on words no other refusal opens on**, which is the plant-list
+ * card's own rule: no two refusals may open the same way, because a gardener
+ * reads two of them a row apart. "It needs to be outside" is one row away and is
+ * a different claim, about light rather than about how the seed goes in, so the
+ * two sentences may not be merged either.
+ *
+ * @returns The row's reason.
+ */
+export function sownOutdoorsOnlyLine(): string {
+  return 'Sown outdoors only. The seed goes straight into the ground where it grows, and this space is under cover.';
+}
+
+/**
+ * A crop the product raises under cover and could never carry into the ground.
+ *
+ * The sixth refusal about the place, and like the fifth the design system's
+ * cards are silent on it, so the wording is settled here and named in the pull
+ * request that made it. Sowing under cover is a promise: the card says "These
+ * go outside in about 9 weeks" and means it. Where a curated figure the move
+ * itself rests on is marked low, the product cannot make that move, so it must
+ * not make the promise either. Finding 3 of MVP walkthrough 7 is what the
+ * silence cost: a sweet pepper sown on 1 March, five cards, and nothing at all
+ * after 30 March.
+ *
+ * **It names no number, and that is the honest shape of it.** The three
+ * calendar refusals state both figures because both are known. This one is the
+ * product declining to guess, so there is no second figure to set beside a
+ * first, and inventing one would be the fault the refusal exists to report.
+ *
+ * **It opens on words no other refusal opens on**, which is the plant-list
+ * card's own rule. "Sown outdoors only" is the nearest row and is the opposite
+ * claim, about a crop that has no tray rather than one that cannot leave it.
+ *
+ * @returns The row's reason.
+ */
+export function neverReachesTheGroundLine(): string {
+  return 'No way to plant it out. It has to be started under cover and moved outside, and I have nothing I would stand behind on how to make that move.';
+}
+
+/**
+ * A crop under cover was the only route to, on a day that route has shut.
+ *
+ * The calendar's third sentence and the one the space asks for. In a space that
+ * is not outdoors, sowing under cover is the whole of what the product can
+ * offer, so neither of the two sentences an outdoor bed uses is true here:
+ * "no second sowing" is a claim about the record, which may well state a late
+ * outdoor sowing this space could never take, and "too late to start this year"
+ * counts a season down that was never the constraint.
+ *
+ * @param shutDaysAgo - How long ago the window under cover closed, in days.
+ * @returns The row's reason.
+ */
+export function underCoverWindowShutLine(shutDaysAgo: number): string {
+  return `Its window under cover has shut. That is the only way to start it here, and it closed ${String(shutDaysAgo)} days ago.`;
+}
 
 /* ---------------------------------------------------------------------------
  * What each container is called, in the two forms this flow needs
@@ -832,6 +1253,17 @@ export const BEARING_NAME = {
   not_sure: 'Not sure which way',
 } as const;
 
+/**
+ * The same bearing as one bare word, which is how a space states its aspect.
+ *
+ * `garden-plot.html` draws the app bar's own meta line as `Outdoors · two raised
+ * beds · south · 6 h sun`, so the aspect stands there as the word on its own
+ * rather than as either of the two clauses below it. `not_sure` has no entry,
+ * because a gardener who did not say which way their space faces has said
+ * nothing for that line to carry.
+ */
+export const BEARING_WORD = { east: 'east', south: 'south', west: 'west' } as const;
+
 /** The same, lowered, for the middle of the shortlist's own sentence. */
 export const BEARING_CLAUSE = {
   east: 'east-facing',
@@ -850,20 +1282,18 @@ export const BEARING_CLAUSE = {
  * directive applied to an input: the user supplies the observation, the agent
  * supplies the judgement."
  *
- * `south` and `not_sure` are the design system's own sentences, from
- * `scenario-onboarding.html`. `east` and `west` are **an extension to this
- * system and are marked as one**: they are the only two bearings the compass
- * offers that no card writes a sentence for, and they belong back in the system
- * rather than here. `east` follows the south-east example in
- * `component-inputs.html`. `west` is deliberately not that sentence flipped,
- * because the two are not mirrors of each other: an east wall takes gentle
- * light while the air is still cool, and a west wall takes the same hours after
- * the day has already heated up, which is harder on anything that wilts.
+ * All three bearings are the design system's own sentences, from "What each
+ * bearing says" in `scenario-onboarding.html`, which settled east and west on
+ * 15 August 2026 and states there why they are not mirrors of each other.
+ *
+ * `not_sure` is **an extension to this system and is marked as one**: it is not
+ * a bearing, so no card writes a sentence for it, and whether the system should
+ * write one is an open question rather than something to settle here.
  */
 export const BEARING_MEANING = {
-  east: 'That gets good morning light and cools off once the sun goes round, by mid afternoon.',
+  east: 'Morning sun, then shade from the middle of the day. It comes while the ground is still cool, which is the gentle half of the day.',
   south: 'The best one there is. I will assume six hours of sun and correct it as things grow.',
-  west: 'That stays shaded until the middle of the day and then takes the full afternoon sun. It is the hotter half of the day, so anything that wilts easily will feel it.',
+  west: 'Shade until the middle of the day, then full afternoon sun. Heat and sun land together, so anything that wilts will feel it here.',
   not_sure: 'That is fine. I will assume six hours of sun and correct it as things grow.',
 } as const;
 
@@ -913,3 +1343,121 @@ export const GREENHOUSE_STRUCTURE_LABEL = {
 export const SHADED_FROM_OUTSIDE = 'Is anything shading it from outside?';
 export const SHADED_FROM_OUTSIDE_BODY =
   'A wall, a fence or a tree outside the glass takes hours off the day inside it.';
+
+/* ---------------------------------------------------------------------------
+ * The last step of adding a space: what to call it
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The word this question uses for a space, which is the space itself.
+ *
+ * A container's noun is its own kind, out of `@trellis/domain`. This is the one
+ * of the two the enumeration has no word for, because a space is not a kind of
+ * anything.
+ */
+export const SPACE_NOUN = 'space';
+
+/**
+ * What a screen asks when it wants a name for one thing.
+ *
+ * `component-inputs.html`'s own words, and it is the question behind both of the
+ * two free text fields in the whole product: "the name of a garden space, and
+ * the name of a city if location is entered by hand". `garden-plot.html` says
+ * why it is a step in this flow: "with one space a name is a label; with two it
+ * is how the gardener tells their spaces apart in the carousel and how tasks say
+ * where to go".
+ *
+ * A builder rather than one constant, because the naming card asks the same
+ * question about a container with the noun swapped, "so the two screens ask one
+ * question in one voice". It is declared here, beside the flow that asks it
+ * first, in the way the four purpose answers are; see `garden/purpose.ts`.
+ *
+ * @param noun - What the thing is: a space, or a container's own kind.
+ * @returns The question.
+ */
+export function askWhatYouCall(noun: string): string {
+  return `What do you call this ${noun}?`;
+}
+
+/** The one question the second flow asks that the first does not. */
+export const WHAT_DO_YOU_CALL_THIS_SPACE = askWhatYouCall(SPACE_NOUN);
+
+/**
+ * The control that ends the flow.
+ *
+ * `garden-plot.html` owns this string, in its table of the three strings the
+ * add-a-space flow needs that no card wrote. It was raised there on 13 August
+ * 2026 and settled the same day. The carousel card that opens the flow is
+ * `Add a space`, and no card wrote the one that closes it, so the word is
+ * built from the system's own vocabulary rather than written fresh: `this` is
+ * the word that card keeps on every surface that speaks about one particular
+ * space, which is why the purpose question is *What is this bed for?* and the
+ * row above it is *This space*.
+ */
+export const ADD_THIS_SPACE = 'Add this space';
+
+/**
+ * The same control while the space is being written and the plan rebuilt.
+ *
+ * `garden-plot.html` owns this string too, settled beside `ADD_THIS_SPACE` on
+ * 13 August 2026. The label is the state, which is the rule every other working
+ * control in this flow is built on: `FINDING_YOU` and `LOOKING` are the same
+ * shape, `component-states.html` gives this product no spinner to reach for,
+ * and `component-controls.html` has a control mid-act draw its working state
+ * rather than grey out.
+ */
+export const ADDING_THIS_SPACE = 'Adding it...';
+
+/**
+ * The same control while the planting is written and the plan rebuilt.
+ *
+ * `ADDING_THIS_SPACE`'s own turn applied to this flow's verb, settled in the
+ * same breath. The label is the state, and the control never becomes a spinner.
+ */
+export const PLANTING_IT = 'Planting it...';
+
+/**
+ * What the day says on the morning a new space rebuilt the plan.
+ *
+ * `garden-plot.html` owns this wording. It exists because of the decision of
+ * 12 August 2026, that adding a space re-plans from today across every space
+ * under the one shared weekly budget, and that the gardener has to be told
+ * their plan moved rather than have it quietly rewritten. No card had written
+ * that sentence, because no card had that decision in front of it, so the card
+ * raised it as a proposal on 13 August 2026 and the captain took it as written
+ * on 14 August 2026. It is the system's wording now rather than a local
+ * extension, and the app draws this sentence and no other.
+ *
+ * It is built to the rules the system already states. `voice-rules.html` gives
+ * the agent *I* for what it decided, puts the action first and the reason
+ * behind it, and requires a number rather than an adjective;
+ * `voice-confirmation.html` calls a
+ * visible consequence "the only reason anybody answers the second question".
+ * The second sentence is the reason, and it is the budget rule in the
+ * gardener's own terms rather than a restatement of the first.
+ *
+ * The noun is a counted slot as of 17 August 2026, settled by the captain on
+ * `scenario-add-planting.html`. Adding a plant rebuilds the plan for exactly the
+ * reason adding a space does, so it is the same event and the same sentence:
+ * "One word moves. Same hue, same mark, same absence of an action, same once and
+ * then never." Three answers were weighed and this is the one taken, over saying
+ * nothing for a plant, which the decision of 12 August 2026 rules out, and over
+ * a second sentence written for plants, which is two wordings of one settled
+ * line. It counts the way the jobs do, so a gardener who ticked two crops in one
+ * pass reads "your new plants".
+ *
+ * @param moved - How many jobs already promised changed day or window.
+ * @param added - What the gardener had just added, and how many of them.
+ * @returns The line on the quiet strip.
+ */
+export function planMovedLine(moved: number, added: WireReplanAdded): string {
+  const jobs = moved === 1 ? 'one job' : `${countWord(moved)} jobs`;
+  const thing = added.count === 1 ? ADDED_NOUN[added.noun] : `${ADDED_NOUN[added.noun]}s`;
+  return `I have moved ${jobs} to fit your new ${thing} in. Your week is shared across the whole garden.`;
+}
+
+/** The one word the sentence moves, which is the thing the gardener added. */
+const ADDED_NOUN: Readonly<Record<WireReplanAdded['noun'], string>> = {
+  space: 'space',
+  plant: 'plant',
+};

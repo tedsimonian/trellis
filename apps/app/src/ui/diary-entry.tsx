@@ -9,6 +9,7 @@ import type { DiaryEntry, DiaryFailureEntry } from '../diary/book';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { FrostMarkedText, FrostTag } from './frost';
 import { LeafIcon } from './icons';
+import { PROSE_MEASURE } from './prose';
 
 /**
  * The four things the diary lane draws: a chapter, an entry, the mark for today,
@@ -20,7 +21,7 @@ import { LeafIcon } from './icons';
  * garden is the decision this surface exists to hold.
  *
  * The system sets all three headings in its serif, because the diary narrates,
- * and the serif is bundled now: see `display-font.tsx`. All three take
+ * and the serif is bundled now: see `bundled-fonts.tsx`. All three take
  * `displaySmall`, read whole from the token document, whose stated use is the
  * diary itself: its month, its dates and an entry heading. Version 2.2.0 named
  * the three of them in that one line and brought the cards onto the step, so the
@@ -49,6 +50,35 @@ import { LeafIcon } from './icons';
  * way the scale already outranks the season glyph's 19px.
  */
 const BADGE_GLYPH_SIZE = tokens.icon.size.sm;
+
+/**
+ * The gap between the date margin and the note, in dp.
+ *
+ * `timeline-diary-entry.html` draws `.diary .de { gap: 16px }`, which is
+ * `space.md`. The lane drew `space.sm` until 2026-08-12 and started every note
+ * 4dp short of where the system puts it.
+ *
+ * Exported because the standing-in rows in `skeleton.tsx` have to start their
+ * lines at the same place: a skeleton whose whole job is that nothing steps
+ * sideways when the entries arrive cannot hold its own copy of this number.
+ */
+export const DIARY_ROW_GAP = tokens.space.md;
+
+/**
+ * The width of the date margin, in dp.
+ *
+ * `.diary .dt { flex: 0 0 32px }` on the same card, which is `space.xl`. With
+ * the gap above it, an entry's note starts 48dp in. Exported for the skeleton,
+ * for the reason the gap is.
+ *
+ * That 48 and the screen's own gutter are `layout.spineGutter`, which is the
+ * same lane measured from the edge of the screen rather than from the edge of
+ * the reading column. `screens-at-every-width.html` states it from that side
+ * and `layout/width.test.ts` holds the two together, because the lane travels
+ * with the block rather than staying at the panel edge: pinned to the screen at
+ * 707dp it would leave the date 108dp of empty canvas from the entry it dates.
+ */
+export const DIARY_DATE_MARGIN_WIDTH = tokens.space.xl;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -104,7 +134,7 @@ function createStyles(scheme: ColorScheme) {
       borderBottomColor: color('border.hairline', scheme),
       borderBottomWidth: tokens.border.hairline,
       flexDirection: 'row',
-      gap: tokens.space.sm,
+      gap: DIARY_ROW_GAP,
       paddingVertical: tokens.space.sm,
     },
     entryBody: {
@@ -132,6 +162,7 @@ function createStyles(scheme: ColorScheme) {
     },
     entryNote: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
       paddingTop: tokens.space['2xs'],
     },
@@ -153,7 +184,7 @@ function createStyles(scheme: ColorScheme) {
     // same place, which is what makes the book scannable by date.
     margin: {
       alignItems: 'flex-end',
-      width: tokens.space.xl,
+      width: DIARY_DATE_MARGIN_WIDTH,
     },
     marginDay: {
       ...textStyle('displaySmall'),
@@ -198,6 +229,7 @@ function createStyles(scheme: ColorScheme) {
     // apology and never an illustration.
     quiet: {
       ...textStyle('bodyMedium'),
+      ...PROSE_MEASURE,
       color: color('text.muted', scheme),
       paddingTop: tokens.space.sm,
     },

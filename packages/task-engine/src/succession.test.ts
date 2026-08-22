@@ -7,6 +7,8 @@ import {
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import type { CropRecord } from '@trellis/crop-schema/pure';
+
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { generateCandidates, type GenerationResult } from './generate.js';
 import { validateCandidates } from './validate.js';
@@ -16,6 +18,7 @@ import {
   contextAt,
   forecastFrom,
   planting,
+  realCrops,
 } from './fixtures.test-helper.js';
 
 /**
@@ -32,8 +35,10 @@ import {
  *   last frost on 21 April, because radish is hardy
  * - the first autumn frost is 14 October and radish takes at most 45 days from
  *   sowing to picking, so the last sowing that still matures is 30 August
- * - so the sowing window is what stops the chain here, and the frost cutoff is
- *   what stops it in a place with a shorter season
+ * - radish is sown at intervals, so its late window carries the season from the
+ *   2nd of June to the 30th of August and the chain runs through it
+ * - so the frost cutoff is what stops the chain here, and the sowing window only
+ *   stops it where a record says the crop has no late sowing at all
  */
 
 /** The succession candidate a pass produced, if it produced one. */
@@ -44,6 +49,22 @@ function successionOf(result: GenerationResult): TaskCandidate | undefined {
 /** The reason a pass gave for declining to produce one. */
 function heldReason(result: GenerationResult): string | undefined {
   return result.held.find((item) => item.family === 'sow.succession')?.reason;
+}
+
+/**
+ * The curated set, with radish answering `none` to whether it has a late sowing.
+ *
+ * The one field under test and nothing else, so the sentence being asserted is
+ * selected by a record rather than by a date. Every other crop is the real one.
+ *
+ * @returns The set, keyed by slug exactly as the real one is.
+ */
+async function cropsWithoutALateRadishSowing(): Promise<ReadonlyMap<string, CropRecord>> {
+  const crops = new Map(await realCrops());
+  const radish = crops.get('radish');
+  if (radish === undefined) throw new Error('The curated set has no radish.');
+  crops.set('radish', { ...radish, sowing: { ...radish.sowing, late_sowing_habit: 'none' } });
+  return crops;
 }
 
 /** A radish batch that actually went into the ground on a date. */
@@ -84,6 +105,20 @@ describe('sow.succession', () => {
     expect(candidate?.slot_values['days_since_last_sowing']).toBe(10);
     expect(candidate?.justification.crop_fields).toContain('sowing.succession_interval_days');
     expect(candidate?.justification.precondition).toContain('2027-04-05');
+  });
+
+  it('still cites the span it counts the chain back from, unchanged', async () => {
+    // The succession sowing has cited the span since it was written, because the
+    // chain stops at the last sowing that still matures before the frost and
+    // that date is counted back from it. Direct sowing gained the same citation
+    // on 21 August 2026 for the other reason, that the card states the figure.
+    // Two rules reaching one field by two roads is how a citation quietly turns
+    // into a bibliography, so this holds the older road open while the newer one
+    // is built beside it.
+    const context = await contextAt('2027-04-15', [sownOn('p1', '2027-04-05')]);
+    const candidate = successionOf(generateCandidates(context));
+
+    expect(candidate?.justification.crop_fields).toContain('sowing.days_to_maturity');
   });
 
   it('says nothing at all about a crop that is not sown in succession', async () => {
@@ -218,11 +253,27 @@ describe('the last sowing before the frost', () => {
     );
   });
 
-  it('says the sowing window closed when that is what stopped it, not the frost', async () => {
-    // In Minneapolis the radish window shuts on 2 June, months before the last
-    // sowing that could still be picked. Blaming the frost for that would be a
-    // sentence that is wrong half the time.
+  it('keeps the chain running after the curated band has shut', async () => {
+    // 12 June, ten days after radish's curated band closes on the 2nd. The chain
+    // used to be bounded by that band and stopped dead here, so a gardener who
+    // sowed on 1 June was told "sowing this crop again stopped for the season on
+    // 2027-06-02" while all three of the record's own sources say to keep going.
+    // It now runs to the last sowing that still matures, which is 30 August.
     const context = await contextAt('2027-06-12', [sownOn('p1', '2027-06-01')]);
+
+    expect(successionOf(generateCandidates(context))).toBeDefined();
+  });
+
+  it('says the sowing window closed when that is what stopped it, not the frost', async () => {
+    // The other branch of the same sentence, and the record is what selects it.
+    // A crop sown at intervals whose record says it has no late sowing runs out
+    // of window on the day its curated band shuts, months before the last sowing
+    // that could still be picked, and blaming the frost for that would be wrong.
+    // No curated record pairs those two answers today, so this is radish with
+    // the one field under test changed and nothing else.
+    const context = await contextAt('2027-06-12', [sownOn('p1', '2027-06-01')], {
+      crops: await cropsWithoutALateRadishSowing(),
+    });
 
     expect(heldReason(generateCandidates(context))).toBe(
       'sowing this crop again stopped for the season on 2027-06-02, when the outdoor sowing window for this crop closes',

@@ -255,8 +255,11 @@ describe('the validator', () => {
   });
 
   it('records every drop when the volume cap binds, rather than truncating silently', async () => {
+    // Every plant is already growing, so every candidate here is work the cap is
+    // allowed to withhold. A `planned` one would add a sowing, which
+    // `WITHHOLDING_COST_BY_FAMILY` puts outside the cap entirely.
     const context = await contextAt('2027-04-15', [
-      planting({ id: 'p1', crop_slug: 'radish' }),
+      planting({ id: 'p1', crop_slug: 'radish', status: 'active', current_stage_key: 'harvest' }),
       planting({ id: 'p2', crop_slug: 'radish', status: 'active', current_stage_key: 'seedling' }),
       planting({
         id: 'p3',
@@ -286,7 +289,12 @@ describe('the validator', () => {
     const context = await contextAt(
       '2027-04-15',
       [
-        planting({ id: 'p1', crop_slug: 'radish' }),
+        planting({
+          id: 'p1',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'harvest',
+        }),
         planting({
           id: 'p2',
           crop_slug: 'radish',

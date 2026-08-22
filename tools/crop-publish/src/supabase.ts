@@ -1,48 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema';
-import { createClient, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
+import { send, type ColumnValues, type LooseDatabase } from '@trellis/db/postgrest';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import type { CropChildRow, CropRow } from './rows.js';
 import type { PublishTarget } from './target.js';
-
-/**
- * One table, as loosely as the client will accept.
- *
- * There are no generated database types in this repository yet, and this
- * command deliberately does not wait for them: every response it reads is
- * parsed with Zod at the boundary instead, which is a stronger check than a
- * generated type because it runs against the bytes the server actually sent.
- * The client still needs a schema to resolve `from(table)` against, so this is
- * the widest one it accepts.
- */
-export interface CatalogueTable {
-  Row: Record<string, unknown>;
-  Insert: Record<string, unknown>;
-  Update: Record<string, unknown>;
-  Relationships: [];
-}
-
-/**
- * A row interface, widened into the shape the client's writes accept.
- *
- * TypeScript gives an implicit index signature to a mapped type and withholds
- * one from an interface, and the client's `insert` and `upsert` want a value
- * with one. Mapping the row through this is what lets the typed row shapes in
- * `rows.ts` stay interfaces, which is the repository's own convention, without
- * a cast at the call site.
- */
-export type ColumnValues<TRow> = { readonly [Key in keyof TRow]: TRow[Key] };
-
-/** The public schema, as far as this command is concerned. */
-export interface CatalogueDatabase {
-  public: {
-    Tables: Record<string, CatalogueTable>;
-    Views: Record<string, CatalogueTable>;
-    Functions: Record<string, never>;
-    Enums: Record<string, never>;
-    CompositeTypes: Record<string, never>;
-  };
-}
 
 /**
  * How many rows one request may return.
@@ -55,7 +17,7 @@ export interface CatalogueDatabase {
 const PAGE_SIZE = 1000;
 
 /** The client this command writes with. */
-export type PublishClient = SupabaseClient<CatalogueDatabase>;
+export type PublishClient = SupabaseClient<LooseDatabase>;
 
 /**
  * Opens a client against the project the target names.
@@ -68,96 +30,9 @@ export type PublishClient = SupabaseClient<CatalogueDatabase>;
  * @returns A client for that project.
  */
 export function createPublishClient(target: PublishTarget): PublishClient {
-  return createClient<CatalogueDatabase>(target.url, target.secretKey, {
+  return createClient<LooseDatabase>(target.url, target.secretKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-}
-
-/**
- * How many times one request is attempted before the run gives up.
- *
- * Publishing the whole catalogue is around eighty requests over a public
- * network, and one dropped connection killing the run is not a useful failure
- * when every write is already idempotent. Three attempts, because a fault that
- * survives two retries is not the kind a third would clear.
- */
-const MAX_ATTEMPTS = 3;
-
-/** How long to wait after the first failed attempt, in milliseconds. Multiplied by the attempt. */
-const RETRY_DELAY_MS = 500;
-
-/** Any response this command reads, which is every response that can carry an error. */
-interface Responded {
-  readonly error: PostgrestError | null;
-}
-
-/**
- * Turns a failed request into an error naming the table it failed on.
- *
- * Every part Supabase filled in is printed, because a transport failure
- * sometimes carries only a code and reporting an empty message helps nobody.
- *
- * @param table - The table the request was against.
- * @param error - What Supabase reported.
- * @throws {Error} Always.
- */
-function raise(table: string, error: PostgrestError): never {
-  const said = [error.message, error.details, error.hint, error.code].filter(
-    (part) => typeof part === 'string' && part !== '',
-  );
-  const detail = said.length === 0 ? 'the request failed with no message' : said.join(' | ');
-  throw new Error(`${table}: ${detail}`);
-}
-
-/**
- * Whether a failed response is worth trying again.
- *
- * A PostgREST error always carries a SQLSTATE, so an empty code means the
- * request never reached Postgres at all: a dropped connection, a gateway
- * timeout, or a body that was not JSON. Those clear on their own. A constraint
- * violation or a permission refusal never will, and retrying one only delays
- * the message that says what is wrong.
- *
- * @param response - The response to judge.
- * @returns True when another attempt could succeed.
- */
-function isRetryable(response: Responded): boolean {
-  return response.error !== null && response.error.code === '';
-}
-
-/**
- * Waits, so a retry does not land in the same moment as the failure.
- *
- * @param milliseconds - How long to wait.
- */
-async function pause(milliseconds: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, milliseconds);
-  });
-}
-
-/**
- * Sends one request, retrying a transport failure and raising anything else.
- *
- * The request is a function rather than a promise because a Supabase query
- * builder runs when it is awaited, so retrying means building it again.
- *
- * @param table - The table the request is against, named in any failure.
- * @param request - Builds and sends the request.
- * @returns The successful response.
- * @throws {Error} When the request fails and retrying will not help.
- */
-async function send<TResponse extends Responded>(
-  table: string,
-  request: () => PromiseLike<TResponse>,
-): Promise<TResponse> {
-  let response = await request();
-  for (let attempt = 1; attempt < MAX_ATTEMPTS && isRetryable(response); attempt += 1) {
-    await pause(RETRY_DELAY_MS * attempt);
-    response = await request();
-  }
-  if (response.error !== null) raise(table, response.error);
-  return response;
 }
 
 /**

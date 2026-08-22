@@ -110,6 +110,10 @@ sowing:
   # aubergine in a climate with a last frost date.
   propagation_methods: [sow_indoor_transplant]
   succession_habit: single_sowing
+  # The crop is never sown outdoors, so there is no outdoor window for a
+  # late one to sit behind. This states a consequence of propagation_methods
+  # above rather than a claim any source makes about sowing this crop late.
+  late_sowing_habit: none
   # Utah State allows 8 to 10 weeks to grow the plant, Minnesota starts seed
   # about eight weeks before planting out, and both Iowa State and NC State's
   # transplant table give 6 to 8. The range covers all of them.

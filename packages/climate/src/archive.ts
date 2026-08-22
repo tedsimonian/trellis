@@ -1,4 +1,5 @@
 import { CLIMATE_NORMAL_PERIOD_YEARS, SOIL_TEMPERATURE_DEPTH_CM } from '@trellis/domain';
+import { readOpenMeteo } from '@trellis/open-meteo';
 import { z } from 'zod';
 
 import type { ArchiveDay } from './derive.js';
@@ -97,11 +98,32 @@ export function archiveUrl(query: ArchiveQuery): URL {
 }
 
 /**
- * Fetches a daily minimum temperature and soil temperature series.
+ * The rows an archive response carries, with nulls dropped rather than filled in.
  *
- * @param request - Host, coordinate, window and timeout.
+ * @param parsed - The response, already through the schema.
+ * @returns One row per day the archive holds a minimum for.
+ */
+function daysFrom(parsed: z.infer<typeof archiveResponseSchema>): readonly ArchiveDay[] {
+  const soil = parsed.daily[SOIL_TEMPERATURE_VARIABLE] ?? [];
+  const days: ArchiveDay[] = [];
+  parsed.daily.time.forEach((date, index) => {
+    const minimum = parsed.daily.temperature_2m_min[index];
+    if (typeof minimum !== 'number') return;
+    days.push({ date, temperatureMinC: minimum, soilTemperatureC: soil[index] ?? null });
+  });
+  return days;
+}
+
+/**
+ * Fetches a daily minimum temperature and soil temperature series, retrying a blink.
+ *
+ * `readOpenMeteo` is where the retry lives, because the thing that blinks is the
+ * service rather than this reader. `timeoutMs` stays the ceiling on one attempt,
+ * so the worst case is that ceiling three times over plus the backoff.
+ *
+ * @param request - Host, coordinate, window and per-attempt timeout.
  * @returns One row per day, with nulls dropped rather than filled in.
- * @throws {Error} When the request fails, times out, or returns a shape the schema rejects.
+ * @throws {Error} When every attempt blinked, or on a status or shape no attempt would clear.
  */
 export async function fetchArchive(request: ArchiveRequest): Promise<readonly ArchiveDay[]> {
   const url = archiveUrl({
@@ -109,21 +131,8 @@ export async function fetchArchive(request: ArchiveRequest): Promise<readonly Ar
     daily: ['temperature_2m_min', SOIL_TEMPERATURE_VARIABLE],
     models: [ARCHIVE_MODEL],
   });
-
-  const response = await fetch(url, { signal: AbortSignal.timeout(request.timeoutMs) });
-  if (!response.ok) {
-    throw new Error(`The archive returned ${String(response.status)} for ${url.pathname}.`);
-  }
-  const parsed = archiveResponseSchema.parse(await response.json());
-  const soil = parsed.daily[SOIL_TEMPERATURE_VARIABLE] ?? [];
-
-  const days: ArchiveDay[] = [];
-  parsed.daily.time.forEach((date, index) => {
-    const minimum = parsed.daily.temperature_2m_min[index];
-    if (minimum === undefined || minimum === null) return;
-    days.push({ date, temperatureMinC: minimum, soilTemperatureC: soil[index] ?? null });
-  });
-  return days;
+  const body = await readOpenMeteo(url, request.timeoutMs);
+  return daysFrom(archiveResponseSchema.parse(body));
 }
 
 /** A sentence a person can check, recording exactly what was read and from where. */

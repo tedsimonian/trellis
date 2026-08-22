@@ -20,7 +20,10 @@ const PORT_PROBE_TIMEOUT_MS = 500;
 /** The one interface anything here binds to. Nothing this harness runs belongs on a network. */
 export const LOOPBACK = '127.0.0.1';
 
-/** What each extension is served as. Enough for the four files the prototype is made of. */
+/**
+ * What each extension is served as. Enough for the four files the prototype is
+ * made of, and for the one face `pinned-face.ts` serves beside them.
+ */
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -28,6 +31,7 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.ttf': 'font/ttf',
 };
 
 /**
@@ -116,6 +120,13 @@ export async function serveDirectory(
             // a stale stylesheet is the failure this whole harness exists to
             // make visible, so it must not be the failure the harness has.
             'cache-control': 'no-store',
+            // A font is fetched under the cross-origin rules whatever else on
+            // the page is not, and the pages that ask for the pinned face are
+            // on other ports: the prototype on its own, the app on Expo's. So
+            // the face would be refused without this. Open to anything, because
+            // this binds to loopback alone and serves files a person on this
+            // machine can already read.
+            'access-control-allow-origin': '*',
           })
           .end(body);
       },

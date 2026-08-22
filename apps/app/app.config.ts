@@ -1,8 +1,11 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+import { color } from '@trellis/design-tokens';
+
 // The `.ts` extension is required here, because Expo transpiles this one file
 // and then lets Node resolve whatever it imports. See build-env.ts.
-import { resolveBuildEnv } from './build-env.ts';
+import { resolveBuildCommit, resolveBuildEnv } from './build-env.ts';
+import { BUILD_COMMIT_EXTRA_KEY } from './src/build-identity.ts';
 import { PUBLIC_ENV_EXTRA_KEY } from './src/env-contract.ts';
 
 /**
@@ -48,6 +51,26 @@ const EAS_PROJECT_ID = '61a93337-44d8-4bdd-8fc0-59f3444d23f8';
  * through a browser redirect.
  */
 const SCHEME = 'trellis';
+
+/**
+ * Where the drawn mark lives, relative to this file.
+ *
+ * Written once because six paths below share it and because
+ * `tools/brand/src/assets.ts` is the only other place that names this
+ * directory: those two files are the whole contract with Expo.
+ */
+const BRAND_DIRECTORY = 'assets/brand';
+
+/**
+ * How wide the mark is drawn on the splash, in dp.
+ *
+ * Android's rule for a splash icon without an icon background is that it "must
+ * be 288x288 dp, and fit within a circle 192 dp in diameter". `splash-mark.png`
+ * is cropped to exactly that safe circle, so naming 192 here puts the mark on
+ * the circle Android reserves for it rather than near it. iOS has no such rule
+ * and takes the same figure, so the two platforms open on the same picture.
+ */
+const SPLASH_MARK_DP = 192;
 
 /** Marketing version. EAS owns the Android version code, per `appVersionSource: remote` in eas.json. */
 const APP_VERSION = '0.1.0';
@@ -99,8 +122,24 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     runtimeVersion: {
       policy: 'fingerprint',
     },
+    // The mark, drawn by `pnpm brand:generate` from `tools/brand`. See
+    // `assets/brand/README.md` for what each file is and where it lands.
+    icon: `./${BRAND_DIRECTORY}/icon.png`,
     android: {
       package: APP_ID,
+      // Three layers rather than one, because a launcher masks an icon to
+      // whatever shape it likes and animates the two colour layers against each
+      // other. The trellis is the background, so it is the half that may be
+      // clipped, and the leaf is the foreground, so it stands in the safe zone
+      // and never is. `backgroundColor` is set as well as `backgroundImage`
+      // because Expo writes an `iconBackground` colour into colours.xml either
+      // way, and its default is white.
+      adaptiveIcon: {
+        foregroundImage: `./${BRAND_DIRECTORY}/adaptive-foreground.png`,
+        backgroundImage: `./${BRAND_DIRECTORY}/adaptive-background.png`,
+        monochromeImage: `./${BRAND_DIRECTORY}/adaptive-monochrome.png`,
+        backgroundColor: color('bg.canvas', 'light'),
+      },
     },
     ios: {
       bundleIdentifier: APP_ID,
@@ -120,7 +159,50 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     // light sensor instead. Asking for the permission to change a phone's
     // brightness, in order to never change it, is a permission prompt the
     // product would have to explain and could not justify.
-    plugins: ['expo-status-bar'],
+    //
+    // `expo-secure-store` is listed, and its one job here is Android. The
+    // plugin points the manifest's backup and data-extraction rules at the
+    // module's own XML, which keeps the keystore-backed entries out of Android
+    // Auto Backup and out of an ADB backup. That is the second half of what
+    // finding 17 of the 2026-08-10 audit named, the first half being that the
+    // session is encrypted at all; see `src/session/store.ts`. Face ID is
+    // refused rather than left at its default, because the app never passes
+    // `requireAuthentication` and an unused permission string still has to be
+    // explained to a store reviewer.
+    plugins: [
+      // Both bars are asked for as hidden here as well as at run time, and the
+      // two are not the same request. `src/system-bars.tsx` hides them once the
+      // JavaScript has mounted; these two entries write the flag into the
+      // Android theme, which each package's own activity lifecycle listener
+      // reads before the engine starts. Without them the phone draws its
+      // navigation over the splash and takes it away as the first screen
+      // arrives, which is a flash the gardener has no reason to see.
+      ['expo-status-bar', { hidden: true }],
+      ['expo-navigation-bar', { hidden: true }],
+      ['expo-secure-store', { faceIDPermission: false }],
+      // No configuration at all, deliberately. The plugin's options are an
+      // Android notification icon, a colour and a sound, and the design system
+      // publishes none of the three: it draws the notification as the platform
+      // draws it and settles only the channel, the words and the importance.
+      // The three channels are created by the app at first launch rather than
+      // declared here, because the phone and the server read one table for
+      // them, `NOTIFICATION_CHANNELS` in `@trellis/domain`, and a second copy
+      // in a build config could disagree with it silently.
+      'expo-notifications',
+      [
+        'expo-splash-screen',
+        {
+          image: `./${BRAND_DIRECTORY}/splash-mark.png`,
+          imageWidth: SPLASH_MARK_DP,
+          resizeMode: 'contain',
+          backgroundColor: color('bg.canvas', 'light'),
+          dark: {
+            image: `./${BRAND_DIRECTORY}/splash-mark-dark.png`,
+            backgroundColor: color('bg.canvas', 'dark'),
+          },
+        },
+      ],
+    ],
     // The React Compiler memoises the app for us, so the drawing layer holds no
     // hand-written `useMemo`, `useCallback` or `React.memo` at all.
     //
@@ -140,6 +222,11 @@ export default ({ projectRoot }: ConfigContext): ExpoConfig => {
     extra: {
       eas: { projectId: EAS_PROJECT_ID },
       [PUBLIC_ENV_EXTRA_KEY]: publicEnv,
+      // Which commit this bundle was made from, so the Account screen can say
+      // it. EAS sets the variable on its own build workers and nowhere else, so
+      // a bundle from the development server publishes nothing here and the row
+      // states that rather than a figure it made up. See `src/build-identity.ts`.
+      [BUILD_COMMIT_EXTRA_KEY]: resolveBuildCommit(),
     },
   };
 };

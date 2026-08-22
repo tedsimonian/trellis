@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext } from 'react';
 
 import { useUnitPreferences, type UnitPreferencesHandle } from './use-unit-preferences';
+import { useReach, type ReachHandle } from './you/use-reach';
 
 /**
  * The signed-in account, for every screen behind the tab bar.
@@ -18,6 +19,7 @@ import { useUnitPreferences, type UnitPreferencesHandle } from './use-unit-prefe
 export interface Account {
   readonly session: Session;
   readonly units: UnitPreferencesHandle;
+  readonly reach: ReachHandle;
 }
 
 const AccountContext = createContext<Account | null>(null);
@@ -36,13 +38,16 @@ export function AccountProvider({
   readonly children: React.ReactNode;
 }): React.JSX.Element {
   const units = useUnitPreferences();
-  return <AccountContext.Provider value={{ session, units }}>{children}</AccountContext.Provider>;
+  const reach = useReach();
+  return (
+    <AccountContext.Provider value={{ session, units, reach }}>{children}</AccountContext.Provider>
+  );
 }
 
 /**
  * The account, from inside a screen.
  *
- * @returns The session and the unit settings.
+ * @returns The session, the unit settings and the reach setting.
  * @throws {Error} When called outside the provider, which is a wiring mistake
  *         rather than a state a running app can reach.
  */

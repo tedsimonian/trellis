@@ -109,6 +109,10 @@ sowing:
   # cannot schedule. See the conflict note.
   propagation_methods: [sow_indoor_transplant]
   succession_habit: single_sowing
+  # Named for a fall sowing by all three publications and still none,
+  # because this record states no outdoor sowing window for a late one to be
+  # dated inside. See the conflict note below.
+  late_sowing_habit: none
   # Iowa State gives 4 to 6 weeks from sowing to planting out and Utah State
   # gives 5 to 6 weeks to grow a transplant. The range covers both.
   sow_indoor_weeks_before_transplant: { min: 4, max: 6 }
@@ -163,6 +167,30 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Hardening off
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Planting vegetables in midsummer for fall harvest
+      url: https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest
+      read_on: 2026-08-14
+      curator: ted
+      locator: Vegetables for midsummer planting, the crop list and its days to maturity
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: Fall Vegetable Gardening
+      url: https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening
+      read_on: 2026-08-14
+      curator: ted
+      locator: The fall vegetable planting chart, and the crops it names for a fall sowing
   conflicts:
     - field: sow_outdoor_weeks_relative_to_last_frost
       resolution: unresolved
@@ -186,6 +214,16 @@ sowing:
       note: >-
         The field is absent. The crop is never sown along a line in the ground on
         this record, so there is no gap between seeds for any task to state.
+    - field: late_sowing_habit
+      resolution: unresolved
+      note: >-
+        All three fall gardening publications name kale, and this record still
+        states no late sowing, because it states no outdoor sowing window at
+        all. The reason is the one the conflict above gives: no consulted
+        source publishes a kale sowing date as an offset from a frost, so the
+        record carries the transplant path alone and a late window would have
+        nothing to be dated inside. This field is the one to revisit the day an
+        offset arrives.
 
 water:
   water_need: moderate

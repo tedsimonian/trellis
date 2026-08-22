@@ -4,6 +4,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { TemperatureUnit, UnitSystem } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
+import { NOTICES_CAPTION } from '../notices/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { SeededSeasonProvider } from '../use-season.test-helper';
 import { styleOf } from '../ui/drawn.test-helper';
@@ -11,18 +12,21 @@ import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import {
   ACCOUNT,
   HOW_I_REACH_YOU,
-  MANAGE_SPACES,
+  NOTIFICATIONS_ARE_OFF,
   MEASUREMENTS,
+  SEE_THE_GARDEN,
   SIGN_OUT,
   TEMPERATURE,
   THEME,
   THE_APP,
+  TURN_THEM_ON_IN_YOUR_PHONE_SETTINGS,
   YOUR_GARDEN,
   YOU_TITLE,
   digestCaption,
   digestLine,
 } from '../you/copy';
-import { loadReach } from '../you/reach';
+import { ACCOUNT_DEFAULT_REACH, type Reach } from '../you/reach';
+import type { ReachHandle } from '../you/use-reach';
 import { YouScreen } from './you-screen';
 
 /**
@@ -43,6 +47,23 @@ import { YouScreen } from './you-screen';
 
 /** The palette the screen is drawn in, swapped per test. */
 const palette = vi.hoisted<{ scheme: ColorScheme }>(() => ({ scheme: 'light' }));
+
+/** What the phone says about letting messages through, swapped per test. */
+const platform = vi.hoisted<{ permission: 'granted' | 'denied' }>(() => ({
+  permission: 'granted',
+}));
+
+/**
+ * The notification permission, fixed rather than read.
+ *
+ * The real hook is a platform call and an `AppState` subscription, and both are
+ * proved in `notify/permission-watch.test.ts`. Replacing it is what lets this
+ * file draw the daily-message row in each of its three states.
+ */
+vi.mock('../notify/use-permission', () => ({
+  useNotificationPermission: () => platform.permission,
+  refreshNotificationPermission: () => undefined,
+}));
 
 /** What the theme row was told to become, so a press can be read back. */
 const chosen = vi.hoisted<{ value: string | null }>(() => ({ value: null }));
@@ -67,6 +88,27 @@ vi.mock('../use-theme', () => ({
 
 /** Both palettes, because a colour is the half of this the light theme cannot prove. */
 const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
+
+/**
+ * What the account says about being reached, already read.
+ *
+ * A plain object rather than the real store, because the store is a Supabase
+ * read and a Supabase write and neither is what this file is about. What it does
+ * carry is `ready`, which is the one thing the screen changes shape on.
+ *
+ * @param reach - The stored answer.
+ * @param ready - Whether the account has answered yet.
+ * @returns The handle.
+ */
+function reachHandle(reach: Reach = ACCOUNT_DEFAULT_REACH, ready = true): ReachHandle {
+  return {
+    reach,
+    ready,
+    saveFailed: false,
+    setEnabled: () => undefined,
+    setHour: () => undefined,
+  };
+}
 
 /** The address the account row states. */
 const ADDRESS = 'gardener@trellis.invalid';
@@ -111,23 +153,36 @@ function unitsHandle(
  *
  * @param scheme - The palette to draw it in.
  * @param units - The two unit settings, or the metric defaults.
- * @param onOpenGarden - Where the row counting the spaces leads.
- * @param onOpenAccount - Where the account row leads.
+ * @param leads - Where each of the five rows that lead somewhere goes.
+ * @param reach - What the account says about being reached.
+ * @param notifications - What the phone says about letting messages through.
  */
 async function draw(
   scheme: ColorScheme,
   units: UnitPreferencesHandle = unitsHandle().handle,
-  onOpenGarden: () => void = () => undefined,
-  onOpenAccount: () => void = () => undefined,
+  leads: {
+    readonly place?: () => void;
+    readonly garden?: () => void;
+    readonly account?: () => void;
+    readonly message?: () => void;
+    readonly notices?: () => void;
+  } = {},
+  reach: ReachHandle = reachHandle(),
+  notifications: 'granted' | 'denied' = 'granted',
 ): Promise<void> {
   palette.scheme = scheme;
   chosen.value = null;
+  platform.permission = notifications;
   await render(
     <ThemeProvider>
       <SeededSeasonProvider>
         <YouScreen
-          onOpenAccount={onOpenAccount}
-          onOpenGarden={onOpenGarden}
+          onOpenAccount={leads.account ?? (() => undefined)}
+          onOpenGarden={leads.garden ?? (() => undefined)}
+          onOpenMessage={leads.message ?? (() => undefined)}
+          onOpenNotices={leads.notices ?? (() => undefined)}
+          onOpenPlace={leads.place ?? (() => undefined)}
+          reach={reach}
           session={SESSION}
           units={units}
         />
@@ -164,8 +219,8 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
   it('states what the account says about being reached, rather than a written-down hour', async () => {
     await draw(scheme);
 
-    expect(screen.getByText(digestLine(loadReach()))).toBeTruthy();
-    expect(screen.getByText(digestCaption(loadReach()))).toBeTruthy();
+    expect(screen.getByText(digestLine(ACCOUNT_DEFAULT_REACH, true))).toBeTruthy();
+    expect(screen.getByText(digestCaption(ACCOUNT_DEFAULT_REACH, true))).toBeTruthy();
   });
 
   it('states the address that is signed in, under the account row’s own name', async () => {
@@ -178,34 +233,63 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
 describe('what leads somewhere, and what does not', () => {
   it('opens the Garden tab from the row that counts the spaces', async () => {
     const opened = vi.fn();
-    await draw('light', unitsHandle().handle, opened);
+    await draw('light', unitsHandle().handle, { garden: opened });
 
-    await userEvent.press(screen.getByRole('button', { name: new RegExp(MANAGE_SPACES, 'u') }));
+    await userEvent.press(screen.getByRole('button', { name: new RegExp(SEE_THE_GARDEN, 'u') }));
 
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
   it('opens the account from the row that names it', async () => {
     const opened = vi.fn();
-    await draw('light', unitsHandle().handle, () => undefined, opened);
+    await draw('light', unitsHandle().handle, { account: opened });
 
     await userEvent.press(screen.getByRole('button', { name: new RegExp(ADDRESS, 'u') }));
 
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves the zone and the digest as statements, not as buttons', async () => {
-    await draw('light');
+  it('opens the place from the row that states the zone', async () => {
+    const opened = vi.fn();
+    await draw('light', unitsHandle().handle, { place: opened });
 
-    // Two rows, two destinations that are not built. The chevron follows the
-    // destination, so neither is a button and neither carries a mark promising
-    // one. They become buttons on the day their surfaces land.
-    const names = screen
-      .getAllByRole('button')
-      .map((control) => String(control.props['accessibilityLabel'] ?? ''));
+    await userEvent.press(screen.getByRole('button', { name: /^Zone /u }));
 
-    expect(names.some((name) => name.startsWith('Zone '))).toBe(false);
-    expect(names.some((name) => name.includes('message a day'))).toBe(false);
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the notices from the row that names them', async () => {
+    // `docs/licensing.md` makes a screen listing what the app carries a gate on
+    // any public release, and a screen nobody can reach closes nothing. This is
+    // the reaching.
+    const opened = vi.fn();
+    await draw('light', unitsHandle().handle, { notices: opened });
+
+    await userEvent.press(screen.getByRole('button', { name: new RegExp(NOTICES_CAPTION, 'u') }));
+
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the daily message from the row that states it', async () => {
+    const opened = vi.fn();
+    await draw('light', unitsHandle().handle, { message: opened });
+
+    await userEvent.press(screen.getByRole('button', { name: /message a day/u }));
+
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('leads with what the phone will do where it will do nothing', async () => {
+    await draw('light', unitsHandle().handle, {}, reachHandle(), 'denied');
+
+    // `screens-daily-message.html` draws a third row state, and the chevron
+    // stays on it, "because the screen behind it is where the way through is".
+    expect(screen.getByText(NOTIFICATIONS_ARE_OFF)).toBeTruthy();
+    expect(screen.getByText(TURN_THEM_ON_IN_YOUR_PHONE_SETTINGS)).toBeTruthy();
+    expect(screen.queryByText(digestLine(ACCOUNT_DEFAULT_REACH, true))).toBeNull();
+    expect(
+      screen.getByRole('button', { name: new RegExp(NOTIFICATIONS_ARE_OFF, 'u') }),
+    ).toBeTruthy();
   });
 
   it('carries no way out of its own, because the account screen holds it', async () => {
@@ -265,5 +349,56 @@ describe('the three settings rows, which must do exactly what they did before', 
     expect(screen.queryByText(THE_APP)).toBeNull();
     expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
     expect(screen.getByText(HOW_I_REACH_YOU)).toBeTruthy();
+  });
+});
+
+describe.each(SCHEMES)('a group heading with nothing under it, in %s', (scheme) => {
+  /**
+   * Walkthrough 5's finding 11, in both palettes.
+   *
+   * "How I reach you" stood over an empty list for as long as the account read
+   * had not answered, and on a build where that read never answers it stood
+   * there for good. The product's own rule is four lines from where the row is
+   * written, in `you/copy.ts`: "a row that simply goes empty reads as a screen
+   * that failed to load".
+   *
+   * Both palettes, because the heading is drawn ink on a drawn ground and a gate
+   * that only ever looked at one of them is half a gate. What changes here is
+   * whether the words are on the screen at all, which is the same answer in
+   * either, and that is the point: the fix must not be a colour.
+   */
+  it('states nothing about being reached until the account has answered', async () => {
+    await draw(scheme, unitsHandle().handle, {}, reachHandle(ACCOUNT_DEFAULT_REACH, false));
+
+    // The account default is what a fresh profile holds, not what this gardener
+    // said, and a row drawn from it would tell somebody who had switched the
+    // daily message off that it was still on for as long as the read took.
+    expect(screen.queryByText(digestLine(ACCOUNT_DEFAULT_REACH, true))).toBeNull();
+    // And the heading goes with the row. It stood over nothing until 2026-08-20,
+    // which on a build whose read never lands is every frame rather than the
+    // first: walkthrough 5's finding 11, against `you/copy.ts`'s own rule that
+    // "a row that simply goes empty reads as a screen that failed to load".
+    expect(screen.queryByText(HOW_I_REACH_YOU)).toBeNull();
+    // The groups either side of it are known before any read and stay drawn, so
+    // the screen is short of one group rather than blank.
+    expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
+    expect(screen.getByText(THE_APP)).toBeTruthy();
+  });
+
+  it('draws no empty heading when the read never answers at all', async () => {
+    // A read that fails leaves `ready` false for good, because `use-reach.ts`
+    // deliberately does not fall back to the account default. So the failed
+    // state and the still-answering state are one state on this screen, and the
+    // heading must be absent in it rather than merely late.
+    await draw(
+      scheme,
+      { ...unitsHandle().handle, ready: false },
+      {},
+      reachHandle(ACCOUNT_DEFAULT_REACH, false),
+    );
+
+    expect(screen.queryByText(HOW_I_REACH_YOU)).toBeNull();
+    expect(screen.queryByText(THE_APP)).toBeNull();
+    expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
   });
 });

@@ -1,11 +1,12 @@
 import type { ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 
 import { noticeFor, type Notice, type Reachability } from '../notice';
-import type { Answers } from '../record/answers';
+import { answersOn, type AnswerLog, type Answers } from '../record/answers';
 import { dayBounds, instantWithinDay } from './calendar';
+import { statusRole, type StatusRole } from './card';
 import { THIS_MONTH, afterLine, dayCountLine } from './copy';
 import { buildDay, type DayStack, type NextThing } from './day';
-import { dayOf, lastDate, weatherOf, type Season } from './season';
+import { dayOf, lastDate, lastForecastDateBy, weatherOf, type Season } from './season';
 
 /**
  * The Tasks screen, as a value.
@@ -21,13 +22,19 @@ import { dayOf, lastDate, weatherOf, type Season } from './season';
  * whichever one it was handed.
  */
 
-/** One segment of the day progress row. */
-export interface ProgressSegment {
-  /** True once the job it stands for has been answered. */
-  readonly filled: boolean;
-  /** True for a weather-forced job, which is the only time the row carries a hue. */
-  readonly weather: boolean;
-}
+/**
+ * One segment of the day progress row.
+ *
+ * Three states, which is what `.pips i`, `.pips i.done` and the job on the stage
+ * draw on `screens-season-today.html`: a job still to come, a job already
+ * answered, and the one job the stage is showing. The current one is the only
+ * segment that carries a hue, and the hue is the job's own status rather than a
+ * mark of its own, so the row and the card's rule cannot disagree about it.
+ */
+export type ProgressSegment =
+  | { readonly kind: 'answered' }
+  | { readonly kind: 'current'; readonly status: StatusRole }
+  | { readonly kind: 'waiting' };
 
 /** What fills the stage. */
 export type Stage =
@@ -69,6 +76,14 @@ export interface DayScreen {
   readonly heldBackHorizon: string;
   /** The next dated thing, which the finished and quiet days end on. */
   readonly next: NextThing | null;
+  /**
+   * Why nothing is needed, which the quiet day states under its sentence.
+   *
+   * Null in every other state, because a day with a job on it does not have to
+   * justify itself, and null on a quiet day the app holds no statable reason
+   * for. See `restReasonFor` in `day.ts`.
+   */
+  readonly restReason: string | null;
   readonly notice: Notice | null;
 }
 
@@ -80,10 +95,24 @@ export interface DayInput {
   /** The instant the phone read off its clock, once, at the edge. */
   readonly clock: Date;
   readonly units: UnitPreferences;
-  readonly answers: Answers;
+  /**
+   * Everything the gardener has answered, as one log rather than as a day's
+   * worth of it.
+   *
+   * The whole log, because the screen reads it twice and the two readings are
+   * different questions. Which jobs the day holds at all needs to know when each
+   * answer was given, so that an answered job leaves the day after the one it
+   * was answered on; which of the jobs it holds are already behind the gardener
+   * needs only what stands today. Deriving one of those two outside and passing
+   * the other in is what would let the stack and the progress row disagree about
+   * the same job.
+   */
+  readonly log: AnswerLog;
   readonly reachability: Reachability;
   /** True when something the gardener asked for could not be saved. */
   readonly saveFailed: boolean;
+  /** The headline of a job whose answer the record refused, or null. */
+  readonly refusedJob: string | null;
 }
 
 /**
@@ -97,12 +126,25 @@ function shownDate(season: Season, today: string): string | null {
   return dayOf(season, today) === null ? lastDate(season) : today;
 }
 
+/**
+ * One segment per job: answered, on the stage, or still to come.
+ *
+ * @param task - The job the segment stands for.
+ * @param current - The job the stage is showing, or null once the day is done.
+ * @param answers - What the gardener has answered so far.
+ * @param at - The instant the day is being drawn at, which the status hue reads.
+ * @returns The segment.
+ */
+function segmentFor(task: Task, current: Task | null, answers: Answers, at: Date): ProgressSegment {
+  if (answers[task.id] !== undefined) return { kind: 'answered' };
+  if (task === current) return { kind: 'current', status: statusRole(task, at) };
+  return { kind: 'waiting' };
+}
+
 /** One segment per job, filled as each is answered. */
-function progressOf(stack: DayStack, answers: Answers): readonly ProgressSegment[] {
-  return stack.tasks.map((task) => ({
-    filled: answers[task.id] !== undefined,
-    weather: task.weather_dependent,
-  }));
+function progressOf(stack: DayStack, answers: Answers, at: Date): readonly ProgressSegment[] {
+  const current = currentTask(stack, answers);
+  return stack.tasks.map((task) => segmentFor(task, current, answers, at));
 }
 
 /** The first job the gardener has not answered yet. */
@@ -141,7 +183,16 @@ function stageOf(stack: DayStack, answers: Answers): Stage {
 function emptyStack(date: string): DayStack {
   // Nothing is held back, so the horizon is never drawn; it is still the
   // tightest true one rather than a placeholder.
-  return { date, tasks: [], heldBack: 0, heldBackHorizon: THIS_MONTH, next: null };
+  return {
+    date,
+    tasks: [],
+    heldBack: 0,
+    heldBackHorizon: THIS_MONTH,
+    next: null,
+    // A day the season has never heard of is not a quiet day, it is a day
+    // outside the season, and the notice under the header is what says so.
+    restReason: null,
+  };
 }
 
 /**
@@ -153,25 +204,39 @@ function emptyStack(date: string): DayStack {
 export function dayScreen(input: DayInput): DayScreen {
   const shown = shownDate(input.season, input.today) ?? input.today;
   const at = instantWithinDay(shown, input.clock) ?? dayBounds(shown)?.from ?? input.clock;
-  const stack = buildDay(input.season, shown, at, input.units) ?? emptyStack(shown);
-  const stage = stageOf(stack, input.answers);
-  const position = positionIn(stack, input.answers);
+  // Scoped to today rather than to the day being shown, because a deferral is
+  // scoped to the day the gardener gave it. The two are the same day in every
+  // season that reaches today, and where a stale season shows its last known day
+  // instead, a deferral given this morning is still a thing said this morning.
+  const answers = answersOn(input.log, input.today);
+  const stack = buildDay(input.season, shown, at, input.units, input.log) ?? emptyStack(shown);
+  const stage = stageOf(stack, answers);
+  const position = positionIn(stack, answers);
   return {
     date: shown,
     at,
     weather: weatherOf(input.season, shown),
     stage,
-    progress: progressOf(stack, input.answers),
+    progress: progressOf(stack, answers, at),
     countLine: dayCountLine(position, stack.tasks.length),
     afterLine: stage.kind === 'working' ? afterLine(stack.tasks.length - position - 1) : null,
     heldBack: stack.heldBack,
     heldBackHorizon: stack.heldBackHorizon,
     next: stack.next,
+    restReason: stage.kind === 'rest' ? stack.restReason : null,
     notice: noticeFor({
       today: input.today,
-      lastKnown: shown,
+      // How far the recording reaches, measured against the forecast rather
+      // than the plan: the plan runs to the autumn frost and the forecast runs
+      // about a week, so measuring against the plan meant the band could not
+      // fire inside the plan's own horizon. `component-states.html` puts the
+      // whole answer under "Where there is none": the Tasks screen has no
+      // skeleton, and a stale forecast is said out loud on this strip instead.
+      lastKnown: lastForecastDateBy(input.season, shown),
       reachability: input.reachability,
       saveFailed: input.saveFailed,
+      refusedJob: input.refusedJob,
+      replan: input.season.replan,
     }),
   };
 }

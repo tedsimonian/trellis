@@ -1,5 +1,5 @@
 import { tokens } from '@trellis/design-tokens';
-import { taskWindowState, type Task } from '@trellis/domain';
+import { lastUsableDate, taskWindowState, type Task } from '@trellis/domain';
 import { familyOf } from '@trellis/task-engine';
 
 import {
@@ -19,7 +19,6 @@ import {
   backstopSentence,
   whichDayQuestion,
 } from './copy';
-import { lastUsableDate } from './window';
 
 /**
  * Marking a job done after its window has closed.

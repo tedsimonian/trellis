@@ -1,8 +1,10 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { Justification, TaskCandidate, UnitPreferences } from '@trellis/domain';
-import { synthesise } from '@trellis/task-engine';
+import { nextSowWindow, sowDirectFields, sowingOutlookFor, synthesise } from '@trellis/task-engine';
 import { describe, expect, it } from 'vitest';
 
+import type { TableFigure } from '../figures';
+import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { figuresFrom, taskDetail } from './detail';
 import { loadSeason, type Season } from './season';
 import { IMPERIAL, METRIC, seasonOf } from './season.test-helper';
@@ -21,8 +23,17 @@ import { IMPERIAL, METRIC, seasonOf } from './season.test-helper';
 /** The day the seeded season is written around, which every window here sits inside. */
 const AT = new Date('2026-08-12T09:30:00.000Z');
 
+/**
+ * The space every job here belongs to, which is the seeded garden's own.
+ *
+ * The screen resolves a job's crop record through the space the job names, so a
+ * candidate stood on the seeded season has to name that season's space. A
+ * candidate in somebody else's garden correctly draws no figures at all.
+ */
+const SEEDED_SPACE_ID = loadSeason().spaces[0].id;
+
 /** The planting of the crop this garden direct sows. */
-const RADISH_PLANTING = 'planting-radish-july';
+const RADISH_PLANTING = 'planting-radish-first';
 
 /** The planting of the crop it starts under cover, which the table is short on. */
 const TOMATO_PLANTING = 'planting-cherry-tomato';
@@ -58,8 +69,9 @@ interface DetailSpec {
 function candidateOf(spec: DetailSpec): TaskCandidate {
   return {
     id: `candidate-${spec.templateId}`,
-    garden_space_id: 'space-minneapolis',
+    garden_space_id: SEEDED_SPACE_ID,
     planting_id: spec.planting,
+    subject_task_id: null,
     family: spec.family,
     rule_id: spec.templateId,
     template_id: spec.templateId,
@@ -115,6 +127,27 @@ const DIRECT_SOWING: DetailSpec = {
   ],
 };
 
+/**
+ * The figure a row states, which is its measured run.
+ *
+ * @param row - The row, or nothing where the table drew none.
+ * @returns The figure, or the empty string where the row states none.
+ */
+function figureOf(row: TableFigure | undefined): string {
+  return (row?.answer ?? []).find((run) => run.measured)?.text ?? '';
+}
+
+/**
+ * What follows that figure, with the comma joining it taken back off.
+ *
+ * @param row - The row, or nothing where the table drew none.
+ * @returns The qualifier, or null where nothing qualifies the figure.
+ */
+function qualifierOf(row: TableFigure | undefined): string | null {
+  const run = (row?.answer ?? []).find((each) => !each.measured);
+  return run === undefined ? null : run.text.replace(/^, /u, '');
+}
+
 describe('the figures table', () => {
   it('draws a row for every dimension the justification cites', () => {
     const rows = figuresFrom(
@@ -124,7 +157,7 @@ describe('the figures table', () => {
       METRIC,
     );
 
-    expect(rows.map((row) => row.question)).toStrictEqual(['How deep', 'How far apart']);
+    expect(rows.map((row) => row.name)).toStrictEqual(['How deep', 'How far apart']);
   });
 
   it('draws nothing for a path the justification does not cite', () => {
@@ -144,7 +177,7 @@ describe('the figures table', () => {
       METRIC,
     );
 
-    expect(rows.map((row) => row.question)).toStrictEqual(['How deep', 'Ready in']);
+    expect(rows.map((row) => row.name)).toStrictEqual(['How deep', 'Ready in']);
   });
 
   it('states both ends of a published range and never a midpoint', () => {
@@ -153,7 +186,7 @@ describe('the figures table', () => {
     // way a person would say it rather than the way the source stored it.
     const rows = figuresFrom(['sowing.sow_spacing_cm'], cropRecord('radish'), 'sow.direct', METRIC);
 
-    expect(rows[0]?.figure).toBe('2.5 cm to 5 cm');
+    expect(figureOf(rows[0])).toBe('2.5 cm to 5 cm');
   });
 
   it('collapses a range whose ends meet, because that is one figure', () => {
@@ -164,7 +197,7 @@ describe('the figures table', () => {
       METRIC,
     );
 
-    expect(rows[0]?.figure).toBe('13 mm');
+    expect(figureOf(rows[0])).toBe('13 mm');
   });
 
   it('writes every figure in the gardener own units', () => {
@@ -175,7 +208,7 @@ describe('the figures table', () => {
       IMPERIAL,
     );
 
-    expect(rows[0]?.figure).toBe('1 in to 2 in');
+    expect(figureOf(rows[0])).toBe('1 in to 2 in');
   });
 
   it('counts days in days, because a day is the same word in both unit systems', () => {
@@ -186,17 +219,15 @@ describe('the figures table', () => {
       IMPERIAL,
     );
 
-    expect(rows[0]?.figure).toBe('25 to 45 days');
+    expect(figureOf(rows[0])).toBe('25 to 45 days');
   });
 
   it('calls the standing spacing a thinning distance on a job that thins to it', () => {
     const rows = figuresFrom(['sowing.spacing_in_row_cm'], cropRecord('radish'), 'thin', METRIC);
 
-    expect(rows[0]).toStrictEqual({
-      question: 'Thin to',
-      figure: '2.5 cm to 10 cm',
-      qualifier: 'once the first true leaves open',
-    });
+    expect(rows[0]?.name).toBe('Thin to');
+    expect(figureOf(rows[0])).toBe('2.5 cm to 10 cm');
+    expect(qualifierOf(rows[0])).toBe('once the first true leaves open');
   });
 
   it('calls the same field a distance apart on a job that sets plants out at it', () => {
@@ -209,8 +240,8 @@ describe('the figures table', () => {
       METRIC,
     );
 
-    expect(rows[0]?.question).toBe('How far apart');
-    expect(rows[0]?.qualifier).toBeNull();
+    expect(rows[0]?.name).toBe('How far apart');
+    expect(qualifierOf(rows[0])).toBeNull();
   });
 
   it('leaves out a figure the record does not publish rather than filling it in', () => {
@@ -223,7 +254,7 @@ describe('the figures table', () => {
       METRIC,
     );
 
-    expect(rows.map((row) => row.question)).toStrictEqual(['How far apart']);
+    expect(rows.map((row) => row.name)).toStrictEqual(['How far apart']);
   });
 
   it('leaves out how long it takes when the record counts it from somewhere else', () => {
@@ -247,7 +278,82 @@ describe('the figures table', () => {
       METRIC,
     );
 
-    expect(rows[0]?.figure).toBe('55 to 70 days');
+    expect(figureOf(rows[0])).toBe('55 to 70 days');
+  });
+});
+
+/**
+ * The seam between what a sowing rule cites and what the screen draws.
+ *
+ * Every other test in this file hands `figuresFrom` a list a person typed, which
+ * proves the table and proves nothing about the rule feeding it. This one takes
+ * the list the real rule really produces for a real record and draws it, because
+ * the two halves drifting apart is the defect that put three figures on a card
+ * the design system draws four on.
+ */
+
+/** The garden every window below is worked out for, which is the seeded one. */
+const CELL = loadSeason().climate;
+
+/** A day inside the curated band of all three crops here, in the seeded garden's year. */
+const IN_THE_BAND = new Date('2027-03-25T00:00:00.000Z');
+
+/** One curated record out of the whole catalogue, which is wider than the seeded garden. */
+function catalogued(slug: string): CropRecord {
+  const crop = CROP_CATALOGUE[slug];
+  if (crop === undefined) throw new Error(`The catalogue has no ${slug} record.`);
+  return crop;
+}
+
+/** The questions a direct sowing of this crop really answers on the detail screen. */
+function questionsOnTheSowingCard(slug: string): readonly string[] {
+  const crop = catalogued(slug);
+  const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+  if (weeks === undefined) throw new Error(`${slug} states no outdoor sowing.`);
+  const window = nextSowWindow(crop, CELL, IN_THE_BAND, weeks);
+  if (window === null) throw new Error(`${slug} has no sowing window left.`);
+  return figuresFrom(sowDirectFields(crop, window), crop, 'sow.direct', METRIC).map(
+    (row) => row.name,
+  );
+}
+
+describe('the figures a real sowing rule puts on the card', () => {
+  it('draws all four, because how long the crop takes is the fourth', () => {
+    expect(questionsOnTheSowingCard('radish')).toStrictEqual([
+      'How deep',
+      'How far apart',
+      'Thin to',
+      'Ready in',
+    ]);
+  });
+
+  it('draws three for a record that will not stand behind the span, and keeps the crop', () => {
+    // Sweet pea, the one crop in the set that is direct-sown and nothing else
+    // and marks its days to maturity low. `harvestWindow` in the engine set the
+    // shape this follows: a figure the job merely states is dropped when the
+    // record marks it low, rather than cited and taken down with the whole task.
+    // Citing it here would have ended the crop, so both halves are asserted
+    // together: the card is short one figure and the crop is still sowable.
+    expect(questionsOnTheSowingCard('sweet-pea')).toStrictEqual([
+      'How deep',
+      'How far apart',
+      'Thin to',
+    ]);
+    expect(sowingOutlookFor(catalogued('sweet-pea'), CELL, IN_THE_BAND, 'outdoor').kind).toBe(
+      'available',
+    );
+  });
+
+  it('leaves the span off a record that counts it from planting out', () => {
+    // Cabbage is direct-sown and counts its sixty to eighty days from the plant
+    // going out, so the sowing job says nothing about the span. The row is
+    // absent because the rule cites nothing for it, not because the table
+    // second-guessed the rule.
+    //
+    // It is short of the seed spacing too, and for the older reason: no
+    // consulted source publishes a distance between one cabbage seed and the
+    // next, only a rate, so the record states none and the table draws none.
+    expect(questionsOnTheSowingCard('cabbage')).toStrictEqual(['How deep', 'Thin to']);
   });
 });
 
@@ -283,7 +389,7 @@ describe('the whole screen for one job', () => {
   it('draws all four questions for a direct sowing of a crop that answers them', () => {
     const detail = detailOf(DIRECT_SOWING);
 
-    expect(detail.figures.map((row) => row.question)).toStrictEqual([
+    expect(detail.figures.map((row) => row.name)).toStrictEqual([
       'How deep',
       'How far apart',
       'Thin to',
@@ -339,5 +445,25 @@ describe('the whole screen for one job', () => {
     const detail = detailOf({ ...THINNING, planting: TOMATO_PLANTING, cropFields: [] });
 
     expect(detail.figures).toStrictEqual([]);
+  });
+});
+
+describe('the primary at the foot of the screen', () => {
+  it('says the job own words, taken from the family the task belongs to', () => {
+    // Two families, because the whole claim is that the words follow the job.
+    expect(detailOf(DIRECT_SOWING).primaryLabel).toBe('I have sown them');
+    expect(detailOf(THINNING).primaryLabel).toBe('I have thinned them');
+  });
+
+  it('says the same words for a job whose crop has no record at all', () => {
+    // The label is a property of the kind of job, so nothing about a missing
+    // crop record can take it away.
+    const orphan: Season = { ...seasonWith(THINNING), crops: new Map() };
+    const candidate = orphan.days[0]?.released[0];
+    if (candidate === undefined) throw new Error('The hand-built season lost its candidate.');
+
+    const detail = taskDetail(orphan, synthesise(candidate, AT, METRIC), AT, METRIC);
+
+    expect(detail.primaryLabel).toBe('I have thinned them');
   });
 });

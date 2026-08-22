@@ -1,25 +1,36 @@
-# The development pipeline. Keeps the installed preview build current after
-# work lands on `develop`.
+# The development pipeline. Refreshes the installed preview build from what has
+# landed on `develop`, when a person asks it to.
 #
-# The shape is the one Expo documents for a deployment: fingerprint the native
-# project, look for a build that already matches it, and only build when none
-# does. A merge that changed JavaScript alone therefore costs an over-the-air
-# update rather than an Android build, which is the whole reason `expo-updates`
-# is installed.
+# It declares no trigger at all, and that absence is the point of the file.
+# An EAS build costs credits, automatic building spent them faster than the
+# work justified, and the captain's direction of 18 August 2026 is that a
+# person decides when a build is worth spending, once enough has landed on
+# `develop`. So nothing may start this: no push, no pull request, no schedule
+# and no tag. Reconnecting automatic building is a captain decision rather than
+# a convenience, and `apps/app/eas-workflows.test.ts` fails the suite the
+# moment a trigger of any kind reappears here.
+#
+# Run it from a terminal:
+#
+#   pnpm eas workflow:run .eas/workflows/preview-android.yml --ref develop
+#
+# `--ref` runs the pipeline from exactly what that branch holds, rather than
+# uploading this working copy. What to weigh before spending a build is written
+# once, in AGENTS.md under "Shipping a build is a deliberate act".
+#
+# The shape inside the run is unchanged, because the cost control the captain
+# asked for is on the trigger and not on the pipeline: fingerprint the native
+# project, look for a build that already matches, and build only when none
+# does. A run whose changes are JavaScript alone therefore costs an
+# over-the-air update rather than an Android build, which is the whole reason
+# `expo-updates` is installed.
 #
 # production-android.yml is the same shape against `main`, and the two differ
-# only in the branch that triggers them and in the environment, profile and
-# update branch they name. Change one and change the other.
+# only in the environment, profile and update branch they name, and in the git
+# branch a person runs them against. Change one and change the other.
 #
 # Android only, for the reason given in e2e-test-android.yml.
 name: Preview (Android)
-
-on:
-  push:
-    branches: ['develop']
-    paths:
-      - apps/app/**
-      - '!apps/app/**/*.md'
 
 jobs:
   fingerprint:

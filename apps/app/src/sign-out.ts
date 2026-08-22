@@ -43,6 +43,15 @@ export type EndSessionCall = () => PromiseLike<{
 export type ForgetAccountCall = () => PromiseLike<unknown>;
 
 /**
+ * Clears everything this phone holds for the gardener who is leaving.
+ *
+ * Its resolved value is never read, and it is written not to reject: the rule in
+ * `device-keys.ts` already swallows a store that refuses one key, because by the
+ * time this runs there is no screen of theirs left to say it on.
+ */
+export type ForgetGardenerCall = () => PromiseLike<unknown>;
+
+/**
  * What is said under the heading when the session call threw something that is
  * not an `Error`, and what the card's own failed drawing says.
  *
@@ -111,13 +120,23 @@ async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<s
  * When both halves fail only the session's message is carried, because the
  * gardener is still signed in and what Google remembers is not yet the point.
  *
+ * **A third act follows the two, and only when the session really ended.** The
+ * gardener's season, their answers, what they own and what has not been sent all
+ * sit on this phone, and the app cannot read a garden back out of the database
+ * yet, so leaving them there shows the next person to sign in the last person's
+ * garden and never offers them onboarding. A session that refused is exactly the
+ * case where none of it may be touched: the gardener is still signed in, this is
+ * still their garden, and the control in front of them is the retry.
+ *
  * @param endSession - How to end the Supabase session.
  * @param forgetAccount - How to clear the cached Google account.
+ * @param forgetGardener - How to clear what this phone holds for the gardener.
  * @returns Whether the gardener is signed out, and what is left to say.
  */
 export async function performSignOut(
   endSession: EndSessionCall,
   forgetAccount: ForgetAccountCall,
+  forgetGardener: ForgetGardenerCall,
 ): Promise<SignOutOutcome> {
   let sessionFailure: string | null = null;
   let accountFailure: string | null = null;
@@ -132,5 +151,7 @@ export async function performSignOut(
   }
 
   if (sessionFailure !== null) return { kind: 'failed', message: sessionFailure };
+
+  await forgetGardener();
   return { kind: 'signed-out', note: accountFailure };
 }

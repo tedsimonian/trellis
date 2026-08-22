@@ -3,10 +3,9 @@ import { useId } from 'react';
 import { StyleSheet, Text, View, type DimensionValue } from 'react-native';
 import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 
-import type { WeatherTag } from '../day/card';
+import { STATUS_INK_ROLE } from '../day/card';
 import type { WindowBar as WindowBarModel } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
-import { FrostTag } from './frost';
 
 /**
  * The window bar: a start, a finish, and how much slack is left.
@@ -28,11 +27,24 @@ import { FrostTag } from './frost';
  * task detail view pushed over it, and a space in the Garden tab lists several
  * cards.
  *
- * **One statement about how long is left.** The legend under the track says it,
+ * **The legend is a two-ended row and both ends are drawn.** How long is left at
+ * the leading end, the word for the window at the trailing end, both at the
+ * `legend` step and both in the bar's own status ink. The design system draws
+ * the pair on the window bar card and again on both of the task detail card's
+ * two drawings, and `tokens.type.scale.legend.usage` names the two halves.
+ *
+ * **One statement about how long is left.** The legend's leading end says it,
  * and on the day the status kicker over the headline says it too the moment the
  * window is down to its last day or two. Where the two would be the same
  * sentence the kicker keeps it, because it is the line the eye reaches first,
- * and the bar draws its weather tag alone.
+ * and the legend keeps its leading end empty. That is the shape the prototype
+ * draws for the same case, as a leading span holding one space.
+ *
+ * **The legend carries no glyph, and a frost bar is where that shows.** The
+ * frost glyph belongs to the status line over the headline, which is where the
+ * design system draws it and where `statusKicker` already puts it. The card's
+ * own frost specimen writes `Frost` at this end of the legend with nothing
+ * beside it.
  */
 
 /** The pattern cell for the spent hatch, in the drawing's own coordinates. */
@@ -73,8 +85,15 @@ function percent(share: number): DimensionValue {
   return `${share * AS_PERCENT}%`;
 }
 
-/** Which status hue fills the bar, as the colour roles name it. */
-const FILL_ROLE = {
+/**
+ * Which status hue fills the bar, as the colour roles name it.
+ *
+ * Exported for the drawn test, which reads the painted track back off the
+ * rendered tree and needs to know what colour to look for. `STATUS_INK_ROLE` in
+ * `../day/card` is exported for the same reason and is the ink half of the same
+ * pair.
+ */
+export const FILL_ROLE = {
   growth: 'status.growth.base',
   due: 'status.due.base',
   cold: 'status.cold.base',
@@ -93,8 +112,16 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
     },
+    // The whole track, painted in the status hue, with the spent hatch laid over
+    // its leading end. Both horizontal insets, because an absolutely positioned
+    // box with only one of them takes the width of its content, and this one has
+    // no content: `right` alone drew a fill nought pixels wide, so the solid part
+    // the component exists to show never appeared on any bar in the app. Found on
+    // 2026-08-19, comparing a sowing task detail against the same screen in the
+    // design system, where the bar is solid from the notch to the end.
     fill: {
       bottom: 0,
+      left: 0,
       position: 'absolute',
       right: 0,
       top: 0,
@@ -123,19 +150,23 @@ function createStyles(scheme: ColorScheme) {
       top: 0,
       width: tokens.border.meaningful,
     },
-    sentence: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
+    // Both ends of the legend take one step and one ink, so neither end can
+    // read as the more important half. `legend` is the step the system named for
+    // this row: 13 on 700 with no tracking, which is `label` in sentence case.
+    // The ink is the bar's own status hue rather than a reading grey, because
+    // the fill, the card's rule and this row are three drawings of one status.
+    legendEnd: {
+      ...textStyle('legend'),
+      flexShrink: 1,
     },
+    // Pushed to the two ends, which is what `.window .legend` does. The gap is
+    // the floor between them, so a long pair shrinks rather than colliding.
     slack: {
       alignItems: 'center',
       flexDirection: 'row',
       gap: tokens.space.xs,
+      justifyContent: 'space-between',
       marginTop: tokens.space['2xs'],
-    },
-    tag: {
-      ...textStyle('label'),
-      color: color('status.cold.ink', scheme),
     },
     track: {
       backgroundColor: color('bg.sunken', scheme),
@@ -156,7 +187,19 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** A hatch of one colour pair, drawn as a repeating pattern behind a rectangle. */
+/**
+ * A hatch of one colour pair, drawn as a repeating pattern behind a rectangle.
+ *
+ * **It states its size twice, and both statements are load bearing.** The style
+ * is what fills the parent on a phone. The two props are what fill it in a
+ * browser, which is where the visual harness photographs this app: an `svg`
+ * element with no width attribute has an intrinsic width of 300 CSS pixels, and
+ * an absolutely positioned replaced element takes its intrinsic width whatever
+ * its insets say. So the spent hatch painted a flat 300 pixels wide however much
+ * of the window was actually spent, which the harness then photographed as the
+ * app's own drawing. Measured on 2026-08-19 on the task detail view: the notch
+ * stood at 22 per cent of the track and the hatch behind it ran to 81 per cent.
+ */
 function Hatch({
   id,
   cell,
@@ -171,7 +214,7 @@ function Hatch({
   readonly groundColor: string;
 }): React.JSX.Element {
   return (
-    <Svg style={StyleSheet.absoluteFill}>
+    <Svg height="100%" style={StyleSheet.absoluteFill} width="100%">
       <Defs>
         <Pattern
           height={cell}
@@ -190,43 +233,24 @@ function Hatch({
 }
 
 /**
- * The weather closing the window, named in words and glyphed where the set has
- * one.
- *
- * Frost is the one weather family the icon set draws, so a frost window says so
- * twice: the word, which every weather tag carries, and the glyph beside it.
- * Heat has no glyph in the named set and takes the word alone rather than
- * borrowing one.
- */
-function TagView({ tag }: { readonly tag: WeatherTag | null }): React.JSX.Element | null {
-  const styles = useThemed(THEMES);
-  if (tag === null) return null;
-  if (tag.frost) return <FrostTag word={tag.word} />;
-  return <Text style={styles.tag}>{tag.word}</Text>;
-}
-
-/**
  * Draws one window bar.
  *
- * @param props.bar - The bar, already worked out as fractions and a sentence.
- * @param props.tag - The weather that closes it, or null where none does.
+ * @param props.bar - The bar, already worked out as fractions and two words.
  * @param props.statedAbove - True where a line above this bar already says how
  *        long is left, so the bar does not say it a second time.
  */
 export function WindowBar({
   bar,
-  tag,
   statedAbove = false,
 }: {
   readonly bar: WindowBarModel;
-  readonly tag: WeatherTag | null;
   readonly statedAbove?: boolean;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   const instance = useId().replace(NOT_IN_AN_SVG_ID, '');
   const spentWidth = percent(bar.spent);
-  const sentence = statedAbove ? null : bar.sentence;
+  const ink = color(STATUS_INK_ROLE[bar.fill], scheme);
 
   return (
     <View style={styles.wrapper}>
@@ -258,12 +282,10 @@ export function WindowBar({
         )}
         <View style={[styles.notch, { left: spentWidth }]} />
       </View>
-      {sentence === null && tag === null ? null : (
-        <View style={styles.slack}>
-          {sentence === null ? null : <Text style={styles.sentence}>{sentence}</Text>}
-          <TagView tag={tag} />
-        </View>
-      )}
+      <View style={styles.slack}>
+        <Text style={[styles.legendEnd, { color: ink }]}>{statedAbove ? '' : bar.sentence}</Text>
+        <Text style={[styles.legendEnd, { color: ink }]}>{bar.name}</Text>
+      </View>
     </View>
   );
 }

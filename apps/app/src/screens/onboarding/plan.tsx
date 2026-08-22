@@ -1,21 +1,18 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { SpacePurpose, WeeklyTimeBudget } from '@trellis/domain';
+import type { WeeklyTimeBudget } from '@trellis/domain';
 import { StyleSheet, View } from 'react-native';
 
 import {
   BEARING_LETTER,
   BEARING_MEANING,
   BEARING_NAME,
-  BOTH,
-  FLOWERS_TO_LOOK_AT,
   HOUR_PLUS,
   HOW_MUCH_TIME,
-  JUST_WANT_TO_TRY_IT,
   NEXT,
   NOT_SURE_WHICH_WAY,
   PURPOSE_BODY,
+  PURPOSE_BODY_SETTING_UP,
   PURPOSE_NOTE,
-  SOMETHING_TO_EAT,
   STAND_WITH_YOUR_BACK,
   TEN_MINUTES,
   THIRTY_MINUTES,
@@ -24,12 +21,13 @@ import {
   WHAT_IS_THIS_BED_FOR,
   WHICH_WAY_DOES_IT_FACE,
 } from '../../onboarding/copy';
-import type { AspectAnswer } from '../../onboarding/answers';
+import type { AspectAnswer, Bearing } from '../../onboarding/answers';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { useScheme, useThemed } from '../../theme';
-import { CHOICE_GLYPH_SIZE, ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
-import { ClockIcon, LeafIcon, PotIcon, QuestionIcon, SeedIcon } from '../../ui/icons';
-import { Card, Compass, Note, Question, type Bearing } from '../../ui/onboarding';
+import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
+import { ClockIcon } from '../../ui/icons';
+import { Card, Compass, Note, Question } from '../../ui/onboarding';
+import { PurposeChoices } from '../../ui/purpose-choices';
 
 /**
  * Steps four, five and six: which way it faces, what it is for, and how much
@@ -49,9 +47,6 @@ function createStyles(scheme: ColorScheme) {
     card: {
       marginTop: tokens.space.md,
     },
-    icon: {
-      marginBottom: tokens.space.sm,
-    },
     page: {
       backgroundColor: color('bg.canvas', scheme),
     },
@@ -60,14 +55,6 @@ function createStyles(scheme: ColorScheme) {
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
-
-/** The four answers to what the bed is for, with the glyph the prototype gives each. */
-const PURPOSE_CHOICES = [
-  { value: 'food', label: SOMETHING_TO_EAT, glyph: SeedIcon },
-  { value: 'flowers', label: FLOWERS_TO_LOOK_AT, glyph: LeafIcon },
-  { value: 'both', label: BOTH, glyph: PotIcon },
-  { value: 'trying_it', label: JUST_WANT_TO_TRY_IT, glyph: QuestionIcon },
-] as const;
 
 /** The three bands, in the order the prototype draws them. */
 const TIME_CHOICES = [
@@ -88,12 +75,17 @@ const TIME_CHOICES = [
 export function FacingScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const chosen = flow.state.answers.aspect;
+  // South until the gardener says otherwise, and the drawing says so too.
+  // `scenario-onboarding.html` draws this screen as it lands with south already
+  // filled, labelled "A compass with south selected", over a card reading South
+  // facing, and Next commits exactly this value. Drawing nothing selected while
+  // the card underneath named a bearing was one screen stating two answers.
   const shown: AspectAnswer = chosen ?? 'south';
   return (
     <>
       <Question body={STAND_WITH_YOUR_BACK} title={WHICH_WAY_DOES_IT_FACE} />
       <Compass
-        chosen={chosen === null || chosen === 'not_sure' ? null : chosen}
+        chosen={shown === 'not_sure' ? null : shown}
         letterOf={(bearing: Bearing) => BEARING_LETTER[bearing]}
         nameOf={(bearing: Bearing) => BEARING_NAME[bearing]}
         onChoose={(bearing) => {
@@ -134,24 +126,29 @@ export function FacingFoot({ flow }: { readonly flow: OnboardingHandle }): React
  */
 export function PurposeScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const scheme = useScheme();
   return (
     <>
-      <Question body={PURPOSE_BODY} title={WHAT_IS_THIS_BED_FOR} />
+      {/*
+        The second sentence is setting up's alone. "Your bed suits food and
+        flowers equally well" is a claim the agent earned about the one bed it
+        had just been told about, and `garden-plot.html` ruled that it has to be
+        derived per bed rather than said of all of them. A gardener adding a
+        space has just described a shaded pot under a roof, so the claim is
+        dropped and nothing is written to fill the gap, which is the same
+        omission `GrowScreen` makes with `START_WITH_ONE` and for the same
+        reason. The first sentence is exactly as true here as it is in setting up.
+      */}
+      <Question
+        body={flow.state.kind === 'first-garden' ? PURPOSE_BODY_SETTING_UP : PURPOSE_BODY}
+        title={WHAT_IS_THIS_BED_FOR}
+      />
       <View style={styles.answers}>
-        {PURPOSE_CHOICES.map(({ value, label, glyph: Glyph }) => (
-          <ChoiceButton
-            icon={<Glyph color={color('text.primary', scheme)} size={CHOICE_GLYPH_SIZE} />}
-            key={value}
-            label={label}
-            onPress={() => {
-              flow.choose({ purpose: value satisfies SpacePurpose });
-            }}
-            // Leading, as `scenario-onboarding.html` draws step 5.
-            leading
-            selected={flow.state.answers.purpose === value}
-          />
-        ))}
+        <PurposeChoices
+          chosen={flow.state.answers.purpose}
+          onChoose={(purpose) => {
+            flow.choose({ purpose });
+          }}
+        />
       </View>
       <Note>{PURPOSE_NOTE}</Note>
     </>
@@ -168,10 +165,13 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
   const scheme = useScheme();
   return (
     <>
-      <View style={styles.icon}>
-        <ClockIcon color={color('status.rest.base', scheme)} size={tokens.icon.size.xl} />
-      </View>
-      <Question body={TIME_BODY} title={HOW_MUCH_TIME} />
+      {/* Bare, the way step 1 draws its own glyph: how far the title stands
+          under it belongs to the title's own margin, which is what `above`
+          asks for. A margin under the glyph as well drew the gap twice, so
+          this screen's whole block stood 12dp taller than the drawing's and
+          the centred stage put it 6dp high. */}
+      <ClockIcon color={color('status.rest.base', scheme)} size={tokens.icon.size.xl} />
+      <Question above="glyph" body={TIME_BODY} title={HOW_MUCH_TIME} />
       <View style={styles.answers}>
         {TIME_CHOICES.map(({ value, label }) => (
           <ChoiceButton

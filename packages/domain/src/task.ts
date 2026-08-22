@@ -1,3 +1,4 @@
+import { formatIsoDate } from './clock.js';
 import { APPROACHING_WINDOW_HOURS } from './constants.js';
 import type {
   TaskCandidateStatus,
@@ -51,6 +52,14 @@ export interface TaskCandidate {
   readonly id: string;
   readonly garden_space_id: string;
   readonly planting_id: string | null;
+  /**
+   * The task this one asks about, or null where it asks about a plant.
+   *
+   * Non-null on `observe.confirm` and nowhere else. A confirmation exists
+   * because a job's window closed with nothing said, and answering it writes a
+   * status on that job, so it has to name it.
+   */
+  readonly subject_task_id: string | null;
   readonly family: TaskFamily;
   readonly rule_id: string;
   readonly template_id: string;
@@ -59,6 +68,19 @@ export interface TaskCandidate {
   readonly weather_dependent: boolean;
   readonly window_start: Date;
   readonly window_end: Date;
+  /**
+   * True when this window was cut short by the calendar band the rule read it
+   * from, rather than being the length its family would otherwise give it.
+   *
+   * A claim rather than a note: the validator waives the family's window floor
+   * for a candidate that carries it, and enforces the floor for one that does
+   * not. A sowing job offered two days before its sowing window shuts carries a
+   * two-day window and says so here; every other job omits the field.
+   *
+   * See `MIN_BAND_CLAMPED_WINDOW_HOURS` for why the shorter job is offered at
+   * all rather than withheld.
+   */
+  readonly window_clamped_to_band?: boolean;
   readonly justification: Justification;
 }
 
@@ -98,6 +120,8 @@ export interface Task {
   readonly id: string;
   readonly garden_space_id: string;
   readonly planting_id: string | null;
+  /** The task this one asks about, or null. See `TaskCandidate.subject_task_id`. */
+  readonly subject_task_id: string | null;
   readonly candidate_id: string;
   readonly template_id: string;
   readonly slot_values: Readonly<Record<string, SlotValue>>;
@@ -108,10 +132,18 @@ export interface Task {
   readonly card_body: string;
   /** The whole instruction, uncapped, for the surface that has room for it. */
   readonly instructions: string;
-  /** The diary's own line, in the past tense, under `renderRule.taskHeadlineMaxChars`. */
-  readonly diary_headline: string;
-  /** The sentence under it, carrying the figure the work was done to. */
-  readonly diary_note: string;
+  /**
+   * The diary's own line, in the past tense, under
+   * `renderRule.taskHeadlineMaxChars`, or null where the job files no entry.
+   *
+   * Null on `observe.confirm` and nowhere else. The diary records what happened
+   * in the garden, and answering a question is not something that happened in
+   * the garden: it is how the record of something else gets settled. The pair
+   * is null together, and the database says so with a check constraint.
+   */
+  readonly diary_headline: string | null;
+  /** The sentence under it, carrying the figure the work was done to. Null with the line above. */
+  readonly diary_note: string | null;
   /**
    * What the gardener will see if this went right, uncapped.
    *
@@ -129,11 +161,49 @@ export interface Task {
   readonly created_at: Date;
 }
 
+/** The part of a window that says when it closes. Anything window-bearing will do. */
+export interface WindowClosing {
+  readonly window_end: Date;
+}
+
 /** The parts of a task the window-state function reads. Anything task-shaped will do. */
-export interface WindowBearing {
+export interface WindowBearing extends WindowClosing {
   readonly status: TaskStatus;
   readonly window_start: Date;
-  readonly window_end: Date;
+}
+
+/**
+ * One millisecond, which is the step back from a window's exclusive end to the
+ * last instant that still falls inside it.
+ */
+const LAST_INSTANT_STEP_MS = 1;
+
+/**
+ * The last day the job can still be done on.
+ *
+ * A window ends at an instant, and a window closing at midnight on Wednesday
+ * leaves the whole of Tuesday and none of Wednesday. So the day a gardener is
+ * told about is the day the window's final instant falls on, not the day it
+ * expires into.
+ *
+ * Read in UTC, because that is the zone the window's own ends were placed in:
+ * the engine puts every window on a UTC day boundary so that a season can be
+ * replayed, and `parseIsoDate` and `formatIsoDate` are the pair that keeps a
+ * calendar date and its instant the same day. Reading the last instant in the
+ * device's zone instead would give the day after it everywhere east of UTC,
+ * which is the very defect this function exists to state once.
+ *
+ * It lives here rather than on either side of the wire because both sides name
+ * the day: the app draws it on a task card, a window bar, a garden row and the
+ * completion picker, and the engine writes it into the sentence a confirmation
+ * asks. One definition is what stops two surfaces naming two different days for
+ * one job.
+ *
+ * @param window - The task or candidate, or anything carrying a window end.
+ * @returns The date in `YYYY-MM-DD` form, in UTC.
+ */
+export function lastUsableDate(window: WindowClosing): string {
+  return formatIsoDate(new Date(window.window_end.getTime() - LAST_INSTANT_STEP_MS));
 }
 
 /**

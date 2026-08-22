@@ -1,5 +1,6 @@
 import { tokens } from '@trellis/design-tokens';
 import {
+  lastUsableDate,
   taskWindowState,
   type ClimateCell,
   type Task,
@@ -21,8 +22,8 @@ import {
   shortWeekdayName,
 } from '../day/calendar';
 import { jobKey } from '../day/day';
-import type { Season } from '../day/season';
-import { lastUsableDate } from '../day/window';
+import { daysLeft } from '../day/window';
+import { placeOf, type Season } from '../day/season';
 import { completions, type AnswerLog } from '../record/answers';
 import {
   SEASON_TITLE,
@@ -108,12 +109,48 @@ const MONTH_STANDS_ALONE_FROM = 3;
 /** Days in one week, for counting a growing season off its frost bands. */
 const DAYS_PER_WEEK = 7;
 
+/**
+ * How many spaces a garden has to hold before a row says which one it is in.
+ *
+ * `garden-scale.html`'s ladder gives a garden of one space no switcher at all,
+ * because "the space. It is the garden". So at one space the place line would
+ * put the garden's own name under every row of the whole season, which states
+ * nothing and is the crowding that card's own rule against per-space badges is
+ * written to prevent. From two upward it is the only thing on the row that tells
+ * one bed's radish from another's.
+ *
+ * The diary does not take this condition, and the difference is the two cards.
+ * `timeline-diary-entry.html` makes the place one of the four parts an entry is
+ * built from and draws it on every specimen, repeats included; the sheet has no
+ * card and takes the shape of the line from the diary rather than its
+ * unconditional presence.
+ */
+const SPACES_WORTH_NAMING = 2;
+
 /** One job of the season, as one row of the sheet. */
 export interface SeasonSheetRow {
   /** What identifies the work itself, which is what makes a row stable across days. */
   readonly id: string;
   /** The job's own headline, as the engine wrote it. */
   readonly sentence: string;
+  /**
+   * Which space the job is in, or null where the row does not say.
+   *
+   * A line under the headline and never a way to file, which is the shape the
+   * diary already draws and the captain's decision of 13 August 2026. Both
+   * timelines resolve it through `placeOf`, because the design system's own
+   * diary card states they are one lane drawn in two directions.
+   *
+   * The sheet needs it more than the day does. A task card carries the place in
+   * its body, which the engine writes out of the container the planting sits in;
+   * the sheet draws headlines alone, and a headline never carries a place,
+   * because `renderRule.taskHeadlineMaxChars` is 48 and no headline carries a
+   * slot the gardener typed. Two beds both growing radish therefore gave two
+   * rows reading `Sow radish outdoors` with nothing to tell them apart.
+   *
+   * Null on every row of a garden of one space; see `SPACES_WORTH_NAMING`.
+   */
+  readonly place: string | null;
   /** When it is wanted, in the sheet's own closed vocabulary. */
   readonly when: string;
   /**
@@ -291,18 +328,31 @@ function distantLabel(due: string, date: string): string {
 /**
  * When a job is wanted, in the sheet's own vocabulary.
  *
- * The ladder runs from the most definite answer to the least: a job that is
- * behind the gardener, then one the season keeps asking for and so has no
- * single date at all, then a day, then a week, then a part of a month. Each
- * step down is a step the product takes only because the one above it would be
- * a precision the data does not have.
+ * The ladder runs from the most definite answer to the least: a day, then a job
+ * the season keeps asking for and so has no single date at all, then a job
+ * behind the gardener, then a week, then a part of a month. Each step down is a
+ * step the product takes only because the one above it would be a precision the
+ * data does not have.
+ *
+ * **`Today` wins on the last day, and `Ongoing` takes every other day of a
+ * run.** The captain settled it on 21 August 2026. `Ongoing` says the job
+ * continues, which is the one thing that stops being true at midnight, so on
+ * the day it matters most it is both the less accurate word and the less useful
+ * one; and it is also the day the screen under this sheet says `Today is the
+ * last day` about the same job. A repeating job whose last day has already gone
+ * keeps `Ongoing`, because the season really does keep asking for it.
+ *
+ * How far ahead the job is comes from `daysLeft`, which is the same function
+ * the day's own window bar and status kicker count with, against the same
+ * `lastUsableDate` on the same occurrence. Counting it again here is what let
+ * the two screens name two different days for one job.
  */
-function whenLabel(job: Job, date: string): string {
+function whenLabel(job: Job, date: string, at: Date): string {
   if (job.done) return WHEN_DONE;
-  if (job.repeating) return WHEN_ONGOING;
-  const ahead = daysBetween(date, job.due) ?? 0;
-  if (ahead < 0) return WHEN_LATE;
+  const ahead = daysLeft(job.governing, at);
   if (ahead === 0) return WHEN_TODAY;
+  if (job.repeating) return WHEN_ONGOING;
+  if (ahead < 0) return WHEN_LATE;
   if (ahead < WEEKDAY_WITHIN_DAYS) return whenByWeekday(shortWeekdayName(job.due));
   return distantLabel(job.due, date);
 }
@@ -321,12 +371,18 @@ function dimmed(job: Job, date: string): boolean {
   return (daysBetween(job.due, date) ?? 0) > tokens.renderRule.seasonSheetUndimmedPastDays;
 }
 
-/** One job, as the row that stands for it. */
-function rowOf(job: Job, date: string, at: Date): SeasonSheetRow {
-  const when = whenLabel(job, date);
+/**
+ * One job, as the row that stands for it.
+ *
+ * The place is handed in rather than resolved here, because resolving it needs
+ * the whole season and everything else on the row is a fact about the job alone.
+ */
+function rowOf(job: Job, date: string, at: Date, place: string | null): SeasonSheetRow {
+  const when = whenLabel(job, date, at);
   return {
     id: job.key,
     sentence: job.governing.headline,
+    place,
     when,
     status: job.done ? null : statusRole(job.governing, at),
     // Read off the label rather than worked out again, so the row the day
@@ -417,7 +473,11 @@ export function seasonSheet(input: SeasonSheetInput): SeasonSheet {
     .map(([key, occurrences]) => jobFrom(key, occurrences, done, input.at))
     .filter((job): job is Job => job !== null)
     .sort(compareJobs);
-  const dated = jobs.map((job) => ({ due: job.due, row: rowOf(job, input.date, input.at) }));
+  const naming = input.season.spaces.length >= SPACES_WORTH_NAMING;
+  const dated = jobs.map((job) => ({
+    due: job.due,
+    row: rowOf(job, input.date, input.at, naming ? placeOf(input.season, job.governing) : null),
+  }));
   const { week, weeks } = seasonWeek(input.season.climate, input.date);
   const left = jobs.filter((job) => !job.done).length;
   return {

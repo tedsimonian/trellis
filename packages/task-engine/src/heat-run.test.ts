@@ -83,6 +83,32 @@ describe('finding a run of hot days', () => {
     expect(firstHeatRun(days, heatGroup())).toBeNull();
   });
 
+  it('carries the spell out to the last hot day the forecast can see', () => {
+    // The run is two days and the heat holds for five, so the cloth stays up for
+    // five: the card's window runs to here rather than to the end of the run.
+    const days = forecastOf([15, 30, 31, 30, 30, 30, 15]);
+
+    expect(firstHeatRun(days, heatGroup())?.days).toBe(5);
+    expect(firstHeatRun(days, heatGroup())?.lastHotDay).toBe('2027-04-20');
+  });
+
+  it('does not let one cool morning inside a spell end it', () => {
+    // Nobody takes the shade cloth off for one mild Thursday and puts it back on
+    // Friday, so the spell reaches past the cool day to the hot one after it.
+    const days = forecastOf([30, 30, 15, 30, 30, 15, 15]);
+    const run = firstHeatRun(days, heatGroup());
+
+    expect(run?.days).toBe(2);
+    expect(run?.startsOn).toBe('2027-04-15');
+    expect(run?.lastHotDay).toBe('2027-04-19');
+  });
+
+  it('ends the spell on the run itself where nothing later is hot', () => {
+    const days = forecastOf([15, 30, 31, 15, 15, 15, 15]);
+
+    expect(firstHeatRun(days, heatGroup())?.lastHotDay).toBe('2027-04-17');
+  });
+
   it('needs the night as well, where the record makes the response depend on it', () => {
     const heat = heatGroup({ night_min_temp_c: { min: 21.1, max: 21.1 } });
     // Two hot days, and the plant gets a cool night between them to recover in.

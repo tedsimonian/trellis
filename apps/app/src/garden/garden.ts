@@ -1,17 +1,16 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace } from '@trellis/domain';
+import type { ClimateCell, GardenSpace } from '@trellis/domain';
 
 import type { Season } from '../day/season';
 
 /**
  * The gardener's own garden, and the one place a stored garden becomes a drawn one.
  *
- * The same seam `seasonFromWire` is for the day. A season carries one space
- * today, whether it is the seeded one or the one onboarding just wrote, so the
- * garden is that space and the curated records behind its plantings. When a
- * gardener can add a second space, their spaces arrive from Supabase in this
- * shape and only this function changes; everything above it already reads a
- * domain type.
+ * The same seam `seasonFromWire` is for the day. A season names every space the
+ * gardener has, whether that is the one onboarding wrote or the one the add-a-space
+ * flow added to it, so the garden is those spaces and the curated records behind
+ * their plantings. When the spaces arrive from Supabase instead, only this
+ * function changes; everything above it already reads a domain type.
  *
  * The list is what the whole Garden tab is built on, because the surface changes
  * shape with how many spaces are in it. One space is the garden and has no
@@ -24,6 +23,16 @@ export interface Garden {
   readonly spaces: readonly GardenSpace[];
   /** The curated record behind every crop planted in any of them, keyed by slug. */
   readonly crops: ReadonlyMap<string, CropRecord>;
+  /**
+   * The cell the whole garden is planned against, terrain guard already applied.
+   *
+   * One cell for every space, because a garden is a place: the spaces a gardener
+   * adds are the beds and pots at one address, and the season carries a single
+   * derived cell for it. It is here because the chip under the picture states one
+   * fact the bed cannot answer on its own, which is whether the calendar has run
+   * past a plant that is still waiting to go in. See `sowing-closed.ts`.
+   */
+  readonly climate: ClimateCell;
 }
 
 /**
@@ -33,7 +42,7 @@ export interface Garden {
  * @returns The spaces and the records their plantings were curated from.
  */
 export function gardenOf(season: Season): Garden {
-  return { spaces: [season.space], crops: season.crops };
+  return { spaces: season.spaces, crops: season.crops, climate: season.climate };
 }
 
 /**

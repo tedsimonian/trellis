@@ -1,0 +1,317 @@
+import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import {
+  defaultUnitPreferences,
+  type Forecast,
+  type GardenSpace,
+  type Planting,
+} from '@trellis/domain';
+import type { EdgeInsets } from 'react-native-safe-area-context';
+import { describe, expect, it, vi } from 'vitest';
+
+import { loadSeason, type Season, type Spaces } from '../day/season';
+import { shortlistForSpace } from '../garden/add-planting';
+import { ADD_A_PLANT } from '../garden/copy';
+import { gardenSpaceOf } from '../garden/garden.test-helper';
+import { plantGroups } from '../garden/group';
+import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { plantLabel, shortlistTitle } from '../onboarding/copy';
+import type * as SeasonFor from '../onboarding/season-for';
+import { RecordProvider } from '../record/provider';
+import { ThemeProvider } from '../theme';
+import { SeasonContextForTests, type AddedPlantings, type SeasonHandle } from '../use-season';
+import { AddPlantingScreen } from './add-planting-screen';
+import { GardenScreen } from './garden-screen';
+
+/**
+ * Adding a plant, driven the way a gardener drives it.
+ *
+ * The whole point of the slice is that a garden could never change after
+ * onboarding, so what has to be proved is not that the module answers correctly
+ * but that a gardener can reach it and that pressing through it changes their
+ * garden. Two halves, and both are the real thing: the Garden tab, with the
+ * control the design system puts under the roll call of what is growing here,
+ * and the screen that control opens, walked from an empty list to a planting.
+ *
+ * The navigator is deliberately not in the middle of it. Every screen a stack
+ * registers is rendered under this test runner and focus never moves, so a walk
+ * through `GardenTab` would assert that a screen exists rather than that a press
+ * reached it. The two halves are joined by the space identifier the tab hands
+ * back, which is the whole of what the route does with it.
+ *
+ * Everything stood in for is outside the app: the phone's clock, its storage,
+ * the light sensor, what the phone reserves for itself, and the forecast. The
+ * ladder, the narrowing, the container choice, the ending control and every
+ * sentence in the walk are the real ones.
+ */
+
+/** The gardener's units, stated rather than read off the device. */
+const UNITS = defaultUnitPreferences('US');
+
+/** A phone that reserves nothing for itself, so nothing is drawn off screen. */
+const NO_INSETS: EdgeInsets = { top: 0, left: 0, right: 0, bottom: 0 };
+
+/** The first day of the committed season, so the garden drawn is the seeded one. */
+const TODAY = new Date('2026-08-09T09:00:00.000Z');
+
+/** The same day as its own calendar date, which every date rule is asked about. */
+const TODAY_DATE = '2026-08-09';
+
+/** Every curated crop, which is what the narrowing is computed from. */
+const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
+
+/** What each press of the ending control handed the season. */
+const added = vi.hoisted<{ readonly calls: AddedPlantings[] }>(() => ({ calls: [] }));
+
+vi.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => NO_INSETS,
+}));
+
+vi.mock('../use-theme', () => ({
+  useTheme: () => ({
+    choice: 'system',
+    scheme: 'light',
+    ready: true,
+    setChoice: () => undefined,
+  }),
+}));
+
+vi.mock('../use-clock', () => ({ useClock: () => TODAY }));
+
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  default: {
+    getItem: () => Promise.resolve(null),
+    setItem: () => Promise.resolve(),
+  },
+}));
+
+/**
+ * The database, which the flow reaches after the device already holds the plants.
+ *
+ * Stood in for so this file never loads the Supabase client, which is a browser
+ * shaped module the drawn runner cannot start. It answers with no spaces, so the
+ * write finds nothing to address a plant to and quietly does nothing, which is
+ * the state a walk on a phone with no account is in anyway. What the write does
+ * when it can address one is held by `garden/publish-planting.test.ts` and by
+ * `garden/survives-a-reinstall.test.ts`, both against a real database.
+ */
+vi.mock('../garden/post-planting', () => ({
+  postPlanting: () => Promise.resolve({ error: null }),
+  readOwnSpaces: () => Promise.resolve({ data: [], error: null }),
+}));
+
+/**
+ * The forecast, which is the one thing outside the app this flow reaches to
+ * decide anything.
+ *
+ * The plan is rebuilt from today against the weather from today, so finishing
+ * fetches one. The season handed to the store is stood in for as well, so what
+ * comes back is never planned against here: what this walk is about is that the
+ * ticks reach the store at all, and `season/replan.test.ts` is where the rebuild
+ * itself is held.
+ */
+vi.mock('../onboarding/season-for', async (importOriginal) => ({
+  ...(await importOriginal<typeof SeasonFor>()),
+  forecastFor: () => Promise.resolve(loadSeason().forecast satisfies Forecast),
+}));
+
+/**
+ * One space with one bed, holding as many sowings as a test needs.
+ *
+ * Every planting is a radish because what is already growing is evidence on the
+ * screen rather than a subject of the walk.
+ *
+ * @param plantings - How many sowings stand in the bed.
+ * @returns The space.
+ */
+function planted(plantings: number): GardenSpace {
+  return gardenSpaceOf({
+    id: 'space-0',
+    name: 'Back beds',
+    containers: [{ id: 'bed', depthCm: 60 }],
+    sunHours: 8,
+    plantings: Array.from({ length: plantings }, (_, index) => ({
+      id: `row-${String(index)}`,
+      container: 'bed',
+      crop: 'radish',
+      quantity: 4,
+    })),
+  });
+}
+
+/**
+ * The seeded season, holding one space with that many plants in it.
+ *
+ * The days, the climate and the forecast are the committed ones. The weekly band
+ * is filled in because the seeded fixture leaves it null and this flow reads it:
+ * a garden nobody was ever asked about cannot size a shortlist.
+ *
+ * @param plantings - How many sowings the one space holds.
+ * @returns The season.
+ */
+function seasonOf(plantings: number): Season {
+  return {
+    ...loadSeason(),
+    spaces: [planted(plantings)] satisfies Spaces,
+    timeBudget: 'thirty_minutes',
+  };
+}
+
+/** A store over that season, which records what the flow hands it. */
+function storeOf(plantings: number): SeasonHandle {
+  return {
+    season: seasonOf(plantings),
+    reading: false,
+    plant: () => undefined,
+    setPurpose: () => undefined,
+    setSpaceName: () => undefined,
+    setContainerLabel: () => undefined,
+    setCount: () => undefined,
+    addPlanting: (plants) => {
+      added.calls.push(plants);
+    },
+    sow: () => undefined,
+    stock: () => undefined,
+    setSupplyMark: () => undefined,
+    observe: () => undefined,
+    work: () => undefined,
+    settle: () => undefined,
+    water: () => undefined,
+    shade: () => undefined,
+    grow: () => undefined,
+    addSpace: () => undefined,
+    refreshForecast: () => undefined,
+    sayPlanMoved: () => undefined,
+    saveFailed: false,
+  };
+}
+
+/** What the narrowing offers that bed today, computed by the product's own rule. */
+function offeredToday(plantings: number): readonly CropRecord[] {
+  const season = seasonOf(plantings);
+  return shortlistForSpace({
+    space: season.spaces[0],
+    catalogue: CATALOGUE,
+    climate: season.climate,
+    timeBudget: 'thirty_minutes',
+    units: UNITS,
+    today: new Date(`${TODAY_DATE}T00:00:00.000Z`),
+  }).offered.map((row) => row.crop);
+}
+
+/**
+ * Whatever the tree is drawn inside, which is the season and the palette.
+ *
+ * @param plantings - How many sowings the space holds.
+ * @param children - What is being drawn.
+ * @returns The tree.
+ */
+function on(plantings: number, children: React.ReactNode): React.JSX.Element {
+  return (
+    <ThemeProvider>
+      <RecordProvider>
+        <SeasonContextForTests.Provider value={storeOf(plantings)}>
+          {children}
+        </SeasonContextForTests.Provider>
+      </RecordProvider>
+    </ThemeProvider>
+  );
+}
+
+describe('the way in, on the Garden tab', () => {
+  it.each([
+    ['a space with plants in it', 2],
+    ['a space with nothing in it, where the chips are absent', 0],
+  ])('is drawn on %s, and hands back the space it was pressed on', async (_name, plantings) => {
+    const opened: string[] = [];
+    await render(
+      on(
+        plantings,
+        <GardenScreen
+          onAddPlanting={(spaceId) => {
+            opened.push(spaceId);
+          }}
+          onAddSpace={() => undefined}
+          onOpenName={() => undefined}
+          onOpenPurpose={() => undefined}
+          units={UNITS}
+        />,
+      ),
+    );
+    // The garden reads what the gardener has marked before it draws, which takes
+    // a frame, so nothing under the plot is there on the first one.
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: ADD_A_PLANT })).toBeTruthy();
+    });
+    await userEvent.press(screen.getByRole('button', { name: ADD_A_PLANT }));
+
+    expect(opened).toStrictEqual(['space-0']);
+  });
+});
+
+describe('the one question that control opens', () => {
+  it('names the space in the bar and asks what to grow, with no step counter', async () => {
+    const offered = offeredToday(1);
+    expect(offered.length).toBeGreaterThan(0);
+
+    await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
+
+    expect(screen.getAllByText('Back beds').length).toBeGreaterThan(0);
+    expect(screen.getByText(shortlistTitle(offered.length))).toBeTruthy();
+    // The counter comes off, because "a bar reading 1 of 1 is a progress bar
+    // that has never not been full".
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('carries the roll call of what is already growing, as evidence rather than choices', async () => {
+    await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
+
+    // The space's own chip, with no handler behind it: a shortlist for a bed
+    // already in use cannot be read without seeing what is in the bed.
+    const chip = screen.getByText('Radish 4');
+    expect(chip).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Radish 4' })).toBeNull();
+  });
+
+  it('plants what the gardener ticked, in a container it worked out for them', async () => {
+    added.calls.length = 0;
+    const [first] = offeredToday(1);
+    if (first === undefined) throw new Error('The narrowing offered nothing to tick.');
+
+    await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
+    await userEvent.press(screen.getByText(first.common_name));
+    await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
+
+    await waitFor(() => {
+      expect(added.calls).toHaveLength(1);
+    });
+    const [call] = added.calls;
+    expect(call?.spaceId).toBe('space-0');
+    expect(call?.plantings.map((planting: Planting) => planting.crop_slug)).toStrictEqual([
+      first.slug,
+    ]);
+    // Worked out rather than asked, which is what keeps the flow at one question.
+    expect(call?.plantings[0]?.container_id).toBe('bed');
+    expect(call?.crops.get(first.slug)).toBeTruthy();
+  });
+});
+
+/**
+ * What the route hands the screen, for a garden of this many plants.
+ *
+ * @param plantings - How many sowings the space holds.
+ * @returns The props.
+ */
+function openedOn(plantings: number) {
+  const season = seasonOf(plantings);
+  const space = season.spaces[0];
+  return {
+    space,
+    climate: season.climate,
+    timeBudget: 'thirty_minutes' as const,
+    units: UNITS,
+    roomLeft: null,
+    groups: plantGroups(space, season.crops, season.climate, TODAY_DATE),
+    onLeave: () => undefined,
+  };
+}

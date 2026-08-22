@@ -34,19 +34,36 @@
     // Lints a probe through the repository's real ESLint configuration, so it
     // runs in Node beside the two above rather than on the device.
     "app-globals.test.ts",
-    "pressable-import.test.ts",
+    "import-bans.test.ts",
+    // Reads the EAS workflow files off disk, so it runs in Node beside the
+    // others rather than on the device.
+    "eas-workflows.test.ts",
     // Compiles a probe through the Babel preset Metro loads, for the same
     // reason and in the same place: Node, at build time, not on the device.
     "react-compiler.test.ts",
+    // Reads this very file off disk, so it runs in Node beside the others.
+    "tsconfig-include.test.ts",
+    // Reads the app's own source off disk to prove the visual harness reaches
+    // nothing a shipped build carries, so it runs in Node beside the others.
+    "harness-inertness.test.ts",
     "babel-caller.d.ts",
     // What a bundled font file is. Declared by hand because Expo's own types do
     // not cover an asset, and the generated `expo-env.d.ts` is not in git.
     "fonts.d.ts",
+    // The same, for the one picture file the app draws: Google's own mark on
+    // Google's own button.
+    "images.d.ts",
     // The drawn suite's own setup, which runs in Node under Vitest rather than
     // on the device. Named for the same reason: type-aware lint rules need it in
     // a program.
     "vitest.setup.ts",
-    "expo-env.d.ts",
+    // `expo-env.d.ts` is deliberately absent, and adding it back costs every
+    // comment in this file. Typed routes are off, so `expo start` deletes that
+    // file on every run and strips its two names out of this list; the strip is
+    // a write through `@expo/json-file`, which reformats the whole file and
+    // drops every comment with it. Naming a file the tooling guarantees is gone
+    // bought nothing and left this file dirty after every dev-server start. Set
+    // `EXPO_NO_TYPESCRIPT_SETUP=1` if a future Expo starts writing anyway.
     "src/**/*.ts",
     "src/**/*.tsx",
     "scripts/**/*.ts"

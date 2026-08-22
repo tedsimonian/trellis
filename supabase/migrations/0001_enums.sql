@@ -321,6 +321,20 @@ CREATE TYPE indoor_viable AS ENUM (
   'yes_with_grow_light'
 );
 
+-- Whether the crop has a second sowing late in the year, after its curated spring band has shut,
+-- and how that sowing is dated. The curated band opens on an offset every extension service
+-- publishes and closes on a bound ten of the thirteen conflict notes on that field call the
+-- curator's own, so a gardener who set a garden up in August was offered nothing at all. The engine
+-- answered that by deriving a late window for every crop alike. This field is where the answer
+-- belongs instead, because when a crop may be sown is agronomic advice and a beginner given the
+-- wrong one loses their first crop.
+CREATE TYPE late_sowing_habit AS ENUM (
+  'counted_back_from_frost',
+  'overwinters_from_autumn_sowing',
+  'none',
+  'not_curated'
+);
+
 -- Which step of the design system's four-step leaf ramp a crop's foliage sits on. The garden draws
 -- nine silhouettes rather than one drawing per crop, so colour is the only thing that tells two
 -- crops on the same silhouette apart, and this is the half of it that answers for the leaves. The
@@ -353,6 +367,18 @@ CREATE TYPE lifecycle AS ENUM (
 CREATE TYPE location_source AS ENUM (
   'gps',
   'manual'
+);
+
+-- Which channel a notification was sent on. Three, and no fourth: two importance levels for the
+-- daily digest and one for the frost interrupt. A single digest that fires loudly on a day with
+-- nothing to do is muted within a fortnight, and muting it takes the interrupt down with it, so
+-- which level is used is decided by whether there is work rather than by how much attention the
+-- product wants. Closed because the phone creates one Android channel per value at first launch and
+-- the sender names one on every push, so a fourth has to break the compile at both ends.
+CREATE TYPE notification_channel AS ENUM (
+  'digest.quiet',
+  'digest.active',
+  'frost.interrupt'
 );
 
 -- What is taken off when a crop is pinched. The `pinch` stage action says the job happens and this
@@ -432,6 +458,17 @@ CREATE TYPE propagation_method AS ENUM (
   'bare_root',
   'runner',
   'grafted'
+);
+
+-- What the gardener has said about already owning one kind of supply. The have-or-need mark the
+-- design system puts on the container spec card, in the vocabulary the engine reads: a
+-- specification nobody has confirmed is a document, and the mark is what turns it into a job. Three
+-- states, because unknown is not the same as fine. Stored a row at a time in
+-- `planting_supply_marks`, keyed on the plant and the supply together.
+CREATE TYPE readiness_mark AS ENUM (
+  'have_it',
+  'need_it',
+  'not_said'
 );
 
 -- What a regional override is keyed on. Every override list is empty at launch and the shape exists
@@ -573,6 +610,18 @@ CREATE TYPE sun_requirement AS ENUM (
   'partial_sun',
   'partial_shade',
   'full_shade'
+);
+
+-- The kinds of thing a gardener has to get hold of before a coming job can happen. Closed because
+-- the acquisition rule switches exhaustively on it: a value with no rule and no template would be a
+-- need the product knows about and never states. It is deliberately about supplies and never about
+-- where they come from, per design system amendment A10.
+CREATE TYPE supply_kind AS ENUM (
+  'seed',
+  'plant',
+  'growing_medium',
+  'support',
+  'container'
 );
 
 -- What physical support the crop needs, which is also a space-planning input at recommendation

@@ -3,7 +3,7 @@
 # Every date-shaped field is an offset from the local last spring frost.
 
 slug: cauliflower
-version: 1
+version: 2
 common_name: Cauliflower
 scientific_name: Brassica oleracea var. botrytis
 crop_family: brassica
@@ -135,6 +135,12 @@ sowing:
   succession_habit: single_sowing
   # Utah State: seed goes in "2-3 weeks before the last frost".
   sow_outdoor_weeks_relative_to_last_frost: { min: -3, max: -2 }
+  # All three name cauliflower, so there is a sowing left after the band
+  # above shuts. The day it shuts on is not restated here because it can be
+  # read: this record's own days to maturity, counted back from the first
+  # autumn frost this crop's frost tolerance selects, which is the rule Iowa
+  # State publishes.
+  late_sowing_habit: counted_back_from_frost
   # Utah State: "Transplants should be grown 6-7 weeks before the expected
   # planting date."
   sow_indoor_weeks_before_transplant: { min: 6, max: 7 }
@@ -186,6 +192,30 @@ sowing:
       read_on: 2026-08-12
       curator: ted
       locator: Transplanting cole crops, hardening off and days to harvest
+    - tier: 1
+      publisher: Iowa State University Extension and Outreach
+      title: Fall Planting of Vegetables
+      url: https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables
+      read_on: 2026-08-14
+      curator: ted
+      locator: >-
+        The Tender, Semi-Hardy and Hardy fall planting tables, and "Once you
+        have the total time needed to produce a crop, work backward from the
+        average first frost to find the sowing date"
+    - tier: 1
+      publisher: University of Minnesota Extension
+      title: Planting vegetables in midsummer for fall harvest
+      url: https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest
+      read_on: 2026-08-14
+      curator: ted
+      locator: Vegetables for midsummer planting, the crop list and its days to maturity
+    - tier: 1
+      publisher: University of New Hampshire Extension
+      title: Fall Vegetable Gardening
+      url: https://extension.unh.edu/blog/2020/08/fall-vegetable-gardening
+      read_on: 2026-08-14
+      curator: ted
+      locator: The fall vegetable planting chart, and the crops it names for a fall sowing
   conflicts:
     - field: hardening_off_days
       resolution: unresolved
@@ -322,6 +352,21 @@ stages:
     year_index: 1
   - stage_key: vegetative
     entry_condition: { kind: task_completed, family: transplant }
+    # Cauliflower sown where it will grow is never transplanted, so the gate
+    # above can never be met for it. Utah State is explicit that the route is
+    # real: "Seeded cauliflower may be planted at the same time" as transplants,
+    # and it thins the seeded row "when plants have 3-4 true leaves", which is
+    # the seedling gate above.
+    #
+    # A look rather than a count. No consulted source publishes a span from
+    # sowing to an established cauliflower for a plant that was never moved, and
+    # this record's own `days_to_maturity` is counted from transplanting, so any
+    # number here would be invented. The plant is asked about instead, at the
+    # point it has opened out and before the curd shows, which is what the
+    # harvest gate below asks about.
+    entry_condition_direct_sown:
+      kind: user_observation
+      prompt: Has the plant made a spreading circle of long upright leaves, with nothing showing at its centre yet?
     typical_duration_days: { min: 50, max: 80 }
     water_mm_per_week: 38.1
     frost_tolerance_at_stage: half_hardy
@@ -391,4 +436,4 @@ problems:
     severity: moderate
 
 regional_overrides: []
-last_reviewed: 2026-08-12
+last_reviewed: 2026-08-20

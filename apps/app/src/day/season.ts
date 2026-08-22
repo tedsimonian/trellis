@@ -1,15 +1,24 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type {
-  ClimateCell,
-  Forecast,
-  ForecastDay,
-  GardenSpace,
-  TaskCandidate,
+import {
+  withSupplyMark,
+  type ClimateCell,
+  type Forecast,
+  type ForecastDay,
+  type GardenSpace,
+  type HeldNote,
+  type Planting,
+  type ReadinessMark,
+  type SpacePurpose,
+  type SupplyKind,
+  type TaskCandidate,
+  type WeeklyTimeBudget,
 } from '@trellis/domain';
 
 import {
   SEEDED_SEASON,
   type WireCandidate,
+  type WireReplan,
+  type WireReplanAdded,
   type WireSeededDay,
   type WireSeededSeason,
 } from '../generated/seeded-season';
@@ -33,11 +42,60 @@ export interface SeededDay {
   readonly date: string;
   /** What the engine released into this day, in generation order. */
   readonly released: readonly TaskCandidate[];
+  /**
+   * Why the day did not ask for the rest, in the closed vocabulary and never in
+   * the engine's own words.
+   *
+   * The one field on this shape that needs no reviving, because every date in it
+   * is already a calendar day rather than an instant. `day/held.ts` is what reads
+   * it, and `@trellis/domain`'s `held.ts` says why the set is closed.
+   */
+  readonly held: readonly HeldNote[];
 }
 
-/** Everything the app was given about the seeded garden. */
+/**
+ * Where a season came from, which decides whether the app owes the database
+ * anything.
+ *
+ * `device` means the season was replayed on the phone, out of the engine, from
+ * the gardener's own coordinate at the end of onboarding. Nothing in it is a row
+ * anywhere: there is no scheduler yet, so no `tasks` row exists for any of these
+ * jobs and an answer has nowhere to be sent. It is written on the device, read
+ * from the device, and complete on its own.
+ *
+ * `database` means the rows are real, and it is what makes the outbox drain.
+ * The scheduler slice is what first sets it, at the seam `seasonFromWire` is,
+ * and nothing above that line changes when it does.
+ *
+ * A flag rather than a guess. An outbox that drained whenever it had a network
+ * would post every answer of a device-built season at a database that has never
+ * heard of any of those task identifiers, and would take a refusal for each one.
+ */
+export type SeasonOrigin = 'device' | 'database';
+
+/**
+ * The gardener's spaces, which is always at least one.
+ *
+ * A tuple with a rest rather than a plain array, because the account facts every
+ * screen reads off a space are the same on all of them: where the garden is, its
+ * timezone and its country. A season with nothing in it is not a season, so the
+ * first space is a value here rather than something twelve readers each guard
+ * against.
+ */
+export type Spaces = readonly [GardenSpace, ...GardenSpace[]];
+
+/** Everything the app was given about the gardener's garden. */
 export interface Season {
-  readonly space: GardenSpace;
+  readonly origin: SeasonOrigin;
+  /**
+   * The gardener's spaces, in the order they were added.
+   *
+   * A list even where there is one. Adding a space re-plans every space under
+   * the one shared weekly budget, so a season is a statement about a garden
+   * rather than about a bed, and `garden/garden.ts` is what turns it into the
+   * surface the Garden tab draws.
+   */
+  readonly spaces: Spaces;
   /**
    * The curated record behind every crop this garden has planted.
    *
@@ -50,6 +108,26 @@ export interface Season {
   /** What the terrain guard said about this place, or null where it said nothing. */
   readonly climateWarning: string | null;
   readonly forecast: Forecast;
+  /**
+   * The band the gardener said their week holds, or null where nobody asked.
+   *
+   * Null for the seeded garden, which is a fixture with nobody behind it, and
+   * for nothing else: step 6 of setting up has no skip. It is read when a plan
+   * is rebuilt, because a rebuild has to spend the same week the first plan
+   * was built against rather than a fresh one.
+   */
+  readonly timeBudget: WeeklyTimeBudget | null;
+  /**
+   * What the last rebuild of this plan moved, or null where it never happened.
+   *
+   * Read by the day and by nothing else. Adding a space re-plans from today
+   * across every space under the one shared weekly budget, so work already
+   * promised can move, and the captain's decision of 12 August 2026 requires the
+   * gardener be told rather than have the plan quietly rewritten. See
+   * `season/replan.ts`, which is what writes it, and `notice.ts`, which decides
+   * when it still has anything to say.
+   */
+  readonly replan: WireReplan | null;
   readonly days: readonly SeededDay[];
 }
 
@@ -63,7 +141,25 @@ function reviveCandidate(wire: WireCandidate): TaskCandidate {
 }
 
 function reviveDay(wire: WireSeededDay): SeededDay {
-  return { date: wire.date, released: wire.released.map(reviveCandidate) };
+  return { date: wire.date, released: wire.released.map(reviveCandidate), held: wire.held };
+}
+
+/**
+ * The spaces a wire season names, refusing one that names none.
+ *
+ * This is the check `use-season.ts` leans on. A stored value it cannot speak is
+ * discarded rather than repaired, and onboarding is always a safe place to land,
+ * so a season with an empty list of spaces has to fail here rather than reach a
+ * screen that would draw a garden with no garden in it.
+ *
+ * @param wire - The season as it was written down.
+ * @returns Its spaces, in order.
+ * @throws {Error} When it names no space at all.
+ */
+function spacesOf(wire: WireSeededSeason): Spaces {
+  const [first, ...rest] = wire.spaces;
+  if (first === undefined) throw new Error('A season names no garden space.');
+  return [first, ...rest];
 }
 
 /**
@@ -71,16 +167,43 @@ function reviveDay(wire: WireSeededDay): SeededDay {
  *
  * @param wire - The season as it was written down.
  * @returns The same season, with every window as an instant.
+ * @throws {Error} When the wire names no garden space.
  */
 function reviveSeason(wire: WireSeededSeason): Season {
   return {
-    space: wire.space,
+    // Every season the app can read today was built on the phone. The wire shape
+    // carries no origin of its own, because the shape is the same either way and
+    // where it came from is a fact about the reader rather than about the rows.
+    origin: 'device',
+    spaces: spacesOf(wire),
     crops: new Map(Object.entries(wire.crops)),
     climate: wire.climate,
     climateWarning: wire.climateWarning,
     forecast: wire.forecast,
+    timeBudget: wire.timeBudget,
+    replan: wire.replan,
     days: wire.days.map(reviveDay),
   };
+}
+
+/**
+ * Every candidate the season holds, keyed by the identifier an answer carries.
+ *
+ * Two readers, and they want it for the same reason: an answer and a question
+ * both name a job by identifier and neither carries the job itself. The diary
+ * resolves a completion months after the day it happened on, and a confirmation
+ * resolves the job it asks about, which by definition sits on an earlier day
+ * than the question does.
+ *
+ * @param season - The whole season.
+ * @returns Every released candidate, by identifier.
+ */
+export function candidatesById(season: Season): ReadonlyMap<string, TaskCandidate> {
+  const byId = new Map<string, TaskCandidate>();
+  for (const day of season.days) {
+    for (const candidate of day.released) byId.set(candidate.id, candidate);
+  }
+  return byId;
 }
 
 /**
@@ -97,6 +220,27 @@ export function loadSeason(): Season {
 }
 
 /**
+ * The space a job belongs to, or null where the season no longer holds it.
+ *
+ * A job names its space by identifier, because that is what a `tasks` row
+ * carries and what the wire carries with it. Three surfaces resolve it: the
+ * detail view, which reads the crop record behind the planting; the diary, which
+ * says where the work happened; and the garden, which draws it.
+ *
+ * Null rather than the first space, because every reader here is naming one
+ * particular place and landing on a different one would be a sentence about the
+ * wrong bed. `garden/garden.ts` is the one reader that does fall back, and it
+ * says why.
+ *
+ * @param season - The season.
+ * @param spaceId - The `garden_space_id` the job carries.
+ * @returns The space, or null.
+ */
+export function spaceIn(season: Season, spaceId: string): GardenSpace | null {
+  return season.spaces.find((space) => space.id === spaceId) ?? null;
+}
+
+/**
  * A stored season as domain types.
  *
  * The seam the whole file exists for. Onboarding writes a season down in the
@@ -106,9 +250,377 @@ export function loadSeason(): Season {
  *
  * @param wire - The season as it was stored.
  * @returns The same season, with every window as an instant.
+ * @throws {Error} When the wire names no garden space.
  */
 export function seasonFromWire(wire: WireSeededSeason): Season {
   return reviveSeason(wire);
+}
+
+/**
+ * The stored season with one answer changed on one space.
+ *
+ * The two below differ only in which field they name, so the rule they share
+ * lives here: a space the identifier does not name leaves the season exactly as
+ * it was, and handing back the same object is what stops the write effect firing
+ * on a change that did not happen.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - Which space the gardener was looking at.
+ * @param answer - The one field that moved.
+ * @returns The season, with that answer on that space.
+ */
+function withSpaceAnswer(
+  wire: WireSeededSeason,
+  spaceId: string,
+  answer: Partial<GardenSpace>,
+): WireSeededSeason {
+  if (!wire.spaces.some((space) => space.id === spaceId)) return wire;
+  return {
+    ...wire,
+    spaces: wire.spaces.map((space) => (space.id === spaceId ? { ...space, ...answer } : space)),
+  };
+}
+
+/**
+ * The stored season with one space's purpose changed.
+ *
+ * The wire and not the drawn season, because the wire is what is written back
+ * to the device and rebuilding one from the other would be a second shape of
+ * the same thing. Nothing else moves: `garden-plot.html` is explicit that
+ * changing this answer "changes what is offered next and nothing else", so a
+ * bed that was for food and is now for flowers keeps its radishes, its tasks
+ * and its diary, and every one of them is carried over untouched.
+ *
+ * A space the identifier does not name leaves the season exactly as it was, and
+ * returning the same object is what stops the write effect firing on a change
+ * that did not happen.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - Which space the gardener was looking at.
+ * @param purpose - What they just said it is for.
+ * @returns The season, with that answer on that space.
+ */
+export function withSpacePurpose(
+  wire: WireSeededSeason,
+  spaceId: string,
+  purpose: SpacePurpose,
+): WireSeededSeason {
+  return withSpaceAnswer(wire, spaceId, { purpose });
+}
+
+/**
+ * The stored season with one space called something else.
+ *
+ * The same shape `withSpacePurpose` above is in, and for the same reasons: the
+ * wire and not the drawn season, and the same object back where the identifier
+ * names nothing, so the write effect does not fire on a change that did not
+ * happen.
+ *
+ * Nothing else moves, and that is the whole of it. A name is the gardener's own
+ * word for a place and is read by no rule in the engine: every task, every
+ * planting and every diary entry names the space by its identifier, so a bed
+ * that was called one thing and is now called another keeps the lot. The three
+ * surfaces that state a space's name -- the garden index, the carousel and the
+ * bar over a pushed screen -- all read it off the season, so all three follow
+ * with nothing else to keep in step.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - Which space the gardener was looking at.
+ * @param name - What they call it, trimmed by `nameGiven` before it arrives.
+ * @returns The season, with that name on that space.
+ */
+export function withSpaceName(
+  wire: WireSeededSeason,
+  spaceId: string,
+  name: string,
+): WireSeededSeason {
+  return withSpaceAnswer(wire, spaceId, { name });
+}
+
+/**
+ * The stored season with one container called something else.
+ *
+ * The container is found inside the space that holds it rather than across the
+ * whole garden, because that is how a caller names it: the row that opens the
+ * screen is drawn on one space. A space or a container the identifiers do not
+ * name leaves the season exactly as it was.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - The space the container stands in.
+ * @param containerId - Which container the gardener named.
+ * @param label - What they call it, trimmed by `nameGiven` before it arrives.
+ * @returns The season, with that name on that container.
+ */
+export function withContainerLabel(
+  wire: WireSeededSeason,
+  spaceId: string,
+  containerId: string,
+  label: string,
+): WireSeededSeason {
+  const held = wire.spaces.find((one) => one.id === spaceId);
+  if (held?.containers.some((one) => one.id === containerId) !== true) return wire;
+  return {
+    ...wire,
+    spaces: wire.spaces.map((one) =>
+      one.id === spaceId
+        ? {
+            ...one,
+            containers: one.containers.map((container) =>
+              container.id === containerId ? { ...container, label } : container,
+            ),
+          }
+        : one,
+    ),
+  };
+}
+
+/**
+ * The stored season with one group's count changed.
+ *
+ * The same shape `withSpacePurpose` above is in, and for the same reasons: the
+ * wire and not the drawn season, and the same object back where the identifiers
+ * name nothing, so the write effect does not fire on a change that did not
+ * happen.
+ *
+ * **The new count is a function of the old one rather than a number.** Two
+ * presses of the counted field inside one tick are two plants, and a caller that
+ * worked the total out from the season its own render was drawn with would land
+ * the second press on the first one's starting number. That is the rule
+ * `useUnitPreferences`, `useGarden` and `RecordProvider` are each built on, and
+ * this is the same rule reaching one field deeper: the fold has to happen where
+ * the current value is, which is here.
+ *
+ * **The planting's own quantity and nothing else.** A count is what the gardener
+ * knows and the product does not: onboarding writes one plant per crop ticked,
+ * "because the gardener ticked a crop and not a number of plants", and this is
+ * where it becomes a real count. The plan on the device is left exactly as it
+ * stands, which is a stated limit rather than an oversight: rebuilding it needs
+ * a forecast reaching forward from today, that is a network fetch, and a bed in
+ * a garden with no signal is precisely where this is answered. The next flow
+ * that fetches one rebuilds the plan around the counts by then standing.
+ *
+ * **One family states a count, so one family can be seen to lag.** `acquire`
+ * sums each planting's quantity into the figure it asks the gardener to buy,
+ * and a task already released holds the figure it was released with. So a
+ * gardener who steps a group from four to forty sees `Radish 40` on the chip
+ * and the old number on the acquisition card underneath it until the plan is
+ * next rebuilt. That is the honest reading of what happened rather than a
+ * defect to paper over: the shopping list was written when it was written, and
+ * a task that silently restated itself would be the product pretending it had
+ * asked for forty all along. Nothing else on the day quotes a plant count.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - The space the gardener was looking at.
+ * @param plantingId - The group they pressed.
+ * @param next - What the count becomes, given what it is now.
+ * @returns The season, with that count on that planting.
+ */
+export function withPlantingCount(
+  wire: WireSeededSeason,
+  spaceId: string,
+  plantingId: string,
+  next: (count: number) => number,
+): WireSeededSeason {
+  const space = wire.spaces.find((held) => held.id === spaceId);
+  if (space?.plantings.some((planting) => planting.id === plantingId) !== true) return wire;
+  return {
+    ...wire,
+    spaces: wire.spaces.map((held) =>
+      held.id === spaceId
+        ? {
+            ...held,
+            plantings: held.plantings.map((planting) =>
+              planting.id === plantingId
+                ? { ...planting, quantity: next(planting.quantity) }
+                : planting,
+            ),
+          }
+        : held,
+    ),
+  };
+}
+
+/**
+ * The season with what the gardener said about owning one thing for one plant.
+ *
+ * The mark lives on the planting, keyed on the supply, because that is where the
+ * engine reads it and it is the row a table will hold. It was kept in a store of
+ * its own on the device until 20 August 2026, keyed on the plant alone, which
+ * made it a second answer to a question the garden was already holding in a shape
+ * no rule could read.
+ *
+ * The plan is left exactly as it stands, which is the stated limit
+ * `withPlantingCount` above states for the same reason: rebuilding it is what
+ * `stock` does, and the one mark this write carries today is the container,
+ * which no rule in the engine reads at all.
+ *
+ * A space or a plant the identifier does not name leaves the season untouched.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - The space the plant stands in.
+ * @param plantingId - The plant the mark is about.
+ * @param supply - The kind of supply being answered about.
+ * @param mark - What the gardener said.
+ * @returns The season, with that mark on that planting.
+ */
+export function withSupplyMarked(
+  wire: WireSeededSeason,
+  spaceId: string,
+  plantingId: string,
+  supply: SupplyKind,
+  mark: ReadinessMark,
+): WireSeededSeason {
+  const spaces = wire.spaces.map((held) =>
+    held.id === spaceId ? { ...held, plantings: held.plantings.map(marked) } : held,
+  );
+  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
+
+  /** The plant this answer is about, marked, and every other one untouched. */
+  function marked(planting: Planting): Planting {
+    return planting.id === plantingId ? withSupplyMark(planting, supply, mark) : planting;
+  }
+}
+
+/**
+ * A season read off the device, lifted into the shape this version speaks.
+ *
+ * Storage is versioned by its key, so anything found under it was written by a
+ * build that spoke a shape close enough to lift. Two fields arrived with the
+ * garden growing past one bed, and neither can be recovered from a value
+ * written before it existed, so both take the value that claims nothing: the
+ * week nobody recorded is null, which is what the engine already calls "nobody
+ * was asked", and a plan that was never rebuilt has nothing to say about what
+ * moved.
+ *
+ * It ends on `seasonFromWire`, which is what proves the lifted value is
+ * readable rather than merely shaped like a season.
+ *
+ * @param raw - Whatever `JSON.parse` made of the stored string.
+ * @returns The season, in this version's shape.
+ * @throws {Error} When it is not a season this version can speak, which is what
+ *         sends the gardener back to onboarding rather than into a broken tab.
+ */
+export function storedSeasonFrom(raw: unknown): WireSeededSeason {
+  if (typeof raw !== 'object' || raw === null) throw new Error('A stored season is not an object.');
+  return liftedSeason(raw as Readonly<Record<string, unknown>>);
+}
+
+/** The stored fields, with the ones that may be absent filled in. */
+function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeason {
+  const wire = {
+    ...stored,
+    timeBudget: stored['timeBudget'] ?? null,
+    replan: liftedReplan(stored['replan']),
+  } as WireSeededSeason;
+  const lifted = { ...wire, spaces: wire.spaces.map(liftedSpace) };
+  seasonFromWire(lifted);
+  return lifted;
+}
+
+/**
+ * One stored space, with the planting field that may be absent filled in.
+ *
+ * `jobs_done` arrived on 21 August 2026 and every garden written before that day
+ * carries no field at all, so it is lifted here for the reason `timeBudget` and
+ * `replan` are: a stored season is cast rather than parsed, so the schema's own
+ * default never runs over it and nothing downstream may be left guarding against
+ * an absence this seam can settle once.
+ *
+ * @param space - The space as it was stored.
+ * @returns The space, with every plant carrying the field.
+ */
+function liftedSpace(space: GardenSpace): GardenSpace {
+  return {
+    ...space,
+    plantings: space.plantings.map((planting) => ({
+      ...planting,
+      jobs_done: storedJobs(planting),
+    })),
+  };
+}
+
+/**
+ * What a stored plant holds under `jobs_done`, which may be nothing at all.
+ *
+ * The type says the field is always there, because every plant this product
+ * builds today carries it. A plant written to a device before 21 August 2026
+ * does not, and this is the one place that is true, so the absence is stated
+ * here as a cast rather than left for every reader downstream to guard against.
+ *
+ * @param planting - The plant as it was stored.
+ * @returns Its finished one-time jobs, or none.
+ */
+function storedJobs(planting: Planting): Planting['jobs_done'] {
+  return (planting as { jobs_done?: Planting['jobs_done'] }).jobs_done ?? [];
+}
+
+/**
+ * A stored account of the last rebuild, with the two fields it may not carry.
+ *
+ * Adding a space was the only thing that rebuilt a plan until adding a plant
+ * existed, so every account written before the noun was a slot is an account of
+ * a space and one of them. That is a fact rather than a default filling a gap,
+ * which is why this one is lifted and the week above it is not. The day the
+ * line was said is the other, and the helper under this says what it lifts from.
+ *
+ * The account is rebuilt rather than spread over, because a stored season is
+ * written back whole: a field carried forward out of habit would outlive every
+ * reader it ever had.
+ *
+ * @param stored - Whatever was under `replan`.
+ * @returns The account, or null where there was none.
+ */
+function liftedReplan(stored: unknown): WireReplan | null {
+  if (typeof stored !== 'object' || stored === null) return null;
+  const held = stored as Readonly<Record<string, unknown>>;
+  return {
+    saidOn: liftedSaidOn(held),
+    movedJobs: held['movedJobs'] as number,
+    added: (held['added'] ?? ONE_SPACE) as WireReplanAdded,
+  };
+}
+
+/**
+ * The day this rebuild's line was said, out of an account that may predate it.
+ *
+ * An account written before the line had a life of its own carries the day the
+ * rebuild happened instead, and under that build the line was drawn on that day
+ * and on no other. So it lifts to that day exactly: the reading loses nothing
+ * the gardener could have seen, and lifting to never said would have a rebuild
+ * from three weeks ago announce itself the next morning.
+ *
+ * @param held - The stored account.
+ * @returns The day the line was said, or null where it has not been.
+ */
+function liftedSaidOn(held: Readonly<Record<string, unknown>>): string | null {
+  return (held['saidOn'] ?? held['on'] ?? null) as string | null;
+}
+
+/** What a rebuild with no noun on it was about, which is one space. */
+const ONE_SPACE: WireReplanAdded = { noun: 'space', count: 1 };
+
+/**
+ * The stored season with the plan-moved line recorded as said.
+ *
+ * The one write behind `scenario-add-space.html`'s rule that the line "is said
+ * once, on the first day it is seen, and then never": the date goes down the
+ * first time the day draws the line and is never rewritten, so the line stands
+ * for the rest of that day and is gone by the morning after.
+ *
+ * The wire and not the drawn season, for the same reason `withSpacePurpose`
+ * above is, and the same object back where there is nothing to record, so the
+ * write effect does not fire on a change that did not happen. A rebuild that
+ * already carries a date is one of those: it has reported itself, and a second
+ * report is exactly what the one-way value exists to prevent.
+ *
+ * @param wire - The season as it is stored.
+ * @param today - The day the line was drawn, as the phone's own calendar states it.
+ * @returns The season, with that day on the rebuild.
+ */
+export function withPlanMovedSaid(wire: WireSeededSeason, today: string): WireSeededSeason {
+  const replan = wire.replan;
+  if (replan?.saidOn !== null) return wire;
+  return { ...wire, replan: { ...replan, saidOn: today } };
 }
 
 /**
@@ -141,4 +653,71 @@ export function weatherOf(season: Season, date: string): ForecastDay | null {
  */
 export function lastDate(season: Season): string | null {
   return season.days.at(-1)?.date ?? null;
+}
+
+/**
+ * The one field on a job that says where it is.
+ *
+ * A job names its space by identifier, which is what a `tasks` row carries and
+ * what the wire carries with it. Both a written task and a candidate answer it,
+ * so both readers pass what they already hold rather than resolving a candidate
+ * they do not need.
+ */
+export type JobPlace = Pick<TaskCandidate, 'garden_space_id'>;
+
+/**
+ * Where a job is, in the gardener's own name for the place.
+ *
+ * **The space, not the container it stands in.** `garden-plot.html` settles it
+ * where it says why the second space is asked for a name at all: "With one space
+ * a name is a label; with two it is how the gardener tells their spaces apart in
+ * the carousel and how tasks say where to go." The design system's own diary
+ * draws the same three names its carousel does, `Back beds`, `Kitchen sill` and
+ * `Porch step`, under the notes.
+ *
+ * It said the container until 13 August 2026, on the reasoning that a container
+ * is the thing a person walks up to. That was true of a garden of one space and
+ * stopped being true the day a garden could hold two: onboarding labels a
+ * container by what it is, lowered, so two spaces of two raised beds each carry
+ * a container labelled `two raised beds` and the line identified neither. The
+ * gardener's own name for the space is the only part of the answer they chose.
+ *
+ * **One definition, because two timelines read it.** The diary files an entry
+ * under the place it happened and the season sheet says where each row's job is,
+ * and `timeline-diary-entry.html` states those two surfaces are one lane drawn
+ * in two directions. Two resolutions of one question would let the book and the
+ * plan name the same job's place differently, which is a disagreement a gardener
+ * would see and could not explain.
+ *
+ * @param season - The season the job belongs to.
+ * @param job - The job, or the candidate behind it.
+ * @returns The place, or null where the season no longer holds the space.
+ */
+export function placeOf(season: Season, job: JobPlace): string | null {
+  return spaceIn(season, job.garden_space_id)?.name ?? null;
+}
+
+/**
+ * The last calendar date the forecast covers at or before a given day.
+ *
+ * Separate from `lastDate` because the two stopped being the same thing: the
+ * plan now runs to the median first autumn frost while the forecast runs about
+ * a week, so how far the weather reaches is its own question.
+ *
+ * **At or before the day, rather than the last row there is.** Two recordings
+ * the app can genuinely hold answer differently: one that stops short of the day
+ * being shown, and one carrying no row for that day at all. Both mean the same
+ * thing to the gardener, which is that no forecast has reached the phone for the
+ * day in front of them, and reading the last row of the whole recording said the
+ * opposite for both.
+ *
+ * Read backwards because the rows are in date order, so the first row at or
+ * before the day is the answer.
+ *
+ * @param season - The season.
+ * @param date - The day being asked about, in `YYYY-MM-DD` form.
+ * @returns The date in `YYYY-MM-DD` form, or null where no row reaches that day.
+ */
+export function lastForecastDateBy(season: Season, date: string): string | null {
+  return season.forecast.days.findLast((day) => day.date <= date)?.date ?? null;
 }
