@@ -776,6 +776,16 @@ export function whichDayQuestion(family: TaskFamily): string {
   return `Which day did you ${COMPLETION_WORDS_BY_FAMILY[family].asked}?`;
 }
 
+/**
+ * What pressing the scrim over the list of days does.
+ *
+ * The sheet has no close control by design, so the scrim is the only way off
+ * it, and a screen reader announced it as an unnamed button until 2026-08-22.
+ * The label states the act rather than the shape: leaving this sheet closes it
+ * and answers nothing, which is exactly what `onDismiss` does.
+ */
+export const CLOSE_WITHOUT_ANSWERING = 'Close without answering';
+
 /** What the row for the day the window closed says about itself. */
 export const WINDOW_CLOSED = ' - the day the window closed';
 

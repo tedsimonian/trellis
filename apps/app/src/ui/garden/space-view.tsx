@@ -473,7 +473,7 @@ function QuietPanel({
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => {
-          setOpen(!open);
+          setOpen((current) => !current);
         }}
         style={styles.panelToggle}
       >

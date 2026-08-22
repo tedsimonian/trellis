@@ -87,15 +87,17 @@ import { useHeadPadding } from './ui/screen-edges';
  * arrangement is drawn is read from `useWindowDimensions` and never from a
  * device constant, because a window can be resized without the device changing.
  *
- * **Three screens are pushed over You, for the same reason.** A You row that
+ * **Four screens are pushed over You, for the same reason.** A You row that
  * carries a chevron means the screen changes, so each chevron on that tab is a
  * screen in this stack: the zone row opens the place the garden is in, the
- * account row opens the account, and the daily-message row opens what the
- * product sends. `component-sign-out.html` puts the one control that ends the
- * session on the second of those rather than at the foot of the list. The third
- * is registered and unreachable, because the row that would open it carries no
- * handler until the design system draws its two controls: see
- * `you/message-entry.ts`.
+ * daily-message row opens what the product sends, the notices row opens what it
+ * is allowed to interrupt with, and the account row opens the account.
+ * `component-sign-out.html` puts the one control that ends the session on the
+ * last of those rather than at the foot of the list. All four are reachable: the
+ * daily-message row has carried its handler, and with it its chevron, since the
+ * screen was rebuilt to `screens-daily-message.html` on 2026-08-18, and
+ * `you/message-entry.ts` is the one answer both the row and its mark are read
+ * from.
  *
  * **The task detail view is a screen pushed over Tasks, not a fifth
  * destination.** It is one job in full, reached by tapping the card that job is

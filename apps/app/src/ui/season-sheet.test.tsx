@@ -11,6 +11,7 @@ import {
   holdEveryAnimation,
   type HeldAnimation,
 } from '../motion.test-helper';
+import { CLOSE_THE_SEASON } from '../season/copy';
 import type { SeasonSheet } from '../season/sheet';
 import { ThemeProvider } from '../theme';
 import { drawn } from './drawn.test-helper';
@@ -119,6 +120,14 @@ describe('the season sheet', () => {
     await drawTheSheet(() => undefined);
 
     expect(controls()).toHaveLength(1);
+  });
+
+  it('names the scrim by what pressing it does, because it is the only way off', async () => {
+    await drawTheSheet(() => undefined);
+
+    // Named rather than counted: a screen reader reads the name and the sheet
+    // carries no close control, so an unnamed scrim leaves nothing to press.
+    expect(screen.getByRole('button', { name: CLOSE_THE_SEASON })).toBeTruthy();
   });
 
   it('leaves on the leaving curve when the scrim is pressed', async () => {

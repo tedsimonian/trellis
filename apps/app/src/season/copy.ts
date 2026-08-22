@@ -27,6 +27,16 @@ export const SEASON_TITLE = 'Your first season';
 /** What a screen reader is given in place of the ringed control that opens it. */
 export const SEASON_CONTROL_LABEL = 'The whole season';
 
+/**
+ * What pressing the scrim over the season does.
+ *
+ * The sheet has no close control by design, so the scrim is the only way off
+ * it, and a screen reader announced it as an unnamed button until 2026-08-22.
+ * The label states the act rather than the shape: the season is drawn over the
+ * day, so leaving it puts the day back.
+ */
+export const CLOSE_THE_SEASON = 'Close the season and go back to the day';
+
 /** The separator between the three facts of the meta line. */
 const META_SEPARATOR = ' · ';
 

@@ -236,6 +236,16 @@ export const NO_PURPOSE_SENTENCE =
 export const CHANGE_HOW_MANY_THERE_ARE = 'Change how many there are';
 
 /**
+ * What pressing the scrim over the group count does.
+ *
+ * The sheet has no close control and no confirm: each press of the counted
+ * field is already the change, so leaving the sheet keeps what it says rather
+ * than discarding anything. The label says that, because a scrim announced as
+ * an unnamed button says nothing at all.
+ */
+export const CLOSE_AND_KEEP_THE_COUNT = 'Close and keep the count';
+
+/**
  * What each target of the counted field does, for a screen reader.
  *
  * **Two extensions to the design system, marked as such.** The counting panel on
