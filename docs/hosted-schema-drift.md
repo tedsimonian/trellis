@@ -1,0 +1,134 @@
+# The development database was behind, and nothing could see it
+
+Measured 22 August 2026, against `eqexvbkgkutxjahrywve` (development) and `rlxoujuugtjgepoxuqoh` (production).
+
+`pnpm db:drift` said the development project held every migration the repository does.
+`pnpm db:migrate --environment development` then failed with `ERROR: type "late_sowing_habit" does not exist`.
+Both were telling the truth, and this is the measurement that explains how.
+
+## How it was established
+
+By asking the databases, not by reading the migrations.
+
+Three questions, each put to the hosted project and to an in-process PostgreSQL with every migration applied, so the two answers are comparable by construction.
+
+**What did this project record itself running?**
+`supabase_migrations.schema_migrations` carries a `statements` column beside the version.
+It is the only record of the SQL a project actually applied, and until this work nothing in the repository read it.
+
+**What does this project's schema hold?**
+Thirteen questions over the system catalogues, covering enum labels and their order, tables, views and sequences, row level security, columns, constraints, indexes, functions and their bodies, policies, triggers, and privileges on both tables and functions.
+`packages/db/src/schema.ts` holds them, and it is the same list `pnpm db:drift` now asks on every run.
+
+**What do the repository's own migrations produce?**
+The migrations applied to PGlite, which is the same database `pnpm db:verify` builds.
+A description of what a migration does would be a second definition to keep in step; the migrations themselves are the only honest answer.
+
+Everything below is read-only.
+Nothing in this measurement wrote to a hosted project, and the connection was opened `default_transaction_read_only` so that this is a property of the session rather than of the person driving it.
+
+## What was found
+
+### One migration file has been rewritten since both projects ran it
+
+`supabase/migrations/0001_enums.sql` is generated, and `pnpm enums:generate` rewrites it in place whenever the enumeration catalogue grows.
+It is the only migration either project recorded differently from the file on disk.
+Every other applied migration matched its file exactly, once comments and whitespace were taken out of both sides.
+
+Development had never run these eight statements, which the file holds now:
+
+| Type                   | What it is                                                  |
+| ---------------------- | ----------------------------------------------------------- |
+| `late_sowing_habit`    | Whether a crop has a second sowing late in the year.        |
+| `leaf_tone`            | Which step of the leaf ramp a crop's foliage sits on.       |
+| `notification_channel` | Which channel a notification was sent on.                   |
+| `plant_archetype`      | Which drawn silhouette stands for a crop, at eleven labels. |
+| `readiness_mark`       | What the gardener has said about already owning a supply.   |
+| `space_purpose`        | What the gardener says a space is for.                      |
+| `supply_kind`          | What a gardener has to get hold of before a job can happen. |
+| `weekly_time_budget`   | How much time the gardener has in a week.                   |
+
+It had run one statement the file no longer holds, which is `plant_archetype` at its older nine labels.
+
+Production, which is at `0020`, had never run three of them: `late_sowing_habit`, `readiness_mark` and `supply_kind`.
+It had run a `late_sowing_habit` of three labels, where the file now declares four.
+
+This is the whole class of drift, and it has nothing to do with anybody forgetting to apply a migration.
+A project that recorded `0001` as applied can never receive anything added to `0001` afterwards, and both ledgers go on agreeing about the version for ever.
+
+### What development actually lacks
+
+Only one of those eight types is genuinely absent from the development project: `late_sowing_habit`.
+
+The other seven are there.
+`readiness_mark` and `supply_kind` were created by `0027_enum_catchup.sql`, which is the generated half of this same idea.
+The remaining five, and the two labels `plant_archetype` gained on 14 August 2026, were put there by hand on 13 August 2026 when the project was found to be three migrations behind.
+
+So the repair the project needs is smaller than the drift the recording shows, and neither figure could be read off the other.
+That is the reason the schema was asked separately from the recording rather than inferred from it.
+
+### What no migration can repair
+
+`plant_archetype` on the development project holds all eleven labels in the wrong order.
+
+The catalogue places `tuber` after `root` and `tree` after `flower`.
+The hand repair of 13 August 2026 appended both to the end instead.
+`ALTER TYPE ... ADD VALUE` places a new label anywhere and moves nothing that is already there, so no additive statement can bring that order into line, and this repository writes no other kind.
+
+Nothing in the product reads the sort order of that type, so this costs nothing today.
+`pnpm db:drift` reports it and does not fail on it, because a gate that cannot be made green is a gate that gets ignored.
+
+### What the ledger already reported
+
+Beyond the eight types, the only thing development's schema lacked was `set_time_budget`, its body and its two `EXECUTE` grants.
+That is `0034_a_week_can_be_changed.sql`, which the ledger already reported as never applied.
+
+The two checks agreeing is the expected result and is worth stating: the schema question is there for what the ledger cannot see, not instead of it.
+
+### What the hosted projects hold in addition, which is not drift
+
+Two things, both the platform's own, and neither of them a defect in this repository.
+
+**Row level security is on for every table, including the fourteen the migrations leave it off for.**
+Supabase runs an event trigger that switches it on for every table created in `public`.
+The migrations turn it on for sixteen of the thirty tables; the hosted project has it on for all thirty.
+The fourteen are `climate_cells`, `crop_conflicts`, `crop_corrections`, `crop_greenhouse_targets`, `crop_problems`, `crop_revisions`, `crop_sources`, `crop_stages`, `crops`, `enum_extensions`, `planting_stage_events`, `task_candidates`, `weather_observations` and `weather_snapshots`.
+
+**Every privilege on every table is granted to three roles the migrations never mention.**
+Supabase's default privileges grant the full set to `anon`, `authenticated` and `service_role` on every table created in `public`.
+Measured on development: 240 table privileges apiece for `anon`, `authenticated`, `postgres` and `service_role`, against the 35 the migrations grant `trellis_app`.
+`authenticated` holds `INSERT`, `UPDATE` and `DELETE` on all thirty tables, ninety grants in all.
+
+That last one is worth reading twice, because `AGENTS.md` states that the signed-in role holds no `INSERT`, `UPDATE` or `DELETE` privilege on any table.
+On the hosted project it holds all three on every one of them.
+`0006_grants_and_rls.sql` only ever grants; it never revokes what the platform has already given.
+
+What stands between that and a client writing whatever it likes is row level security, which is on for all thirty tables, and the policies, which are sixteen `ALL to trellis_app` and thirteen `SELECT to public` gated on `current_profile_id()`.
+No policy permits `authenticated` to write anything, so a write is refused by the policy rather than by the privilege.
+The claim in `AGENTS.md` is true of the migrations and false of the database, and closing that is a decision about the product's security posture rather than something this measurement settles.
+It is recorded here and left to the captain.
+
+Neither of these is reported by `pnpm db:drift`, deliberately.
+The comparison names only what a project **lacks**, never what it holds in addition, because reporting several hundred platform grants would be several hundred lines that are true the day they are written and true for ever after, which is another way of saying nobody reads them.
+
+## What was done about it
+
+**`supabase/migrations/00325_types_added_to_0001_after_it_was_applied.sql`** creates the eight types, each guarded on `to_regtype`, and places the two labels `plant_archetype` gained.
+It is written for the class rather than for one project, so on the two projects as they stand today it creates `late_sowing_habit` on development and does nothing at all on production.
+Its own header says why the number has five digits and how the eight were established.
+`0001` and `0033` are untouched, because both are already applied somewhere and history is not rewritten.
+
+**`pnpm db:drift` now asks the schema question as well as the ledger question**, so a project whose ledger reads as current and whose schema is short is reported as behind rather than as level.
+`tools/db-drift/README.md` says how it asks and what each answer means.
+
+## What is still open
+
+**Nobody is reminded to run it.**
+That was true of the ledger check and it is true of the schema check.
+It makes the answer cost one command instead of an incident, and no more than that.
+
+**Production is deferred**, by the captain's decision of 22 August 2026, and was measured here only so that the catch-up could be written for both.
+It is fifteen migrations behind and lacks 122 of the facts the migrations state.
+`00325` sits inside those fifteen in the right place, so bringing production level needs no separate repair.
+
+**The grants above are the captain's to settle.**

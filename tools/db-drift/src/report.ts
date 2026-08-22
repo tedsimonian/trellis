@@ -1,7 +1,10 @@
 import { REPOSITORY_ENV_FILE_NAMES, type RepositoryEnvFile } from '@trellis/config';
+import { isBehindTheSchema, type SchemaComparison, type SchemaGap } from '@trellis/db';
 
 import { hasDrifted, type DriftVerdict } from './drift.js';
+
 import type { RepositoryMigration } from './migrations.js';
+import type { RewrittenMigration } from './recorded-sql.js';
 
 /** How each missing migration is indented under the environment it is missing from. */
 const LIST_INDENT = '    ';
@@ -9,10 +12,34 @@ const LIST_INDENT = '    ';
 /** How a note about an environment is indented under its heading. */
 const NOTE_INDENT = '  ';
 
+/** How one fact is indented under the kind of fact it is. */
+const FACT_INDENT = '      ';
+
+/**
+ * How many facts of one kind are named before the rest are counted.
+ *
+ * A project that has never had a migration applied lacks every fact there is,
+ * which is over a thousand of them, and a thousand lines is a report nobody
+ * reads. Twelve is enough to see what kind of thing is missing and short enough
+ * to sit on one screen beside the rest of the answer.
+ */
+const FACTS_NAMED_PER_ASPECT = 12;
+
+/** What asking one project about its schema came to. */
+export type SchemaAnswer =
+  /** The project answered, and this is how its schema stands. */
+  | {
+      readonly kind: 'compared';
+      readonly comparison: SchemaComparison;
+      readonly rewritten: readonly RewrittenMigration[];
+    }
+  /** The schema could not be asked about, and this is why. The ledger answer still stands. */
+  | { readonly kind: 'not-asked'; readonly reason: string };
+
 /** What asking one environment came to. */
 export type EnvironmentResult =
   /** The project answered, and this is how it stands. */
-  | { readonly kind: 'checked'; readonly verdict: DriftVerdict }
+  | { readonly kind: 'checked'; readonly verdict: DriftVerdict; readonly schema: SchemaAnswer }
   /** No project is recorded for this environment on this machine. */
   | { readonly kind: 'not-recorded'; readonly environment: RepositoryEnvFile }
   /** A project is recorded and it could not be asked. */
@@ -35,7 +62,21 @@ export type EnvironmentResult =
  * @returns The count and the noun, with the verb that agrees with it.
  */
 function countOf(count: number, noun: string): string {
-  return count === 1 ? `1 ${noun} was` : `${count} ${noun}s were`;
+  return `${tallyOf(count, noun)} ${count === 1 ? 'was' : 'were'}`;
+}
+
+/**
+ * A count and the noun that agrees with it, with no verb.
+ *
+ * The half of the sentence above that a heading wants, where the verb belongs
+ * to the heading it sits under rather than to the count.
+ *
+ * @param count - How many there are.
+ * @param noun - The singular noun.
+ * @returns The count and the noun.
+ */
+function tallyOf(count: number, noun: string): string {
+  return count === 1 ? `1 ${noun}` : `${count} ${noun}s`;
 }
 
 /**
@@ -79,6 +120,124 @@ export function formatVerdict(verdict: DriftVerdict): string {
     );
   }
   return lines.join('\n');
+}
+
+/**
+ * Names one kind of missing fact, and counts whatever will not fit.
+ *
+ * @param gap - One aspect, and the facts the project does not hold.
+ * @returns The lines for it.
+ */
+function formatGap(gap: SchemaGap): readonly string[] {
+  const named = gap.lacking.slice(0, FACTS_NAMED_PER_ASPECT);
+  const rest = gap.lacking.length - named.length;
+  const tail = rest === 0 ? [] : [`${FACT_INDENT}and ${String(rest)} more`];
+  return [
+    `${LIST_INDENT}${tallyOf(gap.lacking.length, `${gap.aspect} fact`)}:`,
+    ...named.map((fact) => `${FACT_INDENT}${fact}`),
+    ...tail,
+  ];
+}
+
+/**
+ * How a difference no additive statement could close is reported.
+ *
+ * Reported and never failed, which is the whole reason it is kept apart from
+ * the rest. `ALTER TYPE ... ADD VALUE` places a new label anywhere and moves
+ * nothing that is already there, so a project whose labels are all present in
+ * another order cannot be brought into line by any migration this repository
+ * could write. `plant_archetype` on the development project is that case: two
+ * labels were appended by hand on 13 August 2026 where the catalogue places
+ * them in the middle. A gate that cannot be made green is a gate that gets
+ * ignored, so this is a note rather than a verdict.
+ *
+ * @param gaps - What differs and could not be repaired.
+ * @returns The lines for it.
+ */
+function formatDifferences(gaps: readonly SchemaGap[]): readonly string[] {
+  if (gaps.length === 0) return [];
+  return [
+    `${NOTE_INDENT}It also differs from a fresh database in ways no additive statement could close, which are reported and do not fail this run:`,
+    ...gaps.flatMap((gap) => formatGap(gap)),
+  ];
+}
+
+/**
+ * How the migrations that were rewritten after this project applied them are reported.
+ *
+ * Printed in full only where the schema comparison found something missing,
+ * because that is when it is the explanation. Where the schema is whole, every
+ * rewrite has already been caught up by a later migration or by hand, and the
+ * fact that `0001_enums.sql` is not the file this project ran is then permanent
+ * and true and of no use to anybody: it says one line and moves on.
+ *
+ * @param rewritten - The applied migrations whose files no longer match.
+ * @param behind - Whether the project's schema lacks anything.
+ * @returns The lines for it.
+ */
+function formatRewritten(
+  rewritten: readonly RewrittenMigration[],
+  behind: boolean,
+): readonly string[] {
+  if (rewritten.length === 0) return [];
+  const heading = `${NOTE_INDENT}${countOf(rewritten.length, 'applied migration')} rewritten after this project ran it`;
+  if (!behind) return [`${heading}, and every one of those rewrites has been caught up.`];
+  return [
+    `${heading}, which is where the facts above went:`,
+    ...rewritten.map((migration) => `${LIST_INDENT}${formatRewrite(migration)}`),
+  ];
+}
+
+/**
+ * One rewritten migration, in one line.
+ *
+ * @param migration - The applied migration whose file no longer matches.
+ * @returns The line for it.
+ */
+function formatRewrite(migration: RewrittenMigration): string {
+  const never = tallyOf(migration.neverRan.length, 'statement');
+  const gone = tallyOf(migration.noLongerInTheFile.length, 'statement');
+  return `${migration.file}: ${never} the file holds now that this project never ran, and ${gone} it ran that the file no longer holds`;
+}
+
+/**
+ * How one project's schema is reported.
+ *
+ * @param answer - What asking it came to.
+ * @returns The lines for it.
+ */
+function formatSchemaAnswer(answer: SchemaAnswer): readonly string[] {
+  if (answer.kind === 'not-asked') {
+    return [`${NOTE_INDENT}Its schema was not compared: ${answer.reason}`];
+  }
+  const { comparison } = answer;
+  const behind = isBehindTheSchema(comparison);
+  const opening = behind
+    ? [
+        `${NOTE_INDENT}Its schema lacks ${String(comparison.behind.reduce((total, gap) => total + gap.lacking.length, 0))} of the ${String(comparison.statedCount)} facts the migrations state:`,
+      ]
+    : [
+        `${NOTE_INDENT}Its schema holds every one of the ${String(comparison.statedCount)} facts the migrations state.`,
+      ];
+  return [
+    ...opening,
+    ...comparison.behind.flatMap((gap) => formatGap(gap)),
+    ...formatDifferences(comparison.different),
+    ...formatRewritten(answer.rewritten, behind),
+  ];
+}
+
+/**
+ * Whether a project's schema is missing something a migration would give it.
+ *
+ * A schema that could not be asked about is not a failure of its own: the ledger
+ * answer beside it still stands, and saying less is not the same as being wrong.
+ *
+ * @param answer - What asking it came to.
+ * @returns True when the project lacks something the migrations state.
+ */
+export function schemaIsBehind(answer: SchemaAnswer): boolean {
+  return answer.kind === 'compared' && isBehindTheSchema(answer.comparison);
 }
 
 /**
@@ -130,7 +289,7 @@ export function formatResult(result: EnvironmentResult): string {
   if (result.kind === 'unreachable') {
     return formatUnreachable(result.environment, result.projectRef, result.reason);
   }
-  return formatVerdict(result.verdict);
+  return [formatVerdict(result.verdict), ...formatSchemaAnswer(result.schema)].join('\n');
 }
 
 /**
@@ -146,7 +305,8 @@ export function formatResult(result: EnvironmentResult): string {
  */
 export function isFailure(result: EnvironmentResult): boolean {
   if (result.kind === 'not-recorded') return false;
-  return result.kind === 'unreachable' || hasDrifted(result.verdict);
+  if (result.kind === 'unreachable') return true;
+  return hasDrifted(result.verdict) || schemaIsBehind(result.schema);
 }
 
 /**
@@ -185,7 +345,8 @@ function namesOf(results: readonly EnvironmentResult[]): string {
  */
 export function formatSummary(results: readonly EnvironmentResult[]): string {
   const drifted = results.filter(
-    (result) => result.kind === 'checked' && hasDrifted(result.verdict),
+    (result) =>
+      result.kind === 'checked' && (hasDrifted(result.verdict) || schemaIsBehind(result.schema)),
   );
   const unreachable = results.filter((result) => result.kind === 'unreachable');
   const lines: string[] = [];
@@ -199,7 +360,7 @@ export function formatSummary(results: readonly EnvironmentResult[]): string {
     lines.push(`${namesOf(unreachable)} could not be asked, so nothing here says where it stands.`);
   }
   if (lines.length === 0) {
-    return 'Every hosted project this machine could ask holds every migration the repository does.';
+    return 'Every hosted project this machine could ask holds every migration the repository does, and a schema that lacks nothing the migrations state.';
   }
   return lines.join('\n');
 }

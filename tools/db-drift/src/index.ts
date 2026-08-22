@@ -11,19 +11,33 @@
  */
 
 export { compareMigrations, hasDrifted, type DriftVerdict } from './drift.js';
+export { readPoolerUrl, withHostedSql, type AskHosted } from './hosted-sql.js';
 export {
   migrationFromFile,
   migrationsFromListing,
   readRepositoryMigrations,
+  type MigrationSource,
   type RepositoryMigration,
 } from './migrations.js';
-export { formatVerdict, type EnvironmentResult } from './report.js';
+export {
+  compareOneRecording,
+  findRewrittenMigrations,
+  readRecordedSql,
+  type RecordedMigration,
+  type RewrittenMigration,
+} from './recorded-sql.js';
+export {
+  formatVerdict,
+  schemaIsBehind,
+  type EnvironmentResult,
+  type SchemaAnswer,
+} from './report.js';
 export { refuseInContinuousIntegration } from './run.js';
+export { sqlStatementsIn } from './sql-statements.js';
 export {
   callSupabase,
   listAppliedVersions,
   parseMigrationList,
-  readAppliedVersions,
   redact,
   withLinkedProject,
   type CallResult,

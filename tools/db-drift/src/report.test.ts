@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { compareMigrations } from './drift.js';
-import type { RepositoryMigration } from './migrations.js';
+import { compareMigrations, type DriftVerdict } from './drift.js';
 import {
   formatRepositoryLine,
   formatResult,
   formatSummary,
   isFailure,
+  schemaIsBehind,
   type EnvironmentResult,
+  type SchemaAnswer,
 } from './report.js';
+
+import type { RepositoryMigration } from './migrations.js';
 
 /** Two migrations, standing in for the repository's own. */
 const REPOSITORY: readonly RepositoryMigration[] = [
@@ -16,17 +19,57 @@ const REPOSITORY: readonly RepositoryMigration[] = [
   { version: '0002', file: '0002_two.sql' },
 ];
 
-/** A development project holding both of them. */
-const LEVEL: EnvironmentResult = {
-  kind: 'checked',
-  verdict: compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+/** How many facts the migrations state, in these tests. A real run states over a thousand. */
+const STATED_FACTS = 3;
+
+/** A project whose schema holds everything the migrations state. */
+const SCHEMA_WHOLE: SchemaAnswer = {
+  kind: 'compared',
+  comparison: { statedCount: STATED_FACTS, behind: [], different: [] },
+  rewritten: [],
 };
 
-/** A production project holding neither, which is what production really held on 19 August 2026. */
-const BEHIND: EnvironmentResult = {
-  kind: 'checked',
-  verdict: compareMigrations('production', 'zzzzzzzzzzzzzzzzzzzz', REPOSITORY, []),
+/** One applied migration whose file has been rewritten since. */
+const REWRITTEN = [
+  { file: '0001_enums.sql', neverRan: ['create type late_sowing_habit'], noLongerInTheFile: [] },
+];
+
+/**
+ * A project whose ledger is level and whose schema is not.
+ *
+ * This is the state the development project was really in on 22 August 2026, and
+ * the whole reason the schema half of this check exists.
+ */
+const SCHEMA_BEHIND: SchemaAnswer = {
+  kind: 'compared',
+  comparison: {
+    statedCount: STATED_FACTS,
+    behind: [{ aspect: 'enum label', lacking: ['enum late_sowing_habit holds none'] }],
+    different: [],
+  },
+  rewritten: REWRITTEN,
 };
+
+/**
+ * One checked environment.
+ *
+ * @param verdict - What the ledger comparison came to.
+ * @param schema - What asking the project about its schema came to.
+ * @returns The result a report is written from.
+ */
+function checked(verdict: DriftVerdict, schema: SchemaAnswer = SCHEMA_WHOLE): EnvironmentResult {
+  return { kind: 'checked', verdict, schema };
+}
+
+/** A development project holding both of them. */
+const LEVEL: EnvironmentResult = checked(
+  compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+);
+
+/** A production project holding neither, which is what production really held on 19 August 2026. */
+const BEHIND: EnvironmentResult = checked(
+  compareMigrations('production', 'zzzzzzzzzzzzzzzzzzzz', REPOSITORY, []),
+);
 
 describe('formatRepositoryLine', () => {
   it('names the count and the newest migration', () => {
@@ -37,9 +80,9 @@ describe('formatRepositoryLine', () => {
 });
 
 describe('formatResult', () => {
-  it('says a level project in one line, because there is nothing to act on', () => {
+  it('says a level project shortly, because there is nothing to act on', () => {
     expect(formatResult(LEVEL)).toBe(
-      'development (abcdefghijklmnopqrst): level. 2 migrations were applied.',
+      'development (abcdefghijklmnopqrst): level. 2 migrations were applied.\n  Its schema holds every one of the 3 facts the migrations state.',
     );
   });
 
@@ -52,22 +95,20 @@ describe('formatResult', () => {
   });
 
   it('counts one missing migration in the singular, because 1 migrations is a sentence nobody trusts', () => {
-    const one: EnvironmentResult = {
-      kind: 'checked',
-      verdict: compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001']),
-    };
+    const one = checked(
+      compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001']),
+    );
     expect(formatResult(one)).toContain('1 migration was never applied to it');
   });
 
   it('reports a version the repository does not hold', () => {
-    const ahead: EnvironmentResult = {
-      kind: 'checked',
-      verdict: compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, [
+    const ahead = checked(
+      compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, [
         '0001',
         '0002',
         '0003',
       ]),
-    };
+    );
     expect(formatResult(ahead)).toMatch(/does not hold: 0003/);
   });
 
@@ -89,6 +130,87 @@ describe('formatResult', () => {
   });
 });
 
+describe('formatResult, on the schema', () => {
+  it('names what a project lacks, and the rewritten migration it came from', () => {
+    const lines = formatResult(
+      checked(
+        compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+        SCHEMA_BEHIND,
+      ),
+    );
+    expect(lines).toContain('level');
+    expect(lines).toContain('Its schema lacks 1 of the 3 facts the migrations state');
+    expect(lines).toContain('enum late_sowing_habit holds none');
+    expect(lines).toContain('0001_enums.sql');
+  });
+
+  it('says a rewrite has been caught up, rather than reporting it for ever', () => {
+    const lines = formatResult(
+      checked(
+        compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+        { ...SCHEMA_WHOLE, rewritten: REWRITTEN },
+      ),
+    );
+    expect(lines).toContain('has been caught up');
+  });
+
+  it('says out loud that the schema was not compared, rather than implying it was', () => {
+    const lines = formatResult(
+      checked(
+        compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+        { kind: 'not-asked', reason: 'the CLI wrote no connection address' },
+      ),
+    );
+    expect(lines).toContain('Its schema was not compared');
+    expect(lines).toContain('the CLI wrote no connection address');
+  });
+
+  it('counts what will not fit rather than printing every fact', () => {
+    const many = Array.from({ length: 40 }, (_, index) => `column tasks.c${String(index)}`);
+    const lines = formatResult(
+      checked(
+        compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+        {
+          kind: 'compared',
+          comparison: {
+            statedCount: many.length,
+            behind: [{ aspect: 'column', lacking: many }],
+            different: [],
+          },
+          rewritten: [],
+        },
+      ),
+    );
+    expect(lines).toContain('and 28 more');
+  });
+});
+
+describe('schemaIsBehind', () => {
+  it('is false for a schema that could not be asked, because saying less is not being wrong', () => {
+    expect(schemaIsBehind({ kind: 'not-asked', reason: 'no route to the pooler' })).toBe(false);
+  });
+
+  it('is false for a label order no additive statement could repair', () => {
+    expect(
+      schemaIsBehind({
+        kind: 'compared',
+        comparison: {
+          statedCount: STATED_FACTS,
+          behind: [],
+          different: [
+            { aspect: 'enum label order', lacking: ['enum plant_archetype in order: a, b'] },
+          ],
+        },
+        rewritten: [],
+      }),
+    ).toBe(false);
+  });
+
+  it('is true for a fact a migration could give the project', () => {
+    expect(schemaIsBehind(SCHEMA_BEHIND)).toBe(true);
+  });
+});
+
 describe('isFailure', () => {
   it('passes a level project', () => {
     expect(isFailure(LEVEL)).toBe(false);
@@ -96,6 +218,17 @@ describe('isFailure', () => {
 
   it('fails a project that is behind', () => {
     expect(isFailure(BEHIND)).toBe(true);
+  });
+
+  it('fails a project whose ledger is level and whose schema is not', () => {
+    expect(
+      isFailure(
+        checked(
+          compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+          SCHEMA_BEHIND,
+        ),
+      ),
+    ).toBe(true);
   });
 
   it('fails a project that could not be asked, because that is not an assurance either', () => {
@@ -117,7 +250,7 @@ describe('isFailure', () => {
 describe('formatSummary', () => {
   it('says so in one line when everything asked is level', () => {
     expect(formatSummary([LEVEL, { kind: 'not-recorded', environment: 'production' }])).toBe(
-      'Every hosted project this machine could ask holds every migration the repository does.',
+      'Every hosted project this machine could ask holds every migration the repository does, and a schema that lacks nothing the migrations state.',
     );
   });
 
