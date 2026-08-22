@@ -1,5 +1,10 @@
 import { REPOSITORY_ENV_FILE_NAMES, type RepositoryEnvFile } from '@trellis/config';
-import { isBehindTheSchema, type SchemaComparison, type SchemaGap } from '@trellis/db';
+import {
+  isBehindTheSchema,
+  lackedFactCount,
+  type SchemaComparison,
+  type SchemaGap,
+} from '@trellis/db';
 
 import { hasDrifted, type DriftVerdict } from './drift.js';
 
@@ -25,13 +30,28 @@ const FACT_INDENT = '      ';
  */
 const FACTS_NAMED_PER_ASPECT = 12;
 
+/**
+ * What reading a project's own record of the SQL it ran came to.
+ *
+ * An answer of its own rather than part of the comparison beside it, because a
+ * rewritten migration explains a gap and is never the gap. A comparison that
+ * measured what a project lacks stays true whether or not anything can say where
+ * those facts went, so losing it because this read failed would put the run back
+ * to reporting silence, which is the whole thing this command was built to end.
+ */
+export type RewrittenAnswer =
+  /** The record was read, and these applied migrations no longer match their files. */
+  | { readonly kind: 'read'; readonly migrations: readonly RewrittenMigration[] }
+  /** The record could not be read, and this is why. Whatever was measured still stands. */
+  | { readonly kind: 'could-not-be-read'; readonly reason: string };
+
 /** What asking one project about its schema came to. */
 export type SchemaAnswer =
   /** The project answered, and this is how its schema stands. */
   | {
       readonly kind: 'compared';
       readonly comparison: SchemaComparison;
-      readonly rewritten: readonly RewrittenMigration[];
+      readonly rewritten: RewrittenAnswer;
     }
   /** The schema could not be asked about, and this is why. The ledger answer still stands. */
   | { readonly kind: 'not-asked'; readonly reason: string };
@@ -166,25 +186,36 @@ function formatDifferences(gaps: readonly SchemaGap[]): readonly string[] {
  * How the migrations that were rewritten after this project applied them are reported.
  *
  * Printed in full only where the schema comparison found something missing,
- * because that is when it is the explanation. Where the schema is whole, every
- * rewrite has already been caught up by a later migration or by hand, and the
- * fact that `0001_enums.sql` is not the file this project ran is then permanent
- * and true and of no use to anybody: it says one line and moves on.
+ * because that is when it is the explanation. Where the schema lacks nothing at
+ * all, every rewrite really has been caught up by a later migration or by hand,
+ * and the fact that `0001_enums.sql` is not the file this project ran is then
+ * permanent and true and of no use to anybody: it says one line and moves on.
  *
- * @param rewritten - The applied migrations whose files no longer match.
- * @param behind - Whether the project's schema lacks anything.
+ * Missing counts both halves of the comparison and not the half that fails the
+ * run. The ordering half of `0001_enums.sql` on the development project can
+ * never be caught up by anything, so a rewrite behind a difference no additive
+ * statement could close must not be reported as settled.
+ *
+ * A record that could not be read says so rather than saying nothing, because
+ * saying nothing here is indistinguishable from finding no rewrite at all.
+ *
+ * @param rewritten - What reading the project's own record came to.
+ * @param lacksAnything - Whether the project's schema lacks any fact at all.
  * @returns The lines for it.
  */
-function formatRewritten(
-  rewritten: readonly RewrittenMigration[],
-  behind: boolean,
-): readonly string[] {
-  if (rewritten.length === 0) return [];
-  const heading = `${NOTE_INDENT}${countOf(rewritten.length, 'applied migration')} rewritten after this project ran it`;
-  if (!behind) return [`${heading}, and every one of those rewrites has been caught up.`];
+function formatRewritten(rewritten: RewrittenAnswer, lacksAnything: boolean): readonly string[] {
+  if (rewritten.kind === 'could-not-be-read') {
+    return [
+      `${NOTE_INDENT}Which of its applied migrations have been rewritten since could not be read, so nothing here says where any missing fact went: ${rewritten.reason}`,
+    ];
+  }
+  const { migrations } = rewritten;
+  if (migrations.length === 0) return [];
+  const heading = `${NOTE_INDENT}${countOf(migrations.length, 'applied migration')} rewritten after this project ran it`;
+  if (!lacksAnything) return [`${heading}, and every one of those rewrites has been caught up.`];
   return [
     `${heading}, which is where the facts above went:`,
-    ...rewritten.map((migration) => `${LIST_INDENT}${formatRewrite(migration)}`),
+    ...migrations.map((migration) => `${LIST_INDENT}${formatRewrite(migration)}`),
   ];
 }
 
@@ -201,6 +232,32 @@ function formatRewrite(migration: RewrittenMigration): string {
 }
 
 /**
+ * The one sentence that says how much of the schema is there.
+ *
+ * It counts both halves of the comparison rather than the half a run fails on.
+ * A project whose only gap is one no additive statement could close does not
+ * hold every fact the migrations state, and saying it does on the line above the
+ * fact it is missing is the report contradicting itself. That is the state the
+ * development project is in for good over `plant_archetype`, so it is the
+ * ordinary case rather than an edge.
+ *
+ * @param comparison - What the comparison found.
+ * @param lacked - How many facts it lacks in all.
+ * @returns The opening line.
+ */
+function formatSchemaOpening(comparison: SchemaComparison, lacked: number): string {
+  const stated = String(comparison.statedCount);
+  if (lacked === 0) {
+    return `${NOTE_INDENT}Its schema holds every one of the ${stated} facts the migrations state.`;
+  }
+  // A colon where the facts a migration could add are listed next, and a full
+  // stop where the only gap is the unclosable kind, which states itself under a
+  // heading of its own a line later.
+  const ending = isBehindTheSchema(comparison) ? ':' : '.';
+  return `${NOTE_INDENT}Its schema lacks ${String(lacked)} of the ${stated} facts the migrations state${ending}`;
+}
+
+/**
  * How one project's schema is reported.
  *
  * @param answer - What asking it came to.
@@ -211,19 +268,12 @@ function formatSchemaAnswer(answer: SchemaAnswer): readonly string[] {
     return [`${NOTE_INDENT}Its schema was not compared: ${answer.reason}`];
   }
   const { comparison } = answer;
-  const behind = isBehindTheSchema(comparison);
-  const opening = behind
-    ? [
-        `${NOTE_INDENT}Its schema lacks ${String(comparison.behind.reduce((total, gap) => total + gap.lacking.length, 0))} of the ${String(comparison.statedCount)} facts the migrations state:`,
-      ]
-    : [
-        `${NOTE_INDENT}Its schema holds every one of the ${String(comparison.statedCount)} facts the migrations state.`,
-      ];
+  const lacked = lackedFactCount(comparison);
   return [
-    ...opening,
+    formatSchemaOpening(comparison, lacked),
     ...comparison.behind.flatMap((gap) => formatGap(gap)),
     ...formatDifferences(comparison.different),
-    ...formatRewritten(answer.rewritten, behind),
+    ...formatRewritten(answer.rewritten, lacked > 0),
   ];
 }
 
@@ -343,6 +393,24 @@ function isDrifted(result: EnvironmentResult): boolean {
 }
 
 /**
+ * Whether one result is a project whose schema differs in a way nothing could close.
+ *
+ * Not a failure, for the reason `formatDifferences` gives: a gate that cannot be
+ * made green is a gate that gets ignored. It is still a gap the project holds,
+ * so the closing lines have to name it rather than let the all-clear stand.
+ *
+ * @param result - What asking that environment came to.
+ * @returns True when it holds a difference no additive statement could close.
+ */
+function schemaDiffersUnrepairably(result: EnvironmentResult): boolean {
+  return (
+    result.kind === 'checked' &&
+    result.schema.kind === 'compared' &&
+    result.schema.comparison.different.length > 0
+  );
+}
+
+/**
  * Whether one result is a project whose schema was never compared.
  *
  * Not a failure and never has been: the ledger answer beside it stands. It is
@@ -359,38 +427,63 @@ function schemaWasNotCompared(result: EnvironmentResult): boolean {
 /**
  * The last lines, which are the ones a reader in a hurry reads.
  *
- * Drifting, being unreachable and answering only half the question are said
- * separately, because they are three different claims: the first says the hosted
- * schema is wrong, the second says nothing here knows where the project stands
- * at all, and the third says the ledger was answered and the schema was not.
- * Rolling any of them together would make the weaker claim sound like the
- * stronger one, and the all-clear below is the strongest claim this command
- * makes, so it is said only where every part of it was measured.
+ * Drifting, differing unrepairably, being unreachable and answering only half
+ * the question are said separately, because they are four different claims: the
+ * first says the hosted schema is behind and a migration would close it, the
+ * second says it is not the schema the migrations produce and nothing could
+ * close it, the third says nothing here knows where the project stands at all,
+ * and the fourth says the ledger was answered and the schema was not. Rolling
+ * any of them together would make the weaker claim sound like the stronger one,
+ * and the all-clear below is the strongest claim this command makes, so it is
+ * said only where every part of it was measured and every part came back whole.
  *
  * @param results - What asking each environment came to.
  * @returns The verdict over all of them.
  */
 export function formatSummary(results: readonly EnvironmentResult[]): string {
-  const drifted = results.filter((result) => isDrifted(result));
-  const unreachable = results.filter((result) => result.kind === 'unreachable');
-  const uncompared = results.filter((result) => schemaWasNotCompared(result));
-  const lines: string[] = [];
-  if (drifted.length > 0) {
-    lines.push(
-      `${namesOf(drifted)} does not match the repository.`,
-      'Applying a migration to a hosted project is a deliberate act and this command does not do it. `pnpm db:migrate --environment <name>` is that act. See tools/db-migrate/README.md.',
-    );
-  }
-  if (unreachable.length > 0) {
-    lines.push(`${namesOf(unreachable)} could not be asked, so nothing here says where it stands.`);
-  }
-  if (uncompared.length > 0) {
-    lines.push(
-      `${namesOf(uncompared)} answered the migration ledger and not the schema, so nothing here says whether the schema lacks anything the migrations state.`,
-    );
-  }
+  const lines = [
+    ...clauseFor(
+      results.filter((result) => isDrifted(result)),
+      [
+        'does not match the repository.',
+        'Applying a migration to a hosted project is a deliberate act and this command does not do it. `pnpm db:migrate --environment <name>` is that act. See tools/db-migrate/README.md.',
+      ],
+    ),
+    ...clauseFor(
+      results.filter((result) => schemaDiffersUnrepairably(result)),
+      [
+        'differs from the schema the migrations produce in ways no additive statement could close, which is reported and does not fail this run.',
+      ],
+    ),
+    ...clauseFor(
+      results.filter((result) => result.kind === 'unreachable'),
+      ['could not be asked, so nothing here says where it stands.'],
+    ),
+    ...clauseFor(
+      results.filter((result) => schemaWasNotCompared(result)),
+      [
+        'answered the migration ledger and not the schema, so nothing here says whether the schema lacks anything the migrations state.',
+      ],
+    ),
+  ];
   if (lines.length === 0) {
     return 'Every hosted project this machine could ask holds every migration the repository does, and a schema that lacks nothing the migrations state.';
   }
   return lines.join('\n');
+}
+
+/**
+ * One clause of the closing lines, or nothing where no environment is in it.
+ *
+ * @param results - The environments this clause is about.
+ * @param sentences - What to say about them, the first opening with their names.
+ * @returns The lines, or none.
+ */
+function clauseFor(
+  results: readonly EnvironmentResult[],
+  sentences: readonly [string, ...string[]],
+): readonly string[] {
+  if (results.length === 0) return [];
+  const [first, ...rest] = sentences;
+  return [`${namesOf(results)} ${first}`, ...rest];
 }

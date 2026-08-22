@@ -10,7 +10,7 @@ import {
 } from '@trellis/db';
 
 import { compareMigrations } from './drift.js';
-import { withHostedSql } from './hosted-sql.js';
+import { withHostedSql, type AskHosted } from './hosted-sql.js';
 import { readRepositoryMigrations, type MigrationSource } from './migrations.js';
 import { findRewrittenMigrations, readRecordedSql } from './recorded-sql.js';
 import {
@@ -19,6 +19,7 @@ import {
   formatSummary,
   isFailure,
   type EnvironmentResult,
+  type RewrittenAnswer,
   type SchemaAnswer,
 } from './report.js';
 import { listAppliedVersions, redact, withLinkedProject } from './supabase-cli.js';
@@ -148,14 +149,70 @@ async function askSchema(
 ): Promise<SchemaAnswer> {
   if (stated.kind === 'unknown') return { kind: 'not-asked', reason: stated.reason };
   try {
-    return await withHostedSql(workdir, target, async (ask) => ({
-      kind: 'compared',
-      comparison: compareSchemas(stated.shape, await readSchemaShape(ask)),
-      rewritten: findRewrittenMigrations(repository, await readRecordedSql(ask)),
-    }));
+    return await withHostedSql(workdir, target, async (ask) =>
+      readSchemaAnswer(ask, stated.shape, repository, target.databasePassword),
+    );
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return { kind: 'not-asked', reason: redact(reason, target.databasePassword) };
+  }
+}
+
+/**
+ * Puts both schema questions to a project that is already answering.
+ *
+ * Two reads with two answers, and that separation is the point. The comparison
+ * is the gap; the record of what each migration really ran is the explanation
+ * for the gap and names the rewritten file behind it. A gap that has been
+ * measured stays measured whether or not anything can say where those facts
+ * went, so a failure to read the record leaves the comparison standing and the
+ * run still fails on it. Both under one `try` instead turned a real, measured
+ * drift into "the schema was not compared" and exited zero, which is the silence
+ * this whole command exists to end.
+ *
+ * @param ask - Runs one statement against the project.
+ * @param stated - What the repository's own migrations produce.
+ * @param repository - The migration files, with the SQL they hold now.
+ * @param password - The database password, so no reason carries it out.
+ * @returns What asking it came to.
+ * @throws {Error} When the schema itself could not be read, which is the half
+ *   with nothing left to report.
+ */
+export async function readSchemaAnswer(
+  ask: AskHosted,
+  stated: SchemaShape,
+  repository: readonly MigrationSource[],
+  password: string,
+): Promise<SchemaAnswer> {
+  const comparison = compareSchemas(stated, await readSchemaShape(ask));
+  return {
+    kind: 'compared',
+    comparison,
+    rewritten: await askRecordings(ask, repository, password),
+  };
+}
+
+/**
+ * Asks a project which of its applied migrations no longer match their files.
+ *
+ * @param ask - Runs one statement against the project.
+ * @param repository - The migration files, with the SQL they hold now.
+ * @param password - The database password, so no reason carries it out.
+ * @returns What reading the project's own record came to.
+ */
+async function askRecordings(
+  ask: AskHosted,
+  repository: readonly MigrationSource[],
+  password: string,
+): Promise<RewrittenAnswer> {
+  try {
+    return {
+      kind: 'read',
+      migrations: findRewrittenMigrations(repository, await readRecordedSql(ask)),
+    };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { kind: 'could-not-be-read', reason: redact(reason, password) };
   }
 }
 

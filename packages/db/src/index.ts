@@ -5,6 +5,7 @@ export type { ProbeReport, ProbeResult, ProbeExpectation } from './probes.js';
 export {
   compareSchemas,
   isBehindTheSchema,
+  lackedFactCount,
   readSchemaFromMigrations,
   readSchemaShape,
   SCHEMA_QUESTIONS,

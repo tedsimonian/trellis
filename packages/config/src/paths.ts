@@ -43,7 +43,7 @@ export const DATA_DIR = path.join(REPO_ROOT, 'data');
  */
 export const MODEL_REGISTRY_DIR = path.join(REPO_ROOT, 'data/models');
 
-/** The Supabase migrations, in filename order. */
+/** The Supabase migrations, applied in version order. `byMigrationOrder` in `@trellis/db` is that order. */
 export const MIGRATIONS_DIR = path.join(REPO_ROOT, 'supabase/migrations');
 
 /** The test-only `auth.uid()` shim, applied before the migrations on a plain PostgreSQL. */

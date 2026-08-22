@@ -8,8 +8,11 @@ import {
   isFailure,
   schemaIsBehind,
   type EnvironmentResult,
+  type RewrittenAnswer,
   type SchemaAnswer,
 } from './report.js';
+
+import type { SchemaGap } from '@trellis/db';
 
 import type { RepositoryMigration } from './migrations.js';
 
@@ -26,13 +29,36 @@ const STATED_FACTS = 3;
 const SCHEMA_WHOLE: SchemaAnswer = {
   kind: 'compared',
   comparison: { statedCount: STATED_FACTS, behind: [], different: [] },
-  rewritten: [],
+  rewritten: { kind: 'read', migrations: [] },
 };
 
 /** One applied migration whose file has been rewritten since. */
-const REWRITTEN = [
-  { file: '0001_enums.sql', neverRan: ['create type late_sowing_habit'], noLongerInTheFile: [] },
-];
+const REWRITTEN: RewrittenAnswer = {
+  kind: 'read',
+  migrations: [
+    { file: '0001_enums.sql', neverRan: ['create type late_sowing_habit'], noLongerInTheFile: [] },
+  ],
+};
+
+/**
+ * The one gap on the development project that no migration can ever close.
+ *
+ * Two `plant_archetype` labels were appended by hand on 13 August 2026 where the
+ * catalogue places them in the middle, and `ALTER TYPE ... ADD VALUE` moves
+ * nothing that has shipped. It is the state that project is left in the moment
+ * the pending migrations are applied, so it is the ordinary case here.
+ */
+const MISORDERED_LABELS: SchemaGap = {
+  aspect: 'enum label order',
+  lacking: ['enum plant_archetype in order: root, tuber, tree'],
+};
+
+/** A project lacking nothing a migration could add, and holding that one gap. */
+const SCHEMA_DIFFERS: SchemaAnswer = {
+  kind: 'compared',
+  comparison: { statedCount: STATED_FACTS, behind: [], different: [MISORDERED_LABELS] },
+  rewritten: REWRITTEN,
+};
 
 /**
  * A project whose ledger is level and whose schema is not.
@@ -48,6 +74,15 @@ const SCHEMA_BEHIND: SchemaAnswer = {
     different: [],
   },
   rewritten: REWRITTEN,
+};
+
+/** The same project, where the record that would explain the gap could not be read. */
+const SCHEMA_BEHIND_UNEXPLAINED: SchemaAnswer = {
+  ...SCHEMA_BEHIND,
+  rewritten: {
+    kind: 'could-not-be-read',
+    reason: 'permission denied for schema supabase_migrations',
+  },
 };
 
 /**
@@ -177,11 +212,48 @@ describe('formatResult, on the schema', () => {
             behind: [{ aspect: 'column', lacking: many }],
             different: [],
           },
-          rewritten: [],
+          rewritten: { kind: 'read', migrations: [] },
         },
       ),
     );
     expect(lines).toContain('and 28 more');
+  });
+
+  it('never says a schema holds every fact while listing one it lacks', () => {
+    const lines = formatResult(
+      checked(
+        compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+        SCHEMA_DIFFERS,
+      ),
+    );
+    expect(lines).not.toContain('holds every one of');
+    expect(lines).toContain('Its schema lacks 1 of the 3 facts the migrations state');
+    expect(lines).toContain('no additive statement could close');
+    expect(lines).toContain('enum plant_archetype in order: root, tuber, tree');
+  });
+
+  it('never calls a rewrite caught up while the difference it left stands', () => {
+    const lines = formatResult(
+      checked(
+        compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+        SCHEMA_DIFFERS,
+      ),
+    );
+    expect(lines).not.toContain('has been caught up');
+    expect(lines).toContain('which is where the facts above went');
+  });
+
+  it('says out loud that the record explaining a gap could not be read', () => {
+    const lines = formatResult(
+      checked(
+        compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+        SCHEMA_BEHIND_UNEXPLAINED,
+      ),
+    );
+    expect(lines).toContain('Its schema lacks 1 of the 3 facts the migrations state');
+    expect(lines).toContain('enum late_sowing_habit holds none');
+    expect(lines).toContain('could not be read');
+    expect(lines).toContain('permission denied for schema supabase_migrations');
   });
 });
 
@@ -201,7 +273,7 @@ describe('schemaIsBehind', () => {
             { aspect: 'enum label order', lacking: ['enum plant_archetype in order: a, b'] },
           ],
         },
-        rewritten: [],
+        rewritten: { kind: 'read', migrations: [] },
       }),
     ).toBe(false);
   });
@@ -256,6 +328,21 @@ describe('formatSummary', () => {
 
   it('names each environment that does not match', () => {
     expect(formatSummary([LEVEL, BEHIND])).toMatch(/^production does not match the repository\./);
+  });
+
+  it('never claims a schema lacks nothing where one differs in a way nothing can close', () => {
+    const differing = checked(
+      compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+      SCHEMA_DIFFERS,
+    );
+    const summary = formatSummary([differing]);
+    expect(summary).not.toContain('lacks nothing');
+    expect(summary).toContain(
+      'development differs from the schema the migrations produce in ways no additive statement could close',
+    );
+    // Reported and not failed stays exactly as it was: a gate that cannot be
+    // made green is a gate that gets ignored.
+    expect(isFailure(differing)).toBe(false);
   });
 
   it('names the command that catches a project up, and the document behind it', () => {

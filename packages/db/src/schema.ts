@@ -442,9 +442,32 @@ function splitByRepair(
 /**
  * Whether a project is missing something a migration would give it.
  *
+ * The question a run fails on, and only that question. What a project holds of
+ * the schema in all is `lackedFactCount`, and the two are different numbers
+ * whenever a difference no additive statement could close is the only gap left.
+ *
  * @param comparison - What the comparison found.
  * @returns True when the project lacks something the migrations state.
  */
 export function isBehindTheSchema(comparison: SchemaComparison): boolean {
   return comparison.behind.length > 0;
+}
+
+/**
+ * How many facts the migrations state that a project does not hold.
+ *
+ * Both halves of the comparison, because a fact no additive statement could add
+ * is still a fact the project lacks. Reading `isBehindTheSchema` as the answer
+ * to this question instead is how a report comes to say a schema holds every
+ * fact the migrations state on the line above the fact it is missing, which is
+ * the state the development project is in for good over `plant_archetype`.
+ *
+ * @param comparison - What the comparison found.
+ * @returns The count over both halves.
+ */
+export function lackedFactCount(comparison: SchemaComparison): number {
+  return [...comparison.behind, ...comparison.different].reduce(
+    (total, gap) => total + gap.lacking.length,
+    0,
+  );
 }

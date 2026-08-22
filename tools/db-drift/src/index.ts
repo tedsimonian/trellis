@@ -30,6 +30,7 @@ export {
   formatVerdict,
   schemaIsBehind,
   type EnvironmentResult,
+  type RewrittenAnswer,
   type SchemaAnswer,
 } from './report.js';
 export { refuseInContinuousIntegration } from './run.js';
