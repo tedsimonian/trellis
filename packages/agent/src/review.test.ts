@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { JUDGEMENT_CASES, type JudgementCase } from './judgement.js';
+import { candidateOrdinal } from './prompt.js';
 import {
   batchMismatch,
   createTaskBatchReviewer,
   reviewResponseSchema,
   verdictCounts,
+  verdictsAgainstCandidates,
 } from './review.js';
 import { everyPurpose, registryOf, stubAdapter, STUB_USAGE } from './registry.test-helper.js';
 
@@ -26,11 +28,17 @@ const CASE = firstCase();
 /** A clock that does not move, because nothing here is timing anything. */
 const now = () => new Date('2027-05-18T07:00:00Z');
 
-/** A well-formed answer to `CASE`, as a model would return it. */
+/**
+ * A well-formed answer to `CASE`, as a model would return it.
+ *
+ * Against the ordinals the prompt gives it, because that is what the reviewer is
+ * asked to echo. A test answering with the candidates' own keys would be testing
+ * a response the model is never asked for.
+ */
 function answerFor(verdict: 'approved' | 'vetoed'): { verdicts: unknown[] } {
   return {
-    verdicts: CASE.candidates.map((candidate) => ({
-      candidate_id: candidate.id,
+    verdicts: CASE.candidates.map((_candidate, index) => ({
+      candidate_id: candidateOrdinal(index),
       verdict,
       reason: 'a reason',
     })),
@@ -55,29 +63,42 @@ describe('what the response schema will accept', () => {
 
 describe('whether the response is about the batch that was sent', () => {
   it('refuses a verdict against a candidate nobody asked about', () => {
-    const verdicts = CASE.candidates.map((c) => ({
-      candidate_id: c.id,
+    const verdicts = CASE.candidates.map((_candidate, index) => ({
+      candidate_id: candidateOrdinal(index),
       verdict: 'approved' as const,
       reason: 'r',
     }));
-    verdicts.push({ candidate_id: 'c-invented', verdict: 'approved', reason: 'r' });
-    expect(batchMismatch(verdicts, CASE.candidates)).toContain('c-invented');
+    verdicts.push({ candidate_id: '99', verdict: 'approved', reason: 'r' });
+    expect(batchMismatch(verdicts, CASE.candidates)).toContain('99');
   });
 
   it('refuses a batch with a candidate left unjudged', () => {
     const verdicts = [
-      { candidate_id: CASE.candidates[0]?.id ?? '', verdict: 'approved' as const, reason: 'r' },
+      { candidate_id: candidateOrdinal(0), verdict: 'approved' as const, reason: 'r' },
     ];
     expect(batchMismatch(verdicts, CASE.candidates)).toContain('verdicts for');
   });
 
   it('refuses the same candidate judged twice', () => {
-    const first = CASE.candidates[0]?.id ?? '';
+    const first = candidateOrdinal(0);
     const verdicts = [
       { candidate_id: first, verdict: 'approved' as const, reason: 'r' },
       { candidate_id: first, verdict: 'vetoed' as const, reason: 'r' },
     ];
     expect(batchMismatch(verdicts, CASE.candidates)).toContain('two verdicts');
+  });
+
+  it('maps the ordinals back onto the candidates they name', () => {
+    // The other half of the ordinal. Nothing outside this package ever sees
+    // one, so a stored verdict still names the candidate row it judged.
+    const verdicts = CASE.candidates.map((_candidate, index) => ({
+      candidate_id: candidateOrdinal(index),
+      verdict: 'approved' as const,
+      reason: 'r',
+    }));
+    expect(verdictsAgainstCandidates(verdicts, CASE.candidates).map((v) => v.candidate_id)).toEqual(
+      CASE.candidates.map((candidate) => candidate.id),
+    );
   });
 
   it('counts the verdicts for the run record', () => {
@@ -100,6 +121,12 @@ describe('the review pass', () => {
       CASE.context,
     );
     expect(outcome.result.ok).toBe(true);
+    // Named against the candidates rather than the ordinals the model echoed.
+    if (outcome.result.ok) {
+      expect(outcome.result.value.map((v) => v.candidate_id)).toEqual(
+        CASE.candidates.map((candidate) => candidate.id),
+      );
+    }
     expect(outcome.run.model_id).toBe('v/model');
     expect(outcome.run.input_tokens).toBe(STUB_USAGE.inputTokens);
     expect(outcome.run.cost_usd).toBeGreaterThan(0);
@@ -130,7 +157,7 @@ describe('the review pass', () => {
     const adapter = stubAdapter([
       {
         kind: 'object',
-        value: { verdicts: [{ candidate_id: 'c-invented', verdict: 'approved', reason: 'r' }] },
+        value: { verdicts: [{ candidate_id: '99', verdict: 'approved', reason: 'r' }] },
       },
     ]);
     const outcome = await createTaskBatchReviewer({ registry, adapter, now }).review(

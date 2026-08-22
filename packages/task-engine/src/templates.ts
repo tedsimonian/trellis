@@ -410,6 +410,42 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     },
   },
   {
+    id: 'sow.direct.open_window_unread',
+    family: 'sow.direct',
+    // The same job as `sow.direct.open_window`, on a day with no soil reading
+    // to state. The forecast serves `soil_temperature_0_to_7cm_mean` as null for
+    // a cell the archive does not cover, and a crop record may publish no
+    // germination minimum either; with either figure missing the comparison the
+    // other template's clause makes cannot be made. It used to be made anyway,
+    // from `soil ?? 0`, which put a nought degrees the source never published in
+    // front of the clause writer. So the difference between the two templates is
+    // the two slots and the one sentence that states them, and nothing else.
+    required_slots: ['plant_name', 'container_label', 'sow_depth', 'spacing'],
+    measurement_slots: {
+      sow_depth: MILLIMETRES,
+      spacing: CENTIMETRES,
+    },
+    headline: 'Sow {plant_name} outdoors',
+    card_body:
+      'Sow thinly in the {container_label}, about {sow_depth} deep, then thin the seedlings to {spacing} apart.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Make a shallow drill about {sow_depth} deep and sow thinly along the row.',
+      'Cover lightly and firm the soil down.',
+      'Thin the seedlings to about {spacing} apart once they have their first proper leaves.',
+    ].join('\n'),
+    diary_headline: 'Sowed the {plant_name} outdoors',
+    diary_note: 'Sown thinly in the {container_label}, about {sow_depth} deep.',
+    success_criterion:
+      'The first seedlings break the surface in a line you can follow along the row. A long bare stretch where nothing came up is usually seed that went in too deep.',
+    technique: THINNING,
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'This is the stretch of the year this crop goes in outdoors.',
+    },
+  },
+  {
     id: 'sow.indoor.open_window',
     family: 'sow.indoor',
     required_slots: ['plant_name', 'sow_depth', 'weeks_to_planting_out'],

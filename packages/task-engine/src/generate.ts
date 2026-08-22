@@ -693,7 +693,7 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
     planting_id: planting.id,
     family: 'sow.direct',
     rule_id: 'sow.direct.open_window',
-    template_id: 'sow.direct.open_window',
+    template_id: sowDirectTemplateFor(soil, minimum),
     slot_values: sowDirectSlots(context, crop, planting, soil, minimum),
     weather_dependent: false,
     window_start: bounds.start,
@@ -710,11 +710,34 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
 }
 
 /**
+ * Which of the two direct sowing templates this day can honestly fill.
+ *
+ * Both figures or neither. The clause the fuller template falls back to states
+ * one against the other, "the ground is warm enough now, at X against the Y this
+ * crop needs", so a missing half leaves no sentence to write. The forecast
+ * serves no soil reading for a cell the archive does not cover, and a record
+ * with no curated germination minimum has no Y at all.
+ *
+ * @param soil - Today's soil temperature in degrees Celsius, or null when unknown.
+ * @param minimum - The crop's germination minimum, or undefined when unpublished.
+ * @returns The template identifier.
+ */
+function sowDirectTemplateFor(soil: number | null, minimum: number | undefined): string {
+  return soil !== null && minimum !== undefined
+    ? 'sow.direct.open_window'
+    : 'sow.direct.open_window_unread';
+}
+
+/**
  * The slot values the direct sowing template fills.
  *
- * Zero stands in for a figure the record does not publish. The template only
- * reaches for a slot once the sentence it belongs to has been chosen, so a
- * zero here never reaches a person as a number.
+ * A figure nobody published is left out rather than sent as a zero. The two soil
+ * temperatures are the reason: `soil ?? 0` put nought degrees into a measurement
+ * slot, and `renderedSlots` hands every measurement slot to the clause writer as
+ * text a sentence may state, so an approved sowing job could have told a
+ * gardener the soil was at freezing. `sowDirectTemplateFor` picks the template
+ * that asks for neither, so an absent figure is a sentence not written rather
+ * than a slot left empty.
  */
 function sowDirectSlots(
   context: GenerationContext,
@@ -724,14 +747,18 @@ function sowDirectSlots(
   minimum: number | undefined,
 ): Record<string, SlotValue> {
   const spacing = crop.sowing.spacing_in_row_cm;
-  return {
+  const published: Record<string, SlotValue> = {
     plant_name: crop.common_name.toLowerCase(),
     container_label: containerLabel(context, planting.container_id),
     sow_depth: crop.sowing.sow_depth_mm.max,
-    spacing: spacing?.max ?? 0,
-    soil_temp: soil ?? 0,
-    soil_temp_min: minimum ?? 0,
+    // Left out where the record states no standing spacing, which every curated
+    // record does state today. `spacing` is a required slot on both templates
+    // and the card body writes it, so the validator refuses the candidate rather
+    // than telling a gardener to thin the row to nothing.
+    ...(spacing === undefined ? {} : { spacing: spacing.max }),
   };
+  if (soil === null || minimum === undefined) return published;
+  return { ...published, soil_temp: soil, soil_temp_min: minimum };
 }
 
 /**

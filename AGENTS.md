@@ -480,11 +480,11 @@ Which model serves a purpose is `data/models/purposes.yaml`, so retuning the cho
 **A capability is measured, never declared.**
 The gateway's own catalogue tags exactly one of its 210 language models as supporting structured output, which is plainly not a description of the world, and nothing here reads that tag.
 `pnpm agent:probe` puts four adversarial probes and six judgement cases to every registered model and writes what it found; a model that fails a probe drops a tier automatically rather than being edited down by hand.
-Four findings from the run of 2026-08-13 are worth knowing before re-deriving them.
-`anthropic/claude-opus-5` refuses every structured-output request through this gateway with a 429 saying it has no access, while `claude-opus-4.8` and `claude-sonnet-5` serve the identical request from the same key, so it earns no tier and nothing routes to it.
+Three findings are worth knowing before re-deriving them.
 Every OpenAI model refuses `oneOf` outright, so a schema is built from `z.union` and never `z.discriminatedUnion`.
-`alibaba/qwen3.7-flash` requires the word "json" in the messages before it will honour a schema at all, which is the prompt hack the plan forbids, so it stays reduced.
-And the models the review pass can trust are not the expensive ones: on eighteen scored batches `google/gemini-2.5-flash-lite` at 0.10 per million was the only model that never vetoed a frost warning, and `claude-sonnet-5` at twenty times the price vetoed it twice.
+The models the review pass can trust are not the expensive ones: on the run of 2026-08-13 `google/gemini-2.5-flash-lite` at 0.10 per million was the only model of twelve that never vetoed a frost warning, and `claude-sonnet-5` at twenty times the price vetoed it twice.
+And a capability is a fact about today: `anthropic/claude-opus-5` and `alibaba/qwen3.7-flash` both refused a strict schema through this gateway on 2026-08-12 and both hold one on 2026-08-22, which is why the answer is measured again rather than remembered.
+The re-run of 2026-08-22 put seven of the twelve on 18 of 18 where one had been, because the review prompt had been telling the model something false about the garden; it did not move the choice, and `packages/agent/README.md` has both tables side by side.
 
 **Nothing in the layer throws for a model-side failure.**
 A provider outage, a capability shortfall and a schema violation are expected business outcomes here, and each arrives at the caller as a stated failure with an `agent_runs` row beside it.
@@ -503,6 +503,29 @@ The two vocabulary gates read the same files the crop records and the template c
 **The diary is a prompt-injection surface and is fenced.**
 It is passed as delimited data, labelled as data in the instruction above it, placed last so nothing after it reads as a continuation, and it never goes in the system prompt.
 `prompt.test.ts` holds all four.
+
+**Only what a person can type goes inside the fence, and the label on a block has to be true.**
+The list of what the garden has already been asked to do was fenced too until 2026-08-22, under a label saying the gardener wrote it, and every line of it is written by `synthesise` from the template catalogue.
+So the reviewer read the product's own past headline "Protect the radish from the heat" as the gardener reporting they had done it, and vetoed the new heat job as a duplicate twelve times out of twelve.
+It is outside the fence now, says whose words it is, and carries each job's date, status and window, because a request and a report are the same four words otherwise.
+The diary's own label changed in the other direction for the same reason: both voices sit in one table, an engine-filed entry arrives marked `engine`, and the label names both rather than claiming the gardener wrote all of it.
+
+**What the reviewer is told about the garden is prose written from stored fields, and prose can be false where the field is not.**
+`gardenSummary` in `apps/engine/src/pipeline/summary.ts` rendered a `planned` planting's `current_stage_key` as where it stood, and that key is where a planting will begin rather than where it is: the summary said a radish nobody had sown was at the sown stage, and every sowing and seed job was vetoed as already done.
+Every line now leads with the planting identifier a candidate names, because two plantings of one crop in one bed were otherwise the same sentence twice.
+The two defects together took a whole day's work to nought approvals out of thirty-six, and fixing both returns thirty of thirty; the evidence and the probe scripts are in the report the pull request cites.
+
+**A candidate is named to the reviewer by an ordinal, not by its own key.**
+`candidateOrdinal` writes it and `verdictsAgainstCandidates` maps it back, so nothing outside `packages/agent` ever sees one.
+The key is four identifiers joined and has to come back exactly; one run in twenty-four came back with a single digit changed inside a date in it, and `batchMismatch` refuses the whole batch for that.
+
+**The review call pins `REVIEW_TEMPERATURE`.**
+A veto-only gate with a fixed rule set and a strict schema has to be replayable before a verdict can be argued with, and left at the provider's default the same garden got a different day's work on two identical mornings.
+`ModelRequest.temperature` is absent everywhere else, which leaves the provider's own default for the one call whose answer is prose.
+The judgement scorer sets it too, because a score taken at a different temperature is a score of a call nobody makes.
+
+**Change the review prompt or the review call and the committed conformance is stale.**
+`SUITE_VERSION` in `probe.ts` and `PROBE_SUITE_VERSION` in `load.ts` move together, and `loadModelRegistry` refuses a `conformance.json` measured by another suite rather than trusting it, so the bump and `pnpm agent:probe` are one piece of work.
 
 ## The engine
 
@@ -1655,6 +1678,9 @@ Captain's decision, 18 August 2026: accept the silence rather than wait on a cur
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
+**Absent is not zero either, and a slot left out is the way to say so.**
+`sowDirectSlots` wrote `soil ?? 0`, and `renderedSlots` hands every measurement slot to the clause writer as text a sentence may state, so an approved sowing job could have told a gardener the soil was at freezing.
+Where a figure is genuinely absent the template that would state it is not the template to use: `sow.direct.open_window_unread` is the same job with the two soil slots and the sentence that compares them removed, the way `greenhouse.condition.hold_band_unread` is the same job in a house with no thermometer.
 Most fields resolve against a pool the existing records already cite: Utah State's per-crop pages and its water table, Clemson HGIC 1256's planting chart, NC State handbook chapters 16 and 18, Colorado State GardenNotes 720 for the hardiness classes and frost-relative sowing windows, and UC's germination temperature and days-to-emergence tables.
 Read the emergence table at the two ends of the crop's own optimum band and carry both cells rather than interpolating between them.
 Where no source names the crop, say so in a `conflicts` note and mark the field low rather than borrowing a figure from the crop next to it.

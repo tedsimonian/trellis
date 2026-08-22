@@ -19,10 +19,11 @@ purposes:
     # entries of two hundred words.
     max_prompt_tokens: 32000
     # 17 of the 18 scored batches. It is set here rather than lower because the
-    # verdict this job can get wrong is a veto on frost protection, and on the
-    # run of 2026-08-13 this exact bar separated the models that never vetoed
-    # the frost case from the models that did. See the README: the aggregate is
-    # a proxy for that one case, and it is the proxy the schema can express.
+    # verdict this job can get wrong is a veto on frost protection, and on both
+    # the run of 2026-08-13 and the re-run of 2026-08-22 this exact bar
+    # separated the models that never vetoed the frost case from the models that
+    # did. See the README: the aggregate is a proxy for that one case, and it is
+    # the proxy the schema can express.
     min_judgement_score: 0.94
     models:
       - google/gemini-2.5-flash-lite
@@ -37,14 +38,19 @@ purposes:
       has already passed it, while a wrong veto on frost protection costs them
       the plant. So this job earns the strictest bar in the layer, and the bar is
       what "earns a strong model" means here rather than the price of the model.
-      The evidence says the two are not the same thing. On 18 scored batches,
-      google/gemini-2.5-flash-lite at 0.10 and 0.40 per million was the only
-      model to score 18 of 18, while anthropic/claude-sonnet-5 at 2.00 and 10.00
-      scored 16 and both of its misses were vetoes of the frost case. So the
-      cheapest model that clears the bar is also the best-scoring one, and it is
-      twenty times cheaper than the model reputation would have picked.
-      openai/gpt-5-mini at 0.25 and 2.00 is the second rung: 17 of 18, and its
-      one miss was a false veto on thinning rather than on frost.
+      The evidence says the two are not the same thing. On the run of
+      2026-08-13, google/gemini-2.5-flash-lite at 0.10 and 0.40 per million was
+      the only model of twelve to score 18 of 18, while anthropic/claude-sonnet-5
+      at twenty times the price scored 16 and both of its misses were vetoes of
+      the frost case. The re-run of 2026-08-22, through a review prompt that had
+      stopped presenting the product's own past headlines as the gardener's word
+      and with the call pinned to REVIEW_TEMPERATURE, put seven models on 18 of
+      18, sonnet-5 among them. That does not change the choice: this one still
+      scores 18 of 18 and is still the cheapest model that does, at a fiftieth
+      of what the dearest model that also clears it costs. What it changes is
+      the fallback, which is now a real rung rather than a formality.
+      openai/gpt-5-mini at 0.25 and 2.00 is that rung: 17 of 18 before, 18 of 18
+      after, and it has never vetoed the frost case.
   - id: synthesis.weather_clause
     tier: reduced
     # A headline, at most a handful of slots and at most a handful of forecast

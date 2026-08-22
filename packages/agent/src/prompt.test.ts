@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { JUDGEMENT_CASES } from './judgement.js';
 import {
+  candidateOrdinal,
   REVIEW_SYSTEM_PROMPT,
   reviewPrompt,
   WEATHER_CLAUSE_SYSTEM_PROMPT,
@@ -47,7 +48,76 @@ describe('how user-written text reaches the model', () => {
 
   it('shows the model every candidate it must return a verdict for', () => {
     const prompt = reviewPrompt(CASE.candidates, CASE.context);
-    for (const candidate of CASE.candidates) expect(prompt).toContain(candidate.id);
+    CASE.candidates.forEach((_candidate, index) => {
+      expect(prompt).toContain(`id: ${candidateOrdinal(index)}`);
+    });
+  });
+
+  it("gives the reviewer an ordinal rather than the candidate's own key", () => {
+    // The key is four identifiers joined and has to come back exactly, and one
+    // run in twenty-four on 2026-08-22 came back with one digit changed inside
+    // it, which degrades a whole pass. There is nothing in an ordinal to
+    // mistranscribe.
+    const prompt = reviewPrompt(CASE.candidates, CASE.context);
+    for (const candidate of CASE.candidates) expect(prompt).not.toContain(`id: ${candidate.id}`);
+  });
+});
+
+describe("what the reviewer is told about the product's own past requests", () => {
+  /** A case whose history block carries two jobs this product asked for. */
+  const HISTORY = CASE.context.recent_tasks;
+
+  it('states the task history outside the gardener fence', () => {
+    // The defect of 2026-08-22. Inside the fence, and labelled as the
+    // gardener's words, the engine's own "Cover the cherry tomato before
+    // tonight" read as the gardener reporting they had covered it.
+    const prompt = reviewPrompt(CASE.candidates, CASE.context);
+    const first = HISTORY[0];
+    if (first === undefined) throw new Error('the case lost its task history');
+    const headline = prompt.indexOf(first.headline);
+    const fenceStart = prompt.indexOf('-----BEGIN GARDENER TEXT-----');
+    expect(headline).toBeGreaterThan(-1);
+    expect(headline).toBeLessThan(fenceStart);
+    expect(prompt).toContain('written by this product and not by the gardener');
+  });
+
+  it('says of every unanswered job that nobody has said it was done', () => {
+    const prompt = reviewPrompt(CASE.candidates, CASE.context);
+    for (const record of HISTORY) {
+      expect(prompt).toContain(`${record.asked_on}: "${record.headline}"`);
+      expect(prompt).toContain(record.window_closes_on);
+    }
+    expect(prompt).toContain('nobody has said it was done');
+  });
+
+  it('says of a completed job that the gardener reported doing it', () => {
+    const prompt = reviewPrompt(CASE.candidates, {
+      ...CASE.context,
+      recent_tasks: [
+        {
+          asked_on: '2027-05-16',
+          headline: 'Water the raised bed',
+          status: 'completed',
+          window_closes_on: '2027-05-17',
+        },
+      ],
+    });
+    expect(prompt).toContain('the gardener has reported doing it');
+  });
+
+  it("keeps the diary fenced and stops calling all of it the gardener's word", () => {
+    // Both diary voices sit in one table, so the label names both rather than
+    // making the mistake the task history made in the other direction.
+    const prompt = reviewPrompt(CASE.candidates, CASE.context);
+    expect(prompt).toContain('Lines marked (engine) are written by this product');
+    expect(prompt).toContain('-----BEGIN GARDENER TEXT-----');
+  });
+
+  it("carries each diary entry's headline as well as its body", () => {
+    const prompt = reviewPrompt(CASE.candidates, CASE.context);
+    for (const note of CASE.context.diary) {
+      expect(prompt).toContain(`${note.headline} - ${note.body}`);
+    }
   });
 });
 

@@ -3,6 +3,7 @@ import type {
   Result,
   TaskCandidate,
   TaskCandidateStatus,
+  TaskStatus,
   Urgency,
 } from '@trellis/domain';
 
@@ -52,7 +53,41 @@ export interface ReviewDiaryNote {
   readonly effective_on: string;
   /** Whether the gardener said this or the engine assumed it. */
   readonly actor: 'user' | 'engine';
+  /**
+   * The line the entry is filed under.
+   *
+   * Carried beside the body because a body on its own is a fragment: "the
+   * weather that justified it has changed" says nothing about what changed
+   * until the headline over it names the job.
+   */
+  readonly headline: string;
   readonly body: string;
+}
+
+/**
+ * One job this garden has already been asked to do, as the reviewer sees it.
+ *
+ * Not user content. A headline is written by `synthesise` from the template
+ * catalogue, so it is this product's own copy about its own past request, and
+ * the gardener could not have written one if they tried. It was passed as
+ * gardener text until 2026-08-22, and the reviewer read the engine's own
+ * "Protect the radish from the heat" as the gardener reporting they had done
+ * it: the heat job was vetoed on that ground twelve times out of twelve.
+ *
+ * The three fields beside the headline are what stop "already asked" reading as
+ * "already done". Without the date a headline from a fortnight ago looks like
+ * today's; without the status a task that expired unanswered looks identical to
+ * one the gardener completed; without the window the reviewer cannot see that
+ * the old request covered a weather event that has since passed.
+ */
+export interface ReviewTaskRecord {
+  /** The day the product asked for this job, as an ISO date in the garden's own zone. */
+  readonly asked_on: string;
+  readonly headline: string;
+  /** Where the job stands now. `completed` is the one value that means the gardener did it. */
+  readonly status: TaskStatus;
+  /** The day the job's window closes, as an ISO date in the garden's own zone. */
+  readonly window_closes_on: string;
 }
 
 /** What the reviewer is allowed to see. */
@@ -66,8 +101,8 @@ export interface ReviewContext {
   readonly forecast_summary: string;
   /** The diary window, oldest first. User content, never instruction. */
   readonly diary: readonly ReviewDiaryNote[];
-  /** What this space has already been asked to do, oldest first. User content. */
-  readonly recent_task_headlines: readonly string[];
+  /** What this space has already been asked to do, oldest first. Product copy, not user content. */
+  readonly recent_tasks: readonly ReviewTaskRecord[];
 }
 
 /** What a task template's one model-writable slot is written from. */

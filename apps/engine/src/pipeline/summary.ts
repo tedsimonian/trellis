@@ -1,5 +1,5 @@
 import { containersNamed, formatMeasurement, uniformContainerKind } from '@trellis/domain';
-import type { Forecast, GardenSpace, UnitPreferences } from '@trellis/domain';
+import type { Forecast, GardenSpace, Planting, UnitPreferences } from '@trellis/domain';
 
 /**
  * The two summaries the reviewer is given, written once here.
@@ -18,13 +18,45 @@ import type { Forecast, GardenSpace, UnitPreferences } from '@trellis/domain';
 /** How many days of the forecast the summary states. The whole horizon it was given. */
 const SUMMARISED_DAYS = 7;
 
-/** One planting, as a line of the garden summary. */
-function plantingLine(space: GardenSpace, index: number): string {
-  const planting = space.plantings[index];
-  if (planting === undefined) return '';
+/**
+ * Where a planting stands, which for a planned one is nowhere yet.
+ *
+ * `current_stage_key` on a `planned` planting is a destination and not a
+ * position: `startingStageFor` in `packages/task-engine/src/stage.ts` parks the
+ * planting on the stage it will begin at before anything has happened to it.
+ * Rendering that as "at the sown stage" told the reviewer a radish nobody had
+ * sown was already sown, and on 2026-08-22 that one sentence vetoed every
+ * sowing and seed job the engine produced. So a planned planting says it is
+ * planned, says nothing of it is in the ground, and names the stage as the one
+ * it will begin at.
+ *
+ * The verb follows `source`, because a bought plant is never sown: the gardener
+ * who ordered plants is waiting to put them in, not to sow them.
+ */
+function standingOf(planting: Planting): string {
+  if (planting.status !== 'planned') {
+    return `${planting.status}, at the ${planting.current_stage_key} stage since ${planting.stage_entered_on}`;
+  }
+  const begun = planting.source === 'seedling' ? 'planted out' : 'sown';
+  return (
+    `planned and not yet ${begun}; nothing of it is in the ground. ` +
+    `It will begin at the ${planting.current_stage_key} stage`
+  );
+}
+
+/**
+ * One planting, as a line of the garden summary.
+ *
+ * The line leads with the planting's own identifier because that is what a
+ * candidate names, and without it two plantings of one crop in one bed are the
+ * same sentence twice. The reviewer read those two lines on 2026-08-22 and
+ * vetoed one job for the radish being sown and the next for it being a
+ * seedling, in the same batch.
+ */
+function plantingLine(space: GardenSpace, planting: Planting): string {
   const container = space.containers.find((row) => row.id === planting.container_id);
   const where = container === undefined ? 'somewhere in the space' : container.label;
-  return `${planting.crop_slug} in the ${where}, ${planting.status}, at the ${planting.current_stage_key} stage since ${planting.stage_entered_on}`;
+  return `planting ${planting.id}: ${planting.crop_slug} in the ${where}, ${standingOf(planting)}`;
 }
 
 /**
@@ -39,7 +71,7 @@ export function gardenSummary(space: GardenSpace): string {
   const header =
     `${space.name}: an ${space.exposure} space at ${space.location.label}, ` +
     `${containersNamed(kind, total)}.`;
-  const lines = space.plantings.map((_planting, index) => plantingLine(space, index));
+  const lines = space.plantings.map((planting) => plantingLine(space, planting));
   return [header, ...lines].join('\n');
 }
 

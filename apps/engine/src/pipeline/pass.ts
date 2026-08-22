@@ -17,7 +17,7 @@ import { assumedNotDoneLines, cancelledLines } from '../copy.js';
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
-import { readDiaryWindow, readRecentHeadlines } from '../read/recent.js';
+import { readDiaryWindow, readRecentTasks } from '../read/recent.js';
 import { readUnansweredTasks } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
 import { promoteTasks, recordCandidates, type ApprovedCandidate } from '../write/promote.js';
@@ -170,7 +170,7 @@ export async function runSpacePass(
     garden_summary: gardenSummary(state.space),
     forecast_summary: forecastSummary(forecast, context.units),
     diary: await readDiaryWindow(client, spaceId, at, state.space.location.timezone),
-    recent_task_headlines: await readRecentHeadlines(client, spaceId, at),
+    recent_tasks: await readRecentTasks(client, spaceId, at, state.space.location.timezone),
   });
   await recordRuns(client, [review.run], state.profile.id, spaceId);
 

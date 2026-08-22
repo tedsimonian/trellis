@@ -24,7 +24,7 @@ const CONTEXT: ReviewContext = {
   garden_summary: 'One raised bed in Minneapolis.',
   forecast_summary: 'Four dry days.',
   diary: [],
-  recent_task_headlines: [],
+  recent_tasks: [],
 };
 
 /** The run row a stub reports, which the pass appends whichever way the call went. */

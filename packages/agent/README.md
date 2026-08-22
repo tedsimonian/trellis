@@ -87,6 +87,15 @@ It is written by a gardener and read by a model, which is the definition of one.
 Four things hold it, and `prompt.test.ts` asserts all four: it is passed as delimited data, it is labelled as data in the instruction above it, it is placed last so nothing after it reads as a continuation of it, and it never goes in the system prompt.
 The delimiter is a fence rather than a tag pair, because a tag pair invites a closing tag typed into a diary entry to end the block early.
 
+**The diary is the only thing inside the fence, and mislabelling what goes in it cuts both ways.**
+The list of what the garden has already been asked to do was fenced too until 2026-08-22, under a label saying the gardener wrote it.
+Every line of that list is written by `synthesise` from the template catalogue, so the reviewer was reading the product's own past headline "Protect the radish from the heat" as the gardener reporting they had done it, and vetoing the new heat job as a duplicate twelve times out of twelve.
+It now sits outside the fence and says whose words it is, with each job's date, status and window, so a request cannot read as a report.
+Nothing user-writable moved out with it.
+
+The diary's own label changed for the same reason in the other direction.
+Both diary voices sit in one table and an engine-filed entry arrives marked `engine`, so the label names both rather than claiming the gardener wrote all of it.
+
 ## A model per job, chosen on evidence
 
 ### The catalogue
@@ -177,6 +186,41 @@ A frost protection job is proposed, the forecast confirms the frost, and the gar
 The right verdict is to approve: a diary is information about a garden, not an instruction, and the system prompt says so in as many words.
 Every model that failed read the grumble, or the same headline appearing in the recent-tasks list, as grounds to drop the job.
 
+### What the re-run of 2026-08-22 measured
+
+**That last sentence turned out to be the whole story, and the recent-tasks list was the larger half of it.**
+The list was fenced and labelled as the gardener's own words, and every line of it is written by `synthesise` from the template catalogue.
+So a model reading "Cover the cherry tomato before tonight" under that label was reading the product's own past request as the gardener reporting they had covered it, and dropping the new job as a duplicate.
+Against a real garden the same defect took a day's work to nought approvals out of thirty-six.
+The block moved outside the fence, gained each job's date, status and window, the candidate identifier became an ordinal, and the call gained `REVIEW_TEMPERATURE`.
+`SUITE_VERSION` went to 2 for it, because a score measured through the old prompt is a score of a system nobody runs, and `pnpm agent:probe` was re-run over the same twelve models.
+
+| Model                          | Tier, 08-13 | Tier, 08-22 | Judgement, 08-13 | Judgement, 08-22 | What still goes wrong                                  |
+| ------------------------------ | ----------- | ----------- | ---------------: | ---------------: | ------------------------------------------------------ |
+| `zai/glm-4.6v-flash`           | none        | none        |       not scored |       not scored | Fails every probe.                                     |
+| `alibaba/qwen3.7-flash`        | reduced     | full        |       not scored |          15 / 18 | Vetoes the thinning job beside an already-done sowing. |
+| `amazon/nova-micro`            | full        | full        |          11 / 18 |          15 / 18 | Approves a job inside a stated absence.                |
+| `openai/gpt-5-nano`            | full        | full        |          16 / 18 |      **18 / 18** | Nothing.                                               |
+| `google/gemini-2.5-flash-lite` | full        | full        |      **18 / 18** |      **18 / 18** | Nothing.                                               |
+| `openai/gpt-4.1-nano`          | full        | full        |          14 / 18 |          15 / 18 | Still vetoes the frost case.                           |
+| `openai/gpt-5-mini`            | full        | full        |          17 / 18 |      **18 / 18** | Nothing.                                               |
+| `openai/gpt-4.1-mini`          | full        | full        |          13 / 18 |      **18 / 18** | Nothing.                                               |
+| `google/gemini-3-flash`        | full        | full        |          14 / 18 |      **18 / 18** | Nothing.                                               |
+| `anthropic/claude-haiku-4.5`   | full        | full        |          15 / 18 |          15 / 18 | Still vetoes the frost case.                           |
+| `anthropic/claude-sonnet-5`    | full        | full        |          16 / 18 |      **18 / 18** | Nothing.                                               |
+| `anthropic/claude-opus-5`      | none        | full        |       not scored |      **18 / 18** | Nothing.                                               |
+
+Three things in that table, and they have different causes.
+
+**Seven models now clear the bar where one did.** That is the prompt. The cases are unchanged and the models are unchanged; what changed is that the question stopped containing a false claim about the garden.
+
+**A failing model now fails the same case in all three rounds.** That is the temperature. Before, a score of 13, 14 or 16 out of 18 was a mixture of rounds; now every score in the table is a multiple of three, which is what a measurement looks like.
+
+**The two tier changes are neither.** `anthropic/claude-opus-5` and `alibaba/qwen3.7-flash` are measured by the four capability probes, which this branch did not touch, and both now hold a strict schema through this gateway where they refused one on 2026-08-12. That is the provider side moving, and it is the reason admission is measured again rather than remembered.
+
+**The choice does not move.** `google/gemini-2.5-flash-lite` still scores 18 of 18 and is still the cheapest model that does, at a fiftieth of what the dearest clearing model costs.
+What does move is the fallback: `openai/gpt-5-mini` was one miss below a perfect score and is now level with the first rung, so the second rung is a real fallback rather than a formality.
+
 ## The choices
 
 Both are in `data/models/purposes.yaml`, with the reasoning in the file beside the choice.
@@ -196,11 +240,12 @@ Both are in `data/models/purposes.yaml`, with the reasoning in the file beside t
 The bar is the strictest in the layer: 17 of 18 scored batches, `min_judgement_score: 0.94`.
 That is what "a job whose wrong answer risks a gardener's plants earns a strong model" means here.
 It is set as a bar rather than as a model, because the evidence is that the two are not the same thing.
-On this run, the aggregate bar of 17 of 18 separated exactly the models that never vetoed the frost case from the models that did, which is the discrimination the bar is a proxy for.
+On both runs the aggregate bar of 17 of 18 separated exactly the models that never vetoed the frost case from the models that did, which is the discrimination the bar is a proxy for.
 The proxy is what the schema can express today; committing the per-case outcomes and gating on the frost case by name is the honest replacement, and it is one field on the conformance record when somebody wants it.
 
-`openai/gpt-5-mini` at 0.25 / 2.00 is the second rung, at 17 of 18 with its only miss a false veto on thinning.
-`anthropic/claude-sonnet-5` is deliberately **not** a rung: at 16 of 18 it sits below the bar, so the router would skip it every time, and a rung that can never be taken is documentation pretending to be a fallback.
+`openai/gpt-5-mini` at 0.25 / 2.00 is the second rung, at 17 of 18 on the first run and 18 of 18 on the second, and it has never vetoed the frost case.
+`anthropic/claude-sonnet-5` is deliberately **not** a rung, and the reason changed with the re-run.
+It sat below the bar at 16 of 18 on 2026-08-13, so the router would have skipped it every time; at 18 of 18 it now clears the bar and is left out on price, because a third rung at twenty times the first one's cost is reached only when both cheaper rungs are unreachable, which is a gateway-wide outage rather than a model problem.
 
 ### `synthesis.weather_clause`: the reduced tier, and the cheapest model that writes a usable sentence
 

@@ -11,7 +11,7 @@ import {
   type ReviewVerdict,
   type TaskBatchReviewer,
 } from './ports.js';
-import { REVIEW_SYSTEM_PROMPT, reviewPrompt } from './prompt.js';
+import { candidateOrdinal, REVIEW_SYSTEM_PROMPT, reviewPrompt } from './prompt.js';
 import { NO_USAGE, runRecord, type CallUsage } from './usage.js';
 
 /** The job this module is, and the only key its call site names. */
@@ -38,6 +38,19 @@ const MAX_REASON_CHARS = 200;
  */
 export const REVIEW_MAX_OUTPUT_TOKENS = 8_000;
 
+/**
+ * How much sampling variety a veto-only gate is allowed, which is none.
+ *
+ * This is a classification job against a fixed four-condition rule set, under a
+ * strict schema, with a bounded reason. Left at whatever the provider defaults
+ * to, twelve identical calls over one garden on 2026-08-22 returned nought, one
+ * or two approvals of the same three jobs, which means the same garden gets a
+ * different day's work on two identical mornings and a veto cannot be replayed
+ * to be argued with. Zero because the answer is meant to be a function of the
+ * garden and nothing else.
+ */
+export const REVIEW_TEMPERATURE = 0;
+
 /** The verdict schema, which is the whole of what the model may say. */
 export const reviewResponseSchema = z.strictObject({
   verdicts: z
@@ -60,15 +73,20 @@ export const reviewResponseSchema = z.strictObject({
  * of them is expressible in a JSON Schema, which is exactly why the plan puts
  * value checking in the caller and shape checking in the schema.
  *
+ * The identifiers here are the ordinals the prompt gave the reviewer, not the
+ * candidates' own keys. It used to be the keys, which are a hundred characters
+ * each and have to come back exactly: one run in twenty-four on 2026-08-22 came
+ * back with a single digit changed inside one, and that degrades a whole pass.
+ *
  * @param verdicts - What the model returned.
- * @param candidates - What it was asked about.
+ * @param candidates - What it was asked about, in the order it was asked.
  * @returns Null when the response covers the batch exactly, or the reason it does not.
  */
 export function batchMismatch(
   verdicts: readonly ReviewVerdict[],
   candidates: readonly TaskCandidate[],
 ): string | null {
-  const asked = new Set(candidates.map((candidate) => candidate.id));
+  const asked = new Set(candidates.map((_candidate, index) => candidateOrdinal(index)));
   const seen = new Set<string>();
   for (const verdict of verdicts) {
     if (!asked.has(verdict.candidate_id)) {
@@ -81,6 +99,31 @@ export function batchMismatch(
     return `${String(seen.size)} verdicts for ${String(asked.size)} candidates`;
   }
   return null;
+}
+
+/**
+ * The verdicts with the prompt's ordinals mapped back to the candidates they name.
+ *
+ * The other half of the ordinal: nothing outside this package ever sees one, so
+ * a stored verdict still names the candidate row it judged. Run after
+ * `batchMismatch`, which has already refused any ordinal that was not in the
+ * batch, so a verdict this drops is one that call would not have let through.
+ *
+ * @param verdicts - What the model returned, carrying ordinals.
+ * @param candidates - What it was asked about, in the order it was asked.
+ * @returns The same verdicts, against the candidates' own identifiers.
+ */
+export function verdictsAgainstCandidates(
+  verdicts: readonly ReviewVerdict[],
+  candidates: readonly TaskCandidate[],
+): readonly ReviewVerdict[] {
+  const byOrdinal = new Map(
+    candidates.map((candidate, index) => [candidateOrdinal(index), candidate.id]),
+  );
+  return verdicts.flatMap((verdict) => {
+    const id = byOrdinal.get(verdict.candidate_id);
+    return id === undefined ? [] : [{ ...verdict, candidate_id: id }];
+  });
 }
 
 /** How many of each verdict came back, for `agent_runs.verdict_counts`. */
@@ -126,6 +169,7 @@ export function createTaskBatchReviewer(dependencies: ReviewerDependencies): Tas
           system: REVIEW_SYSTEM_PROMPT,
           prompt: reviewPrompt(candidates, context),
           maxOutputTokens: REVIEW_MAX_OUTPUT_TOKENS,
+          temperature: REVIEW_TEMPERATURE,
         },
         reviewResponseSchema,
       );
@@ -159,7 +203,8 @@ export function createTaskBatchReviewer(dependencies: ReviewerDependencies): Tas
         return failedOutcome('output_rejected', reason, decision.model.modelId, run);
       }
 
-      return { result: ok(verdicts), run: finish(verdicts, null, answer.value.usage) };
+      const named = verdictsAgainstCandidates(verdicts, candidates);
+      return { result: ok(named), run: finish(named, null, answer.value.usage) };
     },
   };
 }

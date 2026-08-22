@@ -34,7 +34,7 @@ const PURPOSES_FILE = 'purposes.yaml';
  * not evidence for the question being asked now. Bump this in `probe.ts` and
  * here together, and re-probe.
  */
-export const PROBE_SUITE_VERSION = 1;
+export const PROBE_SUITE_VERSION = 2;
 
 /** Everything `data/models` holds, joined and ready to route on. */
 export interface ModelRegistry {

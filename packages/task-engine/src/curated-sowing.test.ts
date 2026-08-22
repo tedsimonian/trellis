@@ -215,7 +215,12 @@ describe('the crop this curation left uncertain', () => {
 
     expect(marksLow('sweet-pea', 'days_to_maturity')).toBe(true);
     expect(sowing?.justification.crop_fields).not.toContain('sowing.days_to_maturity');
-    expect(sowing?.template_id).toBe('sow.direct.open_window');
+    // The unread variant, because this record publishes no germination minimum
+    // either, and the fuller template's clause states a soil reading against
+    // one. It used to take the fuller template and carry a nought for both.
+    expect(sowing?.template_id).toBe('sow.direct.open_window_unread');
+    expect(sowing?.slot_values['soil_temp']).toBeUndefined();
+    expect(sowing?.slot_values['soil_temp_min']).toBeUndefined();
   });
 
   it('has an autumn sowing on a day the countback had nothing to say', () => {
