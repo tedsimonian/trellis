@@ -392,7 +392,7 @@ The pictures are of whatever APK is on the handset at the moment the shutter ope
 Nothing here bundles, serves or uploads anything, and a change in the checkout reaches the pictures only once a build carrying it is installed.
 
 **`pnpm app:start` does nothing for this route unless the phone carries a `development` build.**
-The README said to run it first until 18 August 2026, and on the captain's own handset that line was inert: the installed package was the `preview` profile, which is `developmentClient: false`, so it carries `expo-updates`, has no dev launcher, loads its own embedded bundle and never asks Metro for anything.
+The README said to run it first until 18 August 2026, and on the captain's own handset that line was inert: the installed package was the `develop` profile, which is `developmentClient: false`, so it carries `expo-updates`, has no dev launcher, loads its own embedded bundle and never asks Metro for anything.
 Measured on 17 August 2026, the dev server was started and the deep link sent, and Metro logged no bundle request at all while the app came up and drew perfectly from its own bundle.
 It cost the first twenty minutes of that run.
 

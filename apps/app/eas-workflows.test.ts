@@ -73,7 +73,13 @@ interface Workflow {
 interface Pipeline {
   /** The workflow file, under `.eas/workflows`. */
   readonly file: string;
-  /** The EAS environment its jobs read the app's public values from. */
+  /**
+   * The EAS environment its jobs read the app's public values from.
+   *
+   * Not a build name, which is why the develop pipeline's is still `preview`:
+   * EAS gives a project three environments by default and this repository does
+   * not own their names. `apps/app/eas.json` states it in full.
+   */
   readonly environment: string;
   /** The build profile in `eas.json` it builds and searches under. */
   readonly profile: string;
@@ -92,10 +98,10 @@ interface Pipeline {
  */
 const PIPELINES: readonly Pipeline[] = [
   {
-    file: 'preview-android.yml',
+    file: 'develop-android.yml',
     environment: 'preview',
-    profile: 'preview',
-    updateBranch: 'preview',
+    profile: 'develop',
+    updateBranch: 'develop',
   },
   {
     file: 'production-android.yml',
