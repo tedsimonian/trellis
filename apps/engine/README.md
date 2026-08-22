@@ -101,8 +101,11 @@ Somebody reading the deployment list alone sees none of that.
 It reads the credentials rather than the environment's name a second time, because a name can be wrong in ways this repository cannot see: a project with _Automatically expose System Environment Variables_ switched off hands the deployment nothing to read and it then looks exactly like a laptop, and a custom environment created next year carries a name nobody here has heard of.
 
 **Merging the condition does not unregister the apps that already hold the crons.**
-Inngest fires against what it was last told, so a pull request that redeploys syncs the shorter list and stops, and a branch nobody touches again keeps its two crons until its app is archived in Inngest by hand.
+Inngest fires against what it was last told, and a preview deployment is built from the pull request branch's own head, so a branch that predates this change registers both crons again on every redeploy of its own code.
+A pull request stops registering them only once its own branch carries this change, which is after it takes `develop` and then redeploys.
+A branch that never takes `develop`, and a branch nobody touches again at all, keeps its two crons until its app is archived in Inngest by hand.
 That is the captain's dashboard and no credential here reaches it.
+So merging the condition does not by itself end the incident for the branches already registered, because archiving those apps is a separate act.
 
 ## The shape of a pass
 
