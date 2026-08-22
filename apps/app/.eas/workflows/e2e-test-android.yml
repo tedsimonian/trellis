@@ -12,7 +12,7 @@
 # The two shipping pipelines are manual as well, and not for this reason and
 # not while waiting on anything: an EAS build costs credits, so the captain
 # decides when one is worth spending. That is written in full in
-# preview-android.yml, and it is the settled posture rather than a state either
+# develop-android.yml, and it is the settled posture rather than a state either
 # of them is passing through.
 #
 # The trigger below is what this workflow was written for and is commented out

@@ -19,12 +19,14 @@
 # uploading this working copy. What to weigh before spending a build is written
 # once, in AGENTS.md under "Shipping a build is a deliberate act".
 #
-# Deliberately the same shape as preview-android.yml, so there is one thing to
+# Deliberately the same shape as develop-android.yml, so there is one thing to
 # understand rather than two: fingerprint the native project, look for a build
 # that already matches it, build only when none does, and otherwise publish an
 # over-the-air update. Everything that differs between the two files is the
-# environment, the profile and the update branch, and all three say
-# "production" here where the other says "preview".
+# environment, the profile and the update branch. The profile and the update
+# branch say "production" here where the other says "develop"; the environment
+# says "production" where the other still says "preview", which is an EAS
+# storage name rather than a build name and is explained in eas.json.
 #
 # The `production` profile is the store shape, an app bundle rather than an
 # APK, and nothing submits it. So a native change on `main` produces an
@@ -76,6 +78,6 @@ jobs:
       platform: android
       # The update branch, which is not a git branch. It carries the same name
       # as the channel the `production` profile names in eas.json, and EAS links
-      # a channel to the branch of its own name. A preview build is on the
-      # `preview` channel and so cannot see anything published here.
+      # a channel to the branch of its own name. A develop build is on the
+      # `develop` channel and so cannot see anything published here.
       branch: production

@@ -138,8 +138,8 @@ Other commands:
 | `pnpm dev:garden`              | Loads a committed garden fixture into the development project, under one profile.                                                                                                                           |
 | `pnpm app:start`               | The Expo dev server for the development build. The phone attaches over the network.                                                                                                                         |
 | `pnpm app:build:android`       | An installable Android APK on EAS, on the `development` profile. See "The phone app".                                                                                                                       |
-| `pnpm app:build:preview`       | The same, on the `preview` profile.                                                                                                                                                                         |
-| `pnpm app:update`              | Publishes a JavaScript-only update to the `preview` branch.                                                                                                                                                 |
+| `pnpm app:build:develop`       | The same, on the `develop` profile.                                                                                                                                                                         |
+| `pnpm app:update`              | Publishes a JavaScript-only update to the `develop` branch.                                                                                                                                                 |
 | `pnpm eas workflow:run <file>` | Runs one EAS pipeline by hand, which is the only way either shipping pipeline starts. See "Shipping a build is a deliberate act".                                                                           |
 | `pnpm app:env:push`            | Copies the public half of `.env` and `.env.production` up to the three EAS environments.                                                                                                                    |
 | `pnpm eas <command>`           | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                                                                                                                             |
@@ -167,17 +167,26 @@ Two long-lived branches, one environment each.
 `main` is production and takes a release merge from `develop`.
 Open a pull request against `develop` unless you are cutting a release.
 
-| Branch    | EAS environment and build profile | Update branch and channel | Supabase project                            |
-| --------- | --------------------------------- | ------------------------- | ------------------------------------------- |
-| `develop` | `preview`                         | `preview`                 | `eqexvbkgkutxjahrywve`, the development one |
-| `main`    | `production`                      | `production`              | the production one, created 2026-08-08      |
+| Branch    | Build profile, channel and update branch | EAS environment | Supabase project                            |
+| --------- | ---------------------------------------- | --------------- | ------------------------------------------- |
+| `develop` | `develop`                                | `preview`       | `eqexvbkgkutxjahrywve`, the development one |
+| `main`    | `production`                             | `production`    | the production one, created 2026-08-08      |
 
-The third EAS environment, `development`, holds the same values as `preview`, because both are the development pipeline.
+**A build is a develop build or a production build, and nothing is called a preview build.**
+Those are the only two things this product ships, so the build profile, the channel, the update branch, the workflow file and the command all carry the name of the branch they come from.
+The captain settled it on 22 August 2026.
+
+**The EAS environment is the one name that still reads `preview`, and it is not a build.**
+It is the store the app's public values are read from, and EAS gives every project three of them: `development`, `preview` and `production`.
+Naming a fourth is an Enterprise or Production plan feature this project does not use, so the develop values live in the store called `preview` and there is nothing here to rename.
+`apps/app/eas.json` says the same thing where somebody changing a profile will read it.
+
+The third EAS environment, `development`, holds the same values as `preview`, because both serve the development pipeline.
 It is what the `development` profile on the phone reads.
 
 **Nothing from development may reach production data, and nothing from production may reach a development build.**
 Production values live in their own file at the repository root, `.env.production`, under the same names the development `.env` uses, and reach EAS only through `pnpm app:env:push`, which reads that file alone and skips a production value that is missing rather than falling back.
-A build takes updates only from the channel its build profile names, and each channel is linked to the update branch of its own name, so a `preview` build cannot receive a `production` update or the reverse.
+A build takes updates only from the channel its build profile names, and each channel is linked to the update branch of its own name, so a `develop` build cannot receive a `production` update or the reverse.
 
 ## Cutting a release
 
@@ -1052,7 +1061,8 @@ Delete the directory when the build is done, because nothing in git speaks for w
 
 **Four build profiles, in `apps/app/eas.json`.**
 `development` is the one on the phone: a development client, internal distribution, an APK.
-`preview` is an internal-distribution APK of the real app, with no development client, and it is what the development pipeline refreshes when somebody runs it.
+`develop` is an internal-distribution APK of the real app, with no development client, and it is what the development pipeline refreshes when somebody runs it.
+It is a different thing from `development` despite the near-identical name: that one carries a development client and attaches to Metro, and this one is the real app running its own embedded bundle.
 `production` is the store shape, an app bundle, and nothing submits it yet.
 `e2e-test` is the throwaway APK the Maestro run drives: `withoutCredentials`, so EAS signs it with a debug key rather than the project keystore.
 That last point is why the end-to-end flows cannot sign in even once the OAuth client exists, because Google matches the signing certificate.
@@ -1061,7 +1071,7 @@ That last point is why the end-to-end flows cannot sign in even once the OAuth c
 `expo-updates` is installed and `app.config.ts` points it at `https://u.expo.dev/<project id>`.
 Each build profile names a channel of the same name, and the runtime version is the fingerprint policy, so a build only accepts an update whose native side matches its own.
 That channel is baked into the binary, which is what keeps the two environments apart: see "Branches and environments".
-`pnpm app:update` publishes to the `preview` branch by hand, and the pipelines below publish the same way, inside a run somebody started.
+`pnpm app:update` publishes to the `develop` branch by hand, and the pipelines below publish the same way, inside a run somebody started.
 
 **Shipping a build is a deliberate act, because a build costs credits.**
 The captain's direction of 18 August 2026: automatic building was disconnected on Expo, because it built too often and ate the account's build credits, and a build now happens from a terminal once enough has landed on `develop`.
@@ -1071,7 +1081,7 @@ Reconnecting automatic building is the captain's decision and nobody else's, rat
 Run the development pipeline against what is on `develop`:
 
 ```
-pnpm eas workflow:run .eas/workflows/preview-android.yml --ref develop
+pnpm eas workflow:run .eas/workflows/develop-android.yml --ref develop
 ```
 
 and the production one against a release that is already on `main`:
@@ -1080,9 +1090,9 @@ and the production one against a release that is already on `main`:
 pnpm eas workflow:run .eas/workflows/production-android.yml --ref main
 ```
 
-`--ref` runs the pipeline from exactly what that branch holds rather than uploading this working copy, so an uncommitted experiment cannot reach the `preview` channel by accident.
+`--ref` runs the pipeline from exactly what that branch holds rather than uploading this working copy, so an uncommitted experiment cannot reach the `develop` channel by accident.
 EAS resolves the ref through the project's own GitHub connection, so where that connection is off, check the branch out clean and run the same command without the flag.
-`pnpm app:build:preview` is the other route and is not the same one: it builds an APK unconditionally, with no fingerprint comparison in front of it, so it always spends a build.
+`pnpm app:build:develop` is the other route and is not the same one: it builds an APK unconditionally, with no fingerprint comparison in front of it, so it always spends a build.
 
 **Batch the work, then spend one run.**
 Three things are worth knowing before starting either pipeline, and none of them costs anything to check.
@@ -1093,7 +1103,7 @@ And whether `pnpm app:env:push` has run since any value changed, because the fin
 **The pipeline lives on EAS, not in GitHub Actions.**
 `apps/app/.eas/workflows/` holds the workflow files, beside `eas.json` as Expo requires.
 Because the app is not at the repository root, the project's GitHub settings on expo.dev need `Base directory` set to `apps/app`, otherwise nothing is found.
-`preview-android.yml` and `production-android.yml` are one pipeline written twice: each fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
+`develop-android.yml` and `production-android.yml` are one pipeline written twice: each fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
 They differ only in the environment, the profile and the update branch, and in the git branch a person runs them against, so change one and change the other.
 
 **The fingerprint stops a build from inside a run; the absent trigger stops the run.**
@@ -1142,7 +1152,7 @@ A file is parsed rather than loaded into `process.env`, deliberately.
 An EAS worker cannot read either file, so `pnpm app:env:push` copies the declared values up to the EAS `development`, `preview` and `production` environments, which the build profiles name.
 It is the only thing that writes them: `.env` fills `development` and `preview`, and `.env.production` fills `production`.
 Every value goes up as `plaintext` in every environment, because each one ships inside the installed app, and hiding it from the maintainer would not hide it from anybody holding the app.
-Run it after changing any of them, and run it before the first `preview` or `production` build, because `app.config.ts` refuses to return a config when a required value is missing.
+Run it after changing any of them, and run it before the first `develop` or `production` build, because `app.config.ts` refuses to return a config when a required value is missing.
 
 ## Third-party notices
 
@@ -2566,7 +2576,7 @@ Both worktrees serve the same app on the same default port, and a neighbour free
 That happened twice on 2026-08-12.
 
 **`--via device` photographs the build installed on the handset and never the working tree.**
-The phone carries a `preview` build, which has no development launcher and loads its own embedded bundle, so `pnpm app:start` reaches it only when the installed build is a `development` one.
+The phone carries a `develop` build, which has no development launcher and loads its own embedded bundle, so `pnpm app:start` reaches it only when the installed build is a `development` one.
 To photograph a commit, install the EAS artefact built from it.
 The route also reads the panel's width: from `layout.bandMediumFrom` the destinations are a rail that stays up behind a pushed screen, so what a flow can truthfully assert about the chrome differs between the two panels of a fold.
 `tools/visual-harness/README.md` carries both in full.
