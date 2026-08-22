@@ -10,7 +10,8 @@ import { assertNever, type Planting, type StageKey } from '@trellis/domain';
  *
  * One thing the drawing has to say is not a stage at all: a planting the
  * gardener has chosen and not yet put in. It is drawn, because it is a real
- * fact about the garden, and it is drawn as a site rather than as a plant.
+ * fact about the garden, and it is drawn as a site rather than as a plant. See
+ * `garden-planned-planting.html`, which is the card for that whole state.
  *
  * Growth is drawn as height and mass rather than as detail, which is why the
  * five states are so far apart: a glyph that changed only its internal detail

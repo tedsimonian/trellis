@@ -339,12 +339,18 @@ const SITE_DASH = '2.4 1.8';
 /**
  * A planting site, which a chip carries for a crop that is not in the ground.
  *
- * **Not one of the design system's twenty-four set glyphs**, and it is here
- * because no card draws this state at all: the set has a seed for a crop that is
- * sown and nothing for a crop that is only chosen. The shape is the dashed
- * outline the system already spends on a thing that is here and not yet, and it
- * is the same mark `ui/garden/planting-site.tsx` draws inside the picture, at
- * icon scale. Both go the moment the system publishes a glyph for this.
+ * **Not one of the design system's twenty-four set glyphs, and it never will
+ * be.** `garden-planned-planting.html` publishes this mark and rules on exactly
+ * that: the icon set is stroked glyphs on a 24 unit box, each one paired with a
+ * word, and this is a shape in a drawing repeated at icon size so the picture
+ * and the chip under it read as one statement. The card owns it beside the glyph
+ * library, and this is its chip form.
+ *
+ * The shape is the dashed outline the system spends on a thing that is here and
+ * not yet, and it is the same mark `ui/garden/planting-site.tsx` draws inside the
+ * picture. The two are stated at two box sizes rather than one scaled twice,
+ * because a 2 unit stroke scaled from a 40 unit box to a 24 unit one stops
+ * being 2.
  */
 export function PlantingSiteIcon({ size, color }: IconProps): React.JSX.Element {
   return (

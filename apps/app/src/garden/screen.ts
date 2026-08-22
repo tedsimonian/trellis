@@ -341,6 +341,8 @@ function spaceView(
     // Not "nothing is growing". A space holding three chosen plantings is a
     // space the gardener has told us about, and calling it empty was the screen
     // saying the bed was empty above a chip for every crop in it.
+    // `garden-planned-planting.html` states the four forms of this sentence and
+    // this is its first one: nothing planted and nothing chosen either.
     empty: tally.planted === 0 && tally.planned === 0,
     purpose: purposeRow(space),
     names: nameRows(space),
