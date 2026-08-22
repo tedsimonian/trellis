@@ -51,8 +51,29 @@ export interface DayScreen {
    *
    * Carried rather than recomputed, because the card and its window bar both
    * need it and two halves of one screen must never disagree about the time.
+   *
+   * It is the shown day's instant and not the gardener's own, which are the same
+   * instant on every day the season reaches and two different ones once it does
+   * not; `answeringAt` below is the other half of that.
    */
   readonly at: Date;
+  /**
+   * The instant an answer given now is judged against.
+   *
+   * **The day being drawn and the day being lived are two different facts, and
+   * only one of them may decide what an answer records.** `date` above is what
+   * the app can show, which falls back to the last day the plan reaches; this is
+   * where the gardener is actually standing. Deriving both from the shown day is
+   * what let a job whose window closed in October 2027 still look open on 20
+   * April 2028, so the gardener was never asked which day they did the work and
+   * pressing Done wrote a diary entry for an act that did not happen.
+   *
+   * Everything drawn keeps reading `at`, because a window bar and a status hue
+   * are statements about the day on the screen. This decides one thing only:
+   * whether answering has to ask when the work happened. See
+   * `day/completion.ts`.
+   */
+  readonly answeringAt: Date;
   /** The weather for that day, or null where the recording says nothing. */
   readonly weather: ForecastDay | null;
   readonly stage: Stage;
@@ -196,6 +217,22 @@ function emptyStack(date: string): DayStack {
 }
 
 /**
+ * The instant inside one calendar day the gardener has actually reached.
+ *
+ * `instantWithinDay` is the whole rule; this is the two fallbacks under it, in
+ * one place rather than at each of the two days this screen holds. Midnight
+ * where the date is a date the clock cannot be placed inside, and the clock
+ * itself where it is not a date at all.
+ *
+ * @param date - The day, in `YYYY-MM-DD` form.
+ * @param clock - The instant the phone read off its own clock.
+ * @returns The instant inside that day.
+ */
+function instantOn(date: string, clock: Date): Date {
+  return instantWithinDay(date, clock) ?? dayBounds(date)?.from ?? clock;
+}
+
+/**
  * Builds the whole screen.
  *
  * @param input - The season, the clock, the settings and what has been answered.
@@ -203,7 +240,10 @@ function emptyStack(date: string): DayStack {
  */
 export function dayScreen(input: DayInput): DayScreen {
   const shown = shownDate(input.season, input.today) ?? input.today;
-  const at = instantWithinDay(shown, input.clock) ?? dayBounds(shown)?.from ?? input.clock;
+  const answeringAt = instantOn(input.today, input.clock);
+  // The same instant rather than a second reading of it, on every day the season
+  // reaches. The two only part where the shown day is not today.
+  const at = shown === input.today ? answeringAt : instantOn(shown, input.clock);
   // Scoped to today rather than to the day being shown, because a deferral is
   // scoped to the day the gardener gave it. The two are the same day in every
   // season that reaches today, and where a stale season shows its last known day
@@ -215,6 +255,7 @@ export function dayScreen(input: DayInput): DayScreen {
   return {
     date: shown,
     at,
+    answeringAt,
     weather: weatherOf(input.season, shown),
     stage,
     progress: progressOf(stack, answers, at),

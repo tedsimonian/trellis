@@ -29,7 +29,14 @@ import {
  *
  * **The question is only asked when the window has closed.** A job finished
  * inside its window is filed on the day it was answered and nothing is asked,
- * because asking would make being on time cost more than being late.
+ * because asking would make being on time cost more than being late. Closed is
+ * measured against the day the gardener is standing in, so a job that closed
+ * while they were away is asked about however long ago that was.
+ *
+ * **Every day an answer can be filed on is a day the gardener was offered.**
+ * That is the whole contract of this module: the three degrees name today and
+ * yesterday outright, and the list under them is bounded and states its own
+ * bound. Nothing here may write a date the gardener was not shown.
  *
  * **The list is bounded at both ends, and it says so.** It goes back no further
  * than the day the task was given, because a completion before the task existed
@@ -105,12 +112,18 @@ export interface CompletionPicker {
 /**
  * Whether the gardener has to be asked when they did it.
  *
+ * The instant is the one the gardener is answering at and never the one the day
+ * on the screen is drawn at. The two part only where the plan has run out and
+ * the Tasks screen shows the last day it knows about, and that is exactly the
+ * morning this question has to be asked: every window on that screen looks open
+ * because it is being read months in the past.
+ *
  * @param task - The job being answered.
- * @param at - The instant the day is being drawn at.
+ * @param answeringAt - The instant the gardener is answering at.
  * @returns True once the window has closed, and false at every other time.
  */
-export function asksWhen(task: Task, at: Date): boolean {
-  return taskWindowState(task, at) === 'overdue';
+export function asksWhen(task: Task, answeringAt: Date): boolean {
+  return taskWindowState(task, answeringAt) === 'overdue';
 }
 
 /** The day a job the gardener answered inside its window is filed on. */

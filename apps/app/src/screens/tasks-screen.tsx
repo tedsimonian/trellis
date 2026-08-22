@@ -429,7 +429,7 @@ function DayView({
   const [seasonOpen, setSeasonOpen] = useState(false);
   const onStage = taskOn(screen.stage);
   const confirmation = confirmationOn(screen.stage, day.season, units);
-  const answering = useAnswering(onStage, screen.at, day.today, undefined, confirmation);
+  const answering = useAnswering(onStage, screen.answeringAt, day.today, undefined, confirmation);
   const counted = countedLine(screen.heldBack, screen.heldBackHorizon);
 
   const openSeason = (): void => {

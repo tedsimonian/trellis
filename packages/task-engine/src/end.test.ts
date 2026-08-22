@@ -342,6 +342,113 @@ describe('the first autumn frost', () => {
   });
 });
 
+/**
+ * A basil standing at its harvest stage, which is the plant the year bug raised.
+ *
+ * `very_tender`, so the first autumn frost is the end of it, and started in the
+ * season the frost dates below belong to.
+ */
+function basilBeingPicked(): Planting {
+  return planting({
+    id: 'basil-1',
+    crop_slug: 'basil',
+    status: 'active',
+    current_stage_key: 'harvest',
+    stage_entered_on: '2027-07-01',
+    started_on: '2027-05-01',
+    raised_under_cover: false,
+  });
+}
+
+/**
+ * Every day one plant is asked about, walking across a new year.
+ *
+ * The two days either side of the ending, the last day of that calendar year and
+ * the first day of the next, the spring a gardener comes back in, and the day
+ * before the following autumn's frost. The middle four are the whole of what was
+ * broken: the ending was recomputed from the year of the day being asked about,
+ * so 1 January started a season the plant was never in.
+ */
+const ACROSS_THE_NEW_YEAR: readonly string[] = [
+  THE_DAY_BEFORE,
+  FIRST_AUTUMN_FROST,
+  '2027-12-31',
+  '2028-01-01',
+  '2028-06-15',
+  '2028-10-12',
+];
+
+describe('a plant the frost ended, asked about in a later year', () => {
+  it('stays ended on every day after its own season stopped', async () => {
+    const crops = await realCrops();
+    const basil = basilBeingPicked();
+    const space = await spaceHolding([basil]);
+
+    const walked = ACROSS_THE_NEW_YEAR.map(
+      (on) => plantingAfterAutumn(space, crops.get('basil')!, basil, MINNEAPOLIS, on).status,
+    );
+
+    // Standing on the day before, and over from the frost onwards. Nothing in
+    // that run is `active` again, which is what a plant coming back to life on
+    // 1 January looked like.
+    expect(walked).toStrictEqual([
+      'active',
+      'harvested',
+      'harvested',
+      'harvested',
+      'harvested',
+      'harvested',
+    ]);
+  });
+
+  it('reads the year off the plant and not off the day it is asked about', async () => {
+    const crops = await realCrops();
+    // Started a year later, so the same June morning falls before its own first
+    // autumn frost rather than after it. One planting is over and the other is
+    // standing, on one day, which is the whole of the rule.
+    const thisSeason = basilBeingPicked();
+    const nextSeason = planting({
+      ...basilBeingPicked(),
+      id: 'basil-2',
+      stage_entered_on: '2028-07-01',
+      started_on: '2028-05-01',
+    });
+    const space = await spaceHolding([thisSeason, nextSeason]);
+    const record = crops.get('basil')!;
+
+    expect(plantingAfterAutumn(space, record, thisSeason, MINNEAPOLIS, '2028-06-15').status).toBe(
+      'harvested',
+    );
+    expect(plantingAfterAutumn(space, record, nextSeason, MINNEAPOLIS, '2028-06-15')).toBe(
+      nextSeason,
+    );
+  });
+
+  it('falls back to the day the plant last moved, where nothing says when it started', async () => {
+    const crops = await realCrops();
+    const unsaid = planting({ ...basilBeingPicked(), started_on: undefined });
+    const space = await spaceHolding([unsaid]);
+
+    // `stage_entered_on` is 1 July 2027, so the season is still 2027 and the
+    // plant is still over on a morning in the following June.
+    expect(
+      plantingAfterAutumn(space, crops.get('basil')!, unsaid, MINNEAPOLIS, '2028-06-15').status,
+    ).toBe('harvested');
+  });
+
+  it('leaves the garden settled the same way, through the composition the app calls', async () => {
+    const crops = await realCrops();
+    const space = await spaceHolding([basilBeingPicked()]);
+
+    // `settledSpace` is what `withGrowth` in the app runs on every device day,
+    // and it recomputes the ending from scratch rather than storing it, which is
+    // why the year bug was met every morning of the spring rather than once.
+    const settled = settledSpace(space, crops, MINNEAPOLIS, '2028-06-15');
+
+    expect(settled.plantings.map((one) => one.status)).toStrictEqual(['harvested']);
+  });
+});
+
 describe('a garden the day has settled', () => {
   it('hands the same space back on a day that ended nothing', async () => {
     const crops = await realCrops();

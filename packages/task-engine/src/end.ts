@@ -205,7 +205,38 @@ function statusAtTheEndOfTheSeason(crop: CropRecord, planting: Planting): Planti
 }
 
 /**
+ * The calendar year of the season this planting belongs to.
+ *
+ * The day the gardener started it, because a plant belongs to the season it was
+ * started into and to no other. Reading the year off the day being asked about
+ * instead is what made a dead plant come back every 1 January: a basil ended by
+ * the frost of 2027 was asked about on 15 June 2028, the 2028 frost had not
+ * happened yet, and the plant stood up again. The ending is recomputed from
+ * scratch on every device day rather than stored, so the gardener met it every
+ * morning of the spring they came back in.
+ *
+ * `stage_entered_on` where nothing says when it started, which is the day the
+ * same plant was last seen to move and is therefore a day inside its own life.
+ * Every planting carries one, and an `active` planting the app or the engine
+ * wrote carries `started_on` as well.
+ *
+ * The product reads frost dates as a day of the year in the northern
+ * hemisphere, which `MIDSUMMER_DAY_OF_YEAR` in `packages/climate` states
+ * outright, so a season and a calendar year are the same span here.
+ *
+ * @param planting - The planting as it stands.
+ * @returns The year whose first autumn frost is the end of this plant.
+ */
+function seasonYearOf(planting: Planting): number {
+  return parseIsoDate(planting.started_on ?? planting.stage_entered_on).getUTCFullYear();
+}
+
+/**
  * The planting as the first autumn frost leaves it.
+ *
+ * **The year is the planting's own and never the day's.** See `seasonYearOf`:
+ * once that frost has passed the plant is over, and it stays over however far
+ * ahead the day being asked about is.
  *
  * **The date is the engine's own and never a second one.**
  * `endOfTheGrowingSeason` is the median first autumn frost, which is the day
@@ -231,7 +262,7 @@ export function plantingAfterAutumn(
   on: string,
 ): Planting {
   if (!isStandingTender(space, crop, planting)) return planting;
-  const frost = endOfTheGrowingSeason(climate, parseIsoDate(on).getUTCFullYear());
+  const frost = endOfTheGrowingSeason(climate, seasonYearOf(planting));
   if (on < formatIsoDate(frost)) return planting;
   return { ...planting, status: statusAtTheEndOfTheSeason(crop, planting) };
 }

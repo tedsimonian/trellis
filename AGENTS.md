@@ -1367,6 +1367,14 @@ The garden row read the end instant straight until 2026-08-18 and so was a day l
 `apps/app/src/ui/last-day.test.tsx` drives all four drawn surfaces and `apps/app/src/day/last-day.test.ts` asks the same question from nine hours either side of UTC, because reading the last instant in the device's zone would put every gardener east of UTC a day out.
 The same rule sets where "closing this week" turns: `daysLeft` in `apps/app/src/day/window.ts` counts to that day, and `day/day.ts` ranks a job and justifies a quiet day off the same count.
 
+**The day being drawn and the day being lived are two instants, and only one of them may decide what an answer records.**
+`DayScreen.at` is the shown day, which falls back to the last day the plan reaches once the plan has run out; `DayScreen.answeringAt` is where the gardener is actually standing.
+Everything drawn reads the first, because a window bar, a status hue and a kicker are statements about the day on the screen.
+`useAnswering` reads the second, and it is the only reader: `asksWhen` decides whether a job answered now has to be asked which day it happened on.
+Deriving both from the shown day is the defect fixed here on 22 August 2026: a job whose window closed in October 2027 still looked open on 20 April 2028, so nobody was asked and pressing Done wrote a diary entry dated 20 April 2028 for an act that did not happen.
+`apps/app/src/screens/came-back-next-season-walkthrough.test.tsx` is the walkthrough that holds it, and `day/state.test.ts` holds the two instants apart.
+**On a return morning the header, the weather line, the kicker and the window bar still speak for the stale day while the footer speaks for now**, which is a seam rather than a finished screen: what a return morning should show is a product decision that is still open, and it is recorded in the scout report on the abandoned-space return.
+
 **The forecast is fetched again on the two events that clock reads on, and the plan is rebuilt with it.**
 The captain settled it on 14 August 2026: the forecast used to be fetched once, at the end of onboarding, so after seven days the weather line emptied and the plan ran on for two more months against weather nobody had checked.
 `season/use-forecast-refresh.ts` follows the same clock, so the day turning over and the app returning to the foreground are the only two triggers and there is no third to add.
@@ -1798,6 +1806,11 @@ The stage is left exactly where `startingStageFor` parked it and only the status
 **The first autumn frost ends a tender crop standing where the night reaches it**, at `endOfTheGrowingSeason`, which is the median rather than the tenth percentile `dateOfFirstAutumnFrost` takes: planning ahead of a frost and recording that one arrived are different questions, and `replaySeason` walks its plan to the same day.
 A plant that reached its harvest stage ends `harvested` and one that never produced ends `failed`; `removed` is granted by `0029_a_planting_can_end.sql` and written by nothing, because the harvest card is the only place a plant can be ended from and a gardener standing at one has harvested rather than pulled.
 Every ending guards on `status === 'active'`, so replaying a whole answer log ends nothing twice.
+**The frost that ends a plant is the one of its own season, read off `started_on` and never off the day being asked about.**
+`seasonYearOf` in `end.ts` is that reading, and the whole product depends on it because nothing stores an ending: `withGrowth` in `apps/app/src/season/grown.ts` recomputes it on every device day.
+Taking the year from the day asked about instead brought a dead plant back to life every 1 January, measured on 22 August 2026: a basil harvested on 2027-11-05 was `active` again on 2028-06-15, so a gardener coming back in the spring met a plant the app believed was standing at its harvest stage and was asked to water it, pick it and pinch it out.
+The dead zone ran from 1 January to that year's first autumn frost, which is the whole of the spring anybody comes back in, and it was invisible in daily use because a plant ended in October is only ever asked about later in the same year.
+Frost dates are a day of the year in the northern hemisphere, which `packages/climate` states outright, so a season and a calendar year are one span here.
 
 **The spine is walked by `packages/task-engine/src/stage.ts`, and it advances on what is known rather than on what is likely.**
 `standingOn(crop, planting, on)` walks a crop's `stages` from where the planting stands, and `advancedPlanting` is the same answer as a planting.
