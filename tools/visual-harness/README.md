@@ -151,7 +151,7 @@ Nothing states an answer anywhere else: a surface on the seeded season keeps the
 The two halves are held apart by `apps/app/src/garden/harness-garden-asked.ts`, which is the one place that says which fixture was asked for and is read by all three stand-ins that need to agree about it.
 `notice-stale` is the control: it asks for the band by name and stands on no fixture, so it still draws it.
 
-`docs/visual-comparison-fixture-clock-2026-08-23.md` is that run, with the three register entries it moves read before and after.
+`docs/visual-comparison-fixture-clock-2026-08-22.md` is that run, with the three register entries it moves read before and after.
 
 **The checked-in baseline is part of this setting rather than beside it.**
 `compare --capture app` takes the app pictures that are absent and reads the prototype side out of `baseline/`, so a flag that changes how text is drawn has to be applied to both or it makes the score worse.

@@ -2459,7 +2459,7 @@ The app probes the Supabase address, and a page served from localhost cannot mak
 Every fixture garden pins its season to 15 April 2027 and the app read the real clock, so `noticeFor` correctly reported a forecast eight months ahead as unchecked and every fixture surface swapped the offline band for the stale-weather one.
 `apps/app/src/use-clock.harness.ts` answers `HARNESS_CLOCK` where a surface names a fixture garden, and the real clock everywhere else, so a genuinely stale forecast still draws the band and `notice-stale`, which asks for that band by name and stands on no fixture, still draws it.
 Which fixture was asked for is read in one place, `apps/app/src/garden/harness-garden-asked.ts`, because the garden's stand-in reaches the clock's through the real hook between them and a flag read inside either would close that ring at module load.
-`docs/visual-comparison-fixture-clock-2026-08-23.md` is that run.
+`docs/visual-comparison-fixture-clock-2026-08-22.md` is that run.
 
 **What proves the app is ready is `tools/visual-harness/src/ready.ts`, and it is the router rather than any sentence.**
 A surface with no steps is already the one the harness asked for, so it waits on its own `drawnWhen`: the sign-in screen's returning variant draws Welcome back and none of the first run's prose, so a run that waited on the signed-out home sentence waited its whole ten minutes out on a screen that was already on the display, then reported a bundling failure.

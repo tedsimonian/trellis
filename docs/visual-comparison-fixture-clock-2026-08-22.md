@@ -1,9 +1,9 @@
 # The stale-weather band the harness put on every fixture picture
 
-23 August 2026.
+22 August 2026.
 The run that took a second false band off every fixture-garden capture, and the re-measurement of the three divergence-register entries that could be read off a picture the change moves.
 
-It is the companion to `docs/visual-comparison-offline-band-2026-08-22.md`, which took the first band off and named this one as the thing it did not fix.
+It is the same day's companion to `docs/visual-comparison-offline-band-2026-08-22.md`, which took the first band off that morning and named this one as the thing it did not fix.
 
 ## What was wrong
 

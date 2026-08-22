@@ -153,7 +153,7 @@ const TASK_DETAIL_INSTRUCTION_TOP = 164;
  * rather than excused; the register printed the band as one percent of it. An
  * entry put back over this band would arm the same clock again.
  *
- * **The notch has stopped walking, as of 23 August 2026.** A surface that names
+ * **The notch has stopped walking, as of 22 August 2026.** A surface that names
  * a fixture garden now reads `HARNESS_CLOCK` rather than the wall clock, through
  * `apps/app/src/use-clock.harness.ts`, so the share `instantWithinDay` carries
  * onto the day is the fixture's own and is the same at every hour a capture is
@@ -161,7 +161,7 @@ const TASK_DETAIL_INSTRUCTION_TOP = 164;
  * different lengths, and the shape score on both task detail pairs moved by
  * three thousandths when the notch settled: 0.925 to 0.922 light and 0.921 to
  * 0.917 dark, both still `matches`.
- * `docs/visual-comparison-fixture-clock-2026-08-23.md` is that run. This is not
+ * `docs/visual-comparison-fixture-clock-2026-08-22.md` is that run. This is not
  * a reason to put the entries back: the band is judged, it is meant to be, and
  * what has gone is only the part of it that depended on the hour.
  */
@@ -327,7 +327,7 @@ const SEASON_SHEET_FOOT = DEVICE_HEIGHT;
  * `docs/visual-comparison-offline-band-2026-08-22.md`, which holds the before and
  * after of all twelve readings.
  *
- * **The band that took its place was taken off on 23 August 2026.** A fixture
+ * **The band that took its place was taken off later the same day.** A fixture
  * garden pins its season to 15 April 2027 and the app read the real clock, so
  * every fixture surface then headed itself with "I have not been able to check
  * your weather since Thursday": the app right again and the picture wrong again.
@@ -340,7 +340,7 @@ const SEASON_SHEET_FOOT = DEVICE_HEIGHT;
  * on its verdict but its excused region did, and its own sentence above is
  * rewritten because the date the book files against has changed. Nothing else in
  * this register was read off a fixture garden at all.
- * `docs/visual-comparison-fixture-clock-2026-08-23.md` holds all six readings.
+ * `docs/visual-comparison-fixture-clock-2026-08-22.md` holds all six readings.
  *
  * The share each entry takes out of the judgement is printed on every run, so a
  * reader always sees how much of the app is not being looked at.

@@ -116,12 +116,12 @@ Each also carries the weather for the day it is drawn on, as of 18 August 2026.
 The season these gardens are cut from is the seeded one, whose recording reaches nothing at the fixture's own date, so every one of the six used to head itself with the offline band rather than with the weather and none of them could photograph the day bar at all.
 The frost garden takes the same forecast low its own card is written from, and the other five take an ordinary April day carrying a sunshine share, so `day-frost` is the bar's second row and `day-routine` is its one row.
 
-**None of the six heads itself with a band any more, as of 23 August 2026.**
-Until then all six carried the stale-weather one, for the same reason all six had carried the offline one before it: the fixture pins its season to `HARNESS_TODAY`, which is 15 April 2027, the app read the real clock for what day it is, and the notice correctly reported that a forecast eight months ahead had not been checked since.
+**None of the six heads itself with a band any more, as of the afternoon of 22 August 2026.**
+For the few hours between the two changes of that day all six carried the stale-weather one, for the same reason all six had carried the offline one before it: the fixture pins its season to `HARNESS_TODAY`, which is 15 April 2027, the app read the real clock for what day it is, and the notice correctly reported that a forecast eight months ahead had not been checked since.
 The app was right and the picture was wrong, which is exactly what the offline band was.
 `apps/app/src/use-clock.harness.ts` is the cure and it states nothing: a surface that names a fixture garden reads `HARNESS_CLOCK`, which is the instant that garden is already drawn at, and a surface that names none keeps the real clock, so a genuinely stale forecast still draws the band.
 `notice-stale` is the control, because it asks for that band by name through `notice.harness.ts` and stands on no fixture; it still draws it, on the real date.
-`docs/visual-comparison-fixture-clock-2026-08-23.md` holds the before and after.
+`docs/visual-comparison-fixture-clock-2026-08-22.md` holds the before and after.
 
 The three daily-message surfaces are reached by pressing the row, which the shipped app now lets a gardener press.
 `screens-daily-message.html` governs the screen behind it as of 17 August 2026, so `apps/app/src/you/message-entry.ts` no longer holds it back and there is no stand-in for the row at all.
