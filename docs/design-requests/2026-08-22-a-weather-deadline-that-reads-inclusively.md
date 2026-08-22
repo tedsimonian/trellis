@@ -17,11 +17,11 @@ That was harmless while the shape was unreachable.
 `pushFrostProtect` asked for an eighteen-hour window measured from the pass, so a frost card never had a day of slack and the weekday branch was never taken; the same document records why.
 Closing the frost window on the night of the frost made the shape reachable for the first time, and it immediately drew this over the card it belongs to:
 
-| Where       | What it said                            |
-| ----------- | ----------------------------------------- |
-| Kicker      | `Frost before Saturday`                 |
-| Headline    | `Cover the tomato on Saturday night`    |
-| Card body   | `Cover the two pots on the bench before dusk.` |
+| Where     | What it said                                   |
+| --------- | ---------------------------------------------- |
+| Kicker    | `Frost before Saturday`                        |
+| Headline  | `Cover the tomato on Saturday night`           |
+| Card body | `Cover the two pots on the bench before dusk.` |
 
 One card, one glance, two different Saturdays.
 
