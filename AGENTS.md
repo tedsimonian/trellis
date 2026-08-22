@@ -6,7 +6,7 @@ The repository holds the whole chain the product runs on: the monorepo and its m
 `apps/app` is the phone app shell, Google sign-in, onboarding, four tabs, a Tasks screen drawn on real engine output, and a Garden tab that draws the gardener's own spaces.
 A garden holds as many spaces as the gardener describes, and adding one re-plans the whole garden against the one week they said they have.
 `packages/agent` is the model layer: a provider registry and router, the review pass over a batch of candidates, and the usage accounting that fills `agent_runs`, which is the whole cost model; see "The model layer" and "Things that are load bearing".
-`apps/engine` is the service that runs a pass on a schedule: three Inngest functions, two of them hourly crons and one on the `trellis/forecast.changed` event, and it is the only thing that writes a row into `tasks`; both crons run on the `develop` lane and on a developer's own machine and are stood down everywhere else, which "The engine" explains.
+`apps/engine` is the service that runs a pass on a schedule: three Inngest functions, two of them hourly crons and one on the `trellis/forecast.changed` event, and it is the only thing that writes a row into `tasks`; both crons are stood down in production and in preview and run in every environment that is not named, today the `develop` lane and a developer's own machine, which "The engine" explains.
 The phone still replays a gardener's first season on the device the moment they finish onboarding, because the app does not read a server-planned season yet; see "Onboarding" and "The season the app opens on".
 
 ## Before you branch

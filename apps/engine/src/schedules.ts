@@ -134,6 +134,40 @@ export function hourlySchedulesRunIn(source: NodeJS.ProcessEnv = process.env): b
 }
 
 /**
+ * What can be done about a deployment that would register a cron it cannot run.
+ *
+ * The two cases are what the process can actually tell apart, and each is
+ * offered only the remedies that exist for it. A deployment that named an
+ * environment is a real deployment holding no credentials, so both remedies are
+ * open to it. Where nothing named an environment, this cannot tell a
+ * developer's own machine from a Vercel deployment whose system environment
+ * variables are unexposed, so it names both and says which belongs to which.
+ * Neither case is offered the development credentials for a preview, because
+ * that is the cure this stand-down exists to avoid.
+ *
+ * @param environment - The name the platform gave this deployment, where it
+ *   gave one.
+ * @returns The sentences to say after the reason.
+ */
+function remediesFor(environment: string | undefined): string {
+  if (environment !== undefined) {
+    return (
+      `This deployment names itself ${environment}, so it is a deployment holding no credentials: ` +
+      `either give that environment the credentials it needs, or add ${environment} to ` +
+      'STOOD_DOWN_ENVIRONMENTS in apps/engine/src/schedules.ts.'
+    );
+  }
+  return (
+    'Nothing named this deployment, so it is either your own machine or a Vercel deployment whose ' +
+    'system environment variables are unexposed. ' +
+    'On your own machine, write the repository .env that packages/config reads. ' +
+    'On a Vercel deployment, switch Automatically expose System Environment Variables back on, so the ' +
+    'deployment names itself and is stood down by name rather than by credentials; do not hand it the ' +
+    'development credentials, because that is the cure this stand-down exists to avoid.'
+  );
+}
+
+/**
  * Refuses to hand Inngest a cron this deployment could never run.
  *
  * Inngest learns a function list by calling a deployment's own `/api/inngest`
@@ -185,8 +219,7 @@ export function refuseUnrunnableSchedules(
     throw new Error(
       'This deployment would register the daily pass and the daily digest, and it cannot read the credentials a pass needs, ' +
         'so every hourly run would fail from the moment Inngest learned about it. ' +
-        'On a deployment, either give it the credentials it would need, or stand its environment down in apps/engine/src/schedules.ts. ' +
-        'On your own machine, which is where no Vercel environment named itself, write the repository .env that packages/config reads.',
+        remediesFor(deployedEnvironment(source)),
       { cause },
     );
   }
