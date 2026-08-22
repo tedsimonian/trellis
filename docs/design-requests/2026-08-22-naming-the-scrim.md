@@ -4,7 +4,8 @@ Staged for hand-back to the design project.
 Nothing here was written into the design system: firstmate owns every write to it.
 Each item names the card it belongs beside, what the app does today, and why.
 
-Raised 22 August 2026, naming the three sheet scrims found by the control sweep.
+Raised 22 August 2026, naming all three of the sheet scrims the app draws.
+The control sweep named two of them, the day picker's and the season's; the group count on the Garden tab is the same omission and was found beside them.
 That sweep's own findings are in `data/trellis-every-control-does-something/report.md` on the firstmate box.
 
 ## The one question behind all three

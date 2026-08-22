@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, userEvent } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { READINESS_MARK_VALUES, type ReadinessMark } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { HAVE_IT, NEED_IT, NOT_SAID, SHOW_THE_REASON } from '../../garden/copy';
+import { HAVE_IT, HIDE_THE_REASON, NEED_IT, NOT_SAID, SHOW_THE_REASON } from '../../garden/copy';
 import { colourOf } from '../../garden/garden.test-helper';
 import { MARK_SHAPE_SIZE } from '../../garden/mark-appearance';
 import type { ContainerSpec } from '../../garden/spec';
@@ -313,5 +313,52 @@ describe.each(SCHEMES)('the mark as the card draws it in %s', (scheme) => {
     expect(markFor('have_it').props['accessibilityState']).toMatchObject({ checked: true });
     expect(markFor('need_it').props['accessibilityState']).toMatchObject({ checked: false });
     expect(markFor('not_said').props['accessibilityState']).toMatchObject({ checked: 'mixed' });
+  });
+});
+
+/**
+ * The reason behind the size, which is a disclosure that opens in place.
+ *
+ * The list above draws its three cards with nothing behind the disclosure,
+ * because the mark is what those tests are about. This one gives a card
+ * something to disclose, so that opening it and shutting it again is a thing
+ * the tree can be read for: the label is the whole of the state a gardener
+ * sees, and it has to say the other of the two words each time.
+ */
+
+/** What the one card here keeps behind its disclosure. */
+const REASON = {
+  heading: 'Why that size',
+  body: 'A radish roots shallowly, so a pot this deep is enough.',
+} as const;
+
+/** That card, which is the have-it state with a reason under it. */
+const SPEC_WITH_A_REASON: ContainerSpec = {
+  plantingId: 'planting-reasoned',
+  cropName: 'Radish',
+  archetype: 'root',
+  ...RADISH_COLOURS,
+  summary: 'A pot.',
+  mark: 'have_it',
+  reasonLabel: SHOW_THE_REASON,
+  blocks: [REASON],
+};
+
+describe('the reason behind one card', () => {
+  it('opens on the press and shuts on the next one', async () => {
+    palette.scheme = 'light';
+    await render(
+      <ThemeProvider>
+        <ContainerSpecList onMark={() => undefined} outstanding={0} specs={[SPEC_WITH_A_REASON]} />
+      </ThemeProvider>,
+    );
+
+    expect(screen.queryByText(REASON.body)).toBeNull();
+
+    await userEvent.press(screen.getByRole('button', { name: SHOW_THE_REASON }));
+    expect(screen.getByText(REASON.body)).toBeTruthy();
+
+    await userEvent.press(screen.getByRole('button', { name: HIDE_THE_REASON }));
+    expect(screen.queryByText(REASON.body)).toBeNull();
   });
 });

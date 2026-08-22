@@ -868,7 +868,7 @@ export const GARDEN_ROUTES_FOR_TESTS = {
  * Exported so that a walk can press the add card and land where a gardener
  * lands, rather than mounting a route by name. `screens/add-space-walkthrough.test.tsx`
  * is the one caller outside this file, and it is the stack rather than the tab
- * bar because what it walks is the three screens inside this navigator.
+ * bar because what it walks is the five screens inside this navigator.
  */
 export function GardenTab(): React.JSX.Element {
   return (
