@@ -4,22 +4,26 @@ import { Rect } from 'react-native-svg';
 /**
  * The mark for a crop the gardener has chosen and not yet put in the ground.
  *
- * **The design system has no glyph for this and no card draws it.** The glyph
- * library is four growth stages plus a spent state, and every one of them is a
- * plant. A planting the gardener has chosen is not a plant, so drawing any of
- * the five for it would claim something is in that soil, and drawing nothing at
- * all is what told a gardener their bed was empty on the day they filled it.
+ * **`garden-planned-planting.html` is the card, and it owns this mark.** The
+ * glyph library is four growth stages plus a spent state, and every one of them
+ * is a plant. A planting the gardener has chosen is not a plant, so drawing any
+ * of the five for it would claim something is in that soil, and drawing nothing
+ * at all is what told a gardener their bed was empty on the day they filled it.
  *
- * So the mark is built out of the one piece of language the system does publish
- * for a thing that is here and not yet: the dashed outline. `garden-plot.html`
- * folds quiet containers behind one, the season screen's horizon carries one and
- * the card that adds a space is drawn as one, and the container spec card's
+ * So the mark is built out of the one piece of language the system publishes for
+ * a thing that is here and not yet: the dashed outline. `garden-plot.html` folds
+ * quiet containers behind one, the season screen's horizon carries one and the
+ * card that adds a space is drawn as one, and the container spec card's
  * have-or-need mark spends its dashed box on the state nobody has answered. A
  * site is that outline standing in the soil where the plant will stand: it is
  * not a plant at any distance, and it is not nothing.
  *
  * Colour agrees and never carries the state, which is the same rule the
  * have-or-need mark holds itself to. In sunlight the outline is what survives.
+ *
+ * This mark was drawn here before the card existed, and the card states the same
+ * three shares, the same two tokens and the same dash. Where the two ever part,
+ * the card wins.
  */
 
 /**

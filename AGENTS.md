@@ -753,9 +753,14 @@ A drawing that has become a shortlist of what is asking is the exception and sta
 **A planting the gardener has chosen and not yet put in is drawn, and never as a plant.**
 `apps/app/src/garden/stage.ts` answers `planned` beside the five growth stages, and `isInTheGround` is the one question every count on the tab turns on: `plantTally` answers what is in the soil and what is waiting as two numbers, and the container's tally caption counts a chosen crop apart from the same crop standing in it.
 The mark is `apps/app/src/ui/garden/planting-site.tsx`, and `PlantingSiteIcon` in `ui/icons.tsx` is the same mark at chip size: the dashed outline this system already spends on a thing that is here and not yet, standing in the cell and at the size the plant itself will take, so the picture does not move when the gardener sows.
-**The design system has no glyph for this state and no card draws it**, so both go the moment it publishes one.
+**`garden-planned-planting.html` is the card for this whole state**, added on 22 August 2026 because the bundle drew nothing for it and the app therefore had nothing to follow.
+It owns the mark, rules that the mark is a garden mark and not a twenty-fifth icon, and states the four forms of the one sentence a space says about what it holds: `Nothing is in it yet` where the gardener has chosen nothing at all, `Three plants to plant.` where nothing is in the ground, `Four plants in two containers, and two more to plant.` where a bed is part sown, and `Four plants in two containers.` where everything is in.
+Only the first is drawn on the opened space, because the other three would repeat the chips; the other three are the switcher card's line, which is `spaceSummary` in `garden/copy.ts`.
 A chip reads `Radish to plant` and never a count, because a count is a claim about a bed nobody has touched yet.
 `empty` on a space means the gardener has chosen nothing for it, never that nothing is growing: calling an all-`planned` garden empty is what told a gardener their bed was empty on the day they filled it, above a chip for every crop in it, which is finding 3 of the fourth walkthrough.
+**Two cards in the bundle still disagree with it and are named on it rather than corrected.**
+`garden-scale.html` draws the index row for an all-`planned` space as `3 grow bags · empty until May`, where the app draws `3 grow bags · tomato`; and `scenario-add-planting.html` draws the sown mark as the confirmation for a plant that has only been chosen.
+Both are the captain's to settle, and until then neither the row nor that scene is changed.
 `ui/garden/planting-site.test.tsx` is the drawn half, and it earns its place the way `mark-appearance.test.ts` does: no pure module can prove that a chosen crop and a sown one are two drawings.
 
 **The garden ladder is a set of counts, and each one is a named constant with its reason.**

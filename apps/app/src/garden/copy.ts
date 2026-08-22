@@ -847,6 +847,12 @@ export function batchChip(chip: string, sownOn: string | undefined, ordinal: num
  * plants in one container" was what the card said about a garden the gardener
  * had just chosen three crops for.
  *
+ * The three forms below are the second, third and fourth of the four
+ * `garden-planned-planting.html` states, and that card names this the one
+ * surface that states them: the opened space carries chips, which say the same
+ * two counts, and a sentence over them would be the screen saying one thing
+ * twice.
+ *
  * @param tally - What is in the ground and what is still to go in.
  * @param containers - How many containers they are in.
  * @returns The sentence.
@@ -875,7 +881,15 @@ function containersWord(containers: number): string {
   return `${countWord(containers)} ${containers === 1 ? 'container' : 'containers'}`;
 }
 
-/** The heading on a space with nothing planted in it. */
+/**
+ * The heading on a space with no plantings on it at all.
+ *
+ * The first of the four forms `garden-planned-planting.html` states, and the
+ * only one that is a heading. It is a statement about plantings and never about
+ * what has germinated: drawing it whenever nothing was in the ground told every
+ * gardener their bed was empty on the day setting up ended. See `spaceSummary`
+ * for the other three.
+ */
 export const NOTHING_PLANTED = 'Nothing is in it yet';
 
 /**
