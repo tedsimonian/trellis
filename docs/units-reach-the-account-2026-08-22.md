@@ -82,6 +82,13 @@ What it does, in three parts:
 `0033` fails against the development project, because `0001_enums.sql` is generated and rewritten in place and that project recorded it as applied before the type `0033` alters existed.
 So `0035` is behind a migration that will not run, and the gap is filed as `trellis-development-schema-behind-invisibly`.
 
+**The engine goes first, and it is the one ordering that matters.**
+Deploy the engine carrying this branch to an environment, then apply `0035` to that environment, never the other way round.
+Part 2 above nulls both columns on every existing row, and an engine built before this branch reads `profiles` through a schema that has not learned `nullable` yet: `profileRowSchema` in `apps/engine/src/rows.ts` and `digestRowSchema` in `apps/engine/src/read/reach.ts`, each of them parsed by `readRows` in `apps/engine/src/supabase.ts`, which throws on a row it does not recognise.
+So an older deployment reading a migrated project dies on its first read of `profiles`: `readSpaceState` throws and the pass dies for every garden, and `readDigestSubscribers` throws and the digest cron dies beside it.
+That is the failure AGENTS.md already records twice, with the migration ahead of the code this time rather than behind it.
+Nothing enforces the order, because `pnpm db:migrate --environment <name>` is a deliberate act with no check on the deployed code in front of it and production is deployed by hand, so it is written down here instead.
+
 **So the app is correct against an un-migrated project by construction, not by anybody remembering to migrate first, and one condition is the whole of it.**
 
 The rule, in the captain's words on 23 August 2026: if the account schema does not carry the unit columns, the device copy is authoritative, so reads come from the device, writes go to the device, nothing is written to the account and nothing is seeded from the account.
@@ -125,9 +132,15 @@ A network failure is temporary and undetectable from the response, so degrading 
 A missing function is deterministic, detectable and a statement about the schema rather than about the connection.
 So `schemaHasNoUnitWritePath` matches that one code and nothing else, and a refused connection, a timeout, an expired session and a question that could not be put at all keep the failure card, the roll-back and `saveFailed`.
 
-**Nothing has to be removed when `0035` lands.**
-The condition is the schema itself, so the day the migration is applied `accountCarriesUnits` answers yes and every branch below it goes cold on its own.
-There is no value guard to delete, no flag to unset and no ticket standing in for a mechanism.
+**One thing has to be removed when `0035` lands, and it is the asking call itself.**
+The condition is the schema, so the day the migration is applied `accountCarriesUnits` answers yes and every branch below it goes cold on its own.
+Below the condition there is nothing to undo: no value guard to delete, no flag to unset, and nothing deferred to a ticket that a mechanism should have answered.
+
+The probe above those branches does not go cold, and the earlier draft of this report was wrong to say so.
+`accountCarriesUnits` calls the write path with a null half on every mount of `AccountProvider`, and on a migrated project the function reaches its own `RAISE EXCEPTION` every time.
+So each launch costs one extra round trip, serialised ahead of `readUnitPreferences` in `askAccount`, and writes one `P0001` at 400 into that project's Postgres and PostgREST logs.
+It cannot be retired on this branch: until `0035` is applied in every environment the app can reach, the probe is the only thing standing between an imperial gardener and the metric defaults `0002` and `0009` left in the row.
+Retiring it is `trellis-units-probe-outlives-its-purpose`, which is filed, blocked by this task, and carries the whole mechanism.
 
 The earlier value guard, which read a metric and Celsius row as nobody having answered, is gone with this.
 It was a second guard for the same problem, and it carried a cost this rule does not: after `0035` landed it would have made a second handset seed the region default over a genuine metric choice, and the first phone would then have read that back as an answer, so the choice would have been lost everywhere and the engine would have started sending Fahrenheit to a gardener who chose Celsius.
@@ -239,5 +252,6 @@ That is worth saying plainly, because the audit found the shape once and one bug
 
 ## What I did not do
 
-The audit's findings 2, 3 and 4 are untouched: the weekly time budget still has no row, the three notification channels are still named in machine identifiers, and nothing is sent in production.
-Each is its own slice and each is named in the audit's recommendation.
+The audit's finding 4 is untouched: nothing is sent in production, because both hourly crons are stood down there.
+Its findings 2 and 3 were already answered before this branch was cut, so nothing here was owed them: `apps/app/src/screens/you-screen.tsx` draws the weekly time budget row with `supabase/migrations/0034_a_week_can_be_changed.sql` behind it, and `apps/app/src/notify/copy.ts` names the three notification channels in words.
+Each remaining slice is its own, and each is named in the audit's recommendation.

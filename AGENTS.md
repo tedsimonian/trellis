@@ -1452,7 +1452,9 @@ A refused session is the half of that a code comparison gets wrong rather than m
 **A 5xx is not the function answering either, and it is the reason the test had to be inverted rather than lengthened**: `PGRST003` is a pooled connection timing out and `PGRST002` is the schema cache not loaded, both at 503 and both carrying a real code, so PostgREST's own connection layer says "I cannot see the schema" in the same shape the function would say "the schema does not hold this".
 Taking any of them for the function's own answer would record a write path on the strength of something that never asked.
 `apps/app/src/unit-preferences-account.test.ts` holds the edge over the shapes the client really answers with.
-The condition is the schema itself, so the day `0035` lands the degradation is inert by construction, with nothing to delete and nobody to remember it.
+The condition is the schema itself, so the day `0035` lands every branch below it goes cold on its own, with no value guard to delete and no flag to unset.
+**The asking call above them does not go cold, and it is the one thing that has to be retired.**
+It calls the write path with a null half on every mount, so on a migrated project every launch costs a round trip ahead of the read and writes one `P0001` into that project's logs; it cannot go until `0035` is applied everywhere the app can reach, because until then it is the only thing standing between an imperial gardener and the metric defaults `0002` and `0009` left in the row, and retiring it is `trellis-units-probe-outlives-its-purpose`.
 
 **A press is never dropped in silence, and the three ways it used to be are worth knowing.**
 `apps/app/src/use-unit-preferences.ts` sends a press whether or not the account could be read, because a press is unambiguously the gardener's own answer while a seed onto an account nobody could read would write over a choice the phone has not seen; a send that does not land ends on `FailureCard` with the rows back where the account, or failing that this handset's copy, still has them.
