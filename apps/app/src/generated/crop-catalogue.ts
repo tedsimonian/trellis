@@ -15217,7 +15217,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
   },
   'sweet-pea': {
     slug: 'sweet-pea',
-    version: 3,
+    version: 4,
     common_name: 'Sweet pea',
     scientific_name: 'Lathyrus odoratus',
     crop_family: 'fabaceae',
@@ -15260,7 +15260,7 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'University of Georgia Extension',
           title: 'Flowering Annuals for Georgia Gardens, Bulletin 954',
           url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
-          read_on: '2026-08-13',
+          read_on: '2026-08-22',
           curator: 'ted',
           locator:
             'Quick Reference to Common Annuals, sweetpea row, height 12 to 96 inches, spacing 12 inches, hardiness Half-hardy, exposure Sun',
@@ -15433,10 +15433,10 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           publisher: 'Iowa State University Extension and Outreach',
           title: 'Growing Cool Season Annuals',
           url: 'https://yardandgarden.extension.iastate.edu/how-to/growing-cool-season-annuals',
-          read_on: '2026-08-13',
+          read_on: '2026-08-22',
           curator: 'ted',
           locator:
-            'Cool-Season Annuals for Iowa, the sweet pea entry, and the light frost tolerance of the group',
+            'Cool-Season Annuals for Iowa, the sweet pea entry, and the light frost tolerance of the group; When to Plant, "For the fall season in Iowa, cool-season annuals can be planted mid-to late September"; and Removing Cool-Season Annuals, Fall Planted, where what is planted in fall "can be left in the ground through the winter months"',
         },
         {
           tier: 1,
@@ -15455,7 +15455,8 @@ export const CROP_CATALOGUE: Readonly<Record<string, CropRecord>> = {
           url: 'https://fieldreport.caes.uga.edu/publications/B954/flowering-annuals-for-georgia-gardens/',
           read_on: '2026-08-13',
           curator: 'ted',
-          locator: 'Quick Reference to Common Annuals, sweetpea row, spacing 12 inches',
+          locator:
+            'Quick Reference to Common Annuals, sweetpea row, spacing 12 inches; and Annuals for Specific Uses, the Annuals to Sow in Fall list, which names sweetpea',
         },
         {
           tier: 1,
