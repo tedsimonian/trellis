@@ -15,13 +15,19 @@ import { contactSheet } from './contact-sheet.js';
 import type { AppliedExclusion, Comparison, CoverageCounts, PairOutcome } from './compare.js';
 import { coverageOf } from './compare.js';
 import { captureFileName, type Theme } from './device.js';
+import { FROZEN_ON, KNOWN_WRONG } from './known-wrong.js';
 import { judgedShare, type PairMeasurement } from './measure.js';
 import { readRaster, writeRaster } from './raster.js';
 import { regionOf, authorityOf } from './register.js';
 import { CELL_FLOOR, COLOUR_FLOOR, STRUCTURE_FLOOR } from './thresholds.js';
 
-/** What the page is called, in the tab and at the top of it. */
-const PAGE_TITLE = 'Every screen against its drawing';
+/**
+ * What the page is called, in the tab and at the top of it.
+ *
+ * It read "Every screen against its drawing" until the prototype comparison was
+ * retired, and a drawing is exactly what the other side is no longer.
+ */
+const PAGE_TITLE = 'Every screen against the picture we froze of it';
 
 /** How a score is written, to three places, which is what the floors are stated to. */
 const SCORE_PLACES = 3;
@@ -38,7 +44,7 @@ const SCORE_PLACES = 3;
  * @returns The file name, without a directory.
  */
 function sheetFileName(surface: string, theme: Theme, width: number): string {
-  return captureFileName(surface, theme, 'proto', width).replace(/\.proto\.png$/u, '.compare.png');
+  return captureFileName(surface, theme, 'app', width).replace(/\.app\.png$/u, '.compare.png');
 }
 
 /**
@@ -56,10 +62,9 @@ async function writeSheet(directory: string, pair: PairOutcome): Promise<string>
   }
   const sheet = contactSheet({
     surface: pair.surface,
-    counterpart: pair.counterpart,
     theme: pair.theme,
     width: pair.width,
-    proto: await readRaster(sources.proto),
+    reference: await readRaster(sources.reference),
     app: await readRaster(sources.app),
     cells: measurement.cells,
     excluded: pair.exclusions.map((applied) =>
@@ -147,7 +152,7 @@ export function worstFirst(pairs: readonly PairOutcome[]): readonly PairOutcome[
 function rowFor(pair: PairOutcome): string {
   const measurement = pair.outcome === 'excluded' ? null : pair.measurement;
   const cells = [
-    `<td class="name">${escaped(pair.surface)}<span class="against">against ${escaped(pair.counterpart)}</span></td>`,
+    `<td class="name">${escaped(pair.surface)}</td>`,
     `<td>${escaped(pair.theme)}</td>`,
     `<td class="figure">${pair.width}</td>`,
     figureCells(measurement),
@@ -207,7 +212,7 @@ function sheetFor(pair: PairOutcome): string {
   const heading = `${pair.surface} ${pair.theme}`;
   return [
     '<figure class="sheet">',
-    `<figcaption><b>${escaped(heading)}</b> against ${escaped(pair.counterpart)} <span class="muted">${escaped(summaryOf(pair))}</span></figcaption>`,
+    `<figcaption><b>${escaped(heading)}</b> <span class="muted">${escaped(summaryOf(pair))}</span></figcaption>`,
     `<a href="${escaped(file)}"><img loading="lazy" alt="${escaped(heading)}" src="${escaped(file)}"></a>`,
     '</figure>',
   ].join('\n');
@@ -232,16 +237,27 @@ function exclusionFor(applied: AppliedExclusion, pair: PairOutcome): string {
 }
 
 /**
- * The account of every surface that is photographed and never judged.
+ * The register of what was already wrong when the pictures were frozen.
  *
- * @param comparison - The run.
+ * On the front page rather than in a document nobody opens, because the person
+ * who needs it is the person looking at a red run.
+ *
  * @returns The markup.
  */
-function withoutCounterpartFor(comparison: Comparison): string {
-  const items = comparison.withoutCounterpart.map(
-    (entry) =>
-      `<li><b>${escaped(entry.surface)}</b> <span class="muted">${escaped(entry.side)}</span> ${escaped(entry.why)}</li>`,
-  );
+function knownWrongFor(): string {
+  const items = KNOWN_WRONG.map((entry) => {
+    const waiting =
+      entry.waitingOn === null
+        ? ''
+        : ` <span class="muted">Waiting on ${escaped(entry.waitingOn)}.</span>`;
+    return [
+      '<li>',
+      `<b>${escaped(entry.surfaces.join(', '))}</b>`,
+      escaped(entry.what),
+      `<span class="muted">Evidence: ${escaped(entry.evidence)}</span>${waiting}`,
+      '</li>',
+    ].join(' ');
+  });
   return `<ul class="reasons">${items.join('\n')}</ul>`;
 }
 
@@ -258,7 +274,6 @@ function countsFor(counts: CoverageCounts, comparison: Comparison): string {
     [String(counts.compared), 'pairs judged'],
     [String(counts.matched), 'of those match'],
     [String(counts.excluded), 'pairs the register excused whole'],
-    [String(counts.withoutCounterpart), 'surfaces with no counterpart'],
     [String(counts.missing), 'pairs with a picture missing'],
     [String(counts.blank), 'pairs with a picture that drew nothing'],
     [widths, counts.widths === 1 ? 'the only width judged' : 'the widths judged'],
@@ -291,7 +306,6 @@ th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line);
 th { color:var(--muted); font-weight:600; white-space:nowrap; }
 td.figure { font-variant-numeric: tabular-nums; text-align:right; white-space:nowrap; }
 td.name { font-weight:600; }
-td.name .against { display:block; font-weight:400; color:var(--muted); font-size:12px; }
 td.where { color:var(--muted); }
 .verdict { border-radius:999px; padding:2px 8px; font-size:12px; white-space:nowrap; border:1px solid currentColor; }
 .verdict.matches { color:var(--good); }
@@ -301,6 +315,10 @@ td.where { color:var(--muted); }
 .sheet figcaption { margin-bottom:6px; }
 .sheet img { width:100%; height:auto; border:1px solid var(--line); border-radius:8px; display:block; }
 .muted { color:var(--muted); }
+.what { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:4px 18px 14px; margin:0 0 24px; max-width:90ch; }
+.what h2 { margin-top:16px; }
+.what p { max-width:80ch; }
+.what p + p { color:var(--muted); }
 ul.reasons { padding-left:18px; max-width:100ch; }
 ul.reasons li { margin-bottom:6px; }
 details summary { cursor:pointer; color:var(--muted); }
@@ -351,8 +369,17 @@ function indexPage(
 <body>
 <main>
 <h1>${PAGE_TITLE}</h1>
-<p class="lede">Every app surface with a counterpart on the prototype, judged against it in both palettes.
-A pair matches when its shape scores ${STRUCTURE_FLOOR.toFixed(2)} or better and, over the parts both sides draw the same, its colours score ${COLOUR_FLOOR.toFixed(2)} or better.
+<div class="what">
+<h2>What a green run means</h2>
+<p><b>It means the app has not changed since we last looked. It does not mean the app matches the design.</b></p>
+<p>Every app surface is judged against a frozen picture of that same surface, taken on ${FROZEN_ON} and checked in at <code>tools/visual-harness/baseline</code>.
+So this is a regression detector. A red run says a picture moved, and the contact sheet says where.</p>
+<p>It used to be a design check: each screen was judged against a drawing of it pulled from the design prototype.
+That prototype is a frozen artefact no machine we have can refresh, it was drawn before several settled decisions, and the comparison had been wrong in the same seven places since walkthrough six.
+The captain retired it on 21 August 2026 and a card-driven reference will be built deliberately in its place.
+Until then, nothing on this page is evidence that a screen is drawn correctly.</p>
+</div>
+<p class="lede">A pair matches when its shape scores ${STRUCTURE_FLOOR.toFixed(2)} or better and, over the parts both sides draw the same, its colours score ${COLOUR_FLOOR.toFixed(2)} or better.
 The share is how much of the picture fell through ${CELL_FLOOR.toFixed(2)} cell by cell, which is what the third panel of a contact sheet paints.</p>
 <p class="lede">${gatingNote(gating)}</p>
 
@@ -373,12 +400,14 @@ ${faultsSection(comparison)}
 <h2>What the register excused</h2>
 ${exclusions.length === 0 ? '<p class="muted">Nothing. Every pair was judged whole.</p>' : `<ul class="reasons">${exclusions.join('\n')}</ul>`}
 
-<h2>Photographed and never judged</h2>
-<p class="lede">${counts.withoutCounterpart} surfaces, each because one of the two products does not have it. The gap is what the instrument is for.</p>
-<details><summary>Show all ${counts.withoutCounterpart}</summary>${withoutCounterpartFor(comparison)}</details>
+<h2>What was already wrong when these pictures were frozen</h2>
+<p class="lede">A re-baseline makes every rendering correct by definition, and several of these were not.
+A change to any surface named below will show as a difference, and that difference is expected rather than a regression.
+Read the entry, satisfy yourself the change is the one it describes, and re-baseline that surface deliberately.</p>
+${knownWrongFor()}
 
 <h2>The contact sheets</h2>
-<p class="lede">One a drifted pair: the prototype, the app, and the app drained of colour with the disagreement painted back onto it. A hatched wash is a region the register took out of the judgement.</p>
+<p class="lede">One a drifted pair: the frozen picture, the one just taken, and the fresh one drained of colour with the disagreement painted back onto it. A hatched wash is a region the register took out of the judgement.</p>
 ${drifted.map(sheetFor).join('\n')}
 </main>
 </body>

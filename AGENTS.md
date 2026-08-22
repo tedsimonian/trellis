@@ -143,8 +143,8 @@ Other commands:
 | `pnpm eas workflow:run <file>` | Runs one EAS pipeline by hand, which is the only way either shipping pipeline starts. See "Shipping a build is a deliberate act".                                                                           |
 | `pnpm app:env:push`            | Copies the public half of `.env` and `.env.production` up to the three EAS environments.                                                                                                                    |
 | `pnpm eas <command>`           | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                                                                                                                             |
-| `pnpm shots:proto`             | Photographs every prototype surface, light and dark. See "The visual harness".                                                                                                                              |
-| `pnpm shots:app`               | Photographs every app surface the app has, light and dark.                                                                                                                                                  |
+| `pnpm shots:app`               | Photographs every app surface the app has, light and dark. `pnpm shots compare` judges them against the frozen pictures. See "The visual harness".                                                          |
+| `pnpm shots:proto`             | Photographs every prototype surface. Needs a prototype pull no machine here has.                                                                                                                            |
 | `pnpm expo <command>`          | Any Expo command, run inside `apps/app`.                                                                                                                                                                    |
 
 ## Where the data lives
@@ -2348,14 +2348,23 @@ Nothing is compared away any more: `hardening_off_days_done`, `last_hardened_off
 
 ## The visual harness
 
-`pnpm shots:proto` and `pnpm shots:app` photograph the prototype and the app at the same phone size, in both palettes, into `<out>/<surface>.<theme>.<side>.png`.
-That is how a screen is judged against the prototype without a phone in the room.
-`tools/visual-harness/README.md` says what the comparison proves and what it does not, and `SURFACES.md` beside it names every surface and the prototype state behind it.
+`pnpm shots:app` photographs every app surface at the phone's own size, in both palettes, into `<out>/<surface>.<theme>.<side>.png`, and `pnpm shots compare` judges each one against a frozen picture of that same surface in `tools/visual-harness/baseline`.
+`tools/visual-harness/README.md` says what the comparison proves and what it does not, and `SURFACES.md` beside it names every surface.
+
+**A green run means the app has not changed since the baseline was taken. It does not mean the app matches the design.**
+The captain retired the prototype comparison on 21 August 2026: the prototype is a frozen artefact no machine we have can refresh, it was drawn before several settled decisions, and the comparison had been wrong in the same seven places since walkthrough six.
+A card-driven reference is to be built deliberately in its place, and until it exists nothing this instrument prints is evidence that a screen is drawn correctly.
+`known-wrong.ts` beside it is the register of what was already wrong when the pictures were frozen, printed on the report's front page, and a change to anything it names shows as a difference that is expected rather than a regression.
+`pnpm shots:proto` and `pnpm shots baseline` still exist; the first needs a prototype pull nobody has, and the second re-photographs the app and makes every current rendering correct by definition, so read the README before running it.
+
+**Nothing under the harness reads the wall clock, and both pinned clocks are local rather than UTC.**
+`apps/app/src/use-clock.harness.ts` answers a fixture's own instant where a surface names one and `SEEDED_CLOCK` everywhere else, so no picture moves with the calendar.
+`localInstant` in `apps/app/src/garden/harness-garden.ts` builds both from local calendar fields, because the app reads the device's own day and its own share of the day, so one fixed UTC instant is a different date and a different notch position in Seoul from the one it is in Chicago.
+Chrome cannot be told to answer a chosen timezone from here: it is reached through a bridge process that outlives any one run, so `TZ` on a command never gets to it, measured twice on 2026-08-22.
 
 **`--capture` never refreshes a picture that is already on disk.**
-`missing` and `app` both fill gaps and nothing else, and only `all` re-takes a side that is already there.
-So `pnpm shots compare --capture app` after a code change judges the picture from before it, which reads as a change that did nothing.
-Take the app side with `pnpm shots app` first, then compare.
+`missing` fills gaps and nothing else, and only `all` re-takes a picture that is already there.
+So `pnpm shots compare --capture missing` after a code change judges the picture from before it, which reads as a change that did nothing.
 
 **`--via device` drives the captain's own phone rather than photographing whatever is open, and it is the only route that sees more than one width.**
 Maestro writes one flow per picture, the phone is walked to the surface, and the shutter opens only after two checks the route cannot be asked to skip: the tab bar proves which surface is on screen, and `dumpsys window` proves the app is the focused window.
@@ -2373,36 +2382,16 @@ A surface that needs the job's own words stands on a fixture garden that states 
 The shutter's own wait is half a minute rather than ten, because the bundle, the paint, the readiness gate and every press are already behind it, so the next surface of this class fails in seconds with both the sentence and the screen named.
 A fixture surface cannot be driven on a phone, so those three left the device route with it; `SURFACES.md` states that trade.
 
-**A divergence excuses a region, never a whole picture.**
+**The divergence register is empty, and the bar for the first entry back is higher than it was.**
 `tools/visual-harness/src/divergences.ts` is the register and `register.ts` is its rules.
-Seven surfaces were excused whole until 2026-08-14, which meant the instrument had never judged them at all, and three of the defects in the visual difference inventory were found only by opening those pictures by hand.
-Every entry now names the band or box its own sentence is about, with the seam measured off both pictures into a named constant, so a screen excused its copy is still judged on its chrome and its geometry.
-One entry is whole-picture, `signin`, because `repo` is a photograph of the old repository screen and carries no authority to judge anything against; `divergences.test.ts` fails on a second.
-`docs/visual-comparison-register-regions-2026-08-14.md` holds what each surface scores once judged.
-
-**A region whose app-side drawing moves with the clock can never be excused, and the window bar is one.**
-The task detail fixture pins the day, but `instantWithinDay` carries the phone's own time of day onto that day, so the notch on the window bar walks along its track from one local midnight to the next while the drawing's stands still.
-Two entries excused that band until 2026-08-22, and because `staleEntries` reports an entry the two sides now agree about, the run's exit code became a function of the hour it was taken at: the same commit and the same register exited 1 at 00:17 and 0 in the afternoon, and neither said anything about the app.
-The entries are gone and the band is judged; `divergences.ts` says where the figures were measured and why nothing may go back over it.
-Read a candidate region off both pictures at two different hours before writing an entry for it.
-
-**A band that stops at the edge of the picture has one seam and needs two.**
-`onboarding-plants` ran from the foot of its title to the foot of the frame until 2026-08-19, so the pair was judged on a sixth of itself and printed shape 1.000 over the chrome every onboarding screen draws.
-The crops are now excused between two measured rows, the first crop card and the strip the phone reserves at the foot, which is `HOME_BAR_STRIP` in `device.ts` and is the head strip's opposite number.
-The share judged went from 17 to 32 per cent, the shape fell from 1.000 to 0.907 and the pair still matches, and the 4dp the app puts under that screen's title is inside the judgement for the first time.
-`docs/visual-comparison-plant-list-seam-2026-08-19.md` is the run.
-
-**That foot strip is a seam only where both sides leave it clear, which has to be read off the pictures rather than assumed.**
-`onboarding-shortlist` has it, because the onboarding frame pays the strip whether or not the screen pins a control in it, so it is seamed and the share judged went from 17 to 20 per cent.
-`season-sheet` does not: a sheet is drawn over the home bar, so those rows are inside the sheet's own body on both sides and the drawing files a job row across them, which a seam there would report as drift.
-Its band keeps the frame edge, and so do the two task detail bands, where the drawing's home bar clips the last answer and the app's content scrolls under it.
-`MEASURED_TO_THE_FRAME_EDGE` in `divergences.test.ts` names all three and fails on a fourth; `docs/visual-comparison-shortlist-and-sheet-seams-2026-08-19.md` is that run.
+Eleven entries excused the places where the app and a prototype drawing were meant to differ, and all eleven went with that comparison on 22 August 2026: two captures of one surface from one commit are the same picture.
+A difference between two of them is the instrument being unsteady rather than the app disagreeing with a drawing, so the answer is to fix the capture rather than to excuse it.
 
 **The browser antialiases the two sides differently, so the harness turns subpixel text off.**
 Chrome picks text antialiasing per page: the prototype is a plain document and gets LCD subpixel rendering, the app is composited by `react-native-web` and gets greyscale, and every glyph edge is therefore coloured differently before either side has drawn anything wrong.
 Measured 2026-08-18: the prototype photographed against itself, same page and same browser, scored colour 0.727 where it can only be 1.000.
 `chrome.ts` starts the browser with `--disable-lcd-text` through the `CHROME_DEVTOOLS_AXI_CHROME_ARGS` variable it already forwards.
-**The checked-in baseline is part of that setting**, because `compare --capture app` takes the app pictures that are absent and reads the prototype side from `tools/visual-harness/baseline`: with the flag on one side only, a pair of identical chrome scored colour 0.922 instead of 1.000.
+**The checked-in baseline is part of that setting**, because both sides of a pair are pictures taken with it: with the flag on one side only, a pair of identical chrome scored colour 0.922 instead of 1.000.
 Change anything about how the browser draws and re-run `pnpm shots baseline` in the same change.
 
 **A component that fills its parent through style alone is drawn wrong in the browser, and the harness photographs it.**

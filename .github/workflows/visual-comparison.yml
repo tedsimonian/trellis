@@ -1,23 +1,27 @@
 name: Visual comparison
 
-# Every screen against the drawing it was built from.
+# Every screen against a frozen picture of that same screen.
 #
 # This is its own workflow rather than a step in `ci.yml`, because `ci.yml` is
 # deliberately a gate that needs no service and no credential and this one starts
 # a dev server and a browser.
 #
-# **It reports and it does not gate.** Every pair drifts today, so a job that
-# failed on drift would be red on every pull request in this repository until the
-# app and the design system are brought together, and a check nobody can turn
-# green blocks work that has nothing to do with it. The whole report is written
-# either way: every pair is scored, every contact sheet is drawn, the counts and
-# the exclusions are printed, and the artefact is uploaded. The exit code is the
-# only thing this changes, and the run says so in as many words on its last line.
+# **A green run here means the app has not changed since the baseline was taken.
+# It does not mean the app matches the design.** The prototype comparison was
+# retired on 21 August 2026 and a card-driven reference has still to be built.
+# `tools/visual-harness/README.md` says that in full and carries the register of
+# what was already wrong when the pictures were frozen, which is what a red run
+# should be read against.
 #
-# **Turning it back into a gate is one word.** Add `--gate` to the comparison
-# step below. That is meant to happen rather than being a way out, and it is
-# tracked as issue #98 rather than as this comment: the moment a surface is
-# brought up to its drawing, gating is what stops it drifting away again.
+# **It reports and it does not gate, and the reason has changed.** It used to be
+# that every pair drifted. Against a frozen picture of itself every pair matches,
+# so gating is now a check that can be green. What is not proved yet is that the
+# frozen pictures reproduce on a runner rather than only on the maintainer's box.
+# The first run of this workflow is that evidence.
+#
+# **Turning it into a gate is one word.** Add `--gate` to the comparison step
+# below, once a run here has come back clean. Tracked as issue #98 rather than as
+# this comment.
 #
 # A run that could not do its job still fails, with or without `--gate`: an
 # unreadable register entry, a stale one, or a pair whose picture is missing.
@@ -89,24 +93,20 @@ jobs:
       - name: Check the browser wrapper answers
         run: chrome-devtools-axi --version
 
-      # The prototype side is a checked-in baseline and is not captured here.
-      # It is four files in a Claude Design project, it is not in this
-      # repository, and only the firstmate can pull it, so no workflow can take
-      # that side with or without network access. `pnpm shots baseline`
-      # refreshes it from a machine that holds the prototype.
+      # One side is captured here and the other is checked in. The fresh side is
+      # this repository's own code at the commit under test, because a comparison
+      # against a stale app picture would prove nothing about the change being
+      # reviewed. The frozen side is `tools/visual-harness/baseline`, refreshed
+      # only by `pnpm shots baseline`, deliberately, by a person.
       #
-      # The app side is this repository's own code, so it is captured from the
-      # commit under test. A comparison against a stale app picture would prove
-      # nothing about the change being reviewed.
-      #
-      # `--capture app` never reaches for the prototype. A baseline picture that
-      # is not there becomes a pair with the outcome `missing`, which is counted,
-      # printed and fails the run whether or not this is gating, so this job
-      # cannot pass by having skipped.
+      # A frozen picture that is not there becomes a pair with the outcome
+      # `missing`, which is counted, printed and fails the run whether or not
+      # this is gating, so this job cannot pass by having skipped and a surface
+      # added without re-baselining is caught here.
       #
       # Add `--gate` here to make drift fail the run. See the note at the top.
-      - name: Capture the app and compare it against the drawing
-        run: pnpm shots compare --capture app
+      - name: Capture the app and compare it against the frozen pictures
+        run: pnpm shots compare --capture all
 
       # Written whether the comparison passed or failed, because a green run that
       # found drift is now the ordinary case and its pictures are the whole

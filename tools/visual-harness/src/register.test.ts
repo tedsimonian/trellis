@@ -126,7 +126,7 @@ describe('what the register refuses to hold', () => {
   it('refuses an entry about a surface no pair judges', () => {
     const orphan: Divergence = { ...REAL, surface: 'account' };
     expect(registerFaults([orphan], paired)).toEqual([
-      'account is not a surface with a counterpart, so this entry can never apply',
+      'account is not a surface the comparison judges, so this entry can never apply',
     ]);
   });
 
@@ -164,9 +164,11 @@ describe('what the register refuses to hold', () => {
 
 describe('a register read against real pictures', () => {
   let directory = '';
+  let baseline = '';
 
   beforeAll(async () => {
     directory = await mkdtemp(join(tmpdir(), 'trellis-register-'));
+    baseline = await mkdtemp(join(tmpdir(), 'trellis-register-frozen-'));
     const ground = (): Canvas => {
       const canvas = canvasOf(DEVICE_WIDTH, DEVICE_HEIGHT, GROUND);
       fill(canvas, DRAWN_MARK, DRIFTED);
@@ -180,7 +182,7 @@ describe('a register read against real pictures', () => {
     const repainted = ground();
     fill(repainted, BAND, DRIFTED);
     for (const surface of ['tasks', 'you']) {
-      await writeRaster(join(directory, captureFileName(surface, 'light', 'proto')), proto);
+      await writeRaster(join(baseline, captureFileName(surface, 'light', 'app')), proto);
     }
     await writeRaster(join(directory, captureFileName('tasks', 'light', 'app')), striped);
     await writeRaster(join(directory, captureFileName('you', 'light', 'app')), repainted);
@@ -188,6 +190,7 @@ describe('a register read against real pictures', () => {
 
   afterAll(async () => {
     await rm(directory, { recursive: true, force: true });
+    await rm(baseline, { recursive: true, force: true });
   });
 
   /**
@@ -199,7 +202,7 @@ describe('a register read against real pictures', () => {
   const run = async (register: readonly Divergence[], surface = 'tasks') =>
     await compare({
       directory,
-      baseline: directory,
+      baseline,
       surfaces: [surface],
       themes: ['light'],
       widths: [DEVICE_WIDTH],
@@ -241,10 +244,9 @@ describe('a register read against real pictures', () => {
     expect(runCouldNotDoItsJob(comparison)).toBe(true);
   });
 
-  it('counts what it judged, what it excused whole and what it never saw', async () => {
+  it('counts what it judged and what it excused whole', async () => {
     const counts = coverageOf(await run([REAL]));
     expect(counts).toMatchObject({ compared: 1, matched: 1, excluded: 0, missing: 0, widths: 1 });
-    expect(counts.withoutCounterpart).toBeGreaterThan(0);
   });
 
   it('counts a pair the register excused whole apart from the ones it judged', async () => {
@@ -276,21 +278,24 @@ describe('a register read against real pictures', () => {
   it('says which picture is missing rather than passing over it', async () => {
     const comparison = await compare({
       directory,
-      baseline: directory,
+      baseline,
       surfaces: ['diary'],
       themes: ['light'],
       widths: [DEVICE_WIDTH],
       register: [],
     });
     expect(comparison.pairs[0]?.outcome).toBe('missing');
-    expect(comparison.pairs[0]?.absent).toEqual(['diary.light.proto.png', 'diary.light.app.png']);
+    expect(comparison.pairs[0]?.absent).toEqual([
+      join(baseline, 'diary.light.app.png'),
+      join(directory, 'diary.light.app.png'),
+    ]);
     expect(runCouldNotDoItsJob(comparison)).toBe(true);
   });
 
   it('fails a run whose picture is missing whether or not it is gating', async () => {
     const comparison = await compare({
       directory,
-      baseline: directory,
+      baseline,
       surfaces: ['diary'],
       themes: ['light'],
       widths: [DEVICE_WIDTH],

@@ -1,7 +1,7 @@
 /**
  * One picture a reviewer can settle an argument with.
  *
- * The prototype, the app and where the two differ, side by side at the phone's
+ * The frozen picture, the fresh one and where the two differ, side by side at the phone's
  * own size, in that order and labelled. It is written for every pair that
  * drifted, and it is meant to be opened on its own as well as from the report,
  * which is why the words are in the picture rather than only around it.
@@ -58,20 +58,18 @@ const DRAINED_WEIGHT = 0.45;
 const DRAINED_BASE = 255;
 
 /** The three panels, in the order the sheet draws them. */
-const PANEL_LABELS = ['PROTOTYPE', 'APP', 'DIFFERENCE (RED IS DRIFT)'] as const;
+const PANEL_LABELS = ['FROZEN', 'NOW', 'DIFFERENCE (RED IS DRIFT)'] as const;
 
 /** Everything a sheet needs to draw itself. */
 export interface SheetSubject {
   /** The pair's name, which is the app surface's name. */
   readonly surface: string;
-  /** The prototype surface it was judged against. */
-  readonly counterpart: string;
   /** The palette both were drawn in. */
   readonly theme: string;
   /** The width both were captured at. */
   readonly width: number;
-  /** The prototype's picture. */
-  readonly proto: Raster;
+  /** The frozen picture of this surface. */
+  readonly reference: Raster;
   /** The app's picture. */
   readonly app: Raster;
   /** The cells, which is what the difference panel paints. */
@@ -247,13 +245,13 @@ const LABEL_HEIGHT = GLYPH_HEIGHT * LABEL_SCALE + LINE_GAP;
  * @returns The sheet, ready to be written.
  */
 export function contactSheet(subject: SheetSubject): Canvas {
-  const panels = [subject.proto, subject.app, differencePanel(subject)];
-  const panelWidth = subject.proto.width;
+  const panels = [subject.reference, subject.app, differencePanel(subject)];
+  const panelWidth = subject.reference.width;
   const width = MARGIN * 2 + panelWidth * panels.length + GUTTER * (panels.length - 1);
-  const height = MARGIN * 2 + HEADING_HEIGHT + LINE_GAP + LABEL_HEIGHT + subject.proto.height;
+  const height = MARGIN * 2 + HEADING_HEIGHT + LINE_GAP + LABEL_HEIGHT + subject.reference.height;
   const canvas = canvasOf(width, height, SHEET);
 
-  const title = `${subject.surface} ${subject.theme} ${subject.width} against ${subject.counterpart}`;
+  const title = `${subject.surface} ${subject.theme} ${subject.width} against its frozen picture`;
   label(canvas, title, MARGIN, MARGIN, HEADING_SCALE, INK);
   label(
     canvas,

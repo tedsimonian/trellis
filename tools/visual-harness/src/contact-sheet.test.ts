@@ -28,10 +28,9 @@ describe('the contact sheet', () => {
   /** One sheet of that pair, with a region taken out so the wash is drawn too. */
   const sheet = contactSheet({
     surface: 'tasks',
-    counterpart: 'tasks',
     theme: 'light',
     width: DEVICE_WIDTH,
-    proto,
+    reference: proto,
     app,
     cells,
     excluded: [{ x: 0, y: 0, width: DEVICE_WIDTH, height: 120 }],

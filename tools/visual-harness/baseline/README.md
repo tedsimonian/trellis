@@ -1,15 +1,16 @@
-# The prototype baseline
+# The frozen pictures
 
-The prototype side of `pnpm shots compare`, checked in.
+The other side of `pnpm shots compare`, checked in.
 
-These are the pictures `pnpm shots:proto` writes, for the surfaces that have a counterpart in the app and no others.
-`compare` reads a prototype picture from the output directory first and falls back to here, so a fresh checkout needs only the app side captured.
+One picture per app surface per palette, taken with `pnpm shots baseline`, which is `pnpm shots app` writing into this directory instead of the output one.
+The file names are the same on both sides, so a pair is one name read out of two directories.
 
-They are committed because they cannot be captured anywhere else.
-The prototype is four files in a Claude Design project, it is not in this repository, and only the firstmate can pull it.
-A workflow therefore cannot take this side with or without network access, and a comparison with no prototype picture has nothing to say.
+**A green comparison against these means the app has not changed since they were taken.**
+**It does not mean the app matches the design.**
+`../README.md` says that in full, and carries the register of what was already wrong on the day they were frozen.
 
-Refresh them with `pnpm shots baseline`, from a machine that holds a fresh prototype pull.
+They are committed because a comparison with nothing to compare against has nothing to say, and because a workflow has to be able to judge a pull request without taking a reference of its own.
+
+Refresh them with `pnpm shots baseline`, and think first: it makes every current rendering correct by definition.
+Refresh one surface with `pnpm shots baseline --surface <name>`, which is what a deliberate correction wants.
 Do not edit a picture here by hand, and do not add one that did not come out of that command.
-
-`../README.md` says what the comparison does with them.

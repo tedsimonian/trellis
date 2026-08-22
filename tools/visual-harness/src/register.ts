@@ -154,14 +154,14 @@ function authorityIsSound(authority: Authority): boolean {
  * What is wrong with one entry, before any picture is read.
  *
  * @param entry - The register entry.
- * @param pairedSurfaces - Every app surface the comparison has a pair for.
+ * @param judgedSurfaces - Every surface the comparison judges.
  * @returns One complaint a line, empty when the entry is sound.
  */
-function faultsIn(entry: Divergence, pairedSurfaces: ReadonlySet<string>): readonly string[] {
+function faultsIn(entry: Divergence, judgedSurfaces: ReadonlySet<string>): readonly string[] {
   const faults: string[] = [];
-  if (!pairedSurfaces.has(entry.surface)) {
+  if (!judgedSurfaces.has(entry.surface)) {
     faults.push(
-      `${entry.surface} is not a surface with a counterpart, so this entry can never apply`,
+      `${entry.surface} is not a surface the comparison judges, so this entry can never apply`,
     );
   }
   if (entry.says.trim().length === 0)
@@ -204,12 +204,12 @@ function regionFaults(entry: Divergence): readonly string[] {
  * Reads the whole register for faults that need no picture.
  *
  * @param register - The entries.
- * @param pairedSurfaces - Every app surface the comparison has a pair for.
+ * @param judged - Every surface the comparison judges.
  * @returns One complaint a line, empty when the register is sound.
  */
 export function registerFaults(
   register: readonly Divergence[],
-  pairedSurfaces: ReadonlySet<string>,
+  judged: ReadonlySet<string>,
 ): readonly string[] {
-  return register.flatMap((entry) => faultsIn(entry, pairedSurfaces));
+  return register.flatMap((entry) => faultsIn(entry, judged));
 }

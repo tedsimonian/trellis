@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
-import { createClock, now, type Clock, type ClockSource } from './clock';
+import { createClock, type Clock, type ClockSource } from './clock';
 import { schedule, watchForeground } from './device-signals';
 import { harnessGardenAsked } from './garden/harness-garden-asked';
-import { HARNESS_CLOCK } from './garden/harness-garden';
+import { HARNESS_CLOCK, SEEDED_CLOCK } from './garden/harness-garden';
 
 /**
  * The instant every screen works from, made to agree with the garden the
@@ -22,15 +22,24 @@ import { HARNESS_CLOCK } from './garden/harness-garden';
  * `docs/visual-comparison-offline-band-2026-08-22.md`, which named this as the
  * one thing it did not fix.
  *
- * **So the stand-in answers the fixture's own instant, and only where there is
- * one.** A surface that names a fixture garden gets `HARNESS_CLOCK`, which is
+ * **So the stand-in answers a fixed instant on every surface, and never the wall
+ * clock.** A surface that names a fixture garden gets `HARNESS_CLOCK`, which is
  * the instant that garden is already drawn at, so the day, the diary and the
  * Garden tab are all reading one clock rather than two. A surface that names no
- * fixture stands on the seeded season and keeps the real clock, wall clock,
- * foreground signal, day turn and all, so a genuinely stale forecast still draws
- * the band because by then the band is true. `notice-stale` is the control for
- * that: it asks for the band by name through `notice.harness.ts` and names no
- * fixture garden, so nothing here can take it off.
+ * fixture stands on the seeded season and gets `SEEDED_CLOCK`, which is a day
+ * inside that season's own forecast.
+ *
+ * **Reading the wall clock on the seeded surfaces is what a baseline cannot
+ * carry.** `pnpm shots compare` now judges the app against a frozen picture of
+ * itself rather than against the prototype, so a picture that moves with the
+ * calendar is a red run every morning: the date at the head of the day, the
+ * jobs the season released, the weeks the diary counts and the month the
+ * shortlist names all move, and after the last day the forecast covers the
+ * quiet strip states that the weather is out of date. None of that is the app
+ * changing. So the seeded surfaces are pinned too, and the two freshness bands
+ * are photographed the only way that stays true: `notice-offline` and
+ * `notice-stale` ask for their band by name through `notice.harness.ts`, so
+ * nothing here can take either of them off.
  *
  * Nothing else is stood in for. The watch, the day turn, the foreground signal
  * and every sentence the instant produces are the app's own, and the answer is
@@ -39,7 +48,7 @@ import { HARNESS_CLOCK } from './garden/harness-garden';
  */
 
 /**
- * The wall clock, or the fixture's own instant.
+ * The fixture's own instant, or the seeded season's.
  *
  * Asked on every read rather than resolved once, because that is what
  * `ClockSource` is: the clock re-reads on the foreground and on the day turn,
@@ -52,7 +61,7 @@ import { HARNESS_CLOCK } from './garden/harness-garden';
  * @returns The instant the app is to work from.
  */
 function readInstant(): Date {
-  return harnessGardenAsked() === null ? now() : HARNESS_CLOCK;
+  return harnessGardenAsked() === null ? SEEDED_CLOCK : HARNESS_CLOCK;
 }
 
 /**
