@@ -1,4 +1,4 @@
-import { tokens } from '@trellis/design-tokens';
+import { lastUsableDate } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { REST_REASON_NOTHING_CLOSING } from './copy';
@@ -236,14 +236,15 @@ describe('the day being drawn and the day being lived', () => {
     const onStage = screen.stage.kind === 'working' ? screen.stage.task : null;
     const picker = onStage === null ? null : completionPicker(onStage, RETURN_DAY);
 
-    // Today and yesterday are the two degrees above the list, and every row of
-    // the list is inside the design system's own backstop. None of them is a
-    // date from the season the job belonged to, and the boundary sentence is
-    // what says the list stopped where it did.
-    const offered = [RETURN_DAY, ...(picker?.rows.map((row) => row.date) ?? [])];
-    expect(offered).toContain(filedOn({ kind: 'just-now' }, RETURN_DAY));
-    expect(offered).toContain(filedOn({ kind: 'yesterday' }, RETURN_DAY));
-    expect(picker?.rows).toHaveLength(tokens.renderRule.completionBackstopDays);
+    // Not one row is a date from the season the job belonged to: every one of
+    // them falls after the job's own window shut, which is the stretch the
+    // gardener was actually away for. Yesterday is the degree above the list,
+    // and it is the first row's own day.
+    const offered = picker?.rows.map((row) => row.date) ?? [];
+    const closedOn = onStage === null ? null : lastUsableDate(onStage);
+    expect(offered.length).toBeGreaterThan(0);
+    expect(offered.filter((date) => closedOn !== null && date <= closedOn)).toStrictEqual([]);
+    expect([RETURN_DAY, ...offered]).toContain(filedOn({ kind: 'yesterday' }, RETURN_DAY));
   });
 });
 

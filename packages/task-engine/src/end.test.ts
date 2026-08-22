@@ -4,6 +4,7 @@ import type { ClimateCell, GardenSpace, GreenhouseProfile, Planting } from '@tre
 
 import { generateCandidates } from './generate.js';
 import {
+  KILLED_BY_THE_FIRST_AUTUMN_FROST,
   harvestTakesTheWholePlant,
   plantingAfterAutumn,
   plantingAfterHarvest,
@@ -506,5 +507,47 @@ describe('what a finished plant is asked for', () => {
     // a sowing of the planting it names, for the same reason.
     expect(standing).toContain('harvest');
     expect(finished).toStrictEqual(['sow.succession']);
+  });
+});
+
+describe('the premise that a season and a calendar year are one span', () => {
+  /**
+   * The tripwire for what `seasonYearOf` rests on, over the real records.
+   *
+   * That reader dates an ending from the planting's own `started_on`, which is
+   * only safe while no plant the first autumn frost kills can be started after
+   * its own year's frost. Nothing in the code enforces that: `planningDays`
+   * walks to the later of the season end and the forecast end, so a plan really
+   * can cross 1 January. What enforces it is the catalogue, where the one crop
+   * carrying an autumn sowing is `half_hardy` at every stage.
+   *
+   * So this asks the curated records rather than a fixture, and curating a
+   * `tender` or `very_tender` crop with an autumn sowing fails here rather than
+   * quietly reopening the year-crossing fault.
+   */
+
+  /** The habit that puts a sowing after the frost that ends this crop's year. */
+  const SOWN_IN_AUTUMN = 'overwinters_from_autumn_sowing';
+
+  it('is not a crop the first autumn frost kills, on any record that sows in autumn', async () => {
+    const crops = await realCrops();
+    const autumnSown = [...crops.values()].filter(
+      (crop) => crop.sowing.late_sowing_habit === SOWN_IN_AUTUMN,
+    );
+    // Both readings `frostToleranceAtStage` can take: each stage's own, and the
+    // record's, which is what it falls back to for a stage the record has no
+    // entry for.
+    const killed = autumnSown.filter(
+      (crop) =>
+        KILLED_BY_THE_FIRST_AUTUMN_FROST.includes(crop.suitability.frost_tolerance) ||
+        crop.stages.some((stage) =>
+          KILLED_BY_THE_FIRST_AUTUMN_FROST.includes(stage.frost_tolerance_at_stage),
+        ),
+    );
+
+    // The catalogue really does carry such a crop, so the second assertion is a
+    // silence rather than an empty filter over an empty list.
+    expect(autumnSown.length).toBeGreaterThan(0);
+    expect(killed.map((crop) => crop.slug)).toStrictEqual([]);
   });
 });

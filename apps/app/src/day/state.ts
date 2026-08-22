@@ -80,6 +80,13 @@ export interface DayScreen {
    * `season/sheet.ts` reads `Today` for every job of the shown day, and the
    * gardener reaches it from the day's own control. What a return morning should
    * show is a product decision that is still open.
+   *
+   * The picker belongs to that same open decision. `earliestOffered` in
+   * `day/completion.ts` takes the later of the job's own `window_start` and the
+   * backstop, so on a long return every day it offers falls inside the stretch
+   * the gardener was away and none of them is a day the work could have happened
+   * on. What this settles is only that the app stops choosing the date silently,
+   * not that the gardener can record what really happened.
    */
   readonly answeringAt: Date;
   /** The weather for that day, or null where the recording says nothing. */

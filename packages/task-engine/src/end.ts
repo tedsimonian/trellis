@@ -135,8 +135,15 @@ export function plantingAfterHarvest(
  * "damaged at or slightly above 0 C", which is a killing rather than a checking.
  * `half_hardy` is deliberately not one of them, because its own rationale says
  * it "survives a light air frost", and a plant that survives is not over.
+ *
+ * Exported for the tripwire `seasonYearOf` rests on: `end.test.ts` reads the
+ * real catalogue and asks whether any autumn-sown crop carries one of these,
+ * and restating the two values there would be a second list to keep in step.
  */
-const KILLED_BY_THE_FIRST_AUTUMN_FROST: readonly FrostTolerance[] = ['tender', 'very_tender'];
+export const KILLED_BY_THE_FIRST_AUTUMN_FROST: readonly FrostTolerance[] = [
+  'tender',
+  'very_tender',
+];
 
 /**
  * Whether the outdoor night is the night this plant will actually spend.
@@ -224,14 +231,25 @@ function statusAtTheEndOfTheSeason(crop: CropRecord, planting: Planting): Planti
  * hemisphere, which `MIDSUMMER_DAY_OF_YEAR` in `packages/climate` states
  * outright, so a season and a calendar year are the same span here.
  *
- * **That premise holds because no plan crosses 1 January today**: every window
- * anchor in the engine reads its year off the day being planned, and
- * `planningDays` in `replay.ts` ends a plan at that same year's autumn frost, so
- * a `started_on` can never land in the calendar year before the season it
- * belongs to. This reader is one of the places that assumption is load bearing.
- * The committed Seville cell at `data/climate/37.39_-5.98.yaml` is the shape
- * where it would stop holding, because a frost that late leaves an indoor sowing
- * falling in the previous December.
+ * **What holds that premise up is the catalogue rather than the code, and it is
+ * not an invariant.** A plan really can cross 1 January: `planningDays` in
+ * `replay.ts` walks to the later of the season end and the forecast end, so a
+ * garden set up on 2027-12-29 is planned through into 2028. What keeps a
+ * `started_on` out of the calendar year before its own season is a fact about
+ * the curated data: `sowing.late_sowing_habit` is
+ * `overwinters_from_autumn_sowing` on exactly one record,
+ * `data/crops/sweet-pea.yaml`, and that record is `half_hardy` at every stage,
+ * so `KILLED_BY_THE_FIRST_AUTUMN_FROST` never reaches it. Every other late
+ * sowing in the catalogue is `counted_back_from_frost`, which lands before the
+ * same year's frost by construction.
+ *
+ * So this holds only until somebody curates a `tender` or `very_tender` crop
+ * with an autumn sowing, at which point the year-crossing fault returns with
+ * nothing in the code to catch it. `end.test.ts` is the tripwire for that, over
+ * the real records rather than a fixture. The committed Seville cell at
+ * `data/climate/37.39_-5.98.yaml` is the other shape where it would stop
+ * holding, because a frost that late leaves an indoor sowing falling in the
+ * previous December.
  *
  * **The diary does not date an ending this way, and on one path the two
  * disagree.** `seasonEndsOn` in `apps/app/src/diary/book.ts` derives an ending's

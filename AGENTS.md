@@ -1375,6 +1375,12 @@ Deriving both from the shown day is the defect fixed here on 22 August 2026: a j
 `apps/app/src/screens/came-back-next-season-walkthrough.test.tsx` is the walkthrough that holds it, and `day/state.test.ts` holds the two instants apart.
 **On a return morning the header, the weather line, the kicker, the window bar and the season sheet still speak for the stale day while the footer speaks for now**, which is a seam rather than a finished screen: what a return morning should show is a product decision that is still open, and it is recorded in the scout report on the abandoned-space return.
 The sheet is one of them because `apps/app/src/day/use-day.ts` builds it with `at: screen.at` and `date: screen.date`, so `whenLabel` in `season/sheet.ts` reads `Today` for every job of the shown day, and the gardener reaches it from the day's own control.
+**What this fixed is narrower than the defect it was cut for, so read the two halves apart.**
+Fixed: no answer is filed on a date the gardener was not asked about, so the app no longer chooses the date silently.
+Not fixed: on a long return the picker offers no day the work could actually have happened on, because `earliestOffered` in `apps/app/src/day/completion.ts` returns the later of the job's own `window_start` and the backstop, so every offered day falls inside the stretch the gardener was away.
+On `day/state.test.ts`'s own fixture, a job whose window ran 2026-08-09 to 2026-08-10 answered on 2026-09-20 has an earliest of 2026-09-06, so all fourteen rows run 6 to 19 September, `lastUsableDate` is not among them and no row carries the closed-window line, and the boundary reads a bare "Anything back to Sunday the 6th."
+So this branch turns a silent wrong date into a consented wrong date, which is a real improvement and is not a fix for the gardener being unable to record what happened.
+That residual belongs to the same open decision as the surfaces listed above it, and it is listed here for the same reason they are: anything missing from that list distorts the decision.
 
 **The forecast is fetched again on the two events that clock reads on, and the plan is rebuilt with it.**
 The captain settled it on 14 August 2026: the forecast used to be fetched once, at the end of onboarding, so after seven days the weather line emptied and the plan ran on for two more months against weather nobody had checked.
