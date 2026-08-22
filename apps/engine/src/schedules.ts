@@ -35,12 +35,25 @@ import { loadEngineEnv } from './env.js';
  * Nothing reports that: `refuseUnrunnableSchedules` below returns early because
  * there is no cron left to check, the deploy stays green, and the hourly pass
  * and the daily digest simply stop. That is the opposite direction to the
- * failure this was written to fix and it is exactly as quiet. Where neither
- * variable reaches the deployment it reads nothing at all, keeps its crons, and
- * is refused out loud instead, which is the check below rather than this one.
- * The fallback stays this way round even so, because a preview that stopped
- * naming itself has to stay stood down, and the cost of the other direction was
- * about eleven thousand failed calls a day.
+ * failure this was written to fix and it is exactly as quiet. The fallback
+ * stays this way round even so, because a preview that stopped naming itself
+ * has to stay stood down, and the cost of the other direction was about eleven
+ * thousand failed calls a day.
+ *
+ * Where the platform sets neither name, which is *Automatically expose System
+ * Environment Variables* switched off, the answer is one per environment rather
+ * than one for all three, because that setting gates the `VERCEL_*` names and
+ * never a project's own values such as `SUPABASE_URL`. A preview reads no name
+ * so it keeps its crons, and it holds no credentials either, so the check below
+ * refuses it out loud. The `develop` lane reads no name, keeps its crons and
+ * holds its credentials, so it runs, which is what the lane wants anyway.
+ * Production reads no name too, so it keeps the two crons it was stood down
+ * for, and it does hold credentials, so nothing refuses it: it would quietly
+ * start running the daily pass and the daily digest again and nothing here
+ * could see it. That is a limit of the check below rather than something it
+ * covers, because reading a credential is evidence about whether the work can
+ * be done and never about whether it should be. It is older than this
+ * condition, which neither widens it nor closes it.
  */
 const STOOD_DOWN_ENVIRONMENTS: readonly string[] = ['production', 'preview'];
 

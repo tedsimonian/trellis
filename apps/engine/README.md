@@ -60,13 +60,21 @@ That is what the first version of this condition got wrong.
 Measured against the real project on 2026-08-22: a push to `develop` is aliased `trellis-engine-env-develop-*` and a pull request is aliased `trellis-engine-git-*`.
 
 **Reading the pair rests on one platform setting, and the fallback between them has one silent direction.**
-`VERCEL_ENV` and `VERCEL_TARGET_ENV` are both Vercel system environment variables, so a project with _Automatically expose System Environment Variables_ switched off hands the deployment nothing to read.
+`VERCEL_ENV` and `VERCEL_TARGET_ENV` are both Vercel system environment variables, so a project with _Automatically expose System Environment Variables_ switched off hands the deployment neither of them to read.
+That setting gates the `VERCEL_*` names alone and never a project's own values, so `SUPABASE_URL` and `SUPABASE_SECRET_KEY` still reach a deployment that has lost both names.
 The setting is on, checked against `autoExposeSystemEnvs` on the Vercel project on 2026-08-19.
-Where neither variable reaches a deployment it reads nothing at all, keeps its crons, and is refused out loud by the credentials check below.
-Where `VERCEL_TARGET_ENV` stops reaching it and `VERCEL_ENV` still does, the `develop` lane reads `preview` and is stood down with it, and nothing reports that at all: `refuseUnrunnableSchedules` returns early because there is no cron left to check, the deploy stays green, and the hourly pass and the daily digest simply stop.
+Where `VERCEL_TARGET_ENV` stops reaching a deployment and `VERCEL_ENV` still does, the `develop` lane reads `preview` and is stood down with it, and nothing reports that at all: `refuseUnrunnableSchedules` returns early because there is no cron left to check, the deploy stays green, and the hourly pass and the daily digest simply stop.
 That is the opposite direction to the failure this was written to fix and it is exactly as quiet, and it is the one silent direction the condition introduces.
 Nothing in this repository can catch its absence, which is why it is written down here.
 The fallback stays this way round even so, because a preview that stopped naming itself has to stay stood down, and the cost of the other direction was about eleven thousand failed calls a day.
+
+**With that exposure off the answer is one per environment, and production is the one to know about.**
+A preview reads no name so it keeps its crons, and it holds no credentials either, so `refuseUnrunnableSchedules` refuses it out loud.
+The `develop` lane reads no name, keeps its crons and holds its credentials, so it runs, which is the outcome the lane wants anyway.
+Production reads no name too, so it keeps the two crons the captain stood it down for, and it does hold credentials, so the refusal never fires.
+It would quietly start running the daily pass and the daily digest again, and nothing in this repository could see it.
+That is a limit of the credentials check rather than something it covers: reading a credential is evidence about whether the work can be done and never about whether it should be.
+The behaviour is older than this condition, which neither widens it nor closes it, and closing it is a decision nobody has taken.
 
 **The condition names what stops rather than what carries on, and preview does not break that.**
 The argument for naming the stopped environments is that a list of the ones that carry on stands a machine down the day it gains a name nobody added, and that a deployment saying nothing about itself should keep running, because that direction cannot silence a developer's own machine by accident.
