@@ -495,7 +495,9 @@ An hourly Inngest cron runs the daily pass for every garden at five in its own m
 There is no revalidation-only path, because plan section 5.7's Thursday is its own Monday with a different forecast in it.
 The timezone bucket keys on `locations.timezone`, not on `profiles.timezone`: a Minneapolis bed does not become a Seoul bed when its owner moves.
 
-**The two hourly crons run on the `develop` lane and on a developer's own machine, and nowhere else.**
+**The two hourly crons are stood down in production and in preview, and run in every environment that is not named.**
+Today that is the `develop` lane and a developer's own machine, because those are the only two environments there are, and a custom environment added later, a staging lane for instance, would carry both crons until somebody names it.
+That is the deny-list's deliberate direction rather than an oversight, because a list of the environments that carry on silences a machine the day it gains a name nobody added.
 Production is stood down by the captain's decision of 19 August 2026, because it has a schema and nothing in it, so both crons completed every hour over zero gardeners and reported success for writing nothing.
 Preview is stood down by the captain's decision of 22 August 2026, because a preview deployment holds no credentials by design, so both crons failed every hour in every open pull request at once: 433 HTTP 500s in the hour measured that morning against 8 successes on `develop`, across 51 branches each holding a scheduler app of its own.
 `apps/engine/src/schedules.ts` holds the condition and `engineFunctionsFor` in `apps/engine/src/index.ts` reads it, so a stood down deployment hands Inngest a shorter list and Inngest archives what it stops being told about.
@@ -509,6 +511,8 @@ Nothing is deleted and the schema is untouched, and `forecastChanged` is served 
 `refuseUnrunnableSchedules` in `apps/engine/src/schedules.ts`, called from `apps/engine/src/handler.ts`.
 Inngest reads a function list once at the sync and fires against the URL it learned for as long as that app lives, so a cron registered by a deployment with no credentials does not fail once, it fails every hour for ever where nobody is looking.
 The check is the credentials a pass itself needs rather than the environment's name a second time, because a name can be wrong in ways this repository cannot see.
+The refusal is reported against the sync rather than against the deploy: a module-scope throw runs on the function's first invocation and not during the Vercel build, so the deployment still reports Ready and it is Inngest's own `PUT /api/inngest` that takes the 500, which leaves Inngest reporting a failed sync and never learning the app.
+It gates `pnpm engine:dev` too, so a worktree holding no `.env` gets the refusal instead of a dev server; see "Running it locally" in the engine's README.
 
 **Deploying the engine is not syncing it, and since some point between 19 and 22 August 2026 every deployment syncs.**
 Inngest learns a function list by calling a deployment's own `/api/inngest`, then fires against the URL it learned, so an unsynced deployment changes nothing Inngest believes and a wrong list is a green sync followed by an hourly failure.

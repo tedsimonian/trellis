@@ -147,19 +147,26 @@ export function hourlySchedulesRunIn(source: NodeJS.ProcessEnv = process.env): b
  * this is the independent check that the deployment can actually do the work. It
  * asks the credentials the pass itself asks for, so a deployment holding none
  * refuses the registration with the same reason its first run would have died
- * of, at the one moment a person is looking: the deploy. Reading them is the
- * check rather than reading the environment's name a second time, because a name
- * can be wrong in ways this file cannot see: a custom environment created next
- * year carries a name nobody here has heard of, and *Automatically expose System
- * Environment Variables* switched off leaves a deployment naming itself nothing
- * at all, so it looks exactly like a developer's laptop. What stops here is
+ * of. Reading them is the check rather than reading the environment's name a
+ * second time, because a name can be wrong in ways this file cannot see: a
+ * custom environment created next year carries a name nobody here has heard of,
+ * and *Automatically expose System Environment Variables* switched off leaves a
+ * deployment naming itself nothing at all, so it looks exactly like a
+ * developer's laptop. What stops here is
  * whichever of those arrives holding no credentials behind the crons it would
  * register, which is the preview case. That is not all of them, and the list
  * above is where the exposure-off case is walked environment by environment,
  * including the one this check cannot speak for.
  *
  * It throws where the handler is built rather than inside a request, so there is
- * no state in which the sync succeeds and the work does not.
+ * no state in which the sync succeeds and the work does not. What that buys is
+ * the sync failing rather than the deploy: a module-scope throw in the bundled
+ * entry runs on the function's first invocation and not during the Vercel build,
+ * so the deployment still reports Ready, and it is Inngest's own `PUT
+ * /api/inngest` that takes the 500. Inngest then reports a failed sync and never
+ * learns the app, which is the property worth having, because an app it never
+ * learned holds no cron and fires none. Nobody reading the deployment list alone
+ * sees any of it.
  *
  * @param source - The environment to read. Defaults to the real one.
  * @param readCredentials - Reads the engine's own credentials. Defaults to the
@@ -178,8 +185,8 @@ export function refuseUnrunnableSchedules(
     throw new Error(
       'This deployment would register the daily pass and the daily digest, and it cannot read the credentials a pass needs, ' +
         'so every hourly run would fail from the moment Inngest learned about it. ' +
-        'The two hourly crons belong to the develop lane and to the machine a developer runs this on, and nowhere else. ' +
-        'Either give this deployment the credentials it would need, or stand its environment down in apps/engine/src/schedules.ts.',
+        'On a deployment, either give it the credentials it would need, or stand its environment down in apps/engine/src/schedules.ts. ' +
+        'On your own machine, which is where no Vercel environment named itself, write the repository .env that packages/config reads.',
       { cause },
     );
   }

@@ -14,7 +14,7 @@ Four things, and the first two are the same pipeline behind two different trigge
 An hourly cron that asks which gardens are at five in their own morning, sweeps each one's elapsed windows, and runs a pass over each.
 The bucket keys on `locations.timezone` rather than on `profiles.timezone`, because a Minneapolis bed does not become a Seoul bed when its owner moves.
 One hourly cron rather than one cron per timezone, because forty crons have to be kept in step with a list of timezones nobody maintains.
-It runs on the `develop` lane and on a developer's own machine and nowhere else; see "Where the hourly crons run".
+It is stood down in production and in preview, which today leaves the `develop` lane and a developer's own machine; see "Where the hourly crons run".
 
 **Forecast-change revalidation.**
 `src/functions/forecast-changed.ts`.
@@ -37,7 +37,10 @@ A closed window is when the gardener is about to be asked, and `observe.confirm`
 
 ## Where the hourly crons run
 
-**The `develop` lane and a developer's own machine, and nowhere else.**
+**Stood down in production and in preview, and running in every environment that is not named.**
+Today that is the `develop` lane and a developer's own machine, because those are the only two environments there are.
+A custom environment added later, a staging lane for instance, would carry both crons until somebody names it.
+That is the deny-list's deliberate direction rather than an oversight: the alternative is a list of the environments that carry on, which silences a machine the day it gains a name nobody added.
 `src/schedules.ts` is the whole of it.
 `hourlySchedulesRunIn` reads the environment the platform says the deployment is in, and `engineFunctionsFor` in `src/index.ts` leaves the two crons out of the list a stood down deployment hands Inngest.
 Inngest archives a function it stops being told about, so the cron stops firing in that environment; it comes back the next time the app syncs holding it.
@@ -90,7 +93,11 @@ Turning production back on is deleting one name from the list, and the day to do
 **A deployment that would register a cron it cannot run refuses the whole route.**
 `refuseUnrunnableSchedules` in `src/schedules.ts`, called from `src/handler.ts` before the handler is built.
 Inngest learns a function list once and then fires against the URL it learned for as long as that app lives, so a cron registered by a deployment that cannot serve it does not fail once, it fails every hour for ever in an environment nobody is watching.
-The check is the credentials the pass itself needs, so a deployment holding none is refused with the same reason its first run would have died of, at the one moment a person is looking, which is the deploy.
+The check is the credentials the pass itself needs, so a deployment holding none is refused with the same reason its first run would have died of.
+**The failure is reported against the sync and not against the deploy.**
+A module-scope throw in the bundled entry runs on the function's first invocation rather than during the Vercel build, so the deployment still reports Ready, and it is Inngest's own `PUT /api/inngest` that takes the 500.
+Inngest then reports a failed sync and never learns the app, which is the property worth having, because an app it never learned holds no cron and fires none.
+Somebody reading the deployment list alone sees none of that.
 It reads the credentials rather than the environment's name a second time, because a name can be wrong in ways this repository cannot see: a project with _Automatically expose System Environment Variables_ switched off hands the deployment nothing to read and it then looks exactly like a laptop, and a custom environment created next year carries a name nobody here has heard of.
 
 **Merging the condition does not unregister the apps that already hold the crons.**
@@ -136,6 +143,12 @@ npx inngest-cli@latest dev -u http://127.0.0.1:3010/api/inngest
 
 The first serves the same handler Vercel serves, over `node:http`, so there is no second wiring of the function list.
 The second discovers both functions, runs the cron on its own schedule, and gives you a UI on `http://127.0.0.1:8288`.
+
+**`pnpm engine:dev` refuses to start where the repository holds no `.env`.**
+`dev-server.ts` imports the handler at module scope, and a machine that names no Vercel environment keeps its crons, so the credentials read runs before anything is served.
+A fresh clone is that case and so is every treehouse worktree, because `.env` is not in git.
+Refusing is the right answer anyway: a dev server that cannot reach the database would serve the route and do no work, and the pipeline it exists to prove would fail on its first step.
+Write the repository `.env` that `packages/config` reads, which is what the refusal now says.
 
 To run one pass by hand against the same project the service writes to:
 
