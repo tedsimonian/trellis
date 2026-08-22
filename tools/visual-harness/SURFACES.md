@@ -116,6 +116,12 @@ Each also carries the weather for the day it is drawn on, as of 18 August 2026.
 The season these gardens are cut from is the seeded one, whose recording reaches nothing at the fixture's own date, so every one of the six used to head itself with the offline band rather than with the weather and none of them could photograph the day bar at all.
 The frost garden takes the same forecast low its own card is written from, and the other five take an ordinary April day carrying a sunshine share, so `day-frost` is the bar's second row and `day-routine` is its one row.
 
+**All six still head themselves with a band, and it is the stale-weather one now.**
+Measured on 22 August 2026, once `use-reachability.harness.ts` stopped every picture claiming to be offline.
+The fixture pins its season to `HARNESS_TODAY`, which is 15 April 2027, and the app reads the real clock for what day it is, so the notice compares a forecast eight months ahead against today and says the weather has not been checked since.
+It is the same class of fault the offline band was, in the same place, and it is not this stand-in's to fix: the cure is to make the clock the app reads agree with the fixture it is standing on, which moves `diary-filed`, both task detail pairs and the register entry that says the diary files against the real date.
+None of the six is judged against anything, so the comparison neither sees this nor is affected by it; a reviewer reading one of the six pictures is.
+
 The three daily-message surfaces are reached by pressing the row, which the shipped app now lets a gardener press.
 `screens-daily-message.html` governs the screen behind it as of 17 August 2026, so `apps/app/src/you/message-entry.ts` no longer holds it back and there is no stand-in for the row at all.
 `you/reach-account.harness.ts` answers the two account columns behind it, on every signed-in surface: the session the harness seeds is a stub the real project would refuse, so a live read would leave the row off every picture of the tab.
@@ -319,6 +325,7 @@ An onboarding surface needs `onboardingAt` instead: the route's own name, and a 
 A surface whose subject is below the fold needs `scrolledTo`, which is `foot` where the design system puts that subject last and `{ headOf: '...' }` naming the sentence the picture starts at where it puts it anywhere else.
 
 A surface that names one of the quiet strip's five states needs `noticeAt` instead: the surface's own name, which `apps/app/src/notice.harness.ts` reads.
+No surface names its network: `apps/app/src/use-reachability.harness.ts` asks the host that served the page, on every surface at once, so what a picture says about signal is measured rather than seeded.
 A surface whose whole subject is a geometry rather than a sentence also needs a claim in `src/proof.ts`, which is read off the page between the title check and the shutter; the README says what that proves and what it does not.
 
 Then say whether a phone can reach it.

@@ -85,9 +85,9 @@ For anything in that list, use the device route below.
 
 ## What the capture corrects, and why each correction is not a thumb on the scale
 
-Four things about a browser and a prototype are not things about the app or the design, and a comparison that left any of them in would be measuring the harness.
+Five things about a browser and a prototype are not things about the app or the design, and a comparison that left any of them in would be measuring the harness.
 Each is a correction at capture time rather than an exclusion in the register, because an exclusion stops a region being judged and none of these stops anything being judged.
-All three are stated here and none is silent.
+All five are stated here and none is silent.
 
 **The two strips at the edges.**
 The design system's frame reserves them: `.screen.tall` in `ds-shared.css` is 812 tall and holds a 34 status bar, 754 of content and a 24 home bar.
@@ -129,6 +129,17 @@ Measured 2026-08-18: the prototype photographed against itself, same page and sa
 
 `CHROME_ARGS` in `src/chrome.ts` starts the browser with `--disable-lcd-text`, through the `CHROME_DEVTOOLS_AXI_CHROME_ARGS` variable `runOnce` already forwards, so both pages are drawn the same way.
 Greyscale on both rather than subpixel on both, because greyscale is the one of the two that a phone panel does not have a say in.
+
+**The network, which a phone has and a page served from localhost does not.**
+The app asks one host whether anything answers, and on a phone that host is the Supabase address the bundle carries.
+A page served by this harness cannot make that request at all: it is another origin, so the browser refuses it before it leaves and `probeHost` in `apps/app/src/probe-host.ts` correctly reports no signal.
+The app was right and the picture was wrong, and every capture of the Tasks screen and of the Diary carried "No signal here. This is what I knew on Saturday." across the top of it until 22 August 2026.
+
+`apps/app/src/use-reachability.harness.ts` corrects it by asking a host this page can honestly ask, which is the one that served it.
+Nothing states an answer: it is the same request with the same timeout put to the address the app is actually talking to here, so a run whose dev server has gone draws the band, because by then the band is true.
+The watch, its retry, the foreground signal and every sentence the answer produces are the app's own, and a surface that names one of the five notice states still gets it from `apps/app/src/notice.harness.ts`.
+
+`docs/visual-comparison-offline-band-2026-08-22.md` is the run that took the band off, entry by entry, and it names the one thing this did not fix: on a fixture garden the app still heads itself with the stale-weather band, because a fixture pins its season to April 2027 while the app reads the real clock.
 
 **The checked-in baseline is part of this setting rather than beside it.**
 `compare --capture app` takes the app pictures that are absent and reads the prototype side out of `baseline/`, so a flag that changes how text is drawn has to be applied to both or it makes the score worse.
