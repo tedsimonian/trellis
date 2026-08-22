@@ -230,7 +230,7 @@ Any deployment made before 2026-08-13 still holds it.
 
 ## How it reaches Inngest
 
-**Deploying is not syncing, and nothing in this repository syncs.**
+**Deploying is not syncing, and nothing in this repository does the syncing.**
 Inngest learns a deployment's function list by calling that deployment's own `/api/inngest`, and from then on it fires against the URL it learned rather than against whatever is deployed now.
 So an unsynced deployment changes nothing Inngest believes: the alias moves, the new code answers, and the function list Inngest already holds keeps firing into it.
 That is why a stand-down, a new cron and a renamed function all reach Inngest on a sync and never on a deploy.
