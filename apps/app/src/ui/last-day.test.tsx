@@ -131,7 +131,7 @@ describe('the last day a job can be done on', () => {
 
     await render(
       <ThemeProvider>
-        <SpaceIndex index={index} onOpen={() => undefined} plantings={1} />
+        <SpaceIndex index={index} onAdd={() => undefined} onOpen={() => undefined} plantings={1} />
       </ThemeProvider>,
     );
 

@@ -34,8 +34,16 @@ import { tokens } from '@trellis/design-tokens';
  */
 const CARDS_PER_CAROUSEL_ROW = tokens.layout.spaceCarouselVisible;
 
-/** Spaces above which the index needs finding as well as reading. */
-const SPACES_NEEDING_SEARCH = 12;
+/**
+ * Spaces above which the index needs finding as well as reading.
+ *
+ * The design system asks for three things at this count that the app does not
+ * draw: a search field, an outdoor and indoor split, and a list of the asking
+ * spaces alone with a count for the rest. So the rung above this figure is a
+ * recorded threshold rather than a second drawing, and it is named for the
+ * index it draws rather than for the search it is waiting on.
+ */
+const SPACES_MAKING_A_LARGE_INDEX = 12;
 
 /**
  * Containers a scene can hold at full size before it has to shrink them.
@@ -62,11 +70,18 @@ const CONTAINERS_BEFORE_SHORTLIST = 12;
  *
  * `single` has no switcher at all, because the space is the garden. `carousel`
  * is a scrolling row of drawn cards under the plot. `index` is a screen of its
- * own, grouped into what is asking and what is quiet. `searchableIndex` is the
- * same screen with search and an outdoor and indoor split, and it is the one
- * rung this slice does not draw, because search in the garden index is undrawn.
+ * own, grouped into what is asking and what is quiet. `largeIndex` is that same
+ * screen for a garden big enough that the index has to be found as well as
+ * read, and it draws exactly what `index` draws.
+ *
+ * The fourth rung was called `searchableIndex` until 22 August 2026 and was
+ * named for a search no surface in this product draws. A name is a promise, and
+ * a rung named for a feature it does not have reads as built to everything that
+ * asks it a question. It is named for the index it draws instead, and the
+ * search, the outdoor and indoor split and the asking-only list that
+ * `garden-scale.html` states for this count stay an open request on that card.
  */
-export type SpaceRung = 'single' | 'carousel' | 'index' | 'searchableIndex';
+export type SpaceRung = 'single' | 'carousel' | 'index' | 'largeIndex';
 
 /**
  * Which rung a garden of this many spaces sits on.
@@ -77,7 +92,7 @@ export type SpaceRung = 'single' | 'carousel' | 'index' | 'searchableIndex';
 export function spaceRung(spaces: number): SpaceRung {
   if (spaces <= 1) return 'single';
   if (spaces < CARDS_PER_CAROUSEL_ROW) return 'carousel';
-  return spaces < SPACES_NEEDING_SEARCH ? 'index' : 'searchableIndex';
+  return spaces < SPACES_MAKING_A_LARGE_INDEX ? 'index' : 'largeIndex';
 }
 
 /** What the plot draws when a space holds this many containers. */

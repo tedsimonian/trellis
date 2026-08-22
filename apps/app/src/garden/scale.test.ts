@@ -35,9 +35,11 @@ describe('spaceRung', () => {
     expect(spaceRung(11)).toBe('index');
   });
 
-  it('needs search from twelve', () => {
-    expect(spaceRung(12)).toBe('searchableIndex');
-    expect(spaceRung(40)).toBe('searchableIndex');
+  it('calls the index large from twelve, where it needs finding as well as reading', () => {
+    // The rung is named for the index it draws and not for the search the
+    // design system asks for at this count, because that search is undrawn.
+    expect(spaceRung(12)).toBe('largeIndex');
+    expect(spaceRung(40)).toBe('largeIndex');
   });
 });
 

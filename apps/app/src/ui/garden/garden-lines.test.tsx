@@ -127,7 +127,7 @@ describe('the sentence under the index rows', () => {
   it('opens on a capitalised count', async () => {
     await render(
       <ThemeProvider>
-        <SpaceIndex index={INDEX} onOpen={() => undefined} plantings={0} />
+        <SpaceIndex index={INDEX} onAdd={() => undefined} onOpen={() => undefined} plantings={0} />
       </ThemeProvider>,
     );
     expect(screen.getByText(/^Four spaces want something this week\./u)).toBeTruthy();

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { StatusRole } from '../../day/card';
 import {
+  ADD_A_SPACE,
   GARDEN_HEADING,
   GROWING_QUIETLY,
   AT_THE_INDEX,
@@ -19,6 +20,7 @@ import {
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { AppBar, UpPill } from '../app-bar';
 import { ContentBlock } from '../block';
+import { OutlineButton } from '../controls';
 import { GridIcon } from '../icons';
 import { Pressable } from '../pressable';
 import { useTabBottomInset } from '../screen-edges';
@@ -48,6 +50,13 @@ import { PROSE_MEASURE } from '../prose';
  *
  * Nothing on this screen is alphabetical, and there are no folders, tags or
  * nesting. A garden is not a filing system.
+ *
+ * The way into adding a space is on this screen and not only under the plot.
+ * The index and the space are the two shapes of one tab, and from four spaces
+ * up the tab opens on this one: the row of cards goes with the space it sat
+ * under, and until 22 August 2026 the only add card in the app went with it, so
+ * a garden that reached four spaces could never reach five. See
+ * `garden/add-entry.ts` for the whole rule and what it cost.
  */
 
 /** The colour role each status hue writes its word in. */
@@ -147,6 +156,13 @@ function createStyles(scheme: ColorScheme) {
     needWord: {
       ...textStyle('label'),
     },
+    // The way in to adding a space, under the sentence that closes the list, in
+    // the step the space's own column puts between its blocks. That column is
+    // where the other add control in this tab stands, so the two are drawn the
+    // same distance off what they add to.
+    addSpace: {
+      paddingTop: tokens.space.lg,
+    },
     // The one block the index is drawn in: the bar and every row take the same
     // left edge and the same width, and the block fills. The index is a list at
     // every width and never a grid: a second region is the widest band's own
@@ -207,11 +223,14 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.secondary', scheme),
       fontWeight: QUIET_NAME_WEIGHT,
     },
+    // `.index .sum` is `margin: 12px 0 0`, which is `space.sm`. It stood at
+    // `space.lg` from the day this screen was drawn, which put the sentence
+    // 12dp further off the last row than the card draws it.
     summary: {
       ...textStyle('bodyLarge'),
       ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
-      paddingTop: tokens.space.lg,
+      paddingTop: tokens.space.sm,
     },
     // The frame around a row's drawing. A hairline, where the carousel card's is
     // two: this box is a fifth of the area and the heavier line would be most of
@@ -321,15 +340,19 @@ function GroupView({
  * @param props.index - The two groups and the sentence under them.
  * @param props.plantings - How many plantings there are across the whole garden.
  * @param props.onOpen - What tapping a space does.
+ * @param props.onAdd - What the control at the foot opens, which is the six
+ *        steps that describe one more space.
  */
 export function SpaceIndex({
   index,
   plantings,
   onOpen,
+  onAdd,
 }: {
   readonly index: GardenIndex;
   readonly plantings: number;
   readonly onOpen: (spaceId: string) => void;
+  readonly onAdd: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
@@ -348,6 +371,25 @@ export function SpaceIndex({
           <GroupView heading={NEEDS_YOU_TODAY} onOpen={onOpen} quiet={false} rows={index.asking} />
           <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
           {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
+          {/*
+            Last, under the sentence that closes the list, for the reason the
+            other add control in this tab is drawn under the roll call it adds
+            to: the rows are what the gardener opened this screen to read, and a
+            control over them would put the rare job above the frequent one.
+
+            The outlined control, which `component-controls.html` gives one
+            meaning: this is worth doing on its own. Not the primary, because
+            the subject of this screen is the space that is asking and an ink
+            fill here would outrank it; not the quiet control, which means a way
+            out; and not a row, because every row on this screen is a place and
+            a control shaped like one would say that adding a space is a space.
+            An icon in the bar is ruled out too: the controls card permits an
+            icon-only control for back, close and camera and nothing else, and
+            the trailing slot already states which shape the tab is in.
+          */}
+          <View style={styles.addSpace}>
+            <OutlineButton label={ADD_A_SPACE} onPress={onAdd} />
+          </View>
         </ScrollView>
       </ContentBlock>
     </View>

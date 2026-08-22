@@ -28,6 +28,12 @@ import { SpaceViewBody } from '../ui/garden/space-view';
  * on the garden index, because three cards and the add card fill the carousel
  * row exactly and a space you have to scroll to find is a space you forget you
  * have.
+ *
+ * Both shapes carry the way in to adding a space, and that is the one thing
+ * neither may drop: the row holds the add card and the index holds the outlined
+ * control at its foot. Which shape is drawn is not the rung alone, because a
+ * garden whose open space cannot be found falls to the index on any rung, so
+ * neither surface may lean on the other for it.
  */
 
 function createStyles(scheme: ColorScheme) {
@@ -61,7 +67,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * on the space itself.
  */
 function steppable(rung: SpaceRung): boolean {
-  return rung === 'index' || rung === 'searchableIndex';
+  return rung === 'index' || rung === 'largeIndex';
 }
 
 /**
@@ -187,7 +193,8 @@ function OpenSpace({
  * @param props.onOpenName - What a naming row in the same block opens, which is
  *        a screen pushed over this tab for the same reason.
  * @param props.onAddSpace - What the last card in the row under the plot opens,
- *        which is a screen pushed over this tab for the same reason.
+ *        and what the control at the foot of the index opens, which is a screen
+ *        pushed over this tab for the same reason.
  * @param props.onAddPlanting - What the control under the roll call opens, which
  *        is a screen pushed over this tab for the same reason again.
  */
@@ -213,7 +220,14 @@ export function GardenScreen({
   if (screen === null) return <View style={styles.page} />;
 
   if (screen.index !== null) {
-    return <SpaceIndex index={screen.index} onOpen={garden.open} plantings={garden.plantings} />;
+    return (
+      <SpaceIndex
+        index={screen.index}
+        onAdd={onAddSpace}
+        onOpen={garden.open}
+        plantings={garden.plantings}
+      />
+    );
   }
   if (screen.space === null) return <View style={styles.page} />;
   return (

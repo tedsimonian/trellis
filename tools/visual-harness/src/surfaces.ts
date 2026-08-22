@@ -526,6 +526,16 @@ const CROWDED_SPACE = 'Twelve beds';
 /** The heading over the quiet group of the index, which only the index draws. */
 const GROWING_QUIETLY = 'Growing quietly';
 
+/**
+ * The control at the foot of the garden index, which is one of the two ways
+ * into adding a space.
+ *
+ * The other is the card at the end of the row under the plot, and both read the
+ * same words, so this is only ever asked for on a surface the row is not drawn
+ * on. `garden-index-foot` is that surface.
+ */
+const ADD_A_SPACE = 'Add a space';
+
 /** A container the allotment lists only once its quiet panel is open. */
 const QUIET_ROW = 'The strawberry row';
 
@@ -1003,6 +1013,21 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Garden',
     drawnWhen: GROWING_QUIETLY,
     steps: ['Garden'],
+    fixtureGarden: 'prototype',
+  },
+  {
+    name: 'garden-index-foot',
+    summary:
+      'The foot of the garden index: the sentence that closes the list, and the way in to adding a space.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    // The control itself, which is the whole reason this surface is separate
+    // from `garden-index`: on a garden of eight spaces the foot of the list is
+    // below the fold, so the picture of the index above shows neither the
+    // sentence that closes it nor the way in to adding another space.
+    drawnWhen: ADD_A_SPACE,
+    steps: ['Garden'],
+    scrolledTo: 'foot',
     fixtureGarden: 'prototype',
   },
   {

@@ -72,7 +72,14 @@ export const UP_TO_GARDEN = 'Garden';
 /** The heading over a drawing that has become a shortlist of what is asking. */
 export const ASKING_TODAY = 'Asking today';
 
-/** The last card in the space carousel, which opens the flow that adds one. */
+/**
+ * What opens the flow that adds a space, on both surfaces that offer it.
+ *
+ * The last card in the row under the plot, and the outlined control at the foot
+ * of the garden index. One string, because it is one job: the two are told
+ * apart by where they are drawn rather than by how they read, which is the same
+ * reading `ADD_A_PLANT` below is written against.
+ */
 export const ADD_A_SPACE = 'Add a space';
 
 /**

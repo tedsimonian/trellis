@@ -1,8 +1,14 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
-import { AT_THE_INDEX, GARDEN_HEADING, GROWING_QUIETLY, NEEDS_YOU_TODAY } from '../../garden/copy';
+import {
+  ADD_A_SPACE,
+  AT_THE_INDEX,
+  GARDEN_HEADING,
+  GROWING_QUIETLY,
+  NEEDS_YOU_TODAY,
+} from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import { plotScene } from '../../garden/plot';
 import type { GardenIndex, SpaceRow } from '../../garden/rows';
@@ -76,11 +82,14 @@ const INDEX: GardenIndex = { asking: [ASKING], quiet: [QUIET], summary: null };
  *
  * @param scheme - The palette to draw it in.
  */
-async function drawTheIndex(scheme: ColorScheme): Promise<void> {
+async function drawTheIndex(
+  scheme: ColorScheme,
+  onAdd: () => void = () => undefined,
+): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
-      <SpaceIndex index={INDEX} onOpen={() => undefined} plantings={0} />
+      <SpaceIndex index={INDEX} onAdd={onAdd} onOpen={() => undefined} plantings={0} />
     </ThemeProvider>,
   );
 }
@@ -209,6 +218,30 @@ describe('the title over the garden index', () => {
       fontSize: tokens.type.scale.displayMedium.size,
       lineHeight: tokens.type.scale.displayMedium.lineHeight,
     });
+  });
+});
+
+describe('the way in to adding a space', () => {
+  it('is drawn on the index, because the row that used to carry it is not', async () => {
+    // A garden of four spaces opens on this screen and draws no carousel row at
+    // all, so until 22 August 2026 the only add card in the app was unreachable
+    // from four spaces up and the garden froze at whatever size it had reached.
+    // `garden/screen.test.ts` holds the other half: that the tab always draws
+    // one of the two shapes.
+    await drawTheIndex('light');
+
+    expect(screen.getByRole('button', { name: ADD_A_SPACE })).toBeTruthy();
+  });
+
+  it('opens the flow that adds one', async () => {
+    let opened = 0;
+    await drawTheIndex('light', () => {
+      opened += 1;
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: ADD_A_SPACE }));
+
+    expect(opened).toBe(1);
   });
 });
 
