@@ -1,6 +1,9 @@
 # How a hosted database gets this repository's schema
 
-`pnpm db:migrate --environment <name>` applies `supabase/migrations` to one hosted Supabase project, in filename order, and then asks the project what it holds to prove it.
+`pnpm db:migrate --environment <name>` applies `supabase/migrations` to one hosted Supabase project, in version order, and then asks the project what it holds to prove it.
+
+The version is the digits a migration filename opens with, which is not the same as the filename once a version has five digits.
+`byMigrationOrder` in `packages/db/src/migrations.ts` is the one comparator, so this command, `pnpm db:drift` and `pnpm db:verify` cannot disagree with the Supabase CLI about which migration runs first.
 
 It is the other half of `pnpm db:drift`, which says whether a project is behind and repairs nothing.
 

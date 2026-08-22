@@ -9,4 +9,10 @@ export {
   readSchemaShape,
   SCHEMA_QUESTIONS,
 } from './schema.js';
-export type { SchemaComparison, SchemaGap, SchemaQuestion, SchemaShape } from './schema.js';
+export type {
+  SchemaComparison,
+  SchemaGap,
+  SchemaQuestion,
+  SchemaShape,
+  UnrepairableFacts,
+} from './schema.js';

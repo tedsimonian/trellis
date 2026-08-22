@@ -109,6 +109,11 @@ None of that makes a project behind this repository, and reporting it would turn
 `plant_archetype` on the development project is that case.
 A gate that cannot be made green is a gate that gets ignored.
 
+**It is judged per type, never per question.**
+A type a project does not hold at all lacks its order along with its labels, and one `CREATE TYPE` states both, so that order is reported as something a migration closes rather than as something nothing can.
+`late_sowing_habit` on the development project is that case, and so is every enum type this repository will ever add.
+Reading the whole question as stuck would put the ordinary case under the heading a reader is told to stop trying to fix.
+
 **A schema that could not be asked about is not a failure of its own.**
 The ledger answer beside it still stands, and the run says out loud that the schema was not compared rather than implying it was.
 Saying less is not the same as being wrong.

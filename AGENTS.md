@@ -226,7 +226,7 @@ It becomes a defect only if it is still true after step 2.
 
 ## The database
 
-The migrations in `supabase/migrations` are the schema, in filename order.
+The migrations in `supabase/migrations` are the schema, in version order, which is the digits each filename opens with.
 `0001_enums.sql` is generated and must not be hand-edited.
 
 Local Supabase is `supabase start`, which needs Docker and the Supabase CLI.
@@ -235,7 +235,7 @@ The migrations are verified instead by `pnpm db:verify`, which applies every one
 That is the same SQL Supabase would run, so a probe failure is a real failure.
 
 **`pnpm db:migrate --environment <name>` is how a hosted project gets that schema, and it is the only record of how.**
-It applies `supabase/migrations` in filename order, then asks the project what it now holds and fails unless every one of them is there, which is a stronger claim than the push reporting success.
+It applies `supabase/migrations` in version order, then asks the project what it now holds and fails unless every one of them is there, which is a stronger claim than the push reporting success.
 It names one environment and never both, because a sweep is right for a question and wrong for a write.
 There is deliberately no `supabase/config.toml`: a repository directory linked to a project remembers which project that was, and "whichever one I looked at last" is not a safe default for a command that writes to one of two live databases.
 Nothing runs it for you and nothing reminds anybody to, so a migration still reaches a hosted project only because a person decided to run it; `tools/db-migrate/README.md` says the rest, including why it refuses to run in CI.

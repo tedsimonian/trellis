@@ -22,6 +22,22 @@ async function shapeOf(database: PGlite): Promise<SchemaShape> {
 }
 
 /**
+ * The shape of a fresh database with one statement run against it.
+ *
+ * @param sql - What to put in it. Nothing, for a database that holds nothing.
+ * @returns Every fact it states about this repository's schema.
+ */
+async function shapeAfter(sql?: string): Promise<SchemaShape> {
+  const database = new PGlite();
+  try {
+    if (sql !== undefined) await database.exec(sql);
+    return await shapeOf(database);
+  } finally {
+    await database.close();
+  }
+}
+
+/**
  * Facts of one kind, out of a shape.
  *
  * @param shape - What a database states.
@@ -47,11 +63,6 @@ describe('SCHEMA_QUESTIONS', () => {
   it('names each aspect once, so a comparison cannot look one up and get the other', () => {
     const aspects = SCHEMA_QUESTIONS.map((question) => question.aspect);
     expect(new Set(aspects).size).toBe(aspects.length);
-  });
-
-  it('marks the order of an enum unrepairable, because no additive statement moves a label', () => {
-    const order = SCHEMA_QUESTIONS.find((question) => question.aspect === 'enum label order');
-    expect(order?.repairable).toBe(false);
   });
 });
 
@@ -107,19 +118,49 @@ describe('compareSchemas', () => {
     }
   });
 
-  it('separates a difference no migration could close from one it could', () => {
-    const stated: SchemaShape = [
-      { aspect: 'enum label', facts: ['enum a holds one'] },
-      { aspect: 'enum label order', facts: ['enum a in order: one, two'] },
-    ];
-    const held: SchemaShape = [
-      { aspect: 'enum label', facts: [] },
-      { aspect: 'enum label order', facts: ['enum a in order: two, one'] },
-    ];
+  it('calls the order of a type held whole and held wrongly a difference no migration closes', async () => {
+    // Every label is there and the order is not, which is the state a hand
+    // repair leaves behind and which `ALTER TYPE ... ADD VALUE` cannot undo.
+    const stated = await shapeAfter(
+      "create type plant_archetype as enum ('vine', 'tuber', 'tree')",
+    );
+    const held = await shapeAfter("create type plant_archetype as enum ('vine', 'tree', 'tuber')");
     const comparison = compareSchemas(stated, held);
-    expect(comparison.behind).toEqual([{ aspect: 'enum label', lacking: ['enum a holds one'] }]);
-    expect(comparison.different).toEqual([
-      { aspect: 'enum label order', lacking: ['enum a in order: one, two'] },
+    expect(comparison.behind).toEqual([]);
+    expect(factsOfGap(comparison.different, 'enum label order')).toEqual([
+      'enum plant_archetype in order: vine, tuber, tree',
     ]);
+    expect(isBehindTheSchema(comparison)).toBe(false);
+  });
+
+  it('calls the order of a type the project does not hold at all one a migration closes', async () => {
+    // The state the development project was really in on 22 August 2026, and the
+    // state every enum type the repository adds arrives in: the type is absent,
+    // so its order is absent with it, and a `CREATE TYPE` states both at once.
+    const stated = await shapeAfter(
+      "create type late_sowing_habit as enum ('counted_back_from_frost', 'none')",
+    );
+    const comparison = compareSchemas(stated, await shapeAfter());
+    expect(comparison.different).toEqual([]);
+    expect(factsOfGap(comparison.behind, 'enum label order')).toEqual([
+      'enum late_sowing_habit in order: counted_back_from_frost, none',
+    ]);
+    expect(factsOfGap(comparison.behind, 'enum label')).toEqual([
+      'enum late_sowing_habit holds counted_back_from_frost',
+      'enum late_sowing_habit holds none',
+    ]);
+    expect(isBehindTheSchema(comparison)).toBe(true);
+  });
+
+  it('says the same type is level again once the catch-up has created it', async () => {
+    const stated = await shapeAfter(
+      "create type late_sowing_habit as enum ('counted_back_from_frost', 'none')",
+    );
+    const caughtUp = await shapeAfter(
+      "create type late_sowing_habit as enum ('counted_back_from_frost', 'none')",
+    );
+    const comparison = compareSchemas(stated, caughtUp);
+    expect(comparison.behind).toEqual([]);
+    expect(comparison.different).toEqual([]);
   });
 });

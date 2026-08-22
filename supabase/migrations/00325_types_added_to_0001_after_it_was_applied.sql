@@ -13,7 +13,7 @@
 -- This file is that hand, once, for the eight types the two hosted projects prove they never ran.
 --
 -- WHY THE NUMBER HAS FIVE DIGITS.
--- The Supabase CLI applies migrations in filename order and stops at the first failure, and
+-- The Supabase CLI applies migrations in version order and stops at the first failure, and
 -- 0033_enum_catchup.sql opens with ALTER TYPE late_sowing_habit, which is one of the eight. So this
 -- has to run before 0033 or 0033 fails, which is exactly what `pnpm db:migrate --environment
 -- development` did on 22 August 2026. The version is the leading digits of the filename compared as
@@ -29,6 +29,30 @@
 -- 22 August 2026: `supabase migration list --linked` listed 0032, then 00325, then 0033. Postgres
 -- orders the ledger the same way, so the two stay in step. `byMigrationOrder` in
 -- packages/db/src/migrations.ts is what makes this repository's own readers agree with them.
+--
+-- AND THAT WAS PROVED AGAINST THE COMMAND THAT APPLIES, NOT ONLY THE ONE THAT LISTS.
+-- `supabase migration list` reads a ledger back; `supabase db push` is what decides which
+-- migrations run and in which order, and a directory listing really does put this file before
+-- 0032_what_the_shade_is_standing_until.sql. So the plan was asked for, read-only, on 23 August
+-- 2026 with Supabase CLI 2.115.0, in a throwaway directory holding a copy of supabase/migrations
+-- and nothing else, with SUPABASE_DB_PASSWORD taken from .env:
+--
+--   supabase link --project-ref <the development project ref>
+--   supabase db push --dry-run --linked
+--
+-- Against the development project, whose last applied version was 0032, it answered:
+--
+--   DRY RUN: migrations will *not* be pushed to the database.
+--   Connecting to remote database...
+--   Would push these migrations:
+--    - 00325_types_added_to_0001_after_it_was_applied.sql
+--    - 0033_enum_catchup.sql
+--    - 0034_a_week_can_be_changed.sql
+--
+-- and exited 0. No migration history mismatch, no --include-all, and this file was planned first of
+-- the three because it is the lowest pending version. The commands are named rather than only their
+-- output, because a pasted result stops being checkable the moment anything around it moves, while
+-- a named command is something the next reader can run again.
 --
 -- HOW THE EIGHT WERE ESTABLISHED.
 -- Not by reading the migrations. `supabase_migrations.schema_migrations` records the statements each

@@ -262,4 +262,21 @@ describe('formatSummary', () => {
     expect(formatSummary([BEHIND])).toMatch(/pnpm db:migrate --environment <name>/);
     expect(formatSummary([BEHIND])).toMatch(/tools\/db-migrate\/README\.md/);
   });
+
+  it('never claims a schema lacks nothing where the schema was never asked', () => {
+    // A level ledger and a pooler that would not answer. Not a failure, and not
+    // grounds for the all-clear either: the strongest claim this command makes
+    // is said only where every part of it was measured.
+    const summary = formatSummary([
+      checked(
+        compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+        {
+          kind: 'not-asked',
+          reason: 'the CLI wrote no connection address',
+        },
+      ),
+    ]);
+    expect(summary).not.toContain('lacks nothing');
+    expect(summary).toContain('development answered the migration ledger and not the schema');
+  });
 });

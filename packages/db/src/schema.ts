@@ -17,19 +17,35 @@ export interface SchemaQuestion {
   /** How the report names this kind of fact. */
   readonly aspect: string;
   /**
-   * Whether a migration could give a project a fact it lacks.
+   * Which of this question's missing facts no additive statement could close.
    *
-   * True for everything a `CREATE`, an `ALTER` or a `GRANT` can add. False for
-   * the order of a Postgres enum's labels, which is its sort order and which no
-   * additive statement can move: `ALTER TYPE ... ADD VALUE` places a new label
-   * anywhere and moves nothing that is already there. A project whose labels are
-   * all present in a different order is reported and does not fail the run,
-   * because a gate that cannot be made green is a gate that gets ignored.
+   * Absent on every question a `CREATE`, an `ALTER` or a `GRANT` can answer,
+   * which is all of them but one: the order of a Postgres enum's labels is its
+   * sort order, and `ALTER TYPE ... ADD VALUE` places a new label anywhere and
+   * moves nothing that is already there.
+   *
+   * Asked per fact rather than per question, because the same kind of fact is
+   * closable or stuck depending on what else the project lacks, and a gate that
+   * cannot be made green is a gate that gets ignored: putting a closable fact in
+   * that bucket tells a reader to stop trying to fix the one thing they could.
    */
-  readonly repairable: boolean;
+  readonly unrepairable?: UnrepairableFacts;
   /** The question, answering in one text column called `fact`. */
   readonly sql: string;
 }
+
+/**
+ * Which of one question's missing facts no migration could give a project.
+ *
+ * @param lacking - The facts this question states that the project does not hold.
+ * @param lackingByAspect - What the project lacks of every aspect, so a rule can
+ *   read another question's answer rather than asking the database again.
+ * @returns The subset of `lacking` that is stuck.
+ */
+export type UnrepairableFacts = (
+  lacking: readonly string[],
+  lackingByAspect: ReadonlyMap<string, readonly string[]>,
+) => readonly string[];
 
 /**
  * The facts a database states, in the order the questions asked them.
@@ -72,6 +88,9 @@ const ENUM_LABELS = `
   where n.nspname = 'public'
 `;
 
+/** How the enum order rule looks the labels up, so the two names cannot drift apart. */
+const ENUM_LABEL_ASPECT = 'enum label';
+
 /** The order those labels sit in, which is the order `ORDER BY` on the column reads. */
 const ENUM_ORDER = `
   select 'enum ' || t.typname || ' in order: '
@@ -82,6 +101,52 @@ const ENUM_ORDER = `
   where n.nspname = 'public'
   group by t.typname
 `;
+
+/**
+ * The enum type a fact of either enum question names, which both write second.
+ *
+ * Nothing else in the list opens with the word `enum`, so one reading serves
+ * both questions and there is no second place for the wording to drift.
+ */
+const ENUM_TYPE_IN_FACT = /^enum (.+?) (?:holds|in order:) /;
+
+/**
+ * The enum type one fact is about.
+ *
+ * @param fact - One fact from either enum question.
+ * @returns The type name, or nothing where the fact names no type.
+ */
+function enumTypeIn(fact: string): string | undefined {
+  return ENUM_TYPE_IN_FACT.exec(fact)?.[1];
+}
+
+/**
+ * Which enum orders no additive statement could put right.
+ *
+ * A project holding every label of a type in the wrong order is stuck with it
+ * for ever, because `ALTER TYPE ... ADD VALUE` names the neighbour a new label
+ * goes next to and can move nothing that is already there. `plant_archetype` on
+ * the development project is that case: two labels were appended by hand on
+ * 13 August 2026 where the catalogue places them in the middle.
+ *
+ * A type the project is missing a label of is the opposite case, and reporting
+ * it the same way is what this rule exists to stop. `late_sowing_habit` does not
+ * exist on that same project at all, so it lacks its order along with its four
+ * labels, and `00325_types_added_to_0001_after_it_was_applied.sql` creates the
+ * whole type in the catalogue's own order. Every enum type the repository ever
+ * adds arrives the same way, so marking the aspect stuck as a whole would put
+ * the ordinary case under the heading a reader is told to stop trying to fix.
+ *
+ * @param lacking - The order facts the project does not hold.
+ * @param lackingByAspect - What the project lacks of every aspect.
+ * @returns The orders that are stuck.
+ */
+const unrepairableEnumOrders: UnrepairableFacts = (lacking, lackingByAspect) => {
+  const missingALabel = new Set(
+    (lackingByAspect.get(ENUM_LABEL_ASPECT) ?? []).map((fact) => enumTypeIn(fact)),
+  );
+  return lacking.filter((fact) => !missingALabel.has(enumTypeIn(fact)));
+};
 
 /** Every table, view and sequence the migrations create. */
 const RELATIONS = `
@@ -243,19 +308,19 @@ const FUNCTION_GRANTS = `
  * and call the difference drift.
  */
 export const SCHEMA_QUESTIONS: readonly SchemaQuestion[] = [
-  { aspect: 'enum label', repairable: true, sql: ENUM_LABELS },
-  { aspect: 'enum label order', repairable: false, sql: ENUM_ORDER },
-  { aspect: 'table, view and sequence', repairable: true, sql: RELATIONS },
-  { aspect: 'row level security', repairable: true, sql: ROW_LEVEL_SECURITY },
-  { aspect: 'column', repairable: true, sql: COLUMNS },
-  { aspect: 'constraint', repairable: true, sql: CONSTRAINTS },
-  { aspect: 'index', repairable: true, sql: INDEXES },
-  { aspect: 'function', repairable: true, sql: FUNCTIONS },
-  { aspect: 'function body', repairable: true, sql: FUNCTION_BODIES },
-  { aspect: 'policy', repairable: true, sql: POLICIES },
-  { aspect: 'trigger', repairable: true, sql: TRIGGERS },
-  { aspect: 'grant', repairable: true, sql: GRANTS },
-  { aspect: 'function grant', repairable: true, sql: FUNCTION_GRANTS },
+  { aspect: ENUM_LABEL_ASPECT, sql: ENUM_LABELS },
+  { aspect: 'enum label order', unrepairable: unrepairableEnumOrders, sql: ENUM_ORDER },
+  { aspect: 'table, view and sequence', sql: RELATIONS },
+  { aspect: 'row level security', sql: ROW_LEVEL_SECURITY },
+  { aspect: 'column', sql: COLUMNS },
+  { aspect: 'constraint', sql: CONSTRAINTS },
+  { aspect: 'index', sql: INDEXES },
+  { aspect: 'function', sql: FUNCTIONS },
+  { aspect: 'function body', sql: FUNCTION_BODIES },
+  { aspect: 'policy', sql: POLICIES },
+  { aspect: 'trigger', sql: TRIGGERS },
+  { aspect: 'grant', sql: GRANTS },
+  { aspect: 'function grant', sql: FUNCTION_GRANTS },
 ];
 
 /** One row of an answer, which is one fact. */
@@ -320,20 +385,58 @@ export async function readSchemaFromMigrations(): Promise<SchemaShape> {
  * @returns The gaps, split by whether a migration could close them.
  */
 export function compareSchemas(stated: SchemaShape, held: SchemaShape): SchemaComparison {
-  const heldByAspect = new Map(held.map((answer) => [answer.aspect, new Set(answer.facts)]));
-  const gaps = SCHEMA_QUESTIONS.map((question) => {
-    const facts = stated.find((answer) => answer.aspect === question.aspect)?.facts ?? [];
-    const there = heldByAspect.get(question.aspect) ?? new Set<string>();
-    return {
-      question,
-      gap: { aspect: question.aspect, lacking: facts.filter((f) => !there.has(f)) },
-    };
-  }).filter((entry) => entry.gap.lacking.length > 0);
+  const lackingByAspect = lackingFacts(stated, held);
+  const split = SCHEMA_QUESTIONS.map((question) => ({
+    aspect: question.aspect,
+    ...splitByRepair(question, lackingByAspect),
+  }));
   return {
     statedCount: stated.reduce((total, answer) => total + answer.facts.length, 0),
-    behind: gaps.filter((entry) => entry.question.repairable).map((entry) => entry.gap),
-    different: gaps.filter((entry) => !entry.question.repairable).map((entry) => entry.gap),
+    behind: split
+      .filter((entry) => entry.closable.length > 0)
+      .map((entry) => ({ aspect: entry.aspect, lacking: entry.closable })),
+    different: split
+      .filter((entry) => entry.stuck.length > 0)
+      .map((entry) => ({ aspect: entry.aspect, lacking: entry.stuck })),
   };
+}
+
+/**
+ * What one project lacks of each aspect, before anything is said about repair.
+ *
+ * Every aspect is answered, including the ones with nothing missing, because a
+ * repair rule reads another aspect's answer and an absent key and an empty
+ * answer would then mean two different things.
+ *
+ * @param stated - What the migrations produce.
+ * @param held - What the project holds.
+ * @returns The missing facts, keyed on the aspect that states them.
+ */
+function lackingFacts(stated: SchemaShape, held: SchemaShape): Map<string, readonly string[]> {
+  const heldByAspect = new Map(held.map((answer) => [answer.aspect, new Set(answer.facts)]));
+  return new Map(
+    SCHEMA_QUESTIONS.map((question) => {
+      const facts = stated.find((answer) => answer.aspect === question.aspect)?.facts ?? [];
+      const there = heldByAspect.get(question.aspect) ?? new Set<string>();
+      return [question.aspect, facts.filter((fact) => !there.has(fact))];
+    }),
+  );
+}
+
+/**
+ * One aspect's missing facts, split by whether a migration could close them.
+ *
+ * @param question - The question that states them.
+ * @param lackingByAspect - What the project lacks of every aspect.
+ * @returns The facts a migration could add, and the ones that are stuck.
+ */
+function splitByRepair(
+  question: SchemaQuestion,
+  lackingByAspect: ReadonlyMap<string, readonly string[]>,
+): { readonly closable: readonly string[]; readonly stuck: readonly string[] } {
+  const lacking = lackingByAspect.get(question.aspect) ?? [];
+  const stuck = new Set(question.unrepairable?.(lacking, lackingByAspect) ?? []);
+  return { closable: lacking.filter((fact) => !stuck.has(fact)), stuck: [...stuck] };
 }
 
 /**

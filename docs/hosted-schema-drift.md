@@ -118,6 +118,34 @@ It is written for the class rather than for one project, so on the two projects 
 Its own header says why the number has five digits and how the eight were established.
 `0001` and `0033` are untouched, because both are already applied somewhere and history is not rewritten.
 
+### The five digit version was proved against the command that applies
+
+`supabase migration list --linked` reads a ledger back, and `supabase db push` is the command that decides which migrations run and in which order, so the second is the one that had to be asked.
+A directory listing really does put `00325_types_added_to_0001_after_it_was_applied.sql` before `0032_what_the_shade_is_standing_until.sql`, because `_` is above every digit in the character set.
+So the open question was whether the CLI plans from the listing or from the version, and it plans from the version.
+
+Run read-only on 23 August 2026, with Supabase CLI 2.115.0, in a throwaway directory holding a copy of `supabase/migrations` and nothing else, with `SUPABASE_DB_PASSWORD` taken from `.env`:
+
+```
+supabase link --project-ref <the development project ref>
+supabase db push --dry-run --linked
+```
+
+Against the development project, whose last applied version was `0032`, it answered:
+
+```
+DRY RUN: migrations will *not* be pushed to the database.
+Connecting to remote database...
+Would push these migrations:
+ - 00325_types_added_to_0001_after_it_was_applied.sql
+ - 0033_enum_catchup.sql
+ - 0034_a_week_can_be_changed.sql
+```
+
+It exited 0.
+There was no migration history mismatch, `--include-all` was not needed, and `00325` was planned first of the three because it is the lowest pending version.
+The commands are named here rather than only their output, because a pasted result stops being checkable the moment anything around it moves, while a named command is something the next reader can run again.
+
 **`pnpm db:drift` now asks the schema question as well as the ledger question**, so a project whose ledger reads as current and whose schema is short is reported as behind rather than as level.
 `tools/db-drift/README.md` says how it asks and what each answer means.
 

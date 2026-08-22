@@ -306,7 +306,7 @@ export function formatResult(result: EnvironmentResult): string {
 export function isFailure(result: EnvironmentResult): boolean {
   if (result.kind === 'not-recorded') return false;
   if (result.kind === 'unreachable') return true;
-  return hasDrifted(result.verdict) || schemaIsBehind(result.schema);
+  return isDrifted(result);
 }
 
 /**
@@ -333,22 +333,47 @@ function namesOf(results: readonly EnvironmentResult[]): string {
 }
 
 /**
+ * Whether one result is a project that answered and does not match the repository.
+ *
+ * @param result - What asking that environment came to.
+ * @returns True when its ledger or its schema is behind.
+ */
+function isDrifted(result: EnvironmentResult): boolean {
+  return result.kind === 'checked' && (hasDrifted(result.verdict) || schemaIsBehind(result.schema));
+}
+
+/**
+ * Whether one result is a project whose schema was never compared.
+ *
+ * Not a failure and never has been: the ledger answer beside it stands. It is
+ * still a thing the closing lines have to say, because the alternative is a
+ * summary that claims a schema lacks nothing when nothing ever asked it.
+ *
+ * @param result - What asking that environment came to.
+ * @returns True when it answered the ledger and not the schema.
+ */
+function schemaWasNotCompared(result: EnvironmentResult): boolean {
+  return result.kind === 'checked' && result.schema.kind === 'not-asked';
+}
+
+/**
  * The last lines, which are the ones a reader in a hurry reads.
  *
- * Drifting and being unreachable are said separately, because they are
- * different claims: one says the hosted schema is wrong and the other says
- * nothing here knows. Rolling them into one sentence would make the second
- * sound like the first.
+ * Drifting, being unreachable and answering only half the question are said
+ * separately, because they are three different claims: the first says the hosted
+ * schema is wrong, the second says nothing here knows where the project stands
+ * at all, and the third says the ledger was answered and the schema was not.
+ * Rolling any of them together would make the weaker claim sound like the
+ * stronger one, and the all-clear below is the strongest claim this command
+ * makes, so it is said only where every part of it was measured.
  *
  * @param results - What asking each environment came to.
  * @returns The verdict over all of them.
  */
 export function formatSummary(results: readonly EnvironmentResult[]): string {
-  const drifted = results.filter(
-    (result) =>
-      result.kind === 'checked' && (hasDrifted(result.verdict) || schemaIsBehind(result.schema)),
-  );
+  const drifted = results.filter((result) => isDrifted(result));
   const unreachable = results.filter((result) => result.kind === 'unreachable');
+  const uncompared = results.filter((result) => schemaWasNotCompared(result));
   const lines: string[] = [];
   if (drifted.length > 0) {
     lines.push(
@@ -358,6 +383,11 @@ export function formatSummary(results: readonly EnvironmentResult[]): string {
   }
   if (unreachable.length > 0) {
     lines.push(`${namesOf(unreachable)} could not be asked, so nothing here says where it stands.`);
+  }
+  if (uncompared.length > 0) {
+    lines.push(
+      `${namesOf(uncompared)} answered the migration ledger and not the schema, so nothing here says whether the schema lacks anything the migrations state.`,
+    );
   }
   if (lines.length === 0) {
     return 'Every hosted project this machine could ask holds every migration the repository does, and a schema that lacks nothing the migrations state.';
