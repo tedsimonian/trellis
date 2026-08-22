@@ -98,12 +98,20 @@ The function raises on a null half before it reaches its UPDATE, which `probeUni
 A schema that carries the function refuses; a schema that does not answers `PGRST202`.
 It is asked once a launch, held beside the account's own answer and written to no device key, because it is a fact about the schema the app is talking to now and a stale yes is the split brain this slice exists to remove.
 
-**Only an answer that came back may answer it at all.**
+**Only the function's own answer may answer it at all.**
 The Supabase client is built without `throwOnError`, so it does not reject on a dropped request: it catches the transport failure and answers a reply of its own at status 0, carrying an error whose code is the empty string.
 Reading the code alone therefore took a question the server never received for one it declined, and reported a write path nothing had seen.
 That is this whole defect back through the other door, and it needs one dropped request rather than an un-run migration: the row is then read, and on an un-migrated project what it answers is the two column defaults rather than anybody's choice, so a gardener in the United States is converted to metric and Celsius and their device copy is rewritten to match.
-So `askingWasAnswered` is read before the code is, and a reply that carries no code raises, which puts the account out of reach and leaves the copy standing.
-A refused session is the half of the same thing a code comparison gets wrong rather than misses, so 401 and 403 are refused by status too: an expired token answers `PGRST301` and a forbidden one `42501`, both real codes on replies that stopped at the door rather than reaching the function.
+So `askingWasAnswered` is read before the code is, and it asks a positive question rather than naming replies to refuse.
+Two shapes are the function answering: a call that carried no error at all, and a 4xx refusal carrying a code, which is the function's own `P0001` at 400 and PostgREST's `PGRST202` at 404.
+Everything else raises, which puts the account out of reach and leaves the copy standing.
+
+The test is positive because the replies to refuse cannot be enumerated, and each attempt to enumerate them missed one.
+A refused session was the first: an expired token answers `PGRST301` at 401 and a forbidden one `42501` at 403, both real codes on replies that stopped at the door rather than reaching the function, so a code comparison gets those wrong rather than missing them.
+A 5xx was the next, and it is the one that made a list untenable.
+`PGRST003` is a pooled connection timing out and `PGRST002` is the schema cache not loaded, both at 503 and both carrying a real code, so PostgREST's own connection layer says "I cannot see the schema" in exactly the shape the function would say "the schema does not hold this".
+Under a deny-list one exhausted pool on an un-migrated project was enough to report a write path, read the row and convert the gardener.
+The status is what tells them apart, so the range a request that reached the function is refused in is what the test names, and the door's own two statuses come out of it.
 
 **The reason behind both failures goes to the log.**
 The card a gardener reads carries no code, which is `component-states.html`'s rule, so `apps/app/src/log.ts` is the only place the reason survives at all.
@@ -157,10 +165,11 @@ Beside it:
 - `packages/db/src/probes.ts` gains `probeUnitPreferences`, run by `pnpm db:verify`: the anonymous caller is refused, a call answering nothing is refused, the phone cannot write the column directly, a stranger's call leaves the row alone, and a fresh account says nothing.
 - `apps/app/src/use-unit-preferences.test.tsx` covers the store: the seed onto an account that has said nothing, an account that could not be reached being left alone, an account that already holds an answer being drawn rather than overwritten, a change going up, a failed change going back, and a press that beat the account's own read not being overruled by it.
   It covers the three silent presses too, each driven the way a gardener reaches it: a press with the account out of reach ending on the card with nothing written to the device, a press refused while the account still says nothing setting the card after a seed that failed quietly before it, and one row pressed twice inside one round trip ending with the account holding what the gardener settled on.
+  It covers the device copy keeping up with that: two rows pressed inside one round trip start a write each, so every landing after the first is disarmed, and the copy ends holding the settled answer rather than the value the handset opened with.
   It covers the account having nowhere to put the answer too: the device becomes the answer and both rows go on working, the account's own row is never read and never drawn over the copy, and both ways of failing to reach the account are told apart from it, a refused write still ending on the card and a dropped asking call leaving the copy standing with the row unread.
 - `packages/domain/src/units.test.ts` covers `unitPreferencesOf`, including each half falling back independently.
-- `apps/app/src/unit-preferences.test.ts` covers reading the account row, including the half-answered row, and the two rules the asking call rests on: `schemaHasNoUnitWritePath`, held to the one code and never to the message, and `askingWasAnswered`, held to refuse a reply the client wrote itself.
-- `apps/app/src/unit-preferences-account.test.ts` covers the edge over the shapes the Supabase client really answers with: a dropped request and a gateway's own page both raise, `PGRST202` says the account has nowhere to put the units, and the function's own refusal of the null half says it does.
+- `apps/app/src/unit-preferences.test.ts` covers reading the account row, including the half-answered row, and the two rules the asking call rests on: `schemaHasNoUnitWritePath`, held to the one code and never to the message, and `askingWasAnswered`, held to refuse a reply the client wrote itself, a session stopped at the door and PostgREST's own connection layer answering in front of the schema.
+- `apps/app/src/unit-preferences-account.test.ts` covers the edge over the shapes the Supabase client really answers with: a dropped request, a gateway's own page, an exhausted pool at `PGRST003` and an unloaded schema cache at `PGRST002` all raise, `PGRST202` says the account has nowhere to put the units, and the function's own refusal of the null half says it does.
 - `apps/app/src/screens/you-screen.test.tsx` and `apps/app/src/you/copy.test.ts` cover the failure card and its sentence.
 
 `pnpm shots app --surface you` in both palettes comes back byte-identical to the checked-in baseline, so the screen at rest is unchanged.

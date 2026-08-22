@@ -222,6 +222,15 @@ function accountIsOwed(answer: AccountAnswer, held: UnitPreferences, pressed: bo
  * nothing moves on the screen and nothing is said, and the next launch asks
  * again.
  *
+ * **The device copy has one owner, and it follows the account rather than the
+ * screen.** One effect writes it, off whatever the account is known to hold, so
+ * every landed write reaches it through the answer it records rather than from
+ * the handler that landed. Refreshing the copy in that handler instead left it
+ * stale whenever a later press had disarmed the handler: each write in a chain
+ * of overlapping ones skipped the copy on its way past the disarm, so the
+ * account settled correctly and this handset went on holding a value it no
+ * longer had until a launch that could reach the account.
+ *
  * Both setters take the previous value from React rather than from the render
  * that drew the row. Two changes in one tick then keep both; building each next
  * value from the render's own snapshot meant the second one overwrote the first.
@@ -271,11 +280,10 @@ export function useUnitPreferences(): UnitPreferencesHandle {
       if (drawable === null || sameUnits(copy, drawable)) return;
       // The account says something this handset had not seen, which is what a
       // gardener who answered on another phone looks like. It is drawn, and the
-      // copy is put in step so the next launch opens on it rather than flashing
-      // this one's answer first.
+      // effect that owns the device copy puts that in step off the answer
+      // recorded above, so the next launch opens on it rather than flashing this
+      // one's answer first.
       setPreferences(drawable);
-      copied.current = drawable;
-      rememberOnDevice(drawable);
     })();
 
     return () => {
@@ -309,6 +317,13 @@ export function useUnitPreferences(): UnitPreferencesHandle {
         // it instead left the account holding the value the gardener discarded,
         // and the next launch drew that over them.
         //
+        // The device copy follows this recording rather than being written from
+        // here, which is the effect below. A write disarmed by a later one still
+        // landed, so a chain of overlapping writes left the copy holding a value
+        // the account no longer had: every landing skipped the copy on its way
+        // past the disarm, and the copy went stale until a launch that could
+        // reach the account.
+        //
         // One row pressed twice is the whole of what this closes, and it is
         // closed because the second press owes nothing, so no second write ever
         // starts. Two different rows pressed in separate ticks do start one
@@ -318,11 +333,6 @@ export function useUnitPreferences(): UnitPreferencesHandle {
         // its own as `trellis-account-setting-writes-need-one-boundary`,
         // covering this store and `you/use-reach.ts` together.
         setAnswer(sent);
-        if (!current) return;
-        if (copied.current === null || !sameUnits(copied.current, sent)) {
-          copied.current = sent;
-          rememberOnDevice(sent);
-        }
       },
       (thrown: unknown) => {
         // Recorded whether or not anything is drawn about it, because a seed
@@ -350,16 +360,28 @@ export function useUnitPreferences(): UnitPreferencesHandle {
   }, [ready, saveFailed, answer, preferences]);
 
   useEffect(() => {
-    // The other half of the one rule. Where the account has nowhere to put the
-    // units the device copy is the answer rather than a copy of one, so a press
-    // is stored here and the rows behave exactly as they did before any of this
-    // existed. It also catches a press made while the question was still in the
+    // The one owner of the device copy, which is a copy of what the account is
+    // known to hold and follows it rather than the screen. Every landed write
+    // records its value as the account's answer, so the copy is refreshed by
+    // that recording whether or not the write that landed was still the current
+    // one: a chain of overlapping writes would otherwise leave the copy holding
+    // a value the account no longer had.
+    //
+    // Where the account has nowhere to put the units the copy is the answer
+    // rather than a copy of one, so a press is stored and the rows behave
+    // exactly as they did before any of this existed. That branch follows the
+    // screen for the same reason: there is nothing else that could be the
+    // answer. It also catches a press made while the question was still in the
     // air, because that press is on screen by the time this answer lands.
-    if (answer !== SCHEMA_WITHOUT_UNITS) return;
+    //
+    // An account that has said nothing, one out of reach and one not yet asked
+    // are all left alone, because none of them is an answer to copy.
+    const settled = answer === SCHEMA_WITHOUT_UNITS ? preferences : drawableIn(answer);
+    if (settled === null) return;
     const stored = copied.current;
-    if (stored !== null && sameUnits(stored, preferences)) return;
-    copied.current = preferences;
-    rememberOnDevice(preferences);
+    if (stored !== null && sameUnits(stored, settled)) return;
+    copied.current = settled;
+    rememberOnDevice(settled);
   }, [answer, preferences]);
 
   return {

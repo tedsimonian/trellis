@@ -144,24 +144,42 @@ export function schemaHasNoUnitWritePath(error: { readonly code?: string } | nul
 }
 
 /**
- * The status supabase-js reports for a request that never reached the server.
- *
- * Its own figure rather than a chosen one. This client is built without
- * `throwOnError`, so `PostgrestBuilder.then` catches a dropped request and
- * answers a reply of its own at this status, carrying an error whose code is the
- * empty string, instead of rejecting.
- */
-const NEVER_REACHED_THE_SERVER = 0;
-
-/**
  * The two statuses PostgREST answers before a request reaches the function.
  *
  * 401 is a session it would not accept and 403 is one it accepted and would not
  * let through, and each carries a real code of its own, `PGRST301` and `42501`.
  * So both look like an answer to a reader that only checks for a code, and
  * neither is the function answering: the request stopped at the door.
+ *
+ * https://docs.postgrest.org/en/v12/references/errors.html
  */
 const REFUSED_AT_THE_DOOR = [401, 403];
+
+/**
+ * The first status a request that reached the function can be refused in.
+ *
+ * PostgREST answers a request it carried as far as the schema in the 4xx range:
+ * `PGRST202` for a function the schema cache does not carry comes back at 404,
+ * and the function's own `P0001` refusal of the null half comes back at 400.
+ * Both are the answer this call exists to read.
+ *
+ * https://docs.postgrest.org/en/v12/references/errors.html
+ */
+const REACHED_THE_FUNCTION_FROM = 400;
+
+/**
+ * The end of that range, exclusive, which is what puts every 5xx outside it.
+ *
+ * A 5xx is PostgREST's own connection layer failing in front of the schema
+ * rather than the function answering: `PGRST003` is the pooled connection timing
+ * out and `PGRST002` is the schema cache not loaded yet, and both come back at
+ * 503. Each carries a real code on a reply that never reached the function, so
+ * each would read as an answer about the schema to anything that checks only for
+ * a code.
+ *
+ * https://docs.postgrest.org/en/v12/references/errors.html
+ */
+const REACHED_THE_FUNCTION_BEFORE = 500;
 
 /** Whatever the asking call answered with, which is a reply either way. */
 export interface AskingReply {
@@ -170,31 +188,55 @@ export interface AskingReply {
 }
 
 /**
- * Whether the server answered the asking call at all.
+ * Whether a status is one a request that reached the function is refused in.
  *
- * Read before the code is, because only an answer that came back can say
- * anything about the schema. A dropped request is answered rather than raised by
- * this client, and its error carries no code, so a caller reading the code alone
- * would take a question the server never received for one it declined and would
- * report a write path that may not be there.
+ * @param status - What the reply came back at.
+ * @returns True where the function itself could have written the refusal.
+ */
+function reachedTheFunction(status: number): boolean {
+  if (REFUSED_AT_THE_DOOR.includes(status)) return false;
+  return status >= REACHED_THE_FUNCTION_FROM && status < REACHED_THE_FUNCTION_BEFORE;
+}
+
+/**
+ * Whether the function itself answered the asking call.
  *
- * A body PostgREST did not write, such as a proxy's own gateway page, carries no
- * code either and gets the same answer: whatever replied is not the thing being
- * asked.
+ * A positive test rather than a list of replies to refuse, because the refusals
+ * cannot be enumerated: PostgREST answers in front of the schema as well as
+ * through it, and most of those answers carry a real code of their own. So this
+ * names the two shapes that are the function answering, and everything else is a
+ * question that could not be put.
  *
- * A refused session is the case the code alone gets wrong rather than misses. An
- * expired token comes back at 401 carrying `PGRST301` and a forbidden one at 403
- * carrying `42501`, so both are real codes on replies that never reached the
- * function, and reading them as an answer would record that the account carries
- * the units on the strength of a door being shut.
+ * The first is a reply carrying no error at all, which is the call going through
+ * and not being refused.
+ *
+ * The second is a refusal in the 4xx range that carries a code, which is the
+ * function's own `P0001` refusal of the null half at 400 and PostgREST's
+ * `PGRST202` for a function it cannot find at 404, less the two statuses a
+ * request is stopped at the door with.
+ *
+ * Four things fail that test and each of them used to pass one version of it. A
+ * dropped request is answered rather than raised by this client, which is built
+ * without `throwOnError`, so `PostgrestBuilder.then` catches the transport
+ * failure and answers a reply of its own at status 0 whose code is the empty
+ * string. A gateway's own page carries no code either, because its body is not
+ * PostgREST's error shape. A 5xx carries a real code and is PostgREST's
+ * connection layer rather than its schema, so a pool that has run out and a
+ * schema cache that has not loaded both answer in front of the function. And a
+ * refused session carries a real code on a reply that stopped at the door.
+ *
+ * Reading any of the four as an answer records that the account carries the
+ * units on the strength of something that never asked. On an un-migrated project
+ * that is the whole defect back again: the row is then read, and its two column
+ * defaults are drawn over a gardener who has been reading imperial since their
+ * first screen.
  *
  * @param reply - What the client answered with.
- * @returns True where PostgREST itself replied.
+ * @returns True where the function itself answered.
  */
 export function askingWasAnswered(reply: AskingReply): boolean {
-  if (reply.status === NEVER_REACHED_THE_SERVER) return false;
-  if (REFUSED_AT_THE_DOOR.includes(reply.status)) return false;
-  return reply.error === null || (reply.error.code ?? '') !== '';
+  if (reply.error === null) return true;
+  return reachedTheFunction(reply.status) && (reply.error.code ?? '') !== '';
 }
 
 /**

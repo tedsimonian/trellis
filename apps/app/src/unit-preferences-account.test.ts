@@ -15,9 +15,16 @@ import { accountCarriesUnits } from './unit-preferences-account';
  * The shapes are the client's own rather than invented. It is built without
  * `throwOnError`, so it does not reject on a dropped request: it catches the
  * transport failure and answers a reply of its own at status 0, carrying an
- * error whose code is the empty string. That reply is the one this file exists
- * for, because it is the one a code comparison alone cannot tell from a real
- * refusal.
+ * error whose code is the empty string. That reply is the one this file was
+ * opened for, because it is the one a code comparison alone cannot tell from a
+ * real refusal.
+ *
+ * The replies PostgREST writes in front of its own schema are the rest of it,
+ * and they are worse: a refused session, an exhausted pool and a schema cache
+ * that has not loaded each carry a real code, so only reading the status apart
+ * from the code tells them from the function's own answer. That is why the edge
+ * asks a positive question, whether the function itself answered, rather than
+ * naming the replies to refuse.
  */
 
 /** What the mocked client answers this call with, set per test. */
@@ -126,6 +133,46 @@ const SESSION_FORBIDDEN = {
   statusText: 'Forbidden',
 };
 
+/**
+ * What PostgREST answers where it could not get a connection out of the pool.
+ *
+ * Its connection layer answering in front of the schema, and it carries a real
+ * code of its own. The function was never reached, so nothing about this reply
+ * says whether the schema holds it.
+ */
+const POOL_RAN_OUT = {
+  error: {
+    message: 'Could not connect with the database due to timeout in the pool',
+    details: null,
+    hint: null,
+    code: 'PGRST003',
+  },
+  data: null,
+  count: null,
+  status: 503,
+  statusText: 'Service Unavailable',
+};
+
+/**
+ * What it answers before its schema cache has loaded.
+ *
+ * The same thing one step along: it is up, it cannot see the schema yet, and the
+ * reply carries a real code. Reading it as the function answering would be
+ * reading "I cannot see the schema" as "the schema does not hold this".
+ */
+const SCHEMA_CACHE_NOT_LOADED = {
+  error: {
+    message: 'Could not query the database for the schema cache',
+    details: null,
+    hint: null,
+    code: 'PGRST002',
+  },
+  data: null,
+  count: null,
+  status: 503,
+  statusText: 'Service Unavailable',
+};
+
 /** A call that went through and was not refused, which a later schema could give. */
 const WENT_THROUGH = {
   error: null,
@@ -180,6 +227,22 @@ describe('accountCarriesUnits', () => {
     server.reply = SESSION_FORBIDDEN;
 
     await expect(accountCarriesUnits()).rejects.toThrow('permission denied');
+  });
+
+  it('raises where the pool ran out, which is a code in front of the function', async () => {
+    // The case a deny-list of statuses lets through: `PGRST003` is a real code
+    // on a 503, so anything that refuses only status 0, 401 and 403 reads it as
+    // PostgREST answering for the function. On an un-migrated project that lets
+    // the row be read and converts the gardener on one exhausted pool.
+    server.reply = POOL_RAN_OUT;
+
+    await expect(accountCarriesUnits()).rejects.toThrow('timeout in the pool');
+  });
+
+  it('raises where the schema cache had not loaded, for the same reason', async () => {
+    server.reply = SCHEMA_CACHE_NOT_LOADED;
+
+    await expect(accountCarriesUnits()).rejects.toThrow('schema cache');
   });
 
   it('says it does for a call that went through', async () => {

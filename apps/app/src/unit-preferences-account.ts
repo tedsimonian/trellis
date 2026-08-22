@@ -51,19 +51,21 @@ const COULD_NOT_ASK = 'The account could not be asked whether it holds the units
  * answers are told apart deterministically: a schema that carries it refuses,
  * and a schema that does not answers `PGRST202`.
  *
- * **Only an answer that came back may answer this at all**, which is why the
- * reply is asked whether the server replied before it is asked what it said.
- * This client is built without `throwOnError`, so a dropped request comes back
- * as a reply of its own carrying no code, and reading the code alone would
- * report a write path that may not be there. On an un-migrated project that is
- * the whole defect back again: the row is then read, and its two column defaults
- * are drawn over a gardener who has been reading imperial since their first
- * screen.
+ * **Only the function's own answer may answer this at all**, which is why the
+ * reply is asked whether the function answered before it is asked what it said.
+ * `askingWasAnswered` is a positive test for exactly that: a call that went
+ * through, or a 4xx refusal carrying a code. Everything else replied in front of
+ * the function and can say nothing about the schema, however real the code it
+ * carries. On an un-migrated project reading one of those as an answer is the
+ * whole defect back again: the row is then read, and its two column defaults are
+ * drawn over a gardener who has been reading imperial since their first screen.
  *
  * So a question that could not be put raises, along with a refused connection, a
- * timeout and an expired session. All four are statements about the network or
- * the session rather than about the schema, and the store treats them as an
- * account it could not reach, which draws the device copy and writes nothing.
+ * timeout, an expired session, and a pool or a schema cache answering 5xx in
+ * front of the function. All of them are statements about the network, the
+ * session or PostgREST's own connection layer rather than about the schema, and
+ * the store treats them as an account it could not reach, which draws the device
+ * copy and writes nothing.
  *
  * @returns True where the account carries the write path.
  * @throws {Error} When the question could not be put at all.

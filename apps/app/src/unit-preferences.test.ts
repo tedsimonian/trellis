@@ -148,6 +148,9 @@ describe('askingWasAnswered', () => {
     // dropped request and answers a reply of its own at status 0. Nothing in it
     // came from the server, so nothing in it can say what the schema holds.
     expect(askingWasAnswered({ error: { code: '' }, status: 0 })).toBe(false);
+    // And a code on such a reply is still not the function answering, because
+    // the status says the request never got as far as one.
+    expect(askingWasAnswered({ error: { code: 'PGRST202' }, status: 0 })).toBe(false);
   });
 
   it('says no for an answer carrying no code, whatever its status', () => {
@@ -155,9 +158,26 @@ describe('askingWasAnswered', () => {
     // nothing and is reported as a message with no code beside it.
     expect(askingWasAnswered({ error: { code: '' }, status: 502 })).toBe(false);
     expect(askingWasAnswered({ error: {}, status: 502 })).toBe(false);
+    expect(askingWasAnswered({ error: { code: '' }, status: 400 })).toBe(false);
   });
 
-  it('says yes for anything PostgREST itself answered, refusal included', () => {
+  it('says no for PostgREST answering in front of its own schema', () => {
+    // A 5xx is the connection layer rather than the function: `PGRST003` is a
+    // pooled connection timing out and `PGRST002` is the schema cache not
+    // loaded, and both carry a real code, so a reader that checked only for a
+    // code would take "I cannot see the schema" for "the schema does not hold
+    // this" and let an un-migrated project's column defaults be read.
+    expect(askingWasAnswered({ error: { code: 'PGRST003' }, status: 503 })).toBe(false);
+    expect(askingWasAnswered({ error: { code: 'PGRST003' }, status: 504 })).toBe(false);
+    expect(askingWasAnswered({ error: { code: 'PGRST002' }, status: 503 })).toBe(false);
+  });
+
+  it('says no for a session stopped at the door, which carries a code too', () => {
+    expect(askingWasAnswered({ error: { code: 'PGRST301' }, status: 401 })).toBe(false);
+    expect(askingWasAnswered({ error: { code: '42501' }, status: 403 })).toBe(false);
+  });
+
+  it('says yes for the function itself answering, refusal included', () => {
     expect(askingWasAnswered({ error: { code: 'PGRST202' }, status: 404 })).toBe(true);
     expect(askingWasAnswered({ error: { code: 'P0001' }, status: 400 })).toBe(true);
     expect(askingWasAnswered({ error: null, status: 204 })).toBe(true);

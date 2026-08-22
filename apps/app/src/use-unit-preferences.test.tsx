@@ -36,6 +36,12 @@ import { useUnitPreferences } from './use-unit-preferences';
  * account holding the discarded answer and the next launch drawing it over the
  * gardener.
  *
+ * **The device copy keeping up with the account.** Two rows pressed inside one
+ * round trip start a write each, so every landing after the first is disarmed by
+ * a later press. The copy was refreshed from the write's own handler, which
+ * skipped it on each of those, so the account settled correctly and this handset
+ * went on holding the value it opened with.
+ *
  * **The account having nowhere to put the answer.** Migration 0035 is what
  * creates the write path and it is written and unapplied, so every project the
  * app can reach today refuses the write. Both branches of that one condition are
@@ -53,6 +59,15 @@ const FAILED = 'failed';
 /** The two controls that move length alone, so one row can be pressed twice. */
 const TO_METRIC = 'to metric';
 const TO_IMPERIAL = 'to imperial';
+
+/**
+ * How many writes one chain of presses may start before the test gives up.
+ *
+ * The longest chain here settles in three, so this is a bound on a store that
+ * never converges rather than an expectation of a count: it turns that defect
+ * into a failed assertion instead of a run that hangs.
+ */
+const WRITES_BEFORE_GIVING_UP = 8;
 
 /**
  * The theme, fixed rather than resolved.
@@ -444,6 +459,71 @@ describe('the gardener changing one row twice inside one round trip', () => {
     expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
     expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
     expect(account.write).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the gardener changing two rows inside one round trip', () => {
+  it('leaves the device holding what the account settled on', async () => {
+    // The other shape of an overlapping write, and the one the first press
+    // cannot reach: two different rows, so each press starts a write while the
+    // one before it is still in the air. Every landing after the first is
+    // therefore disarmed by a later press or by the recording that follows one.
+    //
+    // Refreshing the device copy in the write's own handler skipped it on every
+    // one of those landings, so the account settled correctly and this handset
+    // went on holding what it had before either press. Offline, the next launch
+    // then drew the discarded answer back over the gardener.
+    const sent: { preferences: UnitPreferences; land: () => void }[] = [];
+    account.write.mockImplementation(
+      (preferences) =>
+        new Promise<void>((resolve) => {
+          sent.push({
+            preferences,
+            land: () => {
+              resolve();
+            },
+          });
+        }),
+    );
+
+    await open('imperial');
+    await fireEvent.press(screen.getByTestId(BOTH));
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    expect(sent[0]?.preferences).toEqual(PRESSED);
+
+    // The second press, on the other row, before the first write has landed.
+    // What it settles on is neither the copy nor the first press, so a copy left
+    // holding either one is visible.
+    await fireEvent.press(screen.getByTestId(TO_IMPERIAL));
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    expect(sent[1]?.preferences).toEqual(ANSWERED_ELSEWHERE);
+
+    // Then the whole chain lands, in the order the account took it, each landing
+    // free to start one more write.
+    for (let landed = 0; landed < sent.length && landed < WRITES_BEFORE_GIVING_UP; landed += 1) {
+      const write = sent[landed];
+      await act(async () => {
+        write?.land();
+        await Promise.resolve();
+      });
+    }
+
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
+    expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
+    // The account was given the settled answer last of all, and the copy on the
+    // device is that same answer rather than the value this handset opened on.
+    expect(sent.at(-1)?.preferences).toEqual(ANSWERED_ELSEWHERE);
+    await waitFor(() => {
+      expect(storage.setItem).toHaveBeenLastCalledWith(
+        UNIT_PREFERENCES_KEY,
+        JSON.stringify(ANSWERED_ELSEWHERE),
+      );
+    });
   });
 });
 
