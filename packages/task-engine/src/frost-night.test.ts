@@ -11,11 +11,16 @@ describe('the phrase a frost task uses for its own night', () => {
     expect(frostNightPhrase(0, parseIsoDate(TUESDAY))).toBe('tonight');
   });
 
-  it('calls the night after it tomorrow night', () => {
-    expect(frostNightPhrase(1, parseIsoDate('2027-04-14'))).toBe('tomorrow night');
+  it('names the weekday from one night out rather than calling it tomorrow night', () => {
+    // The slot is frozen into the headline at promotion and a frost card lives
+    // to dusk on the frosty night, so a card raised the day before is still the
+    // one on the screen that night: "tomorrow night" then named the night after
+    // the frost. Only "tonight" may be relative, because its own window closes
+    // that evening.
+    expect(frostNightPhrase(1, parseIsoDate('2027-04-14'))).toBe('on Wednesday night');
   });
 
-  it('names the weekday from two nights out, which is where one stops being odd', () => {
+  it('names the weekday for every further night the lookahead can reach', () => {
     expect(frostNightPhrase(2, parseIsoDate('2027-04-15'))).toBe('on Thursday night');
     expect(frostNightPhrase(3, parseIsoDate('2027-04-16'))).toBe('on Friday night');
   });

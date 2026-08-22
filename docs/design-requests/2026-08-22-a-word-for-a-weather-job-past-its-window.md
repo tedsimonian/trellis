@@ -72,9 +72,13 @@ A cold snap arriving on Thursday therefore produces a card on Tuesday morning te
 
 **Fixed by closing the window on the frosty night and naming that night.**
 `pushFrostProtect` now runs the window from the pass to the end of the night the frost falls on, which is the shape `timeline-window-bar.html` draws for a weather job and the shape `apps/app/src/day/window.ts` already read: the event is the window's final day and the hatch sits on it.
-`frostNightPhrase` in `packages/task-engine/src/frost-night.ts` turns the count of nights into the phrase both templates now carry, which is `tonight`, `tomorrow night` or `on Thursday night`.
+`frostNightPhrase` in `packages/task-engine/src/frost-night.ts` turns the count of nights into the phrase both templates now carry, which is `tonight` for the night of the pass and `on Thursday night` for every night past it.
 Two nights' notice was kept rather than dropped, because a gardener who first hears about Thursday's frost on Thursday evening cannot buy fleece or move pots.
 One side effect is worth recording: the three separate cards a Thursday frost used to raise on the Tuesday, the Wednesday and the Thursday are now one, because `rejectForDuplicate` keys on an overlapping window and the three eighteen-hour windows never overlapped.
+
+A third shape, `tomorrow night`, shipped in the first pass and came straight back out.
+The slot is filled at generation and frozen into `tasks.headline` at promotion, and the one card that survives a cold snap is the earliest one, so a card raised the day before a frost was still the card on the screen on the night itself and read `Cover the tomato tomorrow night` about the night after the frost, under a push saying tonight.
+`tonight` is the only relative phrase the product may write, because a frost window now closes at dusk on the frosty night and so cannot survive its own evening; everything further out is absolute.
 
 ### 2. A live frost card never says the word Frost
 

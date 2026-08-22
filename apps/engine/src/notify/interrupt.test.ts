@@ -20,8 +20,9 @@ const AT = new Date('2027-04-16T18:00:00Z');
  * A pass at five in the Seoul morning, which is the day before in UTC.
  *
  * The whole of the timezone case in one instant: 2027-04-15T20:00Z is 05:00 on
- * the 16th in Seoul, so a frost on the 16th is tonight where the bed is and
- * tomorrow night if the count is taken off the UTC date.
+ * the 16th in Seoul, so a frost on the 16th is tonight where the bed is and a
+ * night away if the count is taken off the UTC date, which the title would then
+ * name by a weekday.
  */
 const SEOUL_MORNING = new Date('2027-04-15T20:00:00Z');
 
@@ -132,7 +133,7 @@ describe('composeFrostInterrupt', () => {
     // Five in the Seoul morning is the previous day in UTC, so a count taken off
     // the UTC date makes tonight's frost a night away: the interrupt would hold
     // its breakthrough for a night that has already been, and the title would
-    // say tomorrow night about a frost arriving before dawn.
+    // name the following weekday for a frost arriving before dawn.
     const message = composeFrostInterrupt({
       tasks: [
         frostTask({

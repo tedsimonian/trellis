@@ -283,11 +283,12 @@ const DAYS_IN_A_WEEK = 7;
 /**
  * The fewest nights ahead at which a frost is named by its weekday.
  *
- * Two, because `frostNightPhrase` calls the two nearer nights tonight and
- * tomorrow night. Named so the sweep below asks for a count the generator can
- * really produce rather than one past the band's own lookahead.
+ * One, because `frostNightPhrase` calls only the night of the pass tonight and
+ * names every night past it by its weekday. Named so the sweep below asks for a
+ * count the generator can really produce rather than one past the band's own
+ * lookahead.
  */
-const WEEKDAY_SHAPE_FROM_NIGHTS = 2;
+const WEEKDAY_SHAPE_FROM_NIGHTS = 1;
 
 /**
  * The longest phrase a frost task can name its own night with.
@@ -301,7 +302,6 @@ const WEEKDAY_SHAPE_FROM_NIGHTS = 2;
  */
 const WIDEST_FROST_NIGHT = [
   frostNightPhrase(0, A_MONDAY),
-  frostNightPhrase(1, A_MONDAY),
   ...Array.from({ length: DAYS_IN_A_WEEK }, (_unused, day) =>
     frostNightPhrase(WEEKDAY_SHAPE_FROM_NIGHTS, addDays(A_MONDAY, day)),
   ),

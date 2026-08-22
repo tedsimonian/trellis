@@ -344,11 +344,42 @@ describe('frost protection', () => {
   });
 
   it('counts the nights from the day the garden is having, not the UTC date', async () => {
-    // Five in the Seoul morning is the previous day in UTC. Counted from that,
-    // a frost falling before dawn is a night away: the card would call tonight
-    // tomorrow night, the window would run a whole day past the night it is
-    // about, and a frost at the far edge of its band would slip past the
-    // lookahead gate.
+    // Three in the Chicago afternoon is already the next day four hours later in
+    // UTC. Counted from the instant, tomorrow night is four hours away, which
+    // truncates to nought nights: the card would say "tonight" about a frost the
+    // gardener has a whole day to prepare for, and the window would close at
+    // dusk today rather than on the night it is about. Counted from the garden's
+    // own calendar day it is one night out, which the card names by its weekday.
+    const chicagoAfternoon = new Date('2027-04-15T20:00:00.000Z');
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        at: chicagoAfternoon,
+        forecast: forecastFrom(APRIL_DATES, [
+          {},
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost?.slot_values['frost_night']).toBe('on Friday night');
+    expect(frost?.window_end.toISOString()).toBe('2027-04-16T18:00:00.000Z');
+  });
+
+  it('reads a garden east of UTC on its own day too, where the UTC date is yesterday', async () => {
+    // The mirror of the case above. Five in the Seoul morning is the previous
+    // day in UTC, so a frost falling before dawn is tonight where the bed is
+    // standing and the card has to say so.
     const seoulMorning = new Date('2027-04-15T20:00:00.000Z');
     const context = await contextAt(
       '2027-04-16',

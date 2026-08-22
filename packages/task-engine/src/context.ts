@@ -35,7 +35,7 @@ export interface GenerationContext {
    * garden's own calendar date, and the UTC date of the instant is a different
    * date for half the world at five in the morning. A Seoul pass at 05:00 local
    * runs at 20:00 UTC the day before, so a frost that night counted as a night
-   * away and the card called it tomorrow night.
+   * away and the card named it by the weekday after the one it fell on.
    *
    * `Intl` is what turns an instant into a garden's own day and Hermes does not
    * ship it everywhere, which is why this arrives already answered rather than

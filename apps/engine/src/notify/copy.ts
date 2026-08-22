@@ -66,12 +66,12 @@ export function nextThingLine(weekday: string): string {
  * and all of the warning is in the minus sign.
  *
  * **The night is named by `frostNightPhrase` and not here.** This wrote its own
- * two shapes until 22 August 2026, `tonight` and `on {weekday} night`, while the
- * task whose headline travels in the body beneath it took its night from the
- * task engine's three. One message then named one night twice, in two different
- * words: "Frost on Wednesday night" over "Cover the tomato tomorrow night". One
- * night, one name, so the phrase comes from the one function that decides it and
- * this sentence only puts it in a title.
+ * shapes until 22 August 2026 and counted the nights off its own calendar, while
+ * the task whose headline travels in the body beneath it took its night from the
+ * task engine. One message could then name one night twice, in two different
+ * words: "Frost on Wednesday night" in the title over "Cover the tomato tonight"
+ * in the body. One night, one name, so the phrase comes from the one function
+ * that decides it and this sentence only puts it in a title.
  *
  * @param temperature - The night's low, already in the gardener's own scale.
  * @param nightsAway - Whole calendar days from now to that night, in the garden's
