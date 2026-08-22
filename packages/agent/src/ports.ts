@@ -86,7 +86,13 @@ export interface ReviewTaskRecord {
   readonly headline: string;
   /** Where the job stands now. `completed` is the one value that means the gardener did it. */
   readonly status: TaskStatus;
-  /** The day the job's window closes, as an ISO date in the garden's own zone. */
+  /**
+   * The last day the job can still be done on, as an ISO date.
+   *
+   * `lastUsableDate` in `@trellis/domain` and no other reading, because every
+   * surface that names this day reads it there and two of them naming two days
+   * for one job is the defect that function exists to state once.
+   */
   readonly window_closes_on: string;
 }
 

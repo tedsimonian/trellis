@@ -1,4 +1,4 @@
-import { addDays, TASK_STATUS_VALUES } from '@trellis/domain';
+import { addDays, lastUsableDate, TASK_STATUS_VALUES } from '@trellis/domain';
 import type { ReviewDiaryNote, ReviewTaskRecord } from '@trellis/agent';
 import { z } from 'zod';
 
@@ -90,13 +90,21 @@ export async function readDiaryWindow(
  * window says nothing about whether the weather it was asked for has passed.
  * All three come off the same row and none of them costs another read.
  *
- * The two dates are written in the garden's own zone, the way the diary's are,
- * so the reviewer is never shown two blocks that disagree about what day it is.
+ * The two dates are read differently on purpose, and unifying them is the fault
+ * to avoid rather than the tidying to do. `asked_on` is a moment in somebody's
+ * life, so it is stated in the garden's own zone the way the diary's dates are.
+ * `window_closes_on` is the last day a job can still be done on, which is
+ * `lastUsableDate` in `@trellis/domain` and nothing else: it steps back from an
+ * exclusive end and reads in UTC, because the engine places every window on a
+ * UTC day boundary. A second reading of a window end is exactly what that
+ * function exists to prevent, and a reviewer naming a different last day from
+ * the task card, the window bar, the completion picker, the season sheet and
+ * the engine's own `closed_on` slot is this branch's own defect again.
  *
  * @param client - The database client.
  * @param spaceId - The space.
  * @param at - The instant the pass is running at.
- * @param timeZone - The garden's own timezone, which its dates are stated in.
+ * @param timeZone - The garden's own timezone, which the day it was asked on is stated in.
  * @returns The tasks, oldest first.
  */
 export async function readRecentTasks(
@@ -121,6 +129,6 @@ export async function readRecentTasks(
     asked_on: calendarDayIn(timeZone, new Date(row.created_at)),
     headline: row.headline,
     status: row.status,
-    window_closes_on: calendarDayIn(timeZone, new Date(row.window_end)),
+    window_closes_on: lastUsableDate({ window_end: new Date(row.window_end) }),
   }));
 }

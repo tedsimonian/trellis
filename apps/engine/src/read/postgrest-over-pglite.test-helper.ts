@@ -14,16 +14,16 @@ import type { EngineClient } from '../supabase.js';
  * lists, its own filters and its own Zod schemas at the boundary.
  *
  * It covers exactly the shapes the readers in this directory use and nothing
- * else: `select`, `eq`, `is`, `order`, and one embedded resource. Anything else
- * raises rather than quietly returning the wrong rows, because a helper that
- * guessed would make a passing test mean nothing.
+ * else: `select`, `eq`, `is`, `gte`, `in`, `order`, and one embedded resource.
+ * Anything else raises rather than quietly returning the wrong rows, because a
+ * helper that guessed would make a passing test mean nothing.
  */
 
-/** One condition on a query, in the two operators the readers use. */
+/** One condition on a query, in the four operators the readers use. */
 interface Condition {
   readonly column: string;
-  readonly operator: 'IS' | '=';
-  readonly value: string | null;
+  readonly operator: 'IS' | '=' | '>=' | 'IN';
+  readonly value: string | null | readonly string[];
 }
 
 /** Everything one request has been told before it is sent. */
@@ -107,13 +107,20 @@ async function selectList(db: PGlite, request: Request): Promise<string> {
   return parts.join(', ');
 }
 
+/** One condition's right-hand side as SQL: a literal, NULL, or a parenthesised list. */
+function asSql(value: Condition['value']): string {
+  if (value === null) return 'NULL';
+  if (typeof value === 'string') return `'${value}'`;
+  return `(${value.map((one) => `'${one}'`).join(', ')})`;
+}
+
 /** The WHERE clause, or nothing where the request carries no condition. */
 function whereClause(request: Request): string {
   if (request.conditions.length === 0) return '';
-  const parts = request.conditions.map((condition) => {
-    const value = condition.value === null ? 'NULL' : `'${condition.value}'`;
-    return `${request.table}.${condition.column} ${condition.operator} ${value}`;
-  });
+  const parts = request.conditions.map(
+    (condition) =>
+      `${request.table}.${condition.column} ${condition.operator} ${asSql(condition.value)}`,
+  );
   return ` WHERE ${parts.join(' AND ')}`;
 }
 
@@ -168,8 +175,16 @@ function requestFor(db: PGlite, table: string): unknown {
       request.conditions.push({ column, operator: 'IS', value });
       return builder;
     },
-    order(column: string): unknown {
-      request.order = column;
+    gte(column: string, value: string): unknown {
+      request.conditions.push({ column, operator: '>=', value });
+      return builder;
+    },
+    in(column: string, values: readonly string[]): unknown {
+      request.conditions.push({ column, operator: 'IN', value: values });
+      return builder;
+    },
+    order(column: string, options?: { readonly ascending?: boolean }): unknown {
+      request.order = `${column} ${options?.ascending === false ? 'DESC' : 'ASC'}`;
       return builder;
     },
     then<TResult>(
