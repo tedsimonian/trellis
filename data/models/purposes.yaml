@@ -58,7 +58,7 @@ purposes:
     min_judgement_score: 0.94
     models:
       - google/gemini-2.5-flash-lite
-      - openai/gpt-5-mini
+      - openai/gpt-5-nano
     reasoning: >-
       Reads a gardener's own diary and decides whether a job the deterministic
       validator already passed is still worth asking for. Wants comprehension
@@ -79,17 +79,36 @@ purposes:
       18, sonnet-5 among them. That does not change the choice: this one still
       scores 18 of 18, and it is the only model that has scored 18 of 18 on both
       runs, at a fiftieth of what the dearest model that also clears it costs.
-      It is not the cheapest model clearing the bar: openai/gpt-5-nano is half
-      the input price at the same output price, and it scored 18 of 18 on
-      2026-08-22 against 16 of 18 on 2026-08-13, so it has one run at full marks
-      where this one has two. One run at full marks is not two, and that is the
-      whole of the ground for holding the choice here rather than moving it;
-      whether it is ground enough is filed as
-      trellis-review-job-may-belong-on-a-cheaper-model, which this task blocks.
-      What it changes is the fallback, which is now a real rung rather than a
-      formality.
-      openai/gpt-5-mini at 0.25 and 2.00 is that rung: 17 of 18 before, 18 of 18
-      after, and it has never vetoed the frost case.
+      It is still not the cheapest model clearing the bar, and the ground for
+      holding it here has narrowed rather than gone. openai/gpt-5-nano is half
+      the input price at the same output price, and it scored 16 of 18 on
+      2026-08-13, 18 of 18 on 2026-08-22 and 18 of 18 again on 2026-08-23, so
+      the gap is now three runs at full marks against two consecutive ones
+      rather than two against one. Whether that is ground enough to move the
+      first rung is filed as trellis-review-job-may-belong-on-a-cheaper-model,
+      which this task blocks, and it is that ticket's decision rather than this
+      one's.
+      openai/gpt-5-nano is the second rung, at 0.05 and 0.40. It took the rung
+      from openai/gpt-5-mini on 2026-08-23, and the reason is the one case this
+      bar exists for: through the corrected prompt gpt-5-mini scores 16 of 18
+      and vetoes frost-protection-stands in one round of three, which is the
+      verdict a fallback for this job may not get wrong. It scored 18 of 18 on
+      2026-08-22, so what changed is what the suite can see rather than the
+      model: suite 3 states today in the garden's own calendar where suite 2
+      stated an ISO instant, and saying the model got worse would be a claim
+      nothing here measured.
+      Three other models cleared the bar on 2026-08-23 and are not rungs.
+      openai/gpt-4.1-mini and anthropic/claude-sonnet-5 both scored 18 of 18 on
+      the same two runs nano did, so neither is behind it on evidence and both
+      are behind it on price: 0.40 and 1.60 for the first and 2.00 and 10.00 for
+      the second, against 0.05 and 0.40 here. A ladder reached only when the
+      first rung is unreachable is not the place to spend eight times the input
+      price, still less forty. gpt-4.1-mini also carries the worse record on the
+      case that decides this job, at three vetoes of the frost case out of three
+      on 2026-08-13 where nano's worst run vetoed it once.
+      alibaba/qwen3.7-flash is the third, and it clears the bar on one run only:
+      15 of 18 on 2026-08-22 and 17 of 18 on 2026-08-23, with no run at full
+      marks in its record at all. One qualifying run is not two.
   - id: synthesis.weather_clause
     tier: reduced
     # A headline, at most a handful of slots and at most a handful of forecast

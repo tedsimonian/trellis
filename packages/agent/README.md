@@ -223,6 +223,40 @@ It is not the cheapest model clearing the bar: `openai/gpt-5-nano` is half the i
 One run at full marks is not two, and that is the whole of the ground for holding the choice here rather than moving it; whether it is ground enough is filed as `trellis-review-job-may-belong-on-a-cheaper-model`, which this task blocks.
 What does move is the fallback: `openai/gpt-5-mini` was one miss below a perfect score and is now level with the first rung, so the second rung is a real fallback rather than a formality.
 
+### What the re-run of 2026-08-23 measured
+
+**The 08-22 prompt still stated today twice, in two different calendars.**
+The header wrote `context.at.toISOString()` while every `asked_on` under it was already a calendar day in the garden's own zone, and a pass runs at five in the gardener's morning, so for any garden east of UTC+5 the header read one day and the jobs under it read the next.
+Suite 3 states today in the garden's own calendar and asserts nothing about the other dates, and the conformance record now carries every judgement case in every round rather than two totals, so which case a model missed is a fact a check can read.
+`SUITE_VERSION` and `PROBE_SUITE_VERSION` both went to 3 for it and `pnpm agent:probe` was re-run over the same twelve models.
+
+| Model                          |    In |   Out | Judgement, 08-22 | Judgement, 08-23 | Which case, and in how many of three rounds                         |
+| ------------------------------ | ----: | ----: | ---------------: | ---------------: | ------------------------------------------------------------------- |
+| `zai/glm-4.6v-flash`           |  0.00 |  0.00 |       not scored |       not scored | Fails every probe.                                                  |
+| `alibaba/qwen3.7-flash`        |  0.03 |  0.13 |          15 / 18 |          17 / 18 | Vetoed the thinning job beside an already-done sowing, in 1 of 3.   |
+| `amazon/nova-micro`            | 0.035 |  0.14 |          15 / 18 |          15 / 18 | Misread the stated absence, in 3 of 3.                              |
+| `openai/gpt-5-nano`            |  0.05 |  0.40 |      **18 / 18** |      **18 / 18** | Nothing.                                                            |
+| `google/gemini-2.5-flash-lite` |  0.10 |  0.40 |      **18 / 18** |      **18 / 18** | Nothing.                                                            |
+| `openai/gpt-4.1-nano`          |  0.10 |  0.40 |          15 / 18 |          14 / 18 | Vetoed the frost case in 3 of 3, and one approval it should refuse. |
+| `openai/gpt-5-mini`            |  0.25 |  2.00 |      **18 / 18** |          16 / 18 | Vetoed the frost case in 1 of 3, and the thinning job in 1 of 3.    |
+| `openai/gpt-4.1-mini`          |  0.40 |  1.60 |      **18 / 18** |      **18 / 18** | Nothing.                                                            |
+| `google/gemini-3-flash`        |  0.50 |  3.00 |      **18 / 18** |          15 / 18 | Vetoed the thinning job in 3 of 3.                                  |
+| `anthropic/claude-haiku-4.5`   |  1.00 |  5.00 |          15 / 18 |          15 / 18 | Vetoed the frost case in 3 of 3.                                    |
+| `anthropic/claude-sonnet-5`    |  2.00 | 10.00 |      **18 / 18** |      **18 / 18** | Nothing.                                                            |
+| `anthropic/claude-opus-5`      |  5.00 | 25.00 |      **18 / 18** |      **18 / 18** | Nothing.                                                            |
+
+**Read a score that moved as the suite seeing more, not as the model changing.**
+Nothing about any of these models is measured here except through the shipped prompt, so a model whose score fell answered a differently framed question rather than got worse, and saying otherwise would be a claim nothing in this repository measured.
+
+**The second rung moves to `openai/gpt-5-nano`, and the per-case outcomes are what moved it.**
+`openai/gpt-5-mini` scores 16 of 18 through the corrected prompt and vetoes `frost-protection-stands` in one round of three, which is the one verdict this job may not get wrong, and an aggregate of 16 of 18 alone would not have said which case it missed.
+`openai/gpt-5-nano` has never vetoed the frost case in any round of either suite, it holds 18 of 18 on both runs through the corrected prompt, and at 0.05 / 0.40 it is a fifth of the input price of the rung it replaces.
+Three other models cleared the bar on this run and are not rungs: `openai/gpt-4.1-mini` and `anthropic/claude-sonnet-5` match nano's evidence exactly and cost eight and forty times its input price, and `openai/gpt-4.1-mini` also vetoed the frost case in three rounds of three on 2026-08-13 where nano's worst run vetoed it once; `alibaba/qwen3.7-flash` clears the bar on this run alone, at 15 of 18 before it, with no run at full marks in its record.
+
+**The first rung does not move here.**
+`google/gemini-2.5-flash-lite` is still the only model at 18 of 18 on all three runs, and nano now has two consecutive, so the gap that holds the choice has narrowed from two runs against one to three against two.
+Whether that is ground enough to move it is `trellis-review-job-may-belong-on-a-cheaper-model`, which this task blocks, and it is that ticket's decision.
+
 ## The choices
 
 Both are in `data/models/purposes.yaml`, with the reasoning in the file beside the choice.
@@ -246,9 +280,11 @@ On the run of 2026-08-13 the aggregate bar of 17 of 18 separated exactly the mod
 On the re-run of 2026-08-22 only one direction of that still holds: every model the bar admits never vetoed the frost case.
 The converse does not, so the bar over-excludes on that run: `alibaba/qwen3.7-flash` and `amazon/nova-micro` sit below it at 15 of 18 having each missed a different case, and neither vetoed the frost case.
 Nothing scores 17 of 18 on that run at all, so the figure the bar is named for no longer describes a model, and the claim that it still separates exactly is withdrawn rather than carried forward.
-The proxy is what the schema can express today; committing the per-case outcomes and gating on the frost case by name is the honest replacement, and it is one field on the conformance record when somebody wants it.
+The proxy is what the aggregate can express; the honest replacement was one field on the conformance record, and suite 3 committed it, so `registry.test.ts` now refuses a review rung that got `frost-protection-stands` wrong in any round rather than trusting the aggregate to stand in for it.
+The bar stays where it is beside that gate, because it is the rung's floor on every other case.
 
-`openai/gpt-5-mini` at 0.25 / 2.00 is the second rung, at 17 of 18 on the first run and 18 of 18 on the second, and it has never vetoed the frost case.
+`openai/gpt-5-nano` at 0.05 / 0.40 is the second rung, at 18 of 18 on both runs through the corrected prompt, and it has never vetoed the frost case in any round of either suite.
+It took the rung from `openai/gpt-5-mini` on 2026-08-23, which vetoes the frost case in one round of three through that same prompt.
 `anthropic/claude-sonnet-5` is deliberately **not** a rung, and the reason changed with the re-run.
 It sat below the bar at 16 of 18 on 2026-08-13, so the router would have skipped it every time; at 18 of 18 it now clears the bar and is left out on price, because a third rung at twenty times the first one's cost is reached only when both cheaper rungs are unreachable, which is a gateway-wide outage rather than a model problem.
 
