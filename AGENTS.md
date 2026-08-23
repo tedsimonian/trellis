@@ -1431,7 +1431,7 @@ The SQL side agrees: `trellis_task_window_state(status, start, end, at)` holds t
 **A window ends at an instant, and the day the gardener is told is the day before it.**
 `lastUsableDate` in `@trellis/domain` is the one place that conversion happens, and it is read in UTC because the engine places every window on a UTC day boundary.
 A window closing at midnight on Sunday leaves the whole of Saturday and none of Sunday, so the end instant itself is never named to anybody.
-Six readers take it: the task card's kicker, the window bar's right-hand end, the completion picker's closed row, the season sheet's due date, the garden row's `By Sat`, and the engine's own `closed_on` slot on a confirmation.
+Seven readers take it: the task card's kicker, the window bar's right-hand end, the completion picker's closed row, the season sheet's due date, the garden row's `By Sat`, the engine's own `closed_on` slot on a confirmation, and the `window_closes_on` the reviewer is told about a past job in `apps/engine/src/read/recent.ts`.
 The garden row read the end instant straight until 2026-08-18 and so was a day late on every job with a window.
 `apps/app/src/ui/last-day.test.tsx` drives all four drawn surfaces and `apps/app/src/day/last-day.test.ts` asks the same question from nine hours either side of UTC, because reading the last instant in the device's zone would put every gardener east of UTC a day out.
 The same rule sets where "closing this week" turns: `daysLeft` in `apps/app/src/day/window.ts` counts to that day, and `day/day.ts` ranks a job and justifies a quiet day off the same count.

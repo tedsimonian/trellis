@@ -5,6 +5,7 @@ import { candidateOrdinal } from './prompt.js';
 import {
   batchMismatch,
   createTaskBatchReviewer,
+  REVIEW_TEMPERATURE,
   reviewResponseSchema,
   verdictCounts,
   verdictsAgainstCandidates,
@@ -131,6 +132,21 @@ describe('the review pass', () => {
     expect(outcome.run.input_tokens).toBe(STUB_USAGE.inputTokens);
     expect(outcome.run.cost_usd).toBeGreaterThan(0);
     expect(outcome.run.degraded_reason).toBeNull();
+  });
+
+  it('pins the sampling temperature on the call it actually makes', async () => {
+    // A veto-only gate against a fixed rule set, under a strict schema, has to
+    // be replayable before a verdict can be argued with. Left at the provider's
+    // default, twelve identical calls over one garden on 2026-08-22 returned
+    // nought, one or two approvals of the same three jobs. The claim is about
+    // the request that reaches the adapter, because a constant declared and not
+    // passed changes nothing about what the provider is asked.
+    const registry = registryOf([{ id: 'v/model' }], everyPurpose(['v/model']));
+    const adapter = stubAdapter([{ kind: 'object', value: answerFor('approved') }]);
+    await createTaskBatchReviewer({ registry, adapter, now }).review(CASE.candidates, CASE.context);
+    expect(adapter.requests).toHaveLength(1);
+    expect(adapter.requests[0]?.temperature).toBe(REVIEW_TEMPERATURE);
+    expect(REVIEW_TEMPERATURE).toBe(0);
   });
 
   it('states a failure rather than throwing when no model meets the tier', async () => {

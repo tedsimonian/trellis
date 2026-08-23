@@ -46,7 +46,7 @@ export interface ReviewVerdict {
  * The diary is user-writable and model-readable, which makes it a prompt
  * injection surface. It is delimited and labelled as user content everywhere it
  * is rendered into a prompt, and it never goes into the system prompt. See
- * `renderDiary` in `prompt.ts`, which is the only place it is written out.
+ * `diaryBlock` in `prompt.ts`, which is the only place it is written out.
  */
 export interface ReviewDiaryNote {
   /** The day the note is filed against, as an ISO date. */
