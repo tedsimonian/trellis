@@ -884,10 +884,11 @@ export type JobSubject =
    * The frost interrupt, and it is one grain coarser than the two above because
    * the sheet is coarser: fleece thrown over a bed lands on the radish and the
    * basil alike, and it does not ask what is under it before it keeps the frost
-   * off. Both frost templates already say so in the words the gardener reads,
-   * naming the container as the thing that gets covered rather than the plant,
-   * so the act the card asks for was always scoped to the container while the
-   * card it was asked on was scoped to the crop.
+   * off. Both frost templates already say so in the words the gardener reads:
+   * the outdoor card body is "Cover the {container_label}", and the greenhouse
+   * instructions are "cover the plants in the {container_label} with fleece
+   * before dusk". So the act the card asks for was always scoped to the
+   * container while the card it was asked on was scoped to the crop.
    *
    * **The container and not the structure over it**, which is the choice this
    * value records. A greenhouse is not a cover: plan section 6.6 says a

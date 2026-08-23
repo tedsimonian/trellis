@@ -881,20 +881,23 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // A probability is not a measurement: percent is the same figure in every
     // unit system, so it is written out as it stands.
     measurement_slots: { temperature_min: TEMPERATURE },
-    // This card names no night and no time of day, deliberately, and both
-    // absences are the same rule. `coverFirstFrostyNight` offers it up to three
-    // nights before the frost, so "tonight" was false on the Tuesday of a
-    // Thursday frost; and the product holds no time of day anywhere, so "before
-    // dusk" was a claim nothing could source. Naming the night instead was
-    // tried and reversed on 23 August 2026, because a slot is filled at
+    // The headline and the card body name no night and no time of day,
+    // deliberately, and the two absences are separate rules.
+    // `coverFirstFrostyNight` offers the card up to three nights before the
+    // frost, so "tonight" was false on the Tuesday of a Thursday frost.
+    // "Before dusk" came off the body alone: the instructions and the diary
+    // note below still say it and the success criterion still says "at dusk",
+    // all of them deliberately, so this is a rule about the body rather than
+    // licence to strip a time of day out of the rest. Naming the night instead
+    // was tried and reversed on 23 August 2026, because a slot is filled at
     // generation and frozen into `tasks.headline` at promotion, so a card
-    // already stored on a device carries whatever the phrase said on the day it
-    // was written. The design system settles it: released task content never
-    // changes, stated in `component-states.html` and again in
+    // already stored on a device carries whatever the phrase said on the day
+    // it was written. The design system settles it: released task content
+    // never changes, stated in `component-states.html` and again in
     // `timeline-task-card.html`, and that card's own urgency-5 frost specimen
-    // names no night in either its headline or its body. When the job has to be
-    // done is carried by the window bar and the status kicker, which are read
-    // from the window rather than written into the sentence.
+    // names no night in either its headline or its body. When the job has to
+    // be done is carried by the window bar and the status kicker, which are
+    // read from the window rather than written into the sentence.
     headline: 'Cover the {plant_name}',
     card_body:
       'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}. Cover the {container_label}.',
