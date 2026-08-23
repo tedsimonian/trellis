@@ -345,6 +345,44 @@ describe('frost protection', () => {
     expect(frost?.slot_values['frost_probability_percent']).toBe(75);
   });
 
+  it('says the night in the words on the card, in the headline and again in the body', async () => {
+    // The slot reaching the candidate is not the card saying it: the outdoor
+    // template has to spend `{frost_night}` in both sentences the gardener
+    // reads, and nothing here asserted the second one. Its only other evidence
+    // was a frozen harness picture, and one clause is small enough against a
+    // whole screen that the comparison read as matching while the body said
+    // "Frost is likely, at about 70 percent" with no night in it at all.
+    //
+    // Two nights out on the high band, which is the furthest that band reaches,
+    // so the phrase is a weekday and a template that had lost the slot could
+    // not pass by saying "tonight".
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        forecast: forecastFrom(APRIL_DATES, [
+          {},
+          {},
+          { frost_probability: 0.7, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
+    const card = synthesise(frost!, context.at, METRIC_UNITS);
+
+    // Thursday the fifteenth, so the second night out is the Saturday.
+    expect(card.headline).toContain('on Saturday night');
+    expect(card.card_body).toContain('Frost is likely on Saturday night');
+  });
+
   it('counts the nights from the day the garden is having, not the UTC date', async () => {
     // Three in the Chicago afternoon is already the next day four hours later in
     // UTC. Counted from the instant, tomorrow night is four hours away, which
