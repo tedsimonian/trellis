@@ -30,6 +30,14 @@ import { familyOf } from './templates.js';
  * the device replay drops the retired task out of its own ledger. Both reach the
  * same garden, which is the whole reason the judgement lives here rather than in
  * either of them.
+ *
+ * **The invariant both writers hold is that the gardener never has two cards
+ * about one night, and never fewer than one.** A supersession is a correction
+ * to a card they are already holding rather than a new job, so retiring the
+ * stale one is only safe once the fresh one is out. Two ways were open for it
+ * not to be: the caps could withhold it, which `unwithholdableIn` now refuses,
+ * and the promotion could fail, which is why neither writer files a retirement
+ * until the replacement has actually landed.
  */
 
 /** The one family a fresher candidate may retire an open task for. */
@@ -59,12 +67,27 @@ function namesTheSameFrost(task: Task, candidate: TaskCandidate): boolean {
   return lastUsableDate(task) === lastUsableDate(candidate) && task.urgency === candidate.urgency;
 }
 
+/**
+ * What a proposed candidate and a promoted task both answer to.
+ *
+ * One planting and one template is the whole of what pairs a card with the card
+ * that replaces it, and it is read on both sides of promotion: before it to
+ * decide what is being replaced, and after it to decide whether the replacement
+ * really landed.
+ */
+export interface JobIdentity {
+  readonly planting_id: string | null;
+  readonly template_id: string;
+}
+
+/** Whether two jobs are the same job: one planting, one template. */
+function isTheSameJob(one: JobIdentity, other: JobIdentity): boolean {
+  return one.planting_id === other.planting_id && one.template_id === other.template_id;
+}
+
 /** Today's candidate for the same planting and template, or nothing. */
 function proposalFor(task: Task, candidates: readonly TaskCandidate[]): TaskCandidate | undefined {
-  return candidates.find(
-    (candidate) =>
-      candidate.planting_id === task.planting_id && candidate.template_id === task.template_id,
-  );
+  return candidates.find((candidate) => isTheSameJob(candidate, task));
 }
 
 /**
@@ -94,4 +117,52 @@ export function supersededFrostTasks(
     const proposed = proposalFor(task, candidates);
     return proposed !== undefined && !namesTheSameFrost(task, proposed);
   });
+}
+
+/**
+ * Today's candidates that replace a card the gardener already holds.
+ *
+ * The other side of `supersededFrostTasks`, off the same pairing, so what the
+ * validator exempts and what the writer retires cannot come apart. A candidate
+ * here is not new work competing for the gardener's week: it says the same job
+ * over again with the night or the band corrected, and the card it corrects is
+ * already on their screen.
+ *
+ * @param superseded - The open tasks this pass is replacing.
+ * @param candidates - What the generator proposed today.
+ * @returns The candidates that stand in for one of those tasks.
+ */
+export function frostReplacements(
+  superseded: readonly Task[],
+  candidates: readonly TaskCandidate[],
+): ReadonlySet<TaskCandidate> {
+  const replacements = new Set<TaskCandidate>();
+  for (const task of superseded) {
+    const proposed = proposalFor(task, candidates);
+    if (proposed !== undefined) replacements.add(proposed);
+  }
+  return replacements;
+}
+
+/**
+ * The supersessions whose replacement really did come out.
+ *
+ * The gardener must never hold two cards about one night, and never fewer than
+ * one. `supersededFrostTasks` answers the first half by naming what to retire;
+ * this answers the second, and it is what both writers file against. A
+ * replacement can still fail to land after the judgement was made, because the
+ * validator has other reasons to refuse a candidate and a promotion can fail on
+ * its own account, and the honest answer there is to keep the stale card and
+ * file nothing: a card naming the wrong night is worth more than no card at all
+ * on the night the plants die.
+ *
+ * @param superseded - The open tasks this pass proposed to retire.
+ * @param released - The candidates that actually came out.
+ * @returns The tasks whose replacement is on the gardener's screen.
+ */
+export function supersessionsHonoured(
+  superseded: readonly Task[],
+  released: readonly JobIdentity[],
+): readonly Task[] {
+  return superseded.filter((task) => released.some((job) => isTheSameJob(job, task)));
 }

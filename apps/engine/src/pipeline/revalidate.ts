@@ -1,5 +1,10 @@
 import type { StatusReason, Task, TaskCandidate } from '@trellis/domain';
-import { TEMPLATES_BY_ID, supersededFrostTasks, type HeldCandidate } from '@trellis/task-engine';
+import {
+  TEMPLATES_BY_ID,
+  supersededFrostTasks,
+  supersessionsHonoured,
+  type HeldCandidate,
+} from '@trellis/task-engine';
 
 /**
  * Window revalidation: re-testing every open task's own precondition against
@@ -31,6 +36,13 @@ import { TEMPLATES_BY_ID, supersededFrostTasks, type HeldCandidate } from '@trel
  * the fresh one is promoted in the same pass. `supersededFrostTasks` in the task
  * engine is the judgement, held there because the device replay has to reach the
  * same garden without a `tasks` table to cancel anything in.
+ *
+ * **What comes out of here is a proposal and never a write.** The gardener must
+ * never hold two cards about one night, and never fewer than one, so a
+ * supersession may only be filed once its replacement is really on their
+ * screen: `cancellationsToFile` is where that is settled, after promotion, and
+ * a replacement that did not survive leaves the stale card standing and files
+ * nothing.
  */
 
 /** What the diary says when the generator held the rule and gave no reason of its own. */
@@ -115,4 +127,48 @@ export function revalidate(
       statusReason: 'superseded_by_new_task' as const,
     })),
   ];
+}
+
+/**
+ * The open tasks a pass is replacing rather than cancelling outright.
+ *
+ * Read twice, once on each side of promotion. Before it the validator is told,
+ * because the caller has already taken these out of the open set so the
+ * replacement is not refused as a duplicate of the very card it replaces, and
+ * naming them is what then stops the volume cap withholding it. After it they
+ * are what `cancellationsToFile` checks landed.
+ *
+ * @param proposals - What `revalidate` proposed.
+ * @returns The tasks being replaced.
+ */
+export function supersededTasks(proposals: readonly Cancellation[]): readonly Task[] {
+  return proposals
+    .filter((proposal) => proposal.statusReason === 'superseded_by_new_task')
+    .map((proposal) => proposal.task);
+}
+
+/**
+ * The cancellations this pass may actually file, once it knows what got out.
+ *
+ * A `precondition_false` cancellation stands on its own: the job stopped being
+ * needed, and nothing has to replace it. A supersession does not, because it is
+ * one half of a correction to a card the gardener is already holding. Filing it
+ * with no replacement behind it would take the warning off their screen on the
+ * night it mattered, which is strictly worse than a card naming the wrong night.
+ *
+ * @param proposals - What `revalidate` proposed, before anything was promoted.
+ * @param released - The tasks this pass actually promoted.
+ * @returns The proposals to write, in the order they were made.
+ */
+export function cancellationsToFile(
+  proposals: readonly Cancellation[],
+  released: readonly Task[],
+): readonly Cancellation[] {
+  const honoured = new Set(
+    supersessionsHonoured(supersededTasks(proposals), released).map((task) => task.id),
+  );
+  return proposals.filter(
+    (proposal) =>
+      proposal.statusReason !== 'superseded_by_new_task' || honoured.has(proposal.task.id),
+  );
 }

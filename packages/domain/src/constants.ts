@@ -115,20 +115,21 @@ const FURTHEST_PROTECTIVE_FROST_DAYS = Math.max(
 );
 
 /**
- * How far into the frosty day a frost window closes, in hours from its own
- * midnight.
+ * How many whole days a frost window may hold beyond the lookahead itself.
  *
- * Six in the evening, which is the figure `WINDOW_BOUNDS_BY_FAMILY` carried as
- * the whole length of a frost window until 22 August 2026 and which is kept
- * here as what it always meant: the cover goes on before dusk and comes off at
- * dawn, so the room to act runs out with the light rather than at midnight.
+ * Two, and each of them is a day a real window covers. The window closes at the
+ * end of the frosty day rather than at its start, which is one; and it is
+ * measured in UTC while the nights are counted on the garden's own calendar,
+ * which is the other, because a garden's own day and the UTC day the window is
+ * measured in are at most a whole day apart.
  *
- * It is an hour of the frosty day rather than a span from the pass, which is
- * the correction. A span from the pass put the deadline eighteen hours after
- * whenever the engine happened to run, so a card raised three nights before the
- * frost expired two nights before it.
+ * It is slack on the ceiling and never a length anything asks for. What a frost
+ * card carries is the frosty day's own end, exactly; this is only what stops
+ * `WINDOW_BOUNDS_BY_FAMILY` refusing the widest one of those the lookahead can
+ * produce, which is a garden fourteen hours east of UTC warned three nights
+ * out.
  */
-export const FROST_COVER_BY_HOUR = 18;
+const FROST_WINDOW_SLACK_DAYS = 2;
 
 /**
  * The temperature offset applied to an unheated greenhouse's night minimum, in
@@ -479,23 +480,23 @@ export interface WindowBounds {
  * bounds, which is what makes this a guarantee rather than a convention.
  */
 export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>> = {
-  // The frost event itself. The window ends at dusk on the night the frost falls
-  // on, which is two claims and both of them were already in the repository:
-  // `timeline-window-bar.html` draws a weather window with the event as its own
-  // final day and the hatch on that day, and the fleece has to be on before
-  // dusk and comes off at dawn.
+  // The frost event itself. The window ends with the night the frost falls on,
+  // which is what `timeline-window-bar.html` draws for a weather job: the event
+  // is the window's own final day and the closing hatch sits on it.
   //
   // Measured from the pass instead, the window was eighteen hours whatever
   // night the frost was on, so the hatch was drawn on today for a frost three
   // nights out and the card told the gardener to cover the plants tonight.
   //
   // The ceiling is the furthest ahead a protective band is ever acted on, plus
-  // the hours into that day the cover has to be on by, so a window can reach
-  // the far side of the elevated band's third night and no further. The floor
-  // is unchanged and still says what it said: long enough to act this evening.
+  // the slack above, so a window can reach the far side of the elevated band's
+  // third night and no further. It is a bound the generator is held to rather
+  // than a length it asks for: `frostWindow` names the frosty day's own end and
+  // never trims it to fit. The floor is unchanged and still says what it said:
+  // long enough to act this evening.
   'frost.protect': {
     minHours: 6,
-    maxHours: FURTHEST_PROTECTIVE_FROST_DAYS * HOURS_PER_DAY + FROST_COVER_BY_HOUR,
+    maxHours: (FURTHEST_PROTECTIVE_FROST_DAYS + FROST_WINDOW_SLACK_DAYS) * HOURS_PER_DAY,
   },
   // The heat spell, which is the longest window any weather-dependent family
   // gets, and for the reason the trigger is a run rather than a night: the job

@@ -882,7 +882,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // A probability is not a measurement: percent is the same figure in every
     // unit system, so it is written out as it stands. The night is not one
     // either: it is a phrase off `frost-night.ts` and it carries its own
-    // preposition, so the sentences here read the same whichever of the three
+    // preposition, so the sentences here read the same whichever of its two
     // shapes it takes.
     measurement_slots: { temperature_min: TEMPERATURE },
     // The night is named rather than assumed. `coverFirstFrostyNight` offers

@@ -27,10 +27,10 @@ const TONIGHT = 0;
  * the sentence into `tasks.headline` at promotion, so a relative phrase is read
  * on whatever later day the card is still standing. "tonight" is the one
  * relative shape the product may use, and it is safe for one reason only: a
- * frost window closes at `FROST_COVER_BY_HOUR` on the frosty night, so a card
- * saying it cannot survive its own evening. Every further night is named by its
- * weekday. Read that before adding a third shape, because it is what a third
- * shape breaks the next time somebody lengthens a window.
+ * frost window closes with the frosty night itself, so a card saying it cannot
+ * survive that night. Every further night is named by its weekday. Read that
+ * before adding a third shape, because it is what a third shape breaks the next
+ * time somebody lengthens a window.
  *
  * A "tomorrow night" branch is what it cost the first time. The multi-night
  * window landed beside it, so a card raised the day before the frost was still

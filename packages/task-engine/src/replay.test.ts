@@ -309,6 +309,28 @@ describe('a frost card the fresh forecast overtook', () => {
     expect(frostCardOn(rebuilt, REBUILT_FROM)?.urgency).toBe(5);
   });
 
+  it('never retires a card the gardener has already answered', () => {
+    // The device's own reading of the `status = 'released'` clause the
+    // scheduled pass gets for free. A job somebody has answered is not a card
+    // they are holding, and retiring it takes their answer, and the diary entry
+    // written from it, off the record with no way to get either back.
+    const stored = plan(withFrost(APRIL_DATES, 'elevated', 0.45));
+    const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
+    const card = frostCardOn(stored, RAISED_ON);
+    expect(card).toBeDefined();
+
+    const rebuilt = replaySeason({
+      spaces: basilBed(),
+      crops,
+      climate: MINNEAPOLIS,
+      forecast: withFrost(APRIL_DATES.slice(1), 'high', 0.75),
+      carried: raisedOn === undefined ? [] : [raisedOn],
+      answered: card === undefined ? [] : [card.id],
+    });
+
+    expect(rebuilt.retracted).toEqual([]);
+  });
+
   it('repeats nothing where the forecast says what it said before', () => {
     const stored = plan(withFrost(APRIL_DATES, 'elevated', 0.45));
     const raisedOn = stored.days.find((day) => day.date === RAISED_ON);

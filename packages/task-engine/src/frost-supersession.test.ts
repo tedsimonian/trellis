@@ -1,7 +1,7 @@
 import type { Task, TaskCandidate } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { supersededFrostTasks } from './frost-supersession.js';
+import { supersededFrostTasks, supersessionsHonoured } from './frost-supersession.js';
 
 /**
  * When a fresh frost candidate retires the card the gardener is already
@@ -110,5 +110,34 @@ describe('supersededFrostTasks', () => {
   it('matches on the planting as well as on the template', () => {
     const elsewhere = freshFrost({ planting_id: 'planting-2', window_end: THURSDAY_NIGHT_ENDS });
     expect(supersededFrostTasks([openFrost()], [elsewhere])).toEqual([]);
+  });
+});
+
+describe('supersessionsHonoured', () => {
+  it('keeps a retirement whose replacement really came out', () => {
+    const nearer = freshFrost({ window_end: THURSDAY_NIGHT_ENDS });
+    const proposed = supersededFrostTasks([openFrost()], [nearer]);
+
+    expect(supersessionsHonoured(proposed, [nearer])).toEqual(proposed);
+  });
+
+  it('drops a retirement whose replacement never landed', () => {
+    // The gardener must never hold two cards about one night, and never fewer
+    // than one. A replacement the validator refused or a promotion lost leaves
+    // the stale card standing, because a card naming the wrong night is worth
+    // more than no card at all on the night the plants die.
+    const nearer = freshFrost({ window_end: THURSDAY_NIGHT_ENDS });
+    const proposed = supersededFrostTasks([openFrost()], [nearer]);
+
+    expect(proposed).toHaveLength(1);
+    expect(supersessionsHonoured(proposed, [])).toEqual([]);
+  });
+
+  it("reads the plant and the template, so another plant's card does not answer", () => {
+    const nearer = freshFrost({ window_end: THURSDAY_NIGHT_ENDS });
+    const proposed = supersededFrostTasks([openFrost()], [nearer]);
+    const elsewhere = freshFrost({ planting_id: 'planting-2', window_end: THURSDAY_NIGHT_ENDS });
+
+    expect(supersessionsHonoured(proposed, [elsewhere])).toEqual([]);
   });
 });

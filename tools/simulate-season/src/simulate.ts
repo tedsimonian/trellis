@@ -764,6 +764,9 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
         forecast: forecastOn(run.recording, date),
         timeBudget: run.timeBudget,
         openTasks: openIn(resolutions, space.id, at),
+        // Nothing, because `openIn` here already drops a card the moment it is
+        // answered. See `DayInput.answered`, which is the phone's problem alone.
+        answered: new Set(),
         unanswered: unanswered(resolutions, space.id, at),
         // Read again for every space, so a space earlier in the day has already
         // spent part of the same week. One gardener, one week.

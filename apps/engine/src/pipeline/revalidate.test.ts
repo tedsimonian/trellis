@@ -2,7 +2,7 @@ import type { Task, TaskCandidate } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { candidate, task } from './fixtures.test-helper.js';
-import { revalidate } from './revalidate.js';
+import { cancellationsToFile, revalidate, supersededTasks } from './revalidate.js';
 
 /**
  * Window revalidation, which is the pass asking each open task whether today's
@@ -130,5 +130,45 @@ describe('revalidate', () => {
     // move is a separate question, and the duplicate rule still answers it.
     const moved = candidate({ window_end: new Date('2027-04-19T00:00:00Z') });
     expect(revalidate([task()], [moved], [], DURING_THE_WINDOW)).toEqual([]);
+  });
+});
+
+describe('cancellationsToFile', () => {
+  /** The night the replacement names, one closer than the card already open. */
+  const NEARER_NIGHT_ENDS = new Date('2027-04-18T00:00:00Z');
+
+  /** A pass that has decided to retire the open frost card. */
+  function proposals(): ReturnType<typeof revalidate> {
+    return revalidate(
+      [frostTask()],
+      [frostCandidate({ window_end: NEARER_NIGHT_ENDS })],
+      [],
+      DURING_THE_WINDOW,
+    );
+  }
+
+  /** The replacement as it looks once it has been promoted. */
+  function promoted(): Task {
+    return frostTask({ id: 'task-frost-2', window_end: NEARER_NIGHT_ENDS });
+  }
+
+  it('names the tasks a pass is replacing, for the validator', () => {
+    expect(supersededTasks(proposals()).map((one) => one.id)).toEqual(['task-frost']);
+  });
+
+  it('files the retirement once the replacement is out', () => {
+    expect(cancellationsToFile(proposals(), [promoted()])).toEqual(proposals());
+  });
+
+  it('keeps the stale card where the replacement never landed', () => {
+    // The gardener must never hold two cards about one night, and never fewer
+    // than one. Filing this with nothing behind it takes the warning off their
+    // screen on the night it matters.
+    expect(cancellationsToFile(proposals(), [])).toEqual([]);
+  });
+
+  it('files a lost precondition whatever came out, because nothing replaces it', () => {
+    const lost = revalidate([task()], [], [], DURING_THE_WINDOW);
+    expect(cancellationsToFile(lost, [])).toEqual(lost);
   });
 });

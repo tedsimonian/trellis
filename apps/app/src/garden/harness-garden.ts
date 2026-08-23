@@ -826,16 +826,15 @@ const STATUS_JOBS: Readonly<Record<StatusFixture, CandidateSpec>> = {
   // very top of the day leaves every instant of the day but that first
   // millisecond drawing it late.
   late: { id: 'status-late-job', from: '2027-04-11', to: '2027-04-15T00:00:00.001Z' },
-  // A night that kills, closing at dusk on the Saturday, which is the shape
-  // `pushFrostProtect` has emitted since 22 August 2026: a frost window runs to
-  // `FROST_COVER_BY_HOUR` on the night the frost falls on, because the fleece
-  // goes on before dark. The card's own night phrase is derived from that end,
-  // so the headline and the bar cannot disagree. The frost template is what
-  // `frostLowC` asks for.
+  // A night that kills, closing with the Saturday, which is the shape
+  // `pushFrostProtect` emits: a frost window runs to the end of the night the
+  // frost falls on, so the event is the window's own final day. The card's own
+  // night phrase is derived from that end, so the headline and the bar cannot
+  // disagree. The frost template is what `frostLowC` asks for.
   frost: {
     id: 'status-frost-job',
     from: '2027-04-15',
-    to: '2027-04-17T18:00:00.000Z',
+    to: '2027-04-18T00:00:00.000Z',
     frostLowC: FROST_LOW_C,
   },
   // A run of hot days, on the same window, so the two weather cards differ by

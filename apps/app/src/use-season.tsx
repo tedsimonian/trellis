@@ -22,6 +22,7 @@ import {
   type Season,
 } from './day/season';
 import { SEASON_KEY } from './device-keys';
+import { useSettledJobs } from './record/provider';
 import type { WireSeededSeason } from './generated/seeded-season';
 import { withGrowth } from './season/grown';
 import { withObservations, type Observation } from './season/observed';
@@ -410,6 +411,11 @@ export function SeasonProvider({
   const [wire, setWire] = useState<WireSeededSeason | null>(null);
   const [reading, setReading] = useState(true);
   const [saveFailed, setSaveFailed] = useState(false);
+  // What the gardener has already finished with, which every rebuild below is
+  // handed. It is read here rather than folded, because it is an input to the
+  // plan and not part of it: the season is what this provider holds, and what
+  // was answered belongs to the log above it.
+  const answered = useSettledJobs();
   // What was on the device when the app opened. Everything after it is a season
   // somebody wrote, which is the only thing worth storing again.
   const opened = useRef<WireSeededSeason | null>(null);
@@ -481,11 +487,11 @@ export function SeasonProvider({
   // this render was drawn with would plan against a garden that had already
   // moved on.
   const addSpace = (added: AddedSpace): void => {
-    setWire((current) => (current === null ? current : withSpace(current, added)));
+    setWire((current) => (current === null ? current : withSpace(current, added, answered)));
   };
 
   const addPlanting = (added: AddedPlantings): void => {
-    setWire((current) => (current === null ? current : withPlantings(current, added)));
+    setWire((current) => (current === null ? current : withPlantings(current, added, answered)));
   };
 
   // Folded in the same way, and this is the one where the fold does the work
@@ -494,7 +500,7 @@ export function SeasonProvider({
   // that crossed in an earlier tick has to be left alone here rather than moved
   // again. `withSowings` is what refuses it. See `season/sown.ts`.
   const sow = (sown: Sown, today: string): void => {
-    setWire((current) => (current === null ? current : withSown(current, sown, today)));
+    setWire((current) => (current === null ? current : withSown(current, sown, today, answered)));
   };
 
   // Folded in the same way, and for the reason `sow` is: the stockings were
@@ -502,7 +508,9 @@ export function SeasonProvider({
   // carrying the mark has to be left alone here rather than re-marked and
   // re-planned. `withStockings` is what hands the same season back.
   const stock = (stockings: readonly Stocking[], today: string): void => {
-    setWire((current) => (current === null ? current : withStocked(current, stockings, today)));
+    setWire((current) =>
+      current === null ? current : withStocked(current, stockings, today, answered),
+    );
   };
 
   // Folded in the same way, so a gardener who marks two cards inside one tick
@@ -523,7 +531,9 @@ export function SeasonProvider({
   // already moved on has to be left alone here rather than moved twice.
   // `withObservations` is what refuses it. See `season/observed.ts`.
   const observe = (observations: readonly Observation[], today: string): void => {
-    setWire((current) => (current === null ? current : withObserved(current, observations, today)));
+    setWire((current) =>
+      current === null ? current : withObserved(current, observations, today, answered),
+    );
   };
 
   // Folded in the same way, and for the reason `observe` is: the work was read
@@ -531,7 +541,7 @@ export function SeasonProvider({
   // moved has to be left alone here rather than moved twice. `withWorkDone` is
   // what refuses it. See `season/worked.ts`.
   const work = (done: readonly WorkDone[], today: string): void => {
-    setWire((current) => (current === null ? current : withWorked(current, done, today)));
+    setWire((current) => (current === null ? current : withWorked(current, done, today, answered)));
   };
 
   // Folded in the same way, and for the reason `stock` is: the jobs were read
@@ -539,7 +549,9 @@ export function SeasonProvider({
   // recorded has to be left alone here rather than re-recorded and re-planned.
   // `withOneTimeJobs` is what hands the same season back. See `season/once.ts`.
   const settle = (jobs: readonly OneTimeJob[], today: string): void => {
-    setWire((current) => (current === null ? current : withSettled(current, jobs, today)));
+    setWire((current) =>
+      current === null ? current : withSettled(current, jobs, today, answered),
+    );
   };
 
   // Folded in the same way, and for the reason `settle` is: the waterings were
@@ -549,7 +561,9 @@ export function SeasonProvider({
   // `withWatering` in the domain only ever moves the day forward. See
   // `season/watered.ts`.
   const water = (waterings: readonly Watering[], today: string): void => {
-    setWire((current) => (current === null ? current : withWatered(current, waterings, today)));
+    setWire((current) =>
+      current === null ? current : withWatered(current, waterings, today, answered),
+    );
   };
 
   // Folded in the same way, and for the reason `water` is: the cover jobs were
@@ -559,7 +573,9 @@ export function SeasonProvider({
   // `withShadeUp` in the domain only ever moves the day forward. See
   // `season/shaded.ts`.
   const shade = (shadings: readonly Shading[], today: string): void => {
-    setWire((current) => (current === null ? current : withShaded(current, shadings, today)));
+    setWire((current) =>
+      current === null ? current : withShaded(current, shadings, today, answered),
+    );
   };
 
   // Folded in the same way, so a plant crossing a stage in the same tick a
@@ -573,7 +589,7 @@ export function SeasonProvider({
   // plan is a function of the whole season, and a fetch takes long enough that
   // the gardener can have answered something while it was in the air.
   const refreshForecast = (refreshed: RefreshedForecast): void => {
-    setWire((current) => (current === null ? current : withForecast(current, refreshed)));
+    setWire((current) => (current === null ? current : withForecast(current, refreshed, answered)));
   };
 
   // Folded in the same way, though this one is a date rather than a garden: the
@@ -624,7 +640,11 @@ export function SeasonProvider({
  * @param added - The space, its crops, a fresh forecast and today.
  * @returns The season to store.
  */
-function withSpace(current: WireSeededSeason, added: AddedSpace): WireSeededSeason {
+function withSpace(
+  current: WireSeededSeason,
+  added: AddedSpace,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
   return replannedSeason({
     wire: current,
     spaces: [...current.spaces, added.space],
@@ -634,6 +654,7 @@ function withSpace(current: WireSeededSeason, added: AddedSpace): WireSeededSeas
     crops: new Map([...Object.entries(current.crops), ...added.crops]),
     forecast: added.forecast,
     today: added.today,
+    answered,
     added: { noun: 'space', count: 1 },
   });
 }
@@ -654,7 +675,11 @@ function withSpace(current: WireSeededSeason, added: AddedSpace): WireSeededSeas
  * @param added - The plants, their records, a fresh forecast and today.
  * @returns The season to store.
  */
-function withPlantings(current: WireSeededSeason, added: AddedPlantings): WireSeededSeason {
+function withPlantings(
+  current: WireSeededSeason,
+  added: AddedPlantings,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
   const spaces = current.spaces.map((space) =>
     space.id === added.spaceId
       ? { ...space, plantings: [...space.plantings, ...added.plantings] }
@@ -667,6 +692,7 @@ function withPlantings(current: WireSeededSeason, added: AddedPlantings): WireSe
     crops: new Map([...Object.entries(current.crops), ...added.crops]),
     forecast: added.forecast,
     today: added.today,
+    answered,
     added: { noun: 'plant', count: added.plantings.length },
   });
 }
@@ -691,7 +717,12 @@ function withPlantings(current: WireSeededSeason, added: AddedPlantings): WireSe
  * @param today - Today, as the phone's own calendar states it.
  * @returns The season to store.
  */
-function withSown(current: WireSeededSeason, sown: Sown, today: string): WireSeededSeason {
+function withSown(
+  current: WireSeededSeason,
+  sown: Sown,
+  today: string,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
   const planted = withSowings(current, sown);
   if (planted === current || !forecastStillReaches(planted, today)) return planted;
   return resownSeason({
@@ -700,6 +731,7 @@ function withSown(current: WireSeededSeason, sown: Sown, today: string): WireSee
     crops: new Map(Object.entries(planted.crops)),
     forecast: planted.forecast,
     today,
+    answered,
   });
 }
 
@@ -725,6 +757,7 @@ function withStocked(
   current: WireSeededSeason,
   stockings: readonly Stocking[],
   today: string,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const stocked = withStockings(current, stockings);
   if (stocked === current || !forecastStillReaches(stocked, today)) return stocked;
@@ -734,6 +767,7 @@ function withStocked(
     crops: new Map(Object.entries(stocked.crops)),
     forecast: stocked.forecast,
     today,
+    answered,
   });
 }
 
@@ -760,6 +794,7 @@ function withObserved(
   current: WireSeededSeason,
   observations: readonly Observation[],
   today: string,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const moved = withObservations(current, observations);
   if (moved === current || !forecastStillReaches(moved, today)) return moved;
@@ -769,6 +804,7 @@ function withObserved(
     crops: new Map(Object.entries(moved.crops)),
     forecast: moved.forecast,
     today,
+    answered,
   });
 }
 
@@ -796,6 +832,7 @@ function withWorked(
   current: WireSeededSeason,
   done: readonly WorkDone[],
   today: string,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const moved = withWorkDone(current, done);
   if (moved === current || !forecastStillReaches(moved, today)) return moved;
@@ -805,6 +842,7 @@ function withWorked(
     crops: new Map(Object.entries(moved.crops)),
     forecast: moved.forecast,
     today,
+    answered,
   });
 }
 
@@ -832,6 +870,7 @@ function withSettled(
   current: WireSeededSeason,
   jobs: readonly OneTimeJob[],
   today: string,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const settled = withOneTimeJobs(current, jobs);
   if (settled === current || !forecastStillReaches(settled, today)) return settled;
@@ -841,6 +880,7 @@ function withSettled(
     crops: new Map(Object.entries(settled.crops)),
     forecast: settled.forecast,
     today,
+    answered,
   });
 }
 
@@ -869,6 +909,7 @@ function withWatered(
   current: WireSeededSeason,
   waterings: readonly Watering[],
   today: string,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const watered = withWaterings(current, waterings);
   if (watered === current || !forecastStillReaches(watered, today)) return watered;
@@ -878,6 +919,7 @@ function withWatered(
     crops: new Map(Object.entries(watered.crops)),
     forecast: watered.forecast,
     today,
+    answered,
   });
 }
 
@@ -903,6 +945,7 @@ function withShaded(
   current: WireSeededSeason,
   shadings: readonly Shading[],
   today: string,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const shaded = withShadings(current, shadings);
   if (shaded === current || !forecastStillReaches(shaded, today)) return shaded;
@@ -912,6 +955,7 @@ function withShaded(
     crops: new Map(Object.entries(shaded.crops)),
     forecast: shaded.forecast,
     today,
+    answered,
   });
 }
 
@@ -927,13 +971,18 @@ function withShaded(
  * @param refreshed - The fresh forecast and today.
  * @returns The season to store.
  */
-function withForecast(current: WireSeededSeason, refreshed: RefreshedForecast): WireSeededSeason {
+function withForecast(
+  current: WireSeededSeason,
+  refreshed: RefreshedForecast,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
   return reforecastSeason({
     wire: current,
     spaces: current.spaces,
     crops: new Map(Object.entries(current.crops)),
     forecast: refreshed.forecast,
     today: refreshed.today,
+    answered,
   });
 }
 

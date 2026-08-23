@@ -78,13 +78,26 @@ One side effect is worth recording: the three separate cards a Thursday frost us
 
 A third shape, `tomorrow night`, shipped in the first pass and came straight back out.
 The slot is filled at generation and frozen into `tasks.headline` at promotion, and the one card that survives a cold snap is the earliest one, so a card raised the day before a frost was still the card on the screen on the night itself and read `Cover the tomato tomorrow night` about the night after the frost, under a push saying tonight.
-`tonight` is the only relative phrase the product may write, because a frost window now closes at dusk on the frosty night and so cannot survive its own evening; everything further out is absolute.
+`tonight` is the only relative phrase the product may write, because a frost window now closes with the frosty night itself and so cannot survive it; everything further out is absolute.
 
 The one card that survives a cold snap cost two more things, and both were closed on 23 August 2026.
 A card cannot be reworded once it is written, and `rejectForDuplicate` refused every later candidate for the same night, so the card kept the night and the band it was raised with: a snap that sharpened from the elevated band to the high one was still worth urgency 4, and the frost interrupt reads that figure to decide whether it breaks through, so a forecast three days old decided whether the gardener was woken.
 A nearer night entering the forecast under an open card for a later one was swallowed the same way.
 Both are closed by letting a fresher frost candidate retire the card it would otherwise duplicate, which is `supersededFrostTasks` in `packages/task-engine/src/frost-supersession.ts`, and by reading the band off tonight's own forecast at the interrupt rather than off the card.
-The window's other end was closed at the same time: a pass running after the cover hour on the frosty night asked for a window of negative length, and the family's six-hour floor answered with a last day after the night the card names.
+
+Retiring a card is half of a correction, so what that cost took another pass to settle, on 23 August 2026.
+The gardener must never hold two cards about one night, and never fewer than one, and only the first half of that had been built.
+The retirement was written before the replacement had been through validation or promotion, and two things could then stop the replacement: the volume cap, which withholds a frost card like any other weather job, and a promotion that simply failed.
+Either one left the gardener holding nothing at all about a night they had been warned about.
+So `cancellationsToFile` now writes a retirement only once its replacement is really out, `unwithholdableIn` exempts a replacement from the cap because it is a correction to a card already on the screen rather than new work competing for the week, and the device replay reads the same two rules.
+The device had a third way to lose one: its own open set holds every card it has ever released, answered or not, so a rebuild could retire a job the gardener had finished and take the diary entry written from it away with the card.
+That open set is right and stays as it is, because holding an answered card until its window shuts is what stops a job just done being asked for again the next morning.
+What changed is narrower: an answered card is taken off what a supersession may replace, and `withoutRetracted` refuses to drop one as well.
+
+The window's other end was closed on 23 August 2026 too, and the arithmetic behind it is worth stating exactly.
+The window ended at an hour of the frosty day, and the hour was share 0.75, which `instantWithinDay` places at six in the evening in every timezone rather than at a different local time in each.
+So the deadline sat about two hours before dark and six before the night the card is about, everywhere, and a pass running after it asked for a window of negative length that the family's six-hour floor answered with a last day after the night the card names.
+It ends with the frosty day itself now, which is the one instant `lastUsableDate` reads back as that day and the gardener's own midnight where the app draws it.
 
 ### 2. A live frost card never says the word Frost
 

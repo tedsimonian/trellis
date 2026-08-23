@@ -224,6 +224,8 @@ for (const space of spaces) {
     forecast,
     timeBudget,
     openTasks: [],
+    // Nothing is open, so nothing can have been answered either.
+    answered: new Set(),
     // Nothing has been released before this pass, so nothing can have gone
     // unanswered either. A confirmation needs a job whose window closed with
     // nothing said, and a single day for a single garden has no such history.

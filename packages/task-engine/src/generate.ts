@@ -1,7 +1,6 @@
 import {
   BASE_URGENCY_BY_FAMILY,
   FROST_BAND_LOOKAHEAD_DAYS,
-  FROST_COVER_BY_HOUR,
   FROST_TOLERANCE_VALUES,
   GROWING_MEDIUM_NAMES,
   HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C,
@@ -319,48 +318,6 @@ function windowFor(
   const requestedHours = requestedDays * HOURS_PER_DAY;
   const hours = Math.min(bounds.maxHours, Math.max(bounds.minHours, requestedHours));
   return { start, end: new Date(start.getTime() + hours * MILLISECONDS_PER_HOUR) };
-}
-
-/**
- * A window that runs to a given instant, and still fits its family's bounds.
- *
- * The other way round from `windowFor`, which is handed a length. A rule that
- * already knows the instant its window has to close on would otherwise subtract
- * one date from another to get a length and hand it back to be turned into the
- * same date, and the family's own floor and ceiling would be skipped on the way
- * past. Here they are not: an end the family cannot reach is pulled back to the
- * ceiling, and one that leaves less than the floor is pushed out to it.
- *
- * **The floor pushes the end out, so it can land past the instant that was
- * asked for**, and it wins outright where the requested end has already gone:
- * a negative span is still a span the floor raises to its own six hours. That
- * is right for a rule whose end is a preference and wrong for one whose end is
- * an event, so a caller with a deadline it may not outlive clamps the answer
- * itself. `frostWindow` is the one that does, and it says why.
- *
- * @param family - The task family, which supplies the floor and the ceiling.
- * @param start - When the window opens.
- * @param end - When the rule would like it to close.
- * @returns The window, bounded.
- */
-function windowUntil(family: TaskFamily, start: Date, end: Date): { start: Date; end: Date } {
-  const requestedHours = (end.getTime() - start.getTime()) / MILLISECONDS_PER_HOUR;
-  return windowFor(family, start, requestedHours / HOURS_PER_DAY);
-}
-
-/**
- * Adds a whole number of hours to an instant.
- *
- * Hours rather than days because the one thing that needs it is an hour of the
- * day: `FROST_COVER_BY_HOUR` is where dusk falls on the frosty day, and
- * `addDays` in `@trellis/domain` cannot say that.
- *
- * @param instant - The starting instant.
- * @param hours - How many hours to add.
- * @returns The shifted instant.
- */
-function addHours(instant: Date, hours: number): Date {
-  return new Date(instant.getTime() + hours * MILLISECONDS_PER_HOUR);
 }
 
 /** A window, and whether the band it came from is what ended it. */
@@ -2353,48 +2310,56 @@ function nightsUntil(context: GenerationContext, day: ForecastDay): number {
 }
 
 /**
- * The window a frost card carries, which closes on the night it warns about.
+ * There is no window left on the frosty day, so no card can be named for it.
  *
- * Dusk on the frosty night, which is the shape `timeline-window-bar.html` draws
- * for a weather job and the shape `apps/app/src/day/window.ts` already reads:
- * the event is the window's final day and the hatch sits on it. Dusk rather
- * than that day's midnight, because the fleece goes on before dark and a window
- * still open at eleven says the job can be done then.
+ * Reachable west of UTC alone, and only there. The window is measured in UTC
+ * while the nights are counted on the garden's own calendar, and the latest
+ * instant `calendarDayIn` still answers day D for a Minneapolis garden is
+ * `D+1 05:00Z`, which is past that day's own end. A card named from there would
+ * end before it began.
  *
- * **The frosty day is a ceiling the family floor may not push past.** A pass
- * running after the cover hour has gone asks for a window of negative length,
- * and `windowFor`'s six-hour floor answers that with an end on the day after
- * the frost: the bar's closing hatch and the kicker then named tomorrow over a
- * headline saying tonight. That is reachable on the `trellis/forecast.changed`
- * pass, which runs at whatever instant the event fires rather than at five in
- * the morning, so a Minneapolis garden reaches it every afternoon from two
- * o'clock. The window is cut to the end of the frosty day instead, which is the
- * last instant `lastUsableDate` still reads back as that day, and the card is
- * kept rather than dropped because a fleece still goes on after dusk.
+ * What it costs is one card in one case: a frost that first appears in an
+ * evening `trellis/forecast.changed` pass for that same night is held rather
+ * than offered west of UTC, so the gardener is told nothing about a frost they
+ * still have the evening to cover for. Nothing in this repository emits that
+ * event yet, and the five in the morning cron never reaches it.
+ */
+const NO_FROST_WINDOW_LEFT = null;
+
+/**
+ * The window a frost card carries, which closes with the night it warns about.
  *
- * The cut is claimed rather than smuggled: `window_clamped_to_band` is the
- * existing waiver for a window an outside deadline ended before its family's
- * floor was reached, and the validator relaxes the floor only for a candidate
- * that carries it. A frost night is that deadline in the same sense a sowing
- * band's last day is.
+ * The end of the frosty day, which is the shape `timeline-window-bar.html`
+ * draws for a weather job and the shape `apps/app/src/day/window.ts` already
+ * reads: the event is the window's final day and the hatch sits on it.
  *
- * Where even the frosty day has run out in UTC terms the floor is left to
- * answer, because there is no end left that both starts after the pass and
- * reads back as the frost's own day. The product models a garden's day as a UTC
- * day, so for a garden far enough west the day label runs out while the
- * garden's own night is still ahead of it; naming it there would be a window
- * that ends before it starts, and no card at all.
+ * **It is the frosty day's own UTC end, and deliberately not dusk.** Dusk is a
+ * time of day, and nothing here holds one: a share of the day is what
+ * `instantWithinDay` turns into a local time, so the hour a frost window
+ * carried until 23 August 2026 was share 0.75, which is six in the evening in
+ * every timezone and roughly two hours before dark and six before the night it
+ * names. The day's own end is the one instant that reads back as that day
+ * through `lastUsableDate`, which is read in UTC, and it is the gardener's own
+ * midnight where the app draws it. So there is no local-dusk instant to reach
+ * for here, and a frame built on one could not survive either reader.
+ *
+ * The frosty day is a ceiling and never a length: `WINDOW_BOUNDS_BY_FAMILY`
+ * carries enough slack for the widest window the lookahead can produce, so
+ * nothing trims this to fit. What the window can be is short, where the pass
+ * runs late on the frosty day itself, and `window_clamped_to_band` is the
+ * existing waiver for that: the validator relaxes the family floor for a
+ * candidate that carries it, and a frost night is an outside deadline in the
+ * same sense a sowing band's last day is.
  *
  * @param start - When the window opens, which is the pass's own instant.
  * @param frostNight - The frosty night, at its own UTC midnight.
- * @returns The window, and whether the frosty day is what ended it.
+ * @returns The window, or null where the frosty day has already ended.
  */
-function frostWindow(start: Date, frostNight: Date): BandedWindow {
-  const unclamped = windowUntil('frost.protect', start, addHours(frostNight, FROST_COVER_BY_HOUR));
-  const dayEnds = addDays(frostNight, 1);
-  if (unclamped.end.getTime() <= dayEnds.getTime()) return { ...unclamped, clamped: false };
-  if (dayEnds.getTime() <= start.getTime()) return { ...unclamped, clamped: false };
-  return { start, end: dayEnds, clamped: true };
+function frostWindow(start: Date, frostNight: Date): BandedWindow | null {
+  const end = addDays(frostNight, 1);
+  const hours = (end.getTime() - start.getTime()) / MILLISECONDS_PER_HOUR;
+  if (hours <= 0) return NO_FROST_WINDOW_LEFT;
+  return { start, end, clamped: hours < WINDOW_BOUNDS_BY_FAMILY['frost.protect'].minHours };
 }
 
 /**
@@ -2421,6 +2386,16 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
   }
 
   const bounds = frostWindow(context.at, frostNight);
+  if (bounds === NO_FROST_WINDOW_LEFT) {
+    hold(
+      builder,
+      'frost.protect',
+      item,
+      `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, and that day has already ended where a window is measured, so there is no window left that both opens after this pass and reads back as the frost's own night`,
+    );
+    return false;
+  }
+
   push(builder, {
     planting_id: planting.id,
     family: 'frost.protect',

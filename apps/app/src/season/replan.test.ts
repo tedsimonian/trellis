@@ -52,6 +52,7 @@ function planned(
       crops: seededCrops(),
       forecast: wire.forecast,
       today,
+      answered: new Set(),
       added: { noun: 'space', count: 1 },
     }),
   };
@@ -253,6 +254,7 @@ describe('a plan rebuilt on a fresher forecast', () => {
       crops: seededCrops(),
       forecast: soaked(wire),
       today: ADDED_ON,
+      answered: new Set(),
     });
   }
 
@@ -279,5 +281,103 @@ describe('a plan rebuilt on a fresher forecast', () => {
     const told = planned(baseline(), [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
 
     expect(reforecast(told).replan).toStrictEqual(told.replan);
+  });
+});
+
+/**
+ * A frost card a fresher forecast overtook, on the device.
+ *
+ * The retirement itself is `supersededFrostTasks` and is proved in the task
+ * engine. What is proved here is the half only the caller can do: the day the
+ * stale card was released on is behind today, so the replay never emits it and
+ * the rebuild has to take the card out of it. That, and the one card it must
+ * never take out.
+ */
+describe('a frost card a fresher forecast overtook', () => {
+  /** Two days into the plan, which is one night ahead of the rebuild. */
+  const FROSTY_NIGHT = dayAt(2);
+
+  /**
+   * The committed forecast with one frosty night in it, at a stated band.
+   *
+   * @param wire - The season whose forecast is being chilled.
+   * @param band - The band that night carries.
+   * @param probability - How likely the frost is.
+   * @returns The forecast.
+   */
+  function frosty(
+    wire: WireSeededSeason,
+    band: 'elevated' | 'high',
+    probability: number,
+  ): Forecast {
+    return {
+      ...wire.forecast,
+      days: wire.forecast.days.map((day) =>
+        day.date === FROSTY_NIGHT
+          ? { ...day, frost_probability: probability, frost_band: band, temperature_min_c: -1 }
+          : day,
+      ),
+    };
+  }
+
+  /**
+   * One rebuild against a stated band, on a stated day.
+   *
+   * @param wire - The plan as it stands.
+   * @param band - The band the fresh forecast carries.
+   * @param probability - How likely the frost is.
+   * @param today - The day the rebuild happens on.
+   * @param answered - The jobs the gardener has already settled.
+   * @returns The plan to store.
+   */
+  function chilled(
+    wire: WireSeededSeason,
+    band: 'elevated' | 'high',
+    probability: number,
+    today: string,
+    answered: ReadonlySet<string> = new Set(),
+  ): WireSeededSeason {
+    return reforecastSeason({
+      wire,
+      spaces: wire.spaces,
+      crops: seededCrops(),
+      forecast: frosty(wire, band, probability),
+      today,
+      answered,
+    });
+  }
+
+  /** The frost card one day of a plan released, where it released one. */
+  function frostCardOn(wire: WireSeededSeason, date: string) {
+    return wire.days
+      .find((day) => day.date === date)
+      ?.released.find((candidate) => candidate.family === 'frost.protect');
+  }
+
+  /** The plan that first warned about the night, at the elevated band. */
+  const warned = chilled(SEEDED_SEASON, 'elevated', 0.45, FIRST_DAY);
+
+  it('warns about the night on the day it first sees it', () => {
+    expect(frostCardOn(warned, FIRST_DAY)?.urgency).toBe(4);
+  });
+
+  it('takes the stale card off the day it was released on', () => {
+    // That day is behind today, so the replay never emits it and nothing under
+    // `replaySeason` can drop the card. Left in, the gardener would read a
+    // warning naming one band beside its replacement naming another.
+    const sharper = chilled(warned, 'high', 0.75, ADDED_ON);
+
+    expect(frostCardOn(sharper, FIRST_DAY)).toBeUndefined();
+    expect(frostCardOn(sharper, ADDED_ON)?.urgency).toBe(5);
+  });
+
+  it('keeps a card the gardener has already answered, wherever it sits', () => {
+    // The failure this stands against is silent and cannot be undone: the diary
+    // is written from the cards on the days behind today, so dropping one takes
+    // an entry for work the gardener really did off the book for good.
+    const card = frostCardOn(warned, FIRST_DAY);
+    const sharper = chilled(warned, 'high', 0.75, ADDED_ON, new Set([card?.id ?? '']));
+
+    expect(frostCardOn(sharper, FIRST_DAY)?.id).toBe(card?.id);
   });
 });

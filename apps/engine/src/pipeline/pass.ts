@@ -27,7 +27,12 @@ import { setTaskStatus } from '../write/status.js';
 import { assemblePass } from './assemble.js';
 import { writeClauses } from './clause.js';
 import { reviewCandidates } from './review.js';
-import { revalidate, type Cancellation } from './revalidate.js';
+import {
+  cancellationsToFile,
+  revalidate,
+  supersededTasks,
+  type Cancellation,
+} from './revalidate.js';
 import { forecastSummary, gardenSummary } from './summary.js';
 
 /**
@@ -182,17 +187,22 @@ export async function runSpacePass(
 
   const { candidates, held } = generateCandidates(context);
 
-  const cancellations = revalidate(context.openTasks, candidates, held, at);
-  await cancelAll(client, cancellations, at);
+  // Proposed here and filed after the promotion below, because a supersession
+  // is one half of a correction: retiring the stale card before the fresh one
+  // is out can leave the gardener holding nothing at all about the night they
+  // were warned about. See `cancellationsToFile`.
+  const proposed = revalidate(context.openTasks, candidates, held, at);
 
-  // Validated against what the gardener is still holding, which is not what the
-  // pass opened with. A frost card the fresh candidate replaces has just been
-  // retired, and leaving it in the open set would have `rejectForDuplicate`
-  // refuse the replacement against the very card it replaces.
-  const stillOpenTasks = context.openTasks.filter(isStillOpen(cancellations));
+  // Validated against what the gardener would be holding once this pass has
+  // done what it proposes. A frost card the fresh candidate replaces is out of
+  // the open set here, or `rejectForDuplicate` would refuse the replacement
+  // against the very card it replaces, and it is named to the validator so the
+  // volume cap cannot withhold that replacement either.
+  const stillOpenTasks = context.openTasks.filter(isStillOpen(proposed));
   const { judged: validatorJudged, validated } = validateCandidates(
     { ...context, openTasks: stillOpenTasks },
     candidates,
+    supersededTasks(proposed),
   );
 
   const review = await reviewCandidates(agent.reviewer, validated, {
@@ -226,13 +236,18 @@ export async function runSpacePass(
   const rowIds = await recordCandidates(client, judged);
   const released = await promoteTasks(client, approvedWithRows(judged, rowIds), at, context.units);
 
+  // Now that the replacements are out, and only the ones they answer for.
+  const cancellations = cancellationsToFile(proposed, released);
+  await cancelAll(client, cancellations, at);
+
   // The one place a notification is raised from, and it is here rather than in
   // a sweep of its own because the interrupt is not scheduled: it fires on a
   // change in the weather with an open task about it, and this is the function
   // that has just decided both. The tasks it reads are the ones still open
-  // after everything above: the cancellations are already gone from
-  // `context.openTasks`, and the promotions are `released`.
-  const stillOpen = [...stillOpenTasks, ...released];
+  // after everything above, which is read off what was filed rather than off
+  // what was proposed: a supersession whose replacement never landed left the
+  // stale card standing, and the gardener is still holding it.
+  const stillOpen = [...context.openTasks.filter(isStillOpen(cancellations)), ...released];
   const interrupt = await raiseFrostInterrupt(client, push, {
     tasks: stillOpen,
     forecast,

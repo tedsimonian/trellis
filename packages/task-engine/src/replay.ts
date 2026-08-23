@@ -19,7 +19,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { generateCandidates, type HeldCandidate } from './generate.js';
 import { settledSpace } from './end.js';
-import { supersededFrostTasks } from './frost-supersession.js';
+import { supersededFrostTasks, supersessionsHonoured } from './frost-supersession.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';
@@ -148,6 +148,14 @@ export interface SeasonInput {
    * Empty for a first season, which by definition has nothing behind it.
    */
   readonly carried?: readonly SeededDay[];
+  /**
+   * The candidates the gardener has already settled, by identifier.
+   *
+   * Handed straight to `DayInput.answered`, which is where it is read and why.
+   *
+   * Empty for a walk with nobody in the garden, which is what a first season is.
+   */
+  readonly answered?: readonly string[];
 }
 
 /** A replayed season, and the units every figure in it was written in. */
@@ -180,6 +188,13 @@ export interface ReplayedSeason {
  * Filtered by space because that is the scope the check has: `openTasks` is what
  * one space is already carrying, and a watering job open in the greenhouse says
  * nothing about the same job in the back bed.
+ *
+ * An answered card stays, which is where this parts from both the scheduled
+ * pass and the season simulator. The phone holds a released card from the
+ * morning it is handed over to the moment its window shuts, whether or not it
+ * was answered, and that is what stops a job the gardener has just done being
+ * asked for again tomorrow morning. What an answer does change is that the card
+ * may no longer be replaced; see `DayInput.answered`.
  *
  * @param tasks - Every task the replay has released so far.
  * @param spaceId - The space being generated for.
@@ -338,6 +353,7 @@ function speakableHolds(held: readonly HeldCandidate[]): readonly HeldNote[] {
 export function replaySeason(input: SeasonInput): ReplayedSeason {
   const units = unitsFor(input.spaces);
   const ledger: Task[] = [...carriedTasks(input.carried ?? [], units)];
+  const answered = new Set(input.answered ?? []);
   const days: SeededDay[] = [];
   const retracted: string[] = [];
 
@@ -372,6 +388,7 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
         forecast: forecastFrom(input.forecast, date),
         timeBudget: input.timeBudget ?? null,
         openTasks: openIn(ledger, space.id, at),
+        answered,
         // Empty, and it is a statement rather than a stub. This replay has nobody
         // in the garden: it walks a forecast forward to show what a season looks
         // like, and it is what a gardener's first season is built from the moment
@@ -438,6 +455,25 @@ export interface DayInput {
   /** Tasks still open at the start of the day, for suppression and the cap. */
   readonly openTasks: readonly Task[];
   /**
+   * Which of those the gardener has already answered, by identifier.
+   *
+   * A card that is finished with may not be replaced. `supersededFrostTasks`
+   * retires the card it replaces, and retiring one somebody has already
+   * answered takes their answer, and the diary entry written from it, off the
+   * record for good; the scheduled pass cannot reach that state because
+   * `readOpenTasks` filters on `status = 'released'`, and the season simulator
+   * cannot because it drops a card from its own open set the moment it is
+   * answered.
+   *
+   * It says nothing about suppression or about the caps, which read
+   * `openTasks`. The phone deliberately holds an answered card open until its
+   * window shuts, because that is what stops a job just done being asked for
+   * again tomorrow morning.
+   *
+   * Empty for a caller with nobody in the garden.
+   */
+  readonly answered: ReadonlySet<string>;
+  /**
    * Tasks whose window closed with nothing said, which is what the engine asks
    * about. See `GenerationContext.unanswered`.
    */
@@ -485,6 +521,17 @@ export interface DayOutcome {
  * @param input - The context for one day, with the state already worked out.
  * @returns What the day released, held and refused.
  */
+/**
+ * The open cards a fresher candidate is allowed to replace.
+ *
+ * Everything the gardener is still being asked about. A card they have answered
+ * stays in `openTasks`, because the phone holds one until its window shuts, and
+ * comes out here, because replacing it would take their answer off the record.
+ */
+function replaceableIn(input: DayInput): readonly Task[] {
+  return input.openTasks.filter((task) => !input.answered.has(task.id));
+}
+
 export function runDay(input: DayInput): DayOutcome {
   const { candidates, held } = generateCandidates({ ...input, releasedToday: 0 });
   // The generator reads nothing about which tasks are open, so what it proposes
@@ -492,19 +539,22 @@ export function runDay(input: DayInput): DayOutcome {
   // the gardener is already holding. A frost card the fresh candidate replaces
   // comes out of the open set before validation, or `rejectForDuplicate` would
   // refuse the replacement against the very card it replaces.
-  const superseded = supersededFrostTasks(input.openTasks, candidates);
-  const retired = new Set(superseded.map((task) => task.id));
+  const proposed = supersededFrostTasks(replaceableIn(input), candidates);
+  const retired = new Set(proposed.map((task) => task.id));
   const context = {
     ...input,
     releasedToday: 0,
     openTasks: input.openTasks.filter((task) => !retired.has(task.id)),
   };
-  const { validated, judged } = validateCandidates(context, candidates);
+  const { validated, judged } = validateCandidates(context, candidates, proposed);
   return {
     released: validated,
     tasks: validated.map((candidate) => synthesise(candidate, input.at, input.units)),
     held,
     judged,
-    superseded,
+    // Only the ones whose replacement is really out. The gardener must never
+    // hold two cards about one night, and never fewer than one, so a proposal
+    // whose replacement the validator refused leaves the stale card standing.
+    superseded: supersessionsHonoured(proposed, validated),
   };
 }

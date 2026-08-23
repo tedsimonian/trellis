@@ -286,6 +286,7 @@ describe('a season whose forecast is still fresh', () => {
       crops: new Map(Object.entries(stored.crops)),
       forecast: FETCHED,
       today: TOMORROW,
+      answered: new Set(),
     });
     expect(lastWritten().days).toStrictEqual(rebuilt.days);
     // The plan really did change, so the claim above is about a rebuild rather

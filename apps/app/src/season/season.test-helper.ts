@@ -122,6 +122,7 @@ export function chosenGarden(): WireSeededSeason {
     crops,
     forecast: chosen.forecast,
     today: dayAt(0),
+    answered: new Set(),
   });
 }
 
@@ -186,6 +187,7 @@ export function raisedGarden(daysDone: number): WireSeededSeason {
     crops: seededCrops(),
     forecast: garden.forecast,
     today: dayAt(0),
+    answered: new Set(),
   });
 }
 
@@ -228,6 +230,7 @@ export function gardenStandingAtHarvest(cropSlug: string): WireSeededSeason {
     crops: seededCrops(),
     forecast: garden.forecast,
     today: dayAt(0),
+    answered: new Set(),
   });
 }
 
