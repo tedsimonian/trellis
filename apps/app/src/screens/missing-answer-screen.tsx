@@ -4,7 +4,7 @@ import {
   hueForMissing,
   noteMissingAnswer,
   statementForMissing,
-  type MissingAnswer,
+  type MissingAnswerCase,
 } from '../missing-answer';
 import { PushedScreen } from '../ui/pushed-screen';
 import { FailureCard } from '../ui/statements';
@@ -52,7 +52,7 @@ export function MissingAnswerScreen({
   backLabel,
   onBack,
 }: {
-  readonly missing: MissingAnswer;
+  readonly missing: MissingAnswerCase;
   readonly title: string;
   readonly backLabel: string;
   readonly onBack: () => void;

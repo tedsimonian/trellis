@@ -17,13 +17,12 @@ import { logFailure } from './log';
  *
  * Four routes in `navigation.tsx` can be entered with nothing to draw, and three
  * of them answered `null` until 19 August 2026. A pushed screen that renders
- * nothing is worse than the empty fragment `MissingAnswer` in
+ * nothing is worse than the empty fragment the `MissingAnswer` component in
  * `ui/onboarding.tsx` was written for at step 1c and step 7 of setting up,
- * which is a component and not the union of the same name below, because the
- * bar goes with it: no heading, no words, no way back that is drawn anywhere,
- * and nothing in the log either. `AGENTS.md` already carried the rule from the
- * first time this class of defect was found, and this is that rule applied to a
- * pushed screen.
+ * because the bar goes with it: no heading, no words, no way back that is drawn
+ * anywhere, and nothing in the log either. `AGENTS.md` already carried the rule
+ * from the first time this class of defect was found, and this is that rule
+ * applied to a pushed screen.
  *
  * **It sat under `garden/` until 23 August 2026, and it is app level now
  * because the Tasks stack has the same shape.** The task detail view is a
@@ -50,8 +49,17 @@ import { logFailure } from './log';
  */
 export const MISSING_ANSWERS = ['week', 'space', 'purpose', 'named', 'job'] as const;
 
-/** Which of them a screen is missing. */
-export type MissingAnswer = (typeof MISSING_ANSWERS)[number];
+/**
+ * Which of them a screen is missing.
+ *
+ * A case rather than an answer, and the word is the design record's own:
+ * `timeline-task-detail.html` settles the hue by saying the card reads it off
+ * the case, the way the status line reads its hue off its status. The set is
+ * the reasons there is no answer to show rather than answers that went missing,
+ * which is also what keeps it apart from the `MissingAnswer` component in
+ * `ui/onboarding.tsx`.
+ */
+export type MissingAnswerCase = (typeof MISSING_ANSWERS)[number];
 
 /** What the ruled card says: the agent's own heading and the reason under it. */
 export interface MissingAnswerStatement {
@@ -65,7 +73,7 @@ export interface MissingAnswerStatement {
  * A table rather than a chain, so a sixth absence is a row here and a compile
  * failure everywhere that has not been told about it.
  */
-const STATEMENT_BY_ANSWER: Readonly<Record<MissingAnswer, MissingAnswerStatement>> = {
+const STATEMENT_BY_ANSWER: Readonly<Record<MissingAnswerCase, MissingAnswerStatement>> = {
   week: { heading: NO_WEEK_HEADING, sentence: NO_WEEK_SENTENCE },
   space: { heading: NO_SPACE_HEADING, sentence: NO_SPACE_SENTENCE },
   purpose: { heading: NO_PURPOSE_HEADING, sentence: NO_PURPOSE_SENTENCE },
@@ -97,7 +105,7 @@ export type FailureHue = 'late' | 'rest';
  * record rather than on a job going wrong. So the card reads its hue off the
  * case exactly as the status line reads its hue off its status.
  */
-const HUE_BY_ANSWER: Readonly<Record<MissingAnswer, FailureHue>> = {
+const HUE_BY_ANSWER: Readonly<Record<MissingAnswerCase, FailureHue>> = {
   week: 'late',
   space: 'late',
   purpose: 'late',
@@ -111,7 +119,7 @@ const HUE_BY_ANSWER: Readonly<Record<MissingAnswer, FailureHue>> = {
  * @param missing - Which answer is absent.
  * @returns The heading and the sentence under it.
  */
-export function statementForMissing(missing: MissingAnswer): MissingAnswerStatement {
+export function statementForMissing(missing: MissingAnswerCase): MissingAnswerStatement {
   return STATEMENT_BY_ANSWER[missing];
 }
 
@@ -121,7 +129,7 @@ export function statementForMissing(missing: MissingAnswer): MissingAnswerStatem
  * @param missing - Which answer is absent.
  * @returns The hue.
  */
-export function hueForMissing(missing: MissingAnswer): FailureHue {
+export function hueForMissing(missing: MissingAnswerCase): FailureHue {
   return HUE_BY_ANSWER[missing];
 }
 
@@ -141,7 +149,7 @@ export const SCREEN_HAD_NOTHING_TO_DRAW = 'a pushed screen had nothing to draw';
  * reason `log.ts` gives: a name they gave a bed is theirs rather than this
  * log's, and the absence is the same defect whichever space met it.
  */
-const REASON_BY_ANSWER: Readonly<Record<MissingAnswer, string>> = {
+const REASON_BY_ANSWER: Readonly<Record<MissingAnswerCase, string>> = {
   week: 'the season names no weekly band, so nothing on the screen could be sized',
   space: 'the identifier the screen was opened with names no space in this garden',
   purpose: 'the space names no purpose, so there was no answer on the screen to change',
@@ -158,6 +166,6 @@ const REASON_BY_ANSWER: Readonly<Record<MissingAnswer, string>> = {
  *
  * @param missing - Which answer was absent.
  */
-export function noteMissingAnswer(missing: MissingAnswer): void {
+export function noteMissingAnswer(missing: MissingAnswerCase): void {
   logFailure(SCREEN_HAD_NOTHING_TO_DRAW, REASON_BY_ANSWER[missing]);
 }
