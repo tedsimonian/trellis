@@ -16,12 +16,14 @@ import { logFailure } from './log';
  * there.
  *
  * Four routes in `navigation.tsx` can be entered with nothing to draw, and three
- * of them answered `null` until 19 August 2026. A pushed screen that
- * renders nothing is worse than the empty fragment `MissingAnswer` was written
- * for at step 1c and step 7 of setting up, because the bar goes with it: no
- * heading, no words, no way back that is drawn anywhere, and nothing in the log
- * either. `AGENTS.md` already carried the rule from the first time this class
- * of defect was found, and this is that rule applied to a pushed screen.
+ * of them answered `null` until 19 August 2026. A pushed screen that renders
+ * nothing is worse than the empty fragment `MissingAnswer` in
+ * `ui/onboarding.tsx` was written for at step 1c and step 7 of setting up,
+ * which is a component and not the union of the same name below, because the
+ * bar goes with it: no heading, no words, no way back that is drawn anywhere,
+ * and nothing in the log either. `AGENTS.md` already carried the rule from the
+ * first time this class of defect was found, and this is that rule applied to a
+ * pushed screen.
  *
  * **It sat under `garden/` until 23 August 2026, and it is app level now
  * because the Tasks stack has the same shape.** The task detail view is a

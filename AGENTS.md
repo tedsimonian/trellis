@@ -706,7 +706,8 @@ The two unit settings are a gardener key, and what is under it is a copy of the 
 A store takes its key from that module rather than naming one, and `device-keys.test.ts` reads the app's own source to prove it: a key literal anywhere else, or an `AsyncStorage` call passing something the registry has not classified, fails the build.
 Until the app can read a garden back out of the database, leaving a gardener key behind shows the next person to sign in the last person's garden and never offers them onboarding.
 
-**A failure the app has to say is `FailureCard` in `apps/app/src/ui/statements.tsx`**, which is `component-states.html`'s ruled late card: the agent's own heading, the reason under it, and at most one action.
+**A failure the app has to say is `FailureCard` in `apps/app/src/ui/statements.tsx`**, which is `component-states.html`'s ruled card: the agent's own heading, the reason under it, and at most one action.
+The rule down its side is a hue axis rather than a fixed colour, defaulting to the rust of a failure, because from 23 August 2026 one case it draws is not one; see "The fifth absence is the Tasks stack's".
 It goes above the control that failed, never under it, because that control is the retry the message offers and a reason printed after it is a reason read too late.
 No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and _failed_ by name.
 `apps/app/src/notice.ts` ranks the four things it can say, and a refused answer is the one that carries no action at all: something else settled that job first, so there is nothing to try again and the card says what the record holds instead.
