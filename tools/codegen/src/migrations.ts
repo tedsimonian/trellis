@@ -6,8 +6,9 @@ import { MIGRATIONS_DIR } from '@trellis/config';
  * How many digits a migration filename opens with.
  *
  * Read off `supabase/migrations`, where every file from `0001_enums.sql`
- * onwards is numbered this way. Filename order is application order, so the
- * width is what keeps the tenth migration sorting after the ninth.
+ * onwards is numbered this way. A migration is applied in version order, which
+ * is the digits the filename opens with, so the width is what keeps the tenth
+ * migration sorting after the ninth rather than before it.
  */
 const MIGRATION_ID_DIGITS = 4;
 
@@ -23,8 +24,14 @@ function migrationNumber(file: string): number | null {
 /**
  * The number the next migration file takes.
  *
- * One past the highest already there, which is the only answer that keeps
- * filename order and application order the same thing.
+ * One past the highest already there, which is the only answer that keeps a
+ * newer migration above an older one in version order.
+ *
+ * The four digit pattern above passes over
+ * `00325_types_added_to_0001_after_it_was_applied.sql`, which is deliberate and
+ * is what that file's own header relies on: it is a one-off catch-up that had to
+ * land between two migrations already applied somewhere, and the next generated
+ * migration goes on counting from the four digit files.
  *
  * @param files - The filenames in the migrations directory, in any order.
  * @returns The number, zero padded to the width the directory uses.

@@ -1,4 +1,19 @@
-export { loadMigrations, loadAuthShim } from './migrations.js';
+export { byMigrationOrder, loadMigrations, loadAuthShim } from './migrations.js';
 export type { Migration } from './migrations.js';
 export { createProbeDatabase, runProbes, formatProbeReport } from './probes.js';
 export type { ProbeReport, ProbeResult, ProbeExpectation } from './probes.js';
+export {
+  compareSchemas,
+  isBehindTheSchema,
+  lackedFactCount,
+  readSchemaFromMigrations,
+  readSchemaShape,
+  SCHEMA_QUESTIONS,
+} from './schema.js';
+export type {
+  SchemaComparison,
+  SchemaGap,
+  SchemaQuestion,
+  SchemaShape,
+  UnrepairableFacts,
+} from './schema.js';

@@ -1,6 +1,4 @@
-import { readdir } from 'node:fs/promises';
-
-import { MIGRATIONS_DIR } from '@trellis/config';
+import { byMigrationOrder, loadMigrations } from '@trellis/db';
 
 /**
  * What a migration filename has to look like.
@@ -21,6 +19,12 @@ export interface RepositoryMigration {
   readonly file: string;
 }
 
+/** One migration file, with the SQL it holds now. */
+export interface MigrationSource extends RepositoryMigration {
+  /** The file as it stands, which is what a project's own record of it is compared against. */
+  readonly sql: string;
+}
+
 /**
  * Turns one filename into a migration, or answers that it is not one.
  *
@@ -33,7 +37,7 @@ export function migrationFromFile(file: string): RepositoryMigration | null {
 }
 
 /**
- * Reads every migration in a directory listing, in filename order.
+ * Reads every migration in a directory listing, in the order they apply.
  *
  * A `.sql` file whose name carries no version stops the run rather than being
  * passed over. The hosted project would have no version to record for it, so it
@@ -41,11 +45,12 @@ export function migrationFromFile(file: string): RepositoryMigration | null {
  * see is exactly the failure it exists to catch.
  *
  * @param files - The directory listing.
- * @returns Every migration, sorted by filename, which is the order they apply in.
+ * @returns Every migration, sorted by version, which is the order they apply in
+ *   and the order a hosted project's own ledger is in.
  * @throws {Error} When a `.sql` file carries no version.
  */
 export function migrationsFromListing(files: readonly string[]): readonly RepositoryMigration[] {
-  const sql = files.filter((file) => file.endsWith('.sql')).toSorted();
+  const sql = files.filter((file) => file.endsWith('.sql')).toSorted(byMigrationOrder);
   const unversioned = sql.filter((file) => migrationFromFile(file) === null);
   if (unversioned.length > 0) {
     throw new Error(
@@ -56,11 +61,21 @@ export function migrationsFromListing(files: readonly string[]): readonly Reposi
 }
 
 /**
- * Reads the repository's own migrations off disk.
+ * Reads the repository's own migrations off disk, with the SQL in them.
  *
- * @returns Every migration, in filename order.
+ * Read through `@trellis/db`, which already reads this directory in version
+ * order to apply it to an in-process PostgreSQL. Two readers of one directory
+ * would be two chances to disagree about what a migration is, and this command
+ * exists to end exactly that kind of disagreement.
+ *
+ * @returns Every migration, in the order they apply.
  * @throws {Error} When the directory cannot be read, or a name carries no version.
  */
-export async function readRepositoryMigrations(): Promise<readonly RepositoryMigration[]> {
-  return migrationsFromListing(await readdir(MIGRATIONS_DIR));
+export async function readRepositoryMigrations(): Promise<readonly MigrationSource[]> {
+  const files = await loadMigrations();
+  const sql = new Map(files.map((migration) => [migration.name, migration.sql]));
+  return migrationsFromListing(files.map((migration) => migration.name)).map((migration) => ({
+    ...migration,
+    sql: sql.get(migration.file) ?? '',
+  }));
 }

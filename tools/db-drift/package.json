@@ -12,6 +12,8 @@
   "dependencies": {
     "@trellis/command-line": "workspace:*",
     "@trellis/config": "workspace:*",
+    "@trellis/db": "workspace:*",
+    "postgres": "^3.4.7",
     "zod": "^4.1.12"
   }
 }

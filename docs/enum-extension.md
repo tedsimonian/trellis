@@ -67,8 +67,9 @@ That rewrites all five artefacts, including the Postgres migration, and writes t
 ### 6. The database catches up on its own
 
 `0001_enums.sql` is generated and is rewritten in place every time the catalogue grows.
-A project that recorded it as applied can therefore never receive a type or a value added afterwards, and nothing reports that: the migration ledger reads as current on both sides, and `pnpm db:verify` applies every migration to an empty database where 0001 is always current.
+A project that recorded it as applied can therefore never receive a type or a value added afterwards: the migration ledger reads as current on both sides, and `pnpm db:verify` applies every migration to an empty database where 0001 is always current.
 That cost a blocked migration on 14 August 2026, when `0016_notifications.sql` met a `notification_channel` type the development project had never been given.
+Nothing reported the gap itself until `pnpm db:drift` learned to ask a hosted project what its schema holds as well as what its ledger says; `tools/db-drift/README.md` is that check and `docs/hosted-schema-drift.md` is the measurement behind it.
 
 So the generator writes the catch-up step itself.
 Regenerating after an addition produces a new numbered migration, `NNNN_enum_catchup.sql`, holding one `ALTER TYPE ... ADD VALUE IF NOT EXISTS` per new label and a guarded `CREATE TYPE` per new type.

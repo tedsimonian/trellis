@@ -130,7 +130,7 @@ Other commands:
 | `pnpm weather:record`          | Records a forecast, or replays observed weather, into `data/fixtures/weather`. Takes `--latitude`, `--longitude`, `--timezone` and `--now`; replay mode adds `--observed-from`, `--replay-as` and `--days`. |
 | `pnpm simulate:season`         | Replays a whole recorded season with a scripted gardener. See `tools/simulate-season/README.md`.                                                                                                            |
 | `pnpm db:verify`               | The Appendix A immutability probes, against the real migrations.                                                                                                                                            |
-| `pnpm db:drift`                | Asks each hosted Supabase project whether it has the repository's migrations. See "The database".                                                                                                           |
+| `pnpm db:drift`                | Asks each hosted Supabase project whether it holds the repository's migrations, and what they state. See "The database".                                                                                    |
 | `pnpm db:migrate`              | Applies those migrations to one named hosted project, and proves it. See "The database".                                                                                                                    |
 | `pnpm engine:dev`              | Serves the scheduler on `http://127.0.0.1:3010/api/inngest`, for `inngest-cli dev`. See "The engine".                                                                                                       |
 | `pnpm engine:pass`             | Runs one pass over one garden space by hand, against the live project. Writes.                                                                                                                              |
@@ -226,7 +226,7 @@ It becomes a defect only if it is still true after step 2.
 
 ## The database
 
-The migrations in `supabase/migrations` are the schema, in filename order.
+The migrations in `supabase/migrations` are the schema, in version order, which is the digits each filename opens with.
 `0001_enums.sql` is generated and must not be hand-edited.
 
 Local Supabase is `supabase start`, which needs Docker and the Supabase CLI.
@@ -235,7 +235,7 @@ The migrations are verified instead by `pnpm db:verify`, which applies every one
 That is the same SQL Supabase would run, so a probe failure is a real failure.
 
 **`pnpm db:migrate --environment <name>` is how a hosted project gets that schema, and it is the only record of how.**
-It applies `supabase/migrations` in filename order, then asks the project what it now holds and fails unless every one of them is there, which is a stronger claim than the push reporting success.
+It applies `supabase/migrations` in version order, then asks the project what it now holds and fails unless every one of them is there, which is a stronger claim than the push reporting success.
 It names one environment and never both, because a sweep is right for a question and wrong for a write.
 There is deliberately no `supabase/config.toml`: a repository directory linked to a project remembers which project that was, and "whichever one I looked at last" is not a safe default for a command that writes to one of two live databases.
 Nothing runs it for you and nothing reminds anybody to, so a migration still reaches a hosted project only because a person decided to run it; `tools/db-migrate/README.md` says the rest, including why it refuses to run in CI.
@@ -248,6 +248,19 @@ It asks each project's own `supabase_migrations.schema_migrations` through `supa
 It covers both hosted projects, one per environment file, and it needs a secret so it is not in CI and must not be; `tools/db-drift/README.md` says why, and how it links in a throwaway directory rather than leaving the repository pointed at one of the two projects.
 Nothing reminds anybody to run it, which is the honest limit of it: it makes the question cost one command instead of an incident, and `pnpm db:migrate` is the answer when it says a project is behind.
 The development project fell four migrations behind on 14 August 2026 and made two merged pull requests inert for four days while every local check stayed green, because `pnpm db:verify` applies the migrations to an in-process PostgreSQL that always has them.
+
+**Two ledgers can agree while two schemas do not, so `pnpm db:drift` asks the schema as well.**
+A generated migration is rewritten in place whenever what generates it grows, so a project that recorded it as applied can never receive what was added afterwards, and the version stays recorded on both sides for ever.
+`0001_enums.sql` is that file: on 22 August 2026 the development project had never run eight of its `CREATE TYPE` statements and `pnpm db:drift` reported it as holding every migration the repository does, while `pnpm db:migrate` died on `type "late_sowing_habit" does not exist`.
+So the command now applies the repository's migrations to an in-process PostgreSQL, puts the same thirteen catalogue questions to that database and to the hosted project, and names every fact the project lacks; `packages/db/src/schema.ts` holds the questions, one list for both sides.
+It reads `schema_migrations.statements` too, which is the only record of the SQL a project really ran, so the answer names the rewritten file the missing facts went with.
+Three rules keep it honest: it reports only what a project **lacks**, because a hosted Supabase project holds hundreds of platform grants and row level security switches the migrations never wrote; a difference no additive statement could close is reported and does not fail, because `ALTER TYPE ... ADD VALUE` can never move a label that has shipped; and a schema that could not be asked about leaves the ledger answer standing rather than turning it into a failure.
+`docs/hosted-schema-drift.md` is the whole measurement, and `supabase/migrations/00325_types_added_to_0001_after_it_was_applied.sql` is the catch-up it produced, numbered with five digits so it lands between `0032` and `0033`.
+
+**A migration is applied in version order, which is not filename order once a version has five digits.**
+`00325_x.sql` sorts before `0032_y.sql` as a filename, because `_` is above every digit in the character set, and after it as a version, because a string that is a prefix of another is below it.
+Postgres orders the ledger by version and the Supabase CLI orders the directory the same way, measured against the development project on 22 August 2026.
+`byMigrationOrder` in `packages/db/src/migrations.ts` is the one comparator, so `pnpm db:verify`, `pnpm db:drift` and `pnpm db:migrate` cannot disagree with the CLI about which migration runs first.
 
 **The crop catalogue is published into the database by `pnpm crops:publish`, and nothing else writes it.**
 `data/crops/*.yaml` stays the source of truth; the six `crop*` tables are the validated copy the engine joins against, which is what `0003_crops.sql` says they are for.
@@ -278,9 +291,15 @@ So the account holds every bed a gardener has under one `locations` row for the 
 The app calls it once per sign-in and it writes `auth.uid()` itself, so a client cannot get the keying wrong; it is idempotent and never overwrites an existing row.
 
 **The signed-in role writes nothing directly, anywhere.**
-`authenticated` holds `SELECT` under row level security and `EXECUTE` on the handful of `SECURITY DEFINER` functions that are its only write path, and no `INSERT`, `UPDATE` or `DELETE` privilege on any table.
+`authenticated` holds `SELECT` under row level security and `EXECUTE` on the handful of `SECURITY DEFINER` functions that are its only write path, and the migrations give it no `INSERT`, `UPDATE` or `DELETE` privilege on any table.
 Every client write goes through a `SECURITY DEFINER` function that re-checks ownership by hand and pins its `search_path`, because `SECURITY DEFINER` bypasses row level security.
 A new client-writable thing is a new function of that shape, not a new grant.
+
+**That is true of the migrations and false of the hosted database, and what closes the gap today is row level security rather than the privilege.**
+Supabase's own default privileges grant every privilege on every new table in `public` to `anon`, `authenticated` and `service_role`, and `0006_grants_and_rls.sql` only ever grants and never revokes.
+Measured on the development project on 22 August 2026: `authenticated` holds `INSERT`, `UPDATE` and `DELETE` on all thirty tables, and no policy permits it to write any of them, so a write is refused by the policy rather than by the privilege.
+The same event trigger switches row level security on for all thirty, including the fourteen the migrations leave it off for.
+Whether to revoke what the platform granted is a decision about the product's security posture and is the captain's; `docs/hosted-schema-drift.md` holds the figures.
 
 **What the gardener already has is a table of its own, `planting_supply_marks`.**
 `0028_what_the_gardener_already_has.sql`, keyed on the plant and the supply together, written only through `set_supply_mark`.

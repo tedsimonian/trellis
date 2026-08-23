@@ -159,4 +159,18 @@ describe('the number the catch-up migration takes', () => {
   it('starts at one in a directory with no migrations in it', () => {
     expect(nextMigrationIdIn([])).toBe('0001');
   });
+
+  it('passes over the one hand written migration numbered with five digits', () => {
+    // `00325_types_added_to_0001_after_it_was_applied.sql` is a one-off that had
+    // to land between two migrations already applied somewhere, and the
+    // generated ones go on counting from the four digit files rather than
+    // jumping to 326.
+    expect(
+      nextMigrationIdIn([
+        '0032_what_the_shade_is_standing_until.sql',
+        '00325_types_added_to_0001_after_it_was_applied.sql',
+        '0034_a_week_can_be_changed.sql',
+      ]),
+    ).toBe('0035');
+  });
 });
