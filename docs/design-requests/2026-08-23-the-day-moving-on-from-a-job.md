@@ -55,7 +55,25 @@ The task detail view now tells its two absences apart.
 The frame device storage takes is still the canvas, because nothing is known yet and a card saying the day has moved on would be a claim about a day nobody has read.
 The day having moved on draws the pushed screen with the card on it and the way back in the bar over it.
 
-## The two things this leaves open
+**What the day carries is asked through `jobKey` and never through the identifier the card handed over.**
+The engine keys a candidate on the day it generated it, so a job the season keeps asking for arrives on the next morning as a new identifier and the same piece of work.
+Comparing identifiers said the day no longer carried a job while the day behind the screen was handing the gardener that very card, which is a watering job or a day of a hardening-off run on any ordinary morning.
+`jobKey` in `apps/app/src/day/day.ts` is this repository's one answer to what tells one job from another across days, and the day's counted line and the season sheet already read it, so the screen is a third reader of one definition rather than a second definition of it.
+
+## The three things this leaves open
+
+**A job withheld from today's plan, where the day itself has not moved.**
+The plan can be rebuilt under this screen without the calendar turning over.
+`useForecastRefresh` is mounted app wide in `apps/app/src/app.tsx` and fires on the same two clock events this screen reacts to, and `rebuiltSeason` in `apps/app/src/season/replan.ts` keeps only the days before today and replays today against the fresh forecast.
+So a gardener can open a watering job at nine in the morning, come back two hours later to a forecast that now carries rain, and find `waterOutdoorHold` has withheld that job from the same day they are still standing in.
+
+The heading survives that case: the day really has moved on from the job, whatever the date reads.
+The clause that over-claims is the sentence's first one, `This job was on an earlier day`, which is false when the date has not changed.
+
+What the screen does today is draw this card, sentence and all, because there is one settled wording for the case and inventing a second would be product voice this repository does not own.
+That is deliberately better than the blank page it replaced and it is not the finished answer.
+The system is being asked whether that first clause should be conditional on the date having changed, and if so what the same card says on a day that did not.
+This is filed as a follow-up so it is picked up as its own slice rather than being built here.
 
 **What the bar over the card is titled.**
 The card settles the heading and the sentence and says nothing about the bar.

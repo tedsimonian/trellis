@@ -11,9 +11,10 @@ import {
   THE_FIGURES,
   WHY_NOW,
 } from '../day/copy';
+import { jobKey } from '../day/day';
 import { taskDetail, type TaskDetail } from '../day/detail';
 import { offersTheLastOfIt } from '../day/last-of-it';
-import type { Season } from '../day/season';
+import { candidatesById, type Season } from '../day/season';
 import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay } from '../day/use-day';
@@ -290,6 +291,38 @@ interface OnTheStage {
 }
 
 /**
+ * Whether the job the rebuilt day is showing is the job this screen was opened
+ * on.
+ *
+ * **The identifier is the wrong reading of "the same job", and the key is the
+ * right one.** A candidate is keyed on the day it was generated: `candidateId`
+ * in the engine writes `space:planting:family+variant:date`, so a watering job
+ * or a day of a hardening-off run re-issued tomorrow morning arrives under an
+ * identifier this screen has never seen while being the same piece of work the
+ * gardener opened. Comparing identifiers told that gardener the day no longer
+ * carried their job while the day behind the screen was handing them that very
+ * card.
+ *
+ * `jobKey` in `day/day.ts` is the one answer this repository has to what tells
+ * one job from another across days, and the day's own counted line and the
+ * season sheet already read it, so this is a third reader of one definition
+ * rather than a second definition. Minting one here would let two surfaces
+ * disagree about whether a re-issued card is the same work.
+ *
+ * A season that no longer holds the opened identifier at all has no key to
+ * compare against, and the honest answer there is that the day has moved on.
+ *
+ * @param season - The season the day was built from.
+ * @param taskId - The job the card handed over.
+ * @param task - The job the rebuilt day has on its stage.
+ * @returns True where the two are the same piece of work.
+ */
+function isTheJobOpened(season: Season, taskId: string, task: Task): boolean {
+  const opened = candidatesById(season).get(taskId);
+  return opened !== undefined && jobKey(opened) === jobKey(task);
+}
+
+/**
  * What this screen has in front of it, which is one of three things.
  *
  * **`reading` and `moved-on` are two different absences and drawing them alike
@@ -304,6 +337,10 @@ interface OnTheStage {
  * because a screen is pushed. That is the shape `MissingAnswerScreen` was built
  * for on 19 August in the Garden stack.
  *
+ * **What the day carries is asked through `jobKey` and never through the
+ * identifier the card handed over**, because the engine keys a candidate on the
+ * day it generated it; see `isTheJobOpened` above for the whole of that.
+ *
  * The job answered on this screen is neither: `useAnswering` files the answer
  * and closes the screen in one handler, so React commits the pop and the rebuilt
  * day together and this is never asked in between.
@@ -315,14 +352,21 @@ interface OnTheStage {
  * screen draws with the first and answers with the second.
  *
  * @param screen - The day, or null until device storage has been read.
+ * @param season - The season that day was built from.
  * @param taskId - The job the card handed over.
  * @returns The job, or which of the two absences this is.
  */
-function onTheStage(screen: DayScreen | null, taskId: string): OnTheStage | Absence {
+function onTheStage(
+  screen: DayScreen | null,
+  season: Season,
+  taskId: string,
+): OnTheStage | Absence {
   if (screen === null) return 'reading';
   if (screen.stage.kind !== 'working') return 'moved-on';
   const { task } = screen.stage;
-  return task.id === taskId ? { task, at: screen.at, answeringAt: screen.answeringAt } : 'moved-on';
+  return isTheJobOpened(season, taskId, task)
+    ? { task, at: screen.at, answeringAt: screen.answeringAt }
+    : 'moved-on';
 }
 
 /**
@@ -409,7 +453,7 @@ export function TaskDetailScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const day = useDay(units);
-  const stage = onTheStage(day.screen, taskId);
+  const stage = onTheStage(day.screen, day.season, taskId);
 
   // The canvas, for the one frame device storage takes. Nothing is known yet, so
   // a card saying the day has moved on would be a claim about a day nobody has

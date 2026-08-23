@@ -6,7 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BACK, DAY_MOVED_ON_HEADING, DAY_MOVED_ON_SENTENCE } from '../day/copy';
 import type { Season } from '../day/season';
-import { METRIC, candidateOf, localMorningOf, seasonOf } from '../day/season.test-helper';
+import {
+  METRIC,
+  candidateOf,
+  localMorningOf,
+  seasonOf,
+  taskOf,
+  type CandidateSpec,
+} from '../day/season.test-helper';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { NO_WEEK_HEADING } from '../garden/copy';
 import { SCREEN_HAD_NOTHING_TO_DRAW } from '../missing-answer';
@@ -136,16 +143,58 @@ const TUESDAY_MORNING = localMorningOf(TUESDAY);
  */
 const PAST_MIDNIGHT_MS = 2 * 60 * 60 * 1000;
 
+/** Monday's job, as the test states it, so its own rendered words can be read back. */
+const MONDAY_SPEC: CandidateSpec = { id: MONDAY_JOB, from: MONDAY, to: TUESDAY };
+
+/**
+ * The headline the job draws, taken from the same template the fixture builds
+ * it out of rather than typed here.
+ *
+ * It is what pins the before state: the moved-on card draws no headline and the
+ * canvas draws nothing at all, so a case that only looked for the absence of the
+ * moved-on heading could not tell the job being on screen from the screen having
+ * drawn nothing.
+ */
+const THE_JOB_HEADLINE = taskOf(MONDAY_SPEC).headline;
+
 /**
  * A season holding one job on Monday and a different one on Tuesday.
  *
  * Monday's window closes at Tuesday's own boundary, so it stops asking rather
  * than carrying forward, which is what makes the stage a different job the
- * moment the calendar turns over.
+ * moment the calendar turns over. The two jobs are about two different
+ * plantings, so they really are two pieces of work and the day really has moved
+ * on from the first.
  */
 const SEASON: Season = seasonOf([
-  { date: MONDAY, released: [candidateOf({ id: MONDAY_JOB, from: MONDAY, to: TUESDAY })] },
+  { date: MONDAY, released: [candidateOf(MONDAY_SPEC)] },
   { date: TUESDAY, released: [candidateOf({ id: TUESDAY_JOB, from: TUESDAY, to: FRIDAY })] },
+]);
+
+/** The one plant both mornings of the re-issued season are about. */
+const THE_SAME_PLANT = 'planting-the-same-tomato';
+
+/**
+ * The same job, handed over again the next morning under a new identifier.
+ *
+ * This is the season the identifier comparison got wrong. The engine keys a
+ * candidate on the day it generated it, so a job the season keeps asking for
+ * arrives on Tuesday as a different identifier and the same piece of work: the
+ * same plant, the same template, the same space. The day behind the screen hands
+ * the gardener that card, so a screen telling them the day no longer carries
+ * their job is contradicting the day it is pushed over.
+ */
+const RE_ISSUED_SEASON: Season = seasonOf([
+  {
+    date: MONDAY,
+    released: [candidateOf({ ...MONDAY_SPEC, planting: THE_SAME_PLANT })],
+  },
+  {
+    date: TUESDAY,
+    released: [
+      candidateOf({ id: TUESDAY_JOB, from: TUESDAY, to: FRIDAY, planting: THE_SAME_PLANT }),
+    ],
+  },
 ]);
 
 /** A season handle over that season, with every write refused. */
@@ -205,12 +254,13 @@ afterEach(() => {
 /**
  * The detail view, opened on Monday's job.
  *
+ * @param season - The season behind it. The two-plantings one unless stated.
  * @returns Nothing. The tree is read off `screen`.
  */
-async function openMondaysJob(): Promise<void> {
+async function openMondaysJob(season: Season = SEASON): Promise<void> {
   await render(
     <ThemeProvider>
-      <SeasonContextForTests.Provider value={handleFor(SEASON)}>
+      <SeasonContextForTests.Provider value={handleFor(season)}>
         <RecordProvider>
           <TaskDetailScreen
             onClose={() => {
@@ -259,6 +309,24 @@ describe('the day moving on from the job on the screen', () => {
   it('draws the job while the day is still on it', async () => {
     await openMondaysJob();
 
+    expect(screen.getByText(THE_JOB_HEADLINE)).toBeTruthy();
+    expect(screen.queryByText(DAY_MOVED_ON_HEADING)).toBeNull();
+    expect(logged).toStrictEqual([]);
+  });
+
+  it.each([
+    ['the app comes back to the foreground', comeBackToTheForeground],
+    ['the phone own calendar turns over', passMidnight],
+  ])('stays on a job the next morning hands over again when %s', async (_name, moveTheDay) => {
+    // The regression the identifier comparison caused. The day behind this
+    // screen is showing the very card the screen would be saying it no longer
+    // carries, so the two would be contradicting each other about one job.
+    await openMondaysJob(RE_ISSUED_SEASON);
+    vi.setSystemTime(TUESDAY_MORNING);
+
+    await moveTheDay();
+
+    expect(screen.getByText(THE_JOB_HEADLINE)).toBeTruthy();
     expect(screen.queryByText(DAY_MOVED_ON_HEADING)).toBeNull();
     expect(logged).toStrictEqual([]);
   });
@@ -275,6 +343,7 @@ describe('the day moving on from the job on the screen', () => {
     expect(screen.getByText(DAY_MOVED_ON_HEADING)).toBeTruthy();
     expect(screen.getByText(DAY_MOVED_ON_SENTENCE)).toBeTruthy();
     expect(screen.getByRole('button', { name: BACK })).toBeTruthy();
+    expect(screen.queryByText(THE_JOB_HEADLINE)).toBeNull();
   });
 
   it('goes back to the day when that way off is pressed', async () => {
