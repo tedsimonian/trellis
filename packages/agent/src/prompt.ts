@@ -237,7 +237,7 @@ function candidateLine(candidate: TaskCandidate, index: number): string {
  */
 export function reviewPrompt(candidates: readonly TaskCandidate[], context: ReviewContext): string {
   return [
-    `Today is ${context.at.toISOString()}.`,
+    `Today is ${context.today} in this garden's own calendar.`,
     '',
     `The garden: ${context.garden_summary}`,
     '',

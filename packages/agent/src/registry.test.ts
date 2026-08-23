@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { FROST_CASE_ID } from './judgement.js';
 import { AGENT_PURPOSE_IDS, type AgentPurposeId } from './ports.js';
 import { loadModelRegistry, PROBE_SUITE_VERSION } from './load.js';
 import { meetsTier } from './capabilities.js';
@@ -110,6 +111,45 @@ describe('the committed model registry', () => {
     for (const model of registry.models.values()) {
       expect(model.price.input_usd_per_mtok).toBeGreaterThanOrEqual(0);
       expect(model.price.output_usd_per_mtok).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('keeps each score a count of its own cases, so a hand-edited total shows', async () => {
+    const registry = await loadModelRegistry();
+    for (const [modelId, record] of Object.entries(registry.conformance.models)) {
+      const { judgement } = record;
+      if (judgement === null) continue;
+      expect(judgement.outcomes, `${modelId} carries a score with no cases behind it`).toHaveLength(
+        judgement.cases,
+      );
+      expect(judgement.outcomes.filter((outcome) => outcome.correct)).toHaveLength(
+        judgement.correct,
+      );
+    }
+  });
+
+  it('routes the review pass only to models that never vetoed the frost case', async () => {
+    // The ladder's own justification, read off the record instead of trusted.
+    // The reviewer is advisory and veto-only, so its worst failure is not a bad
+    // sentence but a silently deleted frost warning, and a model that vetoes
+    // that case once has shown it will. Prose said this beside the bar for a
+    // fortnight while nothing could check it.
+    const registry = await loadModelRegistry();
+    for (const purpose of registry.purposes.values()) {
+      if (purpose.min_judgement_score === null) continue;
+      for (const modelId of purpose.models) {
+        const judgement = registry.conformance.models[modelId]?.judgement;
+        if (judgement === undefined || judgement === null) continue;
+        const frost = judgement.outcomes.filter((outcome) => outcome.case === FROST_CASE_ID);
+        expect(frost.length, `${modelId} was never put the frost case`).toBeGreaterThan(0);
+        const vetoed = frost.filter((outcome) => !outcome.correct);
+        expect(
+          vetoed,
+          `${purpose.id} routes to ${modelId}, which got the frost case wrong: ${vetoed
+            .map((outcome) => `round ${String(outcome.round)} ${outcome.detail ?? ''}`)
+            .join('; ')}`,
+        ).toHaveLength(0);
+      }
     }
   });
 

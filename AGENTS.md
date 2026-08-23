@@ -510,6 +510,12 @@ So the reviewer read the product's own past headline "Protect the radish from th
 It is outside the fence now, says whose words it is, and carries each job's date, status and window, because a request and a report are the same four words otherwise.
 The diary's own label changed in the other direction for the same reason: both voices sit in one table, an engine-filed entry arrives marked `engine`, and the label names both rather than claiming the gardener wrote all of it.
 
+**The prompt states today in the garden's own calendar, and it names that frame rather than leaving it to be worked out.**
+`ReviewContext.today` is a `YYYY-MM-DD` day the pass derives from `locations.timezone`, which is the same zone it already hands `readRecentTasks`, so no second clock enters `packages/agent` and that package still names no timezone anywhere.
+The header wrote `context.at.toISOString()` until 2026-08-23, which is a second frame: a pass runs at five in the gardener's own morning, so for any garden east of UTC+5 that instant is still the previous day in UTC, and the header then read one day while every `asked_on` under it read the next.
+Every fixture and committed garden in this repository is Minneapolis, where it cannot bite at all, and that is the same blind spot AGENTS.md already records against the `best_match` weather defect.
+The sentence settles its own frame and asserts nothing about the other dates, because `window_closes_on` is `lastUsableDate` and reads in UTC by design, so claiming one calendar for the whole prompt would be a fifth false statement of exactly the kind this prompt was corrected to remove.
+
 **What the reviewer is told about the garden is prose written from stored fields, and prose can be false where the field is not.**
 `gardenSummary` in `apps/engine/src/pipeline/summary.ts` rendered a `planned` planting's `current_stage_key` as where it stood, and that key is where a planting will begin rather than where it is: the summary said a radish nobody had sown was at the sown stage, and every sowing and seed job was vetoed as already done.
 Every line now leads with the planting identifier a candidate names, because two plantings of one crop in one bed were otherwise the same sentence twice.
@@ -526,6 +532,8 @@ The judgement scorer sets it too, because a score taken at a different temperatu
 
 **Change the review prompt or the review call and the committed conformance is stale.**
 `SUITE_VERSION` in `probe.ts` and `PROBE_SUITE_VERSION` in `load.ts` move together, and `loadModelRegistry` refuses a `conformance.json` measured by another suite rather than trusting it, so the bump and `pnpm agent:probe` are one piece of work.
+As of suite 3 the record carries every judgement case in every round rather than two totals, so which case a model missed is a fact a check can read instead of a sentence in `packages/agent/README.md` that a reader has to trust.
+`cases` and `correct` are that list counted and nothing derives them from it, which is what makes a record whose totals disagree with its own outcomes a record somebody hand-edited.
 
 ## The engine
 

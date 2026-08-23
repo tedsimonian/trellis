@@ -99,8 +99,23 @@ export interface ReviewTaskRecord {
 /** What the reviewer is allowed to see. */
 export interface ReviewContext {
   readonly garden_space_id: string;
-  /** The instant the pass runs at, injected like every other clock read in this product. */
-  readonly at: Date;
+  /**
+   * The day this pass runs on, in the garden's own calendar, as `YYYY-MM-DD`.
+   *
+   * A day rather than an instant, because the prompt states it directly above
+   * `ReviewTaskRecord.asked_on`, which is already a calendar day in this
+   * garden's zone. An ISO instant states today in a second frame, and the two
+   * disagree for any garden east of UTC+5, whose own five in the morning falls
+   * before midnight UTC: the header would then read one day and every job the
+   * pass has just asked for would read the next. The caller derives this from
+   * the same timezone it hands `readRecentTasks`, so no second clock enters.
+   *
+   * It settles the header's own frame and asserts nothing about the other
+   * dates, because `window_closes_on` below is deliberately read in UTC and
+   * saying otherwise here would make this line the fifth false statement of the
+   * kind this prompt was corrected to remove.
+   */
+  readonly today: string;
   /** Where the garden is and what is growing in it, in one already-written summary. */
   readonly garden_summary: string;
   /** The forecast the candidates were generated against, already summarised. */

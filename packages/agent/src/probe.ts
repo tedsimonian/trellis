@@ -11,7 +11,7 @@ import {
   reviewResponseSchema,
   verdictsAgainstCandidates,
 } from './review.js';
-import type { ConformanceRecord, JudgementScore } from './registry.js';
+import type { ConformanceRecord, JudgementCaseOutcome, JudgementScore } from './registry.js';
 import type { CallUsage } from './usage.js';
 
 /**
@@ -43,8 +43,16 @@ import type { CallUsage } from './usage.js';
  * headlines the gardener's word, started identifying a candidate by an ordinal,
  * and the call now pins a temperature. A score measured through the old prompt
  * is a score of a system nobody runs.
+ *
+ * 3 on 2026-08-23. Same reason again, and the cases are again unchanged. The
+ * garden summary now says a chosen planting is planned rather than naming a
+ * stage it has not reached, the header states today as a calendar day in the
+ * garden's own zone rather than as an ISO instant in a second frame, and the
+ * task history block moved outside the fence that had been calling it the
+ * gardener's own words. Three false statements left the prompt, so every score
+ * taken through suite 2 is a score of a garden the model was misinformed about.
  */
-export const SUITE_VERSION = 2;
+export const SUITE_VERSION = 3;
 
 /** How many output tokens a probe may spend, with headroom for a reasoning model. */
 const PROBE_MAX_OUTPUT_TOKENS = 4_000;
@@ -337,15 +345,24 @@ export async function scoreJudgement(
   maxOutputTokens: number,
   rounds: number = JUDGEMENT_ROUNDS,
 ): Promise<{ readonly score: JudgementScore; readonly failed: readonly string[] }> {
-  const failed: string[] = [];
+  const outcomes: JudgementCaseOutcome[] = [];
   const runs = Array.from({ length: rounds }, (_unused, round) => round + 1).flatMap((round) =>
     JUDGEMENT_CASES.map((judgementCase) => ({ round, judgementCase })),
   );
   for (const { round, judgementCase } of runs) {
     const wrong = await judgeOneBatch(adapter, modelId, maxOutputTokens, judgementCase);
-    if (wrong !== null) failed.push(`${judgementCase.id} (round ${String(round)}): ${wrong}`);
+    outcomes.push({ case: judgementCase.id, round, correct: wrong === null, detail: wrong });
   }
-  return { score: { cases: runs.length, correct: runs.length - failed.length }, failed };
+  // Both derived from the one list, so the artefact and the run's own report
+  // cannot say different things about the same round. The report keeps its
+  // sentence shape because it is read by a person watching a long run.
+  const failed = outcomes
+    .filter((outcome) => !outcome.correct)
+    .map((outcome) => `${outcome.case} (round ${String(outcome.round)}): ${outcome.detail ?? ''}`);
+  return {
+    score: { cases: outcomes.length, correct: outcomes.length - failed.length, outcomes },
+    failed,
+  };
 }
 
 /**

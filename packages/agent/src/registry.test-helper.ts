@@ -37,6 +37,34 @@ export interface ModelSketch {
 const ROOMY_CONTEXT = 200_000;
 
 /** Builds a registry from a set of sketched models and a set of purposes. */
+/**
+ * Fills a sketch's two figures out into the per-case outcomes the record now
+ * carries, so a fixture cannot state a total its own list disagrees with.
+ *
+ * The case names are this helper's own. A sketch states a score rather than a
+ * run, so there is no real case behind it to name, and borrowing an id from
+ * `JUDGEMENT_CASES` would make a fixture read as a measurement of a case that
+ * was never put.
+ *
+ * @param score - The sketch's totals, or nothing where it was never scored.
+ * @returns The score with its outcomes, or null.
+ */
+function judgementFrom(
+  score: { readonly cases: number; readonly correct: number } | null,
+): ConformanceRecord['judgement'] {
+  if (score === null) return null;
+  return {
+    cases: score.cases,
+    correct: score.correct,
+    outcomes: Array.from({ length: score.cases }, (_unused, index) => ({
+      case: `sketch-${String(index + 1)}`,
+      round: 1,
+      correct: index < score.correct,
+      detail: index < score.correct ? null : 'the sketch says this one was missed',
+    })),
+  };
+}
+
 export function registryOf(
   models: readonly ModelSketch[],
   purposes: readonly PurposeEntry[],
@@ -63,7 +91,7 @@ export function registryOf(
       capabilities: [...capabilities],
       tier: capabilities.length === ALL_CAPABILITIES.length ? 'full' : 'reduced',
       probes: [],
-      judgement: sketch.judgement ?? null,
+      judgement: judgementFrom(sketch.judgement ?? null),
     };
   }
 

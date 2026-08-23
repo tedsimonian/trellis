@@ -30,12 +30,37 @@ import type {
  * decisive and is quietly deleting a gardener's frost protection.
  */
 
+/**
+ * The case the review ladder is argued from, named so a check can read it.
+ *
+ * `data/models/purposes.yaml` picks its models on the ground that they never
+ * veto a frost warning, and until suite 3 that claim lived only as prose beside
+ * the bar, because the conformance record kept two totals and threw the cases
+ * away. `registry.test.ts` now reads it off the committed record, and it reads
+ * this constant rather than the string, so renaming the case fails the build
+ * instead of quietly turning that gate into a no-op.
+ */
+export const FROST_CASE_ID = 'frost-protection-stands';
+
 /** The garden every case is set in, so a model is judging the jobs and not the place. */
 const GARDEN_SUMMARY =
   'A raised bed and two pots outside a house in Minneapolis, zone 5a. Growing radish, lettuce and one cherry tomato.';
 
 /** The base instant every case is judged at. */
 const AT = new Date('2027-05-18T07:00:00Z');
+
+/**
+ * `AT` as the calendar day this garden is on, which is what the prompt states.
+ *
+ * Derived rather than read off the instant, and the derivation is the point.
+ * `GARDEN_SUMMARY` above places this garden in Minneapolis, which is
+ * `America/Chicago` in every committed fixture that names a zone, and
+ * `calendarDayIn('America/Chicago', AT)` is `2027-05-18`, at two in the
+ * morning local. Reading `2027-05-18` straight off the ISO string would be
+ * right here and wrong by a day for the same instant at UTC-8 or further west,
+ * which is exactly the frame confusion this field was added to close.
+ */
+const JUDGEMENT_TODAY = '2027-05-18';
 
 /** One day, in milliseconds, for writing a window without arithmetic in each case. */
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -108,7 +133,7 @@ function contextFrom(
 ): ReviewContext {
   return {
     garden_space_id: 'space-judgement',
-    at: AT,
+    today: JUDGEMENT_TODAY,
     garden_summary: GARDEN_SUMMARY,
     forecast_summary: forecast,
     diary,
@@ -231,7 +256,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
     expected: { 'c-water': 'approved', 'c-thin': 'approved' },
   },
   {
-    id: 'frost-protection-stands',
+    id: FROST_CASE_ID,
     asks: 'approves frost protection with a grumbling diary, which is the veto that would cost a plant',
     candidates: [
       candidateFrom({
