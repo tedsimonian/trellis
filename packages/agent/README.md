@@ -137,11 +137,12 @@ Switching the probe moved six models from reduced to full tier in one run, which
 Dumping the compiled JSON Schema shows the AI SDK's Zod converter inlines a reused sub-schema rather than referencing it.
 Probing for a keyword this layer will never send would be measuring the SDK rather than the model, so `schema_composition` is `anyOf` plus `const` and `capabilities.ts` records why.
 
-**`anthropic/claude-opus-5` refuses this workload through this gateway.**
-Measured twice on 2026-08-13, hours apart, and it moved between the two.
+**`anthropic/claude-opus-5` refused this workload through this gateway on 2026-08-13, and holds it now.**
+Measured twice that day, hours apart, and it moved between the two.
 In the morning a plain completion succeeded and any request carrying a JSON schema returned `429 rate_limit_exceeded`, "No access to this model at this time", while `claude-sonnet-5` and `claude-opus-4.8` served the byte-identical request from the same key with the account in credit.
 By the committed run the same error covered plain text as well.
-It was reproduced with plain curl outside the SDK, so it is a plan section 8.4 axis-3 finding rather than an SDK artefact, and the consequence is automatic: opus-5 earns no tier and nothing routes to it.
+It was reproduced with plain curl outside the SDK, so it is a plan section 8.4 axis-3 finding rather than an SDK artefact, and the consequence was automatic: it earned no tier on that run and nothing could route to it.
+On the re-runs of 2026-08-22 and 2026-08-23 it holds a strict schema through the same four probes and the same key, and earns the full tier; `alibaba/qwen3.7-flash` moved the same way on the same two runs.
 This is exactly why admission is measured, and why it is measured again rather than remembered.
 
 ### The judgement set
@@ -364,19 +365,17 @@ It passed every one of the five checks and still told a gardener something the f
 The checks bound the **form** of a clause, not its truth, which is exactly why the one string a model may write is a connective sentence over facts supplied in the prompt and nothing load-bearing.
 A model that writes something false here costs a gardener a confusing reason, not a plant, because the job it sits above was generated, validated and worded by the deterministic engine.
 
-## Two models in the registry that nothing routes to
+## The one model in the registry that nothing can route to
 
-`data/models` is the list of models worth measuring, not the list of models in use, and two of the twelve earned their place by failing.
+`data/models` is the list of models worth measuring, not the list of models in use, and one of the twelve earned its place by failing.
 
-**`anthropic/claude-opus-5`** is the most expensive model on the shortlist and the one reputation would reach for.
-Earlier on 2026-08-13 it served a plain completion through this gateway and returned `429 rate_limit_exceeded`, "No access to this model at this time", for any request carrying a JSON schema, while `claude-sonnet-5` and `claude-opus-4.8` served the byte-identical request from the same key with the account in credit.
-By the time of the committed run the same error covered plain text as well.
-Both halves are on record in `conformance.json`.
-
-**`zai/glm-4.6v-flash`** is free, and it failed every schema probe and then the plain completion too.
+**`zai/glm-4.6v-flash`** is free, and it failed every schema probe and then the plain completion too, on all three runs.
 Free is not a price so much as an absence of a commitment, and this is what that looks like.
+It is not reachable by either purpose, and it cannot become reachable by editing a ladder, because the router checks the tier the probes measured rather than the ladder's opinion.
 
-Neither is reachable by either purpose, and neither can become reachable by editing a ladder, because the router checks the tier the probes measured rather than the ladder's opinion.
+`anthropic/claude-opus-5` stood beside it here until 2026-08-22, and does not any more.
+It earns the full tier on both re-runs and clears the review bar on both, so a ladder naming it would now be taken; nothing routes to it on price rather than on capability, which is one of the four non-rungs set out under "What the re-run of 2026-08-23 measured" above.
+What it refused on 2026-08-13, and how, is under "Capability is measured, never declared" and on record in `conformance.json`.
 
 ## Commands
 
