@@ -517,9 +517,13 @@ Every fixture and committed garden in this repository is Minneapolis, where it c
 The sentence settles its own frame and asserts nothing about the other dates, because `window_closes_on` is `lastUsableDate` and reads in UTC by design, so claiming one calendar for the whole prompt would be a fifth false statement of exactly the kind this prompt was corrected to remove.
 
 **What the reviewer is told about the garden is prose written from stored fields, and prose can be false where the field is not.**
-`gardenSummary` in `apps/engine/src/pipeline/summary.ts` rendered a `planned` planting's `current_stage_key` as where it stood, and that key is where a planting will begin rather than where it is: the summary said a radish nobody had sown was at the sown stage, and every sowing and seed job was vetoed as already done.
+`gardenSummary` in `apps/engine/src/pipeline/summary.ts` rendered a `planned` planting's `current_stage_key` as where it stood, and that key is where a planting will begin rather than where it is: the summary said a radish nobody had sown was at the sown stage, and on the garden it was found on every sowing and seed job was vetoed as already done.
 Every line now leads with the planting identifier a candidate names, because two plantings of one crop in one bed were otherwise the same sentence twice.
-The two defects together took a whole day's work to nought approvals out of thirty-six, and fixing both returns thirty of thirty; the two denominators differ because the arms did not complete equal numbers of usable runs, twelve runs of three candidates against ten of three.
+On the live garden of the day it was found, the two defects together took a whole day's work to nought approvals out of thirty-six, and fixing both returned thirty of thirty; the two denominators differ because the arms did not complete equal numbers of usable runs, twelve runs of three candidates against ten of three.
+**That reading stands as what was measured and is not the current figure**, because it predates `REVIEW_TEMPERATURE` and so mixed its rounds instead of repeating them.
+Re-run against what ships, on garden `c274b159` on 2026-08-23 with the temperature pinned, the same four arms answer 24, 24, 36 and 36 approvals of 36, every figure an exact multiple of the twelve runs behind it.
+On that garden the whole of the movement is the recent-tasks block: the twelve vetoes are one per run and always `heat.protect.bolt`, refused as already reported done, while the two sowing and seed candidates were approved in every run of every arm.
+So the summary fix removes a false statement rather than a veto there, which is reason enough on its own, and `packages/agent/README.md` carries both readings with the garden and the day each came from.
 
 **A candidate is named to the reviewer by an ordinal, not by its own key.**
 `candidateOrdinal` writes it and `verdictsAgainstCandidates` maps it back, so nothing outside `packages/agent` ever sees one.

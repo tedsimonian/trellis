@@ -191,7 +191,10 @@ Every model that failed read the grumble, or the same headline appearing in the 
 **That last sentence turned out to be the whole story, and the recent-tasks list was the larger half of it.**
 The list was fenced and labelled as the gardener's own words, and every line of it is written by `synthesise` from the template catalogue.
 So a model reading "Cover the cherry tomato before tonight" under that label was reading the product's own past request as the gardener reporting they had covered it, and dropping the new job as a duplicate.
-Against a real garden the same defect took a day's work to nought approvals out of thirty-six, and fixing both halves returns thirty of thirty; the two denominators differ because the arms did not complete equal numbers of usable runs, twelve runs of three candidates against ten of three.
+Against the live garden of that day the two defects together took a day's work to nought approvals out of thirty-six, and fixing both halves returned thirty of thirty; the two denominators differ because the arms did not complete equal numbers of usable runs, twelve runs of three candidates against ten of three.
+**That reading is kept because it is what was measured, and it is not the current one.**
+It predates `REVIEW_TEMPERATURE`, so its rounds were a mixture rather than a repeat, and it was a different garden on a different day.
+The re-run of 2026-08-23 below is the figure that stands.
 The block moved outside the fence, gained each job's date, status and window, the candidate identifier became an ordinal, and the call gained `REVIEW_TEMPERATURE`.
 `SUITE_VERSION` went to 2 for it, because a score measured through the old prompt is a score of a system nobody runs, and `pnpm agent:probe` was re-run over the same twelve models.
 
@@ -252,6 +255,32 @@ Nothing about any of these models is measured here except through the shipped pr
 `openai/gpt-5-mini` scores 16 of 18 through the corrected prompt and vetoes `frost-protection-stands` in one round of three, which is the one verdict this job may not get wrong, and an aggregate of 16 of 18 alone would not have said which case it missed.
 `openai/gpt-5-nano` has never vetoed the frost case in any round of either suite, it holds 18 of 18 on both runs through the corrected prompt, and at 0.05 / 0.40 it is a fifth of the input price of the rung it replaces.
 Three other models cleared the bar on this run and are not rungs: `openai/gpt-4.1-mini` and `anthropic/claude-sonnet-5` match nano's evidence exactly and cost eight and forty times its input price, and `openai/gpt-4.1-mini` also vetoed the frost case in three rounds of three on 2026-08-13 where nano's worst run vetoed it once; `alibaba/qwen3.7-flash` clears the bar on this run alone, at 15 of 18 before it, with no run at full marks in its record.
+
+### The four arms, re-run against what ships
+
+The experiment that found both defects, put again to the prompt this branch ships.
+Garden `c274b159-38c3-4a49-9b64-9c56eae476ab` on 2026-08-23, `google/gemini-2.5-flash-lite`, twelve runs per arm over three validated candidates, `REVIEW_TEMPERATURE` pinned, no run failed.
+
+| Arm | Garden summary | Recent-tasks block             | Approved of 36 | Vetoed |
+| --- | -------------- | ------------------------------ | -------------: | -----: |
+| A   | base, false    | base, fenced as the gardener's |             24 |     12 |
+| B   | fixed          | base, fenced as the gardener's |             24 |     12 |
+| C   | base, false    | fixed                          |         **36** |      0 |
+| D   | fixed          | fixed, and what ships          |         **36** |      0 |
+
+**Every figure is an exact multiple of twelve, which the first run's could not be.**
+That is `REVIEW_TEMPERATURE`: an arm now answers the same way on every round, so the number is replayable and can be argued with, where the original mixed rounds at the provider's own default.
+A smaller number that repeats is worth more than a larger one that does not.
+
+**On this garden the whole of the movement is the recent-tasks block.**
+A to B moves nothing at all and C is already D.
+The twelve vetoes are one per run and always the same candidate, `heat.protect.bolt`, refused with "The gardener has already reported doing this job", because the fenced block carries this product's own past headline "Protect the radish from the heat" from 2026-08-12 and 2026-08-20 under a label saying the gardener wrote it.
+That is the documented defect exactly, at twelve of twelve.
+
+**It does not follow that the garden summary defect is harmless.**
+It follows that this garden did not exercise it.
+The other two candidates were `acquire.seed.sowing_open` and `sow.direct.open_window`, both about the planting the base summary describes as at the sown stage when its real status is `planned`, and the model approved both in every run of every arm.
+The summary fix removes a false statement about the garden rather than a veto, and it is worth making on that ground alone: this repository does not state something it could read from the source.
 
 **The first rung does not move here.**
 `google/gemini-2.5-flash-lite` is still the only model at 18 of 18 on all three runs, and nano now has two consecutive, so the gap that holds the choice has narrowed from two runs against one to three against two.
