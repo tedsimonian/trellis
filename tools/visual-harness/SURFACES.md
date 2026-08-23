@@ -131,6 +131,10 @@ The three daily-message surfaces are reached by pressing the row, which the ship
 `you/time-budget-account.harness.ts` is the same stand-in for the same reason, on the third row of `Your garden`.
 The `you` surface names no band, so it gets the lowest one, which is what a fresh account holds and what the real account answers on a phone; naming one is what takes `time-budget` off the device route.
 
+`unit-preferences-account.harness.ts` is the same shape again, on the two unit rows under `How I show it`, which have written to the account since 22 August 2026.
+All three of its calls answer nothing in a browser rather than answering a value, because nothing is what a phone that cannot reach the account gets and the store's response to it is to draw the device copy and write nothing, which is what a picture of those rows should show.
+No surface names a state for it, and none needs one.
+
 `read-build-identity.harness.ts` is the same shape, on the three `account` surfaces.
 The Account screen names the build drawing it, and both of those figures come off an installed copy: `expo-application` answers nothing in a browser and no build worker published a commit into a bundle the development server made, so every picture would otherwise draw the block's absent state.
 The stand-in's own figures are deliberately not plausible as a real build, because a picture of that block is a picture of its shape and neither number is a fact about anything.

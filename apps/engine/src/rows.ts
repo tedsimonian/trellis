@@ -76,12 +76,18 @@ export const locationRowSchema = z.object({
 });
 export type LocationRow = z.infer<typeof locationRowSchema>;
 
-/** The profile that owns the space, for the two settings the pass reads off it. */
+/**
+ * The profile that owns the space, for the two settings the pass reads off it.
+ *
+ * Both unit columns are nullable, which is migration 0035: null is what the row
+ * says when nobody has answered yet, and `unitPreferencesOf` is the one place
+ * that answer is filled in.
+ */
 export const profileRowSchema = z.object({
   id: z.uuid(),
   timezone: z.string().min(1),
-  length_unit_system: unitSystemSchema,
-  temperature_unit: temperatureUnitSchema,
+  length_unit_system: unitSystemSchema.nullable(),
+  temperature_unit: temperatureUnitSchema.nullable(),
   weekly_time_budget: weeklyTimeBudgetSchema,
 });
 export type ProfileRow = z.infer<typeof profileRowSchema>;

@@ -6,6 +6,7 @@ import { loadAuthShim, loadMigrations } from '@trellis/db';
 import { newGarden } from '@trellis/db/garden';
 import {
   lastUsableDate,
+  unitPreferencesOf,
   type ClimateCell,
   type Forecast,
   type GardenSpace,
@@ -212,10 +213,7 @@ async function suppliesAskedFor(
   const { cell } = await readClimateCell(clientOver(db), latitude, longitude);
   const { candidates } = generateCandidates({
     at: new Date(`${day}${MIDDAY}`),
-    units: {
-      length: state.profile.length_unit_system,
-      temperature: state.profile.temperature_unit,
-    },
+    units: unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit),
     space: state.space,
     crops: state.crops,
     climate: cell,
@@ -249,10 +247,7 @@ async function bedsAskedToBeShaded(
   const { cell } = await readClimateCell(clientOver(db), latitude, longitude);
   const { candidates } = generateCandidates({
     at: new Date(`${day}${MIDDAY}`),
-    units: {
-      length: state.profile.length_unit_system,
-      temperature: state.profile.temperature_unit,
-    },
+    units: unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit),
     space: state.space,
     crops: state.crops,
     climate: cell,

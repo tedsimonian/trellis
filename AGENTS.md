@@ -702,7 +702,7 @@ It changes three surfaces: the refused notice and the way out of it on the daily
 
 **Every key the app writes on the device is declared in `apps/app/src/device-keys.ts`, with an owner.**
 A `gardener` key holds something one person told the product and is cleared by the third act of `performSignOut`; a `handset` key describes this phone and survives, which today is the theme choice and the bright-light answer beside it.
-The two unit settings are gardener keys, because they are `profiles.length_unit_system` and `profiles.temperature_unit` kept on the device until the slice that writes them at run time exists.
+The two unit settings are a gardener key, and what is under it is a copy of the account's own answer rather than the answer itself; see "The two unit settings live on the account".
 A store takes its key from that module rather than naming one, and `device-keys.test.ts` reads the app's own source to prove it: a key literal anywhere else, or an `AsyncStorage` call passing something the registry has not classified, fails the build.
 Until the app can read a garden back out of the database, leaving a gardener key behind shows the next person to sign in the last person's garden and never offers them onboarding.
 
@@ -1472,6 +1472,54 @@ It is in the engine rather than in the app because two surfaces say it and they 
 There is deliberately no flat fallback sentence.
 Take the words from the family's own templates in `packages/task-engine/src/templates.ts`, and write the verb bare, because "did you" already carries the tense.
 
+**The two unit settings live on the account, and the device holds a copy.**
+`profiles.length_unit_system` and `profiles.temperature_unit` are the answer, `set_unit_preferences` in `0035_the_units_a_gardener_chose.sql` is the write path, and `apps/app/src/use-unit-preferences.ts` is the store around it.
+They have to be there rather than on the phone: `apps/engine/src/read/reach.ts` and `apps/engine/src/read/space.ts` both read them, so every notification and every sentence `write/promote.ts` stores on a task is rendered from those two columns, and a push notification is the one surface that cannot be re-rendered on the device.
+Until 22 August 2026 the rows wrote to the device alone and the columns had never been written by anything, so a gardener whose app read Fahrenheit was sent "Frost tonight, low of -1°C"; the sign-out that cleared the device key took the choice with it.
+It is the exception to "store the figures and render on the device", and it is the only setting on the You tab that needs one: the theme is a handset fact by decision, and the daily message and its hour were already on the account.
+
+**Null in either unit column means nobody has answered, and it is not the same as metric.**
+The columns were `NOT NULL DEFAULT 'metric'`/`'celsius'`, which made a default indistinguishable from a choice, and that ambiguity is what stopped the seed being written exactly once.
+`unitPreferencesOf(length, temperature)` in `packages/domain/src/units.ts` is the one place a null half is filled in, with the unit the figure is stored in, so an account nobody has answered for reads exactly as the product read before either column had a writer.
+The seed is the phone's own `defaultUnitPreferences(country)` value, written up the first time the store reads an account that has said nothing, which is what `0009_unit_preferences.sql` asked for in writing.
+No country rule is restated in SQL, because that rule has one home.
+
+**All of that holds only where the account has somewhere to put the answer, and one condition decides it.**
+The rule: where the schema does not carry the unit columns' write path the device copy is authoritative, so reads come from the device, writes go to the device, nothing is written to the account and nothing is seeded from it; where it does, the account is authoritative exactly as above.
+`0035` is what creates `set_unit_preferences`, and it is written and unapplied and cannot simply be applied, because `0033` fails against development, where `0001` is rewritten in place and the project recorded it as applied before the type existed, filed as `trellis-development-schema-behind-invisibly`.
+So on every project the app can reach today the write would fail every time, which would put a failure card under two rows that worked perfectly well before, and the columns still carry `0002`'s `metric` and `0009`'s `celsius` as NOT NULL defaults, so reading them would draw metric over every gardener in the United States and Canada on their first launch with no press behind it.
+One condition answers both.
+
+**It is asked once a launch, and asking writes nothing.**
+`accountCarriesUnits` in `apps/app/src/unit-preferences-account.ts` calls the write path with a null half: the function raises on that before it reaches its UPDATE, which `probeUnitPreferences` holds against the real migrations, so a schema that carries it refuses and a schema that does not answers `PGRST202`.
+The answer is held beside the account's own in `use-unit-preferences.ts` and never on the device, because it is a fact about the schema the app is talking to now and a stale yes is the split brain this whole slice removes.
+**A missing function may be degraded on and a network failure may not**: the first is deterministic, detectable and a statement about the schema, and the second says nothing about where the answer belongs, so `schemaHasNoUnitWritePath` matches that one code and a refused connection, a timeout and an expired session all keep the failure card.
+**Only the function's own answer may answer it at all**, which is `askingWasAnswered` and is read before the code is: it is a positive test naming the two shapes that are the function answering, which are a call carrying no error and a 4xx refusal carrying a code, and everything else replied in front of the function.
+It is positive rather than a list of replies to refuse because the refusals cannot be enumerated.
+A dropped request comes back as a reply of its own at status 0 carrying an empty code, because the client is built without `throwOnError`, and reading the code alone reported a write path nothing had seen.
+That is the same defect through the other door, because the row is then read and the un-migrated project's two column defaults are drawn over a gardener who has been reading imperial since their first screen; it now raises and the account is simply out of reach.
+A refused session is the half of that a code comparison gets wrong rather than misses: an expired token answers `PGRST301` at 401 and a forbidden one `42501` at 403, both of them real codes on replies that stopped at the door.
+**A 5xx is not the function answering either, and it is the reason the test had to be inverted rather than lengthened**: `PGRST003` is a pooled connection timing out and `PGRST002` is the schema cache not loaded, both at 503 and both carrying a real code, so PostgREST's own connection layer says "I cannot see the schema" in the same shape the function would say "the schema does not hold this".
+Taking any of them for the function's own answer would record a write path on the strength of something that never asked.
+`apps/app/src/unit-preferences-account.test.ts` holds the edge over the shapes the client really answers with.
+The condition is the schema itself, so the day `0035` lands every branch below it goes cold on its own, with no value guard to delete and no flag to unset.
+**The asking call above them does not go cold, and it is the one thing that has to be retired.**
+It calls the write path with a null half on every mount, so on a migrated project every launch costs a round trip ahead of the read and writes one `P0001` into that project's logs; it cannot go until `0035` is applied everywhere the app can reach, because until then it is the only thing standing between an imperial gardener and the metric defaults `0002` and `0009` left in the row, and retiring it is `trellis-units-probe-outlives-its-purpose`.
+
+**A press is never dropped in silence, and the three ways it used to be are worth knowing.**
+`apps/app/src/use-unit-preferences.ts` sends a press whether or not the account could be read, because a press is unambiguously the gardener's own answer while a seed onto an account nobody could read would write over a choice the phone has not seen; a send that does not land ends on `FailureCard` with the rows back where the account, or failing that this handset's copy, still has them.
+The rejection handler reads `answered` rather than the absence of a held answer, because a change refused while the account still says nothing has no held answer either and was being written off as a seed nobody asked for.
+And a write that lands is recorded even when a later press has superseded it, so one row changed and changed straight back inside one round trip is corrected rather than leaving the account holding the discarded value for the next launch to draw.
+**The device copy has one owner and follows that recording rather than the screen**, which is one effect keyed on what the account is known to hold: refreshing it inside the write's own handler skipped it on every landing a later press had disarmed, so two rows pressed inside one round trip left the account settled and this handset still holding the value it opened with.
+The card carries no code, per `component-states.html`, so both failure paths write the reason to `apps/app/src/log.ts` on their way out: without it a gardener reads "I could not save that" and nobody, maintainer included, can tell a refused connection from a refused session from the schema.
+`you/use-reach.ts` still has that gap and is left alone here, because the shared write boundary covering both is filed as `trellis-account-setting-writes-need-one-boundary`.
+**That is the case that is closed, and it is closed because the second press owes nothing, so no second write ever starts.**
+Two different rows pressed in separate ticks do start one while the first is still in the air, and the recording settles them only where the answers come back in the order the account applied them.
+**Where they do not, the cost is wider than which value the account settles on**: a later write can fail while an earlier one lands, so the rows go back past an answer the account really took and the device copy then follows the account onto an answer the gardener had already pressed past.
+So the card over those rows names what the two rows read and stops there, where the two sibling sentences on the same screen go on to say _and nothing has changed_: what the account settled on is not visible from that screen while two writes can be in the air at once, and `couldNotSaveUnitsSentence` in `apps/app/src/you/copy.ts` carries the reasoning.
+Serialising these writes behind one boundary is what closes all of it, and it is filed as `trellis-account-setting-writes-need-one-boundary`, covering this store and `you/use-reach.ts` together.
+**A press made with no signal on a project `0035` has not reached is the one case outside the condition's own guarantee**, because the question cannot be put at all, so the press is sent, cannot land, and ends on the failure card where before this branch it would have been kept on the device; that is `trellis-units-offline-press-has-nowhere-to-go`, and it is a confirm-or-reverse rather than a defect.
+
 **A gardener's weekly time budget is the one input that changes how much work they get.**
 `profiles.weekly_time_budget` is the band onboarding step 6 asks for, `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` in `packages/domain/src/constants.ts` is the only place it becomes a number, and `rejectForVolume` in `packages/task-engine/src/validate.ts` is the only gate that reads it.
 It is counted per profile over a trailing week, because it is the gardener's time and a bed does not have any.
@@ -2023,7 +2071,7 @@ Curated prose cannot carry a slot, so a measurement inside it is written `{{21.1
 Every curated number stays metric and Celsius; the conversion belongs to display.
 Three rules settle a figure: state the source's own number when the source is already in the system being read, so "at least 12 inches" reads `12 in` and never `30.5 cm`; never round finer than the source's precision, because `30.48 cm` is worse than the original; and never round so coarse that a length that is there reads as zero.
 The vocabulary is `packages/crop-schema/src/unit-tokens.json`, read by the same two gates the folk measures use.
-Storage keeps `profiles.length_unit_system` and `profiles.temperature_unit`; the app keeps the choice on the device until the slice that first writes this database at run time exists.
+Storage keeps `profiles.length_unit_system` and `profiles.temperature_unit`, and the app writes them; see "The two unit settings live on the account".
 
 **A comparison made in one unit and stated in another has to allow for both roundings, and `depthSuffices` is the only one this product makes.**
 `apps/app/src/onboarding/depth.ts`, read by the shortlist's refusal, by the container the add-a-plant flow chooses, and by the read-back line under the size questions, so no two screens can disagree about the same bed.

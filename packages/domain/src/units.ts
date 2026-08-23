@@ -327,6 +327,42 @@ export function defaultUnitPreferences(country: string): UnitPreferences {
     : METRIC_PREFERENCES;
 }
 
+/**
+ * The units every stored figure in this product is already in.
+ *
+ * Metric and Celsius, because that is what storage is: every curated record,
+ * every forecast and every climate cell keeps its numbers in those units and the
+ * conversion belongs to display. Named rather than restated, so a reader falling
+ * back to it says which units it is falling back to and why.
+ */
+const STORED_UNIT_PREFERENCES: UnitPreferences = METRIC_PREFERENCES;
+
+/**
+ * The gardener's units, from an account that may not have been asked yet.
+ *
+ * `profiles.length_unit_system` and `profiles.temperature_unit` are null until
+ * somebody answers, which migration 0035 made them able to say. Where a half is
+ * null this states the stored figure's own unit, which is exactly what the
+ * product did before either column had a writer, so an account nobody has
+ * answered for reads the same as it always has.
+ *
+ * The two halves fall back independently, because amendment A6 makes them
+ * independent settings and a row that answered one of them has answered it.
+ *
+ * @param length - What the account says about length, or null.
+ * @param temperature - What it says about temperature, or null.
+ * @returns The two settings, with any unanswered half in the stored unit.
+ */
+export function unitPreferencesOf(
+  length: UnitSystem | null,
+  temperature: TemperatureUnit | null,
+): UnitPreferences {
+  return {
+    length: length ?? STORED_UNIT_PREFERENCES.length,
+    temperature: temperature ?? STORED_UNIT_PREFERENCES.temperature,
+  };
+}
+
 /** Rounds to a step, which is how every rendering below drops false precision. */
 function roundTo(value: number, step: number): number {
   return Math.round(value / step) * step;

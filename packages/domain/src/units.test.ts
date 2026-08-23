@@ -9,6 +9,7 @@ import {
   isFreezing,
   isTemperatureUnit,
   renderMeasurementProse,
+  unitPreferencesOf,
   withoutMeasurementPlaceholders,
   type Measurement,
   type UnitPreferences,
@@ -39,6 +40,29 @@ describe('defaultUnitPreferences', () => {
 
   it('does not care about the case of the country code', () => {
     expect(defaultUnitPreferences('us')).toEqual(IMPERIAL);
+  });
+});
+
+describe('unitPreferencesOf', () => {
+  it('states what the account said', () => {
+    expect(unitPreferencesOf('imperial', 'fahrenheit')).toEqual(IMPERIAL);
+    expect(unitPreferencesOf('imperial', 'celsius')).toEqual(CANADIAN_MIX);
+  });
+
+  it('falls back to the unit a figure is stored in where nobody has answered', () => {
+    // Migration 0035 made both columns nullable, and null is an account nobody
+    // has been asked for. It reads exactly as the product read before either
+    // column had a writer, so an account that predates the write path is no
+    // worse off.
+    expect(unitPreferencesOf(null, null)).toEqual(METRIC);
+  });
+
+  it('falls back one half at a time, because the two settings are independent', () => {
+    expect(unitPreferencesOf('imperial', null)).toEqual(CANADIAN_MIX);
+    expect(unitPreferencesOf(null, 'fahrenheit')).toEqual({
+      length: 'metric',
+      temperature: 'fahrenheit',
+    });
   });
 });
 

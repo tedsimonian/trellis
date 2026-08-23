@@ -4,6 +4,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { TemperatureUnit, UnitSystem, WeeklyTimeBudget } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
+import { FAILED_HEADING } from '../day/copy';
 import { NOTICES_TITLE } from '../notices/copy';
 import { TIME_BUDGET_ANSWER } from '../onboarding/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
@@ -27,6 +28,7 @@ import {
   YOUR_ACCOUNT,
   YOUR_GARDEN,
   YOU_TITLE,
+  couldNotSaveUnitsSentence,
   digestCaption,
   digestLine,
 } from '../you/copy';
@@ -160,11 +162,13 @@ const SESSION = {
  *
  * @param length - The length system the rows open on.
  * @param temperature - The temperature scale they open on.
+ * @param saveFailed - Whether the last change did not reach the account.
  * @returns The handle, and what each setter was last given.
  */
 function unitsHandle(
   length: UnitSystem = 'metric',
   temperature: TemperatureUnit = 'celsius',
+  saveFailed = false,
 ): { handle: UnitPreferencesHandle; set: { length: string | null; temperature: string | null } } {
   const set: { length: string | null; temperature: string | null } = {
     length: null,
@@ -174,6 +178,7 @@ function unitsHandle(
     handle: {
       preferences: { length, temperature },
       ready: true,
+      saveFailed,
       setLength: (value) => {
         set.length = value;
       },
@@ -447,6 +452,26 @@ describe('the weekly time budget, which is the one row of its group on the accou
     expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
     expect(screen.getByText(SEE_THE_GARDEN)).toBeTruthy();
     expect(screen.queryByText(HOW_MANY_JOBS_A_WEEK)).toBeNull();
+  });
+});
+
+describe('a unit change that did not reach the account', () => {
+  it('says so over the two rows, in the words they still state', async () => {
+    await draw('light', unitsHandle('metric', 'celsius', true).handle);
+
+    expect(screen.getByText(FAILED_HEADING)).toBeTruthy();
+    expect(
+      screen.getByText(couldNotSaveUnitsSentence({ length: 'metric', temperature: 'celsius' })),
+    ).toBeTruthy();
+    // The rows have not moved, because nothing is marked until it is stored, and
+    // they are the retry the card offers rather than a second control inside it.
+    expect(screen.getByRole('button', { name: `${MEASUREMENTS}, Metric` })).toBeTruthy();
+  });
+
+  it('says nothing at all while every change is landing', async () => {
+    await draw('light');
+
+    expect(screen.queryByText(FAILED_HEADING)).toBeNull();
   });
 });
 

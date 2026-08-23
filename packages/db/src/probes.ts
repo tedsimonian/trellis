@@ -3884,6 +3884,90 @@ async function probeTimeBudget(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * The two unit settings: the gardener sets their own and nobody else's, and the
+ * row can still say that nobody has been asked.
+ *
+ * The setting used to be kept on the device and the columns were never written
+ * at all, so the server rendered every notification in a scale nobody chose.
+ * Migration 0035 is the write path, and what these hold is the shape that made
+ * the old defect possible in the first place: the phone cannot write the column
+ * itself, the function takes no profile so there is nothing to aim at another
+ * row, and null is a state the row can reach and stay in, which is what an
+ * account nobody has answered for looks like.
+ *
+ * It is not `probeOwnColumnWriter`, because that shape is one column with one
+ * writer and this is two columns moved by one call: the two are independent
+ * settings and a scale is meaningless without a system to read it in, so a call
+ * carrying half an answer is refused. It also holds one claim that shape cannot
+ * express, which is that an account nobody has asked says nothing rather than
+ * saying metric.
+ */
+async function probeUnitPreferences(db: PGlite): Promise<ProbeResult[]> {
+  // Nobody has been asked yet, which is what every account starts as now that
+  // the column defaults are gone.
+  await asOwner(db);
+  const unasked = await countRows(
+    db,
+    profileClaim('length_unit_system IS NULL AND temperature_unit IS NULL'),
+  );
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_unit_preferences: a caller with no session',
+    'rejected',
+    `SELECT set_unit_preferences('imperial'::unit_system, 'fahrenheit'::temperature_unit);`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const chosen = await probe(
+    db,
+    'set_unit_preferences: the gardener chooses their own scale',
+    'allowed',
+    `SELECT set_unit_preferences('imperial'::unit_system, 'fahrenheit'::temperature_unit);`,
+  );
+  const unanswered = await probe(
+    db,
+    'set_unit_preferences: a call that answers nothing',
+    'rejected',
+    `SELECT set_unit_preferences(NULL, 'fahrenheit'::temperature_unit);`,
+  );
+  const direct = await probe(
+    db,
+    'profiles: the gardener writes the unit column directly',
+    'rejected',
+    `UPDATE profiles SET temperature_unit = 'celsius' WHERE id = '${PROFILE_A}';`,
+  );
+  const readBack = await countRows(
+    db,
+    profileClaim(`length_unit_system = 'imperial' AND temperature_unit = 'fahrenheit'`),
+  );
+
+  // Somebody else's account, through the one call that could reach it. The
+  // profile comes from the session and the function takes no profile at all, so
+  // there is nothing to aim at another row.
+  await signIn(db, PROFILE_B);
+  await db.exec(`SELECT set_unit_preferences('metric'::unit_system, 'celsius'::temperature_unit);`);
+
+  await asOwner(db);
+  const unmoved = await countRows(db, profileClaim(`temperature_unit = 'fahrenheit'`));
+
+  // Put both accounts back to having answered nothing, because the stages after
+  // this read the seeded answers and a stage that leaves the seed changed is a
+  // stage the next one has to know about.
+  await db.exec(`UPDATE profiles SET length_unit_system = NULL, temperature_unit = NULL;`);
+  return [
+    counted('profiles: an account nobody has asked says nothing', 'allowed', unasked),
+    anonymous,
+    chosen,
+    unanswered,
+    direct,
+    counted('set_unit_preferences: the choice is stored', 'allowed', readBack),
+    counted('set_unit_preferences: a stranger call left the row alone', 'allowed', unmoved),
+  ];
+}
+
+/**
  * The metering table: the engine writes it, the gardener reads their own rows
  * and nothing else, and nobody amends it.
  *
@@ -4090,6 +4174,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
       ...(await probeTimeBudget(db)),
+      ...(await probeUnitPreferences(db)),
       ...(await probeNotifications(db)),
       ...(await probeAgentRuns(db)),
       ...(await probePurgeWithAgentRuns(db)),

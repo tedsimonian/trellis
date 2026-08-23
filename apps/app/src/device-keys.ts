@@ -8,11 +8,9 @@
  *
  * **The two owners are the whole rule.** A `gardener` key holds something one
  * person told the product, or something built from what they told it: their
- * season, their answers, what they own, what has been sent, and the two unit
- * settings, which are `profiles.length_unit_system` and
- * `profiles.temperature_unit` kept on the device until the slice that first
- * writes them at run time exists. A `handset` key describes this phone rather
- * than the person holding it, so it survives a sign-out and is right for
+ * season, their answers, what they own, what has been sent, and the copy of the
+ * two unit settings the account holds. A `handset` key describes this phone
+ * rather than the person holding it, so it survives a sign-out and is right for
  * whoever signs in next.
  *
  * **The signed-in Supabase session is not in this list.** Its key is named by
@@ -111,11 +109,16 @@ export const OUTBOX_KEY = 'trellis.outbox.v1';
 export const MEASURED_CELLS_KEY = 'trellis.measured-cells.v1';
 
 /**
- * Where the two unit settings are kept.
+ * Where the copy of the two unit settings is kept.
  *
- * A stored shape that changes gets a new key rather than a migration, because the
- * value is a preference a gardener can restate in one tap and not data worth
- * rescuing.
+ * A copy and not the answer. `profiles.length_unit_system` and
+ * `profiles.temperature_unit` are where the choice lives, because the server
+ * renders every notification from them; this is what the app draws with before
+ * the account has answered, and it is what lets a phone with no signal still
+ * write a number in the scale its owner reads.
+ *
+ * A stored shape that changes gets a new key rather than a migration, because
+ * the value is a copy of something the account will state again.
  */
 export const UNIT_PREFERENCES_KEY = 'trellis.unit-preferences.v1';
 
@@ -143,9 +146,10 @@ export const BRIGHT_LIGHT_KEY = 'trellis.bright-light.v1';
  * Every key, with its owner.
  *
  * The unit settings are the one classification worth stating outright: they read
- * as a phone setting and are not one. They are account settings by scope, which
- * is what design system amendment A6 means by account, and they land in two
- * `profiles` columns, so they leave with the gardener who chose them.
+ * as a phone setting and are not one. They are the gardener's, they live in two
+ * `profiles` columns, and what is here is a copy of those. Clearing the copy on
+ * sign out costs nothing, because the next sign in reads the choice back off the
+ * account; before the account held it, signing out erased it.
  *
  * The theme is the other way round. Nothing in `profiles` records it, and the
  * palette is decided by measured illuminance rather than by taste, so the choice

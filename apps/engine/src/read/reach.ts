@@ -1,5 +1,10 @@
 import { send } from '@trellis/db/postgrest';
-import { temperatureUnitSchema, unitSystemSchema, type UnitPreferences } from '@trellis/domain';
+import {
+  temperatureUnitSchema,
+  unitPreferencesOf,
+  unitSystemSchema,
+  type UnitPreferences,
+} from '@trellis/domain';
 import { z } from 'zod';
 
 import { readRows, type EngineClient } from '../supabase.js';
@@ -21,8 +26,10 @@ const digestRowSchema = z.object({
   id: z.uuid(),
   timezone: z.string().min(1),
   digest_hour_local: z.number().int().min(0).max(23),
-  length_unit_system: unitSystemSchema,
-  temperature_unit: temperatureUnitSchema,
+  // Both nullable, which is migration 0035: null is what the row says when
+  // nobody has answered yet, and `unitPreferencesOf` is what fills it in.
+  length_unit_system: unitSystemSchema.nullable(),
+  temperature_unit: temperatureUnitSchema.nullable(),
 });
 
 /** One gardener who wants the daily message, with everything needed to send it. */
@@ -64,7 +71,7 @@ export async function readDigestSubscribers(
     profileId: row.id,
     timeZone: row.timezone,
     hourLocal: row.digest_hour_local,
-    units: { length: row.length_unit_system, temperature: row.temperature_unit },
+    units: unitPreferencesOf(row.length_unit_system, row.temperature_unit),
   }));
 }
 

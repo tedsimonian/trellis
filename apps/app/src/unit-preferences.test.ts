@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  accountUnitPreferencesFrom,
+  askingWasAnswered,
   deviceUnitPreferences,
   regionFromLocale,
+  schemaHasNoUnitWritePath,
   unitPreferencesFrom,
   unitPreferencesSchema,
 } from './unit-preferences';
@@ -68,5 +71,115 @@ describe('unitPreferencesSchema', () => {
   it('rejects a stored shape missing one half, because both are required', () => {
     expect(unitPreferencesSchema.safeParse({ length: 'metric' }).success).toBe(false);
     expect(unitPreferencesSchema.safeParse(IMPERIAL).success).toBe(true);
+  });
+});
+
+describe('accountUnitPreferencesFrom', () => {
+  it('reads the choice the account holds', () => {
+    expect(
+      accountUnitPreferencesFrom({
+        length_unit_system: 'imperial',
+        temperature_unit: 'fahrenheit',
+      }),
+    ).toEqual(IMPERIAL);
+    expect(
+      accountUnitPreferencesFrom({ length_unit_system: 'metric', temperature_unit: 'celsius' }),
+    ).toEqual(METRIC);
+    expect(
+      accountUnitPreferencesFrom({ length_unit_system: 'imperial', temperature_unit: 'celsius' }),
+    ).toEqual({ length: 'imperial', temperature: 'celsius' });
+  });
+
+  it('answers nothing for an account nobody has been asked for', () => {
+    // Both columns are null on a profile `ensure_profile` has just created,
+    // which is what migration 0035 made them able to say. That is the one state
+    // the phone may write its own default over.
+    expect(
+      accountUnitPreferencesFrom({ length_unit_system: null, temperature_unit: null }),
+    ).toBeNull();
+  });
+
+  it('answers nothing for a row holding one half and not the other', () => {
+    // `set_unit_preferences` takes both and refuses a null, so half an answer is
+    // a shape this build does not speak rather than half of a gardener's choice.
+    expect(
+      accountUnitPreferencesFrom({ length_unit_system: 'imperial', temperature_unit: null }),
+    ).toBeNull();
+  });
+
+  it('answers nothing rather than throwing on a shape it does not speak', () => {
+    expect(accountUnitPreferencesFrom(null)).toBeNull();
+    expect(accountUnitPreferencesFrom({ length_unit_system: 'furlongs' })).toBeNull();
+  });
+});
+
+describe('schemaHasNoUnitWritePath', () => {
+  it('says so for the one code PostgREST uses for a function it cannot find', () => {
+    // Migration 0035 is what creates `set_unit_preferences`, so a project
+    // without it answers this and the store makes the device copy the answer.
+    expect(schemaHasNoUnitWritePath({ code: 'PGRST202' })).toBe(true);
+  });
+
+  it('says nothing of the sort for a network or a session failure', () => {
+    // A refused connection, a timeout and an expired session are statements
+    // about the network or the session rather than about the schema, so none of
+    // them may make the phone hold an answer the account never sees.
+    expect(schemaHasNoUnitWritePath({ code: 'PGRST301' })).toBe(false);
+    expect(schemaHasNoUnitWritePath({ code: '42501' })).toBe(false);
+    expect(schemaHasNoUnitWritePath({})).toBe(false);
+    expect(schemaHasNoUnitWritePath(null)).toBe(false);
+  });
+
+  it('reads the code rather than the message, which is prose', () => {
+    // The wording is a version of PostgREST's to change; the code is the
+    // contract. A message naming the function with no code is not the signal.
+    expect(
+      schemaHasNoUnitWritePath({
+        code: '42883',
+        message: 'Could not find the function public.set_unit_preferences',
+      } as { code: string }),
+    ).toBe(false);
+  });
+});
+
+describe('askingWasAnswered', () => {
+  it('says no for a request the client answered itself', () => {
+    // The Supabase client is built without `throwOnError`, so it catches a
+    // dropped request and answers a reply of its own at status 0. Nothing in it
+    // came from the server, so nothing in it can say what the schema holds.
+    expect(askingWasAnswered({ error: { code: '' }, status: 0 })).toBe(false);
+    // And a code on such a reply is still not the function answering, because
+    // the status says the request never got as far as one.
+    expect(askingWasAnswered({ error: { code: 'PGRST202' }, status: 0 })).toBe(false);
+  });
+
+  it('says no for an answer carrying no code, whatever its status', () => {
+    // A body PostgREST did not write, such as a proxy's own page, parses as
+    // nothing and is reported as a message with no code beside it.
+    expect(askingWasAnswered({ error: { code: '' }, status: 502 })).toBe(false);
+    expect(askingWasAnswered({ error: {}, status: 502 })).toBe(false);
+    expect(askingWasAnswered({ error: { code: '' }, status: 400 })).toBe(false);
+  });
+
+  it('says no for PostgREST answering in front of its own schema', () => {
+    // A 5xx is the connection layer rather than the function: `PGRST003` is a
+    // pooled connection timing out and `PGRST002` is the schema cache not
+    // loaded, and both carry a real code, so a reader that checked only for a
+    // code would take "I cannot see the schema" for "the schema does not hold
+    // this" and let an un-migrated project's column defaults be read.
+    expect(askingWasAnswered({ error: { code: 'PGRST003' }, status: 503 })).toBe(false);
+    expect(askingWasAnswered({ error: { code: 'PGRST003' }, status: 504 })).toBe(false);
+    expect(askingWasAnswered({ error: { code: 'PGRST002' }, status: 503 })).toBe(false);
+  });
+
+  it('says no for a session stopped at the door, which carries a code too', () => {
+    expect(askingWasAnswered({ error: { code: 'PGRST301' }, status: 401 })).toBe(false);
+    expect(askingWasAnswered({ error: { code: '42501' }, status: 403 })).toBe(false);
+  });
+
+  it('says yes for the function itself answering, refusal included', () => {
+    expect(askingWasAnswered({ error: { code: 'PGRST202' }, status: 404 })).toBe(true);
+    expect(askingWasAnswered({ error: { code: 'P0001' }, status: 400 })).toBe(true);
+    expect(askingWasAnswered({ error: null, status: 204 })).toBe(true);
   });
 });

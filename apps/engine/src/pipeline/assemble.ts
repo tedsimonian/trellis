@@ -2,7 +2,7 @@ import { loadEnv } from '@trellis/config';
 import { climateCellKey } from '@trellis/climate/pure';
 import type { GenerationContext } from '@trellis/task-engine';
 import { frostProviderFor, fetchForecast } from '@trellis/weather/pure';
-import type { Forecast, UnitPreferences } from '@trellis/domain';
+import { unitPreferencesOf, type Forecast, type UnitPreferences } from '@trellis/domain';
 
 import { readClimateCell } from '../read/climate.js';
 import { readOwnedSpaceIds, readSpaceState, type SpaceState } from '../read/space.js';
@@ -33,9 +33,24 @@ export interface AssembledPass {
   readonly forecast: Forecast;
 }
 
-/** The gardener's own units, from the two independent settings their profile holds. */
-function unitsFrom(state: SpaceState): UnitPreferences {
-  return { length: state.profile.length_unit_system, temperature: state.profile.temperature_unit };
+/**
+ * The gardener's own units, from the two independent settings their profile holds.
+ *
+ * Either half is null on an account nobody has answered for, which migration
+ * 0035 made the row able to say, and `unitPreferencesOf` fills it with the unit
+ * the figure is stored in. Every sentence `promote.ts` writes onto a task is
+ * rendered from this, and so is the frost interrupt, so this is where the
+ * gardener's choice arrives on every surface the server writes.
+ *
+ * Exported because that makes it provable: `notify/the-units-a-gardener-chose.test.ts`
+ * drives real gardeners through `readSpaceState` and this, so the mapping is
+ * held up by the sentence that comes out rather than by the compiler alone.
+ *
+ * @param state - The garden the pass is for, as the engine read it.
+ * @returns The two units every figure the pass writes is rendered in.
+ */
+export function unitsFrom(state: SpaceState): UnitPreferences {
+  return unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit);
 }
 
 /**
