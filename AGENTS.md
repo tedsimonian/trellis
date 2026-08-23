@@ -2588,6 +2588,13 @@ A card-driven reference is to be built deliberately in its place, and until it e
 `known-wrong.ts` beside it is the register of what was already wrong when the pictures were frozen, printed on the report's front page, and a change to anything it names shows as a difference that is expected rather than a regression.
 `pnpm shots:proto` and `pnpm shots baseline` still exist; the first needs a prototype pull nobody has, and the second re-photographs the app and makes every current rendering correct by definition, so read the README before running it.
 
+**A surface is reached once and photographed in both palettes from that one visit.**
+The browser route used to reach every screen a second time to draw it in the other palette, which was a fifth of the whole run and judged nothing.
+`apps/app/src/use-theme.harness.ts` is what makes the palette movable while the app runs, because the real hook reads the stored choice once in an effect with an empty dependency list, so a theme written underneath a running app changed nothing.
+Every check the shutter makes is still made once per palette; what one visit removes is a reload.
+The switch is proved before the shutter opens, by asking the app's own frame what colour it is filled with until it answers that palette's canvas, because two pictures of one palette filed under two names is the failure this harness exists to refuse.
+`tools/visual-harness/src/palette.ts` is that reading.
+
 **Nothing under the harness reads the wall clock, and both pinned clocks are local rather than UTC.**
 `apps/app/src/use-clock.harness.ts` answers a fixture's own instant where a surface names one and `SEEDED_CLOCK` everywhere else, so no picture moves with the calendar.
 `localInstant` in `apps/app/src/garden/harness-garden.ts` builds both from local calendar fields, because the app reads the device's own day and its own share of the day, so one fixed UTC instant is a different date and a different notch position in Seoul from the one it is in Chicago.
