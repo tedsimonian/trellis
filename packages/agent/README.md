@@ -254,7 +254,11 @@ Nothing about any of these models is measured here except through the shipped pr
 **The second rung moves to `openai/gpt-5-nano`, and the per-case outcomes are what moved it.**
 `openai/gpt-5-mini` scores 16 of 18 through the corrected prompt and vetoes `frost-protection-stands` in one round of three, which is the one verdict this job may not get wrong, and an aggregate of 16 of 18 alone would not have said which case it missed.
 `openai/gpt-5-nano` has never vetoed the frost case in any round of either suite, it holds 18 of 18 on both runs through the corrected prompt, and at 0.05 / 0.40 it is a fifth of the input price of the rung it replaces.
-Three other models cleared the bar on this run and are not rungs: `openai/gpt-4.1-mini` and `anthropic/claude-sonnet-5` match nano's evidence exactly and cost eight and forty times its input price, and `openai/gpt-4.1-mini` also vetoed the frost case in three rounds of three on 2026-08-13 where nano's worst run vetoed it once; `alibaba/qwen3.7-flash` clears the bar on this run alone, at 15 of 18 before it, with no run at full marks in its record.
+Four other models cleared the bar on this run and are not rungs.
+`openai/gpt-4.1-mini` and `anthropic/claude-sonnet-5` match nano's evidence exactly and cost eight and forty times its input price, and `openai/gpt-4.1-mini` also vetoed the frost case in three rounds of three on 2026-08-13 where nano's worst run vetoed it once.
+`anthropic/claude-opus-5` matches that evidence too, at 18 of 18 with no veto of the frost case in any of the three rounds, and it costs a hundred times nano's input price.
+Its record is a run shorter than theirs: it earned no tier at all on 2026-08-13, where it refused this workload through this gateway, so there is no judgement score from that run to read.
+`alibaba/qwen3.7-flash` clears the bar on this run alone, at 15 of 18 before it, with no run at full marks in its record.
 
 ### The four arms, re-run against what ships
 

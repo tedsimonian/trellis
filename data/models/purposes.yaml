@@ -104,7 +104,7 @@ purposes:
       model: suite 3 states today in the garden's own calendar where suite 2
       stated an ISO instant, and saying the model got worse would be a claim
       nothing here measured.
-      Three other models cleared the bar on 2026-08-23 and are not rungs.
+      Four other models cleared the bar on 2026-08-23 and are not rungs.
       openai/gpt-4.1-mini and anthropic/claude-sonnet-5 both scored 18 of 18 on
       the same two runs nano did, so neither is behind it on evidence and both
       are behind it on price: 0.40 and 1.60 for the first and 2.00 and 10.00 for
@@ -113,9 +113,17 @@ purposes:
       price, still less forty. gpt-4.1-mini also carries the worse record on the
       case that decides this job, at three vetoes of the frost case out of three
       on 2026-08-13 where nano's worst run vetoed it once.
-      alibaba/qwen3.7-flash is the third, and it clears the bar on one run only:
-      15 of 18 on 2026-08-22 and 17 of 18 on 2026-08-23, with no run at full
-      marks in its record at all. One qualifying run is not two.
+      anthropic/claude-opus-5 is the third, and it is not behind nano on
+      evidence either: 18 of 18 on those same two runs, with no veto of the
+      frost case in any of the three rounds. It is behind it on price by more
+      than any of the others, at 5.00 and 25.00 against 0.05 and 0.40 here,
+      which is a hundred times the input price. Its record is also a run
+      shorter: it earned no tier at all on 2026-08-13, where it refused this
+      workload through this gateway, so there is no judgement score from that
+      run to read.
+      alibaba/qwen3.7-flash is the fourth, and it clears the bar on one run
+      only: 15 of 18 on 2026-08-22 and 17 of 18 on 2026-08-23, with no run at
+      full marks in its record at all. One qualifying run is not two.
   - id: synthesis.weather_clause
     tier: reduced
     # A headline, at most a handful of slots and at most a handful of forecast
