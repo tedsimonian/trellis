@@ -69,10 +69,10 @@ export function task(overrides: Partial<Task> = {}): Task {
 }
 
 /** The bed both `planting-1` and `planting-2` stand in. */
-export const BED_ID = 'container-bed';
+const BED_ID = 'container-bed';
 
 /** A second bed, which one sheet of fleece and one watering can do not reach. */
-export const OTHER_BED_ID = 'container-other-bed';
+const OTHER_BED_ID = 'container-other-bed';
 
 /** One plant, with the fields the pipeline reads and nothing else invented. */
 function plant(id: string, cropSlug: string, containerId: string): Planting {
