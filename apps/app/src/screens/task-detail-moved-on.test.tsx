@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { color } from '@trellis/design-tokens';
+import { color, tokens } from '@trellis/design-tokens';
+import type { TaskCandidate } from '@trellis/domain';
 import { DeviceEventEmitter, StyleSheet, type ViewStyle } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -197,6 +198,57 @@ const RE_ISSUED_SEASON: Season = seasonOf([
   },
 ]);
 
+/** The opened job, with a window that keeps it asking all week rather than one night. */
+const OPEN_ALL_WEEK: CandidateSpec = { id: MONDAY_JOB, from: MONDAY, to: FRIDAY };
+
+/** The weather job Tuesday releases, which outranks every other kind and so takes the stage. */
+const FROSTY_NIGHT: CandidateSpec = {
+  id: 'job-weather',
+  from: TUESDAY,
+  to: FRIDAY,
+  weather: true,
+};
+
+/** What that weather job draws, so a test can prove which of the two is on screen. */
+const WEATHER_HEADLINE = taskOf(FROSTY_NIGHT).headline;
+
+/**
+ * The opened job still asking on Tuesday, with a weather job ahead of it.
+ *
+ * This is the season asking the stage got wrong. The stage is only the first
+ * unanswered job, and a weather job outranks an open window, so Tuesday's stack
+ * is the weather job and then the job the gardener opened. The day is carrying
+ * their job as the very next card while the stage is somebody else's work.
+ */
+const BEHIND_A_WEATHER_JOB: Season = seasonOf([
+  { date: MONDAY, released: [candidateOf(OPEN_ALL_WEEK)] },
+  { date: TUESDAY, released: [candidateOf(FROSTY_NIGHT)] },
+]);
+
+/**
+ * As many weather jobs as the day draws cards, so the opened job is held back.
+ *
+ * `renderRule.dayMaxCards` is the cap the stack is cut at, so a job past it is
+ * carried by the day, counted as held back, and not in the stack the stage came
+ * out of at all. Read off the token rather than typed, so moving the cap moves
+ * the fixture with it.
+ */
+const A_FULL_DAY_OF_WEATHER: readonly TaskCandidate[] = Array.from(
+  { length: tokens.renderRule.dayMaxCards },
+  (_unused, index) =>
+    candidateOf({
+      ...FROSTY_NIGHT,
+      id: `job-weather-${String(index)}`,
+      planting: `planting-${String(index)}`,
+    }),
+);
+
+/** The opened job still asking on Tuesday, with a full day of work in front of it. */
+const HELD_BACK_BY_THE_CAP: Season = seasonOf([
+  { date: MONDAY, released: [candidateOf(OPEN_ALL_WEEK)] },
+  { date: TUESDAY, released: A_FULL_DAY_OF_WEATHER },
+]);
+
 /** A season handle over that season, with every write refused. */
 function handleFor(season: Season): SeasonHandle {
   const refuse = (): never => {
@@ -322,6 +374,40 @@ describe('the day moving on from the job on the screen', () => {
     // screen is showing the very card the screen would be saying it no longer
     // carries, so the two would be contradicting each other about one job.
     await openMondaysJob(RE_ISSUED_SEASON);
+    vi.setSystemTime(TUESDAY_MORNING);
+
+    await moveTheDay();
+
+    expect(screen.getByText(THE_JOB_HEADLINE)).toBeTruthy();
+    expect(screen.queryByText(DAY_MOVED_ON_HEADING)).toBeNull();
+    expect(logged).toStrictEqual([]);
+  });
+
+  it.each([
+    ['the app comes back to the foreground', comeBackToTheForeground],
+    ['the phone own calendar turns over', passMidnight],
+  ])('stays on a job the day carries behind a weather card when %s', async (_name, moveTheDay) => {
+    // The stage is only the first unanswered job, and a weather job outranks an
+    // open window, so the day is handing the gardener their job as the next card
+    // while somebody else's work is at the front of it.
+    await openMondaysJob(BEHIND_A_WEATHER_JOB);
+    vi.setSystemTime(TUESDAY_MORNING);
+
+    await moveTheDay();
+
+    expect(screen.getByText(THE_JOB_HEADLINE)).toBeTruthy();
+    expect(screen.queryByText(WEATHER_HEADLINE)).toBeNull();
+    expect(screen.queryByText(DAY_MOVED_ON_HEADING)).toBeNull();
+    expect(logged).toStrictEqual([]);
+  });
+
+  it.each([
+    ['the app comes back to the foreground', comeBackToTheForeground],
+    ['the phone own calendar turns over', passMidnight],
+  ])('stays on a job the day is holding back for the cap when %s', async (_name, moveTheDay) => {
+    // A full day of higher-ranked work puts the opened job past the cap, so it
+    // is carried by the day, counted as held back, and not in the stack at all.
+    await openMondaysJob(HELD_BACK_BY_THE_CAP);
     vi.setSystemTime(TUESDAY_MORNING);
 
     await moveTheDay();

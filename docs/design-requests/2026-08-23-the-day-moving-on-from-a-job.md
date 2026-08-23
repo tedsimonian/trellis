@@ -55,14 +55,21 @@ The task detail view now tells its two absences apart.
 The frame device storage takes is still the canvas, because nothing is known yet and a card saying the day has moved on would be a claim about a day nobody has read.
 The day having moved on draws the pushed screen with the card on it and the way back in the bar over it.
 
-**What the day carries is asked through `jobKey` and never through the identifier the card handed over.**
-The engine keys a candidate on the day it generated it, so a job the season keeps asking for arrives on the next morning as a new identifier and the same piece of work.
-Comparing identifiers said the day no longer carried a job while the day behind the screen was handing the gardener that very card, which is a watering job or a day of a hardening-off run on any ordinary morning.
-`jobKey` in `apps/app/src/day/day.ts` is this repository's one answer to what tells one job from another across days, and the day's counted line and the season sheet already read it, so the screen is a third reader of one definition rather than a second definition of it.
+**The card makes a claim about the day, so the question behind it is a question about the day.**
+The sentence says "the day I am holding now does not carry it", and every reading narrower than the whole day makes that false while the day behind the screen is still handing the gardener the job.
+Three narrower readings were available and each was wrong in its own way.
+A candidate identifier is keyed on the day the engine generated it, so a watering job or a day of a hardening-off run re-issued the next morning is the same work arriving under an identifier the screen had never seen.
+The stage is only the first unanswered job, so a job sitting behind a frost card released overnight is carried by the day and is not on the stage.
+And the stack behind the stage is capped at `dayMaxCards`, so a fifth job is carried by the day and is not even in it.
 
-## The three things this leaves open
+So the screen asks two things the repository already owns.
+`jobsOn` in `apps/app/src/day/day.ts` is its answer to what a day is still asking for, ordered, uncapped and with both readings of the answer log already taken, and `useDay` hands it down beside the screen and the season sheet for the reason it already builds the sheet there, which is that two readings of one day must not disagree.
+`jobKey` beside it is its answer to what tells one job from another across days, which the day's counted line and the season sheet already read.
+Where the day still carries the work, the screen draws it, using the day's own reading of it rather than the card the screen was opened from.
 
-**A job withheld from today's plan, where the day itself has not moved.**
+## The one thing this leaves open, and the one it does not
+
+**A job withheld from today's plan, where the day itself has not moved. This is the open one.**
 The plan can be rebuilt under this screen without the calendar turning over.
 `useForecastRefresh` is mounted app wide in `apps/app/src/app.tsx` and fires on the same two clock events this screen reacts to, and `rebuiltSeason` in `apps/app/src/season/replan.ts` keeps only the days before today and replays today against the fresh forecast.
 So a gardener can open a watering job at nine in the morning, come back two hours later to a forecast that now carries rain, and find `waterOutdoorHold` has withheld that job from the same day they are still standing in.
@@ -74,6 +81,13 @@ What the screen does today is draw this card, sentence and all, because there is
 That is deliberately better than the blank page it replaced and it is not the finished answer.
 The system is being asked whether that first clause should be conditional on the date having changed, and if so what the same card says on a day that did not.
 This is filed as a follow-up so it is picked up as its own slice rather than being built here.
+
+**A job the day still carries behind another card was never a residual. It was a defect, and it is fixed.**
+Read it apart from the case above rather than with it.
+A frost or watering job released into the day outranks an open job and takes the stage from it, and the four-card cap holds a fifth job back, so the opened job can be carried by the day while being neither the stage nor in the stack the stage came out of.
+Nothing about the heading survives that: the day has not moved on from the job at all, and both clauses of the sentence are wrong about it.
+The screen no longer says any of it there, because it now asks the day rather than the stage.
+An accepted limitation and a defect read alike in a note like this one, and only one of them is being asked about.
 
 **What the bar over the card is titled.**
 The card settles the heading and the sentence and says nothing about the bar.

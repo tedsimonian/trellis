@@ -282,8 +282,8 @@ function PickerOver({ answering }: { readonly answering: Answering }): React.JSX
   );
 }
 
-/** One job on the stage, with the two instants the day settled on. */
-interface OnTheStage {
+/** One job the day is still asking for, with the two instants it settled on. */
+interface JobOnTheDay {
   readonly task: Task;
   readonly at: Date;
   /** The instant an answer given here is judged against. `DayScreen.answeringAt`. */
@@ -291,35 +291,42 @@ interface OnTheStage {
 }
 
 /**
- * Whether the job the rebuilt day is showing is the job this screen was opened
- * on.
+ * The job the day is still asking for that this screen was opened on, or null.
  *
- * **The identifier is the wrong reading of "the same job", and the key is the
- * right one.** A candidate is keyed on the day it was generated: `candidateId`
- * in the engine writes `space:planting:family+variant:date`, so a watering job
- * or a day of a hardening-off run re-issued tomorrow morning arrives under an
- * identifier this screen has never seen while being the same piece of work the
- * gardener opened. Comparing identifiers told that gardener the day no longer
- * carried their job while the day behind the screen was handing them that very
- * card.
+ * **The card behind the null makes a claim about the day, so the question asked
+ * here has to be a question about the day.** Its sentence is "the day I am
+ * holding now does not carry it", and anything narrower than the day makes that
+ * false while the day behind the screen is still handing the gardener the job:
+ * the stage is only the first unanswered job, the stack behind the stage is
+ * capped at `dayMaxCards`, and a candidate identifier is keyed on the day the
+ * engine generated it. Each of those is a cheaper check, and none of them
+ * answers the question the sentence asks.
  *
- * `jobKey` in `day/day.ts` is the one answer this repository has to what tells
- * one job from another across days, and the day's own counted line and the
- * season sheet already read it, so this is a third reader of one definition
- * rather than a second definition. Minting one here would let two surfaces
- * disagree about whether a re-issued card is the same work.
+ * So the two things it reads are the two the repository already owns for those
+ * questions. `jobsOn` in `day/day.ts` is what a day is still asking for, ordered
+ * and uncapped and with both readings of the answer log already taken; the day
+ * hands it down through `useDay` rather than this screen assembling a second
+ * reading of one day. `jobKey` is what tells one job from another across days,
+ * which the counted line and the season sheet already read, so a job re-issued
+ * tomorrow morning under a new identifier is recognised as the same work.
  *
  * A season that no longer holds the opened identifier at all has no key to
  * compare against, and the honest answer there is that the day has moved on.
  *
  * @param season - The season the day was built from.
+ * @param openJobs - Every job that day is still asking for.
  * @param taskId - The job the card handed over.
- * @param task - The job the rebuilt day has on its stage.
- * @returns True where the two are the same piece of work.
+ * @returns The day's own reading of that job, or null.
  */
-function isTheJobOpened(season: Season, taskId: string, task: Task): boolean {
+function theDayStillCarries(
+  season: Season,
+  openJobs: readonly Task[],
+  taskId: string,
+): Task | null {
   const opened = candidatesById(season).get(taskId);
-  return opened !== undefined && jobKey(opened) === jobKey(task);
+  if (opened === undefined) return null;
+  const key = jobKey(opened);
+  return openJobs.find((task) => jobKey(task) === key) ?? null;
 }
 
 /**
@@ -337,13 +344,15 @@ function isTheJobOpened(season: Season, taskId: string, task: Task): boolean {
  * because a screen is pushed. That is the shape `MissingAnswerScreen` was built
  * for on 19 August in the Garden stack.
  *
- * **What the day carries is asked through `jobKey` and never through the
- * identifier the card handed over**, because the engine keys a candidate on the
- * day it generated it; see `isTheJobOpened` above for the whole of that.
+ * **Which of the two it is comes from the day and never from the stage**; see
+ * `theDayStillCarries` above for the whole of that. The job it hands back is the
+ * day's own reading of the work rather than the one the card was drawn from, so
+ * a job re-issued this morning is answered against the candidate this morning
+ * released.
  *
- * The job answered on this screen is neither: `useAnswering` files the answer
- * and closes the screen in one handler, so React commits the pop and the rebuilt
- * day together and this is never asked in between.
+ * The job answered on this screen is neither absence: `useAnswering` files the
+ * answer and closes the screen in one handler, so React commits the pop and the
+ * rebuilt day together and this is never asked in between.
  *
  * Both instants travel with the job rather than being read again, because every
  * figure of time on this screen has to come out of the same reading the card
@@ -353,20 +362,19 @@ function isTheJobOpened(season: Season, taskId: string, task: Task): boolean {
  *
  * @param screen - The day, or null until device storage has been read.
  * @param season - The season that day was built from.
+ * @param openJobs - Every job that day is still asking for, or null while reading.
  * @param taskId - The job the card handed over.
  * @returns The job, or which of the two absences this is.
  */
-function onTheStage(
+function jobInFront(
   screen: DayScreen | null,
   season: Season,
+  openJobs: readonly Task[] | null,
   taskId: string,
-): OnTheStage | Absence {
-  if (screen === null) return 'reading';
-  if (screen.stage.kind !== 'working') return 'moved-on';
-  const { task } = screen.stage;
-  return isTheJobOpened(season, taskId, task)
-    ? { task, at: screen.at, answeringAt: screen.answeringAt }
-    : 'moved-on';
+): JobOnTheDay | Absence {
+  if (screen === null || openJobs === null) return 'reading';
+  const task = theDayStillCarries(season, openJobs, taskId);
+  return task === null ? 'moved-on' : { task, at: screen.at, answeringAt: screen.answeringAt };
 }
 
 /**
@@ -378,7 +386,7 @@ function onTheStage(
 type Absence = 'reading' | 'moved-on';
 
 /** What the drawn screen needs, once the job behind it is known to exist. */
-interface TaskInFullProps extends OnTheStage {
+interface TaskInFullProps extends JobOnTheDay {
   /** The season the job came out of, which the figures table reads. */
   readonly season: Season;
   /** Today, as the phone's own calendar states it, which an answer is filed against. */
@@ -453,16 +461,16 @@ export function TaskDetailScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const day = useDay(units);
-  const stage = onTheStage(day.screen, day.season, taskId);
+  const inFront = jobInFront(day.screen, day.season, day.openJobs, taskId);
 
   // The canvas, for the one frame device storage takes. Nothing is known yet, so
   // a card saying the day has moved on would be a claim about a day nobody has
   // read.
-  if (stage === 'reading') return <View style={styles.page} />;
+  if (inFront === 'reading') return <View style={styles.page} />;
 
   // The day really has moved on, and the gardener is told so on the frame every
   // pushed screen is drawn in, with the way back in the bar over it.
-  if (stage === 'moved-on') {
+  if (inFront === 'moved-on') {
     return (
       <MissingAnswerScreen
         backLabel={BACK}
@@ -475,11 +483,11 @@ export function TaskDetailScreen({
 
   return (
     <TaskInFull
-      answeringAt={stage.answeringAt}
-      at={stage.at}
+      answeringAt={inFront.answeringAt}
+      at={inFront.at}
       onClose={onClose}
       season={day.season}
-      task={stage.task}
+      task={inFront.task}
       today={day.today}
       units={units}
     />
