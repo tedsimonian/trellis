@@ -29,7 +29,7 @@ import {
   whatYouCall,
 } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
-import { SCREEN_HAD_NOTHING_TO_DRAW } from '../garden/missing-answer';
+import { SCREEN_HAD_NOTHING_TO_DRAW } from '../missing-answer';
 import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
 import {
   askWhatYouCall,

@@ -1066,6 +1066,29 @@ export function offlineLine(day: string): string {
   return `No signal here. This is what I knew on ${day}.`;
 }
 
+/**
+ * What the task detail view says when the day it is drawn from has moved on.
+ *
+ * The screen is opened on one job off the day's own stage, and the app's one
+ * clock reads again on two events by design: the app coming back to the
+ * foreground, and the phone's calendar turning over. Either can rebuild the day
+ * so the stage is a different job, with nothing answered and therefore nothing
+ * to close the screen with. It drew an empty canvas until 23 August 2026, with
+ * the bar and the way back inside the branch that was not taken.
+ *
+ * `timeline-task-detail.html` settles both halves of what is said here, under
+ * "When the day has moved on from the job", and both are transcribed rather
+ * than composed. It is a statement about time passing rather than about
+ * anything going wrong, which is why the card it goes on is ruled in the
+ * unconfirmed status's slate rather than in the rust of a failure. See
+ * `missing-answer.ts`.
+ */
+export const DAY_MOVED_ON_HEADING = 'The day has moved on from this job';
+
+/** The line under it: what happened to the job, and what is still true. */
+export const DAY_MOVED_ON_SENTENCE =
+  'This job was on an earlier day, and the day I am holding now does not carry it. Anything you had already told me about it is written down, and the rest of your day is untouched.';
+
 /** The heading on the one state where something genuinely went wrong. */
 export const FAILED_HEADING = 'I could not save that';
 

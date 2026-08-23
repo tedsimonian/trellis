@@ -199,9 +199,10 @@ export function nameCounter(used: number, cap: number): string {
  *
  * Three of them can be reached with nothing to draw, and all three used to
  * answer `null`: a bar-less, wordless page whose only way off was the system
- * back gesture. That is the same empty fragment `MissingAnswer` was written for
- * at step 1c and step 7 of setting up, with the bar taken off as well, and the
- * walkthrough of 19 August 2026 met it four times before anybody named it.
+ * back gesture. That is the same empty fragment `MissingAnswer` in
+ * `ui/onboarding.tsx` was written for at step 1c and step 7 of setting up, with
+ * the bar taken off as well, and the walkthrough of 19 August 2026 met it four
+ * times before anybody named it.
  * `component-states.html`'s ruled late card is what a failure the app has to
  * say is drawn in, so that is what each of them draws instead.
  *
@@ -209,7 +210,7 @@ export function nameCounter(used: number, cap: number): string {
  * identifier, and none offers an action: the way back is already in the bar
  * over it, and `GardenOutOfReachScreen` states that rule the other way round.
  * The reason a maintainer needs is a line in the log rather than a line here.
- * See `garden/missing-answer.ts`.
+ * See `missing-answer.ts`.
  */
 export const NO_WEEK_HEADING = 'I have not asked how much time you have';
 

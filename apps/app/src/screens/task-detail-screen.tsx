@@ -7,12 +7,14 @@ import {
   COULD_NOT_DO_THIS_TODAY,
   KNOW_IT_WORKED,
   LAST_OF_IT,
+  TAB_LABELS,
   THE_FIGURES,
   WHY_NOW,
 } from '../day/copy';
+import { jobKey } from '../day/day';
 import { taskDetail, type TaskDetail } from '../day/detail';
 import { offersTheLastOfIt } from '../day/last-of-it';
-import type { Season } from '../day/season';
+import { candidatesById, type Season } from '../day/season';
 import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay } from '../day/use-day';
@@ -27,6 +29,7 @@ import { useFootPadding } from '../ui/screen-edges';
 import { WhenQuestion } from '../ui/when-question';
 import { WindowBar } from '../ui/window-bar';
 import { PROSE_MEASURE } from '../ui/prose';
+import { MissingAnswerScreen } from './missing-answer-screen';
 
 /**
  * The task detail view: where a gardener goes when the card is not enough.
@@ -279,8 +282,8 @@ function PickerOver({ answering }: { readonly answering: Answering }): React.JSX
   );
 }
 
-/** One job on the stage, with the two instants the day settled on. */
-interface OnTheStage {
+/** One job the day is still asking for, with the two instants it settled on. */
+interface JobOnTheDay {
   readonly task: Task;
   readonly at: Date;
   /** The instant an answer given here is judged against. `DayScreen.answeringAt`. */
@@ -288,11 +291,68 @@ interface OnTheStage {
 }
 
 /**
- * The job this screen is about, or null where the day is not on it.
+ * The job the day is still asking for that this screen was opened on, or null.
  *
- * Two cases and one answer. The day is read from device storage and takes a
- * frame, and a job that has just been answered is no longer on the stage; both
- * are the screen having nothing to draw, and neither is an error.
+ * **The card behind the null makes a claim about the day, so the question asked
+ * here has to be a question about the day.** Its sentence is "the day I am
+ * holding now does not carry it", and anything narrower than the day makes that
+ * false while the day behind the screen is still handing the gardener the job:
+ * the stage is only the first unanswered job, the stack behind the stage is
+ * capped at `dayMaxCards`, and a candidate identifier is keyed on the day the
+ * engine generated it. Each of those is a cheaper check, and none of them
+ * answers the question the sentence asks.
+ *
+ * So the two things it reads are the two the repository already owns for those
+ * questions. `jobsOn` in `day/day.ts` is what a day is still asking for, ordered
+ * and uncapped and with both readings of the answer log already taken; the day
+ * hands it down through `useDay` rather than this screen assembling a second
+ * reading of one day. `jobKey` is what tells one job from another across days,
+ * which the counted line and the season sheet already read, so a job re-issued
+ * tomorrow morning under a new identifier is recognised as the same work.
+ *
+ * A season that no longer holds the opened identifier at all has no key to
+ * compare against, and the honest answer there is that the day has moved on.
+ *
+ * @param season - The season the day was built from.
+ * @param openJobs - Every job that day is still asking for.
+ * @param taskId - The job the card handed over.
+ * @returns The day's own reading of that job, or null.
+ */
+function theDayStillCarries(
+  season: Season,
+  openJobs: readonly Task[],
+  taskId: string,
+): Task | null {
+  const opened = candidatesById(season).get(taskId);
+  if (opened === undefined) return null;
+  const key = jobKey(opened);
+  return openJobs.find((task) => jobKey(task) === key) ?? null;
+}
+
+/**
+ * What this screen has in front of it, which is one of three things.
+ *
+ * **`reading` and `moved-on` are two different absences and drawing them alike
+ * is the defect this answer exists to end.** The day is read from device storage
+ * and takes a frame, and that frame is the canvas: nothing is known yet, so
+ * there is nothing honest to say. The day having moved on from the job is not
+ * that at all. The app's one clock reads again when the app comes back to the
+ * gardener's hand and when the phone's calendar turns over, either of which
+ * rebuilds the day with no answer filed and so with nothing to close this screen
+ * with. It drew the same empty canvas until 23 August 2026, and the bar went
+ * with it: no heading, no words and no drawn way off, with the tab bar hidden
+ * because a screen is pushed. That is the shape `MissingAnswerScreen` was built
+ * for on 19 August in the Garden stack.
+ *
+ * **Which of the two it is comes from the day and never from the stage**; see
+ * `theDayStillCarries` above for the whole of that. The job it hands back is the
+ * day's own reading of the work rather than the one the card was drawn from, so
+ * a job re-issued this morning is answered against the candidate this morning
+ * released.
+ *
+ * The job answered on this screen is neither absence: `useAnswering` files the
+ * answer and closes the screen in one handler, so React commits the pop and the
+ * rebuilt day together and this is never asked in between.
  *
  * Both instants travel with the job rather than being read again, because every
  * figure of time on this screen has to come out of the same reading the card
@@ -301,17 +361,32 @@ interface OnTheStage {
  * screen draws with the first and answers with the second.
  *
  * @param screen - The day, or null until device storage has been read.
+ * @param season - The season that day was built from.
+ * @param openJobs - Every job that day is still asking for, or null while reading.
  * @param taskId - The job the card handed over.
- * @returns The job and the instant, or null.
+ * @returns The job, or which of the two absences this is.
  */
-function onTheStage(screen: DayScreen | null, taskId: string): OnTheStage | null {
-  if (screen?.stage.kind !== 'working') return null;
-  const { task } = screen.stage;
-  return task.id === taskId ? { task, at: screen.at, answeringAt: screen.answeringAt } : null;
+function jobInFront(
+  screen: DayScreen | null,
+  season: Season,
+  openJobs: readonly Task[] | null,
+  taskId: string,
+): JobOnTheDay | Absence {
+  if (screen === null || openJobs === null) return 'reading';
+  const task = theDayStillCarries(season, openJobs, taskId);
+  return task === null ? 'moved-on' : { task, at: screen.at, answeringAt: screen.answeringAt };
 }
 
+/**
+ * Which of the two ways this screen can have no job in front of it.
+ *
+ * A string union rather than null, so the two can never be folded back into one
+ * answer by a later edit: the whole defect was that they already had been.
+ */
+type Absence = 'reading' | 'moved-on';
+
 /** What the drawn screen needs, once the job behind it is known to exist. */
-interface TaskInFullProps extends OnTheStage {
+interface TaskInFullProps extends JobOnTheDay {
   /** The season the job came out of, which the figures table reads. */
   readonly season: Season;
   /** Today, as the phone's own calendar states it, which an answer is filed against. */
@@ -386,19 +461,33 @@ export function TaskDetailScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const day = useDay(units);
-  const stage = onTheStage(day.screen, taskId);
+  const inFront = jobInFront(day.screen, day.season, day.openJobs, taskId);
 
-  // The canvas, for the frame device storage takes and for the frame between an
-  // answer landing and this screen closing itself.
-  if (stage === null) return <View style={styles.page} />;
+  // The canvas, for the one frame device storage takes. Nothing is known yet, so
+  // a card saying the day has moved on would be a claim about a day nobody has
+  // read.
+  if (inFront === 'reading') return <View style={styles.page} />;
+
+  // The day really has moved on, and the gardener is told so on the frame every
+  // pushed screen is drawn in, with the way back in the bar over it.
+  if (inFront === 'moved-on') {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK}
+        missing="job"
+        onBack={onClose}
+        title={TAB_LABELS.tasks}
+      />
+    );
+  }
 
   return (
     <TaskInFull
-      answeringAt={stage.answeringAt}
-      at={stage.at}
+      answeringAt={inFront.answeringAt}
+      at={inFront.at}
       onClose={onClose}
       season={day.season}
-      task={stage.task}
+      task={inFront.task}
       today={day.today}
       units={units}
     />

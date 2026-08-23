@@ -706,7 +706,8 @@ The two unit settings are a gardener key, and what is under it is a copy of the 
 A store takes its key from that module rather than naming one, and `device-keys.test.ts` reads the app's own source to prove it: a key literal anywhere else, or an `AsyncStorage` call passing something the registry has not classified, fails the build.
 Until the app can read a garden back out of the database, leaving a gardener key behind shows the next person to sign in the last person's garden and never offers them onboarding.
 
-**A failure the app has to say is `FailureCard` in `apps/app/src/ui/statements.tsx`**, which is `component-states.html`'s ruled late card: the agent's own heading, the reason under it, and at most one action.
+**A failure the app has to say is `FailureCard` in `apps/app/src/ui/statements.tsx`**, which is `component-states.html`'s ruled card: the agent's own heading, the reason under it, and at most one action.
+The rule down its side is a hue axis rather than a fixed colour, defaulting to the rust of a failure, because from 23 August 2026 one case it draws is not one; see "The fifth absence is the Tasks stack's".
 It goes above the control that failed, never under it, because that control is the retry the message offers and a reason printed after it is a reason read too late.
 No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and _failed_ by name.
 `apps/app/src/notice.ts` ranks the four things it can say, and a refused answer is the one that carries no action at all: something else settled that job first, so there is nothing to try again and the card says what the record holds instead.
@@ -1605,12 +1606,25 @@ So `identities.ts` keeps a `names` map beside the minted rows: `NamingRoute` wri
 It is recorded once and never moved, because the account's own name does not move for a rename that never arrived.
 `catch-up.test.ts` holds both halves, including the duplicate garden that follows when the record is missing.
 
-**A pushed screen that finds no answer draws the ruled late card, and never returns `null`.**
-`apps/app/src/garden/missing-answer.ts` decides which of three absences it is and writes the maintainer's line; `screens/missing-answer-screen.tsx` draws it on the frame every pushed screen already uses.
+**A pushed screen that finds no answer draws the ruled card, and never returns `null`.**
+`apps/app/src/missing-answer.ts` decides which of five absences it is, which hue it is ruled in, and what the maintainer's line says; `screens/missing-answer-screen.tsx` draws it on the frame every pushed screen already uses.
 It is the pushed-screen half of the rule setting up's `MissingAnswer` states, and worse than the empty fragment that rule was written for: the bar goes with it, so there is no heading, no words and no drawn way off the screen at all.
 Three routes in `navigation.tsx` did exactly that until 19 August 2026 and a walkthrough met the blank page four times.
 The card carries no action, because the way back is already in the bar over it; `GardenOutOfReachScreen` states that rule the other way round.
 Stepping the gardener out instead is not the fix and was rejected: a screen that closes itself is as silent as a blank one.
+
+**The fifth absence is the Tasks stack's, and it is the one that is not a failure.**
+The task detail view is pushed over the day, and the app's one clock rebuilds that day when the app comes back to the gardener's hand and when the phone's calendar turns over, either of which can leave the screen open on a job the day no longer carries with nothing answered and so nothing to close it.
+It drew the same bare canvas until 23 August 2026, which is why the module moved out of `garden/`: two stacks have this shape and a near-copy in `day/` is how two readings of one rule come to disagree.
+`timeline-task-detail.html` settles both halves of what is said, and `day/copy.ts` carries them transcribed.
+It also settles the hue, and that is the reasoning worth keeping: the four garden absences are the app admitting it cannot show something, so they take the rust of a failure, while a day moving on is time passing rather than anything going wrong and takes the slate of the unconfirmed status.
+So `FailureCard` has one hue axis defaulting to the rust rather than a second card, `hueForMissing` is where the case decides it, and `screens/task-detail-moved-on.test.tsx` moves the day the way a phone moves it rather than by handing the screen a prop.
+The frame device storage takes is still the canvas, because nothing is known yet and a card saying the day has moved on would be a claim about a day nobody has read.
+**The card makes a claim about the day, so the question behind it is a question about the day, and nothing narrower is available.**
+Two readings settle it and the repository already owns both: `jobsOn` in `day/day.ts` is what a day is still asking for, ordered and uncapped and with both readings of the answer log already taken, and `jobKey` beside it is what tells one job from another across days.
+`useDay` hands the first down beside the screen and the sheet, for the reason it already builds the sheet there, and the detail view reads it rather than assembling a second reading of one day.
+Anything cheaper makes the sentence false while the day behind the screen is still handing the gardener the job: a candidate identifier is keyed on the day the engine generated it, so a watering job or a day of a hardening-off run re-issued tomorrow is the same work under a new identifier; the stage is only the first unanswered job, so a job behind a frost card is on the day and not on the stage; and the stack behind the stage is capped at `dayMaxCards`, so a fifth job is on the day and not even in it.
+`docs/design-requests/2026-08-23-the-day-moving-on-from-a-job.md` records it, including what the bar over that card is titled and the two cases the settled sentence is still wrong about, which are a job withheld from today's own plan and a template flipping under one piece of work; all three are the system's to settle, and the second of the two rests on `jobKey` being imprecise across a template flip on every surface that reads it.
 
 **Adding a space is the same six screens setting up runs, pushed over the Garden tab from the add card.**
 `AddSpaceScreen` in `screens/onboarding-screen.tsx` is `useOnboarding` on `another-space`, so where the gardener lives and how much time they have are carried over and never asked twice, and finishing re-plans from today across every space under the one shared weekly budget.
