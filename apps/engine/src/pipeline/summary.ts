@@ -1,5 +1,11 @@
 import { containersNamed, formatMeasurement, uniformContainerKind } from '@trellis/domain';
-import type { Forecast, GardenSpace, Planting, UnitPreferences } from '@trellis/domain';
+import type {
+  Forecast,
+  GardenSpace,
+  Planting,
+  PlantingSource,
+  UnitPreferences,
+} from '@trellis/domain';
 
 /**
  * The two summaries the reviewer is given, written once here.
@@ -19,6 +25,23 @@ import type { Forecast, GardenSpace, Planting, UnitPreferences } from '@trellis/
 const SUMMARISED_DAYS = 7;
 
 /**
+ * What a planned planting is still waiting for, per how it was started.
+ *
+ * A bought plant is never sown: the gardener who ordered plants is waiting to
+ * put them in, not to sow them.
+ *
+ * Keyed on the whole enumeration rather than tested against one value, so a
+ * third source added to `data/enums/planting_source.yaml` fails to typecheck
+ * instead of falling through to `sown` and telling the reviewer a tuber
+ * planting is waiting to be sown, which is the class of false statement this
+ * module was corrected to remove.
+ */
+const AWAITED_BY_SOURCE: Readonly<Record<PlantingSource, string>> = {
+  seed: 'sown',
+  seedling: 'planted out',
+};
+
+/**
  * Where a planting stands, which for a planned one is nowhere yet.
  *
  * `current_stage_key` on a `planned` planting is a destination and not a
@@ -30,14 +53,13 @@ const SUMMARISED_DAYS = 7;
  * planned, says nothing of it is in the ground, and names the stage as the one
  * it will begin at.
  *
- * The verb follows `source`, because a bought plant is never sown: the gardener
- * who ordered plants is waiting to put them in, not to sow them.
+ * The verb follows `source`, through `AWAITED_BY_SOURCE`.
  */
 function standingOf(planting: Planting): string {
   if (planting.status !== 'planned') {
     return `${planting.status}, at the ${planting.current_stage_key} stage since ${planting.stage_entered_on}`;
   }
-  const begun = planting.source === 'seedling' ? 'planted out' : 'sown';
+  const begun = AWAITED_BY_SOURCE[planting.source];
   return (
     `planned and not yet ${begun}; nothing of it is in the ground. ` +
     `It will begin at the ${planting.current_stage_key} stage`

@@ -36,7 +36,6 @@ export interface ModelSketch {
 /** A context window nothing in these tests bumps against. */
 const ROOMY_CONTEXT = 200_000;
 
-/** Builds a registry from a set of sketched models and a set of purposes. */
 /**
  * Fills a sketch's two figures out into the per-case outcomes the record now
  * carries, so a fixture cannot state a total its own list disagrees with.
@@ -65,6 +64,7 @@ function judgementFrom(
   };
 }
 
+/** Builds a registry from a set of sketched models and a set of purposes. */
 export function registryOf(
   models: readonly ModelSketch[],
   purposes: readonly PurposeEntry[],

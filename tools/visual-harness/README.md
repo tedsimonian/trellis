@@ -374,10 +374,6 @@ So the refresh is a sequence rather than a command.
 3. Refresh from there.
 4. If anything else has drifted, bring the list to whoever owns the change and do not bless it.
 
-**A known example is outstanding as this is written.**
-The `sow.direct.open_window` connective clause changed, so `task-detail-expanded` light and dark are expected to differ from the frozen pair until the refresh is done.
-That is a deferred refresh rather than a divergence and rather than something that was already wrong, so it is in neither register, and step 2 above is what stops it being mistaken for either.
-
 The workflow captures the app side with `--capture app`, which takes the app pictures that are absent and never reaches for the prototype, because the prototype is not there to reach for.
 It does not skip when something is missing: a missing picture is a pair with the outcome `missing`, it is counted, and it fails the run whether or not the run is gating.
 A job that passed because it quietly captured nothing would be worse than no job at all.
