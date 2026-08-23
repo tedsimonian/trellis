@@ -108,6 +108,47 @@ export function frostNightHasGone(task: Task, today: string): boolean {
 }
 
 /**
+ * Whether an open frost card is about a later night than today's candidate.
+ *
+ * A nearer frost is new information rather than a duplicate of a warning about
+ * a later one, and a gardener who answered the card for Friday said nothing at
+ * all about tonight. So an open card whose night is further out must not refuse
+ * a fresh candidate for a night before it.
+ *
+ * Both nights are calendar dates on the garden's own calendar, for the reason
+ * `frostNightHasGone` compares dates: a frost window ends at the UTC end of the
+ * frosty day while the pass runs at five where the garden is, so any comparison
+ * of instants answers differently at different offsets. `lastUsableDate` reads
+ * the window's own final day, and a task and a candidate both carry one, so the
+ * two nights are read the same way on both sides.
+ *
+ * **It is one-directional on purpose.** The open card is skipped when its night
+ * is later than the candidate's and never when it is earlier, because the two
+ * cases cost different things. An open card about a nearer night that refuses a
+ * candidate about a later one costs a day of notice rather than the warning:
+ * the nearer card drops out of the open set once its own window ends, and the
+ * later candidate is released on the next pass. The case this answers loses the
+ * warning outright, because the nearer frost has already fallen by the time the
+ * later card's window shuts.
+ *
+ * Like `frostNightHasGone` it leaves the card in `openTasks`, so
+ * `maxOpenPerSpace` still counts what the gardener is really holding.
+ *
+ * This is the phone's path. The scheduled pass never holds an answered card,
+ * because `readOpenTasks` filters on `status = 'released'`, and an unanswered
+ * one is already out of the open set by the time the validator runs, because
+ * `supersededFrostTasks` retires it.
+ *
+ * @param task - An open task, of any family.
+ * @param candidate - Today's candidate the duplicate check is weighing.
+ * @returns True only for a frost card whose night is after the candidate's.
+ */
+export function frostNightIsAfter(task: Task, candidate: TaskCandidate): boolean {
+  if (!FROST_TEMPLATE_IDS.has(task.template_id)) return false;
+  return lastUsableDate(task) > lastUsableDate(candidate);
+}
+
+/**
  * Whether an open frost task and today's candidate are about the same frost.
  *
  * Two readings, because two things about a frost card can move under it.
