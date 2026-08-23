@@ -61,6 +61,7 @@ async function measuredCell(at: { latitude: number; longitude: number }): Promis
 function contextFor(climate: ClimateCell): GenerationContext {
   return {
     at: parseIsoDate(SEASON),
+    today: SEASON,
     units: { length: 'metric', temperature: 'celsius' },
     space: {} as unknown as GardenSpace,
     crops: new Map(),

@@ -61,6 +61,10 @@ A report that prints a zero it could not compute reads exactly like one that mea
 
 **Engine cancellations.** Revalidation is what cancels a released task when the forecast turns, and it belongs to the scheduler.
 
+**A superseded frost card is counted twice.** A frost card whose night or band moved under it is replaced rather than repeated, and this ledger keeps the retired card as well as the one that replaced it, because it files no retirement of its own.
+So a season in which a supersession fires reports more open tasks and more `frost.protect` cards than a gardener was ever handed.
+Whether the ledger should drop a retired card is a tuning question of its own; `simulateSeason` in `src/simulate.ts` says so where it declines to read `outcome.superseded`.
+
 **User-actor expiries.** A gardener saying "no, and I will not" is heard through `observe.confirm`, which has no rule yet.
 So every expiry in a run is the engine assuming, and none of them is a gardener declining.
 

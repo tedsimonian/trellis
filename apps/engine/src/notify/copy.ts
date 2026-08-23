@@ -1,5 +1,6 @@
 import { tokens } from '@trellis/design-tokens';
 import { formatMeasurement, type UnitPreferences } from '@trellis/domain';
+import { frostNightPhrase } from '@trellis/task-engine';
 
 /**
  * Every sentence a notification writes, in one file.
@@ -64,13 +65,22 @@ export function nextThingLine(weekday: string): string {
  * as in numbers: minus two reads as -2 to one gardener and as 28 to another,
  * and all of the warning is in the minus sign.
  *
+ * **The night is named by `frostNightPhrase` and not here.** This wrote its own
+ * shapes until 22 August 2026 and counted the nights off its own calendar, while
+ * the task whose headline travels in the body beneath it took its night from the
+ * task engine. One message could then name one night twice, in two different
+ * words: "Frost on Wednesday night" in the title over "Cover the tomato tonight"
+ * in the body. One night, one name, so the phrase comes from the one function
+ * that decides it and this sentence only puts it in a title.
+ *
  * @param temperature - The night's low, already in the gardener's own scale.
- * @param weekday - The night it falls on, or null when it is tonight.
+ * @param nightsAway - Whole calendar days from now to that night, in the garden's
+ *        own timezone.
+ * @param night - That night, on the UTC day boundary the forecast is keyed on.
  * @returns The title.
  */
-export function frostTitle(temperature: string, weekday: string | null): string {
-  const when = weekday === null ? 'tonight' : `on ${weekday} night`;
-  return `Frost ${when}, low of ${temperature}`;
+export function frostTitle(temperature: string, nightsAway: number, night: Date): string {
+  return `Frost ${frostNightPhrase(nightsAway, night)}, low of ${temperature}`;
 }
 
 /**

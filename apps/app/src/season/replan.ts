@@ -68,6 +68,15 @@ export interface ReplanInput {
   readonly forecast: Forecast;
   /** Today, in the garden's own timezone, as `YYYY-MM-DD`. */
   readonly today: string;
+  /**
+   * The jobs the gardener has already answered, by identifier.
+   *
+   * Off the answer log through `useSettledJobs`, and handed to the replay so a
+   * card that is finished with is not one the rebuild can replace. See
+   * `SeasonInput.answered`, which is the device's own reading of the
+   * `status = 'released'` clause the scheduled pass gets from the database.
+   */
+  readonly answered: ReadonlySet<string>;
 }
 
 /**
@@ -187,6 +196,42 @@ function splicedForecast(stored: Forecast, ahead: Forecast, today: string): Fore
   return { ...ahead, days: [...behind, ...ahead.days] };
 }
 
+/**
+ * A plan with every card the rebuild retired taken out of it.
+ *
+ * A retired card is one a fresher candidate replaced rather than one that lost
+ * its weather, which today is a frost warning whose night or band moved under
+ * it. The days behind today are kept verbatim and the replay never emits them,
+ * so nothing under `replaySeason` can drop one and the caller has to: left in,
+ * the gardener would read a warning naming one night beside its replacement
+ * naming another.
+ *
+ * **A card the gardener has answered is never taken out**, wherever it sits.
+ * `replaySeason` already keeps an answered job out of its own open set, so it
+ * cannot propose one for retirement; this is the second guard on the same rule,
+ * at the point the plan is written rather than at the point it is read. The
+ * failure it stands against is silent and cannot be undone: the diary is
+ * written from the cards on the days behind today, so dropping one takes an
+ * entry for work the gardener really did off the book for good.
+ *
+ * @param days - The whole plan, both halves already spliced at today.
+ * @param retracted - The identities the rebuild retired.
+ * @param answered - The jobs the gardener has already settled.
+ * @returns The same days, each less whatever it held of that list.
+ */
+function withoutRetracted(
+  days: readonly WireSeededDay[],
+  retracted: readonly string[],
+  answered: ReadonlySet<string>,
+): readonly WireSeededDay[] {
+  const gone = new Set(retracted.filter((id) => !answered.has(id)));
+  if (gone.size === 0) return days;
+  return days.map((day) => ({
+    ...day,
+    released: day.released.filter((candidate) => !gone.has(candidate.id)),
+  }));
+}
+
 /** A candidate on its way back to the shape the device stores. */
 function toWire(candidate: TaskCandidate): WireCandidate {
   return {
@@ -246,16 +291,21 @@ function rebuiltSeason(input: ReplanInput): Rebuilt {
     forecast: ahead,
     timeBudget: wire.timeBudget,
     carried,
+    answered: [...input.answered],
   });
 
-  const days: readonly WireSeededDay[] = [
-    ...before,
-    ...replayed.days.map((day) => ({
-      date: day.date,
-      released: day.released.map(toWire),
-      held: day.held,
-    })),
-  ];
+  const days: readonly WireSeededDay[] = withoutRetracted(
+    [
+      ...before,
+      ...replayed.days.map((day) => ({
+        date: day.date,
+        released: day.released.map(toWire),
+        held: day.held,
+      })),
+    ],
+    replayed.retracted,
+    input.answered,
+  );
 
   return {
     wire: {

@@ -138,21 +138,3 @@ const WEEKDAY_LOCALE = 'en-GB';
 export function weekdayIn(timeZone: string, at: Date): string {
   return new Intl.DateTimeFormat(WEEKDAY_LOCALE, { timeZone, weekday: 'long' }).format(at);
 }
-
-/**
- * Which day of the week a plain calendar date falls on.
- *
- * A forecast day carries its date already expressed in the location's own
- * timezone, so there is no instant to convert and converting one would move the
- * day at either end of the world. It is read at noon UTC and formatted in UTC,
- * which is far enough from both midnights that no offset can shift it.
- *
- * @param isoDate - The date, as `YYYY-MM-DD`.
- * @returns The weekday, in full.
- */
-export function weekdayOfDate(isoDate: string): string {
-  return new Intl.DateTimeFormat(WEEKDAY_LOCALE, {
-    timeZone: 'UTC',
-    weekday: 'long',
-  }).format(new Date(`${isoDate}T12:00:00Z`));
-}

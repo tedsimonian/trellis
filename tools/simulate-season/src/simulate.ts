@@ -756,6 +756,7 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
     for (const space of spaces) {
       const outcome = runDay({
         at,
+        today: date,
         units: run.units,
         space,
         crops: run.crops,
@@ -763,6 +764,9 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
         forecast: forecastOn(run.recording, date),
         timeBudget: run.timeBudget,
         openTasks: openIn(resolutions, space.id, at),
+        // Nothing, because `openIn` here already drops a card the moment it is
+        // answered. See `DayInput.answered`, which is the phone's problem alone.
+        answered: new Set(),
         unanswered: unanswered(resolutions, space.id, at),
         // Read again for every space, so a space earlier in the day has already
         // spent part of the same week. One gardener, one week.
@@ -772,6 +776,14 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
       candidates += outcome.judged.length;
       held.push(...outcome.held);
       recordRejections(rejections, outcome.judged);
+      // `outcome.superseded` is deliberately not read, which is where this
+      // ledger parts from the other two callers: `replaySeason` retracts what it
+      // names and the scheduled pass files it through `cancellationsToFile`.
+      // So where a supersession fires, this ledger keeps both the stale frost
+      // card and the replacement that retired it, which inflates the open-task
+      // counts and the per-season frost-card counts this tool exists to measure.
+      // Whether the ledger should drop a superseded card is a tuning question
+      // and belongs in a slice of its own.
       recordReleases(resolutions, outcome, date);
     }
 

@@ -35,7 +35,7 @@ vi.mock('../use-theme', () => ({
 const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
 
 /** A phrase in the shape a kicker actually carries. */
-const PHRASE = 'Frost before Thursday';
+const PHRASE = 'Frost, up to Thursday';
 
 /**
  * Every glyph the set assigns, which is one per status.

@@ -13,7 +13,7 @@ import {
   readUnansweredTasks,
 } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
-import { zonedDayBounds } from '../timezone.js';
+import { calendarDayIn, zonedDayBounds } from '../timezone.js';
 
 /**
  * Context assembly: the pure read that everything downstream is a function of.
@@ -108,6 +108,11 @@ export async function assemblePass(
     forecast,
     context: {
       at,
+      // The garden's own calendar day, not the engine's. A pass runs in a data
+      // centre and the day a forecast row is keyed on is the day where the bed
+      // is standing, so the two are different dates for half the world at five
+      // in the morning.
+      today: calendarDayIn(timezone, at),
       units: unitsFrom(state),
       space: state.space,
       crops: state.crops,

@@ -19,6 +19,11 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { generateCandidates, type HeldCandidate } from './generate.js';
 import { settledSpace } from './end.js';
+import {
+  frostNightHasGone,
+  supersededFrostTasks,
+  supersessionsHonoured,
+} from './frost-supersession.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';
@@ -147,12 +152,37 @@ export interface SeasonInput {
    * Empty for a first season, which by definition has nothing behind it.
    */
   readonly carried?: readonly SeededDay[];
+  /**
+   * The candidates the gardener has already settled, by identifier.
+   *
+   * Handed straight to `DayInput.answered`, which is where it is read and why.
+   *
+   * Empty for a walk with nobody in the garden, which is what a first season is.
+   */
+  readonly answered?: readonly string[];
 }
 
 /** A replayed season, and the units every figure in it was written in. */
 export interface ReplayedSeason {
   readonly days: readonly SeededDay[];
   readonly units: UnitPreferences;
+  /**
+   * Candidates the walk retired, by identifier, which the caller must drop too.
+   *
+   * A frost card whose night or band moved under it is replaced rather than
+   * repeated; see `supersededFrostTasks`. The replay drops the retired task out
+   * of its own ledger so the fresh candidate is no longer a duplicate, and the
+   * days it was released on are the caller's: `carried` names days this walk
+   * does not emit, and the gardener must never hold both the stale card and the
+   * one that replaced it.
+   *
+   * Empty for a first season, which carries nothing behind it. A walk over one
+   * committed recording can still fill it, because the trigger is the night
+   * rather than the band: the first protective night moves forward as nights are
+   * used up. See `replaceableIn`, which is what keeps a card whose own night has
+   * already gone out of it.
+   */
+  readonly retracted: readonly string[];
 }
 
 /**
@@ -165,6 +195,13 @@ export interface ReplayedSeason {
  * Filtered by space because that is the scope the check has: `openTasks` is what
  * one space is already carrying, and a watering job open in the greenhouse says
  * nothing about the same job in the back bed.
+ *
+ * An answered card stays, which is where this parts from both the scheduled
+ * pass and the season simulator. The phone holds a released card from the
+ * morning it is handed over to the moment its window shuts, whether or not it
+ * was answered, and that is what stops a job the gardener has just done being
+ * asked for again tomorrow morning. What an answer does change is that the card
+ * may no longer be replaced; see `DayInput.answered`.
  *
  * @param tasks - Every task the replay has released so far.
  * @param spaceId - The space being generated for.
@@ -323,7 +360,9 @@ function speakableHolds(held: readonly HeldCandidate[]): readonly HeldNote[] {
 export function replaySeason(input: SeasonInput): ReplayedSeason {
   const units = unitsFor(input.spaces);
   const ledger: Task[] = [...carriedTasks(input.carried ?? [], units)];
+  const answered = new Set(input.answered ?? []);
   const days: SeededDay[] = [];
+  const retracted: string[] = [];
 
   for (const date of planningDays(input.climate, input.forecast)) {
     const at = parseIsoDate(date);
@@ -332,6 +371,9 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
     for (const space of input.spaces) {
       const outcome = runDay({
         at,
+        // The day being planned, which a replay reaches its instant from rather
+        // than the other way round: `at` is that day's own UTC midnight.
+        today: date,
         units,
         // Grown into the day being planned. The pass walks a whole season and a
         // plant does not stand still for it: until this ran, every planting was
@@ -353,6 +395,7 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
         forecast: forecastFrom(input.forecast, date),
         timeBudget: input.timeBudget ?? null,
         openTasks: openIn(ledger, space.id, at),
+        answered,
         // Empty, and it is a statement rather than a stub. This replay has nobody
         // in the garden: it walks a forecast forward to show what a season looks
         // like, and it is what a gardener's first season is built from the moment
@@ -367,6 +410,8 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
         // their own.
         releasedThisWeek: releasedInTheWeekBefore(ledger, at),
       });
+      retract(ledger, outcome.superseded);
+      retracted.push(...outcome.superseded.map((task) => task.id));
       ledger.push(...outcome.tasks);
       released.push(...outcome.released);
       held.push(...speakableHolds(outcome.held));
@@ -374,12 +419,39 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
     days.push({ date, released, held });
   }
 
-  return { days, units };
+  return { days, units, retracted };
+}
+
+/**
+ * Drops every retired task out of the ledger, in place.
+ *
+ * The ledger is what `openIn` reads, so a task still on it after this walk
+ * decided to replace it would refuse the replacement as a duplicate on every
+ * remaining day of the season.
+ *
+ * Only the ledger, because the days this walk has already emitted cannot hold
+ * one: a forecast row's band never moves between the days of a single walk, so
+ * the only card a walk ever retires came in on `carried`, which is the caller's
+ * to drop. `ReplayedSeason.retracted` is how it is told.
+ *
+ * @param ledger - Every task the replay is carrying, mutated in place.
+ * @param superseded - The tasks this day replaced.
+ */
+function retract(ledger: Task[], superseded: readonly Task[]): void {
+  const gone = new Set(superseded.map((task) => task.id));
+  const kept = ledger.filter((task) => !gone.has(task.id));
+  ledger.length = 0;
+  ledger.push(...kept);
 }
 
 /** Everything one day of the pass needs. The caller holds the state between days. */
 export interface DayInput {
   readonly at: Date;
+  /**
+   * The calendar day that instant falls on, where the garden is. See
+   * `GenerationContext.today`, which this is handed straight to.
+   */
+  readonly today: string;
   readonly units: UnitPreferences;
   readonly space: GardenSpace;
   readonly crops: ReadonlyMap<string, CropRecord>;
@@ -389,6 +461,25 @@ export interface DayInput {
   readonly timeBudget: WeeklyTimeBudget | null;
   /** Tasks still open at the start of the day, for suppression and the cap. */
   readonly openTasks: readonly Task[];
+  /**
+   * Which of those the gardener has already answered, by identifier.
+   *
+   * A card that is finished with may not be replaced. `supersededFrostTasks`
+   * retires the card it replaces, and retiring one somebody has already
+   * answered takes their answer, and the diary entry written from it, off the
+   * record for good; the scheduled pass cannot reach that state because
+   * `readOpenTasks` filters on `status = 'released'`, and the season simulator
+   * cannot because it drops a card from its own open set the moment it is
+   * answered.
+   *
+   * It says nothing about suppression or about the caps, which read
+   * `openTasks`. The phone deliberately holds an answered card open until its
+   * window shuts, because that is what stops a job just done being asked for
+   * again tomorrow morning.
+   *
+   * Empty for a caller with nobody in the garden.
+   */
+  readonly answered: ReadonlySet<string>;
   /**
    * Tasks whose window closed with nothing said, which is what the engine asks
    * about. See `GenerationContext.unanswered`.
@@ -407,6 +498,15 @@ export interface DayOutcome {
   readonly held: readonly HeldCandidate[];
   /** Every candidate the validator judged, released or refused, with its reason. */
   readonly judged: readonly JudgedCandidate[];
+  /**
+   * Open frost tasks this day replaced rather than repeated.
+   *
+   * See `supersededFrostTasks`. The caller holds the open set, so retiring them
+   * is the caller's: the replay drops them from its own ledger, the scheduled
+   * pass cancels them through `set_task_status`, and both reach the same garden
+   * because the judgement behind them is one function.
+   */
+  readonly superseded: readonly Task[];
 }
 
 /**
@@ -428,14 +528,58 @@ export interface DayOutcome {
  * @param input - The context for one day, with the state already worked out.
  * @returns What the day released, held and refused.
  */
+/**
+ * The open cards a fresher candidate is allowed to replace.
+ *
+ * Everything the gardener is still being asked about. A card they have answered
+ * stays in `openTasks`, because the phone holds one until its window shuts, and
+ * comes out here, because replacing it would take their answer off the record.
+ *
+ * A frost card whose night has already gone comes out too. On the morning after
+ * a frost the card for last night is still in `openIn`, because a walk steps at
+ * UTC midnight and a frost window ends at that same midnight, while the
+ * generator's first protective night has moved on. Replacing it would retire
+ * work the gardener was correctly shown, and nothing can usefully replace it
+ * anyway.
+ *
+ * That reading is `frostNightHasGone` rather than this function's own
+ * arithmetic, which compared the window's end against the walk instant. The two
+ * agree on every day of a walk, because a walk's instant is always the UTC
+ * midnight a frost window ends at, and they stop agreeing the moment a caller
+ * runs at any other instant. The scheduled pass is exactly that caller, it runs
+ * at five where the garden is, and it retired a spent card for every garden
+ * from UTC+5 east. One definition, on the garden's own calendar, is what keeps
+ * the device and the account from answering differently.
+ */
+function replaceableIn(input: DayInput): readonly Task[] {
+  return input.openTasks.filter(
+    (task) => !input.answered.has(task.id) && !frostNightHasGone(task, input.today),
+  );
+}
+
 export function runDay(input: DayInput): DayOutcome {
-  const context = { ...input, releasedToday: 0 };
-  const { candidates, held } = generateCandidates(context);
-  const { validated, judged } = validateCandidates(context, candidates);
+  const { candidates, held } = generateCandidates({ ...input, releasedToday: 0 });
+  // The generator reads nothing about which tasks are open, so what it proposes
+  // is the honest test of what today would ask for and can be compared with what
+  // the gardener is already holding. A frost card the fresh candidate replaces
+  // comes out of the open set before validation, or `rejectForDuplicate` would
+  // refuse the replacement against the very card it replaces.
+  const proposed = supersededFrostTasks(input.space, replaceableIn(input), candidates);
+  const retired = new Set(proposed.map((task) => task.id));
+  const context = {
+    ...input,
+    releasedToday: 0,
+    openTasks: input.openTasks.filter((task) => !retired.has(task.id)),
+  };
+  const { validated, judged } = validateCandidates(context, candidates, proposed);
   return {
     released: validated,
     tasks: validated.map((candidate) => synthesise(candidate, input.at, input.units)),
     held,
     judged,
+    // Only the ones whose replacement is really out. The gardener must never
+    // hold two cards about one night, and never fewer than one, so a proposal
+    // whose replacement the validator refused leaves the stale card standing.
+    superseded: supersessionsHonoured(input.space, proposed, validated),
   };
 }

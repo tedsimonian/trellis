@@ -826,9 +826,18 @@ const STATUS_JOBS: Readonly<Record<StatusFixture, CandidateSpec>> = {
   // very top of the day leaves every instant of the day but that first
   // millisecond drawing it late.
   late: { id: 'status-late-job', from: '2027-04-11', to: '2027-04-15T00:00:00.001Z' },
-  // A night that kills, closing on the Saturday. The frost template is what
-  // `frostLowC` asks for.
-  frost: { id: 'status-frost-job', from: '2027-04-15', to: '2027-04-18', frostLowC: FROST_LOW_C },
+  // A night that kills, closing with the Saturday, which is the shape
+  // `pushFrostProtect` emits: a frost window runs to the end of the night the
+  // frost falls on, so the event is the window's own final day. The card names
+  // no night of its own, so the window is the only thing that says when the job
+  // has to be done and the kicker and the bar both read it. The frost template
+  // is what `frostLowC` asks for.
+  frost: {
+    id: 'status-frost-job',
+    from: '2027-04-15',
+    to: '2027-04-18T00:00:00.000Z',
+    frostLowC: FROST_LOW_C,
+  },
   // A run of hot days, on the same window, so the two weather cards differ by
   // exactly the thing the design system says has to tell them apart.
   heat: { id: 'status-heat-job', from: '2027-04-15', to: '2027-04-18', weather: true },
@@ -864,9 +873,14 @@ const STATUS_JOBS: Readonly<Record<StatusFixture, CandidateSpec>> = {
  * whole capture run.
  */
 export const STATUS_KICKERS: Readonly<Record<StatusFixture, string>> = {
-  late: 'Still open, 1 day past',
-  frost: 'Frost before Saturday',
-  heat: 'Heat before Saturday',
+  // Every late card the day can draw says this, and not only this fixture's.
+  // `coversDay` keeps a card only while its window still touches the day being
+  // drawn, so a job whose window closed yesterday is gone by this morning and a
+  // late one is always a job that ran out during today. The counted shape
+  // beside it is for a list of cards, which the app does not yet draw.
+  late: 'Still open, closed today',
+  frost: 'Frost, up to Saturday',
+  heat: 'Heat, up to Saturday',
   closing: 'Tomorrow is the last day',
   routine: 'Any day up to Wednesday',
   unconfirmed: 'Nothing written down',

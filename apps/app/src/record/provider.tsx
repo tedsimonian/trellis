@@ -3,7 +3,14 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { now } from '../clock';
 import { ANSWER_LOG_KEY } from '../device-keys';
-import { answersFrom, stamp, withAnswer, type AnswerDraft, type AnswerLog } from './answers';
+import {
+  answersFrom,
+  settledTasks,
+  stamp,
+  withAnswer,
+  type AnswerDraft,
+  type AnswerLog,
+} from './answers';
 
 /**
  * The one copy of what the gardener has answered, for every screen behind the
@@ -141,3 +148,22 @@ export function useRecord(): RecordHandle {
   }
   return record;
 }
+
+/**
+ * The jobs an answer has already closed, for a surface that may sit above the log.
+ *
+ * `SeasonProvider` is the one caller and it needs this to rebuild a plan without
+ * replacing a card the gardener has already finished with. It is not
+ * `useRecord`, because a season mounted with no record over it is a season
+ * nobody has answered anything in: there is no log to have answered into, so
+ * none is the true answer rather than a stand-in for one.
+ *
+ * @returns The identifiers of the settled jobs, or none.
+ */
+export function useSettledJobs(): ReadonlySet<string> {
+  const record = useContext(RecordContext);
+  return settledTasks(record?.log ?? NOTHING_ANSWERED);
+}
+
+/** The log of a screen with no record over it, which has nothing in it. */
+const NOTHING_ANSWERED: AnswerLog = [];

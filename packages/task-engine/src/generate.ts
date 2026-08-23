@@ -125,6 +125,21 @@ const FROST_URGENCY_BY_BAND: Readonly<Record<'elevated' | 'high', Urgency>> = {
 };
 
 /**
+ * The urgency a frost task raised for a band carries, or null where the band
+ * raises none.
+ *
+ * Exported because the frost interrupt asks the same question of tonight's own
+ * band rather than of the urgency frozen onto a task days earlier, and one
+ * definition of which band earns the channel is what stops the two drifting.
+ *
+ * @param band - The forecast day's frost band.
+ * @returns The urgency, or null for a band the product raises no task for.
+ */
+export function frostUrgencyForBand(band: FrostBand): Urgency | null {
+  return band === 'high' || band === 'elevated' ? FROST_URGENCY_BY_BAND[band] : null;
+}
+
+/**
  * How close the heat run has to be before the task earns the interrupt channel.
  *
  * One day. The notification design allows exactly one class that breaks through
@@ -237,9 +252,25 @@ function stated(context: GenerationContext, value: number, unit: MeasurementUnit
   return formatMeasurement({ value, unit }, context.units);
 }
 
-function forecastFor(context: GenerationContext, date: Date): ForecastDay | undefined {
-  const iso = formatIsoDate(date);
-  return context.forecast.days.find((day) => day.date === iso);
+/**
+ * The forecast row for the day the pass is standing on, or nothing where the
+ * forecast does not reach it.
+ *
+ * Found by `context.today`, which is the garden's own calendar day, rather than
+ * by the UTC date of the pass instant. The two are the same date in every
+ * replay, because a replay runs each day at that day's own UTC midnight, and
+ * they are different dates for a real pass far enough from UTC: a Seoul pass at
+ * five in the morning would read the row for yesterday.
+ *
+ * `candidateId` below is deliberately not moved onto it. That one is an
+ * identity rather than a reading of the calendar, and re-keying it would mint a
+ * fresh candidate for every job in every live garden on the day it shipped.
+ *
+ * @param context - The generation context.
+ * @returns Today's forecast row, or undefined.
+ */
+function todaysForecast(context: GenerationContext): ForecastDay | undefined {
+  return context.forecast.days.find((day) => day.date === context.today);
 }
 
 function weatherRowKey(context: GenerationContext, date: string): string {
@@ -600,7 +631,7 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
     return;
   }
 
-  const today = forecastFor(context, context.at);
+  const today = todaysForecast(context);
   const facts: SowDirectFacts = {
     window,
     today,
@@ -1311,7 +1342,7 @@ function hardeningHold(context: GenerationContext, facts: HardeningFacts): strin
  * matters is frost.
  */
 function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): string | null {
-  const today = forecastFor(context, context.at);
+  const today = todaysForecast(context);
   if (today === undefined) return null;
   if (step.phase === 'overnight') {
     return PROTECTIVE_FROST_BANDS.includes(today.frost_band)
@@ -1417,7 +1448,7 @@ function pushHardenOff(
     justification: {
       crop_fields: ['sowing.hardening_off_days', 'sowing.transplant_weeks_relative_to_last_frost'],
       crop_version: crop.version,
-      weather_rows: [weatherRowKey(context, formatIsoDate(context.at))],
+      weather_rows: [weatherRowKey(context, context.today)],
       observations: [],
       precondition: copy.precondition,
     },
@@ -2253,6 +2284,85 @@ export function frostToleranceAtStage(crop: CropRecord, planting: Planting): Fro
 }
 
 /**
+ * How many nights ahead a forecast day's frost falls.
+ *
+ * Counted between calendar days rather than between instants, because both the
+ * lookahead and the phrase the frost interrupt uses are stated in days and the
+ * forecast is keyed on the garden's own calendar dates. Measured from the
+ * instant, a pass run at six in the evening put tomorrow night six hours away,
+ * which `differenceInDays` truncates to nought: the gate then let a frost past
+ * its band's lookahead through, and the push would have called tomorrow night
+ * tonight. The card says no night at all, so nothing on it can be wrong this
+ * way; the gate above it still can.
+ *
+ * Counted from `context.today` rather than from the UTC date of the instant, so
+ * that this and `apps/engine/src/notify/interrupt.ts` count the same nights.
+ * Both are the garden's own calendar day, and until 22 August 2026 this one was
+ * not: a garden nine hours from UTC had the generator and the notifier naming
+ * two different nights for one frost.
+ *
+ * @param context - The generation context, which carries the pass's own day.
+ * @param day - The forecast day the frost falls on.
+ * @returns Whole calendar days from the pass to that night.
+ */
+function nightsUntil(context: GenerationContext, day: ForecastDay): number {
+  return differenceInDays(parseIsoDate(context.today), parseIsoDate(day.date));
+}
+
+/**
+ * There is no window left on the frosty day, so no card can be named for it.
+ *
+ * Reachable west of UTC alone, and only there. The window is measured in UTC
+ * while the nights are counted on the garden's own calendar, and the latest
+ * instant `calendarDayIn` still answers day D for a Minneapolis garden is
+ * `D+1 05:00Z`, which is past that day's own end. A card named from there would
+ * end before it began.
+ *
+ * What it costs is one card in one case: a frost that first appears in an
+ * evening `trellis/forecast.changed` pass for that same night is held rather
+ * than offered west of UTC, so the gardener is told nothing about a frost they
+ * still have the evening to cover for. Nothing in this repository emits that
+ * event yet, and the five in the morning cron never reaches it.
+ */
+const NO_FROST_WINDOW_LEFT = null;
+
+/**
+ * The window a frost card carries, which closes with the night it warns about.
+ *
+ * The end of the frosty day, which is the shape `timeline-window-bar.html`
+ * draws for a weather job and the shape `apps/app/src/day/window.ts` already
+ * reads: the event is the window's final day and the hatch sits on it.
+ *
+ * **It is the frosty day's own UTC end, and deliberately not dusk.** Dusk is a
+ * time of day, and nothing here holds one: a share of the day is what
+ * `instantWithinDay` turns into a local time, so the hour a frost window
+ * carried until 23 August 2026 was share 0.75, which is six in the evening in
+ * every timezone and roughly two hours before dark and six before the night it
+ * names. The day's own end is the one instant that reads back as that day
+ * through `lastUsableDate`, which is read in UTC, and it is the gardener's own
+ * midnight where the app draws it. So there is no local-dusk instant to reach
+ * for here, and a frame built on one could not survive either reader.
+ *
+ * The frosty day is a ceiling and never a length: `WINDOW_BOUNDS_BY_FAMILY`
+ * carries enough slack for the widest window the lookahead can produce, so
+ * nothing trims this to fit. What the window can be is short, where the pass
+ * runs late on the frosty day itself, and `window_clamped_to_band` is the
+ * existing waiver for that: the validator relaxes the family floor for a
+ * candidate that carries it, and a frost night is an outside deadline in the
+ * same sense a sowing band's last day is.
+ *
+ * @param start - When the window opens, which is the pass's own instant.
+ * @param frostNight - The frosty night, at its own UTC midnight.
+ * @returns The window, or null where the frosty day has already ended.
+ */
+function frostWindow(start: Date, frostNight: Date): BandedWindow | null {
+  const end = addDays(frostNight, 1);
+  const hours = (end.getTime() - start.getTime()) / MILLISECONDS_PER_HOUR;
+  if (hours <= 0) return NO_FROST_WINDOW_LEFT;
+  return { start, end, clamped: hours < WINDOW_BOUNDS_BY_FAMILY['frost.protect'].minHours };
+}
+
+/**
  * Offers the protection task for one frosty day, or holds it as too far out.
  *
  * @returns True when a task was pushed, which is what ends the search over the
@@ -2263,18 +2373,29 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
   const { crop, planting } = item;
   const band = day.frost_band === 'high' ? 'high' : 'elevated';
   const lookahead = FROST_BAND_LOOKAHEAD_DAYS[band];
-  const daysAway = differenceInDays(context.at, parseIsoDate(day.date));
-  if (daysAway > lookahead) {
+  const frostNight = parseIsoDate(day.date);
+  const nightsAway = nightsUntil(context, day);
+  if (nightsAway > lookahead) {
     hold(
       builder,
       'frost.protect',
       item,
-      `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is ${String(daysAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
+      `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is ${String(nightsAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
     );
     return false;
   }
 
-  const bounds = windowFor('frost.protect', context.at, 1);
+  const bounds = frostWindow(context.at, frostNight);
+  if (bounds === NO_FROST_WINDOW_LEFT) {
+    hold(
+      builder,
+      'frost.protect',
+      item,
+      `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, and that day has already ended where a window is measured, so there is no window left that both opens after this pass and reads back as the frost's own night`,
+    );
+    return false;
+  }
+
   push(builder, {
     planting_id: planting.id,
     family: 'frost.protect',
@@ -2290,6 +2411,7 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
     weather_dependent: true,
     window_start: bounds.start,
     window_end: bounds.end,
+    window_clamped_to_band: bounds.clamped,
     justification: {
       crop_fields: [`stages.${planting.current_stage_key}.frost_tolerance_at_stage`],
       crop_version: crop.version,
@@ -2380,9 +2502,7 @@ function shadeAlreadyUp(
 ): string | null {
   const until = shadeStandingUntil(group.map((item) => item.planting));
   if (until === null) return null;
-  return until < formatIsoDate(context.at)
-    ? null
-    : `the shade over these plants is already up until ${until}`;
+  return until < context.today ? null : `the shade over these plants is already up until ${until}`;
 }
 
 /** The run the group is facing, unless the shade for it is already standing. */

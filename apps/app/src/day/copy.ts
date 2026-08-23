@@ -170,20 +170,24 @@ export function daysLeftSentence(days: number): string {
  * says the same two things: a deadline inside a day of now is not a weekday any
  * more, so naming one there would have the kicker and the bar under it
  * disagreeing about which day the gardener is looking at.
+ *
+ * Exported so `kicker-length.test.ts` can hold a weather card away from both of
+ * them by name rather than by retyping the sentences it is checking against.
  */
-const TODAY_IS_THE_LAST_DAY = 'Today is the last day';
-const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
+export const TODAY_IS_THE_LAST_DAY = 'Today is the last day';
+export const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
 
 /**
  * The kicker over a card that is not late: when the job runs out.
  *
- * Four shapes, all of them the design system's own. Weather is stated as a day
- * to be ahead of and it is named in words, because frost and heat share one hue
- * and a glyph cannot carry the difference between them: "Before Thursday" left
- * the flake and the flame to say which, and the icon set allows a glyph to
- * replace a word only for back, close and camera. Naming the weather also puts
- * the warning somewhere a converted figure cannot lose it, since minus two
- * reads as 28 to a Fahrenheit gardener and 28 carries no alarm at all.
+ * Five shapes. Weather is stated as a span up to the day it falls on while a
+ * day remains, and as the last day for it once none does, and either way it is
+ * named in words, because frost and heat share one hue and a glyph cannot carry
+ * the difference between them: "Before Thursday" left the flake and the flame to
+ * say which, and the icon set allows a glyph to replace a word only for back,
+ * close and camera. Naming the weather also puts the warning somewhere a
+ * converted figure cannot lose it, since minus two reads as 28 to a Fahrenheit
+ * gardener and 28 carries no alarm at all.
  *
  * Everything else is stated as a span, because a routine job can be done on any
  * day of its window and stating a single day would invent a deadline the
@@ -191,7 +195,36 @@ const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
  * same reason `daysLeftSentence` does: a weekday two weeks out is ambiguous.
  *
  * Inside a day of the deadline the weekday is dropped, because "before
- * Wednesday" said on a Wednesday morning reads as already too late.
+ * Wednesday" said on a Wednesday morning reads as already too late. **Weather
+ * keeps its word there rather than losing it with the weekday.** The last-day
+ * shapes below carry no weather at all, so a frost card on the night of the
+ * frost read "Today is the last day" and left the flake to carry the whole
+ * difference between frost and heat, which is the one thing
+ * `component-status-line.html` is most emphatic that a glyph may never do. The
+ * captain settled the pair on 22 August 2026: `{Weather}, last day for it`, the
+ * same construction the passed status uses, so the three weather lines read as
+ * one family. Read off the card as well as counted, on the pinned Roboto and in
+ * the 235.00dp box at the container floor: the frost shape measures 164.63dp
+ * and the heat one 155.84, against the 218.28 the widest sentence in the set
+ * takes.
+ *
+ * **An extension to the design system, marked as one.** The system publishes
+ * `{Weather} before {weekday}` for the days before the deadline, and that day is
+ * `lastUsableDate`, which is the last day the job can still be done: on a frost
+ * card it is the night of the frost itself, so the kicker read `Frost before
+ * Saturday` over a headline that then read `Cover the tomato on Saturday night`;
+ * the headline names no night at all since 23 August 2026, so this line and the
+ * window bar beside it are the whole of what says when the job has to be done. The
+ * shape was unreachable for a frost card until the window was corrected on 22
+ * August 2026, which is why it survived. Making the fact fit the words was
+ * rejected outright, because naming a later day than the frost is the worse of
+ * the two errors by a long way, so the captain settled the words instead:
+ * `{Weather}, up to {weekday}`, which is the `{Weather}, {when}` family the last
+ * day already uses carrying the inclusive sense the span one row down states in
+ * the design system's own words. `Frost, up to Wednesday` is the widest of them
+ * at 22 characters and 178.77dp of the same box.
+ * `docs/design-requests/2026-08-22-a-weather-deadline-that-reads-inclusively.md`
+ * is what the system is asked to settle.
  *
  * **The long span reads "within" rather than "in the next".** The captain
  * settled it on 15 August 2026: "Any time in the next {n} weeks" reached 32
@@ -208,9 +241,10 @@ const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
  * @returns The phrase the kicker carries, at the kicker step and in the status ink.
  */
 export function deadlineKicker(days: number, day: string, weather: string | null): string {
+  if (weather !== null)
+    return days <= 0 ? `${weather}, last day for it` : `${weather}, up to ${day}`;
   if (days <= 0) return TODAY_IS_THE_LAST_DAY;
   if (days === 1) return TOMORROW_IS_THE_LAST_DAY;
-  if (weather !== null) return `${weather} before ${day}`;
   if (days >= WEEKS_FROM_DAYS) {
     return `Any time within ${countWord(Math.floor(days / DAYS_PER_WEEK))} weeks`;
   }
@@ -220,12 +254,43 @@ export function deadlineKicker(days: number, day: string, weather: string | null
 /**
  * What an overdue card says where its bar would have been.
  *
- * @param days - Whole days since the window closed.
+ * Both shapes open on "Still open", because the whole point of the line is that
+ * the job can still be done: `timeline-window-bar.html` titles this state
+ * "Closed and still open" and puts the sentence where the bar would have been.
+ *
+ * **A window that closed earlier today is nought days past, not one.** The
+ * sentence floored at a day until 22 August 2026, so a window that shut at six
+ * in the evening said "Still open, 1 day past" within the hour.
+ *
+ * On the day that is the only case there is, which is why the floor was worth
+ * finding: `coversDay` in `./day` keeps a card only while its window still
+ * touches the day being drawn, so a job whose window closed yesterday is gone
+ * by this morning and a late one is always a job that ran out during today. The
+ * counted shape is kept because it is the line
+ * `component-status-line.html` publishes for a list of cards, which is a
+ * surface the app does not draw yet.
+ *
+ * @param days - Whole days since the window closed, which may be nought.
  * @returns The sentence, which states that the job is still open.
  */
 export function daysPastSentence(days: number): string {
-  return days <= 1 ? 'Still open, 1 day past' : `Still open, ${String(days)} days past`;
+  if (days <= 0) return CLOSED_TODAY_AND_STILL_OPEN;
+  return days === 1 ? 'Still open, 1 day past' : `Still open, ${String(days)} days past`;
 }
+
+/**
+ * What the same line says on the day the window itself closed.
+ *
+ * Named rather than written inline because it is the one shape in this pair
+ * that states a day instead of counting them, and because the count it replaces
+ * is the thing that was wrong.
+ *
+ * "Closed" against "still open" is the window bar card's own pairing rather than
+ * a contradiction: it titles this state "Closed and still open", where the job
+ * is what stays open and the window is what closed. Measured at 188.47dp of the
+ * 235.00dp box on the pinned Roboto, which is one row with 46.53 to spare.
+ */
+const CLOSED_TODAY_AND_STILL_OPEN = 'Still open, closed today';
 
 /**
  * How the weather line opens on a day that goes below freezing.

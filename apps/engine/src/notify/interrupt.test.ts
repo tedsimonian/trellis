@@ -8,12 +8,23 @@ import { composeFrostInterrupt } from './interrupt.js';
  * The one class allowed to break through.
  *
  * What these hold is that it breaks through for exactly one reason: an open
- * frost job at the urgency the high band produces, with a night in the forecast
- * that the generator itself would have acted on. Everything else is silence.
+ * frost job at the urgency the high band produces, on the night that frost
+ * falls on, with that night in the forecast the generator itself acted on.
+ * Everything else is silence.
  */
 
 /** The instant every fixture is judged at, inside the frost job's own window. */
 const AT = new Date('2027-04-16T18:00:00Z');
+
+/**
+ * A pass at five in the Seoul morning, which is the day before in UTC.
+ *
+ * The whole of the timezone case in one instant: 2027-04-15T20:00Z is 05:00 on
+ * the 16th in Seoul, so a frost on the 16th is tonight where the bed is and a
+ * night away if the count is taken off the UTC date, which the title would then
+ * name by a weekday.
+ */
+const SEOUL_MORNING = new Date('2027-04-15T20:00:00Z');
 
 /** The gardener reading Celsius, and the same figure in the other scale. */
 const CELSIUS: UnitPreferences = { length: 'metric', temperature: 'celsius' };
@@ -42,12 +53,12 @@ function day(overrides: Partial<ForecastDay> = {}): ForecastDay {
 }
 
 /** A forecast in the garden's own timezone, holding whatever days a test gives it. */
-function forecast(days: readonly ForecastDay[]): Forecast {
+function forecast(days: readonly ForecastDay[], timezone = 'America/Chicago'): Forecast {
   return {
     cell_key: '44.98_-93.27',
     latitude: 44.98,
     longitude: -93.27,
-    timezone: 'America/Chicago',
+    timezone,
     issued_at: '2027-04-16T06:00:00Z',
     provenance: 'a test',
     days: [...days],
@@ -91,14 +102,51 @@ describe('composeFrostInterrupt', () => {
     expect(message?.title).toBe('Frost tonight, low of 30°F');
   });
 
-  it('names the night when the frost is not tonight', () => {
-    const message = composeFrostInterrupt({
-      tasks: [frostTask()],
+  it('holds its one breakthrough for the night the frost falls on', () => {
+    // The card carries the warning on the day screen from the morning the task
+    // is raised. The push is the one thing that cannot be repeated, because
+    // `record_notification` grants a task's claim on this channel once and the
+    // task now spans every night of the warning, so spending it two nights early
+    // leaves the frost night itself silent.
+    const twoNightsOut = composeFrostInterrupt({
+      tasks: [frostTask({ window_end: new Date('2027-04-18T23:00:00Z') })],
       forecast: forecast([day({ date: '2027-04-18' })]),
       at: AT,
       units: CELSIUS,
     });
-    expect(message?.title).toBe('Frost on Sunday night, low of -1°C');
+
+    expect(twoNightsOut).toBeNull();
+  });
+
+  it('speaks on the frost night itself, once the pass reaches it', () => {
+    const tonight = composeFrostInterrupt({
+      tasks: [frostTask({ window_end: new Date('2027-04-18T23:00:00Z') })],
+      forecast: forecast([day({ date: '2027-04-16' }), day({ date: '2027-04-18' })]),
+      at: AT,
+      units: CELSIUS,
+    });
+
+    expect(tonight?.title).toBe('Frost tonight, low of -1°C');
+  });
+
+  it('counts the night on the calendar the garden keeps, not the one the engine keeps', () => {
+    // Five in the Seoul morning is the previous day in UTC, so a count taken off
+    // the UTC date makes tonight's frost a night away: the interrupt would hold
+    // its breakthrough for a night that has already been, and the title would
+    // name the following weekday for a frost arriving before dawn.
+    const message = composeFrostInterrupt({
+      tasks: [
+        frostTask({
+          window_start: SEOUL_MORNING,
+          window_end: new Date('2027-04-16T09:00:00Z'),
+        }),
+      ],
+      forecast: forecast([day({ date: '2027-04-16' })], 'Asia/Seoul'),
+      at: SEOUL_MORNING,
+      units: CELSIUS,
+    });
+
+    expect(message?.title).toBe('Frost tonight, low of -1°C');
   });
 
   it('says nothing where no frost job is open', () => {
@@ -119,6 +167,34 @@ describe('composeFrostInterrupt', () => {
       composeFrostInterrupt({
         tasks: [frostTask({ urgency: 4 })],
         forecast: forecast([day({ frost_band: 'elevated' })]),
+        at: AT,
+        units: CELSIUS,
+      }),
+    ).toBeNull();
+  });
+
+  it('breaks through for a card raised before the band hardened', () => {
+    // A frost task spans every night of a warning, so a cold snap first seen at
+    // the elevated band carries urgency 4 for the whole of it. Read off the
+    // card, whether the gardener is woken on the night the plants die would be
+    // decided by a forecast three days old.
+    const message = composeFrostInterrupt({
+      tasks: [frostTask({ urgency: 4 })],
+      forecast: forecast([day({ frost_band: 'high' })]),
+      at: AT,
+      units: CELSIUS,
+    });
+
+    expect(message?.title).toBe('Frost tonight, low of -1°C');
+  });
+
+  it('stays quiet for a card raised before the band eased', () => {
+    // The mirror of it, and the reason the read is of the forecast rather than
+    // of the higher of the two: an interrupt is owed by tonight's weather.
+    expect(
+      composeFrostInterrupt({
+        tasks: [frostTask({ urgency: 5 })],
+        forecast: forecast([day({ frost_band: 'elevated', frost_probability: 0.4 })]),
         at: AT,
         units: CELSIUS,
       }),

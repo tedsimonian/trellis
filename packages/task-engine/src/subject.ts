@@ -6,6 +6,8 @@ import {
   type TaskFamily,
 } from '@trellis/domain';
 
+import { familyOf } from './templates.js';
+
 /**
  * What one job is about, read from both ends.
  *
@@ -100,6 +102,50 @@ export function jobSubjectKey(
   const named = space.plantings.find((one) => one.id === plantingId);
   if (named === undefined) return plantingId;
   return KEY_BY_SUBJECT[JOB_SUBJECT_BY_FAMILY[family]](named);
+}
+
+/**
+ * What a task and a candidate are both known by, when the question is whether
+ * they are the same job.
+ *
+ * The template rather than the family, because `acquire` writes two templates
+ * about one planting on one day and they are two different jobs. The planting
+ * rather than the subject key, because the key is what this module works out
+ * from it and a caller holding one already would be holding the answer.
+ */
+export interface JobIdentity {
+  readonly planting_id: string | null;
+  readonly template_id: string;
+}
+
+/**
+ * Whether two jobs are the same job, at the grain their own family works on.
+ *
+ * One call, so nothing pairs a card with the card that replaces it by a
+ * different rule from the one `rejectForDuplicate` pairs them by. Keying on the
+ * planting alone is what the module note above warns of: `frost.protect` groups
+ * on `the_container`, and the plant a frost card names is the least
+ * frost-tolerant one in that container read at the stage it is standing on, so
+ * it moves from night to night as stages advance. A supersession that missed
+ * that move left the stale card standing and let the duplicate rule refuse its
+ * replacement, and the pass filed a cancellation beside a live warning about the
+ * same bed.
+ *
+ * The family is read off the template rather than taken, because the templates
+ * have to match before anything else is asked and a template names one family.
+ *
+ * @param space - The space both jobs belong to.
+ * @param one - One job, open or proposed.
+ * @param other - The other.
+ * @returns True where the two are one job.
+ */
+export function isTheSameJob(space: GardenSpace, one: JobIdentity, other: JobIdentity): boolean {
+  if (one.template_id !== other.template_id) return false;
+  const family = familyOf(one.template_id);
+  return (
+    jobSubjectKey(space, one.planting_id, family) ===
+    jobSubjectKey(space, other.planting_id, family)
+  );
 }
 
 /**

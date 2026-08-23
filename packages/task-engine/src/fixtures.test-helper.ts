@@ -255,6 +255,7 @@ export async function contextAt(
 ): Promise<GenerationContext> {
   return {
     at: parseIsoDate(isoDate),
+    today: isoDate,
     units: METRIC_UNITS,
     space: outdoorSpace(plantings),
     crops: await realCrops(),

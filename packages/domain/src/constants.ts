@@ -100,6 +100,38 @@ export const FROST_BAND_LOOKAHEAD_DAYS: Readonly<Record<Exclude<FrostBand, 'none
 };
 
 /**
+ * The furthest ahead a frost the product protects against is ever acted on, in
+ * days.
+ *
+ * `PROTECTIVE_FROST_BANDS` in the task engine walks the forecast for the
+ * elevated and high bands alone, so those two are what this reads; the watch
+ * band narrows a sowing window and never produces a task. Derived from the
+ * table above rather than restated, so widening a band's lookahead widens the
+ * frost window bound with it.
+ */
+const FURTHEST_PROTECTIVE_FROST_DAYS = Math.max(
+  FROST_BAND_LOOKAHEAD_DAYS.elevated,
+  FROST_BAND_LOOKAHEAD_DAYS.high,
+);
+
+/**
+ * How many whole days a frost window may hold beyond the lookahead itself.
+ *
+ * Two, and each of them is a day a real window covers. The window closes at the
+ * end of the frosty day rather than at its start, which is one; and it is
+ * measured in UTC while the nights are counted on the garden's own calendar,
+ * which is the other, because a garden's own day and the UTC day the window is
+ * measured in are at most a whole day apart.
+ *
+ * It is slack on the ceiling and never a length anything asks for. What a frost
+ * card carries is the frosty day's own end, exactly; this is only what stops
+ * `WINDOW_BOUNDS_BY_FAMILY` refusing the widest one of those the lookahead can
+ * produce, which is a garden fourteen hours east of UTC warned three nights
+ * out.
+ */
+const FROST_WINDOW_SLACK_DAYS = 2;
+
+/**
  * The temperature offset applied to an unheated greenhouse's night minimum, in
  * degrees Celsius.
  *
@@ -448,9 +480,24 @@ export interface WindowBounds {
  * bounds, which is what makes this a guarantee rather than a convention.
  */
 export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>> = {
-  // The frost event itself. Long enough to act this evening, short enough that
-  // it cannot survive the forecast that justified it.
-  'frost.protect': { minHours: 6, maxHours: 18 },
+  // The frost event itself. The window ends with the night the frost falls on,
+  // which is what `timeline-window-bar.html` draws for a weather job: the event
+  // is the window's own final day and the closing hatch sits on it.
+  //
+  // Measured from the pass instead, the window was eighteen hours whatever
+  // night the frost was on, so the hatch was drawn on today for a frost three
+  // nights out and the card told the gardener to cover the plants tonight.
+  //
+  // The ceiling is the furthest ahead a protective band is ever acted on, plus
+  // the slack above, so a window can reach the far side of the elevated band's
+  // third night and no further. It is a bound the generator is held to rather
+  // than a length it asks for: `frostWindow` names the frosty day's own end and
+  // never trims it to fit. The floor is unchanged and still says what it said:
+  // long enough to act this evening.
+  'frost.protect': {
+    minHours: 6,
+    maxHours: (FURTHEST_PROTECTIVE_FROST_DAYS + FROST_WINDOW_SLACK_DAYS) * HOURS_PER_DAY,
+  },
   // The heat spell, which is the longest window any weather-dependent family
   // gets, and for the reason the trigger is a run rather than a night: the job
   // is one sheet of shade cloth over a bed, put up before the run starts and
@@ -529,11 +576,13 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
  * The floor a window that has been cut short by its own calendar band is held
  * to instead, in hours.
  *
- * Four families take their window from a band the season itself closes: the two
- * sowing windows, the succession chain, and the day a bought thing has to be in
- * hand by. A job offered near the close of one of those bands used to be given
- * the family's own floor regardless, so the product could put a due date on a
- * sowing after the day it had itself decided was too late. The window is now
+ * Five families take their window from a band something outside them closes:
+ * the two sowing windows, the succession chain, the day a bought thing has to
+ * be in hand by, and the frost warning, whose band is the frosty day itself. A
+ * job offered near the close of one of those bands used to be given the
+ * family's own floor regardless, so the product could put a due date on a
+ * sowing after the day it had itself decided was too late, and could leave a
+ * frost card standing on a day after the night it names. The window is now
  * clamped to the band, and this is what the floor becomes when the two
  * disagree.
  *
@@ -835,10 +884,11 @@ export type JobSubject =
    * The frost interrupt, and it is one grain coarser than the two above because
    * the sheet is coarser: fleece thrown over a bed lands on the radish and the
    * basil alike, and it does not ask what is under it before it keeps the frost
-   * off. Both frost templates already say so in the words the gardener reads,
-   * "cover the {container_label} before dusk", so the act the card asks for was
-   * always scoped to the container while the card it was asked on was scoped to
-   * the crop.
+   * off. Both frost templates already say so in the words the gardener reads:
+   * the outdoor card body is "Cover the {container_label}", and the greenhouse
+   * instructions are "cover the plants in the {container_label} with fleece
+   * before dusk". So the act the card asks for was always scoped to the
+   * container while the card it was asked on was scoped to the crop.
    *
    * **The container and not the structure over it**, which is the choice this
    * value records. A greenhouse is not a cover: plan section 6.6 says a

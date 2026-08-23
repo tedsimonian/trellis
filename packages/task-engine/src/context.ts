@@ -27,6 +27,23 @@ export interface GenerationContext {
    */
   readonly at: Date;
   /**
+   * The calendar day that instant falls on, in the garden's own timezone.
+   *
+   * `YYYY-MM-DD`, and the one answer to "which day is the pass standing on".
+   * Injected for the reason the clock is, and separately from it because the two
+   * are not the same fact: a forecast row and a frost band are keyed on the
+   * garden's own calendar date, and the UTC date of the instant is a different
+   * date for half the world at five in the morning. A Seoul pass at 05:00 local
+   * runs at 20:00 UTC the day before, so a frost that night counted as a night
+   * away and the card named it by the weekday after the one it fell on.
+   *
+   * `Intl` is what turns an instant into a garden's own day and Hermes does not
+   * ship it everywhere, which is why this arrives already answered rather than
+   * being worked out here. Every caller that walks a season a day at a time
+   * already has the date in hand.
+   */
+  readonly today: string;
+  /**
    * The gardener's two unit settings, injected for the same reason the clock is.
    *
    * The generator emits no task language, but a held reason and a precondition

@@ -154,6 +154,7 @@ function replayed(wire: WireSeededSeason): WireSeededSeason {
     crops: seededCrops(),
     forecast: wire.forecast,
     today: FIRST_DAY,
+    answered: new Set(),
   });
 }
 
@@ -410,6 +411,7 @@ describe('the plan a real gardener is holding, before and after a seed goes in',
       crops: seededCrops(),
       forecast: chosen.forecast,
       today: later,
+      answered: new Set(),
     });
 
     expect(rebuilt.days.filter((day) => day.date < later)).toEqual(

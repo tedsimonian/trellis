@@ -269,9 +269,37 @@ const SETTLES: Readonly<Record<Answer, boolean>> = {
  * @returns The identifiers of the jobs that day no longer has to ask about.
  */
 export function settledBefore(log: AnswerLog, date: string): ReadonlySet<string> {
+  return settledWhere(log, (record) => record.answeredOn < date);
+}
+
+/**
+ * Every job an answer has closed, whenever it was closed.
+ *
+ * The reading a rebuild takes, where `settledBefore` is the reading a day
+ * takes. A rebuild asks which cards the gardener is still holding, and one they
+ * answered this morning is as finished as one they answered last week; the day
+ * asks which cards to draw, and that one has to stay on the day that answered
+ * it. `replaySeason` reads this to keep an answered job out of its own open
+ * set, which is the device's half of the scheduled pass's `status = 'released'`.
+ *
+ * @param log - The whole log.
+ * @returns The identifiers of the jobs nothing is still asking about.
+ */
+export function settledTasks(log: AnswerLog): ReadonlySet<string> {
+  return settledWhere(log, EVERY_ANSWER);
+}
+
+/** Every standing answer counts, which is what a rebuild asks for. */
+const EVERY_ANSWER = (): boolean => true;
+
+/** The settled jobs the caller's own reading keeps. */
+function settledWhere(
+  log: AnswerLog,
+  keep: (record: AnswerRecord) => boolean,
+): ReadonlySet<string> {
   const settled = new Set<string>();
   for (const record of latestByTask(log).values()) {
-    if (SETTLES[record.answer] && record.answeredOn < date) settled.add(record.taskId);
+    if (SETTLES[record.answer] && keep(record)) settled.add(record.taskId);
   }
   return settled;
 }

@@ -59,15 +59,57 @@ This is the whole of it, and none of it is done here.
 
 The card's own surfaces table is the contract for the first five.
 
-## Three defects this measurement turned up, and none of them is fixed
+## Three defects this measurement turned up, all three now fixed
 
-They are written down here rather than acted on, because this pass was a design pass.
+They were written down here rather than acted on, because that pass was a design pass.
+All three were settled by the captain on 22 August 2026 and fixed in the pass that followed; each one carries what was done under it.
 
 ### 1. A frost card says "tonight" about a frost up to three nights away
 
 `frost.protect.cover`'s headline in `packages/task-engine/src/templates.ts` is `Cover the {plant_name} tonight`, and its instructions open "Frost is likely tonight".
 `coverFirstFrostyNight` takes the first protective-band day inside `FROST_BAND_LOOKAHEAD_DAYS`, which is 2 for the high band and 3 for the elevated one.
 A cold snap arriving on Thursday therefore produces a card on Tuesday morning telling the gardener to cover the plants tonight.
+
+**Fixed by closing the window on the frosty night.**
+`pushFrostProtect` now runs the window from the pass to the end of the night the frost falls on, which is the shape `timeline-window-bar.html` draws for a weather job and the shape `apps/app/src/day/window.ts` already read: the event is the window's final day and the hatch sits on it.
+Naming the night on the card was the other half of the first pass, and the captain reversed it on 23 August 2026.
+A slot is filled at generation and `synthesise` freezes the sentence into `tasks.headline` at promotion, so a phrase on a stored card is read on whatever later day the card is still standing, and the design system rules that released task content never changes.
+So `frost_night` is out of `required_slots` and out of every sentence on both frost templates, the headline is `Cover the {plant_name}`, and the body carries no time claim at all.
+When the job has to be done is carried by the window bar and the status kicker, which are read from the window rather than written into the sentence.
+`frostNightPhrase` in `packages/task-engine/src/frost-night.ts` stays for the push alone, which is composed and sent in the same pass and so can name a night truthfully.
+Two nights' notice was kept rather than dropped, because a gardener who first hears about Thursday's frost on Thursday evening cannot buy fleece or move pots.
+One side effect is worth recording: the three separate cards a Thursday frost used to raise on the Tuesday, the Wednesday and the Thursday are now one, because `rejectForDuplicate` keys on an overlapping window and the three eighteen-hour windows never overlapped.
+
+A third shape, `tomorrow night`, shipped in the first pass and came straight back out.
+The slot is filled at generation and frozen into `tasks.headline` at promotion, and the one card that survives a cold snap is the earliest one, so a card raised the day before a frost was still the card on the screen on the night itself and read `Cover the tomato tomorrow night` about the night after the frost, under a push saying tonight.
+The reversal above settles that shape and the two beside it: nothing stored names a night at all, so there is no relative phrase on a card to outlive its own day.
+`tonight` is safe on a push because a push is written and sent in one pass, and every further night the lookahead can reach is named by its weekday.
+
+The one card that survives a cold snap cost two more things, and both were closed on 23 August 2026.
+A card cannot be reworded once it is written, and `rejectForDuplicate` refused every later candidate for the same night, so the card kept the night and the band it was raised with: a snap that sharpened from the elevated band to the high one was still worth urgency 4, and the frost interrupt reads that figure to decide whether it breaks through, so a forecast three days old decided whether the gardener was woken.
+A nearer night entering the forecast under an open card for a later one was swallowed the same way.
+Both are closed by letting a fresher frost candidate retire the card it would otherwise duplicate, which is `supersededFrostTasks` in `packages/task-engine/src/frost-supersession.ts`, and by reading the band off tonight's own forecast at the interrupt rather than off the card.
+
+Retiring a card is half of a correction, so what that cost took another pass to settle, on 23 August 2026.
+The gardener must never hold two cards about one night, and never fewer than one, and only the first half of that had been built.
+The retirement was written before the replacement had been through validation or promotion, and two things could then stop the replacement: the volume cap, which withholds a frost card like any other weather job, and a promotion that simply failed.
+Either one left the gardener holding nothing at all about a night they had been warned about.
+So `cancellationsToFile` now writes a retirement only once its replacement is really out, `unwithholdableIn` exempts a replacement from the cap because it is a correction to a card already on the screen rather than new work competing for the week, and the device replay reads the same two rules.
+The device had a third way to lose one: its own open set holds every card it has ever released, answered or not, so a rebuild could retire a job the gardener had finished and take the diary entry written from it away with the card.
+That open set is right and stays as it is, because holding an answered card until its window shuts is what stops a job just done being asked for again the next morning.
+What changed is narrower: an answered card is taken off what a supersession may replace, and `withoutRetracted` refuses to drop one as well.
+
+That left the nearer night open on the one path a supersession no longer reaches, and it was closed on 23 August 2026.
+An answered card is out of what may be replaced and still in `openTasks`, where the duplicate check reads it, so a card answered for Saturday's frost went on refusing tonight's: the gardener held a card they had already finished with and was told nothing at all about the frost that killed the plants.
+`frostNightIsAfter` in `packages/task-engine/src/frost-supersession.ts` is the second carve-out `rejectForDuplicate` makes, beside `frostNightHasGone` and read the same way, which is two calendar dates on the garden's own calendar rather than two instants.
+It is one-directional, and the asymmetry is what keeps it bounded: an open card about a nearer night that refuses a candidate about a later one costs a day of notice rather than the warning, because the nearer card leaves the open set when its own window ends and the later candidate comes out then, while the case above loses the warning outright.
+The card stays in `openTasks` for the reason the first carve-out leaves it there, which is that `maxOpenPerSpace` must go on counting what the gardener is really holding.
+Nothing about the scheduled pass moves, because `readOpenTasks` filters on `status = 'released'` so it never holds an answered card at all.
+
+The window's other end was closed on 23 August 2026 too, and the arithmetic behind it is worth stating exactly.
+The window ended at an hour of the frosty day, and the hour was share 0.75, which `instantWithinDay` places at six in the evening in every timezone rather than at a different local time in each.
+So the deadline sat about two hours before dark and six before the night the card is about, everywhere, and a pass running after it asked for a window of negative length that the family's six-hour floor answered with a last day after the night the card names.
+It ends with the frosty day itself now, which is the one instant `lastUsableDate` reads back as that day and the gardener's own midnight where the app draws it.
 
 ### 2. A live frost card never says the word Frost
 
@@ -84,6 +126,21 @@ It is reachable for `heat.protect`, whose window really is the spell: `shadeDays
 The consequence is the one the status line card is most emphatic about.
 The flake is left to carry the whole difference between frost and heat, and the card states in as many words that the words must name the weather wherever a glyph draws it.
 
+**Fixed on both halves.**
+The window fix above makes the weekday branch reachable and true while a day remains, which is most of a frost card's life.
+For the night itself the captain settled a new pair on 22 August 2026, `Frost, last day for it` and `Heat, last day for it`, which is the same `{Weather}, ...` construction the passed line uses, so the three weather lines read as one family.
+`deadlineKicker` tests the weather before either last-day shape, so neither of those two can be written over a weather job at all.
+Both new shapes are inside the derived cap in `apps/app/src/day/kicker-cap.test-helper.ts`, which is 27 characters rather than the 31 `renderRule.kickerMaxChars` publishes.
+
+Reaching the weekday branch then showed that the branch itself was wrong about time, because the day it names is the last usable one and `before` reads exclusively.
+The captain settled that on the same day as `{Weather}, up to {weekday}`, and `2026-08-22-a-weather-deadline-that-reads-inclusively.md` is the request staged for it.
+
+**Neither of the two is photographed, and that is a gap rather than an oversight.**
+The visual harness holds one status garden per status, which `StatusFixture` states as a closed union so that a seventh status cannot be added without a garden to photograph it in, and the last day of a weather job is the same status at a different slack rather than a status of its own.
+So `day-frost` draws `Frost, up to Saturday` and `day-heat` draws `Heat, up to Saturday`, which is the pairing that isolates the word from the glyph, and nothing draws the last-day pair.
+They were measured instead against a replica of the card's own 235.00dp box on the pinned Roboto, at 164.63dp and 155.84dp, and `Still open, closed today` at 188.47dp was read off the rendered app in both palettes on the same box, so the two narrower shapes sit inside a width the app has been seen to draw on one row.
+Giving them a picture means a plain fixture garden rather than a status one, and that is worth doing beside the `Passed` work rather than on its own.
+
 ### 3. `Still open, 1 day past` appears hours after the window closes, not a day after
 
 The reachable overdue state on a frost card is narrow and it is not the morning after.
@@ -96,6 +153,10 @@ So the card turns rust between 18:00 and midnight on the night it is about.
 
 `Passed` removes this sentence from the two weather families.
 It stays correct everywhere else, where a job really is a day past before the day rolls over.
+
+**Fixed by giving nought days its own sentence rather than by resting on that.**
+`daysPastSentence` answers `Still open, closed today` at nought and counts days from one, and the captain's reason for writing the shape rather than arguing the case away is that a family given a sub-day window later would bring the wrong sentence back with nothing to catch it.
+`kicker-length.test.ts` now sweeps the count from nought rather than from one, so the shape is inside the cap like every other.
 
 ## What the design system is still asked to settle
 
