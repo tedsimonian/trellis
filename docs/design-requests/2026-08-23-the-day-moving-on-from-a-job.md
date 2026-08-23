@@ -1,7 +1,7 @@
 # The day moving on from a job the detail view is open on
 
 Recorded 23 August 2026, after the design system settled the wording and the hue for a case the app was drawing nothing at all for.
-Unlike most files in this directory, this is not a request waiting on an answer: firstmate landed the section on the card first, and this records what was settled, what the app built from it, and the two things it still leaves open.
+Unlike most files in this directory, this is not a request waiting on an answer: firstmate landed the section on the card first, and this records what was settled, what the app built from it, and what it still leaves open.
 
 The defect is finding 2 of the control sweep of 22 August 2026, in `data/trellis-every-control-does-something/report.md` on the firstmate box.
 
@@ -67,9 +67,15 @@ So the screen asks two things the repository already owns.
 `jobKey` beside it is its answer to what tells one job from another across days, which the day's counted line and the season sheet already read.
 Where the day still carries the work, the screen draws it, using the day's own reading of it rather than the card the screen was opened from.
 
-## The one thing this leaves open, and the one it does not
+## What this leaves open, and one thing it does not
 
-**A job withheld from today's plan, where the day itself has not moved. This is the open one.**
+Two of them are cases the settled sentence can still be wrong about, and they are opposite shapes rather than two sizes of one thing.
+In the first the day really has dropped the job and one clause of the sentence over-claims.
+In the second the day is carrying the job, so the heading and both clauses are wrong about it.
+Neither is a regression: both paths drew the blank page before this change.
+Two more are questions about the surface rather than about the sentence, and the last of the five is a defect that was fixed here and is written down so nobody reads it as a limitation.
+
+**The first open case: a job withheld from today's plan, where the day itself has not moved.**
 The plan can be rebuilt under this screen without the calendar turning over.
 `useForecastRefresh` is mounted app wide in `apps/app/src/app.tsx` and fires on the same two clock events this screen reacts to, and `rebuiltSeason` in `apps/app/src/season/replan.ts` keeps only the days before today and replays today against the fresh forecast.
 So a gardener can open a watering job at nine in the morning, come back two hours later to a forecast that now carries rain, and find `waterOutdoorHold` has withheld that job from the same day they are still standing in.
@@ -82,12 +88,34 @@ That is deliberately better than the blank page it replaced and it is not the fi
 The system is being asked whether that first clause should be conditional on the date having changed, and if so what the same card says on a day that did not.
 This is filed as a follow-up so it is picked up as its own slice rather than being built here.
 
+**The second open case: a template flipping under one piece of work, where the day is still carrying it.**
+This is the opposite shape to the one above and must not be folded into it.
+There the day really has dropped the job, so the heading holds and one clause over-claims.
+Here the day is handing the gardener that very card, so the heading is wrong and so are both clauses of the sentence.
+It is bounded to the one morning a template flips under a piece of work the detail view was left open across, and the screen goes back to drawing the job on the mornings either side of it.
+
+The screen matches the opened job against the day through `jobKey`, which is the template and the planting together, and several families re-issue one piece of work under a different template.
+Three paths do it, and all three were read off the engine rather than reasoned about.
+
+1. `acquisitionCopy` in `packages/task-engine/src/generate.ts` picks `acquire.seed` while the sowing job is still ahead and `acquire.seed.sowing_open` once it stands, for the same planting and the same supply.
+   The two windows are adjacent and never overlap, so the flip lands on the morning the sowing job appears.
+2. `hardeningCopy` in the same file walks `harden_off.first_day` on day one and then `harden_off.sheltered`, `harden_off.open_sun` and `harden_off.overnight`.
+   It flips on the morning of day 2, day 10 and day 13 of a run, which is three mornings of every hardening-off run rather than a rare corner.
+3. `wateringCopy` flips `water.outdoor.dry_spell` to `water.outdoor.keep_it_even` on the day the planting reaches a stage its record names a consistency fault at.
+
+The imprecision is in `jobKey` in `apps/app/src/day/day.ts` rather than in this screen, and three surfaces already read it and already carry the same split: the season sheet's row folding, the held-back count under the day, and the moved-jobs count in the replan.
+So closing it means changing the one definition of what the same piece of work is, which moves two surfaces this change was never asked to touch.
+The family alone is not the answer either: `acquire.seed` and `acquire.growing_medium` share the family `acquire` for one planting and really are two jobs, so matching on the family would collapse them.
+The identity question is filed as its own slice rather than settled inside this screen.
+
+What the screen does today is draw the card on that one morning, and the captain settled on 23 August 2026 that it ships that way.
+
 **A job the day still carries behind another card was never a residual. It was a defect, and it is fixed.**
-Read it apart from the case above rather than with it.
+Read it apart from the two cases above rather than with them.
 A frost or watering job released into the day outranks an open job and takes the stage from it, and the four-card cap holds a fifth job back, so the opened job can be carried by the day while being neither the stage nor in the stack the stage came out of.
 Nothing about the heading survives that: the day has not moved on from the job at all, and both clauses of the sentence are wrong about it.
 The screen no longer says any of it there, because it now asks the day rather than the stage.
-An accepted limitation and a defect read alike in a note like this one, and only one of them is being asked about.
+An accepted limitation and a defect read alike in a note like this one, and this one is neither of the two being asked about.
 
 **What the bar over the card is titled.**
 The card settles the heading and the sentence and says nothing about the bar.
