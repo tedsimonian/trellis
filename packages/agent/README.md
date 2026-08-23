@@ -259,27 +259,33 @@ Three other models cleared the bar on this run and are not rungs: `openai/gpt-4.
 ### The four arms, re-run against what ships
 
 The experiment that found both defects, put again to the prompt this branch ships.
-Garden `c274b159-38c3-4a49-9b64-9c56eae476ab` on 2026-08-23, `google/gemini-2.5-flash-lite`, twelve runs per arm over three validated candidates, `REVIEW_TEMPERATURE` pinned, no run failed.
+Garden `c274b159-38c3-4a49-9b64-9c56eae476ab` on 2026-08-23, `google/gemini-2.5-flash-lite`, twelve runs asked of each arm over three validated candidates, `REVIEW_TEMPERATURE` pinned.
+A run that failed at the provider is left out of both sides of its arm rather than counted as a veto, which is why arm C is stated over nine.
 
-| Arm | Garden summary | Recent-tasks block             | Approved of 36 | Vetoed |
-| --- | -------------- | ------------------------------ | -------------: | -----: |
-| A   | base, false    | base, fenced as the gardener's |             24 |     12 |
-| B   | fixed          | base, fenced as the gardener's |             24 |     12 |
-| C   | base, false    | fixed                          |         **36** |      0 |
-| D   | fixed          | fixed, and what ships          |         **36** |      0 |
+| Arm | Garden summary | Recent-tasks block             | Usable runs |     Approved | Vetoed |
+| --- | -------------- | ------------------------------ | ----------: | -----------: | -----: |
+| A   | base, false    | base, fenced as the gardener's |          12 |     24 of 36 |     12 |
+| B   | fixed          | base, fenced as the gardener's |          12 |     24 of 36 |     12 |
+| C   | base, false    | fixed                          |           9 | **27 of 27** |      0 |
+| D   | fixed          | fixed, and what ships          |          12 | **36 of 36** |      0 |
 
-**Every figure is an exact multiple of twelve, which the first run's could not be.**
+**Every figure is an exact multiple of the runs behind it, which the first run's could not be.**
 That is `REVIEW_TEMPERATURE`: an arm now answers the same way on every round, so the number is replayable and can be argued with, where the original mixed rounds at the provider's own default.
 A smaller number that repeats is worth more than a larger one that does not.
 
+**Arm C was read twice on 2026-08-23 and the second reading is the one that ships.**
+The first was taken before this branch was rebased onto `develop` and read 36 of 36 over twelve runs; the second was taken on the rebased head and read 27 of 27 over nine, with three runs failing at the provider.
+Neither approval rate moved, so what differs is how many runs came back rather than what the reviewer decided, and the earlier figure is the superseded reading rather than a contradicted one.
+The other three arms are identical across both readings.
+
 **On this garden the whole of the movement is the recent-tasks block.**
-A to B moves nothing at all and C is already D.
+A to B moves nothing at all, and C already vetoes nothing, exactly as D does.
 The twelve vetoes are one per run and always the same candidate, `heat.protect.bolt`, refused with "The gardener has already reported doing this job", because the fenced block carries this product's own past headline "Protect the radish from the heat" from 2026-08-12 and 2026-08-20 under a label saying the gardener wrote it.
 That is the documented defect exactly, at twelve of twelve.
 
 **It does not follow that the garden summary defect is harmless.**
 It follows that this garden did not exercise it.
-The other two candidates were `acquire.seed.sowing_open` and `sow.direct.open_window`, both about the planting the base summary describes as at the sown stage when its real status is `planned`, and the model approved both in every run of every arm.
+The other two candidates were `acquire.seed.sowing_open` and `sow.direct.open_window`, both about the planting the base summary describes as at the sown stage when its real status is `planned`, and the model approved both in every usable run of every arm.
 The summary fix removes a false statement about the garden rather than a veto, and it is worth making on that ground alone: this repository does not state something it could read from the source.
 
 **The first rung does not move here.**
