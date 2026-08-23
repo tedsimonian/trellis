@@ -83,7 +83,7 @@ const ONE_MILLISECOND = 1;
  * The phrase a hand-built frost job names its own night with.
  *
  * Derived from the window rather than stated, because since 22 August 2026 the
- * engine closes a frost window at dusk on the night the frost falls on, so the
+ * engine closes a frost window at the end of the day the frost falls on, so the
  * window's own last day is that night. A fixture that stated the phrase could
  * say "tonight" over a bar reading two days left, which is the defect the
  * phrase was added to fix and which the visual harness drew.

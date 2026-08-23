@@ -75,9 +75,10 @@ export interface TaskCandidate {
    * A claim rather than a note: the validator waives the family's window floor
    * for a candidate that carries it, and enforces the floor for one that does
    * not. A sowing job offered two days before its sowing window shuts carries a
-   * two-day window and says so here, and a frost card raised after the cover
-   * hour on the night it names carries whatever is left of that day; every
-   * other job omits the field.
+   * two-day window and says so here, and a frost card raised inside the last
+   * `WINDOW_BOUNDS_BY_FAMILY['frost.protect'].minHours` of the day the frost
+   * falls on carries whatever is left of that day; every other job omits the
+   * field.
    *
    * See `MIN_BAND_CLAMPED_WINDOW_HOURS` for why the shorter job is offered at
    * all rather than withheld.

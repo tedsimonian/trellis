@@ -776,6 +776,14 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
       candidates += outcome.judged.length;
       held.push(...outcome.held);
       recordRejections(rejections, outcome.judged);
+      // `outcome.superseded` is deliberately not read, which is where this
+      // ledger parts from the other two callers: `replaySeason` retracts what it
+      // names and the scheduled pass files it through `cancellationsToFile`.
+      // So where a supersession fires, this ledger keeps both the stale frost
+      // card and the replacement that retired it, which inflates the open-task
+      // counts and the per-season frost-card counts this tool exists to measure.
+      // Whether the ledger should drop a superseded card is a tuning question
+      // and belongs in a slice of its own.
       recordReleases(resolutions, outcome, date);
     }
 

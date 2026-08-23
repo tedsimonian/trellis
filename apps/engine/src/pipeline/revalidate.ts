@@ -128,7 +128,13 @@ export function revalidate(
   const lost = stillOpen.filter(
     (task) => task.weather_dependent && !stillProposed(space, task, candidates),
   );
-  const superseded = supersededFrostTasks(space, stillOpen, candidates);
+  // Screened through this module's own lookup, which answers null rather than
+  // raising. A stored task can name a template the catalogue no longer holds,
+  // which is what that lookup exists to say, and this judgement is made before
+  // any write in the pass, so one such row would end the whole pass with
+  // nothing done.
+  const known = stillOpen.filter((task) => familyOf(task.template_id) !== null);
+  const superseded = supersededFrostTasks(space, known, candidates);
   return [
     ...lost.map((task) => ({
       task,
