@@ -306,9 +306,11 @@ The bar is the strictest in the layer: 17 of 18 scored batches, `min_judgement_s
 That is what "a job whose wrong answer risks a gardener's plants earns a strong model" means here.
 It is set as a bar rather than as a model, because the evidence is that the two are not the same thing.
 On the run of 2026-08-13 the aggregate bar of 17 of 18 separated exactly the models that never vetoed the frost case from the models that did, which is the discrimination the bar is a proxy for.
-On the re-run of 2026-08-22 only one direction of that still holds: every model the bar admits never vetoed the frost case.
-The converse does not, so the bar over-excludes on that run: `alibaba/qwen3.7-flash` and `amazon/nova-micro` sit below it at 15 of 18 having each missed a different case, and neither vetoed the frost case.
-Nothing scores 17 of 18 on that run at all, so the figure the bar is named for no longer describes a model, and the claim that it still separates exactly is withdrawn rather than carried forward.
+On the re-run of 2026-08-22 only one direction of that still held, and the re-run of 2026-08-23 through the corrected prompt says the same: every model the bar admits never vetoed the frost case, on both runs.
+The converse does not, so the bar still over-excludes: on 2026-08-23 `amazon/nova-micro` and `google/gemini-3-flash` both sit below it at 15 of 18 and neither vetoed the frost case.
+The two names have moved since 2026-08-22, which is the point of measuring again rather than remembering: `alibaba/qwen3.7-flash` rose to 17 of 18 and now clears the bar, and `google/gemini-3-flash` fell from 18 of 18 to 15.
+So the claim that the bar separates exactly stays withdrawn rather than being restored, because one direction is not both.
+What did change is that a model scores exactly 17 of 18 for the first time, `alibaba/qwen3.7-flash`, so the figure the bar is named for describes a real model again where on 2026-08-22 it described none.
 The proxy is what the aggregate can express; the honest replacement was one field on the conformance record, and suite 3 committed it, so `registry.test.ts` now refuses a review rung that got `frost-protection-stands` wrong in any round rather than trusting the aggregate to stand in for it.
 The bar stays where it is beside that gate, because it is the rung's floor on every other case.
 
