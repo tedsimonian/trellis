@@ -358,6 +358,12 @@ It needs no server: open the file.
 
 It is its own file because `ci.yml` is deliberately a workflow that needs no service and no credential, and this one starts a dev server and a browser.
 
+**It runs once per change, on the pull request, and it does not run again on the merge.**
+It carried a `push` trigger on `develop` and `main` until 23 August 2026, so every merged change paid for two full captures.
+The second one re-reported on content the first had reported on minutes earlier, and this workflow gates nothing, so nobody was waiting on it.
+`ci.yml` keeps its push trigger and that is not an inconsistency: a `pull_request` run tests the branch merged into the base as the base stood when the run started, so a change that lands first makes that merge stale, and the merge run is the only one that tests what is really on `develop`.
+That argument is about a gate. A stale report is still a report, and a second one costs half an hour.
+
 **It reports and it does not gate, and the reason has changed.**
 It used to be that every pair drifted, so a job that failed on drift would be red on every pull request in this repository.
 That is over: against a frozen picture of itself every pair matches, so gating is now a check that can be green and is worth having.

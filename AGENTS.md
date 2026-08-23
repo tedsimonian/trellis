@@ -2595,6 +2595,11 @@ Every check the shutter makes is still made once per palette; what one visit rem
 The switch is proved before the shutter opens, by asking the app's own frame what colour it is filled with until it answers that palette's canvas, because two pictures of one palette filed under two names is the failure this harness exists to refuse.
 `tools/visual-harness/src/palette.ts` is that reading.
 
+**The comparison runs on the pull request and never again on the merge.**
+It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.
+`.github/workflows/ci.yml` keeps its push trigger and that is not an inconsistency: a `pull_request` run tests the branch merged into the base as the base stood when it started, so a change that lands first makes that merge stale and only the merge run tests what is really on `develop`.
+That argument is about a gate, and a report is not one.
+
 **Nothing under the harness reads the wall clock, and both pinned clocks are local rather than UTC.**
 `apps/app/src/use-clock.harness.ts` answers a fixture's own instant where a surface names one and `SEEDED_CLOCK` everywhere else, so no picture moves with the calendar.
 `localInstant` in `apps/app/src/garden/harness-garden.ts` builds both from local calendar fields, because the app reads the device's own day and its own share of the day, so one fixed UTC instant is a different date and a different notch position in Seoul from the one it is in Chicago.
