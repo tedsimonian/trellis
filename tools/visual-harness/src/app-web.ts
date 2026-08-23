@@ -707,7 +707,7 @@ async function seedStorage(
   surface: AppSurface,
 ): Promise<void> {
   const marks = marksFor(surface, storageKey);
-  await navigate(url);
+  await navigateUnlessThere(url);
   await chrome.evaluate(`() => {
     window.localStorage.clear();
     for (const key of ${JSON.stringify([THEME_CHOICE_KEY, HARNESS_THEME_KEY])}) {
@@ -719,6 +719,31 @@ async function seedStorage(
     return 'seeded';
   }`);
   await navigate(BLANK_PAGE);
+  await navigate(url);
+}
+
+/**
+ * Puts the browser on the app's origin, where it is not already there.
+ *
+ * The seed is written into the app's own storage, so the browser has to be on
+ * the app before it can be written. Every capture leaves it there, and the run's
+ * own first navigation puts it there before the first capture, so on the
+ * ordinary path this reads one value and loads nothing.
+ *
+ * **The load it skips was never wanted.** It drew the app against the storage
+ * the previous surface was seeded with, and everything under it was then
+ * cleared, seeded again and reloaded. It cost a whole page load per surface:
+ * measured on 24 August 2026, `reach` averaged 4.51 s a surface with it and
+ * 3.33 s without, which is 80 s of a 134-picture run.
+ *
+ * The reading is what keeps this honest: a run whose previous capture failed, or
+ * a browser that went somewhere on its own, is navigated exactly as before.
+ *
+ * @param url - The app's address.
+ */
+async function navigateUnlessThere(url: string): Promise<void> {
+  const here = await chrome.evaluate<string>('() => window.location.href');
+  if (here.startsWith(url)) return;
   await navigate(url);
 }
 
@@ -790,6 +815,14 @@ interface Waited {
   readonly arrival: Arrival;
   /** How many times the page was read. */
   readonly looks: number;
+  /**
+   * What the router said was on top, in the reading that ended the wait.
+   *
+   * Carried out rather than asked for again. The reading already holds it, and
+   * asking a second time is both one more browser command per picture and a
+   * question about a slightly later page than the one that answered.
+   */
+  readonly title: string;
 }
 
 /**
@@ -890,7 +923,7 @@ async function waitFor(
     page = await chrome.readPage(asking);
     looks += 1;
     const arrival = arrivalIn(page, signal, wrong);
-    if (arrival !== null) return { arrival, looks };
+    if (arrival !== null) return { arrival, looks, title: page.title };
     await chrome.wait(RENDER_POLL_MS);
   }
 
@@ -991,8 +1024,10 @@ function describeReach(reached: Reached): string {
  * @returns The counts worth reading.
  */
 function describeStillness(stillness: chrome.Stillness): string {
-  const commits = countOf(stillness.commits, 'change');
-  return stillness.still ? commits : `${commits}, never went still`;
+  const parts = [countOf(stillness.commits, 'change')];
+  if (stillness.animated > 0) parts.push(`${countOf(stillness.animated, 'frame')} of animation`);
+  if (!stillness.still) parts.push('never went still');
+  return parts.join(', ');
 }
 
 /**
@@ -1305,8 +1340,10 @@ async function arriveAt(
     // Motion, which the page reports no change for: a transition moves what is
     // already drawn. `STEP_SETTLE_MS` says why the wait is the length it is, and
     // the wait for a still page inside the next press covers everything a
-    // transition does not.
-    await chrome.wait(STEP_SETTLE_MS);
+    // transition does not. Waited here rather than in the browser, because a
+    // wait that is only a wait runs out at the same moment either way and a
+    // browser command costs a process to ask for.
+    await chrome.pause(STEP_SETTLE_MS);
   }
 }
 
@@ -1335,8 +1372,11 @@ async function shutter(
   context: CaptureContext,
 ): Promise<string> {
   // The last two things before the shutter, because the picture is named after a
-  // surface and the surface has to be the one on the screen.
-  await trace.measure(
+  // surface and the surface has to be the one on the screen. They are one
+  // reading rather than two: a page reading already carries the router's own
+  // title beside the words, so the sentence and the screen it is on are read at
+  // one instant and cost one browser command between them.
+  const drawn = await trace.measure(
     'drawn',
     async () =>
       await waitFor(
@@ -1347,45 +1387,78 @@ async function shutter(
       ),
     describeWait,
   );
-  const title = await chrome.evaluate<string>('() => document.title');
-  if (title !== surface.titledWhen) {
+  if (drawn.title !== surface.titledWhen) {
     throw new Error(
-      `The picture would be filed as ${surface.name}, and the screen under it is ${title} rather than ${surface.titledWhen}.`,
+      `The picture would be filed as ${surface.name}, and the screen under it is ${drawn.title} rather than ${surface.titledWhen}.`,
     );
   }
 
-  await refuseAnotherStylesheet(surface);
+  await trace.measure('claim', async () => {
+    await refuseAnotherStylesheet(surface);
+  });
 
   // Pinned here rather than as the page loaded, because the declarations that
   // have to be rewritten are read off what the page is asking for and a page
   // that has drawn nothing is asking for nothing. It is one more reflow before
   // the resize, and the wait for a still page below covers both.
-  await pinTextFace(context.facePort);
+  await trace.measure('face', async () => {
+    await pinTextFace(context.facePort);
+  });
 
   // Resized before the page is asked whether it has stopped changing, because
   // the resize is itself a change: a layout at another width is one more commit,
   // and a shutter that beat it would photograph the page mid-reflow.
-  await chrome.resizeToFrame(context.frame);
+  await trace.measure('frame', async () => {
+    await chrome.resizeToFrame(context.frame);
+  });
   // After the resize and not before it. A layout at another width is a reflow,
   // and a box scrolled at one width is not scrolled to the same place at
   // another. Said for every surface rather than only for the two that ask to be
   // scrolled: the presses above reach a control by scrolling to it, so where the
   // picture is taken from is decided here rather than left to whichever step
   // happened to be last.
-  await scrollForTheShutter(surface);
-  await trace.measure('still', async () => await chrome.waitUntilStill(), describeStillness);
+  await trace.measure('scroll', async () => {
+    await scrollForTheShutter(surface);
+  });
+  await trace.measure(
+    'still',
+    async () => await chrome.waitUntilStill(movementAllowedOn(surface)),
+    describeStillness,
+  );
 
   const file = join(
     context.outputDirectory,
     captureFileName(surface.name, theme, 'app', context.frame.width),
   );
-  await chrome.screenshot(file);
+  await trace.measure('shot', async () => {
+    await chrome.screenshot(file);
+  });
   await trace.measure(
     'words',
     async () => await writeTheWords(surface, theme, context),
     countedWords,
   );
   return file;
+}
+
+/**
+ * What the page this surface draws is allowed to go on doing.
+ *
+ * One surface in the catalogue draws a screen that never stops moving, and it is
+ * the one that asks for it: the diary lane's loading state stands in for the
+ * answer log with `DiarySkeleton`, whose opacity pulses between two values for
+ * as long as it is on screen. So the answer is read off `diaryLoading` rather
+ * than declared a second time beside it, which would be a claim about the app
+ * free to drift away from the state the surface asked for.
+ *
+ * Every other surface is held to a page that has genuinely stopped: a screen
+ * that has quietly started moving is a defect, and this must not hide one.
+ *
+ * @param surface - The surface about to be photographed.
+ * @returns What the wait may let through.
+ */
+function movementAllowedOn(surface: AppSurface): chrome.AllowedMovement {
+  return surface.diaryLoading === true ? 'an animation' : 'nothing';
 }
 
 /**

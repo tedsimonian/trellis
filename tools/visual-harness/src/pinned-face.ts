@@ -181,59 +181,8 @@ function faceStylesheet(port: number): string {
 }
 
 /**
- * Puts the stylesheet on the page and asks for every weight the scale uses.
- *
- * **The load is asked for rather than left to layout.** A rule alone fetches
- * nothing: the browser fetches a face when something on the page is laid out in
- * it. `document.fonts.load` is the one call that starts that fetch without
- * waiting for a glyph to need it.
- *
- * @param port - The port the face is served on.
- * @param faces - The font shorthands to ask for.
- */
-async function injectStylesheet(port: number, faces: readonly string[]): Promise<void> {
-  await chrome.evaluate(`() => {
-    const id = ${JSON.stringify(STYLE_ELEMENT_ID)};
-    let style = document.getElementById(id);
-    if (!style) {
-      style = document.createElement('style');
-      style.id = id;
-      style.textContent = ${JSON.stringify(faceStylesheet(port))};
-      document.head.appendChild(style);
-    }
-    for (const face of ${JSON.stringify(faces)}) document.fonts.load(face);
-    return 'pinned';
-  }`);
-}
-
-/**
- * Waits until every one of a set of font shorthands has arrived.
- *
- * Waited for rather than assumed, because a face that arrives after the shutter
- * is a picture drawn in the fallback, which is the difference this closes.
- * `font-display: block` keeps the page from drawing text in a fallback while it
- * waits, so nothing is photographed mid-swap either.
- *
- * @param port - The port the face is served on, for the failure message.
- * @param faces - The font shorthands to wait for.
- * @throws {Error} When the page never took one of them.
- */
-async function waitForFaces(port: number, faces: readonly string[]): Promise<void> {
-  const settled = `() => ${JSON.stringify(faces)}.every((face) => document.fonts.check(face)) ? 'loaded' : 'loading'`;
-  const deadline = Date.now() + FACE_LOAD_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    if ((await chrome.evaluate<string>(settled)) === 'loaded') return;
-    await chrome.wait(FACE_LOAD_POLL_MS);
-  }
-  throw new Error(
-    `The page never took the pinned face from ${faceUrl(port)}. ` +
-      'Check nothing else is on that port, and pass --face-port to move it.',
-  );
-}
-
-/**
- * The one thing the browser is asked, twice: which sans stacks the page is still
- * resolving against the machine.
+ * The one thing the page is asked, twice inside one pinning: which sans stacks
+ * it is still resolving against the machine.
  *
  * **Derived from the page rather than listed here.** The two stacks this has to
  * cover belong to somebody else: one is the design system's, and the other is
@@ -251,33 +200,80 @@ async function waitForFaces(port: number, faces: readonly string[]): Promise<voi
  * the stack is for. That is what leaves the serif alone, even though `Iowan Old
  * Style` and `Georgia` are names the machine resolves too, and what leaves the
  * prototype's monospace rules alone.
+ *
+ * A declaration rather than a function expression of its own, because it is
+ * asked twice inside one round trip and a second command to ask it again is
+ * exactly what `pinSource` removed.
  */
-const LOOSE_SANS_STACKS = `() => {
-  const GENERICS = ['serif','sans-serif','monospace','cursive','fantasy','system-ui','math','emoji','fangsong','ui-serif','ui-sans-serif','ui-monospace','ui-rounded'];
-  const SANS_GENERICS = ['sans-serif','system-ui','ui-sans-serif'];
-  const unquote = (name) => name.trim().replace(/^["']|["']$/g, '');
+const LOOSE_SANS_STACKS = `
+    const looseSansStacks = () => {
+      const GENERICS = ['serif','sans-serif','monospace','cursive','fantasy','system-ui','math','emoji','fangsong','ui-serif','ui-sans-serif','ui-monospace','ui-rounded'];
+      const SANS_GENERICS = ['sans-serif','system-ui','ui-sans-serif'];
+      const unquote = (name) => name.trim().replace(/^["']|["']$/g, '');
 
-  const answered = new Set([${JSON.stringify(FACE_FAMILY)}]);
-  document.fonts.forEach((face) => answered.add(unquote(face.family)));
+      const answered = new Set([family]);
+      document.fonts.forEach((face) => answered.add(unquote(face.family)));
 
-  const stacks = new Set();
-  for (const node of document.querySelectorAll('*')) stacks.add(getComputedStyle(node).fontFamily);
+      const stacks = new Set();
+      for (const node of document.querySelectorAll('*')) stacks.add(getComputedStyle(node).fontFamily);
 
-  return [...stacks].filter((stack) => {
-    const parts = stack.split(',').map(unquote).filter((part) => part.length > 0);
-    if (!SANS_GENERICS.includes(parts[parts.length - 1])) return false;
-    return parts.some((part) => !GENERICS.includes(part) && !answered.has(part));
-  });
-}`;
+      return [...stacks].filter((stack) => {
+        const parts = stack.split(',').map(unquote).filter((part) => part.length > 0);
+        if (!SANS_GENERICS.includes(parts[parts.length - 1])) return false;
+        return parts.some((part) => !GENERICS.includes(part) && !answered.has(part));
+      });
+    };`;
 
 /**
- * Rewrites every declaration that asks for one of those stacks.
+ * What one pinning of the page came to.
+ *
+ * A state rather than a message, because the whole of the work now happens
+ * inside the page and every failure it can reach is named here and worded on the
+ * way out.
+ */
+interface Pinned {
+  /**
+   * How it ended.
+   *
+   * `pinned` is the page drawing every loose text stack in the served file.
+   * `unloaded` is a page that never took the face at all. `nothing-to-rewrite`
+   * is a page asking for a loose stack that no rule declares, so there is
+   * nothing to replace. `loose` is a page that still resolves a name against the
+   * machine after the rewrite.
+   */
+  readonly state: 'pinned' | 'unloaded' | 'nothing-to-rewrite' | 'loose';
+  /** The stacks still resolved against the machine, on the two states that name any. */
+  readonly stacks: readonly string[];
+}
+
+/**
+ * The page-side half of the pin, as one function the browser is asked for once.
+ *
+ * **Every check the four separate commands made is still made, in the same
+ * order.** The stylesheet goes on, each weight is asked for, the page is waited
+ * on until it reports every one of them arrived, the loose stacks are read, the
+ * declarations behind them are rewritten, and the page is asked the same
+ * question a second time. What changed on 24 August 2026 is that all of it is
+ * one round trip rather than three to five: each browser command is a process of
+ * its own talking to a bridge and costs about a fifth of a second whatever it
+ * asks, and this runs before every picture in the run.
+ *
+ * **The load is asked for rather than left to layout.** A rule alone fetches
+ * nothing: the browser fetches a face when something on the page is laid out in
+ * it. `document.fonts.load` is the one call that starts that fetch without
+ * waiting for a glyph to need it. It is then waited for rather than assumed,
+ * because a face that arrives after the shutter is a picture drawn in the
+ * fallback, which is the difference this closes. `font-display: block` keeps the
+ * page from drawing text in a fallback while it waits, so nothing is
+ * photographed mid-swap either. The deadline lives inside the page for the same
+ * reason `waitUntilStill` runs its own: a poll made of browser commands samples
+ * between two slow calls rather than watching the page.
  *
  * **The declaration is rewritten rather than the name aliased.** Giving each name
  * in a stack an `@font-face` of its own is the shorter answer and it does not
  * work: Chrome answers `-apple-system` and `BlinkMacSystemFont` with the system
  * font before it consults any face the document declared, so the alias is never
- * read. Measured on 2026-08-14, and the check below is what caught it.
+ * read. Measured on 2026-08-14, and the second reading below is what caught it.
  *
  * So a stack is replaced where it is written. A declaration lives in a stylesheet
  * rule rather than on an element, including React Native Web's own, which
@@ -296,15 +292,43 @@ const LOOSE_SANS_STACKS = `() => {
  * sans. Measured on 2026-08-14, on `The garden`, which is the serif control this
  * whole change is checked against.
  *
- * @param stacks - The loose stacks the page was found to be asking for.
- * @returns A function expression to evaluate in the page, answering with how many
- *   declarations it rewrote.
+ * **The page is asked a second time, and that is the check this module exists
+ * for.** A rewrite is a claim about what a browser resolves, and such a claim
+ * must not be taken on trust: the alias that came before it looked correct and
+ * silently did nothing.
+ *
+ * @param port - The port the face is served on.
+ * @param faces - The font shorthands every text step asks for.
+ * @returns The source of an async function expression answering with a `Pinned`.
  */
-function rewriteStacks(stacks: readonly string[]): string {
-  return `() => {
+function pinSource(port: number, faces: readonly string[]): string {
+  return `async () => {
+    const faces = ${JSON.stringify(faces)};
+    const family = ${JSON.stringify(FACE_FAMILY)};
+
+    const id = ${JSON.stringify(STYLE_ELEMENT_ID)};
+    let style = document.getElementById(id);
+    if (!style) {
+      style = document.createElement('style');
+      style.id = id;
+      style.textContent = ${JSON.stringify(faceStylesheet(port))};
+      document.head.appendChild(style);
+    }
+    for (const face of faces) document.fonts.load(face);
+
+    const arrived = () => faces.every((face) => document.fonts.check(face));
+    const rest = (ms) => new Promise((next) => setTimeout(next, ms));
+    const deadline = performance.now() + ${String(FACE_LOAD_TIMEOUT_MS)};
+    while (!arrived() && performance.now() < deadline) await rest(${String(FACE_LOAD_POLL_MS)});
+    if (!arrived()) return { state: 'unloaded', stacks: [] };
+${LOOSE_SANS_STACKS}
+
+    const first = looseSansStacks();
+    if (first.length === 0) return { state: 'pinned', stacks: [] };
+
     const flat = (value) => value.replace(/["']/g, '').replace(/\\s+/g, '');
-    const wanted = new Set(${JSON.stringify(stacks)}.map(flat));
-    const pinned = "'" + ${JSON.stringify(FACE_FAMILY)} + "', sans-serif";
+    const wanted = new Set(first.map(flat));
+    const pinned = "'" + family + "', sans-serif";
 
     const pending = [];
     for (const sheet of document.styleSheets) {
@@ -327,27 +351,39 @@ function rewriteStacks(stacks: readonly string[]): string {
       node.style.setProperty('font-family', pinned, node.style.getPropertyPriority('font-family'));
       rewritten += 1;
     }
-    return rewritten;
+    if (rewritten === 0) return { state: 'nothing-to-rewrite', stacks: first };
+
+    const second = looseSansStacks();
+    return second.length === 0
+      ? { state: 'pinned', stacks: [] }
+      : { state: 'loose', stacks: second };
   }`;
 }
 
 /**
- * Proves the page really is drawing in the pinned face now.
+ * What a pinning that did not end pinned is reported as.
  *
- * A rewrite is a claim about what a browser resolves, and the whole point of this
- * module is that such a claim must not be taken on trust: the alias that came
- * before it looked correct and silently did nothing. So the page is asked the
- * same question a second time, and a stack that is still loose is a picture that
- * would be drawn in whatever this machine happens to have installed.
- *
- * @throws {Error} When anything on the page still resolves a name.
+ * @param pinned - What the page answered.
+ * @param port - The port the face is served on, which one of the three names.
+ * @returns The whole message.
  */
-async function checkNothingIsLoose(): Promise<void> {
-  const loose = await chrome.evaluate<readonly string[]>(LOOSE_SANS_STACKS);
-  if (loose.length === 0) return;
-  throw new Error(
-    `The pinned face was served, but this page still draws with ${loose.join(' and ')}, ` +
-      'so this side of the pair would be drawn in a face the other side does not have.',
+function pinFailure(pinned: Pinned, port: number): string {
+  const drawn = pinned.stacks.join(' and ');
+  if (pinned.state === 'unloaded') {
+    return (
+      `The page never took the pinned face from ${faceUrl(port)}. ` +
+      'Check nothing else is on that port, and pass --face-port to move it.'
+    );
+  }
+  if (pinned.state === 'nothing-to-rewrite') {
+    return (
+      `This page draws with ${drawn} and no stylesheet rule declares it, ` +
+      'so there is nothing to rewrite and the two sides cannot be pinned to one face.'
+    );
+  }
+  return (
+    `The pinned face was served, but this page still draws with ${drawn}, ` +
+    'so this side of the pair would be drawn in a face the other side does not have.'
   );
 }
 
@@ -382,18 +418,7 @@ export async function pinTextFace(port: number): Promise<void> {
   const faces = textWeights().map(
     (weight) => `${weight} ${String(FACE_CHECK_SIZE_PX)}px "${FACE_FAMILY}"`,
   );
-  await injectStylesheet(port, faces);
-  await waitForFaces(port, faces);
-
-  const loose = await chrome.evaluate<readonly string[]>(LOOSE_SANS_STACKS);
-  if (loose.length === 0) return;
-
-  const rewritten = await chrome.evaluate<number>(rewriteStacks(loose));
-  if (rewritten === 0) {
-    throw new Error(
-      `This page draws with ${loose.join(' and ')} and no stylesheet rule declares it, ` +
-        'so there is nothing to rewrite and the two sides cannot be pinned to one face.',
-    );
-  }
-  await checkNothingIsLoose();
+  const pinned = await chrome.evaluate<Pinned>(pinSource(port, faces));
+  if (pinned.state === 'pinned') return;
+  throw new Error(pinFailure(pinned, port));
 }

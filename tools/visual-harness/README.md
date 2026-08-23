@@ -136,7 +136,7 @@ It proves nothing about any of the following, and a reviewer should not read it 
 - **Density.** Captures are taken at one device pixel per CSS pixel, not at the phone's three, so they are the right size and not the right sharpness.
 - **The date.** No picture is taken on the real date. Under the harness flag the app's clock is a fixed instant, so two captures a week apart carry the same words; see "The two pictures of a pair". That is what a frozen picture needs and it is also a thing the instrument is blind to: a defect that only shows on a Sunday, or on the last day a forecast covers, is a defect no capture here will ever draw.
 
-- **A running animation.** `diary-loading` is the one surface photographed while something is still moving, which is the skeleton's own shimmer, so it is the one pair that does not reproduce bit for bit: it scored colour 0.987 light and 0.980 dark on the run that proved the baseline, against a floor of 0.90. That is the whole of the instrument's own unsteadiness on this catalogue and it is stated rather than tuned away, because tightening the floor to catch it would fail the only surface that is honestly moving.
+- **A running animation.** `diary-loading` is the one surface photographed while something is still moving, which is the skeleton's own shimmer, so it is the one pair that does not reproduce bit for bit: it scored colour 0.987 light and 0.980 dark on the run that proved the baseline, against a floor of 0.90. That is the whole of the instrument's own unsteadiness on this catalogue and it is stated rather than tuned away, because tightening the floor to catch it would fail the only surface that is honestly moving. The wait before its shutter is told to allow an animation and nothing else, so it still waits for the structure and the words to settle and it counts the frames it let past; every other surface is held to a page that has genuinely stopped. Waiting on the clock there instead cost that one pair two minutes of every run and never once proved anything, because a loop that never ends can only ever run the ceiling out.
 
 For anything in that list, use the device route below.
 
@@ -175,6 +175,9 @@ So until it was closed, the shape score could not separate a layout defect from 
 Both sides load the same file rather than resolve the same name, because resolving a name is the failure being removed.
 The face is Roboto, which is what both stacks already reach on a real Android handset, and `assets/fonts/README.md` records where the file came from and why that cut.
 The serif is untouched and is the control: it was already one file on both sides, it measured 124 against 125 before, and it does not move.
+
+All of it happens in one page function: the stylesheet goes in, the faces are waited for, every loose stack is found, the rules are rewritten and the page is read a second time to prove the rewrite bit, without the page and this process taking turns.
+The second reading is the check the module exists for and it is not the thing that made this slow; the five separate commands it used to take were.
 
 None of this changes the product.
 The app gains no hardcoded family, `ds-shared.css` is the design project's own file and is not this repository's to change, and nothing on a phone reads any of it.
@@ -746,17 +749,26 @@ A reading that quietly answered nothing would be frozen as nothing and would the
 Every picture prints one line, whether it was taken or the capture failed on the way to it.
 
 ```
-garden-allotment-quiets.light  21.8s  reach 6.4s (1 look) · press Garden 2.4s (1 look) ·
-  press Allotment 2.5s (1 look) · press 11 containers are fine 2.4s (1 look) ·
-  drawn 0.5s (1 look) · still 0.9s (0 changes) · words 0.3s (612 characters)
+garden-count.light  14.6s  reach 3.3s (1 look) · press Garden 1.9s (1 look) ·
+  press Back beds 1.8s (1 look) · press Lettuce 2 1.8s (1 look) · drawn 0.3s (1 look) ·
+  claim 0.0s · face 0.3s · frame 0.1s · scroll 0.3s · still 0.7s (0 changes) ·
+  shot 0.5s · words 0.3s (954 characters)
 ```
 
 Read it left to right.
 `reach` is seeding storage and reloading until the app is ready, which the section above defines.
 Each `press` is one step, and it says how many times the page had to be looked at and how many presses the page retired underneath it.
-`drawn` is the wait for the words only this surface draws.
-`still` is the wait for the page to stop changing before the shutter.
+`drawn` is the wait for the words only this surface draws, and the page's own title comes back with that same reading rather than being asked for again.
+`claim` is the geometry a surface states about itself, and it is nought on every surface that states none, because those cost no browser command at all.
+`face` is pinning the text face, which is one command however much it has to rewrite.
+`frame` is sizing the window, and `scroll` is putting the shutter where the surface asks for it.
+`still` is the wait for the page to stop changing before the shutter, and where a surface is allowed an animation it also says how many frames of it went past.
+`shot` is the picture: selecting the page this harness drives, and taking it.
 `words` is the reading taken after it, and its count is how long that screen's own copy is; a screen over 3000 characters costs one more browser command per 3000 after that, which today is `notices` and nothing else.
+
+**Every one of those spans but `still` is a browser command or two, and a browser command is a process of its own talking to the bridge.**
+So each costs about 0.3s whatever it asks for, and the part of a picture that is neither reach nor press is very nearly a count of commands.
+The way to make it smaller is to ask fewer things rather than to ask them faster, which is what `docs/visual-comparison-cost-2026-08-24.md` measures and what the spans above are shaped by.
 
 A count above one on any of those is the number worth reading.
 A press costing several looks means the page was still arriving; a press with stale presses on it means the page committed between the reference being taken and the press landing.
