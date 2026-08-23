@@ -130,11 +130,13 @@ describe("what the reviewer is told about the product's own past requests", () =
   });
 
   it('keeps the diary fenced and marks each line by who acted rather than who wrote', () => {
-    // Who acted is true under both of the write paths the schema allows; who
-    // wrote the words is not, so the label stops at the actor.
+    // The label names the actor and asserts nothing else. Five of the six
+    // `user` entries in the judgement set are not completed jobs, and two of
+    // the veto rules need a `user` line to be readable as a report about the
+    // garden rather than as work done.
     const prompt = reviewPrompt(CASE.candidates, CASE.context);
     expect(prompt).toContain('A line marked (engine) is this product acting');
-    expect(prompt).toContain('a line marked (user) is the gardener having done the job');
+    expect(prompt).toContain('a line marked (user) is something the gardener did or reported');
     expect(prompt).not.toContain('writes the words of both');
     expect(prompt).not.toContain('written by the gardener');
     expect(prompt).toContain('-----BEGIN GARDENER TEXT-----');
