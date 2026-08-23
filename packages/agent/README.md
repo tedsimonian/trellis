@@ -218,7 +218,9 @@ Three things in that table, and they have different causes.
 
 **The two tier changes are neither.** `anthropic/claude-opus-5` and `alibaba/qwen3.7-flash` are measured by the four capability probes, which this branch did not touch, and both now hold a strict schema through this gateway where they refused one on 2026-08-12. That is the provider side moving, and it is the reason admission is measured again rather than remembered.
 
-**The choice does not move.** `google/gemini-2.5-flash-lite` still scores 18 of 18 and is still the cheapest model that does, at a fiftieth of what the dearest clearing model costs.
+**The choice does not move.** `google/gemini-2.5-flash-lite` still scores 18 of 18, and it is the only model that has scored 18 of 18 on both runs, at a fiftieth of what the dearest clearing model costs.
+It is not the cheapest model clearing the bar: `openai/gpt-5-nano` is half the input price at the same output price, and it scored 18 of 18 on 2026-08-22 against 16 of 18 on 2026-08-13, so it has one run at full marks where this one has two.
+One run at full marks is not two, and that is the whole of the ground for holding the choice here rather than moving it; whether it is ground enough is filed as `trellis-review-job-may-belong-on-a-cheaper-model`, which this task blocks.
 What does move is the fallback: `openai/gpt-5-mini` was one miss below a perfect score and is now level with the first rung, so the second rung is a real fallback rather than a formality.
 
 ## The choices

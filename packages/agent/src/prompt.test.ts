@@ -129,11 +129,14 @@ describe("what the reviewer is told about the product's own past requests", () =
     expect(prompt).toContain('the gardener has reported doing it');
   });
 
-  it("keeps the diary fenced and stops calling all of it the gardener's word", () => {
-    // Both diary voices sit in one table, so the label names both rather than
-    // making the mistake the task history made in the other direction.
+  it('keeps the diary fenced and marks each line by who acted rather than who wrote', () => {
+    // Both diary voices sit in one table and this product writes the words of
+    // both, so the mark names the actor and the label says whose words they are.
     const prompt = reviewPrompt(CASE.candidates, CASE.context);
-    expect(prompt).toContain('Lines marked (engine) are written by this product');
+    expect(prompt).toContain('A line marked (engine) is this product acting');
+    expect(prompt).toContain('a line marked (user) is the gardener having done the job');
+    expect(prompt).toContain('This product writes the words of both');
+    expect(prompt).not.toContain('written by the gardener');
     expect(prompt).toContain('-----BEGIN GARDENER TEXT-----');
   });
 
