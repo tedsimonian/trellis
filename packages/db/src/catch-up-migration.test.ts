@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { describe, expect, it } from 'vitest';
 
-import { loadAuthShim, loadMigrations } from './migrations.js';
+import { byMigrationOrder, loadAuthShim, loadMigrations } from './migrations.js';
 import { readSchemaFromMigrations, readSchemaShape, type SchemaShape } from './schema.js';
 
 /**
@@ -11,6 +11,14 @@ import { readSchemaFromMigrations, readSchemaShape, type SchemaShape } from './s
  * between `0032` and `0033`. See its own header for why.
  */
 const CATCH_UP = '00325_types_added_to_0001_after_it_was_applied.sql';
+
+/**
+ * The generated catch-up that opens by altering one of the eight types.
+ *
+ * This is the file `pnpm db:migrate --environment development` died on, on
+ * 22 August 2026, with `type "late_sowing_habit" does not exist`.
+ */
+const NEXT_CATCH_UP = '0033_enum_catchup.sql';
 
 /**
  * The eight Postgres types the development project had never received.
@@ -44,15 +52,41 @@ const NINE_LABEL_ARCHETYPE = `
 `;
 
 /**
+ * Reads one migration off disk.
+ *
+ * @param name - The filename.
+ * @returns The SQL in it.
+ * @throws {Error} When the file is not there under that name.
+ */
+async function readMigration(name: string): Promise<string> {
+  const migration = (await loadMigrations()).find((entry) => entry.name === name);
+  if (migration === undefined) throw new Error(`supabase/migrations holds no ${name}.`);
+  return migration.sql;
+}
+
+/**
  * Reads the catch-up migration off disk.
  *
  * @returns The SQL in it.
  * @throws {Error} When the file is not there under the name above.
  */
 async function readCatchUp(): Promise<string> {
-  const migration = (await loadMigrations()).find((entry) => entry.name === CATCH_UP);
-  if (migration === undefined) throw new Error(`supabase/migrations holds no ${CATCH_UP}.`);
-  return migration.sql;
+  return readMigration(CATCH_UP);
+}
+
+/**
+ * Applies some SQL to a fresh in-process PostgreSQL and throws what it throws.
+ *
+ * @param statements - The SQL to apply, in order.
+ * @throws {Error} Whatever PostgreSQL refuses.
+ */
+async function apply(statements: readonly string[]): Promise<void> {
+  const database = new PGlite();
+  try {
+    for (const sql of statements) await database.exec(sql);
+  } finally {
+    await database.close();
+  }
 }
 
 /**
@@ -127,5 +161,34 @@ describe('the catch-up for the types added to 0001 after it was applied', () => 
     } finally {
       await database.close();
     }
+  });
+});
+
+describe('where the catch-up applies in the run', () => {
+  it('is handed back after 0032 and before 0033, which is the only place it can go', async () => {
+    // `0033_enum_catchup.sql` alters one of the eight types, so a reader that
+    // applied this file after it would apply it too late to be any use.
+    const names = (await loadMigrations()).map((migration) => migration.name);
+    const at = names.indexOf(CATCH_UP);
+    expect(at).toBeGreaterThan(0);
+    expect(names[at - 1]).toMatch(/^0032_/);
+    expect(names[at + 1]).toBe(NEXT_CATCH_UP);
+  });
+
+  it('orders by version rather than by filename, which disagree at five digits', () => {
+    // `_` is above every digit in the character set, so a filename sort puts
+    // `00325` before `0032`, and a version sort puts it after.
+    expect(byMigrationOrder(CATCH_UP, '0032_what_the_shade_is_standing_until.sql')).toBeGreaterThan(
+      0,
+    );
+    expect(byMigrationOrder(CATCH_UP, NEXT_CATCH_UP)).toBeLessThan(0);
+  });
+
+  it('is what lets the next catch-up apply at all', async () => {
+    // The failure this whole change is about, reproduced: a database that never
+    // received `late_sowing_habit` refuses the migration that alters it.
+    const next = await readMigration(NEXT_CATCH_UP);
+    await expect(apply([next])).rejects.toThrow(/late_sowing_habit/);
+    await expect(apply([await readCatchUp(), next])).resolves.toBeUndefined();
   });
 });
