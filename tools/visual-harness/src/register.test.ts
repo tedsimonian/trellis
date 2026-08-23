@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { anythingDrifted, compare, coverageOf, runCouldNotDoItsJob } from './compare.js';
-import { captureFileName, DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
+import { captureFileName, DEVICE_HEIGHT, DEVICE_WIDTH, wordsFileName } from './device.js';
 import { canvasOf, fill, writeRaster, type Canvas } from './raster.js';
 import {
   appliesTo,
@@ -15,6 +15,7 @@ import {
   registerFaults,
   type Divergence,
 } from './register.js';
+import { writeWords } from './words.js';
 
 /**
  * The register is the one part of this instrument that can lie, so it is the
@@ -33,6 +34,9 @@ import {
  * written for the purpose, because staleness is a fact about pixels and no
  * amount of reasoning over the entry alone can produce it.
  */
+
+/** What both sides of every pair here say, so that only the pictures differ. */
+const WORDS = 'Today\nSow the radish outdoors';
 
 /** A colour the whole of both pictures is painted, so that only the band differs. */
 const GROUND = [244, 240, 232] as const;
@@ -183,6 +187,11 @@ describe('a register read against real pictures', () => {
     fill(repainted, BAND, DRIFTED);
     for (const surface of ['tasks', 'you']) {
       await writeRaster(join(baseline, captureFileName(surface, 'light', 'app')), proto);
+      // Both sides say the same thing, so that everything measured here is a
+      // fact about the pictures. `words.test.ts` is where the other axis lives.
+      for (const where of [baseline, directory]) {
+        await writeWords(join(where, wordsFileName(surface, 'light', 'app')), WORDS);
+      }
     }
     await writeRaster(join(directory, captureFileName('tasks', 'light', 'app')), striped);
     await writeRaster(join(directory, captureFileName('you', 'light', 'app')), repainted);
@@ -288,6 +297,8 @@ describe('a register read against real pictures', () => {
     expect(comparison.pairs[0]?.absent).toEqual([
       join(baseline, 'diary.light.app.png'),
       join(directory, 'diary.light.app.png'),
+      join(baseline, 'diary.light.app.txt'),
+      join(directory, 'diary.light.app.txt'),
     ]);
     expect(runCouldNotDoItsJob(comparison)).toBe(true);
   });

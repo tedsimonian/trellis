@@ -1,0 +1,7 @@
+6 of 7
+How much time do you have?
+This sets how many jobs I hand you in a week. It does not decide what you can grow.
+About 10 minutes a week
+About 30 minutes a week
+An hour a week or more
+Ten minutes a week still grows radishes. It grows fewer of them.

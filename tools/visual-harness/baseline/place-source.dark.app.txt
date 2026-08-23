@@ -1,0 +1,22 @@
+Your place
+Your garden is in
+Minneapolis, MN
+Zone 5a
+From the USDA plant hardiness zone map.
+What the record says
+Coldest night, on average
+-20°F
+Last frost, most years
+21 April
+Later than that, one year in ten
+3 May
+First frost, most years
+14 October
+Earlier than that, one year in ten
+25 September
+Growing season
+176 days
+Soil reaches 50°F
+11 April
+Hide where they come from
+Counted from 30 years of daily records for this place. Derived from Open-Meteo era5_land daily minimum air temperature and 6 cm soil temperature at 44.98,-93.26 for 1995-01-01 to 2024-12-31, timezone America/Chicago.

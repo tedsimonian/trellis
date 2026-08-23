@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { compare, runCouldNotDoItsJob, type CompareRequest } from './compare.js';
 import { DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
 import { canvasOf, fill, isOneColour, writeRaster, type Raster } from './raster.js';
+import { writeWords } from './words.js';
 
 /**
  * A capture that drew nothing has to fail the run, and this is the proof.
@@ -37,6 +38,12 @@ const SURFACE = 'onboarding-read-back';
 
 /** The file both sides of the pair are written under, one in each directory. */
 const FILE = `${SURFACE}.light.app.png`;
+
+/** The reading beside it, which is what the picture question here is not about. */
+const WORDS_FILE = `${SURFACE}.light.app.txt`;
+
+/** What both sides say, so that only the picture differs. */
+const WORDS = 'Your garden\nThree containers';
 
 /**
  * A picture of one flat colour, which is what a page that rendered no screen
@@ -102,6 +109,8 @@ describe('a comparison handed a blank capture', () => {
   async function writePair(frozen: Raster, app: Raster): Promise<void> {
     await writeRaster(join(baseline, FILE), frozen);
     await writeRaster(join(directory, FILE), app);
+    await writeWords(join(baseline, WORDS_FILE), WORDS);
+    await writeWords(join(directory, WORDS_FILE), WORDS);
   }
 
   it('refuses to judge the pair and fails the run', async () => {

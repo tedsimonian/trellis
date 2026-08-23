@@ -20,6 +20,7 @@ import { judgedShare, type PairMeasurement } from './measure.js';
 import { readRaster, writeRaster } from './raster.js';
 import { regionOf, authorityOf } from './register.js';
 import { CELL_FLOOR, COLOUR_FLOOR, STRUCTURE_FLOOR } from './thresholds.js';
+import { CHANGES_QUOTED, type WordsOutcome } from './words.js';
 
 /**
  * What the page is called, in the tab and at the top of it.
@@ -86,8 +87,20 @@ async function writeSheet(directory: string, pair: PairOutcome): Promise<string>
 function summaryOf(pair: PairOutcome): string {
   const measurement = pair.measurement;
   if (measurement === null) return 'not measured';
-  if (pair.outcome === 'excluded') return 'the register excused the whole picture';
-  return `shape ${score(measurement.structure)} colour ${score(measurement.colour)} - ${measurement.where}`;
+  const words = pair.words === null ? 'words not read' : wordsSaid(pair.words);
+  if (measurement.judged === 0) return `the register excused the whole picture - ${words}`;
+  return `shape ${score(measurement.structure)} colour ${score(measurement.colour)} ${words} - ${measurement.where}`;
+}
+
+/**
+ * What the words came to, as a summary line writes it.
+ *
+ * @param words - What the two readings came to.
+ * @returns The phrase.
+ */
+function wordsSaid(words: WordsOutcome): string {
+  if (words.same) return 'words same';
+  return `words ${words.changed.length} ${words.changed.length === 1 ? 'line' : 'lines'} changed`;
 }
 
 /**
@@ -129,18 +142,33 @@ function escaped(value: string): string {
 }
 
 /**
- * Sorts pairs so that the worst is first.
+ * Where each outcome sorts, worst first.
  *
- * A pair with no measurement sorts above everything, because a missing picture
- * is a broken run rather than a bad score.
+ * By the outcome before the score, because a pair that drifted on its words
+ * alone scores a perfect shape and would otherwise sort below every pair that
+ * matched. A pair with no measurement sorts above everything, because a missing
+ * picture is a broken run rather than a bad score.
+ */
+const OUTCOME_ORDER: Readonly<Record<PairOutcome['outcome'], number>> = {
+  missing: 0,
+  blank: 0,
+  drifted: 1,
+  matches: 2,
+  excluded: 3,
+};
+
+/**
+ * Sorts pairs so that the worst is first.
  *
  * @param pairs - The pairs.
  * @returns The same pairs, worst first.
  */
 export function worstFirst(pairs: readonly PairOutcome[]): readonly PairOutcome[] {
-  const rank = (pair: PairOutcome): number =>
-    pair.outcome === 'excluded' ? Number.POSITIVE_INFINITY : (pair.measurement?.structure ?? -1);
-  return [...pairs].sort((first, second) => rank(first) - rank(second));
+  const rank = (pair: PairOutcome): number => OUTCOME_ORDER[pair.outcome];
+  const score = (pair: PairOutcome): number => pair.measurement?.structure ?? -1;
+  return [...pairs].sort(
+    (first, second) => rank(first) - rank(second) || score(first) - score(second),
+  );
 }
 
 /**
@@ -150,16 +178,53 @@ export function worstFirst(pairs: readonly PairOutcome[]): readonly PairOutcome[
  * @returns The markup.
  */
 function rowFor(pair: PairOutcome): string {
-  const measurement = pair.outcome === 'excluded' ? null : pair.measurement;
+  const measurement = pair.measurement?.judged === 0 ? null : pair.measurement;
   const cells = [
     `<td class="name">${escaped(pair.surface)}</td>`,
     `<td>${escaped(pair.theme)}</td>`,
     `<td class="figure">${pair.width}</td>`,
     figureCells(measurement),
+    wordsCell(pair.words),
     `<td><span class="verdict ${pair.outcome}">${pair.outcome}</span></td>`,
-    `<td class="where">${escaped(whereFor(pair, measurement))}</td>`,
+    `<td class="where">${escaped(whereFor(pair, measurement))}${changedLines(pair.words)}</td>`,
   ];
   return `<tr>${cells.join('')}</tr>`;
+}
+
+/**
+ * A row's words cell.
+ *
+ * @param words - What the two readings came to, or null where one was missing.
+ * @returns The markup.
+ */
+function wordsCell(words: WordsOutcome | null): string {
+  if (words === null) return '<td class="figure">-</td>';
+  if (words.same) return '<td class="figure">same</td>';
+  return `<td class="figure">${words.changed.length}</td>`;
+}
+
+/**
+ * The lines a row's two readings disagree about, quoted under the sentence.
+ *
+ * Quoted rather than counted, because a copy change is the finding and the
+ * person reading this page wants to see which sentence it was without opening
+ * two files. A screen rebuilt is every line of it and does not need quoting to
+ * be understood, so the list stops and says how many are left.
+ *
+ * @param words - What the two readings came to, or null where one was missing.
+ * @returns The markup, or an empty string where they agree.
+ */
+function changedLines(words: WordsOutcome | null): string {
+  if (words === null || words.same) return '';
+  const quoted = words.changed
+    .slice(0, CHANGES_QUOTED)
+    .map(
+      (change) =>
+        `<li class="${change.kind}">${change.kind === 'gone' ? '-' : '+'} ${escaped(change.line)}</li>`,
+    );
+  const rest = words.changed.length - quoted.length;
+  const more = rest > 0 ? `<li class="muted">and ${rest} more</li>` : '';
+  return `<ul class="words">${quoted.join('')}${more}</ul>`;
 }
 
 /**
@@ -195,7 +260,7 @@ function figureCells(measurement: PairMeasurement | null): string {
  */
 function whereFor(pair: PairOutcome, measurement: PairMeasurement | null): string {
   if (measurement !== null) return measurement.where;
-  if (pair.outcome === 'excluded')
+  if (pair.measurement !== null)
     return 'nothing was judged: the register excused the whole picture';
   if (pair.blank.length > 0) return `${pair.blank.join(', ')}: one colour and nothing else`;
   return pair.absent.join(', ');
@@ -322,6 +387,10 @@ td.where { color:var(--muted); }
 ul.reasons { padding-left:18px; max-width:100ch; }
 ul.reasons li { margin-bottom:6px; }
 details summary { cursor:pointer; color:var(--muted); }
+ul.words { list-style:none; margin:6px 0 0; padding:0; font-family: ui-monospace, monospace; font-size:12px; }
+ul.words li { white-space:pre-wrap; }
+ul.words li.gone { color:var(--bad); }
+ul.words li.new { color:var(--good); }
 `.trim();
 
 /**
@@ -379,8 +448,10 @@ That prototype is a frozen artefact no machine we have can refresh, it was drawn
 The captain retired it on 21 August 2026 and a card-driven reference will be built deliberately in its place.
 Until then, nothing on this page is evidence that a screen is drawn correctly.</p>
 </div>
-<p class="lede">A pair matches when its shape scores ${STRUCTURE_FLOOR.toFixed(2)} or better and, over the parts both sides draw the same, its colours score ${COLOUR_FLOOR.toFixed(2)} or better.
+<p class="lede">A pair matches when its shape scores ${STRUCTURE_FLOOR.toFixed(2)} or better, when its colours score ${COLOUR_FLOOR.toFixed(2)} or better over the parts both sides draw the same, and when both sides say exactly the same words.
 The share is how much of the picture fell through ${CELL_FLOOR.toFixed(2)} cell by cell, which is what the third panel of a contact sheet paints.</p>
+<p class="lede">The words are read off the page at the moment the picture is taken and frozen beside it, because the picture cannot see a sentence swapped for another sentence of about the same length: three merged copy changes scored 0.975, 0.995 and 0.996 and all three were reported as matching.
+The words column counts the lines the two sides disagree about, and the lines themselves are quoted in the row.</p>
 <p class="lede">${gatingNote(gating)}</p>
 
 <div class="tiles">${countsFor(counts, comparison)}</div>
@@ -388,7 +459,7 @@ The share is how much of the picture fell through ${CELL_FLOOR.toFixed(2)} cell 
 <h2>Every pair, worst first</h2>
 <div class="scroll">
 <table>
-<thead><tr><th>Surface</th><th>Palette</th><th>Width</th><th>Shape</th><th>Colour</th><th>Drifted</th><th>Judged</th><th>Verdict</th><th>Where the difference is</th></tr></thead>
+<thead><tr><th>Surface</th><th>Palette</th><th>Width</th><th>Shape</th><th>Colour</th><th>Drifted</th><th>Judged</th><th>Words</th><th>Verdict</th><th>Where the difference is</th></tr></thead>
 <tbody>
 ${worstFirst(comparison.pairs).map(rowFor).join('\n')}
 </tbody>
@@ -407,7 +478,7 @@ Read the entry, satisfy yourself the change is the one it describes, and re-base
 ${knownWrongFor()}
 
 <h2>The contact sheets</h2>
-<p class="lede">One a drifted pair: the frozen picture, the one just taken, and the fresh one drained of colour with the disagreement painted back onto it. A hatched wash is a region the register took out of the judgement.</p>
+<p class="lede">One a pair whose picture drifted: the frozen picture, the one just taken, and the fresh one drained of colour with the disagreement painted back onto it. A hatched wash is a region the register took out of the judgement. A pair that drifted on its words alone has no sheet, because its two pictures agree; its changed lines are in the table above.</p>
 ${drifted.map(sheetFor).join('\n')}
 </main>
 </body>
@@ -470,7 +541,9 @@ export async function writeReport(
   comparison: Comparison,
   gating: boolean,
 ): Promise<readonly string[]> {
-  const drifted = worstFirst(comparison.pairs).filter((pair) => pair.outcome === 'drifted');
+  const drifted = worstFirst(comparison.pairs).filter(
+    (pair) => pair.measurement !== null && pair.measurement.verdict === 'drifted',
+  );
   const written: string[] = [];
   for (const pair of drifted) written.push(await writeSheet(directory, pair));
   const page = 'index.html';
