@@ -80,6 +80,12 @@ A third shape, `tomorrow night`, shipped in the first pass and came straight bac
 The slot is filled at generation and frozen into `tasks.headline` at promotion, and the one card that survives a cold snap is the earliest one, so a card raised the day before a frost was still the card on the screen on the night itself and read `Cover the tomato tomorrow night` about the night after the frost, under a push saying tonight.
 `tonight` is the only relative phrase the product may write, because a frost window now closes at dusk on the frosty night and so cannot survive its own evening; everything further out is absolute.
 
+The one card that survives a cold snap cost two more things, and both were closed on 23 August 2026.
+A card cannot be reworded once it is written, and `rejectForDuplicate` refused every later candidate for the same night, so the card kept the night and the band it was raised with: a snap that sharpened from the elevated band to the high one was still worth urgency 4, and the frost interrupt reads that figure to decide whether it breaks through, so a forecast three days old decided whether the gardener was woken.
+A nearer night entering the forecast under an open card for a later one was swallowed the same way.
+Both are closed by letting a fresher frost candidate retire the card it would otherwise duplicate, which is `supersededFrostTasks` in `packages/task-engine/src/frost-supersession.ts`, and by reading the band off tonight's own forecast at the interrupt rather than off the card.
+The window's other end was closed at the same time: a pass running after the cover hour on the frosty night asked for a window of negative length, and the family's six-hour floor answered with a last day after the night the card names.
+
 ### 2. A live frost card never says the word Frost
 
 `deadlineKicker` in `apps/app/src/day/copy.ts` returns `Today is the last day` at `days <= 0` and `Tomorrow is the last day` at `days === 1`, both before it reaches the weather branch.

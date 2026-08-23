@@ -1,6 +1,7 @@
 import {
   WINDOW_BOUNDS_BY_FAMILY,
   formatIsoDate,
+  lastUsableDate,
   parseIsoDate,
   type StageKey,
   type TaskFamily,
@@ -404,6 +405,41 @@ describe('frost protection', () => {
 
     expect(frost?.slot_values['frost_night']).toBe('tonight');
     expect(frost?.window_end.toISOString()).toBe('2027-04-16T18:00:00.000Z');
+  });
+
+  it('closes on the frosty day for a pass that runs after the cover hour', async () => {
+    // The `trellis/forecast.changed` pass runs at whatever instant the event
+    // fires, so a Minneapolis garden reaches this every afternoon from two
+    // o'clock. Asked for a window that has already ended, the family's six-hour
+    // floor answered with an end on the day after the frost, so the closing
+    // hatch and the kicker named tomorrow over a headline saying tonight.
+    const afterDusk = new Date('2027-04-15T20:00:00.000Z');
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        at: afterDusk,
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost?.slot_values['frost_night']).toBe('tonight');
+    // The last instant that still reads back as the frost's own day, because a
+    // fleece goes on after dusk and dropping the card would be worse.
+    expect(frost?.window_end.toISOString()).toBe('2027-04-16T00:00:00.000Z');
+    expect(lastUsableDate(frost!)).toBe('2027-04-15');
+    expect(frost?.window_clamped_to_band).toBe(true);
   });
 
   it('never fires for a hardy crop, whatever the forecast says', async () => {

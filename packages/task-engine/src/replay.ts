@@ -19,6 +19,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { generateCandidates, type HeldCandidate } from './generate.js';
 import { settledSpace } from './end.js';
+import { supersededFrostTasks } from './frost-supersession.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';
@@ -153,6 +154,20 @@ export interface SeasonInput {
 export interface ReplayedSeason {
   readonly days: readonly SeededDay[];
   readonly units: UnitPreferences;
+  /**
+   * Candidates the walk retired, by identifier, which the caller must drop too.
+   *
+   * A frost card whose night or band moved under it is replaced rather than
+   * repeated; see `supersededFrostTasks`. The replay drops the retired task out
+   * of its own ledger so the fresh candidate is no longer a duplicate, and the
+   * days it was released on are the caller's: `carried` names days this walk
+   * does not emit, and the gardener must never hold both the stale card and the
+   * one that replaced it.
+   *
+   * Empty for a first season, which carries nothing behind it, and empty for a
+   * walk over one committed recording, where a forecast row's band never moves.
+   */
+  readonly retracted: readonly string[];
 }
 
 /**
@@ -324,6 +339,7 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
   const units = unitsFor(input.spaces);
   const ledger: Task[] = [...carriedTasks(input.carried ?? [], units)];
   const days: SeededDay[] = [];
+  const retracted: string[] = [];
 
   for (const date of planningDays(input.climate, input.forecast)) {
     const at = parseIsoDate(date);
@@ -370,6 +386,8 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
         // their own.
         releasedThisWeek: releasedInTheWeekBefore(ledger, at),
       });
+      retract(ledger, outcome.superseded);
+      retracted.push(...outcome.superseded.map((task) => task.id));
       ledger.push(...outcome.tasks);
       released.push(...outcome.released);
       held.push(...speakableHolds(outcome.held));
@@ -377,7 +395,29 @@ export function replaySeason(input: SeasonInput): ReplayedSeason {
     days.push({ date, released, held });
   }
 
-  return { days, units };
+  return { days, units, retracted };
+}
+
+/**
+ * Drops every retired task out of the ledger, in place.
+ *
+ * The ledger is what `openIn` reads, so a task still on it after this walk
+ * decided to replace it would refuse the replacement as a duplicate on every
+ * remaining day of the season.
+ *
+ * Only the ledger, because the days this walk has already emitted cannot hold
+ * one: a forecast row's band never moves between the days of a single walk, so
+ * the only card a walk ever retires came in on `carried`, which is the caller's
+ * to drop. `ReplayedSeason.retracted` is how it is told.
+ *
+ * @param ledger - Every task the replay is carrying, mutated in place.
+ * @param superseded - The tasks this day replaced.
+ */
+function retract(ledger: Task[], superseded: readonly Task[]): void {
+  const gone = new Set(superseded.map((task) => task.id));
+  const kept = ledger.filter((task) => !gone.has(task.id));
+  ledger.length = 0;
+  ledger.push(...kept);
 }
 
 /** Everything one day of the pass needs. The caller holds the state between days. */
@@ -415,6 +455,15 @@ export interface DayOutcome {
   readonly held: readonly HeldCandidate[];
   /** Every candidate the validator judged, released or refused, with its reason. */
   readonly judged: readonly JudgedCandidate[];
+  /**
+   * Open frost tasks this day replaced rather than repeated.
+   *
+   * See `supersededFrostTasks`. The caller holds the open set, so retiring them
+   * is the caller's: the replay drops them from its own ledger, the scheduled
+   * pass cancels them through `set_task_status`, and both reach the same garden
+   * because the judgement behind them is one function.
+   */
+  readonly superseded: readonly Task[];
 }
 
 /**
@@ -437,13 +486,25 @@ export interface DayOutcome {
  * @returns What the day released, held and refused.
  */
 export function runDay(input: DayInput): DayOutcome {
-  const context = { ...input, releasedToday: 0 };
-  const { candidates, held } = generateCandidates(context);
+  const { candidates, held } = generateCandidates({ ...input, releasedToday: 0 });
+  // The generator reads nothing about which tasks are open, so what it proposes
+  // is the honest test of what today would ask for and can be compared with what
+  // the gardener is already holding. A frost card the fresh candidate replaces
+  // comes out of the open set before validation, or `rejectForDuplicate` would
+  // refuse the replacement against the very card it replaces.
+  const superseded = supersededFrostTasks(input.openTasks, candidates);
+  const retired = new Set(superseded.map((task) => task.id));
+  const context = {
+    ...input,
+    releasedToday: 0,
+    openTasks: input.openTasks.filter((task) => !retired.has(task.id)),
+  };
   const { validated, judged } = validateCandidates(context, candidates);
   return {
     released: validated,
     tasks: validated.map((candidate) => synthesise(candidate, input.at, input.units)),
     held,
     judged,
+    superseded,
   };
 }

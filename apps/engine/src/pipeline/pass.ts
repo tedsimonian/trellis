@@ -13,7 +13,7 @@ import {
   validateCandidates,
 } from '@trellis/task-engine';
 
-import { assumedNotDoneLines, cancelledLines } from '../copy.js';
+import { assumedNotDoneLines, cancelledLines, supersededLines, type DiaryLines } from '../copy.js';
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
@@ -47,7 +47,12 @@ import { forecastSummary, gardenSummary } from './summary.js';
 /** What one pass did, in the terms an operator and a test both read. */
 export interface PassResult {
   readonly gardenSpaceId: string;
-  /** Open tasks whose weather stopped holding, now cancelled. */
+  /**
+   * Open tasks the pass retired, each carrying which of the two it was.
+   *
+   * A task whose weather stopped holding, and a frost card a fresher warning
+   * replaced. See `Cancellation.statusReason`.
+   */
   readonly cancelled: readonly Cancellation[];
   /** Every candidate the pass judged, whichever way it went. */
   readonly judged: readonly JudgedCandidate[];
@@ -68,26 +73,43 @@ export interface PassResult {
 /** What a pass over a space that is not there returns. */
 const NO_SUCH_SPACE = null;
 
+/**
+ * What the book says about one retirement, which is not one sentence.
+ *
+ * A job that stopped being needed and a job that is being restated are two
+ * different events, and the diary is the one place a gardener meets either. The
+ * words are chosen from the typed reason rather than from the prose beside it,
+ * because the prose is the generator's and this is a claim about what happened
+ * to the card.
+ */
+function linesFor(cancellation: Cancellation): DiaryLines {
+  const { task, reason, statusReason } = cancellation;
+  return statusReason === 'superseded_by_new_task'
+    ? supersededLines(task.headline)
+    : cancelledLines(task.headline, reason);
+}
+
 /** Cancels one open task whose precondition stopped holding, and says so in the diary. */
 async function cancelOne(
   client: EngineClient,
   cancellation: Cancellation,
   at: Date,
 ): Promise<void> {
-  const { task, reason } = cancellation;
+  const { task, reason, statusReason } = cancellation;
   await setTaskStatus(client, {
     taskId: task.id,
     status: 'cancelled',
     // The fact, not the sentence. Which precondition failed is the generator's
     // to say and it says it in prose, so the typed reason is the one thing the
-    // engine can state without inventing a classification: it stopped holding.
-    reason: 'precondition_false',
+    // engine can state without inventing a classification: it stopped holding,
+    // or a later task covers the same work.
+    reason: statusReason,
     detail: reason,
     effectiveAt: at,
     // No template covers a cancellation, so the caller supplies both lines and
     // the function refuses the call without them. Section 5.7: a cancelled task
     // does not silently vanish.
-    diary: cancelledLines(task.headline, reason),
+    diary: linesFor(cancellation),
   });
 }
 
@@ -163,7 +185,15 @@ export async function runSpacePass(
   const cancellations = revalidate(context.openTasks, candidates, held, at);
   await cancelAll(client, cancellations, at);
 
-  const { judged: validatorJudged, validated } = validateCandidates(context, candidates);
+  // Validated against what the gardener is still holding, which is not what the
+  // pass opened with. A frost card the fresh candidate replaces has just been
+  // retired, and leaving it in the open set would have `rejectForDuplicate`
+  // refuse the replacement against the very card it replaces.
+  const stillOpenTasks = context.openTasks.filter(isStillOpen(cancellations));
+  const { judged: validatorJudged, validated } = validateCandidates(
+    { ...context, openTasks: stillOpenTasks },
+    candidates,
+  );
 
   const review = await reviewCandidates(agent.reviewer, validated, {
     garden_space_id: spaceId,
@@ -202,7 +232,7 @@ export async function runSpacePass(
   // that has just decided both. The tasks it reads are the ones still open
   // after everything above: the cancellations are already gone from
   // `context.openTasks`, and the promotions are `released`.
-  const stillOpen = [...context.openTasks.filter(isStillOpen(cancellations)), ...released];
+  const stillOpen = [...stillOpenTasks, ...released];
   const interrupt = await raiseFrostInterrupt(client, push, {
     tasks: stillOpen,
     forecast,

@@ -1818,6 +1818,18 @@ Measured from the pass instead, which is what it did until 22 August 2026, the w
 **A phrase that can outlive the day it was written on has to be absolute**, which is why there is no third shape: the slot is filled at generation and frozen into `tasks.headline` at promotion, and `tonight` is safe only because a frost window closes that same evening.
 A `tomorrow night` shape shipped beside those two for a day and was the multi-night window's first casualty: `rejectForDuplicate` refuses the fresh `tonight` candidate as overlapping and `coversDay` keeps the earlier card, so the gardener read `Cover the tomato tomorrow night` on the night of the frost.
 One card per frost follows from the same change, because `rejectForDuplicate` keys on an overlapping window and three 18-hour windows on three days never overlapped.
+That window is also cut to the end of the frosty day where the pass runs after the cover hour has gone, because `windowFor`'s six-hour floor answers a negative span with an end on the day after the frost.
+`frostWindow` in `packages/task-engine/src/generate.ts` is that clamp and it claims the existing `window_clamped_to_band` waiver rather than inventing a second one; the card is kept rather than dropped, because a fleece still goes on after dusk.
+
+**A frost card is the one job a fresher candidate replaces rather than repeats, and `supersededFrostTasks` is the whole of that judgement.**
+`packages/task-engine/src/frost-supersession.ts`, read by `revalidate` in the scheduled pass and by `runDay` in the replay, so the account and the device reach the same garden.
+A card is superseded where today's generator still proposes the same job for the same plant and names a different night or a different band, which are `lastUsableDate` and `urgency`: the night is read off the window rather than off the `frost_night` slot, because that slot holds a phrase and `tonight` said on two days names two nights, and the urgency is the band's faithful image under `FROST_URGENCY_BY_BAND`.
+The stale card is retired through `set_task_status` and the fresh one promoted through `promote_candidate` in the same pass, so there is no new grant and no new write path, and the pass validates against the open set the cancellations left rather than the one it opened with or `rejectForDuplicate` would refuse the replacement against the very card it replaces.
+`supersededLines` in `apps/engine/src/copy.ts` is what the book says, and both halves of it are load bearing: a supersession is not a cancellation, so the entry says the warning was replaced and says outright that the plants still need covering.
+**It is `frost.protect` alone and `rejectForDuplicate` is untouched.**
+An ordinary job's subject stands still while its card is open, so repeating it is right; a frost card's subject keeps moving under it, because one card spans every night of a warning and cannot be reworded.
+Whether some other family should be reissued when its own figures move is a separate question with a separate answer.
+Nothing fires inside a single walk over one committed recording, since a forecast row's band never moves between the days of one walk, so `tools/simulate` and `tools/simulate-season` are unchanged; `ReplayedSeason.retracted` is how the phone is told which day of its own history to drop the card from.
 
 **The nights are counted on the garden's own calendar, and `GenerationContext.today` is what holds it.**
 A forecast day is keyed on the date where the bed is standing, so counting from the UTC date of the pass instant is a different date for half the world at five in the morning: a Seoul pass runs at 20:00 UTC the day before, and a frost that night counted as a night away.
@@ -1830,6 +1842,8 @@ It is tracked as a follow-up rather than fixed here, because moving it changes w
 **The frost interrupt speaks on the night of the frost, and on no other night.**
 `task_notifications` is keyed on the task and the channel, so `record_notification` grants one task's claim on this channel exactly once, and a frost task now spans every night of the warning rather than one: sending on the pass that raised it left the frost night itself silent, which is what `deliver.ts` exempts the channel from quiet hours for.
 `INTERRUPT_ON_THE_NIGHT` in `apps/engine/src/notify/interrupt.ts` is that gate, and the early notice is not lost with it, because the card is on the day screen from the morning the task is raised.
+**Whether it breaks through is a question about tonight's weather**, so `bandBreaksThrough` asks the forecast the pass planned against rather than reading the urgency frozen onto the card at mint time: a cold snap first seen at the elevated band and sharpening to high would otherwise have a forecast three days old decide whether the gardener is woken on the night the plants die.
+It composes `frostUrgencyForBand` with `NOTIFICATION_POLICY.interruptUrgency`, which are the same two figures the generator reads, so which band earns the channel has one definition rather than a second threshold beside it.
 
 `docs/design-requests/2026-08-22-a-word-for-a-weather-job-past-its-window.md` holds the measurements, the seventh status the design system now publishes for a weather job past its window, and the six files the app changes once firstmate pushes the cards.
 

@@ -1,5 +1,5 @@
-import type { Task, TaskCandidate } from '@trellis/domain';
-import { TEMPLATES_BY_ID, type HeldCandidate } from '@trellis/task-engine';
+import type { StatusReason, Task, TaskCandidate } from '@trellis/domain';
+import { TEMPLATES_BY_ID, supersededFrostTasks, type HeldCandidate } from '@trellis/task-engine';
 
 /**
  * Window revalidation: re-testing every open task's own precondition against
@@ -23,16 +23,37 @@ import { TEMPLATES_BY_ID, type HeldCandidate } from '@trellis/task-engine';
  * every weather-independent family's "invalidated by" column reads "nothing
  * weather-related", so re-testing one would cancel a sowing job because the
  * gardener moved a planting on.
+ *
+ * **A job can also stop being justified in the shape it was written**, which is
+ * the second judgement here and is `frost.protect` alone. A frost window closes
+ * on the frosty night, so one card spans every night of a warning and cannot be
+ * reworded; a card whose night or band has moved under it is retired here and
+ * the fresh one is promoted in the same pass. `supersededFrostTasks` in the task
+ * engine is the judgement, held there because the device replay has to reach the
+ * same garden without a `tasks` table to cancel anything in.
  */
 
 /** What the diary says when the generator held the rule and gave no reason of its own. */
 const UNSTATED_REASON = 'the weather that justified it has changed';
+
+/** What the log records for a frost card a sharper one replaced. */
+const SUPERSEDED_REASON = 'the forecast moved, so a newer warning names the night';
 
 /** One open task the pass has decided is no longer justified. */
 export interface Cancellation {
   readonly task: Task;
   /** The generator's own words for why it declined to propose the job today. */
   readonly reason: string;
+  /**
+   * The typed fact behind it, which is what the cancel rate is counted on.
+   *
+   * Two of them, and they are different events rather than two words for one.
+   * `precondition_false` is a job that stopped being needed and the diary says
+   * the work was cancelled. `superseded_by_new_task` is a job that is still
+   * needed and is being restated, so the book must not release the gardener
+   * from doing it; see `supersededLines`.
+   */
+  readonly statusReason: Extract<StatusReason, 'precondition_false' | 'superseded_by_new_task'>;
 }
 
 /** The family a template belongs to, or null where the catalogue has never heard of it. */
@@ -81,5 +102,17 @@ export function revalidate(
   const lost = stillOpen.filter(
     (task) => task.weather_dependent && !stillProposed(task, candidates),
   );
-  return lost.map((task) => ({ task, reason: heldReasonFor(task, held) }));
+  const superseded = supersededFrostTasks(stillOpen, candidates);
+  return [
+    ...lost.map((task) => ({
+      task,
+      reason: heldReasonFor(task, held),
+      statusReason: 'precondition_false' as const,
+    })),
+    ...superseded.map((task) => ({
+      task,
+      reason: SUPERSEDED_REASON,
+      statusReason: 'superseded_by_new_task' as const,
+    })),
+  ];
 }

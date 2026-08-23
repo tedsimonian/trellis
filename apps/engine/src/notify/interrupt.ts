@@ -8,7 +8,7 @@ import {
   type Task,
   type UnitPreferences,
 } from '@trellis/domain';
-import { PROTECTIVE_FROST_BANDS, familyOf } from '@trellis/task-engine';
+import { PROTECTIVE_FROST_BANDS, familyOf, frostUrgencyForBand } from '@trellis/task-engine';
 
 import { calendarDayIn } from '../timezone.js';
 import { bodyIfItFits, frostTitle, nightLow } from './copy.js';
@@ -47,21 +47,46 @@ export interface InterruptInput {
 }
 
 /**
- * Whether this job is a frost job urgent enough to break through.
+ * Whether this is a frost job the gardener can still act on.
+ *
+ * The window has to be open. A frost job whose window closed is a job the
+ * gardener can no longer act on, and an interrupt about it would be the product
+ * shouting about something it is too late to do.
+ *
+ * How hard the frost is is deliberately not asked here; see `bandBreaksThrough`.
+ */
+function isOpenFrostJob(task: Task, at: Date): boolean {
+  if (familyOf(task.template_id) !== 'frost.protect') return false;
+  return taskWindowState(task, at) === 'open' || taskWindowState(task, at) === 'approaching';
+}
+
+/**
+ * Whether tonight's frost is hard enough to earn the one channel that breaks
+ * through.
  *
  * Urgency 5 and nothing below it, which plan section 5.6 reaches only through
  * the high frost band: sixty percent or more within forty-eight hours. An
  * elevated-band job lands at 4 and rides the digest like everything else, which
  * is the whole difference between a warning and a nag.
  *
- * The window still has to be open. A frost job whose window closed is a job the
- * gardener can no longer act on, and an interrupt about it would be the product
- * shouting about something it is too late to do.
+ * **Breaking through is a question about tonight's weather**, so the band is
+ * read off the forecast the pass planned against rather than off the urgency
+ * frozen onto the task. A frost task now spans every night of a warning, so a
+ * cold snap first seen at the elevated band and sharpening to high carries the
+ * urgency it was minted with, and reading that would let a forecast three days
+ * old decide whether the gardener is woken on the night the plants die.
+ *
+ * `frostUrgencyForBand` and `NOTIFICATION_POLICY.interruptUrgency` are the same
+ * two figures the generator already reads, asked in the same order, so which
+ * band earns the channel has one definition rather than a second threshold
+ * written here.
+ *
+ * @param night - The forecast day the frost falls on.
+ * @returns True where that night's band raises an interrupting urgency.
  */
-function isBreakingThrough(task: Task, at: Date): boolean {
-  if (familyOf(task.template_id) !== 'frost.protect') return false;
-  if (task.urgency < NOTIFICATION_POLICY.interruptUrgency) return false;
-  return taskWindowState(task, at) === 'open' || taskWindowState(task, at) === 'approaching';
+function bandBreaksThrough(night: ForecastDay): boolean {
+  const urgency = frostUrgencyForBand(night.frost_band);
+  return urgency !== null && urgency >= NOTIFICATION_POLICY.interruptUrgency;
 }
 
 /**
@@ -145,20 +170,23 @@ function titleFor(night: ForecastDay, nightsAway: number, units: UnitPreferences
  * claiming only the named one would let the second raise its own warning on the
  * next pass, about the same night, which is three pushes for one frost.
  *
- * The two gates in it answer different questions and both have to hold. Whether
- * there is anything to shout about is `isBreakingThrough`, and whether tonight
- * is the night to shout is `INTERRUPT_ON_THE_NIGHT`. A frost three nights out
- * with an open card is the ordinary case for both: the card says so on the day
- * screen and nothing breaks through until the evening it matters.
+ * The three gates in it answer different questions and all of them have to
+ * hold. Whether there is anything to shout about is `isOpenFrostJob`, whether
+ * the frost is hard enough to be worth shouting is `bandBreaksThrough`, and
+ * whether tonight is the night to shout is `INTERRUPT_ON_THE_NIGHT`. A frost
+ * three nights out with an open card is the ordinary case for all three: the
+ * card says so on the day screen and nothing breaks through until the evening
+ * it matters.
  *
  * @param input - The space's open work, the forecast, the instant and the units.
  * @returns The message, or null where nothing is owed.
  */
 export function composeFrostInterrupt(input: InterruptInput): Notification | null {
-  const breaking = input.tasks.filter((task) => isBreakingThrough(task, input.at));
+  const breaking = input.tasks.filter((task) => isOpenFrostJob(task, input.at));
   const night = frostNight(input.forecast);
   const named = firstBy(breaking, byNearerEnd);
   if (night === null || named === null) return null;
+  if (!bandBreaksThrough(night)) return null;
 
   const nightsAway = nightsUntil(input.forecast, input.at, night);
   if (nightsAway > INTERRUPT_ON_THE_NIGHT) return null;

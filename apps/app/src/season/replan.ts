@@ -187,6 +187,32 @@ function splicedForecast(stored: Forecast, ahead: Forecast, today: string): Fore
   return { ...ahead, days: [...behind, ...ahead.days] };
 }
 
+/**
+ * A plan with every card the rebuild retired taken out of it.
+ *
+ * A retired card is one a fresher candidate replaced rather than one that lost
+ * its weather, which today is a frost warning whose night or band moved under
+ * it. The days behind today are kept verbatim and the replay never emits them,
+ * so nothing under `replaySeason` can drop one and the caller has to: left in,
+ * the gardener would read a warning naming one night beside its replacement
+ * naming another.
+ *
+ * @param days - The whole plan, both halves already spliced at today.
+ * @param retracted - The identities the rebuild retired.
+ * @returns The same days, each less whatever it held of that list.
+ */
+function withoutRetracted(
+  days: readonly WireSeededDay[],
+  retracted: readonly string[],
+): readonly WireSeededDay[] {
+  if (retracted.length === 0) return days;
+  const gone = new Set(retracted);
+  return days.map((day) => ({
+    ...day,
+    released: day.released.filter((candidate) => !gone.has(candidate.id)),
+  }));
+}
+
 /** A candidate on its way back to the shape the device stores. */
 function toWire(candidate: TaskCandidate): WireCandidate {
   return {
@@ -248,14 +274,17 @@ function rebuiltSeason(input: ReplanInput): Rebuilt {
     carried,
   });
 
-  const days: readonly WireSeededDay[] = [
-    ...before,
-    ...replayed.days.map((day) => ({
-      date: day.date,
-      released: day.released.map(toWire),
-      held: day.held,
-    })),
-  ];
+  const days: readonly WireSeededDay[] = withoutRetracted(
+    [
+      ...before,
+      ...replayed.days.map((day) => ({
+        date: day.date,
+        released: day.released.map(toWire),
+        held: day.held,
+      })),
+    ],
+    replayed.retracted,
+  );
 
   return {
     wire: {

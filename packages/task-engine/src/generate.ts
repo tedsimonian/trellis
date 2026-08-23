@@ -127,6 +127,21 @@ const FROST_URGENCY_BY_BAND: Readonly<Record<'elevated' | 'high', Urgency>> = {
 };
 
 /**
+ * The urgency a frost task raised for a band carries, or null where the band
+ * raises none.
+ *
+ * Exported because the frost interrupt asks the same question of tonight's own
+ * band rather than of the urgency frozen onto a task days earlier, and one
+ * definition of which band earns the channel is what stops the two drifting.
+ *
+ * @param band - The forecast day's frost band.
+ * @returns The urgency, or null for a band the product raises no task for.
+ */
+export function frostUrgencyForBand(band: FrostBand): Urgency | null {
+  return band === 'high' || band === 'elevated' ? FROST_URGENCY_BY_BAND[band] : null;
+}
+
+/**
  * How close the heat run has to be before the task earns the interrupt channel.
  *
  * One day. The notification design allows exactly one class that breaks through
@@ -314,7 +329,14 @@ function windowFor(
  * one date from another to get a length and hand it back to be turned into the
  * same date, and the family's own floor and ceiling would be skipped on the way
  * past. Here they are not: an end the family cannot reach is pulled back to the
- * ceiling, and one it would close inside is pushed out to the floor.
+ * ceiling, and one that leaves less than the floor is pushed out to it.
+ *
+ * **The floor pushes the end out, so it can land past the instant that was
+ * asked for**, and it wins outright where the requested end has already gone:
+ * a negative span is still a span the floor raises to its own six hours. That
+ * is right for a rule whose end is a preference and wrong for one whose end is
+ * an event, so a caller with a deadline it may not outlive clamps the answer
+ * itself. `frostWindow` is the one that does, and it says why.
  *
  * @param family - The task family, which supplies the floor and the ceiling.
  * @param start - When the window opens.
@@ -2331,6 +2353,51 @@ function nightsUntil(context: GenerationContext, day: ForecastDay): number {
 }
 
 /**
+ * The window a frost card carries, which closes on the night it warns about.
+ *
+ * Dusk on the frosty night, which is the shape `timeline-window-bar.html` draws
+ * for a weather job and the shape `apps/app/src/day/window.ts` already reads:
+ * the event is the window's final day and the hatch sits on it. Dusk rather
+ * than that day's midnight, because the fleece goes on before dark and a window
+ * still open at eleven says the job can be done then.
+ *
+ * **The frosty day is a ceiling the family floor may not push past.** A pass
+ * running after the cover hour has gone asks for a window of negative length,
+ * and `windowFor`'s six-hour floor answers that with an end on the day after
+ * the frost: the bar's closing hatch and the kicker then named tomorrow over a
+ * headline saying tonight. That is reachable on the `trellis/forecast.changed`
+ * pass, which runs at whatever instant the event fires rather than at five in
+ * the morning, so a Minneapolis garden reaches it every afternoon from two
+ * o'clock. The window is cut to the end of the frosty day instead, which is the
+ * last instant `lastUsableDate` still reads back as that day, and the card is
+ * kept rather than dropped because a fleece still goes on after dusk.
+ *
+ * The cut is claimed rather than smuggled: `window_clamped_to_band` is the
+ * existing waiver for a window an outside deadline ended before its family's
+ * floor was reached, and the validator relaxes the floor only for a candidate
+ * that carries it. A frost night is that deadline in the same sense a sowing
+ * band's last day is.
+ *
+ * Where even the frosty day has run out in UTC terms the floor is left to
+ * answer, because there is no end left that both starts after the pass and
+ * reads back as the frost's own day. The product models a garden's day as a UTC
+ * day, so for a garden far enough west the day label runs out while the
+ * garden's own night is still ahead of it; naming it there would be a window
+ * that ends before it starts, and no card at all.
+ *
+ * @param start - When the window opens, which is the pass's own instant.
+ * @param frostNight - The frosty night, at its own UTC midnight.
+ * @returns The window, and whether the frosty day is what ended it.
+ */
+function frostWindow(start: Date, frostNight: Date): BandedWindow {
+  const unclamped = windowUntil('frost.protect', start, addHours(frostNight, FROST_COVER_BY_HOUR));
+  const dayEnds = addDays(frostNight, 1);
+  if (unclamped.end.getTime() <= dayEnds.getTime()) return { ...unclamped, clamped: false };
+  if (dayEnds.getTime() <= start.getTime()) return { ...unclamped, clamped: false };
+  return { start, end: dayEnds, clamped: true };
+}
+
+/**
  * Offers the protection task for one frosty day, or holds it as too far out.
  *
  * @returns True when a task was pushed, which is what ends the search over the
@@ -2353,17 +2420,7 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
     return false;
   }
 
-  // The window closes at dusk on the night the frost falls on, which is the
-  // shape `timeline-window-bar.html` draws for a weather job and the shape
-  // `apps/app/src/day/window.ts` already reads: the event is the window's final
-  // day and the hatch sits on it. Dusk rather than that day's midnight, because
-  // the fleece goes on before dark and a window still open at eleven says the
-  // job can be done then.
-  const bounds = windowUntil(
-    'frost.protect',
-    context.at,
-    addHours(frostNight, FROST_COVER_BY_HOUR),
-  );
+  const bounds = frostWindow(context.at, frostNight);
   push(builder, {
     planting_id: planting.id,
     family: 'frost.protect',
@@ -2380,6 +2437,7 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
     weather_dependent: true,
     window_start: bounds.start,
     window_end: bounds.end,
+    window_clamped_to_band: bounds.clamped,
     justification: {
       crop_fields: [`stages.${planting.current_stage_key}.frost_tolerance_at_stage`],
       crop_version: crop.version,

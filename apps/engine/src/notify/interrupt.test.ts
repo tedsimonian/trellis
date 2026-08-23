@@ -173,6 +173,34 @@ describe('composeFrostInterrupt', () => {
     ).toBeNull();
   });
 
+  it('breaks through for a card raised before the band hardened', () => {
+    // A frost task spans every night of a warning, so a cold snap first seen at
+    // the elevated band carries urgency 4 for the whole of it. Read off the
+    // card, whether the gardener is woken on the night the plants die would be
+    // decided by a forecast three days old.
+    const message = composeFrostInterrupt({
+      tasks: [frostTask({ urgency: 4 })],
+      forecast: forecast([day({ frost_band: 'high' })]),
+      at: AT,
+      units: CELSIUS,
+    });
+
+    expect(message?.title).toBe('Frost tonight, low of -1°C');
+  });
+
+  it('stays quiet for a card raised before the band eased', () => {
+    // The mirror of it, and the reason the read is of the forecast rather than
+    // of the higher of the two: an interrupt is owed by tonight's weather.
+    expect(
+      composeFrostInterrupt({
+        tasks: [frostTask({ urgency: 5 })],
+        forecast: forecast([day({ frost_band: 'elevated', frost_probability: 0.4 })]),
+        at: AT,
+        units: CELSIUS,
+      }),
+    ).toBeNull();
+  });
+
   it('says nothing once the window has closed', () => {
     const tooLate = new Date('2027-04-18T00:00:00Z');
     expect(

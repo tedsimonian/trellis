@@ -42,6 +42,33 @@ export function cancelledLines(headline: string, reason: string): DiaryLines {
 }
 
 /**
+ * What the diary says when a sharper warning replaced one already on the card.
+ *
+ * A supersession is not a cancellation, and the book must not say it is. The
+ * job still has to be done: the forecast moved the night or hardened the band,
+ * the card could not be reworded because a task is immutable, so it was retired
+ * and restated. Both halves are load bearing. The entry says the warning was
+ * replaced rather than that the work was cancelled, and it says outright that
+ * the plants still need covering, because a gardener who reads the book on a
+ * frost night must not come away thinking they are off the hook.
+ *
+ * Filing nothing would be better still and the schema will not allow it:
+ * `set_task_status` refuses a cancellation without both lines, on `0015`'s own
+ * argument that a cancelled task must not silently vanish, and a migration to
+ * carve out an exception reaches a hosted project only when somebody remembers
+ * to run one. So the entry is written and made honest instead.
+ *
+ * @param headline - The job's own headline, quoted so the entry names what went.
+ * @returns The two lines.
+ */
+export function supersededLines(headline: string): DiaryLines {
+  return {
+    headline: `We replaced "${headline}"`,
+    note: 'The forecast moved, so a newer warning stands in its place. The plants still need covering.',
+  };
+}
+
+/**
  * What the diary says when a window closed and nobody answered.
  *
  * Marked as an assumption and inviting a correction, because the gardener's own

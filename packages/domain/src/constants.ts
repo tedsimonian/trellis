@@ -575,11 +575,13 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
  * The floor a window that has been cut short by its own calendar band is held
  * to instead, in hours.
  *
- * Four families take their window from a band the season itself closes: the two
- * sowing windows, the succession chain, and the day a bought thing has to be in
- * hand by. A job offered near the close of one of those bands used to be given
- * the family's own floor regardless, so the product could put a due date on a
- * sowing after the day it had itself decided was too late. The window is now
+ * Five families take their window from a band something outside them closes:
+ * the two sowing windows, the succession chain, the day a bought thing has to
+ * be in hand by, and the frost warning, whose band is the frosty day itself. A
+ * job offered near the close of one of those bands used to be given the
+ * family's own floor regardless, so the product could put a due date on a
+ * sowing after the day it had itself decided was too late, and could leave a
+ * frost card standing on a day after the night it names. The window is now
  * clamped to the band, and this is what the floor becomes when the two
  * disagree.
  *
