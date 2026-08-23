@@ -93,6 +93,7 @@ That last one is not hypothetical: a first attempt reported all 65 enum types as
 `supabase_migrations.schema_migrations` carries a `statements` column beside the version, and until this check nothing read it.
 It is the only record of the SQL a project actually applied, so comparing it against the file names the rewritten migration that explains the missing facts.
 Both sides go through one reader in `src/sql-statements.ts`, which drops comments and collapses whitespace, because the CLI stores each statement without its trailing semicolon and a raw comparison would report every migration ever applied as different.
+Reading it is an answer of its own, because the record explains a gap and is never the gap: a record that could not be read says so out loud and leaves the comparison beside it standing, so a gap nothing can explain still fails the run.
 
 The connection is the pooler address `supabase link` has already resolved, read from what the CLI wrote for itself, with the same password and no more trust than `pnpm db:migrate` already carries.
 The session is opened `default_transaction_read_only`, so a statement that tried to write would be refused by the database rather than by a convention.
@@ -135,15 +136,16 @@ The two places it would be hooked in are a scheduled job on a machine that alrea
 
 ## What each result means
 
-| Line                 | What it says                                                                                  |
-| -------------------- | --------------------------------------------------------------------------------------------- |
-| `level`              | The project has every migration this repository holds.                                        |
-| `BEHIND`             | Named migrations have never been applied to it, or it holds versions this repository has not. |
-| `Its schema lacks`   | The project does not hold something the migrations state. This fails the run.                 |
-| `It also differs`    | A difference no additive statement could close. Reported, and it does not fail the run.       |
-| `was not compared`   | The schema could not be asked about. The ledger answer beside it still stands.                |
-| `not checked`        | No project is recorded for that environment on this machine.                                  |
-| `could not be asked` | A project is recorded and the call to it failed. This fails the run too.                      |
+| Line                 | What it says                                                                                                                                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `level`              | The project has every migration this repository holds.                                                                                                                                                                 |
+| `BEHIND`             | Named migrations have never been applied to it, or it holds versions this repository has not.                                                                                                                          |
+| `Its schema lacks`   | How many facts the project does not hold, counting the block under it and the `It also differs` block together. It fails the run where a migration could add one of them, and not where the only gap is the one below. |
+| `It also differs`    | A difference no additive statement could close. Reported, and it does not fail the run.                                                                                                                                |
+| `was not compared`   | The schema could not be asked about. The ledger answer beside it still stands.                                                                                                                                         |
+| `could not be read`  | The project's own record of the SQL it ran was unavailable, so nothing here names the rewritten migration a missing fact went with. Whatever was measured still stands.                                                |
+| `not checked`        | No project is recorded for that environment on this machine.                                                                                                                                                           |
+| `could not be asked` | A project is recorded and the call to it failed. This fails the run too.                                                                                                                                               |
 
 A project that could not be asked and a project with nothing applied are deliberately different answers.
 The Supabase CLI reports a refused connection on standard output in the same place it reports a list, so reading one as the other would report the most alarming possible drift for what is really a wrong password.

@@ -156,7 +156,8 @@ That was true of the ledger check and it is true of the schema check.
 It makes the answer cost one command instead of an incident, and no more than that.
 
 **Production is deferred**, by the captain's decision of 22 August 2026, and was measured here only so that the catch-up could be written for both.
-It is fifteen migrations behind and lacks 122 of the facts the migrations state.
+It is fifteen migrations behind, and `pnpm db:drift --environment production` read it on 23 August 2026 as lacking 125 of the 1426 facts the migrations state.
+The count was 122 when this document was first written and moved to 125 because facts were reclassified between `different` and `behind` over this branch's review rounds, not because anything changed in the production project.
 `00325` sits inside those fifteen in the right place, so bringing production level needs no separate repair.
 
 **The grants above are the captain's to settle.**
