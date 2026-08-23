@@ -2668,6 +2668,13 @@ A card-driven reference is to be built deliberately in its place, and until it e
 `known-wrong.ts` beside it is the register of what was already wrong when the pictures were frozen, printed on the report's front page, and a change to anything it names shows as a difference that is expected rather than a regression.
 `pnpm shots:proto` and `pnpm shots baseline` still exist; the first needs a prototype pull nobody has, and the second re-photographs the app and makes every current rendering correct by definition, so read the README before running it.
 
+**A picture cannot see a sentence swapped for another sentence, so the words are read as words and frozen beside it.**
+Every capture writes a `.txt` of the same name holding what that screen was drawing, one line per piece of copy, taken off the page at the moment the shutter goes; `tools/visual-harness/src/words.ts` is the whole of it and the same walk answers the readiness gate, so there is one definition of what a person can read.
+A pair whose readings differ has drifted whatever its pictures came to, and the changed lines are quoted in the run's own output rather than drawn.
+Measured on 23 August 2026 against three copy changes that had already merged: `task-detail-expanded` scored 0.975 with its whole reason sentence replaced, `day-heat` 0.995 and `day-late` 0.996, and all three were reported as matching over the 0.86 structural floor.
+**That floor is not the thing to move**, because the same calibration run has two genuinely different screens of this product at 0.855, so tightening it trades a blind check for a noisy one.
+The reading carries no geometry, so a sentence moved across the screen reads as no change and the picture is what sees that; the two axes are kept apart for exactly that reason.
+
 **A surface is reached once and photographed in both palettes from that one visit.**
 The browser route used to reach every screen a second time to draw it in the other palette, which was a fifth of the whole run and judged nothing.
 `apps/app/src/use-theme.harness.ts` is what makes the palette movable while the app runs, because the real hook reads the stored choice once in an effect with an empty dependency list, so a theme written underneath a running app changed nothing.

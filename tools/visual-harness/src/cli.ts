@@ -10,7 +10,7 @@ import * as chrome from './chrome.js';
 import {
   anythingDrifted,
   compare,
-  missingPictures,
+  missingCaptures,
   runCouldNotDoItsJob,
   type Comparison,
   type CompareRequest,
@@ -75,6 +75,11 @@ palettes unless --theme names one. --surface takes a comma separated list and
 defaults to every surface the side has, and --via device defaults to every
 surface a phone can be driven to.
 
+The app side writes a .txt of the same name beside each picture, holding every
+word that screen was drawing when the shutter opened, one line per piece of copy.
+That is the half of a pair the pixels cannot answer for: a sentence swapped for
+another sentence of about the same length moves no score far enough to fail.
+
 The two browser sides are captured at 412 by 812 at one pixel per CSS pixel, and
 both are drawn in one pinned sans face served over --face-port, so that neither
 side resolves a family name against whatever the capture machine has installed.
@@ -85,12 +90,14 @@ rotated panel states both. The device side is captured at the phone's own size
 and density, and writes device-frames.json beside the pictures saying what those
 are.
 
-compare judges every app surface against the frozen picture of that same surface
-in the checked-in baseline, at every width it finds, and writes a contact sheet
-for each pair that drifted and an index.html beside them. --capture takes the
-app's pictures first: missing for the ones the output directory does not hold,
-and all to retake every one of them whether it is there or not. A comparison
-after a code change wants all, or a pnpm shots app run of its own first.
+compare judges every app surface against the frozen picture and the frozen words
+of that same surface in the checked-in baseline, at every width it finds, and
+writes a contact sheet for each pair whose picture drifted and an index.html
+beside them. A pair whose words differ has drifted whatever its picture came to,
+and its changed lines are quoted rather than drawn. --capture takes the app's
+pictures first: missing for the ones the output directory does not hold, and all
+to retake every one of them whether it is there or not. A comparison after a code
+change wants all, or a pnpm shots app run of its own first.
 
 A green compare means the app has not changed since the baseline was taken. It
 does not mean the app matches the design: the prototype comparison was retired on
@@ -101,7 +108,7 @@ pictures were frozen.
 compare reports and does not gate. Drift is printed, drawn and counted, and does
 not fail the command; --gate makes it fail. A run that could not do its job fails
 either way, which is an unreadable register entry, a stale one, or a pair whose
-picture is missing.
+picture or words are missing.
 
 baseline re-photographs the app into the checked-in baseline, which is what makes
 every current rendering correct by definition. Read README.md before running it.
@@ -459,7 +466,7 @@ async function captureBeforeComparing(
     await runApp();
     return;
   }
-  const absent = await missingPictures(request);
+  const absent = await missingCaptures(request);
   if (absent.length > 0) await runApp(absent);
 }
 

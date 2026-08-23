@@ -15,6 +15,7 @@ import { coverageOf, runCouldNotDoItsJob, type Comparison, type PairOutcome } fr
 import { judgedShare, type PairMeasurement } from './measure.js';
 import { authorityOf } from './register.js';
 import { worstFirst } from './report.js';
+import { describeWords } from './words.js';
 
 /** How a score is written. */
 const SCORE_PLACES = 3;
@@ -54,14 +55,65 @@ function lineFor(pair: PairOutcome, nameWidth: number): string {
   if (measurement === null) {
     return `${name}  ${pair.outcome}: ${whyItWasNotJudged(pair)}`;
   }
-  const judged = pair.outcome !== 'excluded';
+  const judged = measurement.judged > 0;
   return [
     name,
     String(pair.width).padStart(4),
     ...figuresFor(measurement, judged),
+    wordsColumn(pair),
     pair.outcome.padEnd(8),
-    judged ? measurement.where : 'nothing was judged',
+    whereFor(pair, judged),
   ].join('  ');
+}
+
+/**
+ * What a line says about the words the two sides drew.
+ *
+ * @param pair - The pair.
+ * @returns The column.
+ */
+function wordsColumn(pair: PairOutcome): string {
+  if (pair.words === null) return 'words     -';
+  if (pair.words.same) return 'words  same';
+  return `words ${String(pair.words.changed.length).padStart(2)} ln`;
+}
+
+/**
+ * Where a line says the difference is.
+ *
+ * The words come first where they changed, because a copy change is the finding
+ * and the picture's own account of it is at best the box the copy sits in.
+ *
+ * @param pair - The pair.
+ * @param judged - Whether any of the picture was judged.
+ * @returns The sentence.
+ */
+function whereFor(pair: PairOutcome, judged: boolean): string {
+  return [saidOfTheWords(pair), saidOfThePicture(pair, judged)]
+    .filter((one) => one !== '')
+    .join('; ');
+}
+
+/**
+ * What a line says about the words, or nothing where the two agree.
+ *
+ * @param pair - The pair.
+ * @returns The sentence, or the empty string.
+ */
+function saidOfTheWords(pair: PairOutcome): string {
+  return pair.words === null ? '' : describeWords(pair.words);
+}
+
+/**
+ * What a line says about the picture, or nothing where there is nothing to say.
+ *
+ * @param pair - The pair.
+ * @param judged - Whether any of the picture was judged.
+ * @returns The sentence, or the empty string.
+ */
+function saidOfThePicture(pair: PairOutcome, judged: boolean): string {
+  if (!judged) return 'nothing was judged';
+  return pair.measurement?.where ?? '';
 }
 
 /**

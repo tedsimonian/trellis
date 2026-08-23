@@ -8,7 +8,7 @@ import { REPO_ROOT } from '@trellis/config';
 import { tokens } from '@trellis/design-tokens';
 
 import * as chrome from './chrome.js';
-import { captureFileName, DRAWN_FRAME, type Frame, type Theme } from './device.js';
+import { captureFileName, DRAWN_FRAME, wordsFileName, type Frame, type Theme } from './device.js';
 import { canvasColour, frameColourSource } from './palette.js';
 import { pinTextFace, servePinnedFace } from './pinned-face.js';
 import { claimFor, computedClaimSource } from './proof.js';
@@ -23,6 +23,7 @@ import {
 import { closeServer, LOOPBACK, portAnswers } from './server.js';
 import { seasonIsWithheld, type AppSurface } from './surfaces.js';
 import { countOf, formatDuration, formatSpans, startTrace, type Trace } from './trace.js';
+import { writeWords } from './words.js';
 
 /**
  * The app side: the real Expo app, bundled by Metro for the browser.
@@ -1379,7 +1380,62 @@ async function shutter(
     captureFileName(surface.name, theme, 'app', context.frame.width),
   );
   await chrome.screenshot(file);
+  await trace.measure(
+    'words',
+    async () => await writeTheWords(surface, theme, context),
+    countedWords,
+  );
   return file;
+}
+
+/**
+ * Reads what the screen says and writes it beside the picture.
+ *
+ * The other half of the pair, and the half that can see a sentence swapped for
+ * another sentence; `words.ts` holds the measurement that says why one is
+ * needed. Taken after the shutter rather than before it, so that the reading is
+ * of the page the picture was taken of and not of one more commit later.
+ *
+ * **The surface's own sentence has to be in what came back.** A reading that
+ * silently answered nothing would be frozen as nothing and then agree with
+ * nothing for ever, which is the shape of a check that passes by not having run.
+ * The shutter has already waited for that sentence, so this cannot fail on a
+ * screen that is drawing it: it fails when the reading is not a reading of that
+ * screen.
+ *
+ * @param surface - The surface being photographed.
+ * @param theme - The palette it is being drawn in.
+ * @param context.outputDirectory - Where the reading goes, beside the picture.
+ * @param context.frame - The rectangle the picture was taken in.
+ * @returns How long the reading is.
+ * @throws {Error} When the reading does not carry the sentence the surface draws.
+ */
+async function writeTheWords(
+  surface: AppSurface,
+  theme: Theme,
+  context: CaptureContext,
+): Promise<number> {
+  const words = await chrome.readVisibleWords();
+  if (!words.toLowerCase().includes(surface.drawnWhen.toLowerCase())) {
+    throw new Error(
+      `${surface.name} was photographed and the words read off it do not carry ${JSON.stringify(surface.drawnWhen)}, so the reading is not of the screen in the picture. It read ${JSON.stringify(words.slice(0, PAGE_TEXT_QUOTED))}.`,
+    );
+  }
+  await writeWords(
+    join(context.outputDirectory, wordsFileName(surface.name, theme, 'app', context.frame.width)),
+    words,
+  );
+  return words.length;
+}
+
+/**
+ * How long a reading was, in the words a capture's own breakdown prints.
+ *
+ * @param length - How many characters came back.
+ * @returns The count worth reading.
+ */
+function countedWords(length: number): string {
+  return countOf(length, 'character');
 }
 
 /**

@@ -247,8 +247,44 @@ export function captureFileName(
   side: Side,
   width: number = DEVICE_WIDTH,
 ): string {
+  return `${captureStem(surface, theme, side, width)}.png`;
+}
+
+/**
+ * The file the words of a capture are written to.
+ *
+ * The same stem as the picture with another extension, so the two readings of
+ * one surface sit beside each other in a directory and a pair is still one name
+ * read out of two directories. `words.ts` says what is in it and why the
+ * comparison needs it.
+ *
+ * @param surface - The surface name.
+ * @param theme - The palette it was drawn in.
+ * @param side - Which of the three it came from.
+ * @param width - The width it was captured at, defaulting to the drawn one.
+ * @returns The file name, without a directory.
+ */
+export function wordsFileName(
+  surface: string,
+  theme: Theme,
+  side: Side,
+  width: number = DEVICE_WIDTH,
+): string {
+  return `${captureStem(surface, theme, side, width)}.txt`;
+}
+
+/**
+ * What a picture and the words beside it share in their names.
+ *
+ * @param surface - The surface name.
+ * @param theme - The palette it was drawn in.
+ * @param side - Which of the three it came from.
+ * @param width - The width it was captured at.
+ * @returns The name, without an extension and without a directory.
+ */
+function captureStem(surface: string, theme: Theme, side: Side, width: number): string {
   const at = width === DEVICE_WIDTH ? '' : `${AT_WIDTH}${width}`;
-  return `${surface}${at}.${theme}.${side}.png`;
+  return `${surface}${at}.${theme}.${side}`;
 }
 
 /** What a capture's file name says about it. */

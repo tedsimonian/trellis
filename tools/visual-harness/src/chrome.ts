@@ -17,6 +17,7 @@ import {
 } from './controls.js';
 import { DRAWN_FRAME, type Frame } from './device.js';
 import { countOf } from './trace.js';
+import { PAGE_SIDES, visibleWordsSource, WORDS_CHUNK, type WordsSlice } from './words.js';
 
 /**
  * The browser, as everything this harness asks of it.
@@ -455,25 +456,8 @@ const PAGE_SAMPLE = 1200;
  */
 export async function readPage(sentences: readonly string[]): Promise<PageReading> {
   return await evaluate<PageReading>(`() => {
-    const visible = [];
-    const buried = [];
-    const walk = (node, hidden) => {
-      for (const child of node.childNodes) {
-        if (child.nodeType === Node.TEXT_NODE) {
-          (hidden ? buried : visible).push(child.nodeValue);
-          continue;
-        }
-        if (child.nodeType !== Node.ELEMENT_NODE) continue;
-        const style = getComputedStyle(child);
-        const gone =
-          hidden ||
-          child.getAttribute('aria-hidden') === 'true' ||
-          style.display === 'none' ||
-          style.visibility === 'hidden';
-        walk(child, gone);
-      }
-    };
-    walk(document.body, false);
+${PAGE_SIDES}
+    const sides = sidesOfThePage();
     const wanted = ${JSON.stringify(sentences)};
     const bound = (parts) => {
       const whole = parts.join('\\n');
@@ -482,8 +466,42 @@ export async function readPage(sentences: readonly string[]): Promise<PageReadin
       const past = wanted.filter((one) => rest.includes(one.toLowerCase()));
       return past.length === 0 ? head : head + '\\n' + past.join('\\n');
     };
-    return { title: document.title, visible: bound(visible), buried: bound(buried) };
+    return {
+      title: document.title,
+      visible: bound(sides.visible),
+      buried: bound(sides.buried),
+    };
   }`);
+}
+
+/**
+ * Every word the page is drawing that a person can read.
+ *
+ * The picture's other half. `words.ts` says why the comparison needs one and
+ * what it is blind to; this is only the reading.
+ *
+ * Read in slices, because the bridge underneath will not carry a long screen in
+ * one answer. The whole length comes back with every slice, so a page that
+ * moved between two of them is a failure that names itself rather than a
+ * reading spliced together out of two screens.
+ *
+ * @returns The whole reading, one line per text node in document order.
+ * @throws {Error} When the page changed while it was being read.
+ */
+export async function readVisibleWords(): Promise<string> {
+  let words = '';
+  let total: number | null = null;
+  for (;;) {
+    const slice = await evaluate<WordsSlice>(visibleWordsSource(words.length, WORDS_CHUNK));
+    if (total !== null && slice.total !== total) {
+      throw new Error(
+        `The page was drawing ${String(total)} characters and is now drawing ${String(slice.total)}, so its words were read off two different screens. Something on it is still moving.`,
+      );
+    }
+    total = slice.total;
+    words += slice.chunk;
+    if (words.length >= slice.total) return words;
+  }
 }
 
 /**

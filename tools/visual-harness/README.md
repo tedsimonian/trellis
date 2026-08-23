@@ -31,6 +31,10 @@ The capture commands write `<out>/<surface>.<theme>.<side>.png` at 412 by 812, i
 `shots/` is not in git.
 `pnpm shots baseline` writes exactly the same file names into `baseline/` instead, with the same code, so a pair is one file name read out of two directories.
 
+**Each picture has a `.txt` of the same name beside it, holding the words that screen was drawing when the shutter went.**
+It is read off the page rather than out of the picture, and it is the half of the comparison that can see a sentence swapped for another sentence; "What the words are" below says why one is needed and what it is blind to.
+A pair is therefore two files a side, and a capture that wrote only one of them is captured again rather than judged on half the question.
+
 `compare` reads those files rather than taking them again, so a reviewer captures once and compares as often as they like.
 Nothing is ever scaled: both sides are captured at the same size, and two pictures of different sizes are refused with both sizes named rather than resampled into agreement.
 
@@ -99,22 +103,22 @@ Every run prints which widths it judged and says plainly that it says nothing ab
 
 ## The flags
 
-| Flag                              | What it does                                                                                                          |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `--surface a,b,c`                 | Capture only these. Defaults to every surface the side has.                                                           |
-| `--theme light` or `--theme dark` | Capture one palette. Defaults to both.                                                                                |
-| `--out <dir>`                     | Where the pictures go. Relative paths resolve against the repository root.                                            |
-| `--list`                          | Print the surface names this side accepts, with a line on each.                                                       |
-| `--proto-dir <dir>`               | Where the prototype was pulled to. Prototype side only.                                                               |
-| `--frame <w>[x<h>],...`           | Photograph the app at these rectangles as well. `412x812` by default. Web route only.                                 |
-| `--port <n>`                      | Override the app's dev server port. 19006 by default. App side only.                                                  |
-| `--proto-port <n>`                | Override the prototype server's port. 4321 by default. Prototype and baseline only.                                   |
-| `--face-port <n>`                 | Override the pinned face server's port. 4322 by default. Both capture sides.                                          |
-| `--via web` or `--via device`     | Which app route to use. App side only, `web` by default.                                                              |
-| `--serial <id>`                   | Which phone to drive, when `adb` sees more than one. Device route only.                                               |
-| `--width <n,...>`                 | Judge only these widths. Compare only, defaults to every width it finds.                                              |
-| `--capture missing\|all`          | Take the app's pictures before judging: the absent ones, or every one of them. Only `all` re-takes one already there. |
-| `--baseline <dir>`                | Where the frozen pictures are. Compare and baseline only.                                                             |
+| Flag                              | What it does                                                                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--surface a,b,c`                 | Capture only these. Defaults to every surface the side has.                                                                                     |
+| `--theme light` or `--theme dark` | Capture one palette. Defaults to both.                                                                                                          |
+| `--out <dir>`                     | Where the pictures go. Relative paths resolve against the repository root.                                                                      |
+| `--list`                          | Print the surface names this side accepts, with a line on each.                                                                                 |
+| `--proto-dir <dir>`               | Where the prototype was pulled to. Prototype side only.                                                                                         |
+| `--frame <w>[x<h>],...`           | Photograph the app at these rectangles as well. `412x812` by default. Web route only.                                                           |
+| `--port <n>`                      | Override the app's dev server port. 19006 by default. App side only.                                                                            |
+| `--proto-port <n>`                | Override the prototype server's port. 4321 by default. Prototype and baseline only.                                                             |
+| `--face-port <n>`                 | Override the pinned face server's port. 4322 by default. Both capture sides.                                                                    |
+| `--via web` or `--via device`     | Which app route to use. App side only, `web` by default.                                                                                        |
+| `--serial <id>`                   | Which phone to drive, when `adb` sees more than one. Device route only.                                                                         |
+| `--width <n,...>`                 | Judge only these widths. Compare only, defaults to every width it finds.                                                                        |
+| `--capture missing\|all`          | Capture the app before judging: the surfaces missing a picture or a words reading, or every one of them. Only `all` re-takes one already there. |
+| `--baseline <dir>`                | Where the frozen pictures are. Compare and baseline only.                                                                                       |
 
 `SURFACES.md` beside this file lists every name and the exact prototype state behind it.
 
@@ -223,7 +227,7 @@ Before it, the drifted box read `rows 8 to 756 across the full width` on every p
 
 ## What the score is
 
-Two numbers a pair, and they answer two different questions.
+Two numbers and a reading a pair, and they answer three different questions.
 
 **Shape** is structural similarity, the Wang, Bovik, Sheikh and Simoncelli measure of 2004, computed over an Oklab lightness plane.
 An 11 by 11 Gaussian window of sigma 1.5 slides over both pictures and asks, at every pixel, whether the neighbourhood around it has the same local mean, the same local contrast and the same local structure.
@@ -240,13 +244,54 @@ Colour is measured only over the pixels where the shape already agrees.
 Asked of the whole picture it moves with the content and answers nothing the shape did not already answer, and an early version that ramped every pixel independently read one row of moved words as a colour changed outright, because this product's cream ground carries more chroma than the limit itself.
 Where less than a tenth of a picture agrees structurally there is nothing left to ask a colour question of, and the colour is reported as not measurable rather than as a number.
 
-A pair matches when the shape clears 0.86 and the colour clears 0.90, or when no colour could be measured and the shape clears its floor.
+**Words** is the third, and it is not a score at all: the two readings either say exactly the same thing or they do not.
+"What the words are" below is the whole of it.
+
+A pair matches when the shape clears 0.86, the colour clears 0.90 or could not be measured, and the two sides say the same words.
 Both figures are measurements, and `docs/visual-comparison-2026-08-14.md` is the run they were read off: 132 pairs of genuinely different screens of one product and 24 pairs that are one screen drawn twice with different content.
 Do not move either one to make a run pass.
 
 Where the difference is comes from a third figure.
 The picture is divided into 4 by 4 cells, which is the smallest distance the design system can move anything by, and a cell scoring under 0.75 is called part of the difference.
 The report prints the share of cells that drifted and the box that holds them, and the contact sheet paints them.
+
+## What the words are, and what they are blind to
+
+**The words are read off the page as words, not inferred from the picture.**
+At the moment the shutter goes, the harness asks the running app for every piece of text a person can read on the screen it just photographed, one line per text node in document order, and writes it beside the picture.
+`compare` lays the two readings over each other exactly as it lays the two pictures over each other, and a pair whose words differ has drifted whatever its shape and colour came to.
+
+**It is there because the pictures cannot see a sentence.**
+Structural similarity reads the local mean, the local contrast and the correlation between two pictures, so it is about where the blocks of type are rather than about which words are in them.
+That is the right measure for layout and it is what the floor is tuned for, and it leaves a whole class of change invisible: a line replaced by another line of about the same length in the same box moves neither mean far enough to fail a picture.
+Measured on 23 August 2026 against the frozen pictures of three changes that had already merged:
+
+| Surface                | What changed                                           | Shape | Verdict   |
+| ---------------------- | ------------------------------------------------------ | ----- | --------- |
+| `task-detail-expanded` | the whole reason sentence, replaced                    | 0.975 | `matches` |
+| `day-heat`             | `Heat before Saturday` to `Heat, up to Saturday`       | 0.995 | `matches` |
+| `day-late`             | `Still open, 1 day past` to `Still open, closed today` | 0.996 | `matches` |
+
+All three cleared the 0.86 floor comfortably, so the run printed "Nothing drifted" over a screen whose sentence had been completely replaced.
+`assets/copy-change/` holds both pictures of the first of them and `src/words.test.ts` holds the number, so that nobody tries to catch this class of change by tightening the structural floor.
+Tightening it would trade a blind check for a noisy one: the floor's own calibration run says two genuinely different screens of this product score 0.855.
+
+**It is the reading this harness was already taking, kept.**
+The readiness gate already asks the page what it is drawing and already knows which subtrees a person can read, because this app's tab navigator leaves the screen a gardener stepped off mounted and marked `aria-hidden`.
+That walk is now written once, in `src/words.ts`, and both readers use it.
+Nothing was added to the app for this and no marker was put in the product.
+
+**A copy change arrives in a pull request as a text diff.**
+The frozen readings are checked in beside the frozen pictures, so the reviewer of a change that rewords a card reads the sentence that changed rather than a score that moved.
+The comparison's own page quotes the changed lines in the row, and the terminal line counts them and quotes the first few.
+
+What it does not see, which is as much a part of it as what it does.
+
+- **Where the words are.** The reading is the text in document order and carries no geometry, so a sentence moved to the other end of the screen reads as no change at all. The picture is what sees that, and the two axes are kept apart for exactly this reason.
+- **Space at the ends of a line.** Each line is trimmed, because the browser introduces whitespace of its own around a laid-out box. A change that only adds or removes space is the picture's to catch, since the words would have moved.
+- **Anything that is not text.** A glyph, a rule, a colour, a boundary. A card whose icon changed says the same words.
+- **What a screen reader would say.** The reading is what is drawn, not the accessible name of a control, so an icon-only control contributes nothing.
+- **The width nobody captured.** The reading carries its width in its name exactly as the picture does, because copy really can depend on it: a garden index row names the crops that fit its own track and counts the rest. Today the baseline holds one width, and a run says so.
 
 ## What the score is blind to
 
@@ -255,6 +300,7 @@ A measure whose limits are not written down gets read as a guarantee.
 
 - **A large flat area repainted another flat colour.** Structural similarity scores a flat region against a flat region on its luminance term alone, and that term is forgiving by design. A fifth of the screen repainted one solid colour a different solid colour still clears the shape floor, where the same area given a texture does not. `src/measure.test.ts` holds that case so it stays written down.
 - **A small local defect.** One clipped word, one control 4dp out of place, one wrong icon. It moves neither mean far enough to fail the picture. The cell grid and the contact sheet are what surface those, and they are for a person to read rather than for the verdict to decide.
+- **A sentence swapped for another sentence.** This is the one that used to make a green run untrustworthy, and it is now the words' job rather than the score's. The section above holds the three merged copy changes that measured it. Everything else in this list is still the score's alone.
 - **Anything at a width nobody captured.** The comparison judges the pictures in front of it. Today that is one width, and the run says so every time.
 - **The phone.** Everything in the list above about the browser: native text shaping, elevation, ripple, scroll physics, insets, and density. Also the navigation bar. The design system draws a 24dp gesture pill and the captain's phone is on three-button navigation, which reserves 48dp, so the foot of every real screen is 24dp taller than the drawing and nothing in a browser capture shows that.
 - **Two screens that are both nearly empty.** The measure's weakest case, and the one that set the floor. The app's sign-in card against its own Account screen scores 0.855, which is two genuinely different screens scoring almost a pass.
@@ -378,7 +424,7 @@ But three decimal places is not byte for byte, and turning on a gate that has ne
 Issue #98 is where that is tracked, because a note in a file is not the same as a ticket somebody is going to be handed.
 
 **A run that could not do its job fails whether or not it is gating.**
-Four things count as that, and none of them is a finding about the app: a register entry that cannot be read, one whose region the two sides now agree about, a pair whose picture is missing, and a pair one of whose pictures is one flat colour.
+Four things count as that, and none of them is a finding about the app: a register entry that cannot be read, one whose region the two sides now agree about, a pair whose picture or words reading is missing, and a pair one of whose pictures is one flat colour.
 Each is the instrument being broken or the work having silently skipped, and a run that reported one while exiting 0 would be a check that passes by not having run.
 
 The last of the four was added on 18 August 2026, after a prototype picture of a state the prototype no longer has was scored eight times without anybody noticing.
@@ -404,7 +450,10 @@ So the refresh is a sequence rather than a command.
 3. Refresh from there.
 4. If anything else has drifted, bring the list to whoever owns the change and do not bless it.
 
-The workflow captures the app side with `--capture app`, which takes the app pictures that are absent and never reaches for the prototype, because the prototype is not there to reach for.
+`pnpm shots baseline` freezes the words along with the pictures, and a copy change is the one drift that needs no picture to be read: the changed lines are in the run's own output and in the diff of the `.txt` afterwards.
+Read them before blessing them, for the same reason.
+
+The workflow captures the app side with `--capture all`, which takes every app capture afresh and never reaches for the prototype, because the prototype is not there to reach for.
 It does not skip when something is missing: a missing picture is a pair with the outcome `missing`, it is counted, and it fails the run whether or not the run is gating.
 A job that passed because it quietly captured nothing would be worse than no job at all.
 
@@ -687,7 +736,10 @@ It is a staleness guard rather than a measurement.
 What a picture is judged on is measured off the picture.
 This only refuses a capture taken against a bundle that is not the one the branch is about, which is a real failure here: Metro caches, and the figure asked for is one no palette and no hue changes, so a run that answers something else is drawing another stylesheet.
 
-Every other surface is judged against its counterpart picture, which is a stronger claim than any one figure, and none of them states one.
+Every other surface is judged against its counterpart picture and its counterpart reading, which together are a stronger claim than any one figure, and none of them states one.
+
+One more thing is proved of every surface at the shutter, and it is about the reading rather than about the drawing: the words that come back have to carry the sentence that surface draws.
+A reading that quietly answered nothing would be frozen as nothing and would then agree with nothing for ever, which is a check that passes by not having run.
 
 ## Where a run says its time went
 
@@ -696,7 +748,7 @@ Every picture prints one line, whether it was taken or the capture failed on the
 ```
 garden-allotment-quiets.light  21.8s  reach 6.4s (1 look) · press Garden 2.4s (1 look) ·
   press Allotment 2.5s (1 look) · press 11 containers are fine 2.4s (1 look) ·
-  drawn 0.5s (1 look) · still 0.9s (0 changes)
+  drawn 0.5s (1 look) · still 0.9s (0 changes) · words 0.3s (612 characters)
 ```
 
 Read it left to right.
@@ -704,6 +756,7 @@ Read it left to right.
 Each `press` is one step, and it says how many times the page had to be looked at and how many presses the page retired underneath it.
 `drawn` is the wait for the words only this surface draws.
 `still` is the wait for the page to stop changing before the shutter.
+`words` is the reading taken after it, and its count is how long that screen's own copy is; a screen over 3000 characters costs one more browser command per 3000 after that, which today is `notices` and nothing else.
 
 A count above one on any of those is the number worth reading.
 A press costing several looks means the page was still arriving; a press with stale presses on it means the page committed between the reference being taken and the press landing.

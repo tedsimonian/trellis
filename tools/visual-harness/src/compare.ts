@@ -17,7 +17,13 @@ import { access, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { isJudgedSurface, judgedSurfaces } from './coverage.js';
-import { captureFileName, DEVICE_WIDTH, readCaptureFileName, type Theme } from './device.js';
+import {
+  captureFileName,
+  DEVICE_WIDTH,
+  readCaptureFileName,
+  wordsFileName,
+  type Theme,
+} from './device.js';
 import {
   comparePair,
   measurePair,
@@ -37,6 +43,7 @@ import {
   type Divergence,
   type PictureIdentity,
 } from './register.js';
+import { compareWords, readWords, type WordsOutcome } from './words.js';
 
 /** What a comparison of one pair came to. */
 export type Outcome =
@@ -75,6 +82,13 @@ export interface PairOutcome {
   readonly outcome: Outcome;
   /** The scores, or null when a picture was missing. */
   readonly measurement: PairMeasurement | null;
+  /**
+   * What the two sides' words came to, or null when a reading was missing.
+   *
+   * The half of the pair the pixels cannot answer for. `words.ts` holds the
+   * three merged copy changes that measured why one is needed.
+   */
+  readonly words: WordsOutcome | null;
   /** Every register entry that applied, whether or not it is still needed. */
   readonly exclusions: readonly AppliedExclusion[];
   /** The picture files that were asked for and are not there. */
@@ -172,6 +186,73 @@ async function widthsIn(directory: string): Promise<readonly number[]> {
   return [...widths].sort((first, second) => first - second);
 }
 
+/** What a read of a pair's two pictures came to. */
+type PicturesRead = PairPictures | { absent: readonly string[] };
+
+/** What a read of a pair's two readings came to. */
+type WordsRead = { words: WordsOutcome } | { absent: readonly string[] };
+
+/**
+ * Every side of a pair that is not on the disk, the picture and the reading
+ * together, because either one being absent is the same failure.
+ *
+ * @param pictures - What the pictures read came to.
+ * @param read - What the readings read came to.
+ * @returns The absent files, the pictures before the readings.
+ */
+function everythingAbsent(pictures: PicturesRead, read: WordsRead): readonly string[] {
+  return [
+    ...('absent' in pictures ? pictures.absent : []),
+    ...('absent' in read ? read.absent : []),
+  ];
+}
+
+/**
+ * What the two readings came to, or null where one of them was not there.
+ *
+ * @param read - What the readings read came to.
+ * @returns The outcome, or null.
+ */
+function wordsOf(read: WordsRead): WordsOutcome | null {
+  return 'words' in read ? read.words : null;
+}
+
+/**
+ * Where the two pictures were read from, or null where one of them was not
+ * there, so that a pair missing only its reading still says where its pictures
+ * came from.
+ *
+ * @param pictures - What the pictures read came to.
+ * @returns The two paths, or null.
+ */
+function sourcesOf(pictures: PicturesRead): PairSources | null {
+  return 'absent' in pictures ? null : pictures.sources;
+}
+
+/**
+ * Which side of a pair is not on the disk, named in full.
+ *
+ * Written once because a picture and a reading are two files under one stem and
+ * both have to be able to say which of the two directories is missing theirs.
+ *
+ * @param request - What the run was asked for.
+ * @param file - The name both sides are written under.
+ * @param reference - What the frozen side answered, or null where it is absent.
+ * @param app - What the fresh side answered, or null where it is absent.
+ * @returns The absent sides, frozen first.
+ */
+function absentSides(
+  request: CompareRequest,
+  file: string,
+  reference: string | null,
+  app: string | null,
+): readonly string[] {
+  return [
+    reference === null ? join(request.baseline, file) : null,
+    app === null ? join(request.directory, file) : null,
+  ].filter((name): name is string => name !== null);
+}
+
 /**
  * The two pictures of one pair, where both are on the disk.
  *
@@ -186,20 +267,44 @@ async function picturesFor(
   surface: string,
   theme: Theme,
   width: number,
-): Promise<PairPictures | { absent: readonly string[] }> {
+): Promise<PicturesRead> {
   const file = captureFileName(surface, theme, 'app', width);
   const reference = await found(file, [request.baseline]);
   const app = await found(file, [request.directory]);
-  const absent = [
-    reference === null ? join(request.baseline, file) : null,
-    app === null ? join(request.directory, file) : null,
-  ].filter((name): name is string => name !== null);
+  const absent = absentSides(request, file, reference, app);
   if (reference === null || app === null) return { absent };
   return {
     reference: await readRaster(reference),
     app: await readRaster(app),
     sources: { reference, app },
   };
+}
+
+/**
+ * What the two sides of one pair said, where both readings are on the disk.
+ *
+ * Read as its own step rather than folded into the pictures, because the two
+ * answer different questions and a run has to be able to say which of them is
+ * missing.
+ *
+ * @param request - What the run was asked for.
+ * @param surface - The surface.
+ * @param theme - The palette.
+ * @param width - The width.
+ * @returns What the words came to, or the names of the readings that are absent.
+ */
+async function wordsFor(
+  request: CompareRequest,
+  surface: string,
+  theme: Theme,
+  width: number,
+): Promise<WordsRead> {
+  const file = wordsFileName(surface, theme, 'app', width);
+  const reference = await readWords(join(request.baseline, file));
+  const app = await readWords(join(request.directory, file));
+  const absent = absentSides(request, file, reference, app);
+  if (reference === null || app === null) return { absent };
+  return { words: compareWords(reference, app) };
 }
 
 /**
@@ -251,10 +356,18 @@ function applyRegister(
 /**
  * What a measured pair is called.
  *
+ * **Words that differ drift the pair whatever the pictures came to**, including
+ * a pair the register excused whole. The register excuses a region of a picture,
+ * which is a statement about pixels; it has never said anything about the copy,
+ * and a copy change that the pixels cannot see is exactly the thing this axis
+ * was added for.
+ *
  * @param measurement - The scores.
+ * @param words - What the two readings came to, or null where one was missing.
  * @returns The outcome.
  */
-function outcomeOf(measurement: PairMeasurement): Outcome {
+function outcomeOf(measurement: PairMeasurement, words: WordsOutcome | null): Outcome {
+  if (words !== null && !words.same) return 'drifted';
   return measurement.judged === 0 ? 'excluded' : measurement.verdict;
 }
 
@@ -274,16 +387,19 @@ async function comparePairAt(
   width: number,
 ): Promise<PairOutcome> {
   const pictures = await picturesFor(request, surface, theme, width);
+  const read = await wordsFor(request, surface, theme, width);
   const shared = { surface, theme, width };
-  if ('absent' in pictures) {
+  const words = wordsOf(read);
+  if ('absent' in pictures || 'absent' in read) {
     return {
       ...shared,
       outcome: 'missing',
       measurement: null,
+      words,
       exclusions: [],
-      absent: pictures.absent,
+      absent: everythingAbsent(pictures, read),
       blank: [],
-      sources: null,
+      sources: sourcesOf(pictures),
     };
   }
   const blank = blankPictures(pictures);
@@ -292,6 +408,7 @@ async function comparePairAt(
       ...shared,
       outcome: 'blank',
       measurement: null,
+      words,
       exclusions: [],
       absent: [],
       blank,
@@ -306,8 +423,9 @@ async function comparePairAt(
   const measurement = measurePair(maps, regions);
   return {
     ...shared,
-    outcome: outcomeOf(measurement),
+    outcome: outcomeOf(measurement, words),
     measurement,
+    words,
     exclusions,
     absent: [],
     blank: [],
@@ -412,7 +530,11 @@ function staleEntries(
 }
 
 /**
- * Which surfaces a comparison would find no fresh picture for.
+ * Which surfaces a comparison would find no fresh capture for.
+ *
+ * A capture is a picture and the words beside it, so either one being absent
+ * names the surface: a directory of pictures taken before this harness read the
+ * words is captured again rather than judged half.
  *
  * Only the fresh side is answered, because the frozen side cannot be taken by a
  * comparison: it is refreshed deliberately by `pnpm shots baseline` and a run
@@ -422,15 +544,20 @@ function staleEntries(
  * @param width - The width the capture commands write at.
  * @returns The surface names, in catalogue order.
  */
-export async function missingPictures(
+export async function missingCaptures(
   request: Pick<CompareRequest, 'directory' | 'surfaces' | 'themes'>,
   width: number = DEVICE_WIDTH,
 ): Promise<readonly string[]> {
   const absent = new Set<string>();
   for (const surface of judgedSurfaces().filter((name) => wanted(request.surfaces, name))) {
     for (const theme of request.themes) {
-      const file = captureFileName(surface, theme, 'app', width);
-      if ((await found(file, [request.directory])) === null) absent.add(surface);
+      const files = [
+        captureFileName(surface, theme, 'app', width),
+        wordsFileName(surface, theme, 'app', width),
+      ];
+      for (const file of files) {
+        if ((await found(file, [request.directory])) === null) absent.add(surface);
+      }
     }
   }
   return [...absent];
@@ -476,11 +603,12 @@ export function coverageOf(comparison: Comparison): CoverageCounts {
  *
  * Four things, and none of them is a finding about the app. A register entry
  * that cannot be read, or one whose region the two sides now agree about, means
- * the exclusions cannot be trusted. A pair with a picture missing means that
- * pair was not looked at. A pair with a blank picture means the same, and it is
- * the one of the four that hid: a picture that is present and empty was scored
- * eight times before anybody read it, because every check the harness had asked
- * whether a file was there rather than whether anything was in it.
+ * the exclusions cannot be trusted. A pair with a picture or a words reading
+ * missing means that pair was not looked at whole. A pair with a blank picture
+ * means the same, and it is the one of the four that hid: a picture that is
+ * present and empty was scored eight times before anybody read it, because every
+ * check the harness had asked whether a file was there rather than whether
+ * anything was in it.
  *
  * Each of those is the instrument being broken or the work having silently
  * skipped, and a run that reported any of them while exiting 0 would be a check
