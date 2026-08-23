@@ -15,6 +15,7 @@ import {
   staleWeatherLine,
 } from '../day/copy';
 import type { NextThing } from '../day/day';
+import type { FailureHue } from '../missing-answer';
 import type { Notice } from '../notice';
 import { planMovedLine } from '../onboarding/copy';
 import { textStyle, useScheme, useThemed } from '../theme';
@@ -52,14 +53,14 @@ function createStyles(scheme: ColorScheme) {
     // card that states a failure reaches for.
     //
     // The padding is the card's own `12px 16px 16px`, which is the sm step over
-    // the gutter over the md step, and the rule is the heavy weight in
-    // `status.late.base`. It was a plain hairline card until 2026-08-12, which
-    // left the failure wearing the same box as every other raised surface.
+    // the gutter over the md step, and the rule is the heavy weight. It was a
+    // plain hairline card until 2026-08-12, which left the failure wearing the
+    // same box as every other raised surface. Which hue the rule takes is the
+    // two styles below, because from 23 August 2026 one case is not a failure.
     failed: {
       alignSelf: 'stretch',
       backgroundColor: color('bg.raised', scheme),
       borderColor: color('border.hairline', scheme),
-      borderLeftColor: color('status.late.base', scheme),
       borderLeftWidth: tokens.border.heavy,
       borderRadius: tokens.radius.md,
       borderWidth: tokens.border.hairline,
@@ -71,6 +72,16 @@ function createStyles(scheme: ColorScheme) {
     failedHeading: {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
+    },
+    // The rule down the side, which is the one thing the hue axis moves. Two
+    // named styles rather than a colour worked out at the call site, which is
+    // how `Band` carries its own hue: both palettes are still built once at
+    // module load, and the drawing never joins a role name to a scheme itself.
+    failedLate: {
+      borderLeftColor: color('status.late.base', scheme),
+    },
+    failedRest: {
+      borderLeftColor: color('status.rest.base', scheme),
     },
     failedSentence: {
       ...textStyle('bodyMedium'),
@@ -110,6 +121,22 @@ function createStyles(scheme: ColorScheme) {
 
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/**
+ * How a test finds the ruled card itself.
+ *
+ * The hue is the one thing about this card that a rendered sentence cannot
+ * report, and a hue axis nothing can read is a hue axis that goes wrong quietly.
+ * The same reason `PUSHED_SCREEN_BODY_ID` exists: it names a box carrying a
+ * figure, and it carries no label and no role of its own.
+ */
+export const FAILURE_CARD_ID = 'failure-card';
+
+/** Which rule each hue draws, so the lookup is a table and not a chain. */
+const HUE_STYLE = {
+  late: 'failedLate',
+  rest: 'failedRest',
+} as const satisfies Readonly<Record<FailureHue, string>>;
 
 /**
  * The ringed check, a sentence, and the next dated thing.
@@ -170,23 +197,37 @@ export function Statement({
  * thing. That is what both the sign-in screen and the account screen do, and it
  * is also why they put the card above the control rather than under it.
  *
+ * **The rule down the side is a hue axis, and rust is what it defaults to.**
+ * Every card the app draws through this said a failure until 23 August 2026, so
+ * every one of them was ruled in the late colour and the colour was written into
+ * the shape. `timeline-task-detail.html` then settled a case that is not a
+ * failure at all: the day moving on from a job is time passing, and it takes the
+ * unconfirmed status's slate. That is one axis on this card rather than a second
+ * card, because the heading, the sentence and the absent action are the same
+ * drawing either way and only the rule is saying something different. The
+ * default is the rust, so no existing caller states a hue and none changes.
+ *
  * @param props.heading - What the agent could not do, in its own voice.
  * @param props.sentence - The reason, and what is still true.
+ * @param props.hue - Which status hue the rule is drawn in. Rust by default,
+ *        which is every failure.
  * @param props.children - The one action, where the screen does not already
  *        carry it.
  */
 export function FailureCard({
   heading,
   sentence,
+  hue = 'late',
   children = null,
 }: {
   readonly heading: string;
   readonly sentence: string;
+  readonly hue?: FailureHue;
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View style={styles.failed}>
+    <View style={[styles.failed, styles[HUE_STYLE[hue]]]} testID={FAILURE_CARD_ID}>
       <Text style={styles.failedHeading}>{heading}</Text>
       <Text style={styles.failedSentence}>{sentence}</Text>
       {children}

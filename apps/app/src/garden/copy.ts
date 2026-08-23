@@ -209,7 +209,7 @@ export function nameCounter(used: number, cap: number): string {
  * identifier, and none offers an action: the way back is already in the bar
  * over it, and `GardenOutOfReachScreen` states that rule the other way round.
  * The reason a maintainer needs is a line in the log rather than a line here.
- * See `garden/missing-answer.ts`.
+ * See `missing-answer.ts`.
  */
 export const NO_WEEK_HEADING = 'I have not asked how much time you have';
 

@@ -587,7 +587,7 @@ function GardenScreenRoute({
  * drawing nothing. That is the seeded garden and only the seeded garden: it is
  * a fixture with nobody behind it, so nobody was ever asked, and a shortlist
  * sized from a band nobody gave would be the product guessing. See
- * `carriedFrom`, and `garden/missing-answer.ts` for what is drawn instead: this
+ * `carriedFrom`, and `missing-answer.ts` for what is drawn instead: this
  * route answered `null` until 19 August 2026, which is a page with no bar, no
  * words and no drawn way off it.
  */
@@ -649,7 +649,7 @@ function AddSpaceRoute({
  * card because it is a different fact: it is a race rather than a fault, and
  * the gardener is told the space went rather than being teleported. Both used
  * to be one `null`, which is the blank page the walkthrough of 19 August 2026
- * met three times. See `garden/missing-answer.ts`.
+ * met three times. See `missing-answer.ts`.
  */
 function AddPlantingRoute({
   navigation,
@@ -722,7 +722,7 @@ function AddPlantingRoute({
  * anywhere and there is simply no answer yet to change. Nothing reaches it
  * today, because the row that opens this screen is not drawn on a space with no
  * purpose, and it is kept whole for the day something else opens it. See
- * `garden/missing-answer.ts`.
+ * `missing-answer.ts`.
  */
 function SpacePurposeRoute({
   navigation,
@@ -782,7 +782,7 @@ function SpacePurposeRoute({
  * space that is here and no longer holds the container the row was drawn on is
  * the other, and is a different fact, so it says a different thing. Both state
  * the fact and leave the leaving to the gardener, because a screen that closes
- * itself is as silent as a blank one. See `garden/missing-answer.ts`.
+ * itself is as silent as a blank one. See `missing-answer.ts`.
  *
  * **The account is told the thing was called something else before the device's
  * own copy changes**, and that ordering is the whole of why this route does two

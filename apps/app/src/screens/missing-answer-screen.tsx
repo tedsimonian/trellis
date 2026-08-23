@@ -1,17 +1,18 @@
 import { useEffect } from 'react';
 
 import {
+  hueForMissing,
   noteMissingAnswer,
   statementForMissing,
-  type MissingGardenAnswer,
-} from '../garden/missing-answer';
+  type MissingAnswer,
+} from '../missing-answer';
 import { PushedScreen } from '../ui/pushed-screen';
 import { FailureCard } from '../ui/statements';
 
 /**
- * What a screen pushed over the Garden tab draws when it has nothing to draw.
+ * What a screen pushed over a tab draws when it has nothing to draw.
  *
- * `component-states.html`'s ruled late card on the frame every pushed screen is
+ * `component-states.html`'s ruled card on the frame every pushed screen is
  * already drawn in: the agent's own heading, the reason under it, and the way
  * back in the bar over both. Nothing here is a new component and nothing here
  * is a new colour.
@@ -25,6 +26,13 @@ import { FailureCard } from '../ui/statements';
  * on it, and it is the right shape for a step of setting up, where the frame
  * carries a progress bar and a Next rather than a way back.
  *
+ * **The hue comes off the case and never off the caller.** Four of the five
+ * absences are the app admitting it cannot show something, so they are ruled in
+ * the rust of a failure; the fifth is the day moving on from a job, which is
+ * time passing rather than anything going wrong, and it takes the unconfirmed
+ * status's slate. `missing-answer.ts` holds that table, so the card and the log
+ * line read one decision and a sixth absence cannot arrive half-answered.
+ *
  * **It says so in the log as well as on the screen.** The card is the
  * gardener's half and it never carries a reason they cannot act on; the line
  * beside it is the maintainer's half, and its absence is why three of these
@@ -32,7 +40,7 @@ import { FailureCard } from '../ui/statements';
  * effect fires on the answer rather than on every render, so a screen that
  * stands open does not fill a device log.
  *
- * @param props.missing - Which answer is absent, which decides both halves.
+ * @param props.missing - Which answer is absent, which decides all three halves.
  * @param props.title - What the gardener pressed, in the bar. The same rule
  *        `PlanHeldScreen` follows: a screen says where it came from.
  * @param props.backLabel - What a screen reader says in place of the chevron.
@@ -44,7 +52,7 @@ export function MissingAnswerScreen({
   backLabel,
   onBack,
 }: {
-  readonly missing: MissingGardenAnswer;
+  readonly missing: MissingAnswer;
   readonly title: string;
   readonly backLabel: string;
   readonly onBack: () => void;
@@ -55,7 +63,7 @@ export function MissingAnswerScreen({
   }, [missing]);
   return (
     <PushedScreen backLabel={backLabel} onBack={onBack} title={title}>
-      <FailureCard heading={heading} sentence={sentence} />
+      <FailureCard heading={heading} hue={hueForMissing(missing)} sentence={sentence} />
     </PushedScreen>
   );
 }

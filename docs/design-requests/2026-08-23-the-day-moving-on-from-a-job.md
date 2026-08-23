@@ -1,0 +1,76 @@
+# The day moving on from a job the detail view is open on
+
+Recorded 23 August 2026, after the design system settled the wording and the hue for a case the app was drawing nothing at all for.
+Unlike most files in this directory, this is not a request waiting on an answer: firstmate landed the section on the card first, and this records what was settled, what the app built from it, and the two things it still leaves open.
+
+The defect is finding 2 of the control sweep of 22 August 2026, in `data/trellis-every-control-does-something/report.md` on the firstmate box.
+
+## What was wrong
+
+A gardener opens a job from the day, puts the phone down, and picks it up the next morning.
+
+The task detail view is a screen pushed over the Tasks tab, so the tab bar is not drawn while it is up.
+The app holds one clock, and `apps/app/src/use-clock.ts` reads it again on two events by design: the app returning to the gardener's hand, and the phone's own calendar turning over.
+Either one rebuilds the day underneath this screen.
+When the rebuilt day is no longer on the job the screen was opened on, and no answer has been filed, nothing calls the way back.
+
+`onTheStage` in `apps/app/src/screens/task-detail-screen.tsx` answered null in that case, and the screen drew a bare canvas: no bar, no heading, no words, and no drawn way off it.
+Android's own back gesture still popped the stack, so nobody was trapped, but the app had drawn them nothing and told them nothing.
+
+The shape was already known here.
+`MissingAnswerScreen` and what is now `apps/app/src/missing-answer.ts` were built on 19 August 2026 to end exactly this in the Garden stack, where a walkthrough met the blank page four times.
+The Tasks stack still had it.
+
+## What the design system settled
+
+`timeline-task-detail.html` gained a section, "When the day has moved on from the job", which settles both halves.
+
+**The wording**, transcribed rather than composed:
+
+- Heading: `The day has moved on from this job`
+- Sentence: `This job was on an earlier day, and the day I am holding now does not carry it. Anything you had already told me about it is written down, and the rest of your day is untouched.`
+
+**The hue**, and the reasoning is what makes it load bearing.
+The four absences the Garden stack meets are the app admitting it cannot show the gardener something, so they are ruled in the rust of a failure.
+A day moving on is not a failure: nothing went wrong, time passed, and the record is intact.
+So this case takes the slate of the unconfirmed status, which is the hue this system already spends on a gap in the record rather than on a job going wrong.
+
+The card's rule therefore reads its hue off the case, the same way the status line reads its hue off its status.
+
+## What the app built
+
+One component with one hue axis, and no second card.
+
+`apps/app/src/missing-answer.ts` is the decisions half and it moved up a directory in this change.
+It sat under `garden/` while the Garden stack was the only stack with this shape; the Tasks stack now has the same shape, and a near-copy of the module in `day/` is how two readings of one rule come to disagree.
+It holds five absences now, and each row carries a heading, a sentence, a hue and the line a maintainer reads.
+`hueForMissing` is the new column: four rows answer `late` and the fifth answers `rest`.
+
+`FailureCard` in `apps/app/src/ui/statements.tsx` takes a `hue` that defaults to the rust, so no existing caller states one and none changes.
+Two named styles carry it, which is how `Band` already carries its own hue: both palettes are still built once at module load and the drawing never joins a role name to a scheme itself.
+
+`MissingAnswerScreen` reads the hue off the case rather than taking it from its caller, so the card and the log line come out of one decision and a sixth absence cannot arrive half answered.
+
+The task detail view now tells its two absences apart.
+The frame device storage takes is still the canvas, because nothing is known yet and a card saying the day has moved on would be a claim about a day nobody has read.
+The day having moved on draws the pushed screen with the card on it and the way back in the bar over it.
+
+## The two things this leaves open
+
+**What the bar over the card is titled.**
+The card settles the heading and the sentence and says nothing about the bar.
+Every other pushed screen in the product titles itself with the row the gardener pressed, and here what they pressed was a task card whose job the day no longer carries, so there is nothing left to name it with.
+The app writes `Tasks`, which is the tab's own name and where the way back leads, and it invents no voice to do it.
+If the system would rather the bar carried the job's own headline, that is a different answer and it needs the screen to keep the headline it was opened with rather than reading it off the day.
+
+**What a return morning should show at all.**
+This is the narrower half of an open product decision that `apps/app/src/day/state.ts` already records against `DayScreen.answeringAt`: on a long return the header, the weather line, the kicker, the window bar and the season sheet all still speak for the stale day while the footer speaks for now.
+What this change settles is that the detail view no longer draws nothing.
+It does not settle whether the gardener who comes back a week later should be offered the job again, and nothing here should be read as having settled it.
+
+## What the app did not do
+
+It did not build the companion case.
+`voice-confirmation.html` gained "When the season no longer holds what the question is about", which is the same shape one level down, on the card rather than on the screen.
+That is filed separately.
+It is also unreachable today: all thirteen confirmations in the shipped season are `observe.confirm.harvest`, which ask about the day they are handed over on.

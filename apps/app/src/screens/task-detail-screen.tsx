@@ -7,6 +7,7 @@ import {
   COULD_NOT_DO_THIS_TODAY,
   KNOW_IT_WORKED,
   LAST_OF_IT,
+  TAB_LABELS,
   THE_FIGURES,
   WHY_NOW,
 } from '../day/copy';
@@ -27,6 +28,7 @@ import { useFootPadding } from '../ui/screen-edges';
 import { WhenQuestion } from '../ui/when-question';
 import { WindowBar } from '../ui/window-bar';
 import { PROSE_MEASURE } from '../ui/prose';
+import { MissingAnswerScreen } from './missing-answer-screen';
 
 /**
  * The task detail view: where a gardener goes when the card is not enough.
@@ -288,11 +290,23 @@ interface OnTheStage {
 }
 
 /**
- * The job this screen is about, or null where the day is not on it.
+ * What this screen has in front of it, which is one of three things.
  *
- * Two cases and one answer. The day is read from device storage and takes a
- * frame, and a job that has just been answered is no longer on the stage; both
- * are the screen having nothing to draw, and neither is an error.
+ * **`reading` and `moved-on` are two different absences and drawing them alike
+ * is the defect this answer exists to end.** The day is read from device storage
+ * and takes a frame, and that frame is the canvas: nothing is known yet, so
+ * there is nothing honest to say. The day having moved on from the job is not
+ * that at all. The app's one clock reads again when the app comes back to the
+ * gardener's hand and when the phone's calendar turns over, either of which
+ * rebuilds the day with no answer filed and so with nothing to close this screen
+ * with. It drew the same empty canvas until 23 August 2026, and the bar went
+ * with it: no heading, no words and no drawn way off, with the tab bar hidden
+ * because a screen is pushed. That is the shape `MissingAnswerScreen` was built
+ * for on 19 August in the Garden stack.
+ *
+ * The job answered on this screen is neither: `useAnswering` files the answer
+ * and closes the screen in one handler, so React commits the pop and the rebuilt
+ * day together and this is never asked in between.
  *
  * Both instants travel with the job rather than being read again, because every
  * figure of time on this screen has to come out of the same reading the card
@@ -302,13 +316,22 @@ interface OnTheStage {
  *
  * @param screen - The day, or null until device storage has been read.
  * @param taskId - The job the card handed over.
- * @returns The job and the instant, or null.
+ * @returns The job, or which of the two absences this is.
  */
-function onTheStage(screen: DayScreen | null, taskId: string): OnTheStage | null {
-  if (screen?.stage.kind !== 'working') return null;
+function onTheStage(screen: DayScreen | null, taskId: string): OnTheStage | Absence {
+  if (screen === null) return 'reading';
+  if (screen.stage.kind !== 'working') return 'moved-on';
   const { task } = screen.stage;
-  return task.id === taskId ? { task, at: screen.at, answeringAt: screen.answeringAt } : null;
+  return task.id === taskId ? { task, at: screen.at, answeringAt: screen.answeringAt } : 'moved-on';
 }
+
+/**
+ * Which of the two ways this screen can have no job in front of it.
+ *
+ * A string union rather than null, so the two can never be folded back into one
+ * answer by a later edit: the whole defect was that they already had been.
+ */
+type Absence = 'reading' | 'moved-on';
 
 /** What the drawn screen needs, once the job behind it is known to exist. */
 interface TaskInFullProps extends OnTheStage {
@@ -388,9 +411,23 @@ export function TaskDetailScreen({
   const day = useDay(units);
   const stage = onTheStage(day.screen, taskId);
 
-  // The canvas, for the frame device storage takes and for the frame between an
-  // answer landing and this screen closing itself.
-  if (stage === null) return <View style={styles.page} />;
+  // The canvas, for the one frame device storage takes. Nothing is known yet, so
+  // a card saying the day has moved on would be a claim about a day nobody has
+  // read.
+  if (stage === 'reading') return <View style={styles.page} />;
+
+  // The day really has moved on, and the gardener is told so on the frame every
+  // pushed screen is drawn in, with the way back in the bar over it.
+  if (stage === 'moved-on') {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK}
+        missing="job"
+        onBack={onClose}
+        title={TAB_LABELS.tasks}
+      />
+    );
+  }
 
   return (
     <TaskInFull
