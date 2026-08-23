@@ -80,6 +80,12 @@ The refusal is `refuseInContinuousIntegration` in `tools/db-drift/src/run.ts`, a
 There is no scheduled job, no release hook and no reminder.
 It is a command a person runs, on a machine that has the environment files, when `pnpm db:drift` has told them a project is behind.
 
+**It does not know what code is deployed against the project.**
+A migration that changes the shape of a column is safe in one order only: deploy the code that reads the new shape first, then apply the migration to that environment.
+An older deployment reading a migrated project dies on its first read, because every row schema in `apps/engine` is parsed by `readRows` and it throws on a row it does not recognise, which is the same failure this command was written for with the migration ahead of the code rather than behind it.
+Nothing here checks it, so the order is a thing the person running this has to know.
+`0035_the_units_a_gardener_chose.sql` is the first migration it applies to, and `docs/units-reach-the-account-2026-08-22.md` says what that one nulls and which two schemas read it.
+
 **It does not roll anything back.**
 `supabase db push` applies forward and this adds nothing to that.
 A migration that fails leaves the ones before it applied, which is what the project's own `supabase_migrations.schema_migrations` will then say, and the run fails saying so.

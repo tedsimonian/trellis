@@ -87,7 +87,7 @@ Deploy the engine carrying this branch to an environment, then apply `0035` to t
 Part 2 above nulls both columns on every existing row, and an engine built before this branch reads `profiles` through a schema that has not learned `nullable` yet: `profileRowSchema` in `apps/engine/src/rows.ts` and `digestRowSchema` in `apps/engine/src/read/reach.ts`, each of them parsed by `readRows` in `apps/engine/src/supabase.ts`, which throws on a row it does not recognise.
 So an older deployment reading a migrated project dies on its first read of `profiles`: `readSpaceState` throws and the pass dies for every garden, and `readDigestSubscribers` throws and the digest cron dies beside it.
 That is the failure AGENTS.md already records twice, with the migration ahead of the code this time rather than behind it.
-Nothing enforces the order, because `pnpm db:migrate --environment <name>` is a deliberate act with no check on the deployed code in front of it and production is deployed by hand, so it is written down here instead.
+Nothing enforces the order, because `pnpm db:migrate --environment <name>` is a deliberate act with no check on the deployed code in front of it and production is deployed by hand, so the rule is written down where that command is, in `tools/db-migrate/README.md`, and this is the detail behind it.
 
 **And one thing has to be checked by hand on the first environment `0035` reaches.**
 Confirm that PostgREST resolves `set_unit_preferences` by argument name and passes SQL null through, so what answers `accountCarriesUnits` is the function's own `RAISE EXCEPTION` rather than `PGRST202`.
