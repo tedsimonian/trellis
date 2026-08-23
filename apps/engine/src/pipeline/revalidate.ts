@@ -1,6 +1,7 @@
-import type { StatusReason, Task, TaskCandidate } from '@trellis/domain';
+import type { GardenSpace, StatusReason, Task, TaskCandidate } from '@trellis/domain';
 import {
   TEMPLATES_BY_ID,
+  isTheSameJob,
   supersededFrostTasks,
   supersessionsHonoured,
   type HeldCandidate,
@@ -73,12 +74,23 @@ function familyOf(templateId: string): string | null {
   return TEMPLATES_BY_ID.get(templateId)?.family ?? null;
 }
 
-/** Whether today's candidates still hold this job for this planting. */
-function stillProposed(task: Task, candidates: readonly TaskCandidate[]): boolean {
-  return candidates.some(
-    (candidate) =>
-      candidate.planting_id === task.planting_id && candidate.template_id === task.template_id,
-  );
+/**
+ * Whether today's candidates still hold this job.
+ *
+ * `isTheSameJob` is the pairing, which is the same call the duplicate rule and
+ * the supersession both make. Keying on the planting instead read a job that had
+ * simply moved to another plant of the same group as a job that had lost its
+ * weather: a frost card names the least frost-tolerant plant in its container at
+ * the stage that plant is standing on, so as stages advance the card moves, and
+ * the pass cancelled the old one with `precondition_false` and filed a diary
+ * entry saying the work was cancelled beside a live warning about the same bed.
+ */
+function stillProposed(
+  space: GardenSpace,
+  task: Task,
+  candidates: readonly TaskCandidate[],
+): boolean {
+  return candidates.some((candidate) => isTheSameJob(space, candidate, task));
 }
 
 /** What the generator said when it declined to propose this job, in its own words. */
@@ -98,6 +110,7 @@ function heldReasonFor(task: Task, held: readonly HeldCandidate[]): string {
  * forecast can invalidate any more, it is a task nobody answered, and the expiry
  * sweep is what says so.
  *
+ * @param space - The space both the tasks and the candidates belong to.
  * @param openTasks - Every task still released in the space.
  * @param candidates - What the generator proposes today, before validation.
  * @param held - Every rule that declined to propose today, and why.
@@ -105,6 +118,7 @@ function heldReasonFor(task: Task, held: readonly HeldCandidate[]): string {
  * @returns The tasks to cancel, with the reason to file against each.
  */
 export function revalidate(
+  space: GardenSpace,
   openTasks: readonly Task[],
   candidates: readonly TaskCandidate[],
   held: readonly HeldCandidate[],
@@ -112,9 +126,9 @@ export function revalidate(
 ): readonly Cancellation[] {
   const stillOpen = openTasks.filter((task) => task.window_end.getTime() >= at.getTime());
   const lost = stillOpen.filter(
-    (task) => task.weather_dependent && !stillProposed(task, candidates),
+    (task) => task.weather_dependent && !stillProposed(space, task, candidates),
   );
-  const superseded = supersededFrostTasks(stillOpen, candidates);
+  const superseded = supersededFrostTasks(space, stillOpen, candidates);
   return [
     ...lost.map((task) => ({
       task,
@@ -156,16 +170,18 @@ export function supersededTasks(proposals: readonly Cancellation[]): readonly Ta
  * with no replacement behind it would take the warning off their screen on the
  * night it mattered, which is strictly worse than a card naming the wrong night.
  *
+ * @param space - The space both the proposals and the released tasks belong to.
  * @param proposals - What `revalidate` proposed, before anything was promoted.
  * @param released - The tasks this pass actually promoted.
  * @returns The proposals to write, in the order they were made.
  */
 export function cancellationsToFile(
+  space: GardenSpace,
   proposals: readonly Cancellation[],
   released: readonly Task[],
 ): readonly Cancellation[] {
   const honoured = new Set(
-    supersessionsHonoured(supersededTasks(proposals), released).map((task) => task.id),
+    supersessionsHonoured(space, supersededTasks(proposals), released).map((task) => task.id),
   );
   return proposals.filter(
     (proposal) =>

@@ -885,12 +885,16 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // preposition, so the sentences here read the same whichever of its two
     // shapes it takes.
     measurement_slots: { temperature_min: TEMPERATURE },
-    // The night is named rather than assumed. `coverFirstFrostyNight` offers
-    // this card up to three nights before the frost, so the headline said
-    // "tonight" on the Tuesday of a Thursday frost until 22 August 2026.
+    // The night is named rather than assumed, in the headline and again in the
+    // body. `coverFirstFrostyNight` offers this card up to three nights before
+    // the frost, so the headline said "tonight" on the Tuesday of a Thursday
+    // frost until 22 August 2026, and the body's own "before dusk" was the last
+    // sentence on the card naming a time and naming none until 23 August. The
+    // body opens on the greenhouse template's own construction, which is the
+    // shape this template already writes in its first instruction.
     headline: 'Cover the {plant_name} {frost_night}',
     card_body:
-      'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}. Cover the {container_label} before dusk.',
+      'Frost is likely {frost_night}, at about {frost_probability_percent} percent, with a low around {temperature_min}. Cover the {container_label} before dusk.',
     instructions: [
       'Frost is likely {frost_night}, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
       'Cover the plants with fleece, an old sheet or an upturned pot before dusk.',

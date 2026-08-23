@@ -172,8 +172,11 @@ export interface ReplayedSeason {
    * does not emit, and the gardener must never hold both the stale card and the
    * one that replaced it.
    *
-   * Empty for a first season, which carries nothing behind it, and empty for a
-   * walk over one committed recording, where a forecast row's band never moves.
+   * Empty for a first season, which carries nothing behind it. A walk over one
+   * committed recording can still fill it, because the trigger is the night
+   * rather than the band: the first protective night moves forward as nights are
+   * used up. See `replaceableIn`, which is what keeps a card whose own night has
+   * already gone out of it.
    */
   readonly retracted: readonly string[];
 }
@@ -527,9 +530,20 @@ export interface DayOutcome {
  * Everything the gardener is still being asked about. A card they have answered
  * stays in `openTasks`, because the phone holds one until its window shuts, and
  * comes out here, because replacing it would take their answer off the record.
+ *
+ * A card with no window left comes out too, and that one is `openIn`'s own
+ * boundary read the other way. `openIn` keeps a task whose window ends exactly
+ * at the walk instant, which is right for suppressing a duplicate and wrong
+ * here: a walk steps day by day at UTC midnight and a frost window ends at that
+ * same midnight, so on the morning after a frost the card for last night is
+ * still in the set and the generator's first protective night has moved to the
+ * next one. Replacing a card that already had its night would retire work the
+ * gardener was correctly shown, and nothing can usefully replace it anyway.
  */
 function replaceableIn(input: DayInput): readonly Task[] {
-  return input.openTasks.filter((task) => !input.answered.has(task.id));
+  return input.openTasks.filter(
+    (task) => !input.answered.has(task.id) && task.window_end.getTime() > input.at.getTime(),
+  );
 }
 
 export function runDay(input: DayInput): DayOutcome {
@@ -539,7 +553,7 @@ export function runDay(input: DayInput): DayOutcome {
   // the gardener is already holding. A frost card the fresh candidate replaces
   // comes out of the open set before validation, or `rejectForDuplicate` would
   // refuse the replacement against the very card it replaces.
-  const proposed = supersededFrostTasks(replaceableIn(input), candidates);
+  const proposed = supersededFrostTasks(input.space, replaceableIn(input), candidates);
   const retired = new Set(proposed.map((task) => task.id));
   const context = {
     ...input,
@@ -555,6 +569,6 @@ export function runDay(input: DayInput): DayOutcome {
     // Only the ones whose replacement is really out. The gardener must never
     // hold two cards about one night, and never fewer than one, so a proposal
     // whose replacement the validator refused leaves the stale card standing.
-    superseded: supersessionsHonoured(proposed, validated),
+    superseded: supersessionsHonoured(input.space, proposed, validated),
   };
 }

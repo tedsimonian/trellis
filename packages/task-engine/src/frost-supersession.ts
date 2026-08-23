@@ -1,5 +1,12 @@
-import { lastUsableDate, type Task, type TaskCandidate, type TaskFamily } from '@trellis/domain';
+import {
+  lastUsableDate,
+  type GardenSpace,
+  type Task,
+  type TaskCandidate,
+  type TaskFamily,
+} from '@trellis/domain';
 
+import { isTheSameJob, type JobIdentity } from './subject.js';
 import { familyOf } from './templates.js';
 
 /**
@@ -68,26 +75,19 @@ function namesTheSameFrost(task: Task, candidate: TaskCandidate): boolean {
 }
 
 /**
- * What a proposed candidate and a promoted task both answer to.
+ * Today's candidate for the same job, or nothing.
  *
- * One planting and one template is the whole of what pairs a card with the card
- * that replaces it, and it is read on both sides of promotion: before it to
- * decide what is being replaced, and after it to decide whether the replacement
- * really landed.
+ * `isTheSameJob` is the pairing, which is the same call `rejectForDuplicate`
+ * makes, so what this replaces and what that refuses can never be two different
+ * jobs. It reads on both sides of promotion: before it to decide what is being
+ * replaced, and after it to decide whether the replacement really landed.
  */
-export interface JobIdentity {
-  readonly planting_id: string | null;
-  readonly template_id: string;
-}
-
-/** Whether two jobs are the same job: one planting, one template. */
-function isTheSameJob(one: JobIdentity, other: JobIdentity): boolean {
-  return one.planting_id === other.planting_id && one.template_id === other.template_id;
-}
-
-/** Today's candidate for the same planting and template, or nothing. */
-function proposalFor(task: Task, candidates: readonly TaskCandidate[]): TaskCandidate | undefined {
-  return candidates.find((candidate) => isTheSameJob(candidate, task));
+function proposalFor(
+  space: GardenSpace,
+  task: Task,
+  candidates: readonly TaskCandidate[],
+): TaskCandidate | undefined {
+  return candidates.find((candidate) => isTheSameJob(space, candidate, task));
 }
 
 /**
@@ -98,23 +98,27 @@ function proposalFor(task: Task, candidates: readonly TaskCandidate[]): TaskCand
  * reason. This is the narrower case where the job still holds and the card has
  * gone stale about which night, or about how hard, the frost is.
  *
- * Nothing fires inside a single replay over one committed recording, because a
- * forecast row's own band never moves between the days of one walk and the first
- * protective night only ever moves forward as nights are used up. It fires where
- * a forecast is fetched again, which is every scheduled pass and every rebuild a
- * fresh forecast triggers on the phone.
+ * The night is the trigger and the band is the other one, so a walk over one
+ * committed recording can reach this even though a forecast row's own band never
+ * moves between the days of that walk: the first protective night moves forward
+ * as nights are used up, and a card still open when the night after it enters
+ * the lookahead is a card about a night that has gone. A caller whose open set
+ * still holds a card whose window has closed therefore has to take it out before
+ * asking, which `replaceableIn` in the replay does.
  *
+ * @param space - The space both the tasks and the candidates belong to.
  * @param openTasks - Every task still released in the space.
  * @param candidates - What the generator proposes today, before validation.
  * @returns The tasks to retire, so the fresh candidate is no longer a duplicate.
  */
 export function supersededFrostTasks(
+  space: GardenSpace,
   openTasks: readonly Task[],
   candidates: readonly TaskCandidate[],
 ): readonly Task[] {
   return openTasks.filter((task) => {
     if (familyOf(task.template_id) !== SUPERSEDING_FAMILY) return false;
-    const proposed = proposalFor(task, candidates);
+    const proposed = proposalFor(space, task, candidates);
     return proposed !== undefined && !namesTheSameFrost(task, proposed);
   });
 }
@@ -128,17 +132,19 @@ export function supersededFrostTasks(
  * over again with the night or the band corrected, and the card it corrects is
  * already on their screen.
  *
+ * @param space - The space both the tasks and the candidates belong to.
  * @param superseded - The open tasks this pass is replacing.
  * @param candidates - What the generator proposed today.
  * @returns The candidates that stand in for one of those tasks.
  */
 export function frostReplacements(
+  space: GardenSpace,
   superseded: readonly Task[],
   candidates: readonly TaskCandidate[],
 ): ReadonlySet<TaskCandidate> {
   const replacements = new Set<TaskCandidate>();
   for (const task of superseded) {
-    const proposed = proposalFor(task, candidates);
+    const proposed = proposalFor(space, task, candidates);
     if (proposed !== undefined) replacements.add(proposed);
   }
   return replacements;
@@ -156,13 +162,15 @@ export function frostReplacements(
  * file nothing: a card naming the wrong night is worth more than no card at all
  * on the night the plants die.
  *
+ * @param space - The space both the tasks and the released jobs belong to.
  * @param superseded - The open tasks this pass proposed to retire.
  * @param released - The candidates that actually came out.
  * @returns The tasks whose replacement is on the gardener's screen.
  */
 export function supersessionsHonoured(
+  space: GardenSpace,
   superseded: readonly Task[],
   released: readonly JobIdentity[],
 ): readonly Task[] {
-  return superseded.filter((task) => released.some((job) => isTheSameJob(job, task)));
+  return superseded.filter((task) => released.some((job) => isTheSameJob(space, job, task)));
 }

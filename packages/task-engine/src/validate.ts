@@ -583,7 +583,7 @@ export function validateCandidates(
   const unwithholdable = unwithholdableIn(
     context,
     candidates,
-    frostReplacements(superseded, candidates),
+    frostReplacements(context.space, superseded, candidates),
   );
   const validated: TaskCandidate[] = [];
   const judged: JudgedCandidate[] = [];

@@ -1,7 +1,7 @@
 import type { Task, TaskCandidate } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { candidate, task } from './fixtures.test-helper.js';
+import { candidate, space, task } from './fixtures.test-helper.js';
 import { cancellationsToFile, revalidate, supersededTasks } from './revalidate.js';
 
 /**
@@ -41,11 +41,11 @@ function frostCandidate(overrides: Partial<TaskCandidate> = {}): TaskCandidate {
 
 describe('revalidate', () => {
   it('leaves a task today generator still proposes', () => {
-    expect(revalidate([task()], [candidate()], [], DURING_THE_WINDOW)).toEqual([]);
+    expect(revalidate(space(), [task()], [candidate()], [], DURING_THE_WINDOW)).toEqual([]);
   });
 
   it('cancels a weather-dependent task the generator no longer proposes', () => {
-    const cancelled = revalidate([task()], [], [], DURING_THE_WINDOW);
+    const cancelled = revalidate(space(), [task()], [], [], DURING_THE_WINDOW);
     expect(cancelled).toHaveLength(1);
     expect(cancelled[0]?.task.id).toBe('task-1');
   });
@@ -62,12 +62,12 @@ describe('revalidate', () => {
         note: null,
       },
     ];
-    const cancelled = revalidate([task()], [], held, DURING_THE_WINDOW);
+    const cancelled = revalidate(space(), [task()], [], held, DURING_THE_WINDOW);
     expect(cancelled[0]?.reason).toBe('rain is forecast inside the window');
   });
 
   it('says something true when the generator held without a reason of its own', () => {
-    const cancelled = revalidate([task()], [], [], DURING_THE_WINDOW);
+    const cancelled = revalidate(space(), [task()], [], [], DURING_THE_WINDOW);
     expect(cancelled[0]?.reason).toBe('the weather that justified it has changed');
   });
 
@@ -78,23 +78,25 @@ describe('revalidate', () => {
       template_id: 'sow.direct.open_window',
       weather_dependent: false,
     });
-    expect(revalidate([sowing], [], [], DURING_THE_WINDOW)).toEqual([]);
+    expect(revalidate(space(), [sowing], [], [], DURING_THE_WINDOW)).toEqual([]);
   });
 
   it('leaves a task whose window has already closed to the expiry sweep', () => {
     const after = new Date('2027-04-21T00:00:00Z');
-    expect(revalidate([task()], [], [], after)).toEqual([]);
+    expect(revalidate(space(), [task()], [], [], after)).toEqual([]);
   });
 
-  it('matches on the planting as well as on the template', () => {
-    // The same job for a different planting is not this job.
+  it('matches on the job subject as well as on the template', () => {
+    // `isTheSameJob`, which is the call the duplicate rule makes. A watering job
+    // is about the crop in the container, so the radish beside the tomato in the
+    // one bed is a different job and this one really has lost its weather.
     const elsewhere = candidate({ planting_id: 'planting-2' });
-    const cancelled = revalidate([task()], [elsewhere], [], DURING_THE_WINDOW);
+    const cancelled = revalidate(space(), [task()], [elsewhere], [], DURING_THE_WINDOW);
     expect(cancelled).toHaveLength(1);
   });
 
   it('files a cancellation as a precondition that stopped holding', () => {
-    const cancelled = revalidate([task()], [], [], DURING_THE_WINDOW);
+    const cancelled = revalidate(space(), [task()], [], [], DURING_THE_WINDOW);
     expect(cancelled[0]?.statusReason).toBe('precondition_false');
   });
 
@@ -104,7 +106,7 @@ describe('revalidate', () => {
     // refuses every later candidate and the card names Friday on the night the
     // plants are killed.
     const nearer = frostCandidate({ window_end: new Date('2027-04-18T00:00:00Z') });
-    const cancelled = revalidate([frostTask()], [nearer], [], DURING_THE_WINDOW);
+    const cancelled = revalidate(space(), [frostTask()], [nearer], [], DURING_THE_WINDOW);
 
     expect(cancelled).toHaveLength(1);
     expect(cancelled[0]?.statusReason).toBe('superseded_by_new_task');
@@ -113,7 +115,7 @@ describe('revalidate', () => {
 
   it('retires a frost card whose band hardened under it', () => {
     const harder = frostCandidate({ urgency: 5 });
-    const cancelled = revalidate([frostTask()], [harder], [], DURING_THE_WINDOW);
+    const cancelled = revalidate(space(), [frostTask()], [harder], [], DURING_THE_WINDOW);
 
     expect(cancelled).toHaveLength(1);
     expect(cancelled[0]?.statusReason).toBe('superseded_by_new_task');
@@ -122,14 +124,43 @@ describe('revalidate', () => {
   it('leaves a frost card today would say exactly what it says', () => {
     // A pass that changes nothing raises nothing, which is what keeps the
     // gardener from reading one warning restated every morning of a cold snap.
-    expect(revalidate([frostTask()], [frostCandidate()], [], DURING_THE_WINDOW)).toEqual([]);
+    expect(revalidate(space(), [frostTask()], [frostCandidate()], [], DURING_THE_WINDOW)).toEqual(
+      [],
+    );
+  });
+
+  it('replaces rather than cancels a frost card whose plant moved inside one bed', () => {
+    // A frost card is about the container, and it names the least frost-tolerant
+    // plant in it read at the stage that plant is standing on, so it moves to
+    // the plant beside it as stages advance. Keyed on the planting, the pass read
+    // that as a job that had lost its weather: it cancelled the card with
+    // `precondition_false` and filed a diary entry saying the work was cancelled
+    // in the same pass that promoted a live warning about the same bed.
+    const neighbour = frostCandidate({
+      planting_id: 'planting-2',
+      window_end: new Date('2027-04-18T00:00:00Z'),
+    });
+    const cancelled = revalidate(space(), [frostTask()], [neighbour], [], DURING_THE_WINDOW);
+
+    expect(cancelled).toHaveLength(1);
+    expect(cancelled[0]?.statusReason).toBe('superseded_by_new_task');
+  });
+
+  it('cancels a frost card whose bed today proposes nothing for', () => {
+    // The other bed's card says nothing about this one, so this one really has
+    // lost its weather and the diary is right to say the work was cancelled.
+    const otherBed = frostCandidate({ planting_id: 'planting-3' });
+    const cancelled = revalidate(space(), [frostTask()], [otherBed], [], DURING_THE_WINDOW);
+
+    expect(cancelled).toHaveLength(1);
+    expect(cancelled[0]?.statusReason).toBe('precondition_false');
   });
 
   it('never supersedes an ordinary job whose window moved', () => {
     // Whether a job of any other family should be reissued when its own figures
     // move is a separate question, and the duplicate rule still answers it.
     const moved = candidate({ window_end: new Date('2027-04-19T00:00:00Z') });
-    expect(revalidate([task()], [moved], [], DURING_THE_WINDOW)).toEqual([]);
+    expect(revalidate(space(), [task()], [moved], [], DURING_THE_WINDOW)).toEqual([]);
   });
 });
 
@@ -140,6 +171,7 @@ describe('cancellationsToFile', () => {
   /** A pass that has decided to retire the open frost card. */
   function proposals(): ReturnType<typeof revalidate> {
     return revalidate(
+      space(),
       [frostTask()],
       [frostCandidate({ window_end: NEARER_NIGHT_ENDS })],
       [],
@@ -157,18 +189,18 @@ describe('cancellationsToFile', () => {
   });
 
   it('files the retirement once the replacement is out', () => {
-    expect(cancellationsToFile(proposals(), [promoted()])).toEqual(proposals());
+    expect(cancellationsToFile(space(), proposals(), [promoted()])).toEqual(proposals());
   });
 
   it('keeps the stale card where the replacement never landed', () => {
     // The gardener must never hold two cards about one night, and never fewer
     // than one. Filing this with nothing behind it takes the warning off their
     // screen on the night it matters.
-    expect(cancellationsToFile(proposals(), [])).toEqual([]);
+    expect(cancellationsToFile(space(), proposals(), [])).toEqual([]);
   });
 
   it('files a lost precondition whatever came out, because nothing replaces it', () => {
-    const lost = revalidate([task()], [], [], DURING_THE_WINDOW);
-    expect(cancellationsToFile(lost, [])).toEqual(lost);
+    const lost = revalidate(space(), [task()], [], [], DURING_THE_WINDOW);
+    expect(cancellationsToFile(space(), lost, [])).toEqual(lost);
   });
 });

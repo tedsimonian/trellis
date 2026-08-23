@@ -343,6 +343,29 @@ describe('a frost card the fresh forecast overtook', () => {
     expect(rebuilt.retracted).toEqual([]);
     expect(frostCardOn(rebuilt, REBUILT_FROM)).toBeUndefined();
   });
+
+  it('never replaces a card whose own night has already gone', () => {
+    // A walk steps day by day at UTC midnight and a frost window ends at that
+    // same midnight, so on the morning after a frost the card for last night is
+    // still in the open set. The generator's first protective night has moved on
+    // to the next one by then, so a supersession keyed on the night alone
+    // retired a card that was correct and was shown, and the caller then dropped
+    // it from the day it was released on.
+    const twoNights = forecastFrom(
+      APRIL_DATES,
+      APRIL_DATES.map((date) =>
+        date === '2027-04-17' || date === '2027-04-19'
+          ? { frost_probability: 0.45, frost_band: 'elevated' as const, temperature_min_c: -1 }
+          : {},
+      ),
+    );
+    const season = plan(twoNights);
+
+    expect(season.retracted).toEqual([]);
+    // Both nights still got their own card, so nothing was lost to the guard.
+    expect(frostCardOn(season, '2027-04-15')).toBeDefined();
+    expect(frostCardOn(season, '2027-04-18')).toBeDefined();
+  });
 });
 
 describe('a garden with nothing in it', () => {
