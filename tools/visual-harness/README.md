@@ -49,6 +49,30 @@ There is a third side, and it is the only one that is not that rectangle.
 See "The device route" below.
 A phone picture is evidence rather than one half of a pair, so `compare` does not read one: there is no frozen picture at a phone's own width to lay it over, and scaling one of the two to make there be one is the thing this harness refuses.
 
+## Both palettes come off one visit
+
+**A surface is reached once and photographed in every palette from that one page.**
+Each palette used to pay for the whole journey: device storage cleared, the other theme written, the page reloaded, the app repainted and the same steps pressed again.
+`signin.light` spent five seconds reaching the sign-in screen and `signin.dark` spent five more reaching the same screen a second time, and across the catalogue that second journey was around a fifth of the whole run.
+It judged nothing: the same pairs are compared, against the same frozen pictures, by the same measure.
+
+**Nothing about the checking is shared, only the journey.**
+The sentence a surface draws, the router's own title, the geometry claim, the pinned face, the frame, the scroll and the wait for a still page all run again for the second picture, so a pair carries exactly the checks it carried when each half had a page of its own.
+What one visit removes is a reload.
+
+**The palette is moved by `apps/app/src/use-theme.harness.ts`, and the reason there has to be a stand-in is that the real hook reads the stored choice once.**
+It is in an effect with an empty dependency list, so a theme written into storage underneath a running app changes nothing and reloading onto it was the only way to move it.
+The stand-in calls the real hook, keeps everything it answers, and replaces the palette with the one the harness named; where the harness has named none it returns the real handle untouched, which is what a phone gets.
+`metro.config.js` swaps it in under `TRELLIS_VISUAL_HARNESS` alone, exactly as it swaps the other stand-ins.
+
+**The switch is proved before the shutter opens, and that is the load-bearing half.**
+A switch that quietly did nothing would file two pictures of one palette under two names, which is the failure this whole harness exists to refuse.
+So the app's own frame is asked what colour it is filled with until it answers the canvas of the palette that was asked for, and a switch that never lands fails the run with both colours named.
+`src/palette.ts` is that reading and `src/palette.test.ts` holds the one claim it rests on, which is that the two canvases are different colours.
+Reading the frame also waits out the cross fade's first half, because the palette underneath swaps at the midpoint of it.
+
+The device route is untouched: it sets the palette by pressing the app's own theme row, because nothing outside the app can write the store a phone holds.
+
 ## Width is an axis, and the tiers are not decided
 
 The design system draws one width, 412 by 812, and that is the width every picture in the repository is taken at.
@@ -333,6 +357,12 @@ It needs no server: open the file.
 `.github/workflows/visual-comparison.yml`, which is its own workflow rather than a step in `ci.yml`.
 
 It is its own file because `ci.yml` is deliberately a workflow that needs no service and no credential, and this one starts a dev server and a browser.
+
+**It runs once per change, on the pull request, and it does not run again on the merge.**
+It carried a `push` trigger on `develop` and `main` until 23 August 2026, so every merged change paid for two full captures.
+The second one re-reported on content the first had reported on minutes earlier, and this workflow gates nothing, so nobody was waiting on it.
+`ci.yml` keeps its push trigger and that is not an inconsistency: a `pull_request` run tests the branch merged into the base as the base stood when the run started, so a change that lands first makes that merge stale, and the merge run is the only one that tests what is really on `develop`.
+That argument is about a gate. A stale report is still a report, and a second one costs half an hour.
 
 **It reports and it does not gate, and the reason has changed.**
 It used to be that every pair drifted, so a job that failed on drift would be red on every pull request in this repository.
