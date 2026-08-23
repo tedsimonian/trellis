@@ -25,6 +25,11 @@ Closing the frost window on the night of the frost made the shape reachable for 
 
 One card, one glance, two different Saturdays.
 
+The headline and the body have since stopped saying either, so read that table as the card on the day the gap was found.
+The captain reversed the naming of the night on 23 August 2026 and `2026-08-22-a-word-for-a-weather-job-past-its-window.md` records why: a card's words are frozen at promotion and read on whatever later day the card is still standing, so nothing stored may name a night.
+That narrows the fault to this line and does not close it.
+The kicker is now one of the two things on the card that say when the job has to be done, the window bar being the other, and it is the only one of them that says it in words, so `before` over a day the gardener can still act on is the whole of what a reader has to go on.
+
 ## Why the fact was not moved instead
 
 Because the fact is right and the words are wrong.

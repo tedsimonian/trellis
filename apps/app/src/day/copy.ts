@@ -212,7 +212,9 @@ export const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
  * `{Weather} before {weekday}` for the days before the deadline, and that day is
  * `lastUsableDate`, which is the last day the job can still be done: on a frost
  * card it is the night of the frost itself, so the kicker read `Frost before
- * Saturday` over a headline reading `Cover the tomato on Saturday night`. The
+ * Saturday` over a headline that then read `Cover the tomato on Saturday night`;
+ * the headline names no night at all since 23 August 2026, so this line and the
+ * window bar beside it are the whole of what says when the job has to be done. The
  * shape was unreachable for a frost card until the window was corrected on 22
  * August 2026, which is why it survived. Making the fact fit the words was
  * rejected outright, because naming a later day than the frost is the worse of

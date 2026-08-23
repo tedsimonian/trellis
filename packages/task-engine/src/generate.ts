@@ -2287,12 +2287,13 @@ export function frostToleranceAtStage(crop: CropRecord, planting: Planting): Fro
  * How many nights ahead a forecast day's frost falls.
  *
  * Counted between calendar days rather than between instants, because both the
- * lookahead and the phrase the card uses are stated in days and the forecast is
- * keyed on the garden's own calendar dates. Measured from the instant, a pass
- * run at six in the evening put tomorrow night six hours away, which
- * `differenceInDays` truncates to nought: the gate then let a frost past its
- * band's lookahead through, and the card would have called tomorrow night
- * tonight.
+ * lookahead and the phrase the frost interrupt uses are stated in days and the
+ * forecast is keyed on the garden's own calendar dates. Measured from the
+ * instant, a pass run at six in the evening put tomorrow night six hours away,
+ * which `differenceInDays` truncates to nought: the gate then let a frost past
+ * its band's lookahead through, and the push would have called tomorrow night
+ * tonight. The card says no night at all, so nothing on it can be wrong this
+ * way; the gate above it still can.
  *
  * Counted from `context.today` rather than from the UTC date of the instant, so
  * that this and `apps/engine/src/notify/interrupt.ts` count the same nights.

@@ -828,9 +828,10 @@ const STATUS_JOBS: Readonly<Record<StatusFixture, CandidateSpec>> = {
   late: { id: 'status-late-job', from: '2027-04-11', to: '2027-04-15T00:00:00.001Z' },
   // A night that kills, closing with the Saturday, which is the shape
   // `pushFrostProtect` emits: a frost window runs to the end of the night the
-  // frost falls on, so the event is the window's own final day. The card's own
-  // night phrase is derived from that end, so the headline and the bar cannot
-  // disagree. The frost template is what `frostLowC` asks for.
+  // frost falls on, so the event is the window's own final day. The card names
+  // no night of its own, so the window is the only thing that says when the job
+  // has to be done and the kicker and the bar both read it. The frost template
+  // is what `frostLowC` asks for.
   frost: {
     id: 'status-frost-job',
     from: '2027-04-15',

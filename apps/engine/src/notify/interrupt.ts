@@ -154,8 +154,13 @@ const INTERRUPT_ON_THE_NIGHT = 0;
 /**
  * The title, which is the one sentence the interrupt writes for itself.
  *
- * The night's own name comes from `frostNightPhrase` through `frostTitle`, so
- * the title and the task headline under it cannot call one night two things.
+ * The night's own name comes from `frostNightPhrase` through `frostTitle`,
+ * which is the one place a frost's own night becomes words, and since 23 August
+ * 2026 this title is the only thing that says one at all: the task headline
+ * travelling in the body under it names no night, because a card's words are
+ * frozen at promotion and read on whatever later day the card is still
+ * standing. So the two cannot call one night two things, which is what they did
+ * until 22 August 2026.
  */
 function titleFor(night: ForecastDay, nightsAway: number, units: UnitPreferences): string {
   return frostTitle(nightLow(night.temperature_min_c, units), nightsAway, parseIsoDate(night.date));
