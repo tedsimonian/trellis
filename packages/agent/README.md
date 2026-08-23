@@ -177,7 +177,7 @@ The judgement column is scored batches, 6 cases over 3 rounds, all or nothing pe
 | `anthropic/claude-opus-5`      |  5.00 | 25.00 | none    |  not scored | Refuses structured output through this gateway, and by the committed run was refusing plain text as well.   |
 
 **The result is the argument for measuring.**
-The one model that never vetoed a frost warning costs 0.10 per million input tokens.
+The two models that never vetoed a frost warning cost 0.10 and 0.25 per million input tokens.
 The two most expensive models that could be scored at all, at 1.00 and 2.00, both vetoed it repeatedly and got everything else right.
 Picking by reputation here would have bought a twenty-fold price increase and the one failure the product cannot afford.
 
@@ -212,7 +212,7 @@ The block moved outside the fence, gained each job's date, status and window, th
 
 Three things in that table, and they have different causes.
 
-**Seven models now clear the bar where one did.** That is the prompt. The cases are unchanged and the models are unchanged; what changed is that the question stopped containing a false claim about the garden.
+**Seven models now score 18 of 18 where one did.** That is the prompt. The cases are unchanged and the models are unchanged; what changed is that the question stopped containing a false claim about the garden.
 
 **A failing model now fails the same case in all three rounds.** That is the temperature. Before, a score of 13, 14 or 16 out of 18 was a mixture of rounds; now every score in the table is a multiple of three, which is what a measurement looks like.
 

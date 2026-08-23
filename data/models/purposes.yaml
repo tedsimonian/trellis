@@ -15,22 +15,32 @@ purposes:
     # prompt and scaffolding are about 700 tokens, and each candidate is about
     # 120, so those two come to about 1,180 together.
     #
-    # What this garden has already been asked to do is bounded by
-    # `maxReleasedPerSpacePerDay: 3` from that same table over the 14 days
-    # `REVIEW_HISTORY_DAYS` reads back, because `readRecentTasks` in
-    # `apps/engine/src/read/recent.ts` selects every `tasks` row in that window
-    # at any status with no limit clause at all. So 3 x 14 is up to 42 entries,
-    # and each is now a dated sentence carrying the status and the window close
-    # date rather than a bare headline, which is about 45 tokens each and about
-    # 1,890 in all. `maxOpenPerSpace: 8` is not that bound and never was: it
-    # caps what is open in one space at one instant, not what was created over a
-    # fortnight.
+    # What this garden has already been asked to do is estimated rather than
+    # bounded, and the word is deliberate. `readRecentTasks` in
+    # `apps/engine/src/read/recent.ts` selects every `tasks` row for the space
+    # in the 14 days `REVIEW_HISTORY_DAYS` reads back, at any status, with no
+    # limit clause at all. `maxOpenPerSpace: 8` does not bound it and never
+    # did: it caps what is open in one space at one instant, not what was
+    # created over a fortnight. `maxReleasedPerSpacePerDay: 3` does not bound
+    # it either, because `validateCandidates` skips `rejectForVolume` outright
+    # for any candidate whose family answers `the_plant` in
+    # `WITHHOLDING_COST_BY_FAMILY`, which is `sow.direct`, `sow.indoor` and
+    # `harden_off`, plus any `acquire` candidate funding one. Those three are
+    # exempt by design, because withholding them costs the plant.
     #
-    # So the bounded half is about 1,180 plus 1,890, which is about 3,070. The
-    # one unbounded part is the diary the caller passes, so this figure is the
-    # contract for it: 32,000 less 3,070 leaves about 28,900 tokens of diary,
-    # which is roughly a hundred entries of two hundred words even though every
-    # diary line now carries its headline as well as its body.
+    # So the figure below is derived from the largest case the committed
+    # fixtures actually produce rather than from a cap. That is
+    # `data/fixtures/minneapolis-nine-crop-bed.yaml`, nine crops in one bed,
+    # where `harden_off` raises one card per crop per space across a fourteen
+    # day run: about 126 entries, at about 45 tokens each now that each one is
+    # a dated sentence carrying the status and the window close date rather
+    # than a bare headline, so about 5,700 tokens.
+    #
+    # The one genuinely unbounded part is the diary the caller passes, so this
+    # figure is the contract for it. 32,000 less 1,180 less 5,700 leaves about
+    # 25,100 tokens of diary in that worst case, and nearer 28,900 on a garden
+    # whose history stays close to the 3 a day that are capped. Re-run the
+    # estimate against the fixture rather than trusting it.
     max_prompt_tokens: 32000
     # 17 of the 18 scored batches. It is set here rather than lower because the
     # verdict this job can get wrong is a veto on frost protection. On the run

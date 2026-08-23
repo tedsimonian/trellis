@@ -482,7 +482,7 @@ The gateway's own catalogue tags exactly one of its 210 language models as suppo
 `pnpm agent:probe` puts four adversarial probes and six judgement cases to every registered model and writes what it found; a model that fails a probe drops a tier automatically rather than being edited down by hand.
 Three findings are worth knowing before re-deriving them.
 Every OpenAI model refuses `oneOf` outright, so a schema is built from `z.union` and never `z.discriminatedUnion`.
-The models the review pass can trust are not the expensive ones: on the run of 2026-08-13 `google/gemini-2.5-flash-lite` at 0.10 per million was the only model of twelve that never vetoed a frost warning, and `claude-sonnet-5` at twenty times the price vetoed it twice.
+The models the review pass can trust are not the expensive ones: on the run of 2026-08-13 two models of twelve never vetoed a frost warning, `google/gemini-2.5-flash-lite` at 0.10 per million and `openai/gpt-5-mini` at 0.25, while `claude-sonnet-5` at twenty times the first of them vetoed it twice.
 And a capability is a fact about today: `anthropic/claude-opus-5` and `alibaba/qwen3.7-flash` both refused a strict schema through this gateway on 2026-08-12 and both hold one on 2026-08-22, which is why the answer is measured again rather than remembered.
 The re-run of 2026-08-22 put seven of the twelve on 18 of 18 where one had been, because the review prompt had been telling the model something false about the garden; it did not move the choice, and `packages/agent/README.md` has both tables side by side.
 
