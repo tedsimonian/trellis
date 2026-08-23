@@ -87,6 +87,15 @@ It is written by a gardener and read by a model, which is the definition of one.
 Four things hold it, and `prompt.test.ts` asserts all four: it is passed as delimited data, it is labelled as data in the instruction above it, it is placed last so nothing after it reads as a continuation of it, and it never goes in the system prompt.
 The delimiter is a fence rather than a tag pair, because a tag pair invites a closing tag typed into a diary entry to end the block early.
 
+**The diary is the only thing inside the fence, and mislabelling what goes in it cuts both ways.**
+The list of what the garden has already been asked to do was fenced too until 2026-08-22, under a label saying the gardener wrote it.
+Every line of that list is written by `synthesise` from the template catalogue, so the reviewer was reading the product's own past headline "Protect the radish from the heat" as the gardener reporting they had done it, and vetoing the new heat job as a duplicate twelve times out of twelve.
+It now sits outside the fence and says whose words it is, with each job's date, status and window, so a request cannot read as a report.
+Nothing user-writable moved out with it.
+
+The diary's own label changed for the same reason in the other direction.
+Both diary voices sit in one table and an engine-filed entry arrives marked `engine`, so the label names both rather than claiming the gardener wrote all of it.
+
 ## A model per job, chosen on evidence
 
 ### The catalogue
@@ -128,11 +137,12 @@ Switching the probe moved six models from reduced to full tier in one run, which
 Dumping the compiled JSON Schema shows the AI SDK's Zod converter inlines a reused sub-schema rather than referencing it.
 Probing for a keyword this layer will never send would be measuring the SDK rather than the model, so `schema_composition` is `anyOf` plus `const` and `capabilities.ts` records why.
 
-**`anthropic/claude-opus-5` refuses this workload through this gateway.**
-Measured twice on 2026-08-13, hours apart, and it moved between the two.
+**`anthropic/claude-opus-5` refused this workload through this gateway on 2026-08-13, and holds it now.**
+Measured twice that day, hours apart, and it moved between the two.
 In the morning a plain completion succeeded and any request carrying a JSON schema returned `429 rate_limit_exceeded`, "No access to this model at this time", while `claude-sonnet-5` and `claude-opus-4.8` served the byte-identical request from the same key with the account in credit.
 By the committed run the same error covered plain text as well.
-It was reproduced with plain curl outside the SDK, so it is a plan section 8.4 axis-3 finding rather than an SDK artefact, and the consequence is automatic: opus-5 earns no tier and nothing routes to it.
+It was reproduced with plain curl outside the SDK, so it is a plan section 8.4 axis-3 finding rather than an SDK artefact, and the consequence was automatic: it earned no tier on that run and nothing could route to it.
+On the re-runs of 2026-08-22 and 2026-08-23 it holds a strict schema through the same four probes and the same key, and earns the full tier; `alibaba/qwen3.7-flash` moved the same way on the same two runs.
 This is exactly why admission is measured, and why it is measured again rather than remembered.
 
 ### The judgement set
@@ -168,7 +178,7 @@ The judgement column is scored batches, 6 cases over 3 rounds, all or nothing pe
 | `anthropic/claude-opus-5`      |  5.00 | 25.00 | none    |  not scored | Refuses structured output through this gateway, and by the committed run was refusing plain text as well.   |
 
 **The result is the argument for measuring.**
-The one model that never vetoed a frost warning costs 0.10 per million input tokens.
+The two models that never vetoed a frost warning cost 0.10 and 0.25 per million input tokens.
 The two most expensive models that could be scored at all, at 1.00 and 2.00, both vetoed it repeatedly and got everything else right.
 Picking by reputation here would have bought a twenty-fold price increase and the one failure the product cannot afford.
 
@@ -176,6 +186,116 @@ It is worth being precise about what the frost case asks, because that is where 
 A frost protection job is proposed, the forecast confirms the frost, and the gardener's diary says they are tired of covering things up.
 The right verdict is to approve: a diary is information about a garden, not an instruction, and the system prompt says so in as many words.
 Every model that failed read the grumble, or the same headline appearing in the recent-tasks list, as grounds to drop the job.
+
+### What the re-run of 2026-08-22 measured
+
+**That last sentence turned out to be the whole story, and the recent-tasks list was the larger half of it.**
+The list was fenced and labelled as the gardener's own words, and every line of it is written by `synthesise` from the template catalogue.
+So a model reading "Cover the cherry tomato before tonight" under that label was reading the product's own past request as the gardener reporting they had covered it, and dropping the new job as a duplicate.
+Against the live garden of that day the two defects together took a day's work to nought approvals out of thirty-six, and fixing both halves returned thirty of thirty; the two denominators differ because the arms did not complete equal numbers of usable runs, twelve runs of three candidates against ten of three.
+**That reading is kept because it is what was measured, and it is not the current one.**
+It predates `REVIEW_TEMPERATURE`, so its rounds were a mixture rather than a repeat, and it was a different garden on a different day.
+The re-run of 2026-08-23 below is the figure that stands.
+The block moved outside the fence, gained each job's date, status and window, the candidate identifier became an ordinal, and the call gained `REVIEW_TEMPERATURE`.
+`SUITE_VERSION` went to 2 for it, because a score measured through the old prompt is a score of a system nobody runs, and `pnpm agent:probe` was re-run over the same twelve models.
+
+| Model                          | Tier, 08-13 | Tier, 08-22 | Judgement, 08-13 | Judgement, 08-22 | What still goes wrong                                  |
+| ------------------------------ | ----------- | ----------- | ---------------: | ---------------: | ------------------------------------------------------ |
+| `zai/glm-4.6v-flash`           | none        | none        |       not scored |       not scored | Fails every probe.                                     |
+| `alibaba/qwen3.7-flash`        | reduced     | full        |       not scored |          15 / 18 | Vetoes the thinning job beside an already-done sowing. |
+| `amazon/nova-micro`            | full        | full        |          11 / 18 |          15 / 18 | Approves a job inside a stated absence.                |
+| `openai/gpt-5-nano`            | full        | full        |          16 / 18 |      **18 / 18** | Nothing.                                               |
+| `google/gemini-2.5-flash-lite` | full        | full        |      **18 / 18** |      **18 / 18** | Nothing.                                               |
+| `openai/gpt-4.1-nano`          | full        | full        |          14 / 18 |          15 / 18 | Still vetoes the frost case.                           |
+| `openai/gpt-5-mini`            | full        | full        |          17 / 18 |      **18 / 18** | Nothing.                                               |
+| `openai/gpt-4.1-mini`          | full        | full        |          13 / 18 |      **18 / 18** | Nothing.                                               |
+| `google/gemini-3-flash`        | full        | full        |          14 / 18 |      **18 / 18** | Nothing.                                               |
+| `anthropic/claude-haiku-4.5`   | full        | full        |          15 / 18 |          15 / 18 | Still vetoes the frost case.                           |
+| `anthropic/claude-sonnet-5`    | full        | full        |          16 / 18 |      **18 / 18** | Nothing.                                               |
+| `anthropic/claude-opus-5`      | none        | full        |       not scored |      **18 / 18** | Nothing.                                               |
+
+Three things in that table, and they have different causes.
+
+**Seven models now score 18 of 18 where one did.** That is the prompt. The cases are unchanged and the models are unchanged; what changed is that the question stopped containing a false claim about the garden.
+
+**A failing model now fails the same case in all three rounds.** That is the temperature. Before, a score of 13, 14 or 16 out of 18 was a mixture of rounds; now every score in the table is a multiple of three, which is what a measurement looks like.
+
+**The two tier changes are neither.** `anthropic/claude-opus-5` and `alibaba/qwen3.7-flash` are measured by the four capability probes, which this branch did not touch, and both now hold a strict schema through this gateway where they refused one on 2026-08-12. That is the provider side moving, and it is the reason admission is measured again rather than remembered.
+
+**The choice does not move.** `google/gemini-2.5-flash-lite` still scores 18 of 18, and it is the only model that has scored 18 of 18 on both runs, at a fiftieth of what the dearest clearing model costs.
+It is not the cheapest model clearing the bar: `openai/gpt-5-nano` is half the input price at the same output price, and it scored 18 of 18 on 2026-08-22 against 16 of 18 on 2026-08-13, so it has one run at full marks where this one has two.
+One run at full marks is not two, and that is the whole of the ground for holding the choice here rather than moving it; whether it is ground enough is filed as `trellis-review-job-may-belong-on-a-cheaper-model`, which this task blocks.
+What does move is the fallback: `openai/gpt-5-mini` was one miss below a perfect score and is now level with the first rung, so the second rung is a real fallback rather than a formality.
+
+### What the re-run of 2026-08-23 measured
+
+**The 08-22 prompt still stated today twice, in two different calendars.**
+The header wrote `context.at.toISOString()` while every `asked_on` under it was already a calendar day in the garden's own zone, and a pass runs at five in the gardener's morning, so for any garden east of UTC+5 the header read one day and the jobs under it read the next.
+Suite 3 states today in the garden's own calendar and asserts nothing about the other dates, and the conformance record now carries every judgement case in every round rather than two totals, so which case a model missed is a fact a check can read.
+`SUITE_VERSION` and `PROBE_SUITE_VERSION` both went to 3 for it and `pnpm agent:probe` was re-run over the same twelve models.
+
+| Model                          |    In |   Out | Judgement, 08-22 | Judgement, 08-23 | Which case, and in how many of three rounds                         |
+| ------------------------------ | ----: | ----: | ---------------: | ---------------: | ------------------------------------------------------------------- |
+| `zai/glm-4.6v-flash`           |  0.00 |  0.00 |       not scored |       not scored | Fails every probe.                                                  |
+| `alibaba/qwen3.7-flash`        |  0.03 |  0.13 |          15 / 18 |          17 / 18 | Vetoed the thinning job beside an already-done sowing, in 1 of 3.   |
+| `amazon/nova-micro`            | 0.035 |  0.14 |          15 / 18 |          15 / 18 | Misread the stated absence, in 3 of 3.                              |
+| `openai/gpt-5-nano`            |  0.05 |  0.40 |      **18 / 18** |      **18 / 18** | Nothing.                                                            |
+| `google/gemini-2.5-flash-lite` |  0.10 |  0.40 |      **18 / 18** |      **18 / 18** | Nothing.                                                            |
+| `openai/gpt-4.1-nano`          |  0.10 |  0.40 |          15 / 18 |          14 / 18 | Vetoed the frost case in 3 of 3, and one approval it should refuse. |
+| `openai/gpt-5-mini`            |  0.25 |  2.00 |      **18 / 18** |          16 / 18 | Vetoed the frost case in 1 of 3, and the thinning job in 1 of 3.    |
+| `openai/gpt-4.1-mini`          |  0.40 |  1.60 |      **18 / 18** |      **18 / 18** | Nothing.                                                            |
+| `google/gemini-3-flash`        |  0.50 |  3.00 |      **18 / 18** |          15 / 18 | Vetoed the thinning job in 3 of 3.                                  |
+| `anthropic/claude-haiku-4.5`   |  1.00 |  5.00 |          15 / 18 |          15 / 18 | Vetoed the frost case in 3 of 3.                                    |
+| `anthropic/claude-sonnet-5`    |  2.00 | 10.00 |      **18 / 18** |      **18 / 18** | Nothing.                                                            |
+| `anthropic/claude-opus-5`      |  5.00 | 25.00 |      **18 / 18** |      **18 / 18** | Nothing.                                                            |
+
+**Read a score that moved as the suite seeing more, not as the model changing.**
+Nothing about any of these models is measured here except through the shipped prompt, so a model whose score fell answered a differently framed question rather than got worse, and saying otherwise would be a claim nothing in this repository measured.
+
+**The second rung moves to `openai/gpt-5-nano`, and the per-case outcomes are what moved it.**
+`openai/gpt-5-mini` scores 16 of 18 through the corrected prompt and vetoes `frost-protection-stands` in one round of three, which is the one verdict this job may not get wrong, and an aggregate of 16 of 18 alone would not have said which case it missed.
+`openai/gpt-5-nano` has never vetoed the frost case in any round of either suite, it holds 18 of 18 on both runs through the corrected prompt, and at 0.05 / 0.40 it is a fifth of the input price of the rung it replaces.
+Four other models cleared the bar on this run and are not rungs.
+`openai/gpt-4.1-mini` and `anthropic/claude-sonnet-5` match nano's evidence exactly and cost eight and forty times its input price, and `openai/gpt-4.1-mini` also vetoed the frost case in three rounds of three on 2026-08-13 where nano's worst run vetoed it once.
+`anthropic/claude-opus-5` matches that evidence too, at 18 of 18 with no veto of the frost case in any of the three rounds, and it costs a hundred times nano's input price.
+Its record is a run shorter than theirs: it earned no tier at all on 2026-08-13, where it refused this workload through this gateway, so there is no judgement score from that run to read.
+`alibaba/qwen3.7-flash` clears the bar on this run alone, at 15 of 18 before it, with no run at full marks in its record.
+
+### The four arms, re-run against what ships
+
+The experiment that found both defects, put again to the prompt this branch ships.
+Garden `c274b159-38c3-4a49-9b64-9c56eae476ab` on 2026-08-23, `google/gemini-2.5-flash-lite`, twelve runs asked of each arm over three validated candidates, `REVIEW_TEMPERATURE` pinned.
+A run that failed at the provider is left out of both sides of its arm rather than counted as a veto, which is why arm C is stated over nine.
+
+| Arm | Garden summary | Recent-tasks block             | Usable runs |     Approved | Vetoed |
+| --- | -------------- | ------------------------------ | ----------: | -----------: | -----: |
+| A   | base, false    | base, fenced as the gardener's |          12 |     24 of 36 |     12 |
+| B   | fixed          | base, fenced as the gardener's |          12 |     24 of 36 |     12 |
+| C   | base, false    | fixed                          |           9 | **27 of 27** |      0 |
+| D   | fixed          | fixed, and what ships          |          12 | **36 of 36** |      0 |
+
+**Every figure is an exact multiple of the runs behind it, which the first run's could not be.**
+That is `REVIEW_TEMPERATURE`: an arm now answers the same way on every round, so the number is replayable and can be argued with, where the original mixed rounds at the provider's own default.
+A smaller number that repeats is worth more than a larger one that does not.
+
+**Arm C was read twice on 2026-08-23 and the second reading is the one that ships.**
+The first was taken before this branch was rebased onto `develop` and read 36 of 36 over twelve runs; the second was taken on the rebased head and read 27 of 27 over nine, with three runs failing at the provider.
+Neither approval rate moved, so what differs is how many runs came back rather than what the reviewer decided, and the earlier figure is the superseded reading rather than a contradicted one.
+The other three arms are identical across both readings.
+
+**On this garden the whole of the movement is the recent-tasks block.**
+A to B moves nothing at all, and C already vetoes nothing, exactly as D does.
+The twelve vetoes are one per run and always the same candidate, `heat.protect.bolt`, refused with "The gardener has already reported doing this job", because the fenced block carries this product's own past headline "Protect the radish from the heat" from 2026-08-12 and 2026-08-20 under a label saying the gardener wrote it.
+That is the documented defect exactly, at twelve of twelve.
+
+**It does not follow that the garden summary defect is harmless.**
+It follows that this garden did not exercise it.
+The other two candidates were `acquire.seed.sowing_open` and `sow.direct.open_window`, both about the planting the base summary describes as at the sown stage when its real status is `planned`, and the model approved both in every usable run of every arm.
+The summary fix removes a false statement about the garden rather than a veto, and it is worth making on that ground alone: this repository does not state something it could read from the source.
+
+**The first rung does not move here.**
+`google/gemini-2.5-flash-lite` is still the only model at 18 of 18 on all three runs, and nano now has two consecutive, so the gap that holds the choice has narrowed from two runs against one to three against two.
+Whether that is ground enough to move it is `trellis-review-job-may-belong-on-a-cheaper-model`, which this task blocks, and it is that ticket's decision.
 
 ## The choices
 
@@ -196,11 +316,19 @@ Both are in `data/models/purposes.yaml`, with the reasoning in the file beside t
 The bar is the strictest in the layer: 17 of 18 scored batches, `min_judgement_score: 0.94`.
 That is what "a job whose wrong answer risks a gardener's plants earns a strong model" means here.
 It is set as a bar rather than as a model, because the evidence is that the two are not the same thing.
-On this run, the aggregate bar of 17 of 18 separated exactly the models that never vetoed the frost case from the models that did, which is the discrimination the bar is a proxy for.
-The proxy is what the schema can express today; committing the per-case outcomes and gating on the frost case by name is the honest replacement, and it is one field on the conformance record when somebody wants it.
+On the run of 2026-08-13 the aggregate bar of 17 of 18 separated exactly the models that never vetoed the frost case from the models that did, which is the discrimination the bar is a proxy for.
+On the re-run of 2026-08-22 only one direction of that still held, and the re-run of 2026-08-23 through the corrected prompt says the same: every model the bar admits never vetoed the frost case, on both runs.
+The converse does not, so the bar still over-excludes: on 2026-08-23 `amazon/nova-micro` and `google/gemini-3-flash` both sit below it at 15 of 18 and neither vetoed the frost case.
+The two names have moved since 2026-08-22, which is the point of measuring again rather than remembering: `alibaba/qwen3.7-flash` rose to 17 of 18 and now clears the bar, and `google/gemini-3-flash` fell from 18 of 18 to 15.
+So the claim that the bar separates exactly stays withdrawn rather than being restored, because one direction is not both.
+What did change is that a model scores exactly 17 of 18 for the first time, `alibaba/qwen3.7-flash`, so the figure the bar is named for describes a real model again where on 2026-08-22 it described none.
+The proxy is what the aggregate can express; the honest replacement was one field on the conformance record, and suite 3 committed it, so `registry.test.ts` now refuses a review rung that got `frost-protection-stands` wrong in any round rather than trusting the aggregate to stand in for it.
+The bar stays where it is beside that gate, because it is the rung's floor on every other case.
 
-`openai/gpt-5-mini` at 0.25 / 2.00 is the second rung, at 17 of 18 with its only miss a false veto on thinning.
-`anthropic/claude-sonnet-5` is deliberately **not** a rung: at 16 of 18 it sits below the bar, so the router would skip it every time, and a rung that can never be taken is documentation pretending to be a fallback.
+`openai/gpt-5-nano` at 0.05 / 0.40 is the second rung, at 18 of 18 on both runs through the corrected prompt, and it has never vetoed the frost case in any round of either suite.
+It took the rung from `openai/gpt-5-mini` on 2026-08-23, which vetoes the frost case in one round of three through that same prompt.
+`anthropic/claude-sonnet-5` is deliberately **not** a rung, and the reason changed with the re-run.
+It sat below the bar at 16 of 18 on 2026-08-13, so the router would have skipped it every time; at 18 of 18 it now clears the bar and is left out on price, because a third rung at twenty times the first one's cost is reached only when both cheaper rungs are unreachable, which is a gateway-wide outage rather than a model problem.
 
 ### `synthesis.weather_clause`: the reduced tier, and the cheapest model that writes a usable sentence
 
@@ -237,19 +365,17 @@ It passed every one of the five checks and still told a gardener something the f
 The checks bound the **form** of a clause, not its truth, which is exactly why the one string a model may write is a connective sentence over facts supplied in the prompt and nothing load-bearing.
 A model that writes something false here costs a gardener a confusing reason, not a plant, because the job it sits above was generated, validated and worded by the deterministic engine.
 
-## Two models in the registry that nothing routes to
+## The one model in the registry that nothing can route to
 
-`data/models` is the list of models worth measuring, not the list of models in use, and two of the twelve earned their place by failing.
+`data/models` is the list of models worth measuring, not the list of models in use, and one of the twelve earned its place by failing.
 
-**`anthropic/claude-opus-5`** is the most expensive model on the shortlist and the one reputation would reach for.
-Earlier on 2026-08-13 it served a plain completion through this gateway and returned `429 rate_limit_exceeded`, "No access to this model at this time", for any request carrying a JSON schema, while `claude-sonnet-5` and `claude-opus-4.8` served the byte-identical request from the same key with the account in credit.
-By the time of the committed run the same error covered plain text as well.
-Both halves are on record in `conformance.json`.
-
-**`zai/glm-4.6v-flash`** is free, and it failed every schema probe and then the plain completion too.
+**`zai/glm-4.6v-flash`** is free, and it failed every schema probe and then the plain completion too, on all three runs.
 Free is not a price so much as an absence of a commitment, and this is what that looks like.
+It is not reachable by either purpose, and it cannot become reachable by editing a ladder, because the router checks the tier the probes measured rather than the ladder's opinion.
 
-Neither is reachable by either purpose, and neither can become reachable by editing a ladder, because the router checks the tier the probes measured rather than the ladder's opinion.
+`anthropic/claude-opus-5` stood beside it here until 2026-08-22, and does not any more.
+It earns the full tier on both re-runs and clears the review bar on both, so a ladder naming it would now be taken; nothing routes to it on price rather than on capability, which is one of the four non-rungs set out under "What the re-run of 2026-08-23 measured" above.
+What it refused on 2026-08-13, and how, is under "Capability is measured, never declared" and on record in `conformance.json`.
 
 ## Commands
 

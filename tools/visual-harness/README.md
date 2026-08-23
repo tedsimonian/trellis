@@ -363,6 +363,17 @@ The fresh side is this repository's own code, so capturing it is the whole point
 `pnpm shots baseline` refreshes the frozen side, and it is `pnpm shots app` writing into `baseline/` instead of the output directory.
 It refuses `--via device` and `--frame`, because either would write a file name no fresh capture is ever written under, which would sit in the baseline looking like coverage and be read by nothing.
 
+### Never re-baseline blind
+
+`pnpm shots baseline` re-photographs the app and makes every current rendering correct by definition.
+Run without looking first, it turns every drift nobody noticed into an approved one, in a single command.
+So the refresh is a sequence rather than a command.
+
+1. Run the full compare first, and read it.
+2. Confirm that only the surfaces you expected to move have moved, by name.
+3. Refresh from there.
+4. If anything else has drifted, bring the list to whoever owns the change and do not bless it.
+
 The workflow captures the app side with `--capture app`, which takes the app pictures that are absent and never reaches for the prototype, because the prototype is not there to reach for.
 It does not skip when something is missing: a missing picture is a pair with the outcome `missing`, it is counted, and it fails the run whether or not the run is gating.
 A job that passed because it quietly captured nothing would be worse than no job at all.

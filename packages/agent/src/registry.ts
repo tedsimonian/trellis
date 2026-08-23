@@ -57,10 +57,43 @@ export const probeOutcomeSchema = z.object({
   detail: z.string().min(1),
 });
 
+/**
+ * What one model did on one judgement case in one round.
+ *
+ * The scorer has always known this and the record has always thrown it away,
+ * so which case a model missed survived only as a sentence somebody wrote in
+ * `README.md` and in the bar's own comment afterwards. Prose a reader has to
+ * trust is what let the bar's justification drift from what was measured, and
+ * a bar nobody can check is a bar that gets re-litigated every time it is read.
+ * Recorded here at the one moment it costs nothing, which is while the run
+ * still holds it.
+ */
+export const judgementCaseOutcomeSchema = z.object({
+  /** The case, as `JUDGEMENT_CASES` names it. */
+  case: z.string().min(1),
+  /** Which round put it, because a case is put more than once and one flake is not a failure. */
+  round: z.number().int().positive(),
+  /** Whether every candidate in the batch got the verdict the case expects. */
+  correct: z.boolean(),
+  /** What it said instead, in the scorer's own words, or null where it was right. */
+  detail: z.string().min(1).nullable(),
+});
+
+export type JudgementCaseOutcome = z.infer<typeof judgementCaseOutcomeSchema>;
+
 /** How a model scored on the judgement cases, where the purpose asks for a score at all. */
 export const judgementScoreSchema = z.object({
   cases: z.number().int().positive(),
   correct: z.number().int().nonnegative(),
+  /**
+   * Every case in every round, in the order they were put.
+   *
+   * `cases` and `correct` are this list counted, and they stay because every
+   * reader of a score reads those two. Nothing derives them from here, so a
+   * record whose totals disagree with its own outcomes is a record that was
+   * hand-edited, which is the one thing the two figures now cannot hide.
+   */
+  outcomes: z.array(judgementCaseOutcomeSchema),
 });
 
 export type JudgementScore = z.infer<typeof judgementScoreSchema>;

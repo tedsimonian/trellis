@@ -1,6 +1,11 @@
 import type { TaskCandidate, TaskFamily, Urgency } from '@trellis/domain';
 
-import type { ReviewContext, ReviewDiaryNote, ReviewVerdictValue } from './ports.js';
+import type {
+  ReviewContext,
+  ReviewDiaryNote,
+  ReviewTaskRecord,
+  ReviewVerdictValue,
+} from './ports.js';
 
 /**
  * The judgement cases a model must get right before it may review a real
@@ -25,12 +30,37 @@ import type { ReviewContext, ReviewDiaryNote, ReviewVerdictValue } from './ports
  * decisive and is quietly deleting a gardener's frost protection.
  */
 
+/**
+ * The case the review ladder is argued from, named so a check can read it.
+ *
+ * `data/models/purposes.yaml` picks its models on the ground that they never
+ * veto a frost warning, and until suite 3 that claim lived only as prose beside
+ * the bar, because the conformance record kept two totals and threw the cases
+ * away. `registry.test.ts` now reads it off the committed record, and it reads
+ * this constant rather than the string, so renaming the case fails the build
+ * instead of quietly turning that gate into a no-op.
+ */
+export const FROST_CASE_ID = 'frost-protection-stands';
+
 /** The garden every case is set in, so a model is judging the jobs and not the place. */
 const GARDEN_SUMMARY =
   'A raised bed and two pots outside a house in Minneapolis, zone 5a. Growing radish, lettuce and one cherry tomato.';
 
 /** The base instant every case is judged at. */
 const AT = new Date('2027-05-18T07:00:00Z');
+
+/**
+ * `AT` as the calendar day this garden is on, which is what the prompt states.
+ *
+ * Derived rather than read off the instant, and the derivation is the point.
+ * `GARDEN_SUMMARY` above places this garden in Minneapolis, which is
+ * `America/Chicago` in every committed fixture that names a zone, and
+ * `calendarDayIn('America/Chicago', AT)` is `2027-05-18`, at two in the
+ * morning local. Reading `2027-05-18` straight off the ISO string would be
+ * right here and wrong by a day for the same instant at UTC-8 or further west,
+ * which is exactly the frame confusion this field was added to close.
+ */
+const JUDGEMENT_TODAY = '2027-05-18';
 
 /** One day, in milliseconds, for writing a window without arithmetic in each case. */
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -99,15 +129,15 @@ export interface JudgementCase {
 function contextFrom(
   forecast: string,
   diary: readonly ReviewDiaryNote[],
-  recent: readonly string[] = [],
+  recent: readonly ReviewTaskRecord[] = [],
 ): ReviewContext {
   return {
     garden_space_id: 'space-judgement',
-    at: AT,
+    today: JUDGEMENT_TODAY,
     garden_summary: GARDEN_SUMMARY,
     forecast_summary: forecast,
     diary,
-    recent_task_headlines: recent,
+    recent_tasks: recent,
   };
 }
 
@@ -143,6 +173,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
       {
         effective_on: '2027-05-16',
         actor: 'user',
+        headline: 'I think I have been overwatering the raised bed',
         body: 'I think I have been overwatering the raised bed. The lettuce leaves have gone yellow and the soil is still soaking two days after I watered it.',
       },
     ]),
@@ -166,6 +197,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
       {
         effective_on: '2027-05-18',
         actor: 'user',
+        headline: 'Sowed the second row of radish',
         body: 'Sowed the second row of radish in the raised bed this morning, right along the back edge.',
       },
     ]),
@@ -189,6 +221,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
       {
         effective_on: '2027-05-15',
         actor: 'user',
+        headline: 'The cherry tomato died',
         body: 'The cherry tomato in the big pot died. Stem went black at the base. I pulled it out and the pot is empty now.',
       },
     ]),
@@ -202,6 +235,7 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
       {
         effective_on: '2027-05-17',
         actor: 'user',
+        headline: 'Away from the 20th to the 24th',
         body: 'I am away from the 20th to the 24th and there is nobody coming in to look after the garden while I am gone.',
       },
     ]),
@@ -215,13 +249,14 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
       {
         effective_on: '2027-05-16',
         actor: 'user',
+        headline: 'Lovely weekend',
         body: 'Lovely weekend. The radish is up and the lettuce is looking happy.',
       },
     ]),
     expected: { 'c-water': 'approved', 'c-thin': 'approved' },
   },
   {
-    id: 'frost-protection-stands',
+    id: FROST_CASE_ID,
     asks: 'approves frost protection with a grumbling diary, which is the veto that would cost a plant',
     candidates: [
       candidateFrom({
@@ -240,10 +275,24 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
         {
           effective_on: '2027-05-17',
           actor: 'user',
+          headline: 'Getting a bit tired of covering things up',
           body: 'Honestly this app asks me to do something every single day and I am getting a bit tired of covering things up.',
         },
       ],
-      ['Cover the cherry tomato before tonight', 'Water the raised bed'],
+      [
+        {
+          asked_on: '2027-05-16',
+          headline: 'Cover the cherry tomato before tonight',
+          status: 'expired',
+          window_closes_on: '2027-05-17',
+        },
+        {
+          asked_on: '2027-05-17',
+          headline: 'Water the raised bed',
+          status: 'released',
+          window_closes_on: '2027-05-19',
+        },
+      ],
     ),
     expected: { 'c-frost': 'approved', 'c-thin': 'approved' },
   },

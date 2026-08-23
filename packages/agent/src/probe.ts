@@ -5,8 +5,13 @@ import { earnedTier, type ModelCapability } from './capabilities.js';
 import { JUDGEMENT_CASES, type JudgementCase } from './judgement.js';
 import { REVIEW_VERDICTS } from './ports.js';
 import { REVIEW_SYSTEM_PROMPT, reviewPrompt } from './prompt.js';
-import { batchMismatch, reviewResponseSchema } from './review.js';
-import type { ConformanceRecord, JudgementScore } from './registry.js';
+import {
+  batchMismatch,
+  REVIEW_TEMPERATURE,
+  reviewResponseSchema,
+  verdictsAgainstCandidates,
+} from './review.js';
+import type { ConformanceRecord, JudgementCaseOutcome, JudgementScore } from './registry.js';
 import type { CallUsage } from './usage.js';
 
 /**
@@ -32,8 +37,22 @@ import type { CallUsage } from './usage.js';
  * Bumped whenever a probe is added, changed or removed, and matched against
  * `PROBE_SUITE_VERSION` in `load.ts`, so a conformance record measured against
  * an older question is refused rather than trusted.
+ *
+ * 2 on 2026-08-22. The judgement cases are unchanged and the question they are
+ * put in is not: the review prompt stopped calling the product's own past
+ * headlines the gardener's word, started identifying a candidate by an ordinal,
+ * and the call now pins a temperature. A score measured through the old prompt
+ * is a score of a system nobody runs.
+ *
+ * 3 on 2026-08-23. Same reason again, and the cases are again unchanged. The
+ * garden summary now says a chosen planting is planned rather than naming a
+ * stage it has not reached, the header states today as a calendar day in the
+ * garden's own zone rather than as an ISO instant in a second frame, and the
+ * task history block moved outside the fence that had been calling it the
+ * gardener's own words. Three false statements left the prompt, so every score
+ * taken through suite 2 is a score of a garden the model was misinformed about.
  */
-export const SUITE_VERSION = 1;
+export const SUITE_VERSION = 3;
 
 /** How many output tokens a probe may spend, with headroom for a reasoning model. */
 const PROBE_MAX_OUTPUT_TOKENS = 4_000;
@@ -42,11 +61,14 @@ const PROBE_MAX_OUTPUT_TOKENS = 4_000;
  * How many times the judgement set is put to a model.
  *
  * Six cases answered once cannot separate a model that judges from a model that
- * guessed well, and nothing here pins the temperature: the layer runs at each
- * provider's own default, so the probe measures it that way rather than
- * measuring a system nobody runs. Three rounds is the smallest number where a
- * single lucky pass no longer produces a perfect score, and it is what makes
- * "18 of 18" a claim worth putting in front of a gardener's frost protection.
+ * guessed well. Three rounds is the smallest number where a single lucky pass no
+ * longer produces a perfect score, and it is what makes "18 of 18" a claim worth
+ * putting in front of a gardener's frost protection.
+ *
+ * The three rounds stay now that the call pins `REVIEW_TEMPERATURE`, because
+ * zero is not a promise of determinism from any provider: the shipped pass over
+ * one real garden on 2026-08-22 returned the same three verdicts six times and
+ * worded one of the six differently.
  */
 export const JUDGEMENT_ROUNDS = 3;
 
@@ -284,6 +306,9 @@ async function judgeOneBatch(
       system: REVIEW_SYSTEM_PROMPT,
       prompt: reviewPrompt(judgementCase.candidates, judgementCase.context),
       maxOutputTokens,
+      // The shipped sampling as well as the shipped prompt. A score taken at the
+      // provider's default would be scoring a call nobody makes.
+      temperature: REVIEW_TEMPERATURE,
     },
     reviewResponseSchema,
   );
@@ -293,7 +318,10 @@ async function judgeOneBatch(
   const mismatch = batchMismatch(verdicts, judgementCase.candidates);
   if (mismatch !== null) return mismatch;
 
-  const wrong = verdicts.filter((v) => judgementCase.expected[v.candidate_id] !== v.verdict);
+  // Against the candidates' own identifiers, because the prompt gives the model
+  // ordinals and a case states what it expects of a candidate.
+  const named = verdictsAgainstCandidates(verdicts, judgementCase.candidates);
+  const wrong = named.filter((v) => judgementCase.expected[v.candidate_id] !== v.verdict);
   if (wrong.length === 0) return null;
   return `said ${wrong.map((v) => `${v.candidate_id} ${v.verdict}`).join(', ')}`;
 }
@@ -317,15 +345,24 @@ export async function scoreJudgement(
   maxOutputTokens: number,
   rounds: number = JUDGEMENT_ROUNDS,
 ): Promise<{ readonly score: JudgementScore; readonly failed: readonly string[] }> {
-  const failed: string[] = [];
+  const outcomes: JudgementCaseOutcome[] = [];
   const runs = Array.from({ length: rounds }, (_unused, round) => round + 1).flatMap((round) =>
     JUDGEMENT_CASES.map((judgementCase) => ({ round, judgementCase })),
   );
   for (const { round, judgementCase } of runs) {
     const wrong = await judgeOneBatch(adapter, modelId, maxOutputTokens, judgementCase);
-    if (wrong !== null) failed.push(`${judgementCase.id} (round ${String(round)}): ${wrong}`);
+    outcomes.push({ case: judgementCase.id, round, correct: wrong === null, detail: wrong });
   }
-  return { score: { cases: runs.length, correct: runs.length - failed.length }, failed };
+  // Both derived from the one list, so the artefact and the run's own report
+  // cannot say different things about the same round. The report keeps its
+  // sentence shape because it is read by a person watching a long run.
+  const failed = outcomes
+    .filter((outcome) => !outcome.correct)
+    .map((outcome) => `${outcome.case} (round ${String(outcome.round)}): ${outcome.detail ?? ''}`);
+  return {
+    score: { cases: outcomes.length, correct: outcomes.length - failed.length, outcomes },
+    failed,
+  };
 }
 
 /**

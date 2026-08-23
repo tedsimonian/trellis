@@ -374,18 +374,20 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'sow.direct.open_window',
     family: 'sow.direct',
-    required_slots: [
-      'plant_name',
-      'container_label',
-      'sow_depth',
-      'spacing',
-      'soil_temp',
-      'soil_temp_min',
-    ],
+    // The crop's own germination minimum and never the day's soil reading. The
+    // reading is the volatile figure: the forecast serves it as null whenever
+    // the vendor likes and covers a week where a plan covers a season, so a card
+    // that stated it had a shape that followed the vendor. It was stated until
+    // 23 August 2026, first from `soil ?? 0`, which put a nought degrees nobody
+    // published in front of the clause writer, and then from a second template
+    // chosen by the day, which broke the duplicate rule that keys a job's
+    // identity on `template_id`. The soil gate still reads the day and still
+    // refuses a morning measurably too cold; `sowDirectCopy` in `generate.ts`
+    // holds the whole argument.
+    required_slots: ['plant_name', 'container_label', 'sow_depth', 'spacing', 'soil_temp_min'],
     measurement_slots: {
       sow_depth: MILLIMETRES,
       spacing: CENTIMETRES,
-      soil_temp: TEMPERATURE,
       soil_temp_min: TEMPERATURE,
     },
     headline: 'Sow {plant_name} outdoors',
@@ -406,7 +408,44 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {
       connective_weather_clause:
-        'The ground is warm enough now, at {soil_temp} against the {soil_temp_min} this crop needs.',
+        'This is the stretch of the year this crop goes in outdoors, and it wants the ground at {soil_temp_min}.',
+    },
+  },
+  {
+    id: 'sow.direct.open_window_unread',
+    family: 'sow.direct',
+    // The same job as `sow.direct.open_window`, for a crop whose record
+    // publishes no germination minimum. Eight of the thirty-five do not, so the
+    // sentence the other template falls back to has no figure to state. It
+    // stated one anyway, from `minimum ?? 0`, which put a nought degrees the
+    // record never published in front of the clause writer. So the difference
+    // between the two templates is the one slot and the half-sentence that
+    // states it, and nothing else. Which of the two a crop takes is fixed by its
+    // record and never by the day; `sowDirectCopy` in `generate.ts` says why
+    // that has to hold.
+    required_slots: ['plant_name', 'container_label', 'sow_depth', 'spacing'],
+    measurement_slots: {
+      sow_depth: MILLIMETRES,
+      spacing: CENTIMETRES,
+    },
+    headline: 'Sow {plant_name} outdoors',
+    card_body:
+      'Sow thinly in the {container_label}, about {sow_depth} deep, then thin the seedlings to {spacing} apart.',
+    instructions: [
+      '{connective_weather_clause}',
+      'Make a shallow drill about {sow_depth} deep and sow thinly along the row.',
+      'Cover lightly and firm the soil down.',
+      'Thin the seedlings to about {spacing} apart once they have their first proper leaves.',
+    ].join('\n'),
+    diary_headline: 'Sowed the {plant_name} outdoors',
+    diary_note: 'Sown thinly in the {container_label}, about {sow_depth} deep.',
+    success_criterion:
+      'The first seedlings break the surface in a line you can follow along the row. A long bare stretch where nothing came up is usually seed that went in too deep.',
+    technique: THINNING,
+    model_writable_slots: ['connective_weather_clause'],
+    safety_critical: false,
+    fallback_clauses: {
+      connective_weather_clause: 'This is the stretch of the year this crop goes in outdoors.',
     },
   },
   {

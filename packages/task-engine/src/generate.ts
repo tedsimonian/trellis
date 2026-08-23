@@ -408,6 +408,14 @@ function hold(
  * answer is the useful one. The third gate, having no window left at all, is the
  * caller's, because `nextSowWindow` answers it by returning nothing.
  *
+ * **A day with no soil reading stands aside rather than refusing**, which is
+ * what lets a plan reach past the forecast horizon to the autumn frost. A
+ * sowing rests on the calendar and the record; the soil is this year's
+ * correction to that, and there is no correction to make on a day the forecast
+ * does not cover. `late-sowing.test.ts` holds it, and the shortlist's own guard
+ * in `apps/app/src/onboarding/silenced-sowing.test.ts` rests on it: a crop the
+ * plant list offers has to be a crop the engine really builds a sowing for.
+ *
  * @param context - The generation context, which carries the clock and the climate.
  * @param window - The frost-anchored window computed by the caller.
  * @param soil - Today's soil temperature in degrees Celsius, or null when unknown.
@@ -596,14 +604,13 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
   const facts: SowDirectFacts = {
     window,
     today,
-    soil: today?.soil_temperature_c ?? null,
     minimum: crop.sowing.soil_temp_germination_min_c,
   };
 
   const held = sowDirectHold(
     context,
     facts.window,
-    facts.soil,
+    today?.soil_temperature_c ?? null,
     facts.minimum,
     lastSowingDayFor(context, crop),
   );
@@ -665,13 +672,24 @@ function sowingIsOverReason(
   return `the last outdoor sowing of this crop that could still be picked before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
 }
 
-/** Everything the direct sowing task is built from, once the gates have passed. */
+/**
+ * Everything the direct sowing task is built from, once the gates have passed.
+ *
+ * The day's soil reading is deliberately not here. It is what the gate reads and
+ * it never reaches the card, so it is a local in `ruleSowDirect` rather than a
+ * fact the task is built from; `sowDirectCopy` says why that matters.
+ */
 interface SowDirectFacts {
   readonly window: SowWindow;
   /** Today's forecast row, or undefined when the forecast does not reach today. */
   readonly today: ForecastDay | undefined;
-  readonly soil: number | null;
   readonly minimum: number | undefined;
+}
+
+/** The template a direct sowing takes, and the slots that template asks for. */
+interface SowDirectCopy {
+  readonly templateId: string;
+  readonly slots: Record<string, SlotValue>;
 }
 
 /**
@@ -683,18 +701,19 @@ interface SowDirectFacts {
 function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirectFacts): void {
   const { context } = builder;
   const { crop, planting } = item;
-  const { window, today, soil, minimum } = facts;
+  const { window, today, minimum } = facts;
 
   const start = context.at.getTime() > window.opens.getTime() ? context.at : window.opens;
   const requestedDays = Math.max(1, differenceInDays(start, window.closes));
   const bounds = windowWithinBand('sow.direct', start, requestedDays, window.closes);
+  const copy = sowDirectCopy(context, crop, planting);
 
   push(builder, {
     planting_id: planting.id,
     family: 'sow.direct',
     rule_id: 'sow.direct.open_window',
-    template_id: 'sow.direct.open_window',
-    slot_values: sowDirectSlots(context, crop, planting, soil, minimum),
+    template_id: copy.templateId,
+    slot_values: copy.slots,
     weather_dependent: false,
     window_start: bounds.start,
     window_end: bounds.end,
@@ -710,28 +729,68 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
 }
 
 /**
- * The slot values the direct sowing template fills.
+ * Which of the two direct sowing templates this crop is on, and the slots that
+ * template asks for.
  *
- * Zero stands in for a figure the record does not publish. The template only
- * reaches for a slot once the sentence it belongs to has been chosen, so a
- * zero here never reaches a person as a number.
+ * **Nothing that varies day to day may reach this function, and that is what it
+ * exists to guarantee.** `rejectForDuplicate` in `validate.ts` keys a job's
+ * identity on `template_id`, so a template that followed the forecast would make
+ * one job look like two from one morning to the next: the card already open no
+ * longer matches, the validator finds no duplicate, and the gardener gets a
+ * second identical sowing card for the same planting in an overlapping window.
+ * `sow.direct` is `weather_dependent: false`, so revalidation never stands
+ * either of them down and the extra card spends a slot of the weekly cap for
+ * the rest of its window. The only input is the crop record, and the record
+ * cannot move mid-season. Do not add the day's forecast as a parameter here.
+ *
+ * That is also why the fuller template states the crop's own germination
+ * minimum and never the day's soil reading. The reading is the volatile figure:
+ * Open-Meteo serves `soil_temperature_0_to_7cm_mean` as null whenever it likes,
+ * and the forecast covers a week where a plan covers a season, so a card built
+ * on it is a card whose shape follows the vendor. It was built on it until 23
+ * August 2026, first as `soil ?? 0`, which put nought degrees into a slot the
+ * clause writer may state to a gardener, and then as a second template chosen
+ * by the day, which is the duplicate above. The soil gate itself is unchanged
+ * and still reads the day: `sowDirectHold` refuses a morning whose measured
+ * reading is below the minimum.
+ *
+ * Eight of the thirty-five curated records publish no minimum, so those crops
+ * are always on the unread template and the other twenty-seven always on the
+ * fuller one, on every day of every year.
+ *
+ * Choosing the template and filling its slots is one function on purpose. They
+ * were two, each restating the same predicate about the same two values, and a
+ * candidate is only valid while the two agree: a template whose required slots
+ * the candidate does not fill is refused by `rejectForMissingSlots`, which is
+ * the silent failure where a sowing job never appears and there is no Done to
+ * press.
+ *
+ * @param context - The generation context, which carries the space's containers.
+ * @param crop - The curated record the sowing is of.
+ * @param planting - The planting being sown.
+ * @returns The template identifier and the slot values that template asks for.
  */
-function sowDirectSlots(
+function sowDirectCopy(
   context: GenerationContext,
   crop: CropRecord,
   planting: Planting,
-  soil: number | null,
-  minimum: number | undefined,
-): Record<string, SlotValue> {
+): SowDirectCopy {
   const spacing = crop.sowing.spacing_in_row_cm;
-  return {
+  const published: Record<string, SlotValue> = {
     plant_name: crop.common_name.toLowerCase(),
     container_label: containerLabel(context, planting.container_id),
     sow_depth: crop.sowing.sow_depth_mm.max,
-    spacing: spacing?.max ?? 0,
-    soil_temp: soil ?? 0,
-    soil_temp_min: minimum ?? 0,
+    // Left out where the record states no standing spacing, which every curated
+    // record does state today. `spacing` is a required slot on both templates
+    // and the card body writes it, so the validator refuses the candidate rather
+    // than telling a gardener to thin the row to nothing.
+    ...(spacing === undefined ? {} : { spacing: spacing.max }),
   };
+
+  const minimum = crop.sowing.soil_temp_germination_min_c;
+  return minimum === undefined
+    ? { templateId: 'sow.direct.open_window_unread', slots: published }
+    : { templateId: 'sow.direct.open_window', slots: { ...published, soil_temp_min: minimum } };
 }
 
 /**

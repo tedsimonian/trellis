@@ -291,7 +291,6 @@ export async function contextAt(
 const TEMPLATE_SLOT_VALUES: Readonly<Record<string, SlotValue>> = {
   sow_depth: 6,
   spacing: 45,
-  soil_temp: 14,
   soil_temp_min: 10,
   weeks_to_planting_out: 6,
   days_since_last_sowing: 10,

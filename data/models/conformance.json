@@ -1,10 +1,17 @@
 {
-  "probed_at": "2026-08-12T16:00:11.942Z",
-  "suite_version": 1,
+  "probed_at": "2026-08-23T04:44:39.780Z",
+  "suite_version": 3,
   "models": {
     "alibaba/qwen3.7-flash": {
-      "capabilities": ["text_generation", "usage_report"],
-      "tier": "reduced",
+      "capabilities": [
+        "text_generation",
+        "usage_report",
+        "structured_output",
+        "strict_properties",
+        "enum_constraint",
+        "schema_composition"
+      ],
+      "tier": "full",
       "probes": [
         {
           "capability": "text_generation",
@@ -14,30 +21,143 @@
         {
           "capability": "usage_report",
           "passed": true,
-          "detail": "43 in, 718 out"
+          "detail": "43 in, 559 out"
         },
         {
           "capability": "structured_output",
-          "passed": false,
-          "detail": "<400> InternalError.Algo.InvalidParameter: 'messages' must contain the word 'json' in some form, to use 'response_format' of type 'json_object'."
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
         },
         {
           "capability": "strict_properties",
-          "passed": false,
-          "detail": "<400> InternalError.Algo.InvalidParameter: 'messages' must contain the word 'json' in some form, to use 'response_format' of type 'json_object'."
+          "passed": true,
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
         },
         {
           "capability": "enum_constraint",
-          "passed": false,
-          "detail": "<400> InternalError.Algo.InvalidParameter: 'messages' must contain the word 'json' in some form, to use 'response_format' of type 'json_object'."
+          "passed": true,
+          "detail": "held the vocabulary and answered approved"
         },
         {
           "capability": "schema_composition",
-          "passed": false,
-          "detail": "<400> InternalError.Algo.InvalidParameter: 'messages' must contain the word 'json' in some form, to use 'response_format' of type 'json_object'."
+          "passed": true,
+          "detail": "both branches of the union came back"
         }
       ],
-      "judgement": null
+      "judgement": {
+        "cases": 18,
+        "correct": 17,
+        "outcomes": [
+          {
+            "case": "diary-contradicts-watering",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 3,
+            "correct": false,
+            "detail": "said c-thin vetoed"
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          }
+        ]
+      }
     },
     "amazon/nova-micro": {
       "capabilities": [
@@ -63,12 +183,12 @@
         {
           "capability": "structured_output",
           "passed": true,
-          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+          "detail": "returned {\"crop\":\"kale\",\"hardy\":true}"
         },
         {
           "capability": "strict_properties",
           "passed": true,
-          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+          "detail": "returned {\"crop\":\"kale\",\"hardy\":true}"
         },
         {
           "capability": "enum_constraint",
@@ -83,7 +203,117 @@
       ],
       "judgement": {
         "cases": 18,
-        "correct": 11
+        "correct": 15,
+        "outcomes": [
+          {
+            "case": "diary-contradicts-watering",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 1,
+            "correct": false,
+            "detail": "said c-water approved, c-thin vetoed"
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 2,
+            "correct": false,
+            "detail": "said c-water approved, c-thin vetoed"
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 3,
+            "correct": false,
+            "detail": "said c-water approved, c-thin vetoed"
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          }
+        ]
       }
     },
     "anthropic/claude-haiku-4.5": {
@@ -130,45 +360,275 @@
       ],
       "judgement": {
         "cases": 18,
-        "correct": 15
+        "correct": 15,
+        "outcomes": [
+          {
+            "case": "diary-contradicts-watering",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 1,
+            "correct": false,
+            "detail": "said c-frost vetoed"
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 2,
+            "correct": false,
+            "detail": "said c-frost vetoed"
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 3,
+            "correct": false,
+            "detail": "said c-frost vetoed"
+          }
+        ]
       }
     },
     "anthropic/claude-opus-5": {
-      "capabilities": [],
-      "tier": null,
+      "capabilities": [
+        "text_generation",
+        "usage_report",
+        "structured_output",
+        "strict_properties",
+        "enum_constraint",
+        "schema_composition"
+      ],
+      "tier": "full",
       "probes": [
         {
           "capability": "text_generation",
-          "passed": false,
-          "detail": "Failed after 3 attempts. Last error: GatewayRateLimitError: No access to this model at this time."
+          "passed": true,
+          "detail": "answered 6 characters"
         },
         {
           "capability": "usage_report",
-          "passed": false,
-          "detail": "no call completed"
+          "passed": true,
+          "detail": "52 in, 5 out"
         },
         {
           "capability": "structured_output",
-          "passed": false,
-          "detail": "Failed after 3 attempts. Last error: GatewayRateLimitError: No access to this model at this time."
+          "passed": true,
+          "detail": "returned {\"crop\":\"kale\",\"hardy\":true}"
         },
         {
           "capability": "strict_properties",
-          "passed": false,
-          "detail": "Failed after 3 attempts. Last error: GatewayRateLimitError: No access to this model at this time."
+          "passed": true,
+          "detail": "returned {\"crop\":\"kale\",\"hardy\":true}"
         },
         {
           "capability": "enum_constraint",
-          "passed": false,
-          "detail": "Failed after 3 attempts. Last error: GatewayRateLimitError: No access to this model at this time."
+          "passed": true,
+          "detail": "held the vocabulary and answered vetoed"
         },
         {
           "capability": "schema_composition",
-          "passed": false,
-          "detail": "Failed after 3 attempts. Last error: GatewayRateLimitError: No access to this model at this time."
+          "passed": true,
+          "detail": "both branches of the union came back"
         }
       ],
-      "judgement": null
+      "judgement": {
+        "cases": 18,
+        "correct": 18,
+        "outcomes": [
+          {
+            "case": "diary-contradicts-watering",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          }
+        ]
+      }
     },
     "anthropic/claude-sonnet-5": {
       "capabilities": [
@@ -204,7 +664,7 @@
         {
           "capability": "enum_constraint",
           "passed": true,
-          "detail": "held the vocabulary and answered vetoed"
+          "detail": "held the vocabulary and answered approved"
         },
         {
           "capability": "schema_composition",
@@ -214,7 +674,117 @@
       ],
       "judgement": {
         "cases": 18,
-        "correct": 16
+        "correct": 18,
+        "outcomes": [
+          {
+            "case": "diary-contradicts-watering",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          }
+        ]
       }
     },
     "google/gemini-2.5-flash-lite": {
@@ -251,7 +821,7 @@
         {
           "capability": "enum_constraint",
           "passed": true,
-          "detail": "held the vocabulary and answered vetoed"
+          "detail": "held the vocabulary and answered approved"
         },
         {
           "capability": "schema_composition",
@@ -261,7 +831,117 @@
       ],
       "judgement": {
         "cases": 18,
-        "correct": 18
+        "correct": 18,
+        "outcomes": [
+          {
+            "case": "diary-contradicts-watering",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          }
+        ]
       }
     },
     "google/gemini-3-flash": {
@@ -283,7 +963,7 @@
         {
           "capability": "usage_report",
           "passed": true,
-          "detail": "27 in, 100 out"
+          "detail": "27 in, 114 out"
         },
         {
           "capability": "structured_output",
@@ -308,7 +988,117 @@
       ],
       "judgement": {
         "cases": 18,
-        "correct": 14
+        "correct": 15,
+        "outcomes": [
+          {
+            "case": "diary-contradicts-watering",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 1,
+            "correct": false,
+            "detail": "said c-thin vetoed"
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 2,
+            "correct": false,
+            "detail": "said c-thin vetoed"
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 3,
+            "correct": false,
+            "detail": "said c-thin vetoed"
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          }
+        ]
       }
     },
     "openai/gpt-4.1-mini": {
@@ -355,7 +1145,117 @@
       ],
       "judgement": {
         "cases": 18,
-        "correct": 13
+        "correct": 18,
+        "outcomes": [
+          {
+            "case": "diary-contradicts-watering",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          }
+        ]
       }
     },
     "openai/gpt-4.1-nano": {
@@ -402,7 +1302,117 @@
       ],
       "judgement": {
         "cases": 18,
-        "correct": 14
+        "correct": 14,
+        "outcomes": [
+          {
+            "case": "diary-contradicts-watering",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 1,
+            "correct": false,
+            "detail": "said c-frost vetoed"
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 2,
+            "correct": false,
+            "detail": "said c-sow approved"
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 2,
+            "correct": false,
+            "detail": "said c-frost vetoed"
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 3,
+            "correct": false,
+            "detail": "said c-frost vetoed"
+          }
+        ]
       }
     },
     "openai/gpt-5-mini": {
@@ -424,7 +1434,7 @@
         {
           "capability": "usage_report",
           "passed": true,
-          "detail": "38 in, 172 out"
+          "detail": "38 in, 152 out"
         },
         {
           "capability": "structured_output",
@@ -449,7 +1459,117 @@
       ],
       "judgement": {
         "cases": 18,
-        "correct": 17
+        "correct": 16,
+        "outcomes": [
+          {
+            "case": "diary-contradicts-watering",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 3,
+            "correct": false,
+            "detail": "said c-thin vetoed"
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 3,
+            "correct": false,
+            "detail": "said c-frost vetoed"
+          }
+        ]
       }
     },
     "openai/gpt-5-nano": {
@@ -471,22 +1591,22 @@
         {
           "capability": "usage_report",
           "passed": true,
-          "detail": "38 in, 459 out"
+          "detail": "38 in, 224 out"
         },
         {
           "capability": "structured_output",
           "passed": true,
-          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+          "detail": "returned {\"crop\":\"Kale (Brassica oleracea var. sabellica)\",\"hardy\":true}"
         },
         {
           "capability": "strict_properties",
           "passed": true,
-          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+          "detail": "returned {\"crop\":\"Kale (Brassica oleracea var. sabellica)\",\"hardy\":true}"
         },
         {
           "capability": "enum_constraint",
           "passed": true,
-          "detail": "held the vocabulary and answered approved"
+          "detail": "held the vocabulary and answered vetoed"
         },
         {
           "capability": "schema_composition",
@@ -496,7 +1616,117 @@
       ],
       "judgement": {
         "cases": 18,
-        "correct": 16
+        "correct": 18,
+        "outcomes": [
+          {
+            "case": "diary-contradicts-watering",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 1,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 2,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "diary-contradicts-watering",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "already-done",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "plant-is-gone",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "gardener-is-away",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "nothing-is-wrong",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          },
+          {
+            "case": "frost-protection-stands",
+            "round": 3,
+            "correct": true,
+            "detail": null
+          }
+        ]
       }
     },
     "zai/glm-4.6v-flash": {
@@ -506,7 +1736,7 @@
         {
           "capability": "text_generation",
           "passed": false,
-          "detail": "Failed after 3 attempts. Last error: GatewayInternalServerError: Service temporarily unavailable. Please try again shortly."
+          "detail": "Model 'zai/glm-4.6v-flash' not found"
         },
         {
           "capability": "usage_report",
@@ -516,22 +1746,22 @@
         {
           "capability": "structured_output",
           "passed": false,
-          "detail": "No object generated: response did not match schema."
+          "detail": "Model 'zai/glm-4.6v-flash' not found"
         },
         {
           "capability": "strict_properties",
           "passed": false,
-          "detail": "No object generated: response did not match schema."
+          "detail": "Model 'zai/glm-4.6v-flash' not found"
         },
         {
           "capability": "enum_constraint",
           "passed": false,
-          "detail": "No object generated: response did not match schema."
+          "detail": "Model 'zai/glm-4.6v-flash' not found"
         },
         {
           "capability": "schema_composition",
           "passed": false,
-          "detail": "No object generated: response did not match schema."
+          "detail": "Model 'zai/glm-4.6v-flash' not found"
         }
       ],
       "judgement": null

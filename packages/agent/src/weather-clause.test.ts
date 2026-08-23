@@ -70,6 +70,17 @@ describe('the clause writer', () => {
     expect(outcome.run.purpose).toBe('synthesis.weather_clause');
   });
 
+  it('leaves the provider its own temperature, because this answer is prose', async () => {
+    // The counterpart to the review call's pinned zero. A veto is a
+    // classification and has to be replayable; a sentence is not, and pinning
+    // one here would be spending the only call whose answer is meant to vary.
+    const registry = registryOf([{ id: 'v/model' }], purposes);
+    const adapter = stubAdapter([{ kind: 'text', text: 'Only {rain_depth} is due this week.' }]);
+    await createWeatherClauseWriter({ registry, adapter, now }).write(REQUEST);
+    expect(adapter.requests).toHaveLength(1);
+    expect(adapter.requests[0]?.temperature).toBeUndefined();
+  });
+
   it('refuses a clause that broke a rule, and says which on the run', async () => {
     const registry = registryOf([{ id: 'v/model' }], purposes);
     const adapter = stubAdapter([{ kind: 'text', text: 'About 2 mm is due this week.' }]);

@@ -17,9 +17,10 @@ import { assumedNotDoneLines, cancelledLines } from '../copy.js';
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
-import { readDiaryWindow, readRecentHeadlines } from '../read/recent.js';
+import { readDiaryWindow, readRecentTasks } from '../read/recent.js';
 import { readUnansweredTasks } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
+import { calendarDayIn } from '../timezone.js';
 import { promoteTasks, recordCandidates, type ApprovedCandidate } from '../write/promote.js';
 import { writeAgentRun } from '../write/runs.js';
 import { setTaskStatus } from '../write/status.js';
@@ -166,11 +167,14 @@ export async function runSpacePass(
 
   const review = await reviewCandidates(agent.reviewer, validated, {
     garden_space_id: spaceId,
-    at,
+    // The garden's own calendar day, off the one timezone the two reads below
+    // already use. Deriving it here rather than in the prompt is what keeps a
+    // second clock out of `packages/agent`, which names no zone at all.
+    today: calendarDayIn(state.space.location.timezone, at),
     garden_summary: gardenSummary(state.space),
     forecast_summary: forecastSummary(forecast, context.units),
     diary: await readDiaryWindow(client, spaceId, at, state.space.location.timezone),
-    recent_task_headlines: await readRecentHeadlines(client, spaceId, at),
+    recent_tasks: await readRecentTasks(client, spaceId, at, state.space.location.timezone),
   });
   await recordRuns(client, [review.run], state.profile.id, spaceId);
 

@@ -453,7 +453,11 @@ describe('synthesis', () => {
     const { context, candidate } = await firstSowCandidate();
     const task = synthesise(candidate, context.at, METRIC_UNITS);
 
-    expect(task.instructions).toContain('The ground is warm enough now');
+    // The clause states the crop record's own germination minimum and never the
+    // day's soil reading, which is what keeps the card the same card on a
+    // morning the forecast serves no reading.
+    expect(task.instructions).toContain('it wants the ground at');
+    expect(task.instructions).not.toContain('{soil_temp}');
   });
 
   it('throws rather than emitting a sentence with a hole in it', async () => {

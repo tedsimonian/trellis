@@ -92,6 +92,15 @@ export interface ModelRequest {
    * chosen for the answer alone silently produces no answer at all.
    */
   readonly maxOutputTokens: number;
+  /**
+   * How much sampling variety the answer may have, where the caller has a view.
+   *
+   * Absent leaves the provider's own default, which is right for a call whose
+   * answer is prose and wrong for one whose answer is a classification: a
+   * veto-only gate with a fixed rule set and a strict schema has to be
+   * replayable before a verdict can be argued with. See `REVIEW_TEMPERATURE`.
+   */
+  readonly temperature?: number;
 }
 
 /**
@@ -147,6 +156,19 @@ interface GatewayRoutingMetadata {
   readonly gateway?: { readonly routing?: { readonly resolvedProvider?: unknown } };
 }
 
+/**
+ * The sampling setting, as a fragment of a call rather than a value.
+ *
+ * A fragment because the SDK's own options are exact: passing `temperature:
+ * undefined` is not the same as passing nothing, and only passing nothing
+ * leaves the provider's own default in place.
+ */
+function samplingFor(
+  request: ModelRequest,
+): { readonly temperature: number } | Record<never, never> {
+  return request.temperature === undefined ? {} : { temperature: request.temperature };
+}
+
 /** Which provider the gateway resolved the call to, where it said. */
 function resolvedProviderFrom(metadata: unknown): string | null {
   const resolved = (metadata as GatewayRoutingMetadata | undefined)?.gateway?.routing
@@ -199,6 +221,7 @@ export function createGatewayAdapter(apiKey: string = gatewayApiKey()): ModelAda
           system: request.system,
           prompt: request.prompt,
           maxOutputTokens: request.maxOutputTokens,
+          ...samplingFor(request),
           abortSignal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
         return ok({
@@ -218,6 +241,7 @@ export function createGatewayAdapter(apiKey: string = gatewayApiKey()): ModelAda
           system: request.system,
           prompt: request.prompt,
           maxOutputTokens: request.maxOutputTokens,
+          ...samplingFor(request),
           output: Output.object({ schema }),
           abortSignal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });

@@ -43,11 +43,13 @@ function forecastCoverage(forecast: Forecast): string {
  *
  * The weather source picks a live forecast whenever `--now` and `--date` are close
  * enough for one to reach, and a live forecast is about the real next few days. So
- * `--now 2027-04-15 --date 2027-04-15` asks for a forecast of a date years away,
- * gets today's instead, and every weather-derived figure silently falls back to
- * zero: the soil reads 0°C and the sowing sentence says the ground is warm enough.
- * A run that has no weather for its own date is a mistake in the command, so it
- * says so rather than printing a season built on zeros.
+ * `--now 2027-04-15 --date 2027-04-15` asks for a forecast of a date years away and
+ * gets today's instead, which leaves every rule that reads the weather with nothing
+ * to read on the day being simulated. No frost warning and no heat warning can
+ * fire, no rain can cover a watering, and the greenhouse holds for want of a
+ * sunshine share, so the printed day is one where the weather never happened rather
+ * than the day that date would really produce. A run that has no weather for its
+ * own date is a mistake in the command, so it says so rather than printing it.
  *
  * @param forecast - The resolved forecast.
  * @param date - The simulated date, as it was written on the command line.

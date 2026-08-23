@@ -58,6 +58,9 @@ import {
  */
 const OUTDOORS: Exposure = 'outdoor';
 
+/** One day in milliseconds, for stepping a fixture from one morning to the next. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** The real curated catalogue, which is what the app carries too. */
 let crops: ReadonlyMap<string, CropRecord>;
 
@@ -215,7 +218,12 @@ describe('the crop this curation left uncertain', () => {
 
     expect(marksLow('sweet-pea', 'days_to_maturity')).toBe(true);
     expect(sowing?.justification.crop_fields).not.toContain('sowing.days_to_maturity');
-    expect(sowing?.template_id).toBe('sow.direct.open_window');
+    // The unread variant, because this record publishes no germination minimum
+    // and the fuller template's clause states one. It used to take the fuller
+    // template and carry a nought in place of the figure nobody curated.
+    expect(sowing?.template_id).toBe('sow.direct.open_window_unread');
+    expect(sowing?.slot_values['soil_temp']).toBeUndefined();
+    expect(sowing?.slot_values['soil_temp_min']).toBeUndefined();
   });
 
   it('has an autumn sowing on a day the countback had nothing to say', () => {
@@ -236,5 +244,120 @@ describe('the crop this curation left uncertain', () => {
       opens: new Date('2027-09-02T00:00:00.000Z'),
       closes: new Date('2027-09-23T00:00:00.000Z'),
     });
+  });
+});
+
+/**
+ * The crop record decides which sowing template a planting is on, and the day
+ * never does.
+ *
+ * `rejectForDuplicate` keys a job's identity on `template_id`, so a template
+ * that follows the forecast makes one job look like two: the card raised on a
+ * morning the forecast served a soil reading no longer matches the card raised
+ * on a morning it served none, the validator finds no duplicate, and the
+ * gardener gets a second identical sowing card for the same planting in an
+ * overlapping window. `sow.direct` is `weather_dependent: false`, so nothing
+ * ever stands either of them down.
+ *
+ * Open-Meteo serves `soil_temperature_0_to_7cm_mean` as null whenever it likes,
+ * and the committed forecast recording behind the seeded season carries null on
+ * all seven of its days, so this is an ordinary morning rather than an edge
+ * case. Both arms are claimed here against what the engine really releases.
+ */
+describe('the template a direct sowing takes', () => {
+  /**
+   * The sowing job the engine releases for one crop on one day, at a stated
+   * soil reading or none at all.
+   *
+   * @param slug - The crop being sown.
+   * @param date - The day the pass runs on.
+   * @param soil - The day's soil temperature in Celsius, or null where the
+   *        forecast states none.
+   * @returns The validated sowing candidate, or undefined where none survived.
+   */
+  async function sowingAtSoil(
+    slug: string,
+    date: string,
+    soil: number | null,
+  ): Promise<TaskCandidate | undefined> {
+    const context = await contextAt(date, [planting({ id: 'p1', crop_slug: slug })], {
+      forecast: forecastFrom([date], [{ soil_temperature_c: soil }]),
+    });
+    const { candidates } = generateCandidates(context);
+    const { validated } = validateCandidates(context, candidates);
+    return validated.find((candidate) => candidate.family === 'sow.direct');
+  }
+
+  /**
+   * The day this crop's next outdoor sowing window opens, counted from the turn
+   * of the year so the answer is the first sowing of the season.
+   *
+   * @param slug - The crop being sown.
+   * @returns The opening date, as an ISO day.
+   */
+  function windowOpening(slug: string): string {
+    const crop = record(slug);
+    const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
+    if (weeks === undefined) throw new Error(`${slug} states no outdoor sowing window.`);
+    const window = nextSowWindow(crop, MINNEAPOLIS, new Date('2027-01-01T00:00:00.000Z'), weeks);
+    if (window === null) throw new Error(`${slug} has no sowing window in 2027.`);
+    return formatIsoDate(window.opens);
+  }
+
+  /**
+   * The morning after a stated one.
+   *
+   * @param date - An ISO day.
+   * @returns The next ISO day.
+   */
+  function dayAfter(date: string): string {
+    return formatIsoDate(new Date(new Date(`${date}T00:00:00.000Z`).getTime() + DAY_MS));
+  }
+
+  it('does not move when the forecast stops serving a soil reading', async () => {
+    // Radish, which publishes 4.4 C, so this is the arm that used to move: with
+    // a reading it took the fuller template and without one it took the unread
+    // one, and the two cards then had different identities. The two days are the
+    // same planting in the same bed one morning apart, and the only thing that
+    // differs between them is whether the vendor answered.
+    const opens = windowOpening('radish');
+
+    const read = await sowingAtSoil('radish', opens, 18);
+    const unread = await sowingAtSoil('radish', dayAfter(opens), null);
+
+    expect(read?.template_id).toBe('sow.direct.open_window');
+    expect(unread?.template_id).toBe(read?.template_id);
+  });
+
+  it("states the crop record's own minimum and never the day's reading", async () => {
+    // The reason the identity holds. The card carries the figure the record
+    // publishes, which cannot move mid-season, and carries the reading nowhere:
+    // a slot filled from the forecast is a slot the clause writer may state to a
+    // gardener, and until 23 August 2026 it was filled with a nought on every
+    // day the vendor served nothing.
+    const opens = windowOpening('radish');
+
+    const read = await sowingAtSoil('radish', opens, 18);
+    const unread = await sowingAtSoil('radish', dayAfter(opens), null);
+
+    expect(read?.slot_values['soil_temp_min']).toBe(
+      record('radish').sowing.soil_temp_germination_min_c,
+    );
+    expect(read?.slot_values['soil_temp']).toBeUndefined();
+    expect(unread?.slot_values).toStrictEqual(read?.slot_values);
+  });
+
+  it('is the unread one, for a record that publishes no minimum at all', async () => {
+    // Mustard, one of the eight. Its record asks nothing of the soil, so there
+    // is no figure for the fuller template's sentence to state and no morning on
+    // which it could take that template.
+    const opens = windowOpening('mustard');
+
+    const read = await sowingAtSoil('mustard', opens, 18);
+    const unread = await sowingAtSoil('mustard', dayAfter(opens), null);
+
+    expect(read?.template_id).toBe('sow.direct.open_window_unread');
+    expect(unread?.template_id).toBe(read?.template_id);
+    expect(read?.slot_values['soil_temp_min']).toBeUndefined();
   });
 });

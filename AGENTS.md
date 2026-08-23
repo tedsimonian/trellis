@@ -480,11 +480,11 @@ Which model serves a purpose is `data/models/purposes.yaml`, so retuning the cho
 **A capability is measured, never declared.**
 The gateway's own catalogue tags exactly one of its 210 language models as supporting structured output, which is plainly not a description of the world, and nothing here reads that tag.
 `pnpm agent:probe` puts four adversarial probes and six judgement cases to every registered model and writes what it found; a model that fails a probe drops a tier automatically rather than being edited down by hand.
-Four findings from the run of 2026-08-13 are worth knowing before re-deriving them.
-`anthropic/claude-opus-5` refuses every structured-output request through this gateway with a 429 saying it has no access, while `claude-opus-4.8` and `claude-sonnet-5` serve the identical request from the same key, so it earns no tier and nothing routes to it.
+Three findings are worth knowing before re-deriving them.
 Every OpenAI model refuses `oneOf` outright, so a schema is built from `z.union` and never `z.discriminatedUnion`.
-`alibaba/qwen3.7-flash` requires the word "json" in the messages before it will honour a schema at all, which is the prompt hack the plan forbids, so it stays reduced.
-And the models the review pass can trust are not the expensive ones: on eighteen scored batches `google/gemini-2.5-flash-lite` at 0.10 per million was the only model that never vetoed a frost warning, and `claude-sonnet-5` at twenty times the price vetoed it twice.
+The models the review pass can trust are not the expensive ones: on the run of 2026-08-13 two models of twelve never vetoed a frost warning, `google/gemini-2.5-flash-lite` at 0.10 per million and `openai/gpt-5-mini` at 0.25, while `claude-sonnet-5` at twenty times the first of them vetoed it twice.
+And a capability is a fact about today: `anthropic/claude-opus-5` and `alibaba/qwen3.7-flash` both refused a strict schema through this gateway on 2026-08-12 and both hold one on 2026-08-22, which is why the answer is measured again rather than remembered.
+The re-run of 2026-08-22 put seven of the twelve on 18 of 18 where one had been, because the review prompt had been telling the model something false about the garden; it did not move the first rung, and `packages/agent/README.md` carries a table for each of the three runs.
 
 **Nothing in the layer throws for a model-side failure.**
 A provider outage, a capability shortfall and a schema violation are expected business outcomes here, and each arrives at the caller as a stated failure with an `agent_runs` row beside it.
@@ -503,6 +503,42 @@ The two vocabulary gates read the same files the crop records and the template c
 **The diary is a prompt-injection surface and is fenced.**
 It is passed as delimited data, labelled as data in the instruction above it, placed last so nothing after it reads as a continuation, and it never goes in the system prompt.
 `prompt.test.ts` holds all four.
+
+**Only what a person can type goes inside the fence, and the label on a block has to be true.**
+The list of what the garden has already been asked to do was fenced too until 2026-08-22, under a label saying the gardener wrote it, and every line of it is written by `synthesise` from the template catalogue.
+So the reviewer read the product's own past headline "Protect the radish from the heat" as the gardener reporting they had done it, and vetoed the new heat job as a duplicate twelve times out of twelve.
+It is outside the fence now, says whose words it is, and carries each job's date, status and window, because a request and a report are the same four words otherwise.
+The diary's own label changed in the other direction for the same reason: both voices sit in one table, an engine-filed entry arrives marked `engine`, and the label names both rather than claiming the gardener wrote all of it.
+
+**The prompt states today in the garden's own calendar, and it names that frame rather than leaving it to be worked out.**
+`ReviewContext.today` is a `YYYY-MM-DD` day the pass derives from `locations.timezone`, which is the same zone it already hands `readRecentTasks`, so no second clock enters `packages/agent` and that package still names no timezone anywhere.
+The header wrote `context.at.toISOString()` until 2026-08-23, which is a second frame: a pass runs at five in the gardener's own morning, so for any garden east of UTC+5 that instant is still the previous day in UTC, and the header then read one day while every `asked_on` under it read the next.
+Every fixture and committed garden in this repository is Minneapolis, where it cannot bite at all, and that is the same blind spot AGENTS.md already records against the `best_match` weather defect.
+The sentence settles its own frame and asserts nothing about the other dates, because `window_closes_on` is `lastUsableDate` and reads in UTC by design, so claiming one calendar for the whole prompt would be a fifth false statement of exactly the kind this prompt was corrected to remove.
+
+**What the reviewer is told about the garden is prose written from stored fields, and prose can be false where the field is not.**
+`gardenSummary` in `apps/engine/src/pipeline/summary.ts` rendered a `planned` planting's `current_stage_key` as where it stood, and that key is where a planting will begin rather than where it is: the summary said a radish nobody had sown was at the sown stage, and on the garden it was found on every sowing and seed job was vetoed as already done.
+Every line now leads with the planting identifier a candidate names, because two plantings of one crop in one bed were otherwise the same sentence twice.
+On the live garden of the day it was found, the two defects together took a whole day's work to nought approvals out of thirty-six, and fixing both returned thirty of thirty; the two denominators differ because the arms did not complete equal numbers of usable runs, twelve runs of three candidates against ten of three.
+**That reading stands as what was measured and is not the current figure**, because it predates `REVIEW_TEMPERATURE` and so mixed its rounds instead of repeating them.
+Re-run against what ships, on garden `c274b159` on 2026-08-23 with the temperature pinned, the same four arms answer 24 of 36, 24 of 36, 27 of 27 and 36 of 36, every figure an exact multiple of the runs behind it because a pinned arm answers the same way on every round.
+Arm C is stated over nine runs because three of its twelve failed at the provider, and a first reading of the same four arms taken earlier the same day, before this branch was rebased onto `develop`, read 36 of 36 there over twelve; the two agree at every approval rate and differ only in how many runs came back, so the rebased figures are the ones that ship and the earlier ones are the superseded reading.
+On that garden the whole of the movement is the recent-tasks block: the twelve vetoes are one per run and always `heat.protect.bolt`, refused as already reported done, while the two sowing and seed candidates were approved in every usable run of every arm.
+So the summary fix removes a false statement rather than a veto there, which is reason enough on its own, and `packages/agent/README.md` carries both readings with the garden and the day each came from.
+
+**A candidate is named to the reviewer by an ordinal, not by its own key.**
+`candidateOrdinal` writes it and `verdictsAgainstCandidates` maps it back, so nothing outside `packages/agent` ever sees one.
+The key is four identifiers joined and has to come back exactly; one run in twenty-four came back with a single digit changed inside a date in it, and `batchMismatch` refuses the whole batch for that.
+
+**The review call pins `REVIEW_TEMPERATURE`.**
+A veto-only gate with a fixed rule set and a strict schema has to be replayable before a verdict can be argued with, and left at the provider's default the same garden got a different day's work on two identical mornings.
+`ModelRequest.temperature` is absent everywhere else, which leaves the provider's own default for the one call whose answer is prose.
+The judgement scorer sets it too, because a score taken at a different temperature is a score of a call nobody makes.
+
+**Change the review prompt or the review call and the committed conformance is stale.**
+`SUITE_VERSION` in `probe.ts` and `PROBE_SUITE_VERSION` in `load.ts` move together, and `loadModelRegistry` refuses a `conformance.json` measured by another suite rather than trusting it, so the bump and `pnpm agent:probe` are one piece of work.
+As of suite 3 the record carries every judgement case in every round rather than two totals, so which case a model missed is a fact a check can read instead of a sentence in `packages/agent/README.md` that a reader has to trust.
+`cases` and `correct` are that list counted and nothing derives them from it, which is what makes a record whose totals disagree with its own outcomes a record somebody hand-edited.
 
 ## The engine
 
@@ -1408,7 +1444,7 @@ The SQL side agrees: `trellis_task_window_state(status, start, end, at)` holds t
 **A window ends at an instant, and the day the gardener is told is the day before it.**
 `lastUsableDate` in `@trellis/domain` is the one place that conversion happens, and it is read in UTC because the engine places every window on a UTC day boundary.
 A window closing at midnight on Sunday leaves the whole of Saturday and none of Sunday, so the end instant itself is never named to anybody.
-Six readers take it: the task card's kicker, the window bar's right-hand end, the completion picker's closed row, the season sheet's due date, the garden row's `By Sat`, and the engine's own `closed_on` slot on a confirmation.
+Eight readers take it: the task card's kicker, the window bar's right-hand end, the completion picker's closed row, the season sheet's due date, the garden row's `By Sat`, the day the shade is standing until, which `apps/app/src/season/shaded.ts` and the season simulator's own fold both read, the engine's own `closed_on` slot on a confirmation, and the `window_closes_on` the reviewer is told about a past job in `apps/engine/src/read/recent.ts`.
 The garden row read the end instant straight until 2026-08-18 and so was a day late on every job with a window.
 `apps/app/src/ui/last-day.test.tsx` drives all four drawn surfaces and `apps/app/src/day/last-day.test.ts` asks the same question from nine hours either side of UTC, because reading the last instant in the device's zone would put every gardener east of UTC a day out.
 The same rule sets where "closing this week" turns: `daysLeft` in `apps/app/src/day/window.ts` counts to that day, and `day/day.ts` ranks a job and justifies a quiet day off the same count.
@@ -1655,6 +1691,17 @@ Captain's decision, 18 August 2026: accept the silence rather than wait on a cur
 **Never invent a number.**
 Every figure a task states comes from a curated crop record with three citations behind it.
 Nothing averages two sources, and nothing substitutes a constant for a value that exists in the data.
+**Absent is not zero either, and a slot left out is the way to say so.**
+The direct sowing card wrote `soil ?? 0`, and `renderedSlots` hands every measurement slot to the clause writer as text a sentence may state, so an approved sowing job could have told a gardener the soil was at freezing.
+Where a figure is genuinely absent the template that would state it is not the template to use: `sow.direct.open_window_unread` is the same job with the germination minimum and the half-sentence that states it removed, the way `greenhouse.condition.hold_band_unread` is the same job in a house with no thermometer.
+
+**A job's template identifier may not depend on anything that varies day to day, because that is what its identity is keyed on.**
+`rejectForDuplicate` in `packages/task-engine/src/validate.ts` refuses a candidate only where an open task carries the same `template_id` over the same subject in an overlapping window.
+So a template chosen from the forecast makes one job look like two: the card already open stops matching, and the gardener gets a second identical card for the same planting.
+`sow.direct` is `weather_dependent: false`, so revalidation never stands either of them down and the extra one spends a slot of the weekly cap for the rest of its window.
+`sowDirectCopy` in `generate.ts` is where that invariant is written down: it reads the crop record and nothing else, and it returns the template and its slots together so the two cannot drift into a candidate whose required slots it does not fill.
+That is why the sowing card states the crop's own `soil_temp_germination_min_c` and never the day's soil reading: the reading is what varies, Open-Meteo serves it as null whenever it likes, and a week of forecast cannot cover a season of plan.
+The soil gate is untouched and still reads the day, and a day with no reading still stands aside rather than refusing, which is what lets a plan reach past the forecast horizon at all.
 Most fields resolve against a pool the existing records already cite: Utah State's per-crop pages and its water table, Clemson HGIC 1256's planting chart, NC State handbook chapters 16 and 18, Colorado State GardenNotes 720 for the hardiness classes and frost-relative sowing windows, and UC's germination temperature and days-to-emergence tables.
 Read the emergence table at the two ends of the crop's own optimum band and carry both cells rather than interpolating between them.
 Where no source names the crop, say so in a `conflicts` note and mark the field low rather than borrowing a figure from the crop next to it.
