@@ -14,7 +14,7 @@ Four things, and the first two are the same pipeline behind two different trigge
 An hourly cron that asks which gardens are at five in their own morning, sweeps each one's elapsed windows, and runs a pass over each.
 The bucket keys on `locations.timezone` rather than on `profiles.timezone`, because a Minneapolis bed does not become a Seoul bed when its owner moves.
 One hourly cron rather than one cron per timezone, because forty crons have to be kept in step with a list of timezones nobody maintains.
-It does not run against production; see "Production is stood down".
+It is stood down in production and in preview, which today leaves the `develop` lane and a developer's own machine; see "Where the hourly crons run".
 
 **Forecast-change revalidation.**
 `src/functions/forecast-changed.ts`.
@@ -26,7 +26,7 @@ There is no revalidation-only path, because plan section 5.7's Thursday is its o
 A second hourly cron that asks which gardeners are at their own chosen hour and sends each of them one message.
 This bucket keys on `profiles.timezone`, which is deliberately the opposite of the pass: the pass is about a garden's morning and the digest is about a person's.
 A gardener with no live space is sent nothing rather than a message about a garden they do not have.
-It does not run against production either, for the same reason.
+It runs in the same two places the pass does, and for the same reasons.
 
 **The expiry sweep.**
 `runExpirySweep` in `src/pipeline/pass.ts`.
@@ -35,34 +35,77 @@ It waits first, though.
 A closed window is when the gardener is about to be asked, and `observe.confirm` raises that question after the family's own grace period, so expiring inside that span would expire a job the product is still asking about.
 `confirmationOpportunityDays` in the task engine is the whole span, and the sweep and the season simulator read the one definition.
 
-## Production is stood down
+## Where the hourly crons run
 
-**Neither hourly cron runs against production.**
-Captain's decision, 19 August 2026.
+**Stood down in production and in preview, and running in every environment that is not named.**
+Today that is the `develop` lane and a developer's own machine, because those are the only two environments there are.
+A custom environment added later, a staging lane for instance, would carry both crons until somebody names it.
+That is the deny-list's deliberate direction rather than an oversight: the alternative is a list of the environments that carry on, which silences a machine the day it gains a name nobody added.
+`src/schedules.ts` is the whole of it.
+`hourlySchedulesRunIn` reads the environment the platform says the deployment is in, and `engineFunctionsFor` in `src/index.ts` leaves the two crons out of the list a stood down deployment hands Inngest.
+Inngest archives a function it stops being told about, so the cron stops firing in that environment; it comes back the next time the app syncs holding it.
+`forecastChanged` is served everywhere, because it is not a schedule.
+So a stood down deployment serves one function and every other deployment serves three.
+
+**Production is stood down**, by the captain's decision of 19 August 2026.
 The production project has a schema and nothing in it: no crop catalogue, no profile and no garden space.
 So both crons completed every hour over zero gardeners and wrote nothing, and an hourly green tick for a no-op is worse than the failure it replaced, because it is the signal a person would otherwise trust.
 
-`src/schedules.ts` is the whole of it.
-`hourlySchedulesRunIn` reads `VERCEL_ENV`, and `engineFunctionsFor` in `src/index.ts` leaves the two crons out of the list a production deployment hands Inngest.
-Inngest archives a function it stops being told about, so the cron stops firing in that environment; it comes back the next time the app syncs holding it.
+**Preview is stood down**, by the captain's decision of 22 August 2026.
+A preview deployment holds no database credentials, so both crons failed on their first line, every hour, in every open pull request at once.
+Measured that morning: 433 HTTP 500s in one hour against 8 successes on the `develop` lane, across 51 branches that had each registered a scheduler app of their own, or about eleven thousand failed calls a day.
+Giving previews the development credentials was refused as the cure, because it would put every open pull request on an hourly write schedule against real gardens, which is worse than the noise it would quiet.
 
-**Nothing is deleted, because this is deferred rather than declined.**
-Both functions are built and exported exactly as they were, the schema is untouched, and `forecastChanged` is still served everywhere because it is not a schedule.
-Development is unchanged: `pnpm engine:dev` sets no `VERCEL_ENV` at all, and a deployment from `develop` lands in a Vercel environment of that name, which is a custom one.
-A custom environment may not be called Production and carries its own name in `VERCEL_TARGET_ENV` instead, so it is never read as this one.
+**The two are told apart by `VERCEL_TARGET_ENV`, not by `VERCEL_ENV`.**
+The `develop` lane is a Vercel custom environment, and a custom environment is a branch deployment, so it reads `preview` in `VERCEL_ENV` exactly as a pull request's deployment does.
+That is what the first version of this condition got wrong.
+`VERCEL_TARGET_ENV` carries the custom environment's own name, so the lane reads `develop` there and a pull request reads `preview`.
+Measured against the real project on 2026-08-22: a push to `develop` is aliased `trellis-engine-env-develop-*` and a pull request is aliased `trellis-engine-git-*`.
 
-**Turning it back on is deleting one condition**, and the day to do it is the day production has a crop catalogue and a gardener in it.
+**Reading the pair rests on one platform setting, and the fallback between them has one silent direction.**
+`VERCEL_ENV` and `VERCEL_TARGET_ENV` are both Vercel system environment variables, so a project with _Automatically expose System Environment Variables_ switched off hands the deployment neither of them to read.
+That setting gates the `VERCEL_*` names alone and never a project's own values, so `SUPABASE_URL` and `SUPABASE_SECRET_KEY` still reach a deployment that has lost both names.
+The setting is on, checked against `autoExposeSystemEnvs` on the Vercel project on 2026-08-19.
+Where `VERCEL_TARGET_ENV` stops reaching a deployment and `VERCEL_ENV` still does, the `develop` lane reads `preview` and is stood down with it, and nothing reports that at all: `refuseUnrunnableSchedules` returns early because there is no cron left to check, the deploy stays green, and the hourly pass and the daily digest simply stop.
+That is the opposite direction to the failure this was written to fix and it is exactly as quiet, and it is the one silent direction the condition introduces.
+Nothing in this repository can catch its absence, which is why it is written down here.
+The fallback stays this way round even so, because a preview that stopped naming itself has to stay stood down, and the cost of the other direction was about eleven thousand failed calls a day.
+
+**With that exposure off the answer is one per environment, and production is the one to know about.**
+A preview reads no name so it keeps its crons, and it holds no credentials either, so `refuseUnrunnableSchedules` refuses it out loud.
+The `develop` lane reads no name, keeps its crons and holds its credentials, so it runs, which is the outcome the lane wants anyway.
+Production reads no name too, so it keeps the two crons the captain stood it down for, and it does hold credentials, so the refusal never fires.
+It would quietly start running the daily pass and the daily digest again, and nothing in this repository could see it.
+That is a limit of the credentials check rather than something it covers: reading a credential is evidence about whether the work can be done and never about whether it should be.
+The behaviour is older than this condition, which neither widens it nor closes it, and closing it is a decision nobody has taken.
+
+**The condition names what stops rather than what carries on, and preview does not break that.**
+The argument for naming the stopped environments is that a list of the ones that carry on stands a machine down the day it gains a name nobody added, and that a deployment saying nothing about itself should keep running, because that direction cannot silence a developer's own machine by accident.
+Preview is not a name that was forgotten.
+It is the one environment on this platform that structurally cannot hold a credential, because the whole point of it is that it is built from an unreviewed branch.
+So it is named for what it is, and everything else still carries on until somebody decides otherwise.
+
+**Nothing is deleted, because both of these are deferred rather than declined.**
+All three functions are built and exported exactly as they were and the schema is untouched.
+Turning production back on is deleting one name from the list, and the day to do it is the day production has a crop catalogue and a gardener in it.
 `src/schedules.test.ts` proves what the condition does, by reading the triggers off the functions each environment would serve rather than by trusting their names.
 
-**It rests on one platform setting**, which is the only part of this a test cannot reach.
-`VERCEL_ENV` is a system environment variable, so a project with _Automatically expose System Environment Variables_ switched off hands the deployment nothing to read, and a deployment that reads nothing keeps running.
-That direction is deliberate, because the other one would silence a developer's own machine.
-The setting is on, checked against `autoExposeSystemEnvs` on the Vercel project on 2026-08-19.
+**A deployment that would register a cron it cannot run refuses the whole route.**
+`refuseUnrunnableSchedules` in `src/schedules.ts`, called from `src/handler.ts` before the handler is built.
+Inngest learns a function list once and then fires against the URL it learned for as long as that app lives, so a cron registered by a deployment that cannot serve it does not fail once, it fails every hour for ever in an environment nobody is watching.
+The check is the credentials the pass itself needs, so a deployment holding none is refused with the same reason its first run would have died of.
+**The failure is reported against the sync and not against the deploy.**
+A module-scope throw in the bundled entry runs on the function's first invocation rather than during the Vercel build, so the deployment still reports Ready, and it is Inngest's own `PUT /api/inngest` that takes the 500.
+Inngest then reports a failed sync and never learns the app, which is the property worth having, because an app it never learned holds no cron and fires none.
+Somebody reading the deployment list alone sees none of that.
+It reads the credentials rather than the environment's name a second time, because a name can be wrong in ways this repository cannot see: a project with _Automatically expose System Environment Variables_ switched off hands the deployment nothing to read and it then looks exactly like a laptop, and a custom environment created next year carries a name nobody here has heard of.
 
-**The confirmation was run on 2026-08-19 and it failed, for a reason outside this file.**
-The stand-down was deployed to production at 09:28:55Z that morning, and Inngest's production environment still lists all three functions with nothing archived, and still fires both crons every hour.
-The deployment stopped serving them and Inngest was never told, because nothing syncs this project; see "How it reaches Inngest" below.
-So the condition here is doing what its tests say and the stand-down has not taken effect, and it will take effect on the first deployment that syncs.
+**Merging the condition does not unregister the apps that already hold the crons.**
+Inngest fires against what it was last told, and a preview deployment is built from the pull request branch's own head, so a branch that predates this change registers both crons again on every redeploy of its own code.
+A pull request stops registering them only once its own branch carries this change, which is after it takes `develop` and then redeploys.
+A branch that never takes `develop`, and a branch nobody touches again at all, keeps its two crons until its app is archived in Inngest by hand.
+That is the captain's dashboard and no credential here reaches it.
+So merging the condition does not by itself end the incident for the branches already registered, because archiving those apps is a separate act.
 
 ## The shape of a pass
 
@@ -103,6 +146,12 @@ npx inngest-cli@latest dev -u http://127.0.0.1:3010/api/inngest
 
 The first serves the same handler Vercel serves, over `node:http`, so there is no second wiring of the function list.
 The second discovers both functions, runs the cron on its own schedule, and gives you a UI on `http://127.0.0.1:8288`.
+
+**`pnpm engine:dev` refuses to start where the repository holds no `.env`.**
+`dev-server.ts` imports the handler at module scope, and a machine that names no Vercel environment keeps its crons, so the credentials read runs before anything is served.
+A fresh clone is that case and so is every treehouse worktree, because `.env` is not in git.
+Refusing is the right answer anyway: a dev server that cannot reach the database would serve the route and do no work, and the pipeline it exists to prove would fail on its first step.
+Write the repository `.env` that `packages/config` reads, which is what the refusal now says.
 
 To run one pass by hand against the same project the service writes to:
 
@@ -149,7 +198,7 @@ The Vercel project is `trellis-engine`, with `apps/engine` as its root directory
 The project's deployment record reads `develop` for every push to that branch and `Preview` for a pull request, and both are branch deployments rather than production ones.
 The only two production deployments it has ever had are dated 13 August 2026 and carry the commit of a feature worktree, which is what a `vercel --prod` run from a checkout looks like.
 So production is deployed by hand, nothing in this repository does it, and **a change here reaches production only when somebody deploys it there**.
-That is the sentence to read beside "Production is stood down" above: merging the condition does not stop the crons, and the deployment that carries it does.
+That is the sentence to read beside "Where the hourly crons run" above: merging a stand-down does not stop production's crons, and the deployment that carries it does.
 
 **The deployed function is bundled, and it is the only thing in this repository that is.**
 Every workspace package here declares `"exports": { ".": "./src/index.ts" }`, which is what lets Metro and `tsx` read the source directly and is the reason the repository has no build step.
@@ -181,27 +230,30 @@ Any deployment made before 2026-08-13 still holds it.
 
 ## How it reaches Inngest
 
-**Deploying is not syncing, and nothing in this repository syncs.**
+**Deploying is not syncing, and nothing in this repository does the syncing.**
 Inngest learns a deployment's function list by calling that deployment's own `/api/inngest`, and from then on it fires against the URL it learned rather than against whatever is deployed now.
 So an unsynced deployment changes nothing Inngest believes: the alias moves, the new code answers, and the function list Inngest already holds keeps firing into it.
 That is why a stand-down, a new cron and a renamed function all reach Inngest on a sync and never on a deploy.
 
-**A sync has not happened since 2026-08-13, in any environment.**
-Four readings on 2026-08-19, all read-only:
+**Every deployment syncs, and that is what turned a wrong condition into an incident.**
+Measured on 2026-08-22 off the project's own runtime log, read-only.
+A pull request's deployment took `GET`, `PUT` and `POST /api/inngest`, all 200, within the same second it went live, and the `PUT` is the sync: from that moment Inngest held an app for that branch and fired both hourly crons into it.
+Every firing failed on `loadEngineEnv`, with `Invalid input: expected string, received undefined at SUPABASE_URL`, because a preview deployment holds no credentials.
+Over three hours the project answered 1,360 HTTP 500s across 51 branches and 29 successes, 20 of them on `develop`.
+The two readings before it, on 2026-08-19, found the opposite: nothing had synced since 2026-08-13 in any environment, which is why the production stand-down deployed that morning and left both crons firing.
+So the Inngest half of the integration was repaired between those two dates, and the condition it then started publishing was the wrong one.
 
-- the production deployment carrying the stand-down went live at 09:28:55Z, and its runtime log holds no `PUT /api/inngest` at all, only the hourly cron POSTs and two probes made by hand;
-- Inngest's production environment still lists `trellis-engine-daily-pass` and `trellis-engine-daily-digest` with `archived_at` unset, and both answer `500 No function ID found in request` every hour, which is Inngest asking a deployment for a function it no longer serves;
-- seven deployments into the `develop` custom environment took no runtime request whatsoever over twenty-four hours, so nothing called them to read a function list;
-- no Inngest deployment check is registered against any deployment, although the integration holds the scope for one.
+**Which is why the function list is the only thing standing between a deployment and an hourly cron.**
+It is read at the `PUT` and never again, and a wrong list is not a failed deploy: it is a green sync followed by a failure every hour in an environment nobody opens.
+"Where the hourly crons run" above says what refuses that at the sync itself.
 
-**The Vercel half of the integration is installed and is not what is wrong.**
-The integration is `icfg_8yt1WFHM5MyvSbYKgkHifeOL` on the team, project selection "all", holding `read-write:deployment`, `read:project` and `read-write:project-env-vars`.
-Every documented cause of a missed sync is ruled out on this project: `ssoProtection`, `passwordProtection` and `trustedIps` are null on the project and on the `develop` custom environment, a Protection Bypass for Automation key exists anyway, the serve path is Inngest's own default, and the `develop` custom environment carries its own `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`, which is Inngest's documented setup for a Vercel custom environment.
-What is left is the Inngest half, which is the Vercel integration settings page in the Inngest dashboard, where each Vercel project is enabled and given its path.
-Nothing in this repository can read it and no credential here reaches it: the only Inngest key committed anywhere is the production environment's signing key, and it scopes the REST API to that one environment.
+**The Vercel half of the integration.**
+It is `icfg_8yt1WFHM5MyvSbYKgkHifeOL` on the team, project selection "all", holding `read-write:deployment`, `read:project` and `read-write:project-env-vars`.
+`ssoProtection`, `passwordProtection` and `trustedIps` are null on the project and on the `develop` custom environment, a Protection Bypass for Automation key exists anyway, the serve path is Inngest's own default, and the `develop` custom environment carries its own `INNGEST_EVENT_KEY` and `INNGEST_SIGNING_KEY`, which is Inngest's documented setup for a Vercel custom environment.
+The Inngest half is a dashboard page the captain holds; nothing in this repository can read it and no credential here reaches it, so which projects and which environments are enabled to sync is settled there and not here.
 
-**The develop lane is a branch environment, and a branch environment archives itself.**
-Inngest archives a branch environment three days after its latest sync and extends that date on each one, so the lane created on 2026-08-13 stopped between the 13:00 firing on 2026-08-16 and the 14:00 one that never came.
+**A branch environment archives itself and a custom one does not.**
+Inngest archives a branch environment three days after its latest sync and extends that date on each one, which is what stopped the `develop` lane between 16 and 19 August 2026.
 Syncing on every deployment resets that timer, which is the decision of 2026-08-17.
 Inngest's own documentation for a Vercel custom environment prescribes an Inngest **custom** environment rather than a branch one, and a custom environment never archives, so it holds through a quiet three days with no merge as well.
 

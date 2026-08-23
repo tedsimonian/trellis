@@ -21,7 +21,7 @@ export { forecastChanged } from './functions/forecast-changed.js';
 export { runExpirySweep, runSpacePass } from './pipeline/pass.js';
 export { createEngineClient } from './supabase.js';
 export { loadEngineEnv } from './env.js';
-export { hourlySchedulesRunIn } from './schedules.js';
+export { hourlySchedulesRunIn, refuseUnrunnableSchedules } from './schedules.js';
 
 import { dailyDigest } from './functions/daily-digest.js';
 import { dailyPass } from './functions/daily-pass.js';
@@ -31,11 +31,15 @@ import { hourlySchedulesRunIn } from './schedules.js';
 /**
  * Every function a deployment in this environment serves.
  *
- * The two hourly crons are absent in production and present everywhere else.
- * `schedules.ts` says why production is stood down and what turns it back on.
- * `forecastChanged` is served in every environment, because it is not a
- * schedule: it runs when something sends `trellis/forecast.changed` and never
- * on its own.
+ * The two hourly crons are absent in production and in preview, and present in
+ * every environment that is not named. Today that is the `develop` lane and a
+ * developer's own machine, because those are the only two there are; a custom
+ * environment added later would carry the crons until somebody names it, which
+ * is the deny-list's deliberate direction rather than an oversight.
+ * `schedules.ts` says why each of the two is stood down and what turns it back
+ * on. `forecastChanged` is served in every environment, because it is not a
+ * schedule: it runs when something sends `trellis/forecast.changed` and never on
+ * its own.
  *
  * The list is the whole of the switch. Inngest is told what an app holds when
  * the app syncs, so a function this stops naming is archived in that
