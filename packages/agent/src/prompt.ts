@@ -107,14 +107,19 @@ const NOTHING_ASKED_FOR =
  * The diary, fenced, with each entry's own voice on its own line.
  *
  * The fence stays because this is the block a gardener can type into. The label
- * names who acted and never who wrote, because today this product wrote both:
- * `set_task_status` in `0015_promotion_and_the_written_diary.sql` files a
- * completion's headline and body from the task's own `diary_headline` and
- * `diary_note`, and it refuses caller-supplied lines on a completion outright,
- * so an entry marked `user` is the gardener having done the job in this
- * product's words. Claiming they wrote those words is the mistake the task
- * history already made in the other direction, and the mark becomes truer
- * rather than falser on the day a gardener can type an entry of their own.
+ * names who acted and says nothing at all about who wrote, and that silence is
+ * the point rather than an omission. Authorship is not something the schema
+ * settles: `set_task_status` in `0015_promotion_and_the_written_diary.sql`
+ * takes a completion's headline and body from the task's own `diary_headline`
+ * and `diary_note` and refuses caller-supplied lines there, but a released task
+ * moving to `cancelled` with actor `user` skips that guard, requires the
+ * caller's own lines, and inserts them, so a hand-written call can put a
+ * gardener's own words behind a `user` mark. That is unreachable from the app
+ * and is tracked as gardener-typed text reaching the model unfenced, on
+ * `trellis-gardener-typed-names-reach-the-model-unfenced`. Who acted is true
+ * under both paths and is the only part a reader of this prompt needs. Two
+ * attempts at a clause about who wrote the words have both been wrong, and the
+ * lesson is not to write a better clause.
  *
  * The headline is carried as well as the body. A body alone is a fragment,
  * "the weather that justified it has changed", which says nothing about what
@@ -128,7 +133,7 @@ function diaryBlock(notes: readonly ReviewDiaryNote[]): string {
     (note) => `${note.effective_on} (${note.actor}): ${note.headline} - ${note.body}`,
   );
   return [
-    'The diary. A line marked (engine) is this product acting; a line marked (user) is the gardener having done the job. This product writes the words of both:',
+    'The diary. A line marked (engine) is this product acting; a line marked (user) is the gardener having done the job:',
     USER_CONTENT_FENCE,
     ...lines,
     USER_CONTENT_FENCE_END,
