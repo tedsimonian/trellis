@@ -513,7 +513,7 @@ The diary's own label changed in the other direction for the same reason: both v
 **What the reviewer is told about the garden is prose written from stored fields, and prose can be false where the field is not.**
 `gardenSummary` in `apps/engine/src/pipeline/summary.ts` rendered a `planned` planting's `current_stage_key` as where it stood, and that key is where a planting will begin rather than where it is: the summary said a radish nobody had sown was at the sown stage, and every sowing and seed job was vetoed as already done.
 Every line now leads with the planting identifier a candidate names, because two plantings of one crop in one bed were otherwise the same sentence twice.
-The two defects together took a whole day's work to nought approvals out of thirty-six, and fixing both returns thirty of thirty; the evidence and the probe scripts are in the report the pull request cites.
+The two defects together took a whole day's work to nought approvals out of thirty-six, and fixing both returns thirty of thirty; the two denominators differ because the arms did not complete equal numbers of usable runs, twelve runs of three candidates against ten of three.
 
 **A candidate is named to the reviewer by an ordinal, not by its own key.**
 `candidateOrdinal` writes it and `verdictsAgainstCandidates` maps it back, so nothing outside `packages/agent` ever sees one.

@@ -191,7 +191,7 @@ Every model that failed read the grumble, or the same headline appearing in the 
 **That last sentence turned out to be the whole story, and the recent-tasks list was the larger half of it.**
 The list was fenced and labelled as the gardener's own words, and every line of it is written by `synthesise` from the template catalogue.
 So a model reading "Cover the cherry tomato before tonight" under that label was reading the product's own past request as the gardener reporting they had covered it, and dropping the new job as a duplicate.
-Against a real garden the same defect took a day's work to nought approvals out of thirty-six.
+Against a real garden the same defect took a day's work to nought approvals out of thirty-six, and fixing both halves returns thirty of thirty; the two denominators differ because the arms did not complete equal numbers of usable runs, twelve runs of three candidates against ten of three.
 The block moved outside the fence, gained each job's date, status and window, the candidate identifier became an ordinal, and the call gained `REVIEW_TEMPERATURE`.
 `SUITE_VERSION` went to 2 for it, because a score measured through the old prompt is a score of a system nobody runs, and `pnpm agent:probe` was re-run over the same twelve models.
 
