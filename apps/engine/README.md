@@ -114,12 +114,17 @@ So merging the condition does not by itself end the incident for the branches al
 1. **Assemble.** `src/pipeline/assemble.ts` and `src/read/`. One pure read, and nothing below it talks to a database.
 2. **Generate.** `generateCandidates` from the task engine, unchanged.
 3. **Revalidate.** `src/pipeline/revalidate.ts`. Explained below, because it is the part that could most easily have become a second copy of a rule.
+   It proposes and writes nothing; the writes are step 7.
 4. **Validate.** `validateCandidates` from the task engine, which is the blocking gate.
+   It reads the open set those proposals would leave, and is told which of those tasks are being replaced rather than dropped, so a replacement is refused neither as a duplicate of the very card it replaces nor by the volume cap.
 5. **Review.** `src/pipeline/review.ts` through `@trellis/agent`. Advisory, veto-only, and safe to lose.
 6. **Synthesise and promote.** `src/write/promote.ts`.
    Every judged candidate is recorded, then each approved one is synthesised and handed to `promote_candidate`, which reads the candidate row back and builds the task from it.
    Migration `0015` revoked the application role's INSERT on `tasks`, so that function is the only door and it refuses a candidate that is not approved.
-7. **Interrupt.** `raiseFrostInterrupt` in `src/pipeline/pass.ts`.
+7. **Retire.** `cancellationsToFile` in `src/pipeline/revalidate.ts`, then `set_task_status` through `src/write/status.ts`.
+   A job that stopped being needed is filed whatever happened above.
+   A frost card that is being replaced is filed only once its replacement is really out, because a retirement written ahead of one that never landed leaves the gardener holding nothing at all about a night they were warned about.
+8. **Interrupt.** `raiseFrostInterrupt` in `src/pipeline/pass.ts`.
    The one send that is not on a timer.
    It runs after promotion, over the tasks the pass has just released together with the ones it left open, so a frost task written this minute can warn tonight.
 
@@ -127,6 +132,10 @@ So merging the condition does not by itself end the incident for the branches al
 The generator is a pure function of the assembled context and reads nothing about which tasks are open, so running it against today's forecast asks exactly "would this job be proposed now".
 A weather-dependent open task that today's candidate list no longer holds has lost the weather that justified it, and it is cancelled with the generator's own words for why.
 Only weather-dependent families are tested, which is plan section 5.4's own table: every weather-independent family's "invalidated by" column reads "nothing weather-related".
+
+**A frost card is replaced rather than repeated, and the judgement is not this service's.**
+A frost window closes on the frosty night, so one card spans every night of a warning and cannot be reworded once it is written.
+`supersededFrostTasks` in the task engine decides which card a fresher candidate replaces, because the device replays the same rule with no `tasks` table to cancel anything in, and this service only files what it decides: the stale card is retired as `superseded_by_new_task` and the fresh one is promoted in the same pass.
 
 **The review pass degrades rather than failing.**
 `@trellis/agent` resolves a provider outage, a capability shortfall and a schema violation alike into a stated failure, and this turns that into a policy.
@@ -173,7 +182,10 @@ A day with none says so, because a silent morning is indistinguishable from a br
 Which of the two channels carries it is decided by whether there is work, never by how much attention the product would like.
 
 **The interrupt is not scheduled at all.**
-It fires on a frost task that is open and urgent, from the same forecast the pass already read, and it names the temperature because a beginner acts on a number rather than on the words _frost warning_.
+It fires on an open frost task, from the same forecast the pass already read, and it names the temperature because a beginner acts on a number rather than on the words _frost warning_.
+It speaks on the night of the frost and on no other night: a task is claimed on this channel exactly once and a frost card now spans every night of the warning, so spending the claim on the morning the card was raised left the night itself silent.
+The earlier notice is not lost with it, because the card is on the day screen from that same morning.
+How hard the frost is is read off that night's own band in the forecast rather than off the urgency frozen onto the task, so a snap that sharpens after the card was written still breaks through.
 One message per space per frost, not one per plant: every breaking task in the space is claimed together.
 
 **A send is claimed before it goes out, never after.**
@@ -272,9 +284,9 @@ Both of its writes still go through a `SECURITY DEFINER` function rather than th
 
 ## What is not built
 
-**A typed cancellation reason.**
-Every cancellation is filed as `precondition_false` with the generator's own prose in `reason_detail`.
-`status_reason` also declares `hard_freeze_in_window` and `rain_satisfied`, and choosing between them would mean the task engine emitting a typed reason beside its sentence, which it does not do yet.
+**A typed cancellation reason for which precondition failed.**
+Two reasons are filed today and both are facts about the card rather than about the weather: a job that stopped being needed is `precondition_false`, and a frost card a fresher warning replaced is `superseded_by_new_task`, each with the generator's own prose in `reason_detail`.
+`status_reason` also declares `hard_freeze_in_window` and `rain_satisfied`, and choosing between those two would mean the task engine emitting a typed reason beside its sentence, which it does not do yet.
 Classifying the prose here would be this service inventing a classification the engine did not make.
 
 **A delivery receipt.**
