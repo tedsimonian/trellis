@@ -1,4 +1,4 @@
-import { NOTIFICATION_POLICY } from '@trellis/domain';
+import { NOTIFICATION_POLICY, TEMPERATURE_UNIT_VALUES, UNIT_SYSTEM_VALUES } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -176,16 +176,30 @@ describe('what the screen behind that row says', () => {
   });
 });
 
+/** Both unit vocabularies crossed, which is every answer the two rows can hold. */
+const EVERY_UNIT_ANSWER = UNIT_SYSTEM_VALUES.flatMap((length) =>
+  TEMPERATURE_UNIT_VALUES.map((temperature) => ({ length, temperature })),
+);
+
+/** Every unit label a sentence names, in the order it names them. */
+function namedIn(sentence: string): string[] {
+  const labels = [...UNIT_SYSTEM_VALUES, ...TEMPERATURE_UNIT_VALUES].map(settingValueLabel);
+  return labels
+    .flatMap((label) => (sentence.includes(label) ? [{ label, at: sentence.indexOf(label) }] : []))
+    .sort((one, other) => one.at - other.at)
+    .map((found) => found.label);
+}
+
 describe('the card over the two unit rows', () => {
-  it('names both answers the account still holds when a change did not land', () => {
+  it('names what both rows read when a change did not land', () => {
     // The same construction `component-surfaces.html` writes for its own
     // failure specimen, with this screen's answer in it. Both settings are
     // named because both rows go back: the pair is written in one call.
     expect(couldNotSaveUnitsSentence({ length: 'metric', temperature: 'celsius' })).toBe(
-      'You still read Metric and Celsius, and nothing has changed. Try again.',
+      'You still read Metric and Celsius. Try again.',
     );
     expect(couldNotSaveUnitsSentence({ length: 'imperial', temperature: 'fahrenheit' })).toBe(
-      'You still read Imperial and Fahrenheit, and nothing has changed. Try again.',
+      'You still read Imperial and Fahrenheit. Try again.',
     );
   });
 
@@ -195,6 +209,24 @@ describe('the card over the two unit rows', () => {
 
     expect(sentence).toContain(settingValueLabel(mixed.length));
     expect(sentence).toContain(settingValueLabel(mixed.temperature));
+  });
+
+  it('claims nothing about what the account settled on', () => {
+    // Two rows pressed in separate ticks put two writes in the air, so a later
+    // one can fail while an earlier one lands and the rows go back past an
+    // answer the account really took. The sentence the gardener then reads may
+    // state the rows in front of them and may not state the account, so it
+    // carries neither the sibling sentences' claim that nothing moved nor any
+    // second value it could only have got from the account.
+    for (const stored of EVERY_UNIT_ANSWER) {
+      const sentence = couldNotSaveUnitsSentence(stored);
+
+      expect(sentence.toLowerCase()).not.toContain('nothing has changed');
+      expect(namedIn(sentence)).toStrictEqual([
+        settingValueLabel(stored.length),
+        settingValueLabel(stored.temperature),
+      ]);
+    }
   });
 });
 

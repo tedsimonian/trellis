@@ -89,7 +89,15 @@ So an older deployment reading a migrated project dies on its first read of `pro
 That is the failure AGENTS.md already records twice, with the migration ahead of the code this time rather than behind it.
 Nothing enforces the order, because `pnpm db:migrate --environment <name>` is a deliberate act with no check on the deployed code in front of it and production is deployed by hand, so it is written down here instead.
 
+**And one thing has to be checked by hand on the first environment `0035` reaches.**
+Confirm that PostgREST resolves `set_unit_preferences` by argument name and passes SQL null through, so what answers `accountCarriesUnits` is the function's own `RAISE EXCEPTION` rather than `PGRST202`.
+That is standard PostgREST behaviour and almost certainly what happens, and it is also the one link the whole slice is switched on by.
+If it answered `PGRST202` instead, `schemaHasNoUnitWritePath` would report true on a migrated project, the store would stay device-authoritative for ever, and the server would go on rendering notifications from columns nothing had written, with nothing failing anywhere and every test still green.
+No offline test can close it: `probeUnitPreferences` in `packages/db/src/probes.ts` exercises the refusal as direct SQL against PGlite rather than over HTTP, `apps/app/src/unit-preferences-account.test.ts` stands in for the client's reply, and `apps/engine/src/read/postgrest-over-pglite.test-helper.ts` implements no `rpc` at all.
+It sits here rather than anywhere else because it and the ordering above are the two things a person has to do by hand, and one of them being findable while the other is not is how the second gets missed.
+
 **So the app is correct against an un-migrated project by construction, not by anybody remembering to migrate first, and one condition is the whole of it.**
+That construction has one case outside it, and the captain has taken it as a confirm-or-reverse rather than a defect: see "A press made with no signal" below.
 
 The rule, in the captain's words on 23 August 2026: if the account schema does not carry the unit columns, the device copy is authoritative, so reads come from the device, writes go to the device, nothing is written to the account and nothing is seeded from the account.
 If it does carry them, the account is authoritative exactly as the rest of this report describes.
@@ -236,7 +244,27 @@ A write that lands is now recorded whether or not a later press superseded it, s
 **That one row is what is closed, and two rows pressed in separate ticks is not.**
 The same-row case is closed because the second press leaves nothing owed, so a second write never starts and only one is ever in the air.
 Pressing Measurements and then Temperature moves the answer to a third value, which is still owed, so a second write does start while the first is in flight; the recording settles them whenever the answers come back in the order the account applied them, and does not where the two are applied out of order and answered in the order they were sent.
-Serialising these writes behind one boundary is what closes that, and it is filed on its own as `trellis-account-setting-writes-need-one-boundary`, covering this store and `you/use-reach.ts` together, because that hole predates this branch.
+
+**The cost of that is wider than which value the account settles on, and this report understated it in an earlier draft.**
+The later write can fail while the earlier one lands.
+The rejection puts both rows back to what was last recorded, which is past the answer the account really took, so the screen rolls back over a change that did land.
+The device copy then follows the account onto that same answer, which is one the gardener had already pressed past, so the screen and the copy disagree until a launch that reads the account.
+And the card over the rows could only speak for the account by guessing, which is why it does not: `couldNotSaveUnitsSentence` in `apps/app/src/you/copy.ts` names what the two rows read and stops there, where its two sibling sentences on the same screen go on to say _and nothing has changed_.
+Serialising these writes behind one boundary is what closes all of it, and it is filed on its own as `trellis-account-setting-writes-need-one-boundary`, covering this store and `you/use-reach.ts` together, because that hole predates this branch.
+
+### A press made with no signal, on a project that could not have kept it
+
+**The un-migrated project is correct by construction with signal, and this is the case outside that construction.**
+Recorded here rather than fixed, because the captain has taken it as a confirm-or-reverse and filed it as `trellis-units-offline-press-has-nowhere-to-go`; it does not hold this branch.
+
+With signal on an un-migrated project the condition answers no, the store is device-authoritative, and a press is stored on the device exactly as it was before this branch.
+With no signal the question cannot be put at all, so the app cannot tell an un-migrated project from a migrated one.
+The press is therefore sent, because a press is never dropped in silence, the send cannot land, and the rows go back under the failure card with nothing written to the device.
+So until `0035` is applied everywhere, changing units in a garden with no signal is a regression against the behaviour before this branch, and it buys nothing: the account on that project could not have held the answer either way.
+
+It follows from two rules that are both correct on their own.
+A press is never dropped in silence, which is the captain's ruling above, and a value kept on the device while the account may hold another is the split brain this whole slice removes.
+Keeping the press locally is what the ticket has to weigh, and it is a decision about which of those two rules gives way rather than a defect to patch here.
 
 ## Siblings on the same screen
 

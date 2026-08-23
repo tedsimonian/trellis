@@ -448,13 +448,17 @@ const NOTHING_HAS_CHANGED = ' and nothing has changed. Try again.';
 const STILL_READ = 'You still read ';
 
 /**
- * The same second half after a compound answer.
+ * The half after that answer, which offers the two rows themselves as the retry.
  *
- * A comma where the reach sentence has none, because the answer before it is two
- * words joined by *and* and a third *and* with no break reads as a list that has
- * lost its footing.
+ * The reach sentence and the weekly one both say *and nothing has changed* here
+ * and this one deliberately does not, because that half is a claim about the
+ * account and this screen cannot see one. Two rows pressed in separate ticks put
+ * two writes in the air at once, so a later one can fail while an earlier one
+ * lands, and the rows then go back past an answer the account really took. What
+ * is on the screen is true either way, so it is the whole of what this says.
+ * Serialising the writes is `trellis-account-setting-writes-need-one-boundary`.
  */
-const NOTHING_HAS_CHANGED_UNITS = `,${NOTHING_HAS_CHANGED}`;
+const READ_HERE_TRY_AGAIN = '. Try again.';
 
 /**
  * What the card above the answers says when the account would not take one.
@@ -486,23 +490,29 @@ export function couldNotSaveSentence(stored: Reach): string {
  * change.
  *
  * The heading is `FAILED_HEADING`, which the card states word for word, and this
- * is the sentence under it. `component-surfaces.html` writes both halves of its
- * own specimen, *You still have 30 minutes a week and nothing has changed. Try
- * again.*, so the construction here is that one with this screen's answer in it,
- * built from the rows' own words: the answer a gardener presses and the words
- * they read afterwards are the same.
+ * is the sentence under it. `component-surfaces.html` writes its own specimen as
+ * *You still have 30 minutes a week and nothing has changed. Try again.*, and
+ * this is that construction with this screen's answer in it, built from the
+ * rows' own words so that the answer a gardener presses and the words they read
+ * afterwards are the same.
  *
  * Both settings are named rather than the one that was pressed, because the pair
- * goes to the account in one call and a failure puts both rows back where the
- * account still has them. Naming one would be true about one row and silent
- * about the other.
+ * goes to the account in one call and a failure puts both rows back together.
+ * Naming one would be true about one row and silent about the other.
  *
- * @param stored - What the account still holds, which is what both rows state.
+ * **It states the rows and never the account.** The card's own rule is two facts
+ * and no code, and the heading is already the first of them; the second is what
+ * a gardener can see, which is what the two rows read now. What the account
+ * settled on is not visible from here while two writes can be in the air at
+ * once, so the specimen's *and nothing has changed* is left off rather than
+ * asserted. `READ_HERE_TRY_AGAIN` carries the whole of that reasoning.
+ *
+ * @param stored - What both rows read, which is what the sentence names.
  * @returns The sentence under the heading.
  */
 export function couldNotSaveUnitsSentence(stored: UnitPreferences): string {
   const answer = `${settingValueLabel(stored.length)} and ${settingValueLabel(stored.temperature)}`;
-  return `${STILL_READ}${answer}${NOTHING_HAS_CHANGED_UNITS}`;
+  return `${STILL_READ}${answer}${READ_HERE_TRY_AGAIN}`;
 }
 
 /* ---------------------------------------------------------------------------

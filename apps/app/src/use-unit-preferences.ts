@@ -331,9 +331,19 @@ export function useUnitPreferences(): UnitPreferencesHandle {
         // starts. Two different rows pressed in separate ticks do start one
         // while the first is still in the air, and this recording settles them
         // only where the answers come back in the order the account applied
-        // them. Serialising the writes is what closes that, and it is filed on
-        // its own as `trellis-account-setting-writes-need-one-boundary`,
-        // covering this store and `you/use-reach.ts` together.
+        // them.
+        //
+        // Where they do not, the cost is wider than which value the account
+        // settles on. A later write can fail while an earlier one lands: the
+        // rejection puts the rows back past the answer the account really took,
+        // the failure card over them can only speak for the rows, and the copy
+        // below then follows the account onto the answer the gardener had
+        // already pressed past, so the screen and the copy disagree until a
+        // launch that reads the account. That is why
+        // `you/copy.ts` states the rows and never the account. Serialising the
+        // writes is what closes all of it, and it is filed on its own as
+        // `trellis-account-setting-writes-need-one-boundary`, covering this
+        // store and `you/use-reach.ts` together.
         setAnswer(sent);
       },
       (thrown: unknown) => {
