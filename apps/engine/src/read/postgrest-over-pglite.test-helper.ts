@@ -23,7 +23,7 @@ import type { EngineClient } from '../supabase.js';
 interface Condition {
   readonly column: string;
   readonly operator: 'IS' | '=' | '>=' | 'IN';
-  readonly value: string | null | readonly string[];
+  readonly value: string | number | boolean | null | readonly string[];
 }
 
 /** Everything one request has been told before it is sent. */
@@ -107,11 +107,24 @@ async function selectList(db: PGlite, request: Request): Promise<string> {
   return parts.join(', ');
 }
 
-/** One condition's right-hand side as SQL: a literal, NULL, or a parenthesised list. */
+/**
+ * One condition's right-hand side as SQL: NULL, a parenthesised list, or a
+ * literal.
+ *
+ * A list is told from a scalar by `Array.isArray` rather than by "not a
+ * string", because the readers in this directory compare against booleans and
+ * numbers as well: `readDigestSubscribers` filters on `daily_digest_enabled`
+ * with a real `true`. Reading a boolean as a list is what made this helper
+ * throw `value.map is not a function` on the first reader that used one.
+ *
+ * Every scalar is quoted and left untyped, so Postgres coerces the literal to
+ * whatever the column is. That is what makes `= 'true'` on a boolean column and
+ * `= '5'` on an integer one both hold.
+ */
 function asSql(value: Condition['value']): string {
   if (value === null) return 'NULL';
-  if (typeof value === 'string') return `'${value}'`;
-  return `(${value.map((one) => `'${one}'`).join(', ')})`;
+  if (Array.isArray(value)) return `(${value.map((one) => `'${String(one)}'`).join(', ')})`;
+  return `'${String(value)}'`;
 }
 
 /** The WHERE clause, or nothing where the request carries no condition. */
@@ -167,7 +180,7 @@ function requestFor(db: PGlite, table: string): unknown {
       request.columns = columns;
       return builder;
     },
-    eq(column: string, value: string): unknown {
+    eq(column: string, value: string | number | boolean): unknown {
       request.conditions.push({ column, operator: '=', value });
       return builder;
     },

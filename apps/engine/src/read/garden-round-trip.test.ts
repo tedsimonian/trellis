@@ -20,6 +20,7 @@ import { describe, expect, it } from 'vitest';
 
 import { clientOver } from './postgrest-over-pglite.test-helper.js';
 import { readClimateCell } from './climate.js';
+import { readDigestSubscribers } from './reach.js';
 import { readOwnedSpaceIds, readSpaceState, type SpaceState } from './space.js';
 
 /**
@@ -618,6 +619,31 @@ describe('a garden written by create_garden', () => {
 
       expect(await readOwnedSpaceIds(client, GARDENER)).toHaveLength(1);
       expect(await readOwnedSpaceIds(client, STRANGER)).toStrictEqual([]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('is read for the daily message by a filter on a boolean, which is a scalar and not a list', async () => {
+    // `readDigestSubscribers` is the one reader in this directory that compares
+    // against a real `true` rather than against a string, and until this case
+    // existed nothing put that comparison through the helper at all:
+    // `reach.test.ts` covers `subscribersDueAt` on hand-built objects, which
+    // never reaches a query. So a helper that read every non-string value as a
+    // list threw `value.map is not a function` on the first pass that tried to
+    // send a digest, and every local suite stayed green.
+    const db = await freshDatabase();
+    try {
+      // The gardener keeps the message; the stranger turns it off, through the
+      // only write path there is. Both rows exist, so a filter that was dropped
+      // rather than rendered would answer with two.
+      await asGardener(db, STRANGER);
+      await db.exec(`SELECT set_digest_preference(false, 7::smallint);`);
+      await asEngine(db);
+
+      const subscribers = await readDigestSubscribers(clientOver(db));
+
+      expect(subscribers.map((one) => one.profileId)).toStrictEqual([GARDENER]);
     } finally {
       await db.close();
     }
