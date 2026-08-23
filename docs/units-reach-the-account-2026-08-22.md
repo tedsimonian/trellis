@@ -158,9 +158,18 @@ That means this could not be confirmed by receiving a real notification, so it i
 ## What proves it
 
 `apps/engine/src/notify/the-units-a-gardener-chose.test.ts` is the one that matters, and nothing in it is a mock.
-The migrations are the real ones; `set_unit_preferences` is the function the phone calls, made as the signed-in role; `readDigestSubscribers` is the engine's own reader over the PostgREST stand-in beside it; and `composeFrostInterrupt` writes the sentence that would be sent.
+The migrations are the real ones; `set_unit_preferences` is the function the phone calls, made as the signed-in role; the readers are the engine's own over the PostgREST stand-in beside them; and `composeFrostInterrupt` writes the sentence that would be sent.
 
-Three gardeners, one frost night at minus one:
+**It has two halves, and each proves a different reader.**
+The pass half is the production path: `create_garden` gives each gardener a garden, `readSpaceState` reads it as `trellis_app`, `unitsFrom` in `apps/engine/src/pipeline/assemble.ts` turns that profile row into the two units, and `pass.ts` hands exactly those to `composeFrostInterrupt`.
+That is the path the defect travelled, so a mapping that read the wrong column, took the two halves the wrong way round, or skipped `unitPreferencesOf` and let a null through fails it.
+It was missing until 23 August 2026, and without it the mapping was held up by the compiler alone.
+
+The digest half proves `readDigestSubscribers`, which carries the same two columns on `DigestSubscriber.units`.
+**Nothing in production reads that field today**: `apps/engine/src/functions/daily-digest.ts` calls `composeDigest` without units, and `input.units` is consumed only in `apps/engine/src/notify/interrupt.ts`.
+The digest is what will read it, when the daily message states a figure, so the field stays and is held right rather than deleted and rebuilt later.
+
+Three gardeners, one frost night at minus one, on both halves:
 
 | The account says     | The interrupt says           |
 | -------------------- | ---------------------------- |
@@ -244,6 +253,7 @@ I checked every setting the You tab holds against the same question: is it filed
 | `trellis.outbox.v1`            | gardener | Bookkeeping for that outbox.                                                                                                                                                           |
 | `trellis.garden-identities.v2` | gardener | A cache of rows the database already holds.                                                                                                                                            |
 | `trellis.measured-cells.v1`    | gardener | Already reaches it, through the catch-up write for a garden that has not reached the account yet.                                                                                      |
+| `trellis.bright-light.v1`      | handset  | No. It says whether the light falling on this handset may take the palette off the setting above it, so it is a fact about this phone and not about the gardener. Correctly filed.     |
 
 The two account-held settings on that screen, the daily message and its delivery hour, were already on the account and already have a write path.
 

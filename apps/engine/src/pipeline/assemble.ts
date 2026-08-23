@@ -39,10 +39,17 @@ export interface AssembledPass {
  * Either half is null on an account nobody has answered for, which migration
  * 0035 made the row able to say, and `unitPreferencesOf` fills it with the unit
  * the figure is stored in. Every sentence `promote.ts` writes onto a task is
- * rendered from this, so it is one of the two places the gardener's choice has
- * to arrive.
+ * rendered from this, and so is the frost interrupt, so this is where the
+ * gardener's choice arrives on every surface the server writes.
+ *
+ * Exported because that makes it provable: `notify/the-units-a-gardener-chose.test.ts`
+ * drives real gardeners through `readSpaceState` and this, so the mapping is
+ * held up by the sentence that comes out rather than by the compiler alone.
+ *
+ * @param state - The garden the pass is for, as the engine read it.
+ * @returns The two units every figure the pass writes is rendered in.
  */
-function unitsFrom(state: SpaceState): UnitPreferences {
+export function unitsFrom(state: SpaceState): UnitPreferences {
   return unitPreferencesOf(state.profile.length_unit_system, state.profile.temperature_unit);
 }
 

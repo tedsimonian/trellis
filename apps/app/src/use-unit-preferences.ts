@@ -193,9 +193,11 @@ function accountIsOwed(answer: AccountAnswer, held: UnitPreferences, pressed: bo
  * write path is missing the device copy is authoritative, nothing is read from
  * the account and nothing is written to it, and the two rows work exactly as
  * they did before this file changed. The condition is the schema itself, so the
- * day 0035 lands the degradation is inert with nothing to delete and nothing to
- * remember. `accountCarriesUnits` is how it is asked, and why asking writes
- * nothing.
+ * day 0035 lands every branch below it goes cold on its own, with no value guard
+ * to delete and no flag to unset. `accountCarriesUnits` is how it is asked, and
+ * why asking writes nothing; it is also the one thing here that does not go
+ * cold, because it keeps asking on every launch, and retiring it once 0035 is
+ * applied everywhere is `trellis-units-probe-outlives-its-purpose`.
  *
  * **A missing function may be degraded on and a network failure may not.** The
  * first is deterministic, detectable and a statement about the schema; the
