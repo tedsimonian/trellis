@@ -240,7 +240,10 @@ Both are in `data/models/purposes.yaml`, with the reasoning in the file beside t
 The bar is the strictest in the layer: 17 of 18 scored batches, `min_judgement_score: 0.94`.
 That is what "a job whose wrong answer risks a gardener's plants earns a strong model" means here.
 It is set as a bar rather than as a model, because the evidence is that the two are not the same thing.
-On both runs the aggregate bar of 17 of 18 separated exactly the models that never vetoed the frost case from the models that did, which is the discrimination the bar is a proxy for.
+On the run of 2026-08-13 the aggregate bar of 17 of 18 separated exactly the models that never vetoed the frost case from the models that did, which is the discrimination the bar is a proxy for.
+On the re-run of 2026-08-22 only one direction of that still holds: every model the bar admits never vetoed the frost case.
+The converse does not, so the bar over-excludes on that run: `alibaba/qwen3.7-flash` and `amazon/nova-micro` sit below it at 15 of 18 having each missed a different case, and neither vetoed the frost case.
+Nothing scores 17 of 18 on that run at all, so the figure the bar is named for no longer describes a model, and the claim that it still separates exactly is withdrawn rather than carried forward.
 The proxy is what the schema can express today; committing the per-case outcomes and gating on the frost case by name is the honest replacement, and it is one field on the conformance record when somebody wants it.
 
 `openai/gpt-5-mini` at 0.25 / 2.00 is the second rung, at 17 of 18 on the first run and 18 of 18 on the second, and it has never vetoed the frost case.

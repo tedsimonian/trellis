@@ -19,11 +19,18 @@ purposes:
     # entries of two hundred words.
     max_prompt_tokens: 32000
     # 17 of the 18 scored batches. It is set here rather than lower because the
-    # verdict this job can get wrong is a veto on frost protection, and on both
-    # the run of 2026-08-13 and the re-run of 2026-08-22 this exact bar
-    # separated the models that never vetoed the frost case from the models that
-    # did. See the README: the aggregate is a proxy for that one case, and it is
-    # the proxy the schema can express.
+    # verdict this job can get wrong is a veto on frost protection. On the run
+    # of 2026-08-13 this exact bar separated exactly the models that never
+    # vetoed the frost case from the models that did. On the re-run of
+    # 2026-08-22 only one direction of that still holds: every model the bar
+    # admits never vetoed the frost case. The converse does not, so the bar
+    # over-excludes on that run: alibaba/qwen3.7-flash and amazon/nova-micro sit
+    # below it at 15 of 18 having each missed a different case, and neither
+    # vetoed the frost case. Nothing scores 17 of 18 on that run at all, so the
+    # figure the bar is named for no longer describes a model, and the claim
+    # that it still separates exactly is withdrawn rather than carried forward.
+    # See the README: the aggregate is a proxy for that one case, and it is the
+    # proxy the schema can express.
     min_judgement_score: 0.94
     models:
       - google/gemini-2.5-flash-lite
