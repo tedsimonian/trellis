@@ -1,18 +1,20 @@
 import { weekdayName } from '@trellis/domain';
 
 /**
- * How a frost task names the night the frost falls on.
+ * How the frost interrupt names the night the frost falls on.
  *
- * The one place the frost's own night becomes words. Until 22 August 2026 the
- * frost templates said "tonight" unconditionally, while `coverFirstFrostyNight`
- * offers a card up to two nights ahead on the high band and three on the
- * elevated one, so a cold snap arriving on Thursday produced a card on Tuesday
- * morning telling the gardener to cover the plants that evening.
+ * The one place the frost's own night becomes words, and since 23 August 2026
+ * the push is the only thing that says one. The card names no night: its words
+ * are frozen at promotion and it is offered up to three nights ahead, so any
+ * phrase on it is read on a later day than the one it meant. A push is composed
+ * at send time and sent at once, so it can name a night truthfully.
  *
- * It sits apart from the template catalogue because it is a decision rather
- * than a sentence: which shape a night takes is arithmetic on the forecast, and
- * a template slot may not branch. `eslint.config.mjs` names this file in the
- * folk-measure and hardcoded-unit gates for the same reason it names
+ * It sits here rather than in `apps/engine` because it was extracted from
+ * `frostTitle` on 22 August 2026 to stop the card and the push naming one night
+ * two things, and it stays extracted now the card names none: which shape a
+ * night takes is arithmetic on the forecast rather than a sentence, and one
+ * place to decide it is still one place. `eslint.config.mjs` names this file in
+ * the folk-measure and hardcoded-unit gates for the same reason it names
  * `templates.ts` and `verbs.ts`, because the product speaks from it.
  */
 
@@ -20,24 +22,30 @@ import { weekdayName } from '@trellis/domain';
 const TONIGHT = 0;
 
 /**
- * The phrase a frost task uses for the night it is about.
+ * The phrase the frost interrupt uses for the night it is about.
  *
- * **A phrase that can outlive the day it was written on has to be absolute.**
- * The slot is filled when the candidate is generated and `synthesise` freezes
- * the sentence into `tasks.headline` at promotion, so a relative phrase is read
- * on whatever later day the card is still standing. "tonight" is the one
- * relative shape the product may use, and it is safe for one reason only: a
- * frost window closes with the frosty night itself, so a card saying it cannot
- * survive that night. Every further night is named by its weekday. Read that
- * before adding a third shape, because it is what a third shape breaks the next
- * time somebody lengthens a window.
+ * **A phrase that can outlive the moment it was written has to be absolute.**
+ * That is what put the card out of this function's reach: a slot is filled when
+ * the candidate is generated and `synthesise` freezes the sentence at
+ * promotion, so a relative phrase there is read on whatever later day the card
+ * is still standing. Nothing stored says a night any more. A push is written
+ * and sent in the same pass, so "tonight" is safe on it, and every further
+ * night is named by its weekday. Read that before adding a third shape, because
+ * it is what a third shape breaks.
  *
- * A "tomorrow night" branch is what it cost the first time. The multi-night
- * window landed beside it, so a card raised the day before the frost was still
- * open on the night itself: `rejectForDuplicate` refuses the fresh "tonight"
- * candidate as overlapping and `coversDay` keeps the earlier card, and the
- * gardener read "Cover the tomato tomorrow night" on the night of the frost
- * with a push above it saying tonight.
+ * A "tomorrow night" branch is what it cost the first time, while the card
+ * still named a night. The multi-night window landed beside it, so a card
+ * raised the day before the frost was still open on the night itself:
+ * `rejectForDuplicate` refuses the fresh "tonight" candidate as overlapping and
+ * `coversDay` keeps the earlier card, and the gardener read "Cover the tomato
+ * tomorrow night" on the night of the frost with a push above it saying tonight.
+ *
+ * Only the "tonight" shape is reachable today, because
+ * `INTERRUPT_ON_THE_NIGHT` sends the interrupt on the frosty night and no
+ * earlier. The weekday shape is kept rather than collapsed, because that gate
+ * is a policy about when to wake somebody and this is the vocabulary for
+ * saying which night: folding one into the other would mean rewriting the
+ * phrase the day the policy widens again.
  *
  * A weekday is unambiguous here because `FROST_BAND_LOOKAHEAD_DAYS` never looks
  * more than three nights ahead for a band the product protects against, so no

@@ -65,7 +65,6 @@ import {
   type SowWindow,
 } from './dates.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
-import { frostNightPhrase } from './frost-night.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
 import { acquireRuleId } from './supply.js';
 import { containerKey, cropInContainerKey, plantingsOfTheCropInTheContainer } from './subject.js';
@@ -2404,7 +2403,6 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
     slot_values: {
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
-      frost_night: frostNightPhrase(nightsAway, frostNight),
       frost_probability_percent: Math.round(day.frost_probability * 100),
       temperature_min: day.temperature_min_c,
     },

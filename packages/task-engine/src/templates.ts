@@ -875,28 +875,31 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: [
       'plant_name',
       'container_label',
-      'frost_night',
       'frost_probability_percent',
       'temperature_min',
     ],
     // A probability is not a measurement: percent is the same figure in every
-    // unit system, so it is written out as it stands. The night is not one
-    // either: it is a phrase off `frost-night.ts` and it carries its own
-    // preposition, so the sentences here read the same whichever of its two
-    // shapes it takes.
+    // unit system, so it is written out as it stands.
     measurement_slots: { temperature_min: TEMPERATURE },
-    // The night is named rather than assumed, in the headline and again in the
-    // body. `coverFirstFrostyNight` offers this card up to three nights before
-    // the frost, so the headline said "tonight" on the Tuesday of a Thursday
-    // frost until 22 August 2026, and the body's own "before dusk" was the last
-    // sentence on the card naming a time and naming none until 23 August. The
-    // body opens on the greenhouse template's own construction, which is the
-    // shape this template already writes in its first instruction.
-    headline: 'Cover the {plant_name} {frost_night}',
+    // This card names no night and no time of day, deliberately, and both
+    // absences are the same rule. `coverFirstFrostyNight` offers it up to three
+    // nights before the frost, so "tonight" was false on the Tuesday of a
+    // Thursday frost; and the product holds no time of day anywhere, so "before
+    // dusk" was a claim nothing could source. Naming the night instead was
+    // tried and reversed on 23 August 2026, because a slot is filled at
+    // generation and frozen into `tasks.headline` at promotion, so a card
+    // already stored on a device carries whatever the phrase said on the day it
+    // was written. The design system settles it: released task content never
+    // changes, stated in `component-states.html` and again in
+    // `timeline-task-card.html`, and that card's own urgency-5 frost specimen
+    // names no night in either its headline or its body. When the job has to be
+    // done is carried by the window bar and the status kicker, which are read
+    // from the window rather than written into the sentence.
+    headline: 'Cover the {plant_name}',
     card_body:
-      'Frost is likely {frost_night}, at about {frost_probability_percent} percent, with a low around {temperature_min}. Cover the {container_label} before dusk.',
+      'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}. Cover the {container_label}.',
     instructions: [
-      'Frost is likely {frost_night}, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
+      'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
       'Cover the plants with fleece, an old sheet or an upturned pot before dusk.',
       'Take the cover off in the morning once the air has warmed up.',
     ].join('\n'),
@@ -1178,21 +1181,20 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     required_slots: [
       'plant_name',
       'container_label',
-      'frost_night',
       'frost_probability_percent',
       'temperature_min',
     ],
     measurement_slots: { temperature_min: TEMPERATURE },
     // The headline says where rather than when, because the greenhouse is what
-    // this template exists to correct the gardener about and the two together
-    // do not fit `renderRule.taskHeadlineMaxChars`. The night is named in the
-    // body and again in the instruction, which is where the outdoor template
-    // names it too.
+    // this template exists to correct the gardener about. It names no night for
+    // the reason the outdoor template names none, which is written out there in
+    // full: the card is offered up to three nights ahead, its words are frozen
+    // at promotion, and released task content never changes.
     headline: 'Cover the {plant_name} in the greenhouse',
     card_body:
-      'Frost is likely {frost_night}, at about {frost_probability_percent} percent, with a low around {temperature_min}. Unheated glass will not hold that off.',
+      'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}. Unheated glass will not hold that off.',
     instructions: [
-      'Frost is likely {frost_night}, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
+      'Frost is likely, at about {frost_probability_percent} percent, with a low around {temperature_min}.',
       'An unheated greenhouse loses its heat to a clear sky all night, so by dawn the air inside sits close to the air outside. The glass counts for very little on the night it matters.',
       'Cover the plants in the {container_label} with fleece before dusk, or move them indoors for the night.',
       'Uncover them in the morning once the air has warmed up, or they will cook as soon as the sun is on the glass.',

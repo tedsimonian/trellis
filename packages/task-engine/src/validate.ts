@@ -15,7 +15,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
 import type { GenerationContext } from './context.js';
-import { frostReplacements } from './frost-supersession.js';
+import { frostNightHasGone, frostReplacements } from './frost-supersession.js';
 import { oneTimeJobIsDone } from './once.js';
 import { fundsJob } from './supply.js';
 import { jobSubjectKey } from './subject.js';
@@ -337,6 +337,16 @@ function rejectForSettled(context: GenerationContext, candidate: TaskCandidate):
  * change from night to night as stages move, so keying on the plant would have
  * raised a second card for a bed already under one sheet.
  *
+ * A frost card whose night is already behind the garden is not counted here at
+ * all, which is `frostNightHasGone` and is the one family carve-out in this
+ * check. A frost window ends at the UTC end of the frosty day while the morning
+ * pass runs at five where the garden is, so from UTC+5 east the spent card still
+ * overlaps the fresh one and refused it: a garden that had a frost on Tuesday
+ * was told nothing about Thursday's. The overlap between the two is that
+ * bookkeeping rather than two warnings about one night, and the card is left in
+ * `openTasks` rather than removed from it so `maxOpenPerSpace` still counts what
+ * the gardener is really holding.
+ *
  * The three watering families joined them on 21 August 2026, and this check is
  * what settles the morning. A watering card states a depth over a container, so
  * two sowings of radish in one raised bed both due on one morning are one act
@@ -361,6 +371,7 @@ function rejectForDuplicate(
 
   const openMatch = context.openTasks.find(
     (task) =>
+      !frostNightHasGone(task, context.today) &&
       sameSubject(task.planting_id) &&
       task.template_id === candidate.template_id &&
       overlaps(task.window_start, task.window_end),

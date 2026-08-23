@@ -191,7 +191,14 @@ export async function runSpacePass(
   // is one half of a correction: retiring the stale card before the fresh one
   // is out can leave the gardener holding nothing at all about the night they
   // were warned about. See `cancellationsToFile`.
-  const proposed = revalidate(context.space, context.openTasks, candidates, held, at);
+  const proposed = revalidate(
+    context.space,
+    context.openTasks,
+    candidates,
+    held,
+    at,
+    context.today,
+  );
 
   // Validated against what the gardener would be holding once this pass has
   // done what it proposes. A frost card the fresh candidate replaces is out of

@@ -1,8 +1,10 @@
 import {
   WINDOW_BOUNDS_BY_FAMILY,
+  addDays,
   formatIsoDate,
   lastUsableDate,
   parseIsoDate,
+  weekdayName,
   type StageKey,
   type TaskFamily,
 } from '@trellis/domain';
@@ -26,6 +28,9 @@ import {
 
 /** Milliseconds in one hour, for asserting a window against its family's bounds. */
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
+
+/** Days in a week, which is how many the weekday sweep below has to spell. */
+const DAYS_IN_A_WEEK = 7;
 
 describe('the frost anchor', () => {
   it('offsets a hardy crop from the average last frost', () => {
@@ -345,17 +350,17 @@ describe('frost protection', () => {
     expect(frost?.slot_values['frost_probability_percent']).toBe(75);
   });
 
-  it('says the night in the words on the card, in the headline and again in the body', async () => {
-    // The slot reaching the candidate is not the card saying it: the outdoor
-    // template has to spend `{frost_night}` in both sentences the gardener
-    // reads, and nothing here asserted the second one. Its only other evidence
-    // was a frozen harness picture, and one clause is small enough against a
-    // whole screen that the comparison read as matching while the body said
-    // "Frost is likely, at about 70 percent" with no night in it at all.
+  it('names no night on the card, in the headline or in the body', async () => {
+    // The inverse of the gate that stood here until 23 August 2026, which held
+    // the card to naming its own night in both sentences. Naming it was
+    // reversed: a slot is filled at generation and frozen into the task at
+    // promotion, so a phrase on a stored card is read on whatever later day the
+    // card is still standing, and released task content never changes. The
+    // design system's own urgency-5 frost specimen names no night either.
     //
     // Two nights out on the high band, which is the furthest that band reaches,
-    // so the phrase is a weekday and a template that had lost the slot could
-    // not pass by saying "tonight".
+    // so a template that had kept the night would say a weekday here and could
+    // not slip through on "tonight" reading as ordinary prose.
     const context = await contextAt(
       '2027-04-15',
       [
@@ -378,18 +383,25 @@ describe('frost protection', () => {
     const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
     const card = synthesise(frost!, context.at, METRIC_UNITS);
 
-    // Thursday the fifteenth, so the second night out is the Saturday.
-    expect(card.headline).toContain('on Saturday night');
-    expect(card.card_body).toContain('Frost is likely on Saturday night');
+    // Swept rather than typed, so a weekday cannot come back under a name this
+    // list forgot. Thursday the fifteenth, so the night in question is Saturday.
+    const everyWeekday = Array.from({ length: DAYS_IN_A_WEEK }, (_unused, day) =>
+      weekdayName(addDays(parseIsoDate('2027-04-12'), day)),
+    );
+    for (const sentence of [card.headline, card.card_body]) {
+      expect(sentence).not.toContain('tonight');
+      for (const weekday of everyWeekday) expect(sentence).not.toContain(weekday);
+    }
+    expect(card.card_body).toContain('Frost is likely, at about 70 percent');
   });
 
   it('counts the nights from the day the garden is having, not the UTC date', async () => {
     // Three in the Chicago afternoon is already the next day four hours later in
     // UTC. Counted from the instant, tomorrow night is four hours away, which
-    // truncates to nought nights: the card would say "tonight" about a frost the
-    // gardener has a whole day to prepare for, and the window would close with
-    // today rather than with the night it is about. Counted from the garden's
-    // own calendar day it is one night out, which the card names by its weekday.
+    // truncates to nought nights, and the window would then close with today
+    // rather than with the night it is about. Counted from the garden's own
+    // calendar day it is one night out and the window reaches that night. The
+    // card says no night either way, so the window is the whole claim here.
     const chicagoAfternoon = new Date('2027-04-15T20:00:00.000Z');
     const context = await contextAt(
       '2027-04-15',
@@ -412,14 +424,13 @@ describe('frost protection', () => {
     const { candidates } = generateCandidates(context);
     const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
 
-    expect(frost?.slot_values['frost_night']).toBe('on Friday night');
     expect(frost?.window_end.toISOString()).toBe('2027-04-17T00:00:00.000Z');
   });
 
   it('reads a garden east of UTC on its own day too, where the UTC date is yesterday', async () => {
     // The mirror of the case above. Five in the Seoul morning is the previous
-    // day in UTC, so a frost falling before dawn is tonight where the bed is
-    // standing and the card has to say so.
+    // day in UTC, so the frost falls on the night the garden is already having
+    // and the window has to close with that night rather than a day later.
     const seoulMorning = new Date('2027-04-15T20:00:00.000Z');
     const context = await contextAt(
       '2027-04-16',
@@ -442,7 +453,6 @@ describe('frost protection', () => {
     const { candidates } = generateCandidates(context);
     const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
 
-    expect(frost?.slot_values['frost_night']).toBe('tonight');
     expect(frost?.window_end.toISOString()).toBe('2027-04-17T00:00:00.000Z');
   });
 
@@ -473,7 +483,6 @@ describe('frost protection', () => {
     const { candidates } = generateCandidates(context);
     const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
 
-    expect(frost?.slot_values['frost_night']).toBe('tonight');
     expect(frost?.window_end.toISOString()).toBe('2027-04-16T00:00:00.000Z');
     expect(lastUsableDate(frost!)).toBe('2027-04-15');
     expect(frost?.window_clamped_to_band).toBe(true);

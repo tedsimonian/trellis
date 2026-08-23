@@ -19,7 +19,11 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { generateCandidates, type HeldCandidate } from './generate.js';
 import { settledSpace } from './end.js';
-import { supersededFrostTasks, supersessionsHonoured } from './frost-supersession.js';
+import {
+  frostNightHasGone,
+  supersededFrostTasks,
+  supersessionsHonoured,
+} from './frost-supersession.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';
@@ -531,18 +535,25 @@ export interface DayOutcome {
  * stays in `openTasks`, because the phone holds one until its window shuts, and
  * comes out here, because replacing it would take their answer off the record.
  *
- * A card with no window left comes out too, and that one is `openIn`'s own
- * boundary read the other way. `openIn` keeps a task whose window ends exactly
- * at the walk instant, which is right for suppressing a duplicate and wrong
- * here: a walk steps day by day at UTC midnight and a frost window ends at that
- * same midnight, so on the morning after a frost the card for last night is
- * still in the set and the generator's first protective night has moved to the
- * next one. Replacing a card that already had its night would retire work the
- * gardener was correctly shown, and nothing can usefully replace it anyway.
+ * A frost card whose night has already gone comes out too. On the morning after
+ * a frost the card for last night is still in `openIn`, because a walk steps at
+ * UTC midnight and a frost window ends at that same midnight, while the
+ * generator's first protective night has moved on. Replacing it would retire
+ * work the gardener was correctly shown, and nothing can usefully replace it
+ * anyway.
+ *
+ * That reading is `frostNightHasGone` rather than this function's own
+ * arithmetic, which compared the window's end against the walk instant. The two
+ * agree on every day of a walk, because a walk's instant is always the UTC
+ * midnight a frost window ends at, and they stop agreeing the moment a caller
+ * runs at any other instant. The scheduled pass is exactly that caller, it runs
+ * at five where the garden is, and it retired a spent card for every garden
+ * from UTC+5 east. One definition, on the garden's own calendar, is what keeps
+ * the device and the account from answering differently.
  */
 function replaceableIn(input: DayInput): readonly Task[] {
   return input.openTasks.filter(
-    (task) => !input.answered.has(task.id) && task.window_end.getTime() > input.at.getTime(),
+    (task) => !input.answered.has(task.id) && !frostNightHasGone(task, input.today),
   );
 }
 

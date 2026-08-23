@@ -1,6 +1,7 @@
 import type { GardenSpace, StatusReason, Task, TaskCandidate } from '@trellis/domain';
 import {
   TEMPLATES_BY_ID,
+  frostNightHasGone,
   isTheSameJob,
   supersededFrostTasks,
   supersessionsHonoured,
@@ -108,13 +109,16 @@ function heldReasonFor(task: Task, held: readonly HeldCandidate[]): string {
  *
  * A task whose window has already closed is left alone. It is not a task the
  * forecast can invalidate any more, it is a task nobody answered, and the expiry
- * sweep is what says so.
+ * sweep is what says so. A frost card whose night has gone is that same task
+ * even where its window has hours of UTC left on it, which is what `today` is
+ * read for.
  *
  * @param space - The space both the tasks and the candidates belong to.
  * @param openTasks - Every task still released in the space.
  * @param candidates - What the generator proposes today, before validation.
  * @param held - Every rule that declined to propose today, and why.
  * @param at - The instant the pass is running at.
+ * @param today - The garden's own calendar day, as `YYYY-MM-DD`.
  * @returns The tasks to cancel, with the reason to file against each.
  */
 export function revalidate(
@@ -123,8 +127,22 @@ export function revalidate(
   candidates: readonly TaskCandidate[],
   held: readonly HeldCandidate[],
   at: Date,
+  today: string,
 ): readonly Cancellation[] {
-  const stillOpen = openTasks.filter((task) => task.window_end.getTime() >= at.getTime());
+  // Two readings of "still open" and both have to hold, because the instant one
+  // cannot see the end of a frost card's night. A frost window ends at the UTC
+  // end of the frosty day while this pass runs at five where the garden is, so
+  // west of UTC+5 the instant is already past the window's end and the spent
+  // card drops out on its own, and from UTC+5 east it is not and the card sat
+  // here claiming to be live. Both of the retirements below then reached it: the
+  // forecast no longer justifies last night's frost, so it was cancelled as a
+  // precondition that stopped holding, and where another frost was coming it
+  // was retired in favour of that one instead. The gardener may well have
+  // covered the plants, and either retirement takes the question of whether
+  // they did away with the card.
+  const stillOpen = openTasks.filter(
+    (task) => task.window_end.getTime() >= at.getTime() && !frostNightHasGone(task, today),
+  );
   const lost = stillOpen.filter(
     (task) => task.weather_dependent && !stillProposed(space, task, candidates),
   );

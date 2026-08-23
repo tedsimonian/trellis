@@ -7,7 +7,7 @@ import {
 } from '@trellis/domain';
 
 import { isTheSameJob, type JobIdentity } from './subject.js';
-import { familyOf } from './templates.js';
+import { familyOf, TEMPLATES } from './templates.js';
 
 /**
  * When a fresh frost candidate retires the open frost task it would duplicate.
@@ -51,15 +51,72 @@ import { familyOf } from './templates.js';
 const SUPERSEDING_FAMILY: TaskFamily = 'frost.protect';
 
 /**
+ * The frost templates by identifier, so the question below never throws.
+ *
+ * Read off the catalogue rather than listed, and asked as a set membership
+ * rather than through `familyOf`, which raises on a template the catalogue no
+ * longer holds. A stored task really can name one, this is asked of every open
+ * task in a space before anything in the pass has been written, and one such
+ * row would otherwise end the whole pass with nothing done.
+ */
+const FROST_TEMPLATE_IDS: ReadonlySet<string> = new Set(
+  TEMPLATES.filter((template) => template.family === SUPERSEDING_FAMILY).map(
+    (template) => template.id,
+  ),
+);
+
+/**
+ * Whether the night an open frost card is about is already behind the garden.
+ *
+ * Read as two calendar dates on the garden's own calendar, which is the whole
+ * of what makes the answer the same in every timezone. The card's night is
+ * `lastUsableDate`, the window's own final day, which is the frosty night
+ * itself now that the window closes on it; the garden's day is
+ * `GenerationContext.today`, which the edge derives from the location's own
+ * zone.
+ *
+ * Comparing the window's end instant against the pass instant is what this
+ * replaces, and it was wrong from UTC+5 east and right west of that, for a
+ * reason with nothing to do with frost. A frost window ends at the UTC end of
+ * the frosty day, and the morning pass runs at five where the garden is. West
+ * of UTC+5 that instant has already passed the window's end, so the spent card
+ * fell out of the open set on its own; at UTC+5 it lands exactly on it and the
+ * comparison counts a window that ends now as open, and east of that it has not
+ * reached it at all, so in both cases the card for a night that was over sat in
+ * the set claiming to be live. Two dates cannot disagree that way, because
+ * neither of them is an instant.
+ *
+ * Three things read it and each wants the same fact for a different reason. The
+ * pass must not retire such a card, because its night happened and the gardener
+ * may have acted on it; `rejectForDuplicate` must not let it refuse a card
+ * about a later night, because the overlap between the two is UTC bookkeeping
+ * rather than two warnings about one night; and the device replay wants the
+ * same answer as the account, which is why the judgement is here and not in
+ * either of them.
+ *
+ * What it deliberately does not do is close the card. It stays released, so the
+ * expiry sweep still reaches it and the `observe.confirm` question still gets
+ * asked about a night nobody said anything about.
+ *
+ * @param task - An open task, of any family.
+ * @param today - The garden's own calendar day, as `YYYY-MM-DD`.
+ * @returns True only for a frost card whose night is before that day.
+ */
+export function frostNightHasGone(task: Task, today: string): boolean {
+  if (!FROST_TEMPLATE_IDS.has(task.template_id)) return false;
+  return lastUsableDate(task) < today;
+}
+
+/**
  * Whether an open frost task and today's candidate are about the same frost.
  *
  * Two readings, because two things about a frost card can move under it.
  *
  * The night is `lastUsableDate`, which is the window's own final day and is
- * therefore the frosty night itself now that the window closes on it. It is
- * read rather than taken from the `frost_night` slot because that slot holds a
- * phrase: "tonight" said on two different days names two different nights, and
- * "on Thursday night" said on two different days names one.
+ * therefore the frosty night itself now that the window closes on it. The card
+ * states no night of its own, so the window is the only thing that can be read
+ * for one, and it is the right thing to read anyway: a phrase frozen onto a
+ * stored card names whatever night it meant on the day it was written.
  *
  * The band is `urgency`, which is its faithful image: `FROST_URGENCY_BY_BAND`
  * maps the high band to 5 and the elevated one to 4 and nothing else reaches
