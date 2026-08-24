@@ -778,9 +778,10 @@ So the only thing that can refuse a change is device storage, and a refusal is s
 It led with the zone until 24 August 2026, which is something the product worked out rather than something the gardener said, and it is why somebody who had moved could not find where to say so.
 `zoneAndFrostLine` in `you/copy.ts` writes the caption, and `screens/you-screen.test.tsx` holds both halves.
 
-**A bed says which city it is in on its own screen, and never offers to move.**
+**A bed says which city it is in on its own settings, and never offers to move.**
 `apps/app/src/garden/space-city.ts` is that row and `garden-space-settings.html` is why it is read-only: "a bed somewhere else is a new bed".
 It is the stated row `PickRow` already draws for a row with no handler, which is the rule that a mark promising a destination is drawn only where the destination exists, and it is never greyed out because nothing about it is shut.
+It was a row at the foot of the space itself until the settings screen existed, and `spaceSettings` reads it through that one function rather than building it again, because the card puts it in the group of three that stay as they are and one row written twice is two places for it to disagree about the same bed.
 
 **A bed in the city the gardener changed to is written with a place of its own.**
 `add_space` takes no climate cell, so joining the `locations` row the account already holds would file the new bed under the old city's climate and plan it against frost dates that are not its own.

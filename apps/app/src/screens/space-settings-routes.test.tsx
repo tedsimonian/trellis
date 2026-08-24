@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadSeason, type Season, type Spaces } from '../day/season';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
+import { WHERE_THIS_BED_IS } from '../garden/copy';
 import { restingRowLabel } from '../garden/resting';
+import { cityRow } from '../garden/space-city';
 import { removalRow } from '../garden/removal-row';
 import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
 import { NO_LET_IT_REST, YES_KEEP_IT_ON_MY_LIST } from '../garden/copy';
@@ -380,6 +382,42 @@ describe('the two acts that close a bed own settings', () => {
     expect(wentUp).toEqual([
       { name: 'Remove', params: { removal: { kind: 'space', spaceId: SPACE_ID } } },
     ]);
+  });
+});
+
+describe('the rows on those settings that cannot be changed', () => {
+  it('says which city the bed is in, and says what that means', async () => {
+    const spaces = twoBeds();
+    const space = spaces[0];
+    if (space === undefined) throw new Error('The garden holds the bed the case is about.');
+    await render(
+      on(
+        seasonOf(spaces),
+        <GARDEN_ROUTES_FOR_TESTS.SpaceSettingsRoute {...settingsOn(SPACE_ID)} />,
+      ),
+    );
+
+    expect(screen.getByText(cityRow(space).label)).toBeTruthy();
+    expect(screen.getByText(WHERE_THIS_BED_IS)).toBeTruthy();
+  });
+
+  it('leads nowhere from that row, because a bed somewhere else is a new bed', async () => {
+    // `garden-space-settings.html` states it outright: the city "stays as it is
+    // for as long as this bed does". So the row is the statement `PickRow`
+    // draws for a row with no handler, rather than a control that is shut. The
+    // claim was made against the foot of a space until this branch, and it
+    // moved here with the row itself.
+    const spaces = twoBeds();
+    const space = spaces[0];
+    if (space === undefined) throw new Error('The garden holds the bed the case is about.');
+    await render(
+      on(
+        seasonOf(spaces),
+        <GARDEN_ROUTES_FOR_TESTS.SpaceSettingsRoute {...settingsOn(SPACE_ID)} />,
+      ),
+    );
+
+    expect(screen.queryByRole('button', { name: rowNamed(cityRow(space).label) })).toBeNull();
   });
 });
 
