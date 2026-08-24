@@ -930,7 +930,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: '@expo/cli',
-    version: '57.0.13',
+    version: '57.0.17',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo/tree/main/packages/@expo/cli',
     copyright: null,
@@ -948,7 +948,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: '@expo/config',
-    version: '57.0.7',
+    version: '57.0.8',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo/tree/main/packages/@expo/config#readme',
     copyright: null,
@@ -957,7 +957,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: '@expo/config-plugins',
-    version: '57.0.7',
+    version: '57.0.8',
     terms: 'MIT',
     origin: 'https://docs.expo.dev/guides/config-plugins/',
     copyright: null,
@@ -1020,7 +1020,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: '@expo/fingerprint',
-    version: '0.20.6',
+    version: '0.20.9',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo/tree/main/packages/@expo/fingerprint#readme',
     copyright: null,
@@ -1038,7 +1038,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: '@expo/inline-modules',
-    version: '0.1.4',
+    version: '0.1.6',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo#readme',
     copyright: null,
@@ -1056,7 +1056,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: '@expo/local-build-cache-provider',
-    version: '57.0.5',
+    version: '57.0.7',
     terms: 'MIT',
     origin:
       'https://github.com/expo/expo/tree/main/packages/@expo/local-build-cache-provider#readme',
@@ -1066,7 +1066,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: '@expo/log-box',
-    version: '57.0.2',
+    version: '57.0.3',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo/tree/main/packages/@expo/log-box',
     copyright: null,
@@ -1084,7 +1084,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: '@expo/metro-config',
-    version: '57.0.7',
+    version: '57.0.9',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo/tree/main/packages/@expo/metro-config#readme',
     copyright: null,
@@ -1129,7 +1129,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: '@expo/prebuild-config',
-    version: '57.0.10',
+    version: '57.0.13',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo/tree/main/packages/@expo/prebuild-config#readme',
     copyright: null,
@@ -1147,7 +1147,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: '@expo/router-server',
-    version: '57.0.5',
+    version: '57.0.7',
     terms: 'MIT',
     origin: 'https://docs.expo.dev/routing/introduction/',
     copyright: null,
@@ -1689,7 +1689,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'agent-cli-detector',
-    version: '0.1.5',
+    version: '0.1.6',
     terms: 'MIT',
     origin: 'https://github.com/expo/agent-cli-detector#readme',
     copyright: null,
@@ -1869,7 +1869,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'babel-preset-expo',
-    version: '57.0.6',
+    version: '57.0.7',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo/tree/main/packages/babel-preset-expo#readme',
     copyright: null,
@@ -2562,7 +2562,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo',
-    version: '57.0.11',
+    version: '57.0.15',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo/tree/main/packages/expo',
     copyright: null,
@@ -2580,7 +2580,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-asset',
-    version: '57.0.9',
+    version: '57.0.13',
     terms: 'MIT',
     origin: 'https://docs.expo.dev/versions/latest/sdk/asset/',
     copyright: null,
@@ -2598,16 +2598,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-constants',
-    version: '57.0.10',
-    terms: 'MIT',
-    origin: 'https://docs.expo.dev/versions/latest/sdk/constants/',
-    copyright: null,
-    textIndex: 6,
-  },
-  {
-    id: null,
-    name: 'expo-constants',
-    version: '57.0.9',
+    version: '57.0.13',
     terms: 'MIT',
     origin: 'https://docs.expo.dev/versions/latest/sdk/constants/',
     copyright: null,
@@ -2616,7 +2607,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-dev-client',
-    version: '57.0.10',
+    version: '57.0.14',
     terms: 'MIT',
     origin: 'https://docs.expo.dev/versions/latest/sdk/dev-client/',
     copyright: null,
@@ -2625,7 +2616,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-dev-launcher',
-    version: '57.0.10',
+    version: '57.0.14',
     terms: 'MIT',
     origin: 'https://docs.expo.dev',
     copyright: null,
@@ -2634,7 +2625,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-dev-menu',
-    version: '57.0.10',
+    version: '57.0.14',
     terms: 'MIT',
     origin: 'https://docs.expo.dev',
     copyright: null,
@@ -2661,7 +2652,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-file-system',
-    version: '57.0.2',
+    version: '57.0.5',
     terms: 'MIT',
     origin: 'https://docs.expo.dev/versions/latest/sdk/filesystem/',
     copyright: null,
@@ -2697,7 +2688,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-location',
-    version: '57.0.9',
+    version: '57.0.12',
     terms: 'MIT',
     origin: 'https://docs.expo.dev/versions/latest/sdk/location/',
     copyright: null,
@@ -2715,7 +2706,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-modules-autolinking',
-    version: '57.0.9',
+    version: '57.0.10',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo/tree/main/packages/expo-modules-autolinking#readme',
     copyright: null,
@@ -2724,7 +2715,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-modules-core',
-    version: '57.0.10',
+    version: '57.0.12',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo/tree/main/packages/expo-modules-core',
     copyright: null,
@@ -2733,7 +2724,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-modules-jsi',
-    version: '57.0.4',
+    version: '57.0.5',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo/tree/main/packages/expo-modules-jsi',
     copyright: null,
@@ -2751,7 +2742,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-notifications',
-    version: '57.0.10',
+    version: '57.0.13',
     terms: 'MIT',
     origin: 'https://docs.expo.dev/versions/latest/sdk/notifications/',
     copyright: null,
@@ -2778,7 +2769,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-server',
-    version: '57.0.1',
+    version: '57.0.3',
     terms: 'MIT',
     origin: 'https://github.com/expo/expo/tree/main/packages/expo-server#readme',
     copyright: null,
@@ -2787,7 +2778,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-splash-screen',
-    version: '57.0.6',
+    version: '57.0.7',
     terms: 'MIT',
     origin: 'https://docs.expo.dev/versions/latest/sdk/splash-screen/',
     copyright: null,
@@ -2814,7 +2805,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'expo-updates',
-    version: '57.0.12',
+    version: '57.0.16',
     terms: 'MIT',
     origin: 'https://docs.expo.dev/versions/latest/sdk/updates/',
     copyright: null,
@@ -3768,7 +3759,7 @@ export const NOTICES: readonly Notice[] = [
   {
     id: null,
     name: 'multitars',
-    version: '1.0.1',
+    version: '1.0.2',
     terms: 'MIT',
     origin: 'https://github.com/expo/multitars#readme',
     copyright: null,
@@ -4358,6 +4349,15 @@ export const NOTICES: readonly Notice[] = [
     origin: 'https://github.com/feross/safe-buffer',
     copyright: null,
     textIndex: 180,
+  },
+  {
+    id: null,
+    name: 'sandbox-cli-detector',
+    version: '0.2.0',
+    terms: 'MIT',
+    origin: 'https://github.com/davidmokos/sandbox-cli-detector#readme',
+    copyright: null,
+    textIndex: 31,
   },
   {
     id: null,
