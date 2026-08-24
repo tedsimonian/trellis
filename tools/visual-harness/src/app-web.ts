@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import process from 'node:process';
 import { parseEnv } from 'node:util';
@@ -23,7 +24,7 @@ import {
 import { closeServer, LOOPBACK, portAnswers } from './server.js';
 import { seasonIsWithheld, type AppSurface } from './surfaces.js';
 import { countOf, formatDuration, formatSpans, startTrace, type Trace } from './trace.js';
-import { writeWords } from './words.js';
+import { writeReading } from './words.js';
 
 /**
  * The app side: the real Expo app, bundled by Metro for the browser.
@@ -1435,7 +1436,7 @@ async function shutter(
   });
   await trace.measure(
     'words',
-    async () => await writeTheWords(surface, theme, context),
+    async () => await writeTheWords(surface, theme, file, context),
     countedWords,
   );
   return file;
@@ -1476,8 +1477,15 @@ function movementAllowedOn(surface: AppSurface): chrome.AllowedMovement {
  * screen that is drawing it: it fails when the reading is not a reading of that
  * screen.
  *
+ * **The reading opens by naming the picture it was read off**, which is the one
+ * thing that ties the two files together after the run that wrote them has
+ * ended. The picture is read back off the disk to be named rather than being
+ * carried here from the shutter, so the head names the bytes a later reader will
+ * digest. `words.ts` holds the day the two came apart and what it cost.
+ *
  * @param surface - The surface being photographed.
  * @param theme - The palette it is being drawn in.
+ * @param picture - The picture just taken, which the reading names.
  * @param context.outputDirectory - Where the reading goes, beside the picture.
  * @param context.frame - The rectangle the picture was taken in.
  * @returns How long the reading is.
@@ -1486,6 +1494,7 @@ function movementAllowedOn(surface: AppSurface): chrome.AllowedMovement {
 async function writeTheWords(
   surface: AppSurface,
   theme: Theme,
+  picture: string,
   context: CaptureContext,
 ): Promise<number> {
   const words = await chrome.readVisibleWords();
@@ -1494,9 +1503,10 @@ async function writeTheWords(
       `${surface.name} was photographed and the words read off it do not carry ${JSON.stringify(surface.drawnWhen)}, so the reading is not of the screen in the picture. It read ${JSON.stringify(words.slice(0, PAGE_TEXT_QUOTED))}.`,
     );
   }
-  await writeWords(
+  await writeReading(
     join(context.outputDirectory, wordsFileName(surface.name, theme, 'app', context.frame.width)),
     words,
+    await readFile(picture),
   );
   return words.length;
 }

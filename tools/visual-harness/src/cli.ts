@@ -78,7 +78,9 @@ surface a phone can be driven to.
 The app side writes a .txt of the same name beside each picture, holding every
 word that screen was drawing when the shutter opened, one line per piece of copy.
 That is the half of a pair the pixels cannot answer for: a sentence swapped for
-another sentence of about the same length moves no score far enough to fail.
+another sentence of about the same length moves no score far enough to fail. The
+reading opens by naming the picture it was read off, so the two halves of one
+capture cannot come apart afterwards; commit both or neither.
 
 The two browser sides are captured at 412 by 812 at one pixel per CSS pixel, and
 both are drawn in one pinned sans face served over --face-port, so that neither
@@ -107,11 +109,14 @@ pictures were frozen.
 
 compare reports and does not gate. Drift is printed, drawn and counted, and does
 not fail the command; --gate makes it fail. A run that could not do its job fails
-either way, which is an unreadable register entry, a stale one, or a pair whose
-picture or words are missing.
+either way, which is an unreadable register entry, a stale one, a pair whose
+picture or words are missing, and a pair whose reading was not read off the
+picture beside it.
 
 baseline re-photographs the app into the checked-in baseline, which is what makes
-every current rendering correct by definition. Read README.md before running it.
+every current rendering correct by definition. Read README.md before running it,
+and commit every file it wrote rather than a subset: a reading and the picture it
+names are one freeze.
 tools/visual-harness/SURFACES.md names every surface.
 `.trimStart();
 

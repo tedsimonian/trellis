@@ -129,6 +129,9 @@ function saidOfThePicture(pair: PairOutcome, judged: boolean): string {
  * @returns The sentence, without the outcome in front of it.
  */
 function whyItWasNotJudged(pair: PairOutcome): string {
+  if (pair.separate.length > 0) {
+    return `${pair.separate.join(' and ')} was not read off the picture beside it, so the two halves of that capture were frozen apart. Take it again with pnpm shots app, or pnpm shots baseline for the frozen side`;
+  }
   if (pair.blank.length > 0) {
     return `${pair.blank.join(' and ')} is one colour and nothing else, so it drew no screen`;
   }
@@ -206,6 +209,11 @@ function printCoverage(comparison: Comparison): void {
   if (counts.missing > 0) {
     said.push(
       `${counted(counts.missing, 'pair', 'pairs')} could not be judged: a picture is missing.`,
+    );
+  }
+  if (counts.separate > 0) {
+    said.push(
+      `${counted(counts.separate, 'pair', 'pairs')} could not be judged: a reading was not read off the picture beside it.`,
     );
   }
   if (counts.blank > 0) {

@@ -1,3 +1,5 @@
+picture sha256:97fc46b26841870c050e4fb5434b91def6b4f5967172b9a308e9f7b7ba2ba2f4
+
 5 of 7
 What is this bed for?
 This is the one thing I cannot work out from anywhere else. Your bed suits food and flowers equally well.

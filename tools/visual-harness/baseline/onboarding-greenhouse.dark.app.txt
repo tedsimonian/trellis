@@ -1,3 +1,5 @@
+picture sha256:610b1759cac23e4146a456db76d6a71472cce7f31022fefc6515dd27853f3d52
+
 2 of 7
 What kind of greenhouse is it?
 How it is built decides how fast it warms up and how much of that heat it keeps overnight.

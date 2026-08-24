@@ -1,3 +1,5 @@
+picture sha256:60f6dd91d8406e2bc7f0b517a3c152b562f2ec8e035751e1c749c85d6f690863
+
 You
 Your garden
 Zone 5a

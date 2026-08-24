@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -6,18 +6,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { REPO_ROOT } from '@trellis/config';
 
+import { writeCapture } from './capture.test-helper.js';
 import { compare, runCouldNotDoItsJob, type CompareRequest } from './compare.js';
-import { captureFileName, DEVICE_HEIGHT, DEVICE_WIDTH, wordsFileName } from './device.js';
+import { captureFileName, DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
 import { comparePair, measurePair } from './measure.js';
 import { canvasOf, fill, readRaster, writeRaster, type Raster } from './raster.js';
 import { STRUCTURE_FLOOR } from './thresholds.js';
-import {
-  compareWords,
-  describeWords,
-  visibleWordsSource,
-  writeWords,
-  WORDS_CHUNK,
-} from './words.js';
+import { compareWords, describeWords, visibleWordsSource, WORDS_CHUNK } from './words.js';
 
 /**
  * The axis that can see a sentence, and the measurement that says why it had to
@@ -156,9 +151,6 @@ describe('a comparison of two identical pictures', () => {
       widths: [DEVICE_WIDTH],
       register: [],
     };
-    const picture = drawnPicture();
-    await writeRaster(join(baseline, captureFileName(SURFACE, 'light', 'app')), picture);
-    await writeRaster(join(directory, captureFileName(SURFACE, 'light', 'app')), picture);
   });
 
   afterEach(async () => {
@@ -173,9 +165,9 @@ describe('a comparison of two identical pictures', () => {
    * @param app - What the screen just photographed says.
    */
   async function saying(frozen: string, app: string): Promise<void> {
-    const file = wordsFileName(SURFACE, 'light', 'app');
-    await writeWords(join(baseline, file), frozen);
-    await writeWords(join(directory, file), app);
+    const picture = drawnPicture();
+    await writeCapture(baseline, SURFACE, 'light', picture, frozen);
+    await writeCapture(directory, SURFACE, 'light', picture, app);
   }
 
   it('matches when both sides say the same thing', async () => {
@@ -207,6 +199,12 @@ describe('a comparison of two identical pictures', () => {
    * here rather than judged on half the question.
    */
   it('refuses to judge a pair whose reading is missing, and names the file', async () => {
+    // The one place a picture is written without going through `writeCapture`,
+    // because a picture with no reading beside it is what this is about.
+    const picture = drawnPicture();
+    for (const where of [baseline, directory]) {
+      await writeRaster(join(where, captureFileName(SURFACE, 'light', 'app')), picture);
+    }
     const comparison = await compare(request);
     const pair = comparison.pairs[0];
 
@@ -217,7 +215,64 @@ describe('a comparison of two identical pictures', () => {
     ]);
     expect(runCouldNotDoItsJob(comparison)).toBe(true);
   });
+
+  /**
+   * The defect this whole axis was nearly lost to, driven from both ends.
+   *
+   * A reading and the picture beside it are two files. On 24 August 2026 all 134
+   * baseline readings were written sixteen commits after the pictures they sit
+   * beside, so on five surfaces the comparison read the new sentence against
+   * itself, scored the old picture against a fresh one of the same layout, and
+   * printed "Nothing drifted" over a card whose whole sentence had changed.
+   *
+   * Nothing about the words themselves can see that: both readings agree,
+   * because both are of today's app. The reading has to name the picture it was
+   * read off, and that is what these two hold.
+   */
+  it('refuses a frozen reading that was not read off the frozen picture', async () => {
+    await saying(SAID, SAID);
+    // The picture refrozen on its own, which is the half of a capture that
+    // moved. The reading beside it still names the one it replaced.
+    await writeRaster(join(baseline, captureFileName(SURFACE, 'light', 'app')), anotherPicture());
+    const comparison = await compare(request);
+    const pair = comparison.pairs[0];
+
+    expect(pair?.outcome).toBe('separate');
+    expect(pair?.separate).toEqual([join(baseline, `${SURFACE}.light.app.txt`)]);
+    expect(pair?.measurement).toBeNull();
+    expect(pair?.words).toBeNull();
+    expect(runCouldNotDoItsJob(comparison)).toBe(true);
+  });
+
+  it('refuses a fresh reading that was not read off the fresh picture', async () => {
+    await saying(SAID, SAID);
+    await writeRaster(join(directory, captureFileName(SURFACE, 'light', 'app')), anotherPicture());
+    const comparison = await compare(request);
+
+    expect(comparison.pairs[0]?.outcome).toBe('separate');
+    expect(comparison.pairs[0]?.separate).toEqual([join(directory, `${SURFACE}.light.app.txt`)]);
+    expect(runCouldNotDoItsJob(comparison)).toBe(true);
+  });
+
+  /**
+   * A reading written before the head existed cannot say which picture it was
+   * read off, so it is no more use than an absent one and is taken again rather
+   * than trusted. Blessing one instead would be the harness stamping a pair it
+   * has no evidence about, which is the forgery this whole head exists to stop.
+   */
+  it('refuses a reading with no head at all, as though it were not there', async () => {
+    await saying(SAID, SAID);
+    await writeFile(join(baseline, `${SURFACE}.light.app.txt`), SAID, 'utf8');
+    const comparison = await compare(request);
+
+    expect(comparison.pairs[0]?.outcome).toBe('missing');
+    expect(comparison.pairs[0]?.absent).toEqual([join(baseline, `${SURFACE}.light.app.txt`)]);
+    expect(runCouldNotDoItsJob(comparison)).toBe(true);
+  });
 });
+
+/** What both sides of a stamped pair say, where the words are not the subject. */
+const SAID = `Sow radish outdoors\n${NOW}`;
 
 /** The ground a stand-in picture is painted, which is nothing to do with what it says. */
 const GROUND = [0xf7, 0xf0, 0xe5];
@@ -233,5 +288,18 @@ const INK = [0x19, 0x17, 0x15];
 function drawnPicture(): Raster {
   const canvas = canvasOf(DEVICE_WIDTH, DEVICE_HEIGHT, GROUND);
   fill(canvas, { x: 20, y: 40, width: 120, height: 24 }, INK);
+  return canvas;
+}
+
+/**
+ * A second picture, so that a capture can be refrozen half at a time.
+ *
+ * @returns A picture that is not `drawnPicture`, and is not one flat colour
+ *   either, so that what a run says about it is about the pairing rather than
+ *   about a blank capture.
+ */
+function anotherPicture(): Raster {
+  const canvas = canvasOf(DEVICE_WIDTH, DEVICE_HEIGHT, GROUND);
+  fill(canvas, { x: 20, y: 90, width: 120, height: 24 }, INK);
   return canvas;
 }

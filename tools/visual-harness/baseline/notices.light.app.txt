@@ -1,3 +1,5 @@
+picture sha256:4545f9db4b23df9ffdab5cd9ff9cba94d579df6cc101b7831f610793b44a845e
+
 Notices
 Trellis is built on other people's work, and carries some of it inside the app. These are the terms they publish it under.
 Fonts, marks and data

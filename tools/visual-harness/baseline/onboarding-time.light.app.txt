@@ -1,3 +1,5 @@
+picture sha256:61547df2392f3f85d0515df66ea079c3504e2fbfdfde34a8428b6ba5c4a94d78
+
 6 of 7
 How much time do you have?
 This sets how many jobs I hand you in a week. It does not decide what you can grow.

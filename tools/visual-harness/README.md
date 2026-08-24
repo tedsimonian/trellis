@@ -35,6 +35,11 @@ The capture commands write `<out>/<surface>.<theme>.<side>.png` at 412 by 812, i
 It is read off the page rather than out of the picture, and it is the half of the comparison that can see a sentence swapped for another sentence; "What the words are" below says why one is needed and what it is blind to.
 A pair is therefore two files a side, and a capture that wrote only one of them is captured again rather than judged on half the question.
 
+**A reading opens by naming the picture it was read off, and both halves of a capture are written by one act.**
+The head is `picture sha256:<digest>` and a blank line, and the words start under it.
+That is what stops the two files coming apart: a picture refrozen without its reading, a reading refrozen without its picture, and a freeze committed half at a time are all one fault, and the comparison refuses the pair rather than judging it.
+See "The reading names the picture it was read off" below for the day that cost five surfaces and for what the head cannot do.
+
 `compare` reads those files rather than taking them again, so a reviewer captures once and compares as often as they like.
 Nothing is ever scaled: both sides are captured at the same size, and two pictures of different sizes are refused with both sizes named rather than resampled into agreement.
 
@@ -295,6 +300,56 @@ What it does not see, which is as much a part of it as what it does.
 - **Anything that is not text.** A glyph, a rule, a colour, a boundary. A card whose icon changed says the same words.
 - **What a screen reader would say.** The reading is what is drawn, not the accessible name of a control, so an icon-only control contributes nothing.
 - **The width nobody captured.** The reading carries its width in its name exactly as the picture does, because copy really can depend on it: a garden index row names the crops that fit its own track and counts the rest. Today the baseline holds one width, and a run says so.
+- **A reading of one screen frozen beside a picture of another.** This one is not blindness so much as a way the whole axis can be turned off, and the section below is what closes it.
+
+## The reading names the picture it was read off
+
+**A reading and a picture are two files, and two files can be written at two different moments.**
+
+That is not a hypothetical.
+On 24 August 2026 every one of the 134 baseline readings was written sixteen commits after the picture it sits beside: `pnpm shots baseline` had been run, and only the readings were committed.
+So on every surface whose copy had moved inside those sixteen commits the frozen reading already held the new sentence, the comparison read that new sentence against a fresh reading of the same new sentence, and both agreed.
+The pictures, meanwhile, still drew the old sentence, and a sentence swapped for another sentence in the same box is exactly the change the score is blind to and the reading was added for.
+Ten pairs were stale that way, and the run judged 134 pairs, called all 134 matching and printed "Nothing drifted".
+
+`garden-allotment` and `season-sheet-garden` still drew the frost card as it read before the night came off it in #273, at shape 0.922 and 0.926 and at 0.995 in both palettes; the three account surfaces had blank paper where #262 put the Notices row, at 0.984 in both palettes.
+Five surfaces and ten pairs, every one of them read as `matches` with `words same` beside it.
+The words half could not see any of it, because on each of them the two readings were of the same day's app and the only stale artefact in the pair was the picture.
+
+`diary-loading` looks like a sixth and is not.
+It scores shape 1.000 and colour 0.985 dark and 0.994 light with its difference bounded at nowhere, which is the skeleton's own shimmer and is the instrument's own unsteadiness on the one surface that is honestly moving; "What the capture corrects" above holds it, and refreezing it does not stop it moving again.
+
+**So a reading opens by naming the picture it was read off.**
+
+```
+picture sha256:0f3c…9ab1
+
+Garden
+Allotment
+14 containers · 3 asking
+```
+
+The head is one line, then a blank line, then the reading.
+An empty line is never a piece of copy, so the body starts where the first blank line ends and neither half can be mistaken for the other.
+The picture is named by the digest of its own bytes rather than by a date or a commit: those are claims about when a file was written, and this is a claim about which bytes were on the screen when the words were read.
+`src/words.ts` writes it, and it reads the picture back off the disk to name it rather than digesting whatever the shutter believed it had written.
+
+**Three readers refuse a pair whose halves came from two moments, and each closes a different door.**
+
+`compare` reports the pair as `separate` rather than judging it, and `separate` is one of the outcomes that fails the command whether or not `--gate` was passed, alongside a missing picture and a blank one.
+Both sides are checked, so a stale `shots/` directory is caught as well as a stale `baseline/`; the run names the reading file and says to take that capture again.
+
+`src/frozen-together.test.ts` walks the checked-in baseline and fails the branch that carries a half-freeze.
+That is the one that would have caught 24 August: the comparison's refusal is only reached by somebody who runs the comparison, and `pnpm shots compare` gates nothing and is not what merges a branch.
+This runs in `pnpm test`, which CI runs on every pull request, so a baseline whose two halves came from two moments cannot be merged.
+
+`src/capture.test-helper.ts` is the third, and it is the writer's side of the same rule.
+No test builds a stamped reading by hand: a capture is written by one call, exactly as `shutter` writes one, and a test that wants two halves from two moments has to say so.
+
+**What it cannot do, said plainly.**
+It cannot stop somebody hand-writing a digest into a reading, and it does not try.
+What it stops is forgetting, which is what actually happened: a half-freeze is now a red branch rather than a green one.
+A reading written before the head existed is treated as absent rather than blessed, for the same reason: it cannot say which picture it was read off, so trusting it would be the harness inventing the evidence.
 
 ## What the score is blind to
 
@@ -455,6 +510,10 @@ So the refresh is a sequence rather than a command.
 
 `pnpm shots baseline` freezes the words along with the pictures, and a copy change is the one drift that needs no picture to be read: the changed lines are in the run's own output and in the diff of the `.txt` afterwards.
 Read them before blessing them, for the same reason.
+
+**Commit every file the refresh wrote, and never a subset of them.**
+A reading names the picture it was read off, so committing the readings without the pictures leaves a baseline whose halves came from two moments; that is what happened on 24 August 2026, and "The reading names the picture it was read off" above is the whole of it.
+`src/frozen-together.test.ts` fails the branch that carries one, so the half-freeze is caught rather than merged, and `git status` after a refresh is the cheaper place to notice it.
 
 The workflow captures the app side with `--capture all`, which takes every app capture afresh and never reaches for the prototype, because the prototype is not there to reach for.
 It does not skip when something is missing: a missing picture is a pair with the outcome `missing`, it is counted, and it fails the run whether or not the run is gating.
@@ -830,6 +889,7 @@ The comparison runs in its own workflow instead; see above.
 | `src/contact-sheet.ts` | Frozen, now and difference as one picture.                                              |
 | `src/report.ts`        | `index.html` and the sheets it links.                                                   |
 | `src/print.ts`         | What a run says on the terminal.                                                        |
+| `src/words.ts`         | The words a screen draws, and the head that ties a reading to its own picture.          |
 
 Two details are worth knowing before changing any of it.
 

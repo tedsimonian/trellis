@@ -1,3 +1,5 @@
+picture sha256:7aeb4965fd95135deee11200db90baca41534a2cb095976b34ae9f76bb0c2e4f
+
 Your place
 Your garden is in
 Minneapolis, MN

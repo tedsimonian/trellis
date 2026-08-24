@@ -1,3 +1,5 @@
+picture sha256:cdb510770afb43285ac8adbadd041446b81e467c8960e2f2f289c0d764de0c18
+
 1 of 7
 Which town are you in?
 A town or a postcode is enough. I only need it close enough to read your frost dates off.
