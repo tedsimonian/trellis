@@ -20,9 +20,8 @@ import {
   type Shortlist,
   type SpaceFacts,
   type Struggle,
-  type StruggleKind,
 } from '../onboarding/shortlist';
-import { raisedUnderCoverField, sourceOf, startingStageFor } from '../onboarding/space';
+import { raisedUnderCoverField, sourceForPick, startingStageFor } from '../onboarding/space';
 
 /**
  * Putting a plant in a space the gardener already has.
@@ -149,7 +148,7 @@ export function containerNameFor(space: GardenSpace): string {
  * @param today - The day the question is being asked on.
  * @returns The facts.
  */
-function factsForSpace(space: GardenSpace, climate: ClimateCell, today: Date): SpaceFacts {
+export function factsForSpace(space: GardenSpace, climate: ClimateCell, today: Date): SpaceFacts {
   return {
     exposure: space.exposure,
     containers: space.containers.map(factContainer),
@@ -214,52 +213,6 @@ export function shortlistForSpace(input: SpaceShortlistInput): Shortlist {
  */
 export function bearingFor(space: GardenSpace): AspectAnswer {
   return bearingFromDegrees(space.aspect_degrees) ?? 'not_sure';
-}
-
-/**
- * The three refusals that shut the sowing route, which is what flips a pick from
- * a seed to a plant somebody else raised.
- *
- * The test is the same for all three: there is no way to have that crop this
- * year except to buy the plant, so a gardener who chose it anyway is holding a
- * tray. Past its sowing window and too late to start this year are the calendar
- * shutting it. Sown outdoors only is the space shutting it, on every day of
- * every year: the record states nothing but a direct sowing, which
- * `ruleSowDirect` takes in an outdoor space and nowhere else.
- *
- * Runs past your season is deliberately not among them. It means the route in is
- * still open and the crop simply will not finish, so choosing it anyway is a
- * gardener taking a short crop rather than a gardener who came home from a
- * garden centre.
- */
-const SOWING_ROUTE_SHUT: readonly StruggleKind[] = [
-  'no_sowing_left',
-  'too_late_this_year',
-  'sown_outdoors_only',
-];
-
-/**
- * Whether this pick is a seed or a plant somebody else raised, worked out.
- *
- * The captain settled it on 17 August 2026 rather than spend a second question
- * on it, and settled the cost in the same breath: a gardener who comes home from
- * a garden centre in April with the window wide open is given a sowing task they
- * will not do, and a gardener who sows a seed in August is given the task that
- * brings plants home. What is wrong in either case is the first task and not the
- * planting, and the crop, the container and everything the plot draws are right
- * either way.
- *
- * A crop no record ever sows is a bought plant whatever the date says, which is
- * `sourceOf`'s own answer and is not overridden here.
- *
- * @param crop - The curated record.
- * @param struggle - How the crop does not fit, or null where it does.
- * @returns Where this planting begins.
- */
-export function sourceForPick(crop: CropRecord, struggle: Struggle | null): Planting['source'] {
-  if (sourceOf(crop) === 'seedling') return 'seedling';
-  const shut = struggle !== null && SOWING_ROUTE_SHUT.includes(struggle.kind);
-  return shut ? 'seedling' : 'seed';
 }
 
 /** Everything one new planting is built from. */

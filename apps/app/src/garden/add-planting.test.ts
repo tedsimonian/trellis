@@ -11,9 +11,9 @@ import {
   plantingFor,
   plantingsFor,
   shortlistForSpace,
-  sourceForPick,
 } from './add-planting';
-import { cropOf, gardenSpaceOf } from './garden.test-helper';
+import { sourceForPick } from '../onboarding/space';
+import { cropOf, curatedCrop, gardenSpaceOf } from './garden.test-helper';
 
 /**
  * The three things the one-question flow works out rather than asks.
@@ -29,6 +29,25 @@ const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
 
 /** A radish, which every curated record in this file is a variation of. */
 const RADISH = cropOf('radish', 'Radish', 'root');
+
+/**
+ * The curated radish, which is only ever sown where it will grow.
+ *
+ * Its record states no planting-out date and no hardening-off run, which is the
+ * whole of what dates a job to buy plants, so nobody can be sent to a garden
+ * centre for one and turning a late pick of it into a bought plant would write a
+ * planting no rule could ever speak for. Fourteen of the thirty-five curated
+ * records are in that state.
+ */
+const CURATED_RADISH = curatedCrop('radish');
+
+/**
+ * A cherry tomato, which is raised under cover and therefore can be bought.
+ *
+ * The record states both figures the bought-plant job is dated from, so this is
+ * the crop the escape route really can turn into a tray.
+ */
+const CHERRY_TOMATO = curatedCrop('cherry-tomato');
 
 /** The gardener's units, which only ever reach a sentence nothing here reads. */
 const METRIC = defaultUnitPreferences('DE');
@@ -129,15 +148,25 @@ describe('whether a pick is a seed or a plant somebody else raised', () => {
   it.each<StruggleKind>(['no_sowing_left', 'too_late_this_year', 'sown_outdoors_only'])(
     'is a bought plant behind %s, because there is no way to sow it this year',
     (kind) => {
-      expect(sourceForPick(RADISH, struggleOf(kind))).toBe('seedling');
+      expect(sourceForPick(CHERRY_TOMATO, struggleOf(kind))).toBe('seedling');
     },
   );
+
+  it('stays a seed where no record could ever date the plants', () => {
+    // Radish is sown where it grows and nowhere else, so it states neither the
+    // day the plants go out nor the run they do first, and those two figures are
+    // the whole of what dates a job to buy them. A bought radish is a planting
+    // with no sowing rule and no acquisition behind it, which is the empty plan
+    // this escape route exists to end rather than to move somewhere else. The
+    // gardener gets the sowing they insisted on instead; see `insisted.ts`.
+    expect(sourceForPick(CURATED_RADISH, struggleOf('no_sowing_left'))).toBe('seed');
+  });
 
   it('stays a seed behind runs_past_your_season, because the route in is still open', () => {
     // The card's own reasoning: that refusal shortens the crop rather than
     // closing the sowing, so choosing it anyway is a gardener taking a short
     // crop rather than one who came home with a tray.
-    expect(sourceForPick(RADISH, struggleOf('runs_past_your_season'))).toBe('seed');
+    expect(sourceForPick(CHERRY_TOMATO, struggleOf('runs_past_your_season'))).toBe('seed');
   });
 
   it('is a bought plant whatever the date says, where no record ever sows the crop', () => {
@@ -155,7 +184,7 @@ describe('the planting the flow writes', () => {
     const sown = plantingFor({ space, crop: RADISH, struggle: null, today: TODAY });
     const bought = plantingFor({
       space,
-      crop: RADISH,
+      crop: CHERRY_TOMATO,
       struggle: struggleOf('no_sowing_left'),
       today: TODAY,
     });
@@ -184,7 +213,7 @@ describe('the planting the flow writes', () => {
     const sown = plantingFor({ space, crop: RADISH, struggle: null, today: TODAY });
     const bought = plantingFor({
       space,
-      crop: RADISH,
+      crop: CHERRY_TOMATO,
       struggle: struggleOf('no_sowing_left'),
       today: TODAY,
     });

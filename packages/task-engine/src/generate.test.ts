@@ -149,8 +149,11 @@ describe('sow.indoor', () => {
   });
 
   it('holds after the window has closed, naming the date', async () => {
+    // Chosen in February, so the gardener really was offered this sowing and did
+    // not take it. A crop chosen after the window shut is the other case and is
+    // offered the sowing anyway; see `insisted-sowing.test.ts`.
     const context = await contextAt('2027-04-15', [
-      planting({ id: 'p1', crop_slug: 'cherry-tomato' }),
+      planting({ id: 'p1', crop_slug: 'cherry-tomato', stage_entered_on: '2027-02-01' }),
     ]);
     const { held } = generateCandidates(context);
 

@@ -11,14 +11,18 @@ import { endOfTheGrowingSeason, seasonYearOf, synthesise } from '@trellis/task-e
 import { daysBetween, monthKey, monthName } from '../day/calendar';
 import { freezingFigures } from '../day/frost';
 import { candidatesById, placeOf, type Season } from '../day/season';
+import { chosenAnyway } from '../garden/chosen-anyway';
 import { sowingClosedOn } from '../garden/sowing-closed';
 import { completions, type AnswerLog, type Completion } from '../record/answers';
 import {
   NOTHING_FILED,
   NOTHING_WRITTEN,
+  PLANNED_IT_ANYWAY,
   STOPPED_PLANNING_A_SOWING,
   STOPPED_PLANNING_WORK,
   chapterCount,
+  choseItAnyway,
+  choseItAnywayNote,
   nothingCameOf,
   nothingCameOfNote,
   sowingTimeRanOut,
@@ -434,6 +438,71 @@ function closingOf(
 }
 
 /**
+ * What the identifier of a crop taken anyway is built from.
+ *
+ * The same shape `CLOSED_SOWING_KEY` has and for the same reason: a crop is
+ * chosen once, so the pair is stable across every rebuild of the book, and the
+ * suffix keeps it out of the task identifiers, the endings and the closings.
+ */
+const CHOSEN_ANYWAY_KEY = ':chosen-anyway';
+
+/**
+ * One plant the gardener was warned about and took, as the entry that says so.
+ *
+ * Null on every plant that was simply offered, which is nearly all of them, and
+ * on one already in the ground; `chosen-anyway.ts` holds both refusals and the
+ * reason for the second.
+ *
+ * @param planting - The planting.
+ * @param space - The space it went into, which is the line under the note.
+ * @param season - The season, for the curated record and the climate cell.
+ * @param units - The gardener's two unit settings, which every figure is written in.
+ * @returns The entry and the rule that changed, or null.
+ */
+function chosenAnywayOf(
+  planting: Planting,
+  space: GardenSpace,
+  season: Season,
+  units: UnitPreferences,
+): BookEntry | null {
+  const crop = season.crops.get(planting.crop_slug);
+  const struggle = chosenAnyway(planting, crop, space, season.climate, units);
+  if (crop === undefined || struggle === null) return null;
+  return {
+    entry: {
+      id: `${planting.id}${CHOSEN_ANYWAY_KEY}`,
+      // The day the crop was chosen, which is the day the gardener read the
+      // reason. `scenario-plant-list.html` names that day rather than leaving it
+      // to the book: "files the reason in the diary on the day it was chosen".
+      date: planting.stage_entered_on,
+      headline: choseItAnyway(crop.common_name.toLowerCase()),
+      note: choseItAnywayNote(struggle.reason),
+      // The figures in the reason are counts of days, which the units layer does
+      // not render, and there is no temperature in it to mark.
+      freezing: [],
+      place: space.name,
+      firstOfYear: false,
+    },
+    changed: PLANNED_IT_ANYWAY,
+  };
+}
+
+/**
+ * Every plant the gardener took against the advice, as the entries that say so.
+ *
+ * @param season - The season, which carries the garden and its climate cell.
+ * @param units - The gardener's two unit settings.
+ * @returns One entry per plant that carried a reason when it was chosen.
+ */
+function chosenAnywaysOf(season: Season, units: UnitPreferences): readonly BookEntry[] {
+  return season.spaces.flatMap((space) =>
+    space.plantings
+      .map((planting) => chosenAnywayOf(planting, space, season, units))
+      .filter((book): book is BookEntry => book !== null),
+  );
+}
+
+/**
  * Every plant whose sowing time ran out, as entries in the second voice.
  *
  * **Read off the garden and the calendar rather than off the answer log**, for
@@ -503,7 +572,11 @@ function entriesOf(
   const answered = completions(log)
     .map((completion) => entryFor(completion, candidates, season, units))
     .filter((book): book is BookEntry => book !== null);
-  const unasked = [...endingsOf(season, today), ...closingsOf(season, today)];
+  const unasked = [
+    ...endingsOf(season, today),
+    ...closingsOf(season, today),
+    ...chosenAnywaysOf(season, units),
+  ];
   return [...answered, ...unasked].sort((left, right) =>
     left.entry.date.localeCompare(right.entry.date),
   );

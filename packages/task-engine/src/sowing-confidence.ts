@@ -172,6 +172,12 @@ const LATE_SOW_FIELDS_BY_DATING: Record<SowWindowDating, readonly string[]> = {
   curated_band: [],
   matures_before_frost: LATE_SOW_FIELDS,
   overwinters: [...LATE_SOW_FIELDS, EMERGENCE_FIELD],
+  // Nothing, because nothing curated dated it. The gardener chose the crop
+  // after every window its own record states had shut, so the day the sowing is
+  // offered from is theirs rather than a figure any source published. Citing
+  // `late_sowing_habit` here would be the product claiming a record says there
+  // is a sowing left when the record says the opposite.
+  chosen_after_the_window_shut: [],
 };
 
 /**

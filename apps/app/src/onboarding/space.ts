@@ -1,12 +1,14 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { plantCountFor } from '@trellis/task-engine';
+import { canBeBoughtAsPlants, plantCountFor } from '@trellis/task-engine';
 import {
   gardenSpaceSchema,
+  parseIsoDate,
   type ContainerKind,
   type Exposure,
   type GardenSpace,
   type GreenhouseProfile,
   type GreenhouseStructure,
+  type Planting,
   type SpacePlacement,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -22,7 +24,9 @@ import {
 } from './answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
 import { CONTAINER_PLURAL, CONTAINER_SINGULAR, containerPhrase } from './copy';
+import { struggleFrom } from './facts';
 import { isBed } from './questions';
+import type { Struggle, StruggleKind } from './shortlist';
 
 /**
  * The garden space onboarding writes, built from what the gardener said.
@@ -322,6 +326,71 @@ export function raisedUnderCoverField(
 }
 
 /**
+ * The three refusals that shut the sowing route, which is what can flip a pick
+ * from a seed to a plant somebody else raised.
+ *
+ * The test is the same for all three: there is no way to have that crop this
+ * year except to buy the plant, so a gardener who chose it anyway is holding a
+ * tray. Past its sowing window and too late to start this year are the calendar
+ * shutting it. Sown outdoors only is the space shutting it, on every day of
+ * every year: the record states nothing but a direct sowing, which
+ * `ruleSowDirect` takes in an outdoor space and nowhere else.
+ *
+ * Runs past your season is deliberately not among them. It means the route in is
+ * still open and the crop simply will not finish, so choosing it anyway is a
+ * gardener taking a short crop rather than a gardener who came home from a
+ * garden centre.
+ */
+const SOWING_ROUTE_SHUT: readonly StruggleKind[] = [
+  'no_sowing_left',
+  'too_late_this_year',
+  'sown_outdoors_only',
+];
+
+/**
+ * Whether this pick is a seed or a plant somebody else raised, worked out.
+ *
+ * The captain settled it on 17 August 2026 rather than spend a second question
+ * on it, and settled the cost in the same breath: a gardener who comes home from
+ * a garden centre in April with the window wide open is given a sowing task they
+ * will not do, and a gardener who sows a seed in August is given the task that
+ * brings plants home. What is wrong in either case is the first task and not the
+ * planting, and the crop, the container and everything the plot draws are right
+ * either way.
+ *
+ * A crop no record ever sows is a bought plant whatever the date says, which is
+ * `sourceOf`'s own answer and is not overridden here.
+ *
+ * **The calendar alone was never enough to answer it, and reading it alone is
+ * what made "Grow it anyway" produce nothing.** A tray is only something a
+ * gardener can come home with where the record publishes the day the plants go
+ * out and the run they do first; fourteen of the thirty-five curated records
+ * publish neither, because they only ever sow the crop where it will grow. A
+ * pick of one of those turned into a bought plant is a planting nothing can ever
+ * speak for: both sowing rules take a seed only, and the acquisition that would
+ * make a bought plant `active` cannot be dated. `canBeBoughtAsPlants` is the
+ * engine's own answer to that, kept beside the rule that dates the job so the
+ * two cannot drift, and a crop it answers no about stays a seed.
+ *
+ * **Both flows read this.** Setting up wrote `sourceOf` alone until 25 August
+ * 2026, so one press of "Grow it anyway" meant two different things depending on
+ * whether the gardener was describing their first bed or adding to one they
+ * already had.
+ *
+ * @param crop - The curated record, or undefined where the catalogue has none.
+ * @param struggle - How the crop does not fit, or null where it does.
+ * @returns Where this planting begins.
+ */
+export function sourceForPick(
+  crop: CropRecord | undefined,
+  struggle: Struggle | null,
+): Planting['source'] {
+  if (crop === undefined || sourceOf(crop) === 'seedling') return 'seedling';
+  const shut = struggle !== null && SOWING_ROUTE_SHUT.includes(struggle.kind);
+  return shut && canBeBoughtAsPlants(crop) ? 'seedling' : 'seed';
+}
+
+/**
  * Where on the stage spine a planting starts, which its beginning decides.
  *
  * A seed starts at `sown` and a plant somebody else raised starts at
@@ -351,7 +420,7 @@ export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedlin
  *         defect in this module rather than something a gardener can cause.
  */
 export function spaceFrom(input: SpaceInput): GardenSpace {
-  const { id, answers, units, plannedOn, catalogue } = input;
+  const { id, answers, units } = input;
   const { depthCm, lengthCm, widthCm } = sizeOf(answers, units);
   const containerId = `${id}-container`;
   const label = spaceLabelFor(answers.containerKind, answers.count);
@@ -409,32 +478,63 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
         ? undefined
         : greenhouseProfileOf(answers.greenhouseStructure),
     containers: [container],
-    plantings: answers.picks.map((slug) => ({
-      id: `${id}-${slug}`,
-      container_id: containerId,
-      crop_slug: slug,
-      // Derived from the bed the gardener just described and the crop's own
-      // published standing spacing, never the constant 1 this used to write.
-      // Every pick goes into the one container this flow builds, so they share
-      // it: `plantCountFor` divides the bed between them rather than promising
-      // each of them the whole of it. A crop the catalogue has no record for
-      // still gets a count, because the fallback reads the container.
-      quantity: plantCountFor({
-        container,
-        crop: catalogue[slug],
-        sharing: answers.picks.length,
-      }),
-      source: sourceOf(catalogue[slug]),
-      // Chosen, not yet in the ground, which is exactly what the seeded
-      // fixture's next batch of radish carries. The stage follows the beginning
-      // rather than being fixed at `sown`: a crop no record ever sows arrives as
-      // a plant and starts where a plant starts.
-      status: 'planned',
-      current_stage_key: startingStageFor(sourceOf(catalogue[slug])),
-      stage_entered_on: plannedOn,
-      ...raisedUnderCoverField(catalogue[slug], sourceOf(catalogue[slug])),
-    })),
+    plantings: answers.picks.map((slug) =>
+      chosenPlanting({ id, containerId, container, slug, input, sharing: answers.picks.length }),
+    ),
   });
+}
+
+/** Everything one ticked crop needs to become the planting this flow writes. */
+interface ChosenPlantingInput {
+  readonly id: string;
+  readonly containerId: string;
+  readonly container: Parameters<typeof plantCountFor>[0]['container'];
+  readonly slug: string;
+  readonly input: SpaceInput;
+  /** How many crops are sharing this one container, which the count divides by. */
+  readonly sharing: number;
+}
+
+/**
+ * One ticked crop, as the planting the garden is written with.
+ *
+ * A function of its own rather than a callback inside `spaceFrom`, because the
+ * struggle has to be read here: what the gardener ticked and how that crop
+ * struggles in the bed they just described are two answers to one press, and
+ * only the second says whether they are holding a seed or a tray.
+ *
+ * @param chosen - The identifiers, the container, the crop and the answers.
+ * @returns The planting, as the schema accepts it.
+ */
+function chosenPlanting(chosen: ChosenPlantingInput): unknown {
+  const { id, containerId, container, slug, input, sharing } = chosen;
+  const crop = input.catalogue[slug];
+  const struggle =
+    crop === undefined
+      ? null
+      : struggleFrom(input.answers, input.units, crop, parseIsoDate(input.plannedOn));
+  const source = sourceForPick(crop, struggle);
+  return {
+    id: `${id}-${slug}`,
+    container_id: containerId,
+    crop_slug: slug,
+    // Derived from the bed the gardener just described and the crop's own
+    // published standing spacing, never the constant 1 this used to write.
+    // Every pick goes into the one container this flow builds, so they share
+    // it: `plantCountFor` divides the bed between them rather than promising
+    // each of them the whole of it. A crop the catalogue has no record for
+    // still gets a count, because the fallback reads the container.
+    quantity: plantCountFor({ container, crop, sharing }),
+    source,
+    // Chosen, not yet in the ground, which is exactly what the seeded
+    // fixture's next batch of radish carries. The stage follows the beginning
+    // rather than being fixed at `sown`: a crop no record ever sows arrives as
+    // a plant and starts where a plant starts.
+    status: 'planned',
+    current_stage_key: startingStageFor(source),
+    stage_entered_on: input.plannedOn,
+    ...raisedUnderCoverField(crop, source),
+  };
 }
 
 /** What is over the space, or null where the branch never asked. */

@@ -4,7 +4,14 @@ import { CONTAINER_KIND_NAMES, type UnitPreferences } from '@trellis/domain';
 import { ASSUMED_SUN_HOURS, answered, type OnboardingAnswers } from './answers';
 import { bandById, depthBands, figureOf } from './bands';
 import { lengthIn, readBackRows, type ReadBack } from './read-back';
-import { offeredBeforeDepth, shortlistFor, type Shortlist, type SpaceFacts } from './shortlist';
+import {
+  offeredBeforeDepth,
+  shortlistFor,
+  struggleFor,
+  type Shortlist,
+  type SpaceFacts,
+  type Struggle,
+} from './shortlist';
 
 /**
  * The space as the shortlist sees it, built from what the gardener has said.
@@ -116,5 +123,38 @@ export function readBackFrom(
       (centimetres) => lengthIn(centimetres, units),
       CONTAINER_KIND_NAMES[kind],
     ),
+  );
+}
+
+/**
+ * How one crop struggles in the space these answers describe, or null where it
+ * does not.
+ *
+ * The same question `shortlistFrom` puts to every crop, asked about one. It is
+ * here rather than in `space.ts` for the reason `spaceFactsFrom` is here at all:
+ * turning bands and answers into physical facts happens once, so the shortlist
+ * the gardener chose from and the planting the choice writes cannot disagree
+ * about the bed they are describing.
+ *
+ * @param answers - Everything said so far.
+ * @param units - The gardener's own units, which pick the band table.
+ * @param crop - The curated record being asked about.
+ * @param today - The day the question is asked on, which the calendar reads.
+ * @returns The struggle, or null where the crop fits or the answers are short.
+ */
+export function struggleFrom(
+  answers: OnboardingAnswers,
+  units: UnitPreferences,
+  crop: CropRecord,
+  today: Date,
+): Struggle | null {
+  const facts = spaceFactsFrom(answers, units, today);
+  const kind = answers.containerKind;
+  if (facts === null || kind === null) return null;
+  return struggleFor(
+    crop,
+    facts,
+    (centimetres) => lengthIn(centimetres, units),
+    CONTAINER_KIND_NAMES[kind],
   );
 }

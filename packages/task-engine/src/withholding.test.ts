@@ -195,8 +195,14 @@ describe('a week that overflows', () => {
       timeBudget: 'ten_minutes',
       releasedThisWeek: WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes,
     });
+    // Every acquisition is out of it rather than the seed alone, because an
+    // acquisition inherits the answer of the job it funds: a bed's fill pays for
+    // the same sowings the seed does, so both are released beside them. It
+    // excluded `acquire.seed` by name until 25 August 2026, which held only
+    // while the fill job for this bed happened to be dated against a chance
+    // that had already gone.
     const optional = releasedOn(context).filter(
-      (one) => WITHHOLDING_COST_BY_FAMILY[one.family] === 'a_day' && one.rule_id !== 'acquire.seed',
+      (one) => WITHHOLDING_COST_BY_FAMILY[one.family] === 'a_day' && one.family !== 'acquire',
     );
 
     expect(optional).toStrictEqual([]);

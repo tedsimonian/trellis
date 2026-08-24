@@ -87,5 +87,30 @@ export function sowingClosedOn(
 ): string | null {
   if (crop === undefined || !isWaitingOnASowing(planting)) return null;
   const outlook = sowingOutlookFor(crop, climate, parseIsoDate(today), exposure);
-  return outlook.kind === 'shut' ? formatIsoDate(outlook.on) : null;
+  if (outlook.kind !== 'shut' || chosenAfterItShut(planting, outlook.on)) return null;
+  return formatIsoDate(outlook.on);
+}
+
+/**
+ * Whether the gardener chose this plant knowing the door was already closed.
+ *
+ * **The one plant this module must say nothing about.** `Grow it anyway` is a
+ * real control as of 25 August 2026: a crop taken through it past its own window
+ * is offered the sowing from the day it was taken, so a chip reading `Past its
+ * sowing window` would sit on the Garden tab arguing with the card on the Tasks
+ * screen, and `closingOf` in the diary would file "the last day it could have
+ * gone in was 5 May, and it was still to plant" about a plant that did not exist
+ * on 5 May.
+ *
+ * That gardener is not owed the sentence twice either. `chosen-anyway.ts` files
+ * the reason they were shown, on the day they were shown it, which is what
+ * `scenario-plant-list.html` asks for: the product is honest once and then gets
+ * out of the way.
+ *
+ * @param planting - The planting, which carries the day it was chosen.
+ * @param shutOn - The day the last window shut.
+ * @returns True where the planting is younger than the closed door.
+ */
+function chosenAfterItShut(planting: Planting, shutOn: Date): boolean {
+  return parseIsoDate(planting.stage_entered_on).getTime() > shutOn.getTime();
 }
