@@ -82,14 +82,14 @@ function depthAnswer(band: Band, units: UnitPreferences): readonly AnswerRun[] {
  *
  * Rows and nothing else above the verdict, because the card draws it that way:
  * `scenario-four-questions.html` states the space itself as the first pair of
- * the same list, "Two raised beds" against "1.5 m by 0.6 m", rather than as a
+ * the same list, "Two raised beds" against "1.5 m by 1 m", rather than as a
  * heading with the figures under it. The card's own heading is the sentence
  * "Here is what I have", which is a constant and not a figure, so it is the
  * screen's to write rather than this module's to return.
  */
 export interface ReadBack {
   readonly rows: readonly TableFigure[];
-  /** Whether the deepest curated crop fits, with both figures in it. */
+  /** Whether the deepest crop this space is on offer for fits, with both figures in it. */
   readonly depthLine: string;
 }
 
@@ -104,21 +104,23 @@ export function lengthIn(centimetres: number, units: UnitPreferences): string {
 }
 
 /**
- * The crop that roots deepest of everything curated, and how deep it wants.
+ * The crop that roots deepest of the ones on offer, and how deep it wants.
  *
- * The card names the cherry tomato at 31 cm, which is that record's own
- * `container_depth_min_cm`. It is whichever record states the largest, so a
- * catalogue that gains a deeper crop moves the sentence without anybody
- * editing it.
+ * Whichever of them states the largest `container_depth_min_cm`, so a catalogue
+ * that gains a deeper crop moves the sentence without anybody editing it.
  *
- * @param catalogue - Every curated record.
+ * **The ones on offer, never the whole catalogue.** Which crops are on offer is
+ * `offeredBeforeDepth` in `shortlist.ts` and is settled before this is asked;
+ * see `depthVerdict` below for what the difference costs.
+ *
+ * @param offered - The crops this space would really be offered today.
  * @returns The crop and its figure, or null where no record states one.
  */
 export function deepestRooting(
-  catalogue: readonly CropRecord[],
+  offered: readonly CropRecord[],
 ): { readonly crop: CropRecord; readonly depthCm: number } | null {
   let deepest: { readonly crop: CropRecord; readonly depthCm: number } | null = null;
-  for (const crop of catalogue) {
+  for (const crop of offered) {
     const wants = crop.suitability.container_depth_min_cm;
     if (wants === undefined) continue;
     if (deepest === null || wants > deepest.depthCm) deepest = { crop, depthCm: wants };
@@ -129,15 +131,20 @@ export function deepestRooting(
 /**
  * The read-back, or null where the flow has not been told enough to draw one.
  *
+ * The crops are handed in rather than read here, because which of them this
+ * space would really be offered is the shortlist's own judgement and this module
+ * may not take a second one. `readBackFrom` in `facts.ts` is the one caller that
+ * joins the two.
+ *
  * @param answers - Everything said so far.
  * @param units - The gardener's own units, which pick the band table and the words.
- * @param catalogue - Every curated record, for the line under the rows.
+ * @param offered - The crops this space would really be offered, for the line under the rows.
  * @returns What the screen draws.
  */
 export function readBackRows(
   answers: OnboardingAnswers,
   units: UnitPreferences,
-  catalogue: readonly CropRecord[],
+  offered: readonly CropRecord[],
 ): ReadBack | null {
   const { containerKind, count, depthBandId, beside } = answers;
   if (containerKind === null || count === null || depthBandId === null || beside === null) {
@@ -182,11 +189,11 @@ export function readBackRows(
     rows.push({ name: OVERHEAD, answer: [words(OVERHEAD_VALUE[answers.above])] });
   }
 
-  return { rows, depthLine: depthVerdict(catalogue, depthCm, units) };
+  return { rows, depthLine: depthVerdict(offered, depthCm, units) };
 }
 
 /**
- * Whether the deepest curated crop fits in what the gardener described.
+ * Whether the deepest crop this space is on offer for fits what was described.
  *
  * It states the shortfall and stops. It never refuses and never narrows the
  * shortlist early, because the shortlist two steps later is where a crop is
@@ -196,17 +203,30 @@ export function readBackRows(
  * line and that list would otherwise disagree about the same bed on two screens
  * a step apart.
  *
- * @param catalogue - Every curated record.
+ * **The comparison is against what this space would really be offered.**
+ * Captain's decision, 24 August 2026. It was the whole catalogue until then, and
+ * the catalogue has a cliff in it rather than a spread: two records ask for
+ * 61 cm and every other one asks for 30.5 cm or less, so reading the whole of it
+ * picked 61 for every gardener whatever they were describing, and four of the
+ * five depth bands fall short of 61 in both unit systems. Four gardeners in five
+ * were therefore told their bed was shallow on the strength of a melon they had
+ * never chosen and, in a pot or a tray, could never grow.
+ *
+ * A line with nothing to be about is no line at all, which is the same silence
+ * `readBackRows` already kept for a catalogue that stated no depth: an empty
+ * string, and the screen draws nothing.
+ *
+ * @param offered - The crops this space would really be offered today.
  * @param depthCm - What the gardener's container is.
  * @param units - Their own units.
  * @returns The line under the rows.
  */
 function depthVerdict(
-  catalogue: readonly CropRecord[],
+  offered: readonly CropRecord[],
   depthCm: number,
   units: UnitPreferences,
 ): string {
-  const deepest = deepestRooting(catalogue);
+  const deepest = deepestRooting(offered);
   if (deepest === null) return '';
   const name = deepest.crop.common_name.toLowerCase();
   return depthSuffices(deepest.depthCm, depthCm)

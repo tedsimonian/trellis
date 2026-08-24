@@ -852,6 +852,77 @@ function speakableIn(catalogue: readonly CropRecord[], facts: SpaceFacts): reado
 }
 
 /**
+ * The depth every container is measured at while the depth question is set aside.
+ *
+ * Not a depth anybody has, and never stated to anybody: it is the one value that
+ * makes `depthSuffices` answer yes to every curated record, which is what "before
+ * its depth is looked at" means written down. Naming a large number instead would
+ * be a figure the catalogue could one day grow past, and this cannot be.
+ */
+const DEPTH_NOT_YET_LOOKED_AT = Number.POSITIVE_INFINITY;
+
+/**
+ * Every crop this space would really be offered, before its depth is looked at.
+ *
+ * The read-back's depth verdict is measured against this and never against the
+ * whole catalogue. Captain's decision, 24 August 2026: telling a gardener their
+ * bed is shallow on the strength of a melon this space could never grow is a
+ * false statement about their garden, and the catalogue has a cliff in it rather
+ * than a spread. Two curated records ask for 61 cm and every other record asks
+ * for 30.5 cm or less, so the comparison set does not shade the answer, it picks
+ * one of two numbers.
+ *
+ * **Depth cannot narrow the set the depth verdict is measured against**, or the
+ * deepest crop left in it always fits and the verdict can only ever say yes. So
+ * every container is measured at `DEPTH_NOT_YET_LOOKED_AT` and every other count
+ * is asked exactly as the shortlist asks it: the season where the gardener
+ * lives, whether the space is under cover, whether the kind of container suits
+ * the crop, whether there is a way of starting the crop that ends in this space,
+ * and whether the year still has a sowing in it. Every one of those is known at
+ * step 3, which is where the read-back is drawn.
+ *
+ * **It is `struggleFor` itself rather than a second reading of it.** A copy of
+ * the ladder here is how the read-back and the shortlist two steps later would
+ * come to disagree about the same bed, which is the fault this module's own doc
+ * says has already cost three faults. The only thing that moves is the depth on
+ * the way in.
+ *
+ * **The set moves with the day as well as with the space**, because a crop whose
+ * sowing has run out for the year is not one the product would offer. In
+ * Minneapolis both 61 cm records are gone by the first of June, since their
+ * outdoor sowing runs from 3 May to 5 May and nothing follows it, so the same bed
+ * described in March and in June is measured against two different crops. That is
+ * the honest answer both times.
+ *
+ * Purpose is deliberately not asked. It is step 5 and the read-back is step 3, so
+ * there is no answer to ask for, and a bed is deep enough or it is not whatever
+ * the gardener later says it is for.
+ *
+ * @param catalogue - Every curated crop.
+ * @param facts - The space, its cell, its exposure and the day being asked about.
+ * @param depthOf - Writes a length in centimetres in the gardener's own units.
+ * @param containerName - What the space's container is called, in the gardener's words.
+ * @returns The crops on offer here today, in catalogue order.
+ */
+export function offeredBeforeDepth(
+  catalogue: readonly CropRecord[],
+  facts: SpaceFacts,
+  depthOf: (centimetres: number) => string,
+  containerName: string,
+): readonly CropRecord[] {
+  const beforeDepth: SpaceFacts = {
+    ...facts,
+    containers: facts.containers.map((container) => ({
+      ...container,
+      depthCm: DEPTH_NOT_YET_LOOKED_AT,
+    })),
+  };
+  return speakableIn(catalogue, beforeDepth).filter(
+    (crop) => struggleFor(crop, beforeDepth, depthOf, containerName) === null,
+  );
+}
+
+/**
  * The shortlist, and the two groups behind the escape route.
  *
  * @param input - The catalogue, the space, the two answers and the two writers.

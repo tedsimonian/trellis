@@ -393,18 +393,27 @@ export function containerPhrase(count: number, kind: string): string {
 }
 
 /**
- * Whether the deepest crop on the shortlist fits in what the gardener described.
+ * Whether the deepest crop this space would be offered fits in what was described.
  *
  * Both halves come from a curated record: the depth is the container's own and
- * the crop is whichever curated record states the largest
- * `container_depth_min_cm`. Nothing is averaged and nothing is estimated.
+ * the crop is whichever of the records this space would really be offered states
+ * the largest `container_depth_min_cm`. Nothing is averaged and nothing is
+ * estimated.
  *
- * @param crop - The common name of the deepest-rooting curated crop, lowered.
+ * **It stopped promising a list on 24 August 2026.** It read "Deep enough for
+ * everything on your list", and the list is made at step 7 while this is said at
+ * step 3, so there was no list for the sentence to be about. The claim was never
+ * about one either: the figure under it is read off a crop record rather than
+ * off anything the gardener has chosen. So it now names the offer it is really
+ * making, which under the narrowed comparison set is exactly true rather than
+ * nearly: what the product could suggest is what it could suggest here.
+ *
+ * @param crop - The common name of the deepest-rooting crop on offer, lowered.
  * @param depth - Its `container_depth_min_cm`, already written in the gardener's units.
  * @returns The line under the read-back.
  */
 export function deepEnoughLine(crop: string, depth: string): string {
-  return `Deep enough for everything on your list. The deepest rooting one is the ${crop}, at ${depth}.`;
+  return `Deep enough for anything I could suggest. The deepest rooting one is the ${crop}, at ${depth}.`;
 }
 
 /**
@@ -414,7 +423,11 @@ export function deepEnoughLine(crop: string, depth: string): string {
  * it, because the shortlist two steps later is where a crop is chosen and this
  * screen has no business narrowing it early.
  *
- * @param crop - The common name of the deepest-rooting curated crop, lowered.
+ * It is unchanged by the correction above, and deliberately: it never claimed a
+ * list, and it names the crop it means in its own next clause, so a gardener
+ * reads which crop the claim is about rather than having to guess how wide it is.
+ *
+ * @param crop - The common name of the deepest-rooting crop on offer, lowered.
  * @param depth - Its `container_depth_min_cm`, already written in the gardener's units.
  * @returns The line under the read-back.
  */

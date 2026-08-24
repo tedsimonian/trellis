@@ -8,8 +8,9 @@ import { CROP_CATALOGUE } from '../../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from '../../onboarding/answers';
 import { depthBands, lengthBands } from '../../onboarding/bands';
 import { GROWING_AREA, SHADED_FROM, SOIL_DEPTH } from '../../onboarding/copy';
+import { readBackFrom } from '../../onboarding/facts';
 import { firstCursor } from '../../onboarding/flow';
-import { readBackRows } from '../../onboarding/read-back';
+import { loadSeason } from '../../day/season';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { ThemeProvider } from '../../theme';
 import { drawn, styleOf, type Drawn } from '../../ui/drawn.test-helper';
@@ -47,9 +48,41 @@ const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
 
 const UNITS: UnitPreferences = defaultUnitPreferences('DE');
 
+/**
+ * The day the screen is drawn on, pinned.
+ *
+ * The read-back reads the clock now, because which crops this space would be
+ * offered is a fact about the day as well as about the space. Nothing here is a
+ * claim about the verdict, so the day only has to hold still; `crops.test.tsx`
+ * pins one the same way and for the same reason.
+ */
+const APRIL: Date = new Date('2027-04-15T12:00:00.000Z');
+
+vi.mock('../../use-clock', () => ({ useClock: () => APRIL }));
+
+/**
+ * The seeded cell, which is the place the read-back narrows its offer against.
+ *
+ * The real derived Minneapolis one rather than a hand-written cell, exactly as
+ * `flow.test.ts` takes it: no claim below turns on the climate, and a cell typed
+ * in here would be a second thing to keep true.
+ */
+const FOUND_PLACE = {
+  location: {
+    latitude: 44.98,
+    longitude: -93.27,
+    label: 'Minneapolis',
+    country: 'US',
+    timezone: 'America/Chicago',
+    source: 'gps',
+  },
+  climate: loadSeason().climate,
+} as const;
+
 /** The gardener the card itself describes: two raised beds, open on one side. */
 const TWO_BEDS: OnboardingAnswers = {
   ...NO_ANSWERS,
+  place: FOUND_PLACE,
   exposure: 'outdoor',
   containerKind: 'raised_bed',
   count: 2,
@@ -116,7 +149,7 @@ async function drawTheReadBack(scheme: ColorScheme): Promise<void> {
 
 /** What the module the screen draws from decided, so nothing here restates it. */
 function decided(): readonly TableFigure[] {
-  return readBackRows(TWO_BEDS, UNITS, Object.values(CROP_CATALOGUE))?.rows ?? [];
+  return readBackFrom(TWO_BEDS, UNITS, Object.values(CROP_CATALOGUE), APRIL)?.rows ?? [];
 }
 
 /** What the rows are called. */
@@ -176,16 +209,27 @@ describe.each(SCHEMES)('the read-back as it draws itself in %s', (scheme) => {
     }
   });
 
-  it('gives every cell the step of padding the class states, and holds no margin above', async () => {
-    // `table.data td` is `padding: 8px 12px`, and the 8 is `space.xs`. Half of
-    // it drew a card 55dp shorter than the drawing of it, and the block above
-    // the rows carried a margin standing in for the padding the row did not
-    // have. Both were the same defect and both are gone.
+  it('pads each cell rather than spacing the row, which is what the class states', async () => {
+    // `table.data td` is `padding: 8px 12px`, and both steps belong to the cell:
+    // `space.xs` above and below, `space.sm` at each end. Half of it drew a card
+    // 55dp shorter than the drawing of it, and the block above the rows carried a
+    // margin standing in for the padding the row did not have. The 12 was then a
+    // `gap` on the row until 24 August 2026, which spends it once across the
+    // middle and nought at the two ends, so the figure sat hard against the
+    // card's right edge and the hairline started where no cell did.
     await drawTheReadBack(scheme);
 
     for (const name of rowNames()) {
-      const row = drawn(cellsOf(name).name.parent, `the ${name} row`);
-      expect(styleOf(row)['paddingVertical']).toBe(tokens.space.xs);
+      const cells = cellsOf(name);
+      const row = drawn(cells.name.parent, `the ${name} row`);
+      expect(styleOf(row)['paddingVertical']).toBeUndefined();
+      expect(styleOf(row)['gap']).toBeUndefined();
+      for (const cell of [cells.name, cells.answer]) {
+        expect(styleOf(cell)).toMatchObject({
+          paddingHorizontal: tokens.space.sm,
+          paddingVertical: tokens.space.xs,
+        });
+      }
     }
   });
 

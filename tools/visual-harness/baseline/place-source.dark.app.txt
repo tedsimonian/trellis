@@ -1,4 +1,4 @@
-picture sha256:569ee25161c4ac7955a28a9013ffd752a90eac2eff8a73f21dcf82653bb31ca1
+picture sha256:575187f60caadc854851a9177c37df65f4b52819346a1ef304e948bf7c809aa7
 
 Your place
 Your garden is in

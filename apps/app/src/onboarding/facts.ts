@@ -3,8 +3,8 @@ import { CONTAINER_KIND_NAMES, type UnitPreferences } from '@trellis/domain';
 
 import { ASSUMED_SUN_HOURS, answered, type OnboardingAnswers } from './answers';
 import { bandById, depthBands, figureOf } from './bands';
-import { lengthIn } from './read-back';
-import { shortlistFor, type Shortlist, type SpaceFacts } from './shortlist';
+import { lengthIn, readBackRows, type ReadBack } from './read-back';
+import { offeredBeforeDepth, shortlistFor, type Shortlist, type SpaceFacts } from './shortlist';
 
 /**
  * The space as the shortlist sees it, built from what the gardener has said.
@@ -75,4 +75,46 @@ export function shortlistFrom(
     depthOf: (centimetres) => lengthIn(centimetres, units),
     containerName: CONTAINER_KIND_NAMES[given.containerKind],
   });
+}
+
+/**
+ * The read-back, with its depth verdict measured against what is really on offer.
+ *
+ * The one place the narrowing rule and the read-back meet. `read-back.ts` writes
+ * the rows and the sentence and takes no view on which crops are on offer;
+ * `shortlist.ts` answers that and takes no view on what is said about it. Joining
+ * them here is what keeps the read-back's verdict and the shortlist two steps
+ * later from disagreeing about the same bed.
+ *
+ * A space offered no crop at all has no deepest one to measure against, so the
+ * verdict is silent rather than wrong. That happens two ways: before a place is
+ * answered there is no cell to narrow against, and late enough in the year every
+ * crop's last sowing has closed. The rows are drawn either way, because they are
+ * what the gardener answered rather than anything derived.
+ *
+ * @param answers - Everything said so far.
+ * @param units - The gardener's own units.
+ * @param catalogue - Every curated crop.
+ * @param today - The day the read-back is being drawn on, which narrows the offer.
+ * @returns What the screen draws, or null before there are enough answers.
+ */
+export function readBackFrom(
+  answers: OnboardingAnswers,
+  units: UnitPreferences,
+  catalogue: readonly CropRecord[],
+  today: Date,
+): ReadBack | null {
+  const facts = spaceFactsFrom(answers, units, today);
+  const kind = answers.containerKind;
+  if (facts === null || kind === null) return readBackRows(answers, units, []);
+  return readBackRows(
+    answers,
+    units,
+    offeredBeforeDepth(
+      catalogue,
+      facts,
+      (centimetres) => lengthIn(centimetres, units),
+      CONTAINER_KIND_NAMES[kind],
+    ),
+  );
 }
