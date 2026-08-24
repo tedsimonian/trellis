@@ -17,7 +17,11 @@ import type * as PlanModule from '../entitlement/plan';
 import { ADD_A_SPACE } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { GardenTab } from '../navigation';
-import { WHERE_WILL_YOU_GROW } from '../onboarding/copy';
+import {
+  TELL_ME_WHERE_IT_WILL_BE,
+  THREE_ANSWERS_I_WILL_HOLD_YOU_TO,
+  WHERE_WILL_YOU_GROW,
+} from '../onboarding/copy';
 import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
@@ -249,6 +253,15 @@ function storeOf(count: number): SeasonHandle {
     setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
+    rest: () => undefined,
+    sayRestOffered: () => undefined,
+    sayStillTending: () => undefined,
+    setSun: () => undefined,
+    setFitting: () => undefined,
+    setContainerSize: () => undefined,
+    setContainerCount: () => undefined,
+    setContainerFilled: () => undefined,
+    addContainer: () => undefined,
     setCount: () => undefined,
     addPlanting: () => undefined,
     sow: () => undefined,
@@ -291,20 +304,30 @@ async function pressTheAddCard(spaces: number): Promise<void> {
 }
 
 describe('the add card on the Garden tab', () => {
-  it('opens the first of the six steps for a garden that held every space it may', async () => {
+  it('opens the flow for a garden that held every space it may', async () => {
     await pressTheAddCard(FREE_GARDEN_SPACES);
 
-    // The question the flow opens on, and not one word about a plan. This is
-    // the exact garden that met the refusal until 18 August 2026, so it is the
-    // one press that says the gate is off rather than merely wider.
-    expect(screen.getByText(WHERE_WILL_YOU_GROW)).toBeTruthy();
+    // The screen the flow opens on, and not one word about a plan. This is the
+    // exact garden that met the refusal until 18 August 2026, so it is the one
+    // press that says the gate is off rather than merely wider. What it opens
+    // on is the screen that says what stays as you set it, which since 24
+    // August 2026 stands in front of the first question of both flows; the
+    // question itself is one press further on and is read below.
+    expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
     expect(screen.queryByText(capHeading('spaces', FREE_GARDEN_SPACES))).toBeNull();
+  });
+
+  it('reaches the first of the six steps, past the screen that says what is fixed', async () => {
+    await pressTheAddCard(FREE_GARDEN_SPACES);
+    await userEvent.press(screen.getByRole('button', { name: TELL_ME_WHERE_IT_WILL_BE }));
+
+    expect(screen.getByText(WHERE_WILL_YOU_GROW)).toBeTruthy();
   });
 
   it('opens it for a garden of one space too, which is where every gardener starts', async () => {
     await pressTheAddCard(1);
 
-    expect(screen.getByText(WHERE_WILL_YOU_GROW)).toBeTruthy();
+    expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
   });
 
   it('opens the screen that refuses it again the moment a plan is put back in force', async () => {

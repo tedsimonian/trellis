@@ -1,6 +1,7 @@
-picture sha256:48b9701cdd5c80a4001f39f57bb1aa85852890896552bba1a85fc258cdd6aaeb
+picture sha256:c5cb7445ceacece8ee1a46956bfc3873f951203fad5329cac5abc39fb4763423
 
 4 of 7
+This one stays as you set it.
 Which way does it face?
 Stand with your back to the house and look at the beds.
 E

@@ -87,6 +87,9 @@ export interface ContainerColumns {
   readonly kind: string;
   readonly label: string;
   readonly depth_cm: number;
+  /** Null where nobody was asked, which a pot never is; see `containerSchema`. */
+  readonly length_cm: number | null;
+  readonly width_cm: number | null;
   readonly volume_l: number | null;
   readonly growing_medium: string | null;
   /** Null where nobody has said, which is what the engine reads as "not filled". */
@@ -105,6 +108,8 @@ export function containerColumns(container: Container): ContainerColumns {
     kind: container.kind,
     label: container.label,
     depth_cm: container.depth_cm,
+    length_cm: container.length_cm ?? null,
+    width_cm: container.width_cm ?? null,
     volume_l: container.volume_l ?? null,
     growing_medium: container.growing_medium ?? null,
     already_filled: container.already_filled ?? null,
@@ -651,6 +656,9 @@ export const heldContainerSchema = z.object({
   kind: z.string().min(1),
   label: z.string(),
   depth_cm: z.number(),
+  /** Null on every container described before 24 August 2026, and on every pot. */
+  length_cm: z.number().nullable(),
+  width_cm: z.number().nullable(),
   volume_l: z.number().nullable(),
   growing_medium: z.string().nullable(),
   /** Null on every container written before the column existed, which is an answer. */
@@ -804,6 +812,18 @@ export const heldSpaceSchema = heldSpaceIdentitySchema.extend({
   grow_light: z.string().min(1),
   /** When the space was written, which is the order a garden's spaces are in. */
   created_at: z.string().min(1),
+  /**
+   * The day the bed was rested, or null while it is being tended.
+   *
+   * Read back because a rested bed produces no candidate at all, so a garden
+   * that came back without it would start planning for a bed the gardener put
+   * down. See `0039_a_bed_can_rest.sql`.
+   */
+  resting_since: z.string().nullable(),
+  /** The day the offer to rest was last made, or null. */
+  rest_offered_on: z.string().nullable(),
+  /** The day the gardener last said they are still tending it, or null. */
+  still_tending_said_on: z.string().nullable(),
   /** The embedded `locations` row, which PostgREST hands over as an object. */
   locations: heldLocationSchema,
   containers: z.array(heldContainerSchema),
@@ -896,6 +916,8 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
     label: row.label,
     depth_cm: row.depth_cm,
     quantity: row.quantity,
+    ...optional('length_cm', row.length_cm),
+    ...optional('width_cm', row.width_cm),
     ...optional('volume_l', row.volume_l),
     ...optional('growing_medium', row.growing_medium),
     ...optional('already_filled', row.already_filled),
@@ -1021,6 +1043,9 @@ export function gardenSpaceFrom(space: HeldSpace, greenhouse: HeldGreenhouse | n
     plantings: [...space.plantings].sort(byId).map(plantingFrom),
     ...optional('purpose', space.purpose),
     ...optional('aspect_degrees', space.aspect_degrees),
+    ...optional('resting_since', space.resting_since),
+    ...optional('rest_offered_on', space.rest_offered_on),
+    ...optional('still_tending_said_on', space.still_tending_said_on),
     ...(greenhouse === null ? {} : { greenhouse: greenhouseFrom(greenhouse) }),
   });
 }

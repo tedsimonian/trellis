@@ -375,6 +375,7 @@ export const greenhouseThermometerSchema = z.enum(GREENHOUSE_THERMOMETER_VALUES)
  * user or a note that it will happen by itself.
  */
 export const GREENHOUSE_VENTILATION_VALUES = [
+  'none',
   'manual_vents_only',
   'automatic_vent_openers',
   'powered_fan',
@@ -2025,6 +2026,12 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     summary:
       'How the greenhouse sheds heat, which decides whether a ventilation task is an instruction to the user or a note that it will happen by itself.',
     values: [
+      {
+        value: 'none',
+        rationale:
+          "No vents at all, which is a real greenhouse and the answer the space's own settings screen collects when the gardener says none are fitted. Nothing can be opened, so no venting task is raised: telling somebody to open a vent that is not there is worse than saying nothing.",
+        reserved: null,
+      },
       {
         value: 'manual_vents_only',
         rationale: 'Someone has to open and close them, so an excursion becomes a task.',

@@ -7,9 +7,10 @@ import { METRIC } from '../../day/season.test-helper';
 import type { QuietContainer } from '../../garden/attention';
 import {
   ASKING_TODAY,
+  START_PLANNING_AGAIN,
   THIS_SPACE,
   WHAT_THIS_BED_IS_FOR,
-  WHERE_THIS_BED_IS,
+  restingSinceLine,
   spaceAspect,
   spaceMeta,
 } from '../../garden/copy';
@@ -17,8 +18,7 @@ import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import type { PlantGroup } from '../../garden/group';
 import { nameRows, type NameTarget } from '../../garden/naming';
 import { plotScene } from '../../garden/plot';
-import { removalRow } from '../../garden/removal-row';
-import { DELETE_SPACE_ROW, LAST_SPACE_ROW } from '../../removal/copy';
+import { settingsRowLine } from '../../garden/space-settings';
 import type { SpaceView } from '../../garden/screen';
 import { ThemeProvider } from '../../theme';
 import { drawn, styleOf, type Drawn } from '../drawn.test-helper';
@@ -147,8 +147,8 @@ const META = spaceMeta(OUTDOORS, spaceAspect(SPACE.aspect_degrees), SPACE.sun_ho
 
 /** One opened space, carrying the two surfaces this file is about and nothing else. */
 const VIEW: SpaceView = {
-  city: { label: 'Minneapolis', caption: WHERE_THIS_BED_IS },
-  removal: removalRow(2),
+  settings: settingsRowLine(),
+  resting: null,
   spaceId: 'back-beds',
   name: 'Back beds',
   meta: META,
@@ -229,7 +229,8 @@ async function drawTheSpace(
   space: SpaceView = VIEW,
   onOpenGroup: ((plantingId: string) => void) | null = null,
   onOpenName: ((target: NameTarget) => void) | null = null,
-  onRemove: (() => void) | null = null,
+  onOpenSettings: (() => void) | null = null,
+  onStartAgain: (() => void) | null = null,
 ): Promise<void> {
   palette.scheme = scheme;
   await render(
@@ -239,7 +240,8 @@ async function drawTheSpace(
         onMark={() => undefined}
         onOpenGroup={onOpenGroup}
         onOpenName={onOpenName}
-        onRemove={onRemove}
+        onOpenSettings={onOpenSettings}
+        onStartAgain={onStartAgain}
         space={space}
         units={METRIC}
       />
@@ -551,30 +553,25 @@ function escapeForRegex(text: string): string {
 }
 
 describe('the order of the block under a space', () => {
-  it('runs what the gardener wrote, then the city, then the way the bed goes', async () => {
-    // Two cards decide this between them and neither decides it alone.
+  it('runs what the gardener wrote, then what the product worked out', async () => {
     // `garden-space-settings.html` puts "the gardener's own words above the
-    // agent's", which is the name and the purpose above the city, and
-    // `component-confirm-destructive.html` says no destructive act is ever the
-    // first thing on a screen, which puts the removal row under all of them.
-    // Nothing else in this file reads position, so a merge that reordered these
-    // rows would otherwise pass every test on the block.
+    // agent's", which is the name and the purpose above the row that states
+    // the three facts this bed is planned against. Which city the bed is in
+    // and how it goes were both rows here until 24 August 2026 and are on the
+    // screen the last row opens now, so this block ends where the card ends
+    // it. Nothing else in this file reads position, so a merge that reordered
+    // these rows would otherwise pass every test on the block.
     const WITH_PURPOSE: SpaceView = {
       ...VIEW,
       purpose: { label: 'Something to eat', caption: WHAT_THIS_BED_IS_FOR },
     };
     const [firstName] = WITH_PURPOSE.names;
     if (firstName === undefined) throw new Error('The block drew no row for the space.');
-    const expected = [
-      firstName.label,
-      'Something to eat',
-      WITH_PURPOSE.city.label,
-      WITH_PURPOSE.removal.label,
-    ];
+    const expected = [firstName.label, 'Something to eat', WITH_PURPOSE.meta];
 
     await drawTheSpace('light', WITH_PURPOSE, null, null, () => undefined);
 
-    // A regex over exactly those four, because the query answers in the order
+    // A regex over exactly those three, because the query answers in the order
     // the tree draws them and that order is the whole subject of this test.
     const anyOfThem = new RegExp(`^(${expected.map(escapeForRegex).join('|')})$`);
     const drawnLabels = screen
@@ -582,28 +579,6 @@ describe('the order of the block under a space', () => {
       .map((node) => node.props['children'] as string);
 
     expect(drawnLabels).toEqual(expected);
-  });
-});
-
-describe('the city row in the block under a space', () => {
-  it('says which city the bed is in, and says what that means', async () => {
-    await drawTheSpace('light');
-
-    expect(screen.getByText(VIEW.city.label)).toBeTruthy();
-    expect(screen.getByText(WHERE_THIS_BED_IS)).toBeTruthy();
-  });
-
-  it('leads nowhere, because a bed somewhere else is a new bed', async () => {
-    // `garden-space-settings.html` states it outright: the city "stays as it is
-    // for as long as this bed does". So the row is the statement `PickRow`
-    // draws for a row with no handler, rather than a control that is shut.
-    await drawTheSpace('light');
-
-    expect(
-      screen.queryByRole('button', {
-        name: `${VIEW.city.label}, ${VIEW.city.caption}`,
-      }),
-    ).toBeNull();
   });
 });
 
@@ -642,51 +617,94 @@ describe.each(SCHEMES)('what is in the space, in %s', (scheme) => {
   });
 });
 
-describe.each(SCHEMES)('the removing row at the bottom of the block, in %s', (scheme) => {
-  /** The same space with only one bed left in the garden, so the row leads nowhere. */
-  const LAST: SpaceView = { ...VIEW, removal: removalRow(1) };
-
+describe.each(SCHEMES)('the settings row at the bottom of the block, in %s', (scheme) => {
   /** What a screen reader calls the row, which `PickRow` builds out of both lines. */
-  const DELETING_THE_SPACE = `${DELETE_SPACE_ROW.label}, ${DELETE_SPACE_ROW.under}`;
-  const KEEPING_THE_LAST_SPACE = `${LAST_SPACE_ROW.label}, ${LAST_SPACE_ROW.under}`;
+  const OPENING_THE_SETTINGS = `${META}, ${VIEW.settings.caption}`;
 
   it('is the last row of the block, under everything the space has just stated', async () => {
-    // `component-confirm-destructive.html`: no destructive act is ever the first
-    // thing on a screen. It goes under the naming rows and the purpose row that
-    // the same heading covers.
+    // `garden-space-settings.html` puts it there and says why: the rows above it
+    // are the answers the gardener wrote, and this one is what the product
+    // worked out of them.
     await drawTheSpace(scheme, VIEW, null, null, () => undefined);
 
-    expect(screen.getByText(DELETE_SPACE_ROW.label)).toBeTruthy();
-    expect(screen.getByText(DELETE_SPACE_ROW.under)).toBeTruthy();
+    expect(screen.getByText(VIEW.settings.caption)).toBeTruthy();
   });
 
-  it('is a control that hands the press back, where the garden holds another space', async () => {
+  it('is a control that hands the press back, where something is wired behind it', async () => {
     const pressed: number[] = [];
     await drawTheSpace(scheme, VIEW, null, null, () => {
       pressed.push(1);
     });
 
-    await userEvent.setup().press(screen.getByRole('button', { name: DELETING_THE_SPACE }));
+    await userEvent.setup().press(screen.getByRole('button', { name: OPENING_THE_SETTINGS }));
 
     expect(pressed).toHaveLength(1);
   });
 
-  it('is drawn as the statement it is on the only space a gardener has', async () => {
+  it('is a statement where nothing has wired the screen behind it', async () => {
     // The same rule the purpose row and the naming rows keep: the chevron and
     // the press follow the destination, so a row that leads nowhere is a
     // statement in the same box rather than a control that does nothing. It
     // keeps its place instead of vanishing, because a row that vanishes teaches
     // nothing.
-    await drawTheSpace(scheme, LAST, null, null, () => undefined);
-
-    expect(screen.getByText(LAST_SPACE_ROW.under)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: KEEPING_THE_LAST_SPACE })).toBeNull();
-  });
-
-  it('is a statement too where nothing has wired the confirmation behind it', async () => {
     await drawTheSpace(scheme);
 
-    expect(screen.getByText(DELETE_SPACE_ROW.label)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: DELETING_THE_SPACE })).toBeNull();
+    expect(screen.getByText(VIEW.settings.caption)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: OPENING_THE_SETTINGS })).toBeNull();
+  });
+});
+
+describe.each(SCHEMES)('a bed the gardener has rested, in %s', (scheme) => {
+  /** The day the bed went to rest, which the band names. */
+  const SINCE = '2027-04-02';
+
+  /** The same opened space, at rest. */
+  const RESTED: SpaceView = {
+    ...VIEW,
+    resting: { line: restingSinceLine(SINCE), control: START_PLANNING_AGAIN },
+  };
+
+  it('says on a band at the top of it what is happening, and how long it has been', async () => {
+    await drawTheSpace(scheme, RESTED);
+
+    expect(screen.getByText(restingSinceLine(SINCE))).toBeTruthy();
+  });
+
+  it('draws neither the band nor the control on a bed being tended', async () => {
+    await drawTheSpace(scheme);
+
+    expect(screen.queryByText(restingSinceLine(SINCE))).toBeNull();
+    expect(screen.queryByText(START_PLANNING_AGAIN)).toBeNull();
+  });
+
+  it('stands the way back where the jobs would have been', async () => {
+    // `garden-paused-space.html`: the drawing, the chips and the panel are all
+    // still drawn, because the bed and everything in it is still there. What is
+    // gone is the work, and the control stands in its place.
+    await drawTheSpace(scheme, RESTED, null, null, null, () => undefined);
+
+    expect(screen.getByText(START_PLANNING_AGAIN)).toBeTruthy();
+    expect(screen.getByText(VIEW.containers)).toBeTruthy();
+  });
+
+  it('hands the press back to whatever is wired behind it', async () => {
+    const pressed: number[] = [];
+    await drawTheSpace(scheme, RESTED, null, null, null, () => {
+      pressed.push(1);
+    });
+
+    await userEvent.setup().press(screen.getByRole('button', { name: START_PLANNING_AGAIN }));
+
+    expect(pressed).toHaveLength(1);
+  });
+
+  it('draws no control at all where nothing is wired behind it', async () => {
+    // The same rule the settings row keeps: a control that does nothing is
+    // worse than no control, and here the band above it has already said what
+    // the state is.
+    await drawTheSpace(scheme, RESTED);
+
+    expect(screen.getByText(restingSinceLine(SINCE))).toBeTruthy();
+    expect(screen.queryByText(START_PLANNING_AGAIN)).toBeNull();
   });
 });

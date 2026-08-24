@@ -25,6 +25,16 @@ const ANOTHER_SPACE: FlowKind = 'another-space';
 /** The screen either flow opens on. */
 const FIRST = firstCursor(FIRST_GARDEN);
 
+/**
+ * The screen that asks where the gardener lives.
+ *
+ * It was the first screen of the first flow until 24 August 2026, when the
+ * screen that says what stays as you set it took that place; see
+ * `scenario-what-is-fixed.html`. So the two are named apart here, because the
+ * branch out of step one is about this screen and not about the flow's head.
+ */
+const LIVE: Cursor = { route: 'Live', question: 0 };
+
 /** Where a gardener ends up, whichever of the two ways they got there. */
 const MINNEAPOLIS = {
   latitude: 44.98,
@@ -91,9 +101,11 @@ describe('the line, forward', () => {
 
   it('walks the seven steps in order and stops on the shortlist', () => {
     expect(walk(OUTDOOR_BED).map((at) => at.route)).toEqual([
+      'Fixed',
       'Live',
       'Found',
       'Grow',
+      'Question',
       'Question',
       'Question',
       'Question',
@@ -112,14 +124,14 @@ describe('the line, forward', () => {
   it('asks step 3 exactly as many times as there are questions to ask', () => {
     const asked = walk(OUTDOOR_BED).filter((at) => at.route === 'Question');
     expect(asked).toHaveLength(questionsFor('outdoor', 'raised_bed').length);
-    expect(asked.map((at) => at.question)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(asked.map((at) => at.question)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('asks a container fewer than a bed, because it has no length or width', () => {
     const pot = walk({ ...OUTDOOR_BED, containerKind: 'pot' }).filter(
       (at) => at.route === 'Question',
     );
-    expect(pot).toHaveLength(5);
+    expect(pot).toHaveLength(6);
   });
 
   it('takes the greenhouse detour at step 2, and only there', () => {
@@ -136,7 +148,7 @@ describe('the line, forward', () => {
   });
 
   it('lands on the same screen whether the place was found or typed', () => {
-    expect(nextAfter(FIRST, OUTDOOR_BED, FIRST_GARDEN)).toEqual({ route: 'Found', question: 0 });
+    expect(nextAfter(LIVE, OUTDOOR_BED, FIRST_GARDEN)).toEqual({ route: 'Found', question: 0 });
     expect(nextAfter({ route: 'Town', question: 0 }, TYPED_TOWN, FIRST_GARDEN)).toEqual({
       route: 'Found',
       question: 0,
@@ -148,7 +160,7 @@ describe('the line, forward', () => {
     // out of step one led to the screen that states what was found. A gardener
     // who refused the permission walked from there to the end of the flow with
     // no place at all, past two screens that could draw nothing without one.
-    expect(nextAfter(FIRST, NO_ANSWERS, FIRST_GARDEN)).toEqual({ route: 'Town', question: 0 });
+    expect(nextAfter(LIVE, NO_ANSWERS, FIRST_GARDEN)).toEqual({ route: 'Town', question: 0 });
   });
 
   it('holds still on the town until a place has been found', () => {
@@ -172,11 +184,11 @@ describe('the way back', () => {
   });
 
   it('goes back to the button when the phone was the one that answered', () => {
-    expect(backFrom({ route: 'Found', question: 0 }, OUTDOOR_BED, FIRST_GARDEN)).toEqual(FIRST);
+    expect(backFrom({ route: 'Found', question: 0 }, OUTDOOR_BED, FIRST_GARDEN)).toEqual(LIVE);
   });
 
   it('leaves the town screen for the button that offered the alternative', () => {
-    expect(backFrom({ route: 'Town', question: 0 }, TYPED_TOWN, FIRST_GARDEN)).toEqual(FIRST);
+    expect(backFrom({ route: 'Town', question: 0 }, TYPED_TOWN, FIRST_GARDEN)).toEqual(LIVE);
   });
 
   it('goes back through the greenhouse rather than round it', () => {
@@ -230,6 +242,7 @@ describe('adding a space, which is six of the same screens and a name', () => {
     // faces, what it is for, what to grow, name it.
     const routes = walk(OUTDOOR_BED, ANOTHER_SPACE).map((at) => at.route);
     expect([...new Set(routes)]).toEqual([
+      'Fixed',
       'Grow',
       'Question',
       'ReadBack',

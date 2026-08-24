@@ -2,11 +2,14 @@ import { isBedKind, type ContainerKind, type Exposure } from '@trellis/domain';
 
 import {
   ABOVE_LABEL,
+  ALREADY_FILLED_LABEL,
   ANYTHING_OVER_BODY,
   ANYTHING_OVER_THE_TOP,
   ANYTHING_TALL_BESIDE_IT,
   ANYTHING_TALL_BODY,
   BESIDE_LABEL,
+  IF_IT_NEEDS_FILLING,
+  IS_THERE_SOIL_IN_IT_ALREADY,
   CONTAINER_CHOICE_LABEL,
   COUNT_LABEL,
   HOW_DEEP_IS_THE_SOIL,
@@ -19,17 +22,21 @@ import {
   SHADED_FROM_OUTSIDE_BODY,
   WHAT_WILL_YOU_PLANT_IN,
 } from './copy';
-import { ABOVE_ANSWERS, BESIDE_ANSWERS } from './answers';
+import { ABOVE_ANSWERS, ALREADY_FILLED_ANSWERS, BESIDE_ANSWERS } from './answers';
 
 /**
  * Step 3, as a table rather than as sixteen screens.
  *
- * `scenario-four-questions.html` draws four questions and states the count as a
- * contract: "Four questions, and never a fifth. Anything a fifth question would
- * gather is either computable, or belongs to a later step, or is not needed to
- * plan a first season." Two of the four take more than one screen, and the
- * kicker holds still across them, so a question and a screen are different
- * things and this file names both.
+ * `scenario-four-questions.html` drew four and stated the count as a contract:
+ * "Four questions, and never a fifth." **The captain overruled it on 24 August
+ * 2026**: setting up a space asks five questions, because whether the container
+ * already holds its fill is neither computable nor deferrable, and the engine
+ * reads it to decide whether the gardener is told to fill the bed before
+ * anything is sown. It is question three rather than a fifth appended at the
+ * end, so the numbering never gaps under cover, where question four is still the
+ * one dropped. One of the five takes more than one screen, and the kicker holds
+ * still across them, so a question and a screen are different things and this
+ * file names both.
  *
  * Which screens step 3 has depends on two earlier answers, which is why it is a
  * function rather than a constant. A greenhouse drops question four, because
@@ -38,8 +45,8 @@ import { ABOVE_ANSWERS, BESIDE_ANSWERS } from './answers';
  * for its depth". A navigator cannot hold a route list that changes shape, so
  * the flow holds one route and an index into this list.
  *
- * **The total is what will actually be asked.** A greenhouse reads "1 of 3",
- * not "1 of 4". The card numbers the questions by identity so its own prose can
+ * **The total is what will actually be asked.** A greenhouse reads "1 of 4",
+ * not "1 of 5". The card numbers the questions by identity so its own prose can
  * name them, and a count that promised four and stopped at three would break
  * the same promise the seven-step bar exists to keep.
  *
@@ -49,7 +56,14 @@ import { ABOVE_ANSWERS, BESIDE_ANSWERS } from './answers';
 
 /** Which answer a screen sets, which is also its key in `OnboardingAnswers`. */
 export type QuestionId =
-  'containerKind' | 'count' | 'lengthBandId' | 'widthBandId' | 'depthBandId' | 'beside' | 'above';
+  | 'containerKind'
+  | 'count'
+  | 'lengthBandId'
+  | 'widthBandId'
+  | 'depthBandId'
+  | 'alreadyFilled'
+  | 'beside'
+  | 'above';
 
 /** One answer a gardener can press. */
 export interface ChoiceOption {
@@ -114,7 +128,7 @@ const CONTAINERS_BY_EXPOSURE: Readonly<Record<Exposure, readonly ContainerKind[]
 export const isBed = isBedKind;
 
 /**
- * Whether question four is asked at all.
+ * Whether the question about what is above it is asked at all.
  *
  * "Question four is not asked at all, because a greenhouse is by definition
  * covered." The same sentence is true of indoors for the same reason, so the
@@ -140,6 +154,28 @@ const COUNT_OPTIONS: readonly ChoiceOption[] = COUNT_LABEL.map((label, index) =>
  * to go the moment a plan sets one.
  */
 const EXACT_COUNT_ANSWERS = COUNT_LABEL.length - 1;
+
+/** The two answers to whether it already holds its fill, in the card's order. */
+const ALREADY_FILLED_OPTIONS: readonly ChoiceOption[] = ALREADY_FILLED_ANSWERS.map((value) => ({
+  value,
+  label: ALREADY_FILLED_LABEL[value],
+}));
+
+/**
+ * Question three: whether there is anything in the container to plant into.
+ *
+ * The captain settled it on 24 August 2026 and it supersedes the card's own
+ * four-question contract. It is asked of every place and every container,
+ * because a pot on a sill needs compost exactly as a raised bed needs soil, and
+ * `fillVolume` in the engine reads the answer whatever the container is.
+ */
+const FILLED_QUESTION: Question = {
+  id: 'alreadyFilled',
+  question: 5,
+  title: IS_THERE_SOIL_IN_IT_ALREADY,
+  body: IF_IT_NEEDS_FILLING,
+  answered: { kind: 'choice', options: ALREADY_FILLED_OPTIONS },
+};
 
 /** The four answers to what is beside it, in the card's order. */
 const BESIDE_OPTIONS: readonly ChoiceOption[] = BESIDE_ANSWERS.map((value) => ({
@@ -250,7 +286,7 @@ export function questionsFor(
           answered: { kind: 'choice', options: ABOVE_OPTIONS },
         },
       ];
-  return [...opening, ...sizeQuestions(containerKind), ...closing];
+  return [...opening, ...sizeQuestions(containerKind), ...closing, FILLED_QUESTION];
 }
 
 /**
@@ -290,8 +326,31 @@ export function offeredWithin(
  * How many questions this branch asks, which is what the kicker counts to.
  *
  * @param exposure - Where the gardener said they would grow.
- * @returns Four outdoors, three under cover.
+ * @returns Five outdoors, four under cover.
  */
 export function totalQuestions(exposure: Exposure): number {
-  return isUnderCover(exposure) ? 3 : 4;
+  return isUnderCover(exposure) ? 4 : 5;
+}
+
+/**
+ * Which of the questions really being asked this one is, counting from one.
+ *
+ * The ordinal on a question is its identity, so the two cards can name it in
+ * their own prose and `QUESTION_LABEL` can hold one word for it wherever it is
+ * asked. What the kicker prints is a rank, because a place under cover is never
+ * asked what is above it: there its four questions carry the ordinals one, two,
+ * three and five, and printing the ordinal would read "5 of 4".
+ *
+ * A question spans more than one screen and the kicker holds still across them,
+ * which is why the rank is taken over the distinct ordinals rather than over the
+ * screens.
+ *
+ * @param questions - Every screen this branch will show, in order.
+ * @param question - The ordinal of the question being drawn.
+ * @returns Its place among the questions this branch asks.
+ */
+export function askedNumber(questions: readonly Question[], question: number): number {
+  const asked: number[] = [];
+  for (const one of questions) if (!asked.includes(one.question)) asked.push(one.question);
+  return asked.indexOf(question) + 1;
 }

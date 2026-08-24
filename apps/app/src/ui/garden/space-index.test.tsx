@@ -8,6 +8,7 @@ import {
   GARDEN_HEADING,
   GROWING_QUIETLY,
   NEEDS_YOU_TODAY,
+  RESTING,
 } from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import { plotScene } from '../../garden/plot';
@@ -69,13 +70,14 @@ function rowOf(id: string, name: string, need: SpaceRow['need'], next: string | 
     need,
     next,
     nextDate: null,
+    resting: false,
   };
 }
 
 const ASKING = rowOf('asking', 'Back beds', { role: 'late', word: ASKING_WORD }, null);
 const QUIET = rowOf('quiet', 'Greenhouse', null, QUIET_WORD);
 
-const INDEX: GardenIndex = { asking: [ASKING], quiet: [QUIET], summary: null };
+const INDEX: GardenIndex = { asking: [ASKING], quiet: [QUIET], resting: [], summary: null };
 
 /**
  * Draws the whole index in one palette.
@@ -85,11 +87,12 @@ const INDEX: GardenIndex = { asking: [ASKING], quiet: [QUIET], summary: null };
 async function drawTheIndex(
   scheme: ColorScheme,
   onAdd: () => void = () => undefined,
+  index: GardenIndex = INDEX,
 ): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
-      <SpaceIndex index={INDEX} onAdd={onAdd} onOpen={() => undefined} plantings={0} />
+      <SpaceIndex index={index} onAdd={onAdd} onOpen={() => undefined} plantings={0} />
     </ThemeProvider>,
   );
 }
@@ -254,5 +257,41 @@ describe('the pill at the right of the index bar', () => {
 
     expect(screen.getByText(AT_THE_INDEX)).toBeTruthy();
     expect(screen.queryByRole('button', { name: AT_THE_INDEX })).toBeNull();
+  });
+});
+
+describe.each(SCHEMES)('the beds at rest on the index, in %s', (scheme) => {
+  /** One row for a bed that is resting, which is a group of its own. */
+  const RESTED = { ...rowOf('rested', 'Front beds', null, null), resting: true };
+
+  /** The same index with a resting bed under the other two groups. */
+  const WITH_A_RESTED_BED: GardenIndex = { ...INDEX, resting: [RESTED] };
+
+  it('draws them last, under everything the garden is still being asked about', async () => {
+    await drawTheIndex(scheme, () => undefined, WITH_A_RESTED_BED);
+
+    expect(screen.getByText(RESTING)).toBeTruthy();
+    expect(screen.getByText(RESTED.name)).toBeTruthy();
+  });
+
+  it('draws no such heading at all where no bed is resting', async () => {
+    await drawTheIndex(scheme);
+
+    expect(screen.queryByText(RESTING)).toBeNull();
+  });
+
+  it('marks the drawing dashed, the same mark the carousel card carries', async () => {
+    await drawTheIndex(scheme, () => undefined, WITH_A_RESTED_BED);
+
+    expect(styleOf(thumbnailOf(RESTED))).toMatchObject({
+      borderStyle: 'dashed',
+      borderColor: color('border.strong', scheme),
+    });
+  });
+
+  it('leaves a bed being tended with no dash on it', async () => {
+    await drawTheIndex(scheme, () => undefined, WITH_A_RESTED_BED);
+
+    expect(styleOf(thumbnailOf(QUIET))['borderStyle']).toBeUndefined();
   });
 });

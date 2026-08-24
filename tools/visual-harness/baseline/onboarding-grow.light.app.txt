@@ -1,6 +1,7 @@
-picture sha256:3ad05085790f5baab1606a1b95db5cf682f9090f9185df9d8b2285a9716a0ff0
+picture sha256:21b69f6130512a87f08108b40df1348b7fe99796ffb7d997712b037ce7d35299
 
 2 of 7
+This one stays as you set it.
 Where will you grow?
 You can add more later. Start with one.
 Outdoors

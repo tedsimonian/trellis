@@ -64,8 +64,25 @@ export interface BandAppearance {
  * would be a warning about weather that has passed and the late hue would tell a
  * gardener they are in trouble for having been away.
  */
+/**
+ * The band over a bed at rest, on the bed's own screen.
+ *
+ * The resting hue and the leaf, which is exactly what `garden-paused-space.html`
+ * draws. It is stated here rather than beside the sentence because this file is
+ * where the vocabulary is, and it is stated above the table because the offer to
+ * rest a bed reads it: a band saying a bed is resting and a band asking whether
+ * one should be are one drawing, and two entries would be two places for the
+ * same pair to be wrong.
+ *
+ * The same pair `away` takes, and for the same reading in both cases: the band
+ * states something about the garden that nobody is in trouble over, so a hue
+ * that asks to be read would be the product raising its voice.
+ */
+export const RESTING_BAND: BandAppearance = { hue: 'rest', mark: 'leaf' };
+
 export const BAND_APPEARANCE = {
   away: { hue: 'rest', mark: 'leaf' },
+  offer: RESTING_BAND,
   offline: { hue: 'rest', mark: 'cloud' },
   replanned: { hue: 'rest', mark: 'clock' },
   stale: { hue: 'due', mark: 'alert' },

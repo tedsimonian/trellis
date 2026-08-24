@@ -166,6 +166,15 @@ function storeOf(plantings: number): SeasonHandle {
     setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
+    rest: () => undefined,
+    sayRestOffered: () => undefined,
+    sayStillTending: () => undefined,
+    setSun: () => undefined,
+    setFitting: () => undefined,
+    setContainerSize: () => undefined,
+    setContainerCount: () => undefined,
+    setContainerFilled: () => undefined,
+    addContainer: () => undefined,
     setCount: () => undefined,
     addPlanting: (plants) => {
       added.calls.push(plants);
@@ -236,7 +245,7 @@ describe('the way in, on the Garden tab', () => {
           onAddSpace={() => undefined}
           onOpenName={() => undefined}
           onOpenPurpose={() => undefined}
-          onRemoveSpace={() => undefined}
+          onOpenSettings={() => undefined}
           units={UNITS}
         />,
       ),

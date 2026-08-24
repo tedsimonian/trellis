@@ -18,9 +18,11 @@ import {
 import type { NextThing } from '../day/day';
 import type { FailureHue } from '../missing-answer';
 import type { Notice } from '../notice';
+import { nothingHasHappenedLine } from '../garden/copy';
 import { planMovedLine } from '../onboarding/copy';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { Band } from './band';
+import { Pressable } from './pressable';
 import { ChoiceButton } from './controls';
 import { RingedCheck } from './icons';
 import { PROSE_MEASURE } from './prose';
@@ -305,15 +307,21 @@ export function RuledSentence({ children }: { readonly children: string }): Reac
  *        against. Neither is bounded to a week: a forecast last reached ten
  *        months ago used to read "since Monday". See `nearDayName`.
  * @param props.onRetry - What the one action on the failed state does.
+ * @param props.onOffer - What the offer band opens, or null where nothing is
+ *        wired behind it. The same rule every other mark in this app keeps: a
+ *        band that promises a screen is drawn as a control only where the screen
+ *        exists, and without one it is still an honest statement.
  */
 export function NoticeStrip({
   notice,
   today,
   onRetry,
+  onOffer = null,
 }: {
   readonly notice: Notice;
   readonly today: string;
   readonly onRetry: () => void;
+  readonly onOffer?: (() => void) | null;
 }): React.JSX.Element {
   // The ruled late card carries at most one action, and a refusal has none: the
   // lattice has spoken and pressing anything would ask it the same question
@@ -334,7 +342,18 @@ export function NoticeStrip({
   // boundary and the mark the strip used to be drawn without. Which hue and which
   // mark is `band.ts`'s table rather than a choice made here.
   const { hue, mark } = bandAppearance(notice);
-  return <Band hue={hue} mark={mark} sentence={quietLine(notice, today)} />;
+  const band = <Band hue={hue} mark={mark} sentence={quietLine(notice, today)} />;
+  // The one band on this strip that is a way through rather than a statement.
+  // `scenario-offer-to-pause.html` draws it as "a band on the day, in the
+  // resting hue, which opens a screen", so the press is on the band rather than
+  // on a control beside it: a second control would put an answer on the strip,
+  // and the two answers belong on the screen behind it where the reasoning is.
+  if (notice.kind !== 'offer' || onOffer === null) return band;
+  return (
+    <Pressable accessibilityRole="button" onPress={onOffer}>
+      {band}
+    </Pressable>
+  );
 }
 
 /**
@@ -348,6 +367,7 @@ export function NoticeStrip({
 function quietLine(notice: QuietNotice, today: string): string {
   if (notice.kind === 'replanned') return planMovedLine(notice.movedJobs, notice.added);
   if (notice.kind === 'away') return awayLine(notice.away);
+  if (notice.kind === 'offer') return nothingHasHappenedLine(notice.offer.spaceName);
   return notice.kind === 'offline'
     ? offlineLine(nearDayName(notice.lastKnown, today))
     : staleWeatherLine(nearDayName(notice.lastKnown, today));

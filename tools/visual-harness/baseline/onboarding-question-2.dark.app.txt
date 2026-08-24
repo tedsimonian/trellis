@@ -1,7 +1,7 @@
-picture sha256:bf08eb651f1b737df3b6597a3233ca6dc4e6de1750bee0d8a5722af5992646ba
+picture sha256:2e479ea2e8255fc280efd684dedf27bca4b25f2ac32d6de3aaa9161e6f3a8c9d
 
 3 of 7
-2 of 4 · how big
+2 of 5 · how big
 How long is each bed?
 Near enough is fine. Compare it to something you already know the size of.
 Under 3 ft

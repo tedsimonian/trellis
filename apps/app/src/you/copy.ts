@@ -136,26 +136,17 @@ export function spacesLine(count: number): string {
  * did none of the three until 2026-08-13, when it became the day's own way in to
  * the garden instead: the row switches to the Garden tab, and a mark promising a
  * destination is drawn only where the destination exists. Adding a space landed
- * behind that tab, renaming landed with the naming card, and archiving is not
- * built anywhere in the product.
+ * behind that tab and renaming landed with the naming card, so two of the three
+ * verbs came back and archiving did not, because nothing in this product
+ * archives anything.
  *
- * So two of the card's three verbs come back and the third does not. It is a
- * subtraction from the system's own sentence rather than a phrase written here:
- * the verbs, their order and the noun are all the card's, and the one that names
- * nothing a gardener can reach is absent for the same reason the whole line was
- * replaced in the first place.
- *
- * **The card corrected its own third verb on 24 August 2026** and now writes
- * "Add, rename or rest a space", because the captain answered archiving with
- * resting and deleting. That leaves this line exactly where it was. Deleting a
- * space was built the same day, on the space's own block, but the card's third
- * verb is resting rather than deleting: resting is drawn on
- * `garden-paused-space.html` and is built nowhere, so the verb the row would
- * take is still a promise it cannot keep. It comes back the day a space can be
- * rested, and putting a fourth verb here instead would be this file writing a
- * sentence the design system did not.
+ * **The card took the third verb out itself on 24 August 2026**, and put resting
+ * in its place: the captain answered the same question with two acts that do
+ * exist, which are resting a bed and deleting one, and the card names resting as
+ * "the one of the two a gardener reaches this row looking for". So the verb the
+ * row was missing is back, and it names something a gardener can now reach.
  */
-export const SEE_THE_GARDEN = 'Add or rename a space';
+export const SEE_THE_GARDEN = 'Add, rename or rest a space';
 
 /**
  * What the weekly time budget row leads to, under the answer that stands.

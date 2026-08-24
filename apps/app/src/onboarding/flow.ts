@@ -92,6 +92,12 @@ export function nextAfter(
   kind: FlowKind,
 ): Cursor | null {
   switch (cursor.route) {
+    case 'Fixed':
+      // The preface leads to the flow's own first question, which is where the
+      // gardener lives on the first flow and where they will grow on the second.
+      return kind === 'another-space'
+        ? { route: 'Grow', question: 0 }
+        : { route: 'Live', question: 0 };
     case 'Live':
     case 'Town':
       // Step one has two ways on and the answer decides which, not the screen
@@ -154,8 +160,14 @@ export function backFrom(
   kind: FlowKind,
 ): Cursor | null {
   switch (cursor.route) {
-    case 'Live':
+    // Null on both flows, and the screen above turns it into two different
+    // things. On setting up nothing sits behind it, so no back control is drawn
+    // at all; on adding a bed it is the way out of the flow, which is the job
+    // the first question used to hold and which moves with the position.
+    case 'Fixed':
       return null;
+    case 'Live':
+      return { route: 'Fixed', question: 0 };
     case 'Town':
       return { route: 'Live', question: 0 };
     case 'Found':
@@ -163,7 +175,9 @@ export function backFrom(
         ? TOWN_CURSOR
         : { route: 'Live', question: 0 };
     case 'Grow':
-      return kind === 'another-space' ? null : { route: 'Found', question: 0 };
+      return kind === 'another-space'
+        ? { route: 'Fixed', question: 0 }
+        : { route: 'Found', question: 0 };
     case 'Greenhouse':
       return { route: 'Grow', question: 0 };
     case 'Question':

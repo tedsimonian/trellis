@@ -353,6 +353,27 @@ export function withPlantingIdentities(
   return { ...minted, plantings: { ...minted.plantings, ...plantings } };
 }
 
+/**
+ * The same identities with a container a later write named added to them.
+ *
+ * Folded into whatever the entry already held, exactly as the plants are: a bed
+ * gains containers one at a time, and each write names only the one it added.
+ * Without it a plant put into the new bed afterwards has nowhere to stand, since
+ * `plantingTarget` reads a container's identity out of this same map.
+ *
+ * @param minted - What the database calls the space and everything in it.
+ * @param key - The identifier the device knows the container by.
+ * @param containerId - What the database called the row it wrote.
+ * @returns The identities to record.
+ */
+export function withContainerIdentity(
+  minted: MintedGarden,
+  key: string,
+  containerId: string,
+): MintedGarden {
+  return { ...minted, containers: { ...minted.containers, [key]: containerId } };
+}
+
 /** The two rows one planting goes into, as `add_planting` addresses them. */
 export type PlantingTarget = Pick<NewPlantingInSpace, 'garden_space_id' | 'container_id'>;
 

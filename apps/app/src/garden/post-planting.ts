@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 
+import type { AddContainerCall } from './publish-container';
 import type { AddPlantingCall } from './publish-planting';
 import type { ReadSpacesCall } from './space-identity';
 
@@ -61,6 +62,30 @@ export const postPlanting: AddPlantingCall = async (planting) => {
   // untyped. Read it as unknown and let `plantingIdentityFrom` parse it, rather
   // than declaring a shape nothing checks; the garden write's own answer is
   // taken the same way.
+  const minted: unknown = response.data;
+  return { data: minted, error: response.error };
+};
+
+/**
+ * Hands one container to `add_container`.
+ *
+ * The same shape `postPlanting` has, against a function of the same shape: the
+ * space is named as a parameter and everything about the container travels as
+ * one document, so the columns a container is written from have one mapping
+ * rather than two. The answer is carried back because it is the identity the
+ * ledger records, and a container the account named that this handset never
+ * wrote down is a container no plant can ever be added to.
+ *
+ * @param container - The container, as the document the function takes.
+ * @returns Whatever Supabase said about it.
+ */
+export const postContainer: AddContainerCall = async (container) => {
+  const { garden_space_id: spaceId, ...columns } = container;
+  const response = await supabase
+    .rpc('add_container', { p_space: spaceId, p_container: columns })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  // Untyped for the reason `postPlanting` says: the client carries no generated
+  // database types yet, so the answer is read as unknown and parsed.
   const minted: unknown = response.data;
   return { data: minted, error: response.error };
 };

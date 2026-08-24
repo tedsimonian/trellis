@@ -319,19 +319,54 @@ export const HOW_WIDE_IS_EACH = 'How wide is each bed?';
 export const HOW_DEEP_IS_THE_SOIL = 'How deep is the soil?';
 
 /**
- * What each of the four questions is about, which the card draws as a kicker
- * over every screen: "1 of 4 · what and how many".
+ * What each of the five questions is about, which the card draws as a kicker
+ * over every screen: "1 of 5 · what and how many".
  *
  * Question one takes two screens and question two takes up to three, and the
- * kicker holds still across all of them. Four is the contract the gardener was
- * given, so the screens inside a question do not count themselves.
+ * kicker holds still across all of them. The count is the contract the gardener
+ * was given, so the screens inside a question do not count themselves.
+ *
+ * It is read by the question's own ordinal rather than by where the question
+ * falls in the list, because a place under cover is never asked what is above
+ * it and the four it is asked are still these words in this order.
  */
 export const QUESTION_LABEL = [
   'what and how many',
   'how big',
   'what is beside it',
   'what is above it',
+  'what is in it',
 ] as const;
+
+/**
+ * Question five, which is what is in the container before anything is sown.
+ *
+ * The captain settled it on 24 August 2026, and it supersedes the four-question
+ * contract `scenario-four-questions.html` used to state: setting up a space asks
+ * five questions, not four. `containers.already_filled` is what the answer
+ * writes, and `fillVolume` in the engine reads it, so a bed that says it is
+ * ready gets no filling job and a bed that says it is not gets one before
+ * anything is sown.
+ *
+ * It is asked last, after the two questions about the light, which is where both
+ * `scenario-four-questions.html` and `garden-containers.html` put it: the first
+ * numbers its own five panels `1 of 5` through `5 of 5` with this one at the
+ * end, and the second draws it as the last of the three questions adding a
+ * container asks. The number a gardener reads is a rank among the questions
+ * really being asked rather than this ordinal, so a place under cover, which is
+ * never asked what is above it, reads this one as four of four.
+ */
+export const IS_THERE_SOIL_IN_IT_ALREADY = 'Is there soil in it already?';
+
+/** The line under it, which says what answering either way costs. */
+export const IF_IT_NEEDS_FILLING =
+  'If it needs filling I will put that on your list before anything is sown.';
+
+/** The two answers, in the card's order. */
+export const ALREADY_FILLED_LABEL = {
+  yes: 'Yes, it is ready to plant',
+  no: 'No, I need to fill it',
+} as const;
 
 /**
  * What the size questions say under their heading.
@@ -1505,3 +1540,79 @@ const ADDED_NOUN: Readonly<Record<WireReplanAdded['noun'], string>> = {
   space: 'space',
   plant: 'plant',
 };
+
+/* ---------------------------------------------------------------------------
+ * What stays as you set it
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The heading of the screen at the head of both flows.
+ *
+ * The agent stating its own obligation rather than the gardener's, which is the
+ * difference between this and a terms screen. "Three things you cannot change"
+ * was the other candidate and it opens on a refusal.
+ */
+export const THREE_ANSWERS_I_WILL_HOLD_YOU_TO = 'Three answers I will hold you to';
+
+/** Under it: the reassurance first and the constraint second, which is the readable order. */
+export const EVERYTHING_ELSE_YOU_CAN_CHANGE =
+  'Everything else about a bed you can change whenever you like. These three are what I plan the whole season against, so once the bed exists they stay as you set them.';
+
+/** The heading over the three, in the gardener's own plain words. */
+export const THESE_THREE_STAY = 'These three stay';
+
+/** The heading over the rest. */
+export const THESE_YOU_CAN_CHANGE = 'These you can change';
+
+/**
+ * The five changeable answers, run together in one sentence.
+ *
+ * One sentence rather than five lines, because none of them needs a reason and a
+ * second list would make the screen read as a page of terms. The asymmetry is
+ * the point: the screen is about the three.
+ */
+export const WHAT_YOU_CAN_CHANGE_SENTENCE =
+  'What you call it. How much sun it really gets. What is in it and how big. What it is for. Whether I plan anything for it at all.';
+
+/**
+ * The way out, which is what stops the screen reading as a refusal.
+ *
+ * Named in the three shapes it takes, one per fixed answer, and the second
+ * sentence is what stops the first reading as a chore.
+ */
+export const YOU_MAKE_ANOTHER_BED =
+  'To grow somewhere else, or under glass, or facing another way, you make another bed. You can have as many as you like.';
+
+/** The band on each of the three screens that asks a fixed question. */
+export const THIS_ONE_STAYS = 'This one stays as you set it.';
+
+/** The control on setting up, which names the question behind it. */
+export const TELL_ME_WHERE_YOU_LIVE = 'Tell me where you live';
+
+/** The control on the flow that adds a bed, in the same shape. */
+export const TELL_ME_WHERE_IT_WILL_BE = 'Tell me where it will be';
+
+/**
+ * What the city line says on the flow that adds a bed.
+ *
+ * Both halves at once: where the answer came from, and that it is now this
+ * bed's for good.
+ */
+export const CARRIED_OVER_FROM_YOUR_ACCOUNT =
+  'Carried over from your account, and it stays with this bed.';
+
+/** What each of the three fixed answers is called, and why it is one. */
+export const FIXED_ANSWERS = [
+  {
+    name: 'Where it is.',
+    why: 'The frost dates and the length of the season all come from there.',
+  },
+  {
+    name: 'Whether it is under cover.',
+    why: 'A greenhouse and an open bed are two different plans.',
+  },
+  {
+    name: 'Which way it faces.',
+    why: 'It is my first guess at the sun, and you correct that guess whenever you like.',
+  },
+] as const;

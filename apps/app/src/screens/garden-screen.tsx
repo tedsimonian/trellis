@@ -49,12 +49,14 @@ export interface GardenWaysOut {
   /** What a naming row in the same block opens. */
   readonly onOpenName: (target: NameTarget) => void;
   /**
-   * What the last row of the same block opens, which is the confirmation, and
-   * it is pushed over the whole shell rather than over this tab:
-   * `component-confirm-destructive.html` gives it the screen with nothing else
-   * on it, so it has to cover the bar and the rail too.
+   * What the last row of the same block opens, which is what this bed is.
+   *
+   * The confirmation that takes a bed out is reached from there rather than from
+   * here as of 24 August 2026: `garden-space-settings.html` draws the block with
+   * this row last and no delete row on it, and puts deleting in that screen's
+   * own `Resting and removing` group, so the act has one door.
    */
-  readonly onRemoveSpace: (spaceId: string) => void;
+  readonly onOpenSettings: (spaceId: string) => void;
   /**
    * What the last card in the row under the plot opens, and what the control at
    * the foot of the index opens.
@@ -157,7 +159,7 @@ function OpenSpace({
   readonly garden: GardenHandle;
   readonly waysOut: GardenWaysOut;
 }): React.JSX.Element {
-  const { onOpenPurpose, onOpenName, onRemoveSpace, onAddSpace, onAddPlanting } = waysOut;
+  const { onOpenPurpose, onOpenName, onOpenSettings, onAddSpace, onAddPlanting } = waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   return (
@@ -190,8 +192,11 @@ function OpenSpace({
             onOpenPurpose={() => {
               onOpenPurpose(space.spaceId);
             }}
-            onRemove={() => {
-              onRemoveSpace(space.spaceId);
+            onOpenSettings={() => {
+              onOpenSettings(space.spaceId);
+            }}
+            onStartAgain={() => {
+              garden.startAgain(space.spaceId);
             }}
             space={space}
             units={units}

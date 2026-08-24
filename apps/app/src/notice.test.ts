@@ -11,6 +11,7 @@ const FRESH: NoticeInput = {
   refusedJob: null,
   replan: null,
   away: null,
+  offer: null,
 };
 
 /** What the gardener had just added, which is the sentence's second slot. */
@@ -171,5 +172,43 @@ describe('what the app says about the gardener having been away', () => {
     expect(noticeFor({ ...FRESH, away: ELEVEN_DAYS, saveFailed: true })).toEqual({
       kind: 'failed',
     });
+  });
+});
+
+describe('what the app says when it is offering to rest a bed', () => {
+  /** A bed handed eleven jobs since the second of May and answered about none. */
+  const BACK_BEDS = {
+    spaceId: 'space-back',
+    spaceName: 'Back beds',
+    jobs: 11,
+    since: '2026-05-02',
+  } as const;
+
+  it('says it on the morning it is owed', () => {
+    expect(noticeFor({ ...FRESH, offer: BACK_BEDS })).toStrictEqual({
+      kind: 'offer',
+      offer: BACK_BEDS,
+    });
+  });
+
+  it('outranks the plan-moved line and both freshness bands', () => {
+    // The same argument the away band rests on, one rung further down: this is
+    // said on one morning and then not again for another four whole weeks, so a
+    // band that is said again tomorrow must not be able to take it.
+    const stale = { ...FRESH, lastKnown: '2026-07-30', offer: BACK_BEDS };
+    expect(noticeFor(stale)?.kind).toBe('offer');
+    expect(noticeFor({ ...stale, reachability: 'unreachable' })?.kind).toBe('offer');
+    expect(noticeFor({ ...stale, replan: REPLANNED_UNSAID })?.kind).toBe('offer');
+  });
+
+  it('is outranked by the morning back, by a refusal and by a failed save', () => {
+    // A gardener who has been away for a fortnight has beds that have gone
+    // quiet by arithmetic, so the welcome is the thing that morning is for.
+    const away = { kind: 'nothing_ended', place: { kind: 'garden' }, days: 11 } as const;
+    expect(noticeFor({ ...FRESH, offer: BACK_BEDS, away })?.kind).toBe('away');
+    expect(noticeFor({ ...FRESH, offer: BACK_BEDS, refusedJob: 'Water the tomato' })?.kind).toBe(
+      'refused',
+    );
+    expect(noticeFor({ ...FRESH, offer: BACK_BEDS, saveFailed: true })?.kind).toBe('failed');
   });
 });

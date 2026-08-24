@@ -239,6 +239,7 @@ CREATE TYPE greenhouse_thermometer AS ENUM (
 -- How the greenhouse sheds heat, which decides whether a ventilation task is an instruction to the
 -- user or a note that it will happen by itself.
 CREATE TYPE greenhouse_ventilation AS ENUM (
+  'none',
   'manual_vents_only',
   'automatic_vent_openers',
   'powered_fan'

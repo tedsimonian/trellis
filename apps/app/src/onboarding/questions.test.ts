@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 
 import { roomForAFirstGarden } from '../entitlement/caps';
 import { CURRENT_ALLOWANCES } from '../entitlement/plan';
-import { isBed, offeredWithin, questionsFor, totalQuestions } from './questions';
+import { askedNumber, isBed, offeredWithin, questionsFor, totalQuestions } from './questions';
 
 /**
  * Step 3, and the count that is a contract.
  *
- * "Four questions, and never a fifth" is the card's own line, and the thing
- * that makes it hard to keep is that two of the four take several screens. So
+ * "Five questions, and never a sixth" is the card's own line, and the thing
+ * that makes it hard to keep is that two of the five take several screens. So
  * every test here separates the two: how many screens there are, and how many
  * questions those screens belong to.
  */
@@ -17,18 +17,64 @@ import { isBed, offeredWithin, questionsFor, totalQuestions } from './questions'
 const EVERYWHERE: readonly Exposure[] = ['outdoor', 'greenhouse', 'indoor'];
 
 describe('the count, which is the contract', () => {
-  it('never asks a fifth, wherever the gardener is growing', () => {
+  it('never asks a sixth, wherever the gardener is growing', () => {
     for (const exposure of EVERYWHERE) {
       const asked = new Set(questionsFor(exposure, 'raised_bed').map((one) => one.question));
-      expect(asked.size).toBeLessThanOrEqual(4);
-      expect(Math.max(...asked)).toBeLessThanOrEqual(4);
+      expect(asked.size).toBeLessThanOrEqual(5);
+      expect(Math.max(...asked)).toBeLessThanOrEqual(5);
     }
   });
 
-  it('promises three under cover and four outdoors, not four everywhere', () => {
-    expect(totalQuestions('outdoor')).toBe(4);
-    expect(totalQuestions('greenhouse')).toBe(3);
-    expect(totalQuestions('indoor')).toBe(3);
+  it('promises four under cover and five outdoors, not five everywhere', () => {
+    expect(totalQuestions('outdoor')).toBe(5);
+    expect(totalQuestions('greenhouse')).toBe(4);
+    expect(totalQuestions('indoor')).toBe(4);
+  });
+
+  it('asks the five in the order both cards draw them, fill last', () => {
+    // `scenario-four-questions.html` numbers its own five panels and puts what
+    // is in it at the end, after the two about the light, and
+    // `garden-containers.html` draws the same question as the last of the three
+    // adding a container asks. So the ordinals run in that order and the one a
+    // covered place drops is the fourth rather than the last.
+    expect([...new Set(questionsFor('outdoor', 'raised_bed').map((one) => one.question))]).toEqual([
+      1, 2, 3, 4, 5,
+    ]);
+    expect([
+      ...new Set(questionsFor('greenhouse', 'raised_bed').map((one) => one.question)),
+    ]).toEqual([1, 2, 3, 5]);
+  });
+
+  it('counts what it asks without a gap, however the ordinals fall', () => {
+    // A covered place is never asked what is above it, so its four questions
+    // carry the ordinals one, two, three and five. What the kicker prints is a
+    // rank among what is really asked, which is what stops it reading "5 of 4".
+    for (const exposure of EVERYWHERE) {
+      const questions = questionsFor(exposure, 'raised_bed');
+      const printed = [...new Set(questions.map((one) => askedNumber(questions, one.question)))];
+      expect(printed).toEqual(
+        Array.from({ length: totalQuestions(exposure) }, (_unused, index) => index + 1),
+      );
+    }
+  });
+
+  it('holds the kicker still across every screen of one question', () => {
+    // Question one takes two screens and question two takes three in a bed, and
+    // all five count the same number, which is the whole reason the line exists.
+    const questions = questionsFor('outdoor', 'raised_bed');
+    const sizes = questions.filter((one) => one.question === 2);
+    expect(sizes).toHaveLength(3);
+    expect(new Set(sizes.map((one) => askedNumber(questions, one.question))).size).toBe(1);
+  });
+
+  it('asks whether the container already holds its fill, of every place', () => {
+    // The captain settled it on 24 August 2026, against the card's own
+    // four-question contract: a pot on a sill needs compost exactly as a raised
+    // bed needs soil, and `fillVolume` in the engine reads the answer whatever
+    // the container is.
+    for (const exposure of EVERYWHERE) {
+      expect(questionsFor(exposure, 'pot').map((one) => one.id)).toContain('alreadyFilled');
+    }
   });
 
   it('asks exactly as many as it promised', () => {

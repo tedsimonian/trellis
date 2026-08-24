@@ -1131,6 +1131,8 @@ function probeGarden(lastFrostDoy: number): NewGarden {
         kind: 'raised_bed',
         label: 'one raised bed',
         depth_cm: 30,
+        length_cm: null,
+        width_cm: null,
         volume_l: 320,
         growing_medium: 'raised_bed_mix',
         // The gardener said the bed was already full when they described it,
@@ -1787,6 +1789,8 @@ const SECOND_BED: NewGarden = {
       kind: 'pot',
       label: 'three pots',
       depth_cm: 25,
+      length_cm: null,
+      width_cm: null,
       volume_l: 12,
       growing_medium: 'soilless_potting_mix',
       // Nobody was asked, which is the null every container written before
@@ -1966,6 +1970,8 @@ function probeBed(place: string): NewSpace & { readonly time_budget: string } {
         kind: 'grow_bag',
         label: 'one grow bag',
         depth_cm: 25,
+        length_cm: null,
+        width_cm: null,
         volume_l: 40,
         growing_medium: 'soilless_potting_mix',
         already_filled: null,
@@ -2295,6 +2301,286 @@ async function probeGardenEdits(db: PGlite): Promise<ProbeResult[]> {
     counted('plantings: every other group keeps what it held', 'rejected', otherGroups),
     archivedPurpose,
     archivedCount,
+  ];
+}
+
+/**
+ * A bed at rest, and the two dates that keep the offer from repeating.
+ *
+ * `0039_a_bed_can_rest.sql` is three columns and three functions, and what is
+ * proved here is the privilege model every other client-writable thing in this
+ * schema keeps, plus the two rules the columns themselves rest on.
+ *
+ * **Resting is not forward only and the other two are.** A day rests the bed and
+ * null starts it again, so refusing to move that date backwards would refuse the
+ * gardener's own answer; the two the offer keeps answer "when did this last
+ * happen", so an older day says nothing new and is ignored rather than refused.
+ *
+ * **A bed cannot have been rested tomorrow.** Resting records something the
+ * gardener has just done, which is where it parts from `shade_up_until`.
+ */
+async function probeResting(db: PGlite): Promise<ProbeResult[]> {
+  const { space } = await theBedWithASeedIn(db);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_space_resting: no session at all',
+    'rejected',
+    `SELECT set_space_resting('${space}', CURRENT_DATE);`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_space_resting: a bed belonging to somebody else',
+    'rejected',
+    `SELECT set_space_resting('${space}', CURRENT_DATE);`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'set_space_resting: a bed nothing at all names',
+    'rejected',
+    `SELECT set_space_resting('${NO_SUCH_ROW}', CURRENT_DATE);`,
+  );
+  const direct = await probe(
+    db,
+    'garden_spaces: the phone rests a bed by writing the column',
+    'rejected',
+    `UPDATE garden_spaces SET resting_since = CURRENT_DATE WHERE id = '${space}';`,
+  );
+  const tomorrow = await probe(
+    db,
+    'set_space_resting: a day that has not happened yet',
+    'rejected',
+    `SELECT set_space_resting('${space}', CURRENT_DATE + 1);`,
+  );
+  const rested = await probe(
+    db,
+    'set_space_resting: the gardener rests the bed',
+    'allowed',
+    `SELECT set_space_resting('${space}', CURRENT_DATE);`,
+  );
+  const restingNow = await countRows(
+    db,
+    `SELECT (resting_since = CURRENT_DATE)::int::text AS count
+       FROM garden_spaces WHERE id = '${space}';`,
+  );
+  const startedAgain = await probe(
+    db,
+    'set_space_resting: the gardener starts planning for it again',
+    'allowed',
+    `SELECT set_space_resting('${space}', NULL);`,
+  );
+  const tendedNow = await countRows(
+    db,
+    `SELECT (resting_since IS NULL)::int::text AS count
+       FROM garden_spaces WHERE id = '${space}';`,
+  );
+
+  const offered = await probe(
+    db,
+    'record_rest_offer: the product says it asked today',
+    'allowed',
+    `SELECT record_rest_offer('${space}', CURRENT_DATE);`,
+  );
+  const older = await probe(
+    db,
+    'record_rest_offer: an older day arrives afterwards',
+    'allowed',
+    `SELECT record_rest_offer('${space}', CURRENT_DATE - 30);`,
+  );
+  const heldTheLaterDay = await countRows(
+    db,
+    `SELECT (rest_offered_on = CURRENT_DATE)::int::text AS count
+       FROM garden_spaces WHERE id = '${space}';`,
+  );
+  const noDay = await probe(
+    db,
+    'record_rest_offer: an offer with no day on it',
+    'rejected',
+    `SELECT record_rest_offer('${space}', NULL);`,
+  );
+  const tending = await probe(
+    db,
+    'set_still_tending: the gardener says they are still there',
+    'allowed',
+    `SELECT set_still_tending('${space}', CURRENT_DATE);`,
+  );
+  const leftItResting = await countRows(
+    db,
+    `SELECT (resting_since IS NULL)::int::text AS count
+       FROM garden_spaces WHERE id = '${space}';`,
+  );
+
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archived = await probe(
+    db,
+    'set_space_resting: a bed they have put behind them',
+    'rejected',
+    `SELECT set_space_resting('${space}', CURRENT_DATE);`,
+  );
+  await asOwner(db);
+  await db.exec(
+    `UPDATE garden_spaces
+        SET archived_at = NULL, rest_offered_on = NULL, still_tending_said_on = NULL
+      WHERE id = '${space}';`,
+  );
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    direct,
+    tomorrow,
+    rested,
+    counted('garden_spaces: the bed is now resting', 'allowed', restingNow),
+    startedAgain,
+    counted('garden_spaces: the bed is being tended again', 'allowed', tendedNow),
+    offered,
+    older,
+    counted('garden_spaces: the offer keeps the later day', 'allowed', heldTheLaterDay),
+    noDay,
+    tending,
+    counted('garden_spaces: saying so never starts a bed again', 'allowed', leftItResting),
+    archived,
+  ];
+}
+
+/**
+ * What a space lets a gardener change afterwards, and what it does not.
+ *
+ * `0040_what_a_space_lets_you_change.sql` is the six setters behind the settings
+ * screen. What is proved here is the same privilege model, and the two rules
+ * that are this migration's own: a house is the only thing that can be told what
+ * is fitted in it, and a container joins a space the caller owns or joins
+ * nothing.
+ */
+async function probeSpaceSettings(db: PGlite): Promise<ProbeResult[]> {
+  const { space } = await theBedWithASeedIn(db);
+  await asOwner(db);
+  const container = await idOf(
+    db,
+    `SELECT id::text AS id FROM containers WHERE garden_space_id = '${space}' LIMIT 1;`,
+  );
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_space_sun: no session at all',
+    'rejected',
+    `SELECT set_space_sun('${space}', 4, 'partial');`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_space_sun: a bed belonging to somebody else',
+    'rejected',
+    `SELECT set_space_sun('${space}', 4, 'partial');`,
+  );
+  const strangerAdds = await probe(
+    db,
+    'add_container: a bed belonging to somebody else',
+    'rejected',
+    `SELECT add_container('${space}', '{"kind":"pot","label":"one pot","quantity":1,"depth_cm":25,"growing_medium":"soilless_potting_mix"}'::jsonb);`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const direct = await probe(
+    db,
+    'garden_spaces: the phone writes the sun columns itself',
+    'rejected',
+    `UPDATE garden_spaces SET sun_hours_estimate = 4 WHERE id = '${space}';`,
+  );
+  const sun = await probe(
+    db,
+    'set_space_sun: the gardener corrects the sun',
+    'allowed',
+    `SELECT set_space_sun('${space}', 4, 'partial');`,
+  );
+  const bothMoved = await countRows(
+    db,
+    `SELECT (sun_hours_estimate = 4 AND shade_level = 'partial')::int::text AS count
+       FROM garden_spaces WHERE id = '${space}';`,
+  );
+  const notAHouse = await probe(
+    db,
+    'set_greenhouse_thermometer: a bed that is not under glass',
+    'rejected',
+    `SELECT set_greenhouse_thermometer('${space}', 'digital_hygrometer');`,
+  );
+  const resized = await probe(
+    db,
+    'set_container_size: the gardener measures the bed again',
+    'allowed',
+    `SELECT set_container_size('${container}', 45, NULL, NULL, 500);`,
+  );
+  const sizeMoved = await countRows(
+    db,
+    `SELECT (depth_cm = 45 AND volume_l = 500)::int::text AS count
+       FROM containers WHERE id = '${container}';`,
+  );
+  const noDepth = await probe(
+    db,
+    'set_container_size: a container with no depth to root in',
+    'rejected',
+    `SELECT set_container_size('${container}', NULL, NULL, NULL, 500);`,
+  );
+  const counting = await probe(
+    db,
+    'set_container_quantity: the gardener counts them again',
+    'allowed',
+    `SELECT set_container_quantity('${container}', 3::smallint);`,
+  );
+  const noneOfThem = await probe(
+    db,
+    'set_container_quantity: a bed holding none of a thing',
+    'rejected',
+    `SELECT set_container_quantity('${container}', 0::smallint);`,
+  );
+  const countMoved = await countRows(
+    db,
+    `SELECT (quantity = 3)::int::text AS count FROM containers WHERE id = '${container}';`,
+  );
+  const added = await probe(
+    db,
+    'add_container: the gardener describes one more thing to plant in',
+    'allowed',
+    `SELECT add_container('${space}', '{"kind":"pot","label":"one pot","quantity":1,"depth_cm":25,"growing_medium":"soilless_potting_mix"}'::jsonb);`,
+  );
+  const nowHoldsTwo = await countRows(
+    db,
+    `SELECT (count(*) > 1)::int::text AS count FROM containers
+      WHERE garden_space_id = '${space}';`,
+  );
+
+  await asOwner(db);
+  await db.exec(`DELETE FROM containers WHERE garden_space_id = '${space}' AND label = 'one pot';`);
+  await db.exec(
+    `UPDATE containers SET depth_cm = 30, volume_l = 320, quantity = 1 WHERE id = '${container}';`,
+  );
+
+  return [
+    anonymous,
+    stranger,
+    strangerAdds,
+    direct,
+    sun,
+    counted('garden_spaces: the hours and the word moved together', 'allowed', bothMoved),
+    notAHouse,
+    resized,
+    counted('containers: the bed is the size it was measured at', 'allowed', sizeMoved),
+    noDepth,
+    counting,
+    noneOfThem,
+    counted('containers: the group holds what it was counted as', 'allowed', countMoved),
+    added,
+    counted('containers: the space now holds both of them', 'allowed', nowHoldsTwo),
   ];
 }
 
@@ -4649,6 +4935,8 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeGardenEdits(db)),
       ...(await probeSupplyMarks(db)),
       ...(await probeJobsDone(db)),
+      ...(await probeResting(db)),
+      ...(await probeSpaceSettings(db)),
       ...(await probeWhatWasDoneOnTheDay(db)),
       ...(await probeShadeStanding(db)),
       ...(await probeIsItFinished(db)),

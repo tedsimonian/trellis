@@ -26,6 +26,9 @@ import { confirmationOf, type Confirmation, type ConfirmationDegree } from '../d
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
 import { usePlanMoved } from '../day/use-plan-moved';
+import { useRestOffered } from '../day/use-rest-offered';
+import type { RestOffer } from '../garden/offer-to-rest';
+import type { Notice } from '../notice';
 import { textStyle, useThemed } from '../theme';
 import type { SeasonSheet } from '../season/sheet';
 import { ContentBlock } from '../ui/block';
@@ -450,6 +453,8 @@ interface DayViewProps {
   readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
   readonly onTakeOut: (removal: Removal) => void;
+  /** Pushes the screen the offer band opens, which asks about one bed. */
+  readonly onOfferRest: (offer: RestOffer) => void;
 }
 
 /** The job on the stage, or null in every other state. */
@@ -475,6 +480,26 @@ function confirmationOn(stage: Stage, season: Season, units: UnitPreferences): C
 }
 
 /**
+ * What pressing the strip does, which is nothing on six of the seven bands.
+ *
+ * The offer is the one band that opens a screen, and the bed it opens it about
+ * is named on the notice itself rather than looked up again: the band and the
+ * screen behind it have to be about one bed, and a second reading of which bed
+ * is owed an offer could answer differently on the frame after it was drawn.
+ *
+ * @param notice - What the strip is saying.
+ * @param onOfferRest - What the offer band opens.
+ * @returns The press, or null.
+ */
+function offerPress(notice: Notice, onOfferRest: (offer: RestOffer) => void): (() => void) | null {
+  if (notice.kind !== 'offer') return null;
+  const offer = notice.offer;
+  return () => {
+    onOfferRest(offer);
+  };
+}
+
+/**
  * Draws the whole screen from one reading of the day.
  *
  * Answering lives here rather than a layer up, because this is the first place
@@ -489,6 +514,7 @@ function DayView({
   onOpenGarden,
   onOpenTask,
   onTakeOut,
+  onOfferRest,
 }: DayViewProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
@@ -516,7 +542,12 @@ function DayView({
         <DayCount label={screen.countLine} />
         <View style={styles.stage}>
           {screen.notice === null ? null : (
-            <NoticeStrip notice={screen.notice} onRetry={day.retry} today={day.today} />
+            <NoticeStrip
+              notice={screen.notice}
+              onOffer={offerPress(screen.notice, onOfferRest)}
+              onRetry={day.retry}
+              today={day.today}
+            />
           )}
           <StageView
             asksIfCropIsFinished={aboutBeingFinished}
@@ -587,11 +618,14 @@ export function TasksScreen({
   onOpenGarden,
   onOpenTask,
   onTakeOut,
+  onOfferRest,
   showing,
 }: {
   readonly units: UnitPreferences;
   readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
+  /** Pushes the screen the offer band opens, which asks about one bed. */
+  readonly onOfferRest: (offer: RestOffer) => void;
   /**
    * Opens the confirmation over this screen, about one plant.
    *
@@ -616,6 +650,10 @@ export function TasksScreen({
   // rebuilt plan is said once, on the first day the day is seen after it, so
   // the day that draws it is the day that writes it down. See `use-plan-moved.ts`.
   usePlanMoved(screen?.notice ?? null, day.today, showing);
+  // The same thing again for the offer band, and the reason it is separate is
+  // that the two write different fields on different rows: one is the season's
+  // own note that the plan-moved line was said, and this is a date on one bed.
+  useRestOffered(screen?.notice ?? null, day.today, showing);
 
   // No skeleton, ever. The plan and the forecast are cached, so this screen
   // opens on the day it already had; the only read is what the gardener
@@ -625,6 +663,7 @@ export function TasksScreen({
   return (
     <DayView
       day={day}
+      onOfferRest={onOfferRest}
       onOpenGarden={onOpenGarden}
       onOpenTask={onOpenTask}
       onTakeOut={onTakeOut}

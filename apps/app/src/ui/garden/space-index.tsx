@@ -9,6 +9,7 @@ import {
   AT_THE_INDEX,
   NEEDS_YOU_TODAY,
   NOTHING_DATED,
+  RESTING,
   gardenMeta,
 } from '../../garden/copy';
 import {
@@ -242,6 +243,16 @@ function createStyles(scheme: ColorScheme) {
       borderWidth: tokens.border.hairline,
       overflow: 'hidden',
     },
+    // A bed at rest. `.index .sp.resting .thumb` is `1px dashed
+    // var(--border-strong)`, which is this row's own width with the style and
+    // the colour changed and nothing else: the dash is the mark this system
+    // already spends on a thing that is present and set apart, so nothing new is
+    // minted for resting. Nothing is greyed and nothing is dimmed, because the
+    // bed has not gone anywhere.
+    thumbResting: {
+      borderColor: color('border.strong', scheme),
+      borderStyle: 'dashed',
+    },
   });
 }
 
@@ -274,7 +285,7 @@ function SpaceRowView({
       <SpaceThumbnail
         height={THUMBNAIL_HEIGHT}
         scene={row.scene}
-        style={styles.thumb}
+        style={[styles.thumb, row.resting && styles.thumbResting]}
         width={INDEX_THUMBNAIL_WIDTH}
       />
       <View style={styles.rowBody}>
@@ -356,7 +367,10 @@ export function SpaceIndex({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
-  const spaces = index.asking.length + index.quiet.length;
+  // Every space the gardener has, resting ones included: the card's own table
+  // says the count of a gardener's spaces counts a resting bed, "because it is
+  // still theirs".
+  const spaces = index.asking.length + index.quiet.length + index.resting.length;
 
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
@@ -370,6 +384,18 @@ export function SpaceIndex({
         <ScrollView contentContainerStyle={styles.pageContent}>
           <GroupView heading={NEEDS_YOU_TODAY} onOpen={onOpen} quiet={false} rows={index.asking} />
           <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
+          {/*
+            Third, last, and under a heading of its own.
+            `garden-paused-space.html`: "The index is sorted by what needs the
+            gardener, and a resting bed needs nothing, so it sits under
+            everything that does. Its own group heading is what stops it reading
+            as the quietest of the quiet beds, which is a different thing and is
+            the group above it."
+
+            It is drawn `quiet`, because the card sets a resting row's name in
+            exactly the weight and ink a quiet row's takes.
+          */}
+          <GroupView heading={RESTING} onOpen={onOpen} quiet rows={index.resting} />
           {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
           {/*
             Last, under the sentence that closes the list, for the reason the

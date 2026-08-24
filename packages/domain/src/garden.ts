@@ -388,6 +388,23 @@ export const containerSchema = z.strictObject({
    * rather than a warning: a radish in a 5 cm tray does not grow a radish.
    */
   depth_cm: z.number().positive(),
+  /**
+   * How long one of these is, in centimetres, or absent where nobody was asked.
+   *
+   * Onboarding has always asked how long and how wide a bed is, multiplied both
+   * by the depth into `volume_l` and thrown the two answers away, so no surface
+   * could state a size back to a gardener and no surface could let them correct
+   * one. `garden-containers.html` draws a row for each of the three, so the two
+   * that were discarded are kept from 24 August 2026.
+   *
+   * Optional, and absent means nobody was asked rather than meaning nothing: a
+   * pot and a grow bag are never asked, because neither is a box a length and a
+   * width describe, and no container described before that day was either. That
+   * is the same reading `already_filled` below takes.
+   */
+  length_cm: z.number().positive().optional(),
+  /** How wide one of these is, in centimetres, on the same terms as the length. */
+  width_cm: z.number().positive().optional(),
   volume_l: z.number().positive().optional(),
   /**
    * What the container is actually filled with.
@@ -935,6 +952,46 @@ const spaceShapeSchema = z.strictObject({
   grow_light: growLightSchema,
   greenhouse: greenhouseProfileSchema.optional(),
   greenhouse_readings: z.array(greenhouseReadingSchema).default([]),
+  /**
+   * The day the gardener rested this bed, or absent while they are tending it.
+   *
+   * The captain's decision of 24 August 2026: "a paused space generates nothing
+   * and spends none of the weekly time budget". `garden-paused-space.html` calls
+   * that resting, because a gardener rests a bed and a product pauses a record,
+   * and it is emphatic about the three things resting is not: not archiving, not
+   * deleting and not hiding. The bed is drawn everywhere a bed is drawn, the
+   * plants in it go on growing, and the diary keeps everything that happened.
+   * The only thing that stops is the product asking anything of it.
+   *
+   * One date and not a flag, so every surface reads one field and no two of them
+   * can disagree about the state; the band on the bed states the day, which is
+   * what a gardener who does not remember doing it needs. `generateCandidates`
+   * is the one reader that matters: a resting space produces no candidate at
+   * all rather than producing candidates that are then filtered, which is what
+   * keeps it out of the weekly count without the count having to know about
+   * resting.
+   */
+  resting_since: z.string().min(1).optional(),
+  /**
+   * The day the product last offered to rest this bed, or absent where it never
+   * has.
+   *
+   * `scenario-offer-to-pause.html`: the offer is drawn on the first day the
+   * condition is met and then not again, "in the same one-value-moving-one-way
+   * shape the plan-moved line uses". A gardener who ignores it has answered *not
+   * now*, and the offer comes back only after another whole stretch of silence
+   * measured from this day.
+   */
+  rest_offered_on: z.string().min(1).optional(),
+  /**
+   * The day the gardener last said they are still tending this bed, or absent
+   * where they never have.
+   *
+   * Stored because keeping a bed is an answer rather than the absence of one:
+   * "a gardener who says they are still tending a bed and is asked again seven
+   * days later has been told the product was not listening."
+   */
+  still_tending_said_on: z.string().min(1).optional(),
   containers: z.array(containerSchema).min(1),
   plantings: z.array(plantingSchema).default([]),
 });
@@ -1002,4 +1059,90 @@ function checkPlantingContainers(space: RefinedSpace, ctx: z.RefinementCtx): voi
       });
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// A bed at rest.
+// ---------------------------------------------------------------------------
+
+/**
+ * Whether the product is planning anything for this bed.
+ *
+ * One reading of `resting_since`, so nothing anywhere else compares that field
+ * against `undefined` for itself. The generator, the drawing, the index row, the
+ * carousel card and the offer all ask this.
+ *
+ * @param space - The garden space.
+ * @returns True where the gardener has rested it.
+ */
+export function isResting(space: Pick<GardenSpace, 'resting_since'>): boolean {
+  return space.resting_since !== undefined;
+}
+
+/**
+ * The bed, rested from a day, or being tended again.
+ *
+ * Resting is the one answer on a space that really does move both ways, which
+ * is why this takes the day rather than only ever moving forward like the two
+ * below it: a gardener rests a bed in May, starts it again in June and may rest
+ * it again in August, and each of those is the true answer at the time.
+ *
+ * @param space - The garden space.
+ * @param on - The day it was rested, as `YYYY-MM-DD`, or null to tend it again.
+ * @returns The space, or the same one where nothing moved.
+ */
+export function withResting<T extends GardenSpace>(space: T, on: string | null): T {
+  const next = on ?? undefined;
+  if (space.resting_since === next) return space;
+  if (next === undefined) return withoutTheKey(space, 'resting_since');
+  return { ...space, resting_since: next };
+}
+
+/**
+ * The same object with one optional key gone rather than set to nothing.
+ *
+ * Absent and `undefined` are two different things here: every garden shape is a
+ * strict schema with `exactOptionalPropertyTypes` over it, so a key present and
+ * holding nothing fails to parse where an absent one is simply unanswered.
+ * Rebuilding the object is what removes it, because a destructured rest binding
+ * leaves a name nothing reads and mutating the argument would be worse.
+ *
+ * @param held - The object.
+ * @param key - The key to leave out.
+ * @returns The object without it.
+ */
+function withoutTheKey<T extends object>(held: T, key: string): T {
+  return Object.fromEntries(Object.entries(held).filter(([name]) => name !== key)) as T;
+}
+
+/**
+ * The bed, with the day the product last offered to rest it.
+ *
+ * Forward only, for the reason `withShadeUp` is: the offer is said once and
+ * comes back only after another whole stretch counted from this day, so an
+ * earlier day arriving late must not pull the reckoning back and ask again.
+ *
+ * @param space - The garden space.
+ * @param on - The day the offer was drawn, as `YYYY-MM-DD`.
+ * @returns The space, or the same one where it already knew a later day.
+ */
+export function withRestOffered<T extends GardenSpace>(space: T, on: string): T {
+  if (on <= (space.rest_offered_on ?? '')) return space;
+  return { ...space, rest_offered_on: on };
+}
+
+/**
+ * The bed, with the day the gardener last said they are still tending it.
+ *
+ * Forward only, for the same reason the day above is. Keeping a bed is an
+ * answer rather than the absence of one, and this is what stops the offer coming
+ * back next week to a gardener who has already said they are still there.
+ *
+ * @param space - The garden space.
+ * @param on - The day they said so, as `YYYY-MM-DD`.
+ * @returns The space, or the same one where it already knew a later day.
+ */
+export function withStillTending<T extends GardenSpace>(space: T, on: string): T {
+  if (on <= (space.still_tending_said_on ?? '')) return space;
+  return { ...space, still_tending_said_on: on };
 }

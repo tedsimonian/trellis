@@ -461,8 +461,9 @@ export const ONBOARDING_PAGE_ID = 'onboarding-page';
 /**
  * The frame: the way back, the progress, the stage and the foot.
  *
- * @param props.progress - How far along, from nought to one.
- * @param props.count - The words beside the track.
+ * @param props.progress - How far along, from nought to one, or null on a
+ *        screen that is not one of the steps and so draws no track at all.
+ * @param props.count - The words beside the track, or null on the same screen.
  * @param props.onBack - What the back control does, or null on a screen with no way back.
  * @param props.children - The stage.
  * @param props.foot - What sits under it, pinned, or null.
@@ -476,8 +477,8 @@ export function OnboardingFrame({
   foot = null,
   listed = false,
 }: {
-  readonly progress: number;
-  readonly count: string;
+  readonly progress: number | null;
+  readonly count: string | null;
   readonly onBack: (() => void) | null;
   readonly children: React.ReactNode;
   readonly foot?: React.ReactNode;
@@ -512,7 +513,14 @@ export function OnboardingFrame({
             </Pressable>
           )}
         </View>
-        <StepBar count={count} progress={progress} />
+        {/*
+          A screen that asks nothing draws no track. Setting up promises seven
+          steps and shows the count "because a progress bar with no number is a
+          promise nobody made", so counting a screen that answers no question
+          would break that promise in the other direction. See
+          `scenario-what-is-fixed.html`.
+        */}
+        {count === null || progress === null ? null : <StepBar count={count} progress={progress} />}
         <ScrollView
           contentContainerStyle={listed ? styles.stageList : styles.stage}
           style={styles.scroll}

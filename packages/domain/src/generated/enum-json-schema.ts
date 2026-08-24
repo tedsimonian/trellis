@@ -204,7 +204,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
     description:
       'How the greenhouse sheds heat, which decides whether a ventilation task is an instruction to the user or a note that it will happen by itself.',
     type: 'string',
-    enum: ['manual_vents_only', 'automatic_vent_openers', 'powered_fan'],
+    enum: ['none', 'manual_vents_only', 'automatic_vent_openers', 'powered_fan'],
   },
   grow_light: {
     description:

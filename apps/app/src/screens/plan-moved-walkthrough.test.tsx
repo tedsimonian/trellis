@@ -147,6 +147,7 @@ function BehindTheGate({ showing }: { readonly showing: boolean }): React.JSX.El
   if (store.season === null) return null;
   return (
     <TasksScreen
+      onOfferRest={() => undefined}
       onOpenGarden={() => undefined}
       onOpenTask={() => undefined}
       onTakeOut={() => undefined}

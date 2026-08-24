@@ -370,10 +370,25 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     depth_cm: depthCm,
     // Only a bed, and only because its volume is a box the product can
     // multiply out. See `bedVolumeLitres`.
+    //
+    // The two answers behind that volume are kept beside it from 24 August
+    // 2026. They were asked and discarded before that, so a container could
+    // state a volume and could never state its own size back, which is what
+    // `garden-containers.html` draws a row for each of.
     ...(lengthCm === null || widthCm === null
       ? {}
-      : { volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm) }),
+      : {
+          length_cm: lengthCm,
+          width_cm: widthCm,
+          volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm),
+        }),
     quantity: answers.count,
+    // Question three, and the key is left off rather than set to nothing where
+    // nobody answered: absent is the third answer, and it is what every
+    // container written before the question existed carries. `fillVolume` in
+    // the engine reads it that way and raises the filling job exactly as it
+    // already did.
+    ...(answers.alreadyFilled === null ? {} : { already_filled: answers.alreadyFilled === 'yes' }),
   };
   return gardenSpaceSchema.parse({
     id,

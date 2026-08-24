@@ -1,4 +1,5 @@
 import type { Away } from './day/away';
+import type { RestOffer } from './garden/offer-to-rest';
 import type { WireReplan, WireReplanAdded } from './generated/seeded-season';
 
 /**
@@ -66,7 +67,23 @@ export type Notice =
    * gone by itself the next. What it says is `day/away.ts`'s, which takes the
    * garden and answers one of three shapes.
    */
-  | { readonly kind: 'away'; readonly away: Away };
+  | { readonly kind: 'away'; readonly away: Away }
+  /**
+   * The product offering to rest a bed nobody has answered anything about.
+   *
+   * The seventh, and the one band on this strip that opens a screen.
+   * `scenario-offer-to-pause.html` puts it here rather than on a card: "The
+   * day's cards are the gardening, and the cap on them is a promise about how
+   * much the product asks of somebody in one morning. This is a question about
+   * the product's own behaviour, so it goes where the plan-moved line, the
+   * offline line and the stale-forecast line already go, above the day's work
+   * and outside its count."
+   *
+   * It is never a notification, for the reason the same card gives: sending a
+   * push about a bed somebody has been ignoring for a month is the product
+   * interrupting a person to point out something they did not do.
+   */
+  | { readonly kind: 'offer'; readonly offer: RestOffer };
 
 /** Whether the app could reach anything the last time it tried. */
 export type Reachability = 'reachable' | 'unreachable' | 'unknown';
@@ -110,6 +127,14 @@ export interface NoticeInput {
    * and the diary has no absence to report: the sentence is the day's alone.
    */
   readonly away: Away | null;
+  /**
+   * The bed the product is offering to rest, or null where it is offering none.
+   *
+   * Decided in `garden/offer-to-rest.ts` from the days the plan handed each bed
+   * work, the answer log and two dates on the space, and passed in for the
+   * reason the absence is: this module holds no garden.
+   */
+  readonly offer: RestOffer | null;
 }
 
 /**
@@ -122,7 +147,11 @@ export interface NoticeInput {
  * is what somebody who has been away is actually worried about; the two under
  * it are said again tomorrow and this one is not, and a gardener back from a
  * fortnight away always has a stale forecast, so ranking it under one would
- * mean it was never drawn at all. Then a rebuilt plan, because it is the only
+ * mean it was never drawn at all. Then the offer to rest a bed, on the same
+ * argument one rung further down: it is said on one morning and, if it is
+ * ignored, not again for another four whole weeks, so a band that is said again
+ * tomorrow must not be able to take the one morning it has. Then a rebuilt plan,
+ * because it is the only
  * other one the gardener has never been told and the only other one that goes
  * away on its own. Then no signal, because it explains the staleness underneath
  * it. Staleness last, and it is said out loud rather than left to be inferred:
@@ -138,6 +167,8 @@ export function noticeFor(input: NoticeInput): Notice | null {
   if (input.saveFailed) return { kind: 'failed' };
   const away = input.away;
   if (away !== null) return { kind: 'away', away };
+  const offer = input.offer;
+  if (offer !== null) return { kind: 'offer', offer };
   return replanNotice(input) ?? freshnessNotice(input);
 }
 

@@ -706,6 +706,32 @@ const PURPOSE_ROW = 'What this bed is for';
 const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
 
 /**
+ * The settings row at the foot of a space, which is what opens the bed's own
+ * settings.
+ *
+ * The line under it rather than the heading, for the reason `PURPOSE_ROW` gives:
+ * the heading is the three facts this bed is planned against, so naming it would
+ * tie the harness to whichever garden the app ships with.
+ */
+const SETTINGS_ROW = 'What I plan this bed against';
+
+/**
+ * The last group of that screen, which nothing else in the product draws.
+ *
+ * There is deliberately no second picture of this screen scrolled to its foot,
+ * the way there is of a space: on the app's own garden the whole of it fits one
+ * page, so the two captures came out byte-identical and a second surface would
+ * be one picture filed under two names.
+ */
+const RESTING_AND_REMOVING = 'Resting and removing';
+
+/** The row that opens the resting screen while the bed is still being tended. */
+const BEING_TENDED_ROW = 'Being tended';
+
+/** The question that screen asks, which nothing beneath it asks. */
+const AM_I_PLANNING_FOR_THIS_BED = 'Am I planning for this bed?';
+
+/**
  * The naming row for the space itself, at the head of the same block.
  *
  * The caption rather than the heading, for the reason `PURPOSE_ROW` gives: the
@@ -1181,6 +1207,28 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // side by side and are meant to be the same words.
     drawnWhen: WHAT_IS_THIS_BED_FOR,
     steps: ['Garden', PURPOSE_ROW],
+  },
+  {
+    name: 'garden-settings',
+    summary: "A bed's own settings: what it is planned against, and what of that can be changed.",
+    signedIn: true,
+    // Pushed over the Garden tab for the reason the purpose screen is, and told
+    // apart from the space beneath it by the innermost focused route.
+    titledWhen: 'Settings',
+    // The last group, which nothing beneath this screen draws. The three facts
+    // at the head of it are the space's own row above, so naming those would
+    // pass on the screen this one was opened from.
+    drawnWhen: RESTING_AND_REMOVING,
+    steps: ['Garden', SETTINGS_ROW],
+  },
+  {
+    name: 'garden-resting',
+    summary:
+      'Whether the product plans for one bed at all, asked as two answers and no confirmation.',
+    signedIn: true,
+    titledWhen: 'Resting',
+    drawnWhen: AM_I_PLANNING_FOR_THIS_BED,
+    steps: ['Garden', SETTINGS_ROW, BEING_TENDED_ROW],
   },
   {
     name: 'garden-name',

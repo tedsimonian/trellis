@@ -1,6 +1,7 @@
-picture sha256:cfcc4d23428b91c7ea2ccf59d73cf62609d4befc6113280f7f232bdfc509d7b5
+picture sha256:6791c7b166d159482c49eb132f43039f1f5b1930762fe11edb042814aa637901
 
 1 of 6
+This one stays as you set it.
 Where will you grow?
 Outdoors
 In a greenhouse

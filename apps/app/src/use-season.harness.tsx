@@ -91,6 +91,33 @@ const HARNESS_HANDLE: SeasonHandle = {
   setContainerLabel: () => {
     // The same, for what they call the thing the plants are in.
   },
+  rest: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  sayRestOffered: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  sayStillTending: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  setSun: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  setFitting: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  setContainerSize: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  setContainerCount: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  setContainerFilled: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  addContainer: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
   setCount: () => {
     // The same, for the count on a group. The counted field is photographed by
     // opening it, and a run never has to see the number move.

@@ -1,11 +1,11 @@
-picture sha256:c5bc2493a684bd18d9e749e42ff20437b4f9057eb3d0b95aeb878a4a4f3283d0
+picture sha256:99713fbcc253b925056094c2ce6d9f976bedad7891a1ac54186d1fd05f6e1b6a
 
 You
 Your garden
 Minneapolis, MN
 Zone 5a, last frost around 21 April
 1 space
-Add or rename a space
+Add, rename or rest a space
 About 10 minutes a week
 How many jobs I hand you in a week
 How I reach you

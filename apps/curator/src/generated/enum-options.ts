@@ -932,6 +932,13 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       'How the greenhouse sheds heat, which decides whether a ventilation task is an instruction to the user or a note that it will happen by itself.',
     options: [
       {
+        value: 'none',
+        label: 'none',
+        rationale:
+          "No vents at all, which is a real greenhouse and the answer the space's own settings screen collects when the gardener says none are fitted. Nothing can be opened, so no venting task is raised: telling somebody to open a vent that is not there is worse than saying nothing.",
+        reserved: null,
+      },
+      {
         value: 'manual_vents_only',
         label: 'manual_vents_only',
         rationale: 'Someone has to open and close them, so an excursion becomes a task.',
