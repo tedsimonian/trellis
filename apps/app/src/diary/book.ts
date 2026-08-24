@@ -1,12 +1,12 @@
 import {
   formatIsoDate,
-  parseIsoDate,
   type GardenSpace,
   type Planting,
+  type Task,
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import { endOfTheGrowingSeason, synthesise } from '@trellis/task-engine';
+import { endOfTheGrowingSeason, seasonYearOf, synthesise } from '@trellis/task-engine';
 
 import { daysBetween, monthKey, monthName } from '../day/calendar';
 import { freezingFigures } from '../day/frost';
@@ -212,6 +212,28 @@ export interface DiaryChrome {
 }
 
 /**
+ * The two lines a task files, or null for the one family that files none.
+ *
+ * That family is `observe.confirm`, which carries no diary pair at all.
+ * Answering a question is not something that happened in the garden: it is how
+ * the record of something else gets settled, and the entry it settles is the
+ * missed job's own, filed on the day the gardener named. A book that also wrote
+ * "checked the beetroot" beside "watered the beetroot" would be the log the
+ * design system's diary card says a diary must not become.
+ *
+ * Lifted out of `entryFor` so the pair is narrowed once rather than tested in
+ * one place and read in another, which is also what keeps that function under
+ * the complexity gate.
+ *
+ * @param task - The synthesised task.
+ * @returns Its headline and note, or null.
+ */
+function diaryLines(task: Task): { readonly headline: string; readonly note: string } | null {
+  if (task.diary_headline === null || task.diary_note === null) return null;
+  return { headline: task.diary_headline, note: task.diary_note };
+}
+
+/**
  * One entry, or null when the job it records files none.
  *
  * Two reasons for null and they are different facts. A log written against an
@@ -220,12 +242,7 @@ export interface DiaryChrome {
  * because inventing a sentence for it would be exactly the thing the template
  * catalogue exists to prevent.
  *
- * The second is `observe.confirm`, which carries no diary pair at all. Answering
- * a question is not something that happened in the garden: it is how the record
- * of something else gets settled, and the entry it settles is the missed job's
- * own, filed on the day the gardener named. A book that also wrote "checked the
- * beetroot" beside "watered the beetroot" would be the log the design system's
- * diary card says a diary must not become.
+ * The second is a family that files nothing at all, which is `diaryLines`.
  */
 function entryFor(
   completion: Completion,
@@ -239,13 +256,14 @@ function entryFor(
   // diary does not read. The window's own start is the honest value to hand it:
   // it is a property of the job rather than a clock this module went looking for.
   const task = synthesise(candidate, candidate.window_start, units);
-  if (task.diary_headline === null || task.diary_note === null) return null;
+  const lines = diaryLines(task);
+  if (lines === null) return null;
   return {
     entry: {
       id: completion.taskId,
       date: completion.effectiveOn,
-      headline: task.diary_headline,
-      note: task.diary_note,
+      headline: lines.headline,
+      note: lines.note,
       freezing: freezingFigures(task, units),
       place: placeOf(season, candidate),
       firstOfYear: FIRSTS_OF_THE_YEAR.has(completion.taskId),
@@ -264,8 +282,7 @@ function entryFor(
 const ENDING_KEY = ':came-to-nothing';
 
 /**
- * The day the season ends for the garden being read, or null where there is no
- * season to read it off.
+ * The day the season ends for one plant, which is the day it was ended on.
  *
  * **The engine's own date and never a second one.** `endOfTheGrowingSeason` is
  * the median first autumn frost, which is the day `replaySeason` walks its plan
@@ -273,28 +290,22 @@ const ENDING_KEY = ':came-to-nothing';
  * tender plant on. Reading it here rather than storing a day beside the status
  * is what stops the book and the plan disagreeing about when a season stopped.
  *
- * The year is the season's own first day rather than today, so a book opened in
- * January still dates last autumn's endings in last autumn.
+ * **The year is the plant's own and never the plan's.** It was read off
+ * `season.days[0].date` until 24 August 2026, which agreed with `seasonYearOf`
+ * in `packages/task-engine/src/end.ts` only while the plan kept every day it had
+ * ever held. Two things move that first day into a later year: the restore path,
+ * which plans from a fresh forecast, and the trim in `season/trim.ts`, which
+ * keeps only the current season's plan days. Under either one a plant that died
+ * in the autumn of 2027 was dated by the 2028 frost, so the book carried nothing
+ * at all for the whole of 2028 and then filed an entry a year after the plant
+ * died. There is one reading of it now and it is the engine's.
  *
- * **That last claim is only true on the local path now, and it must not be read
- * as an invariant.** `seasonYearOf` in `packages/task-engine/src/end.ts` ends a
- * plant on its own `started_on` year, while this reads the season's first day.
- * The two agree wherever the season was rebuilt in place, because that keeps
- * every day before today and the first day stays in the season's own year. They
- * diverge on the restore path, which plans from a fresh forecast, so the
- * season's first day is the day the gardener came back: a tender planting
- * started 2027-05-01 and restored on 2028-04-20 is stored `failed` by the engine
- * while this answers 2028-10-14, so `endingsOf` files nothing for the whole of
- * 2028 and then files an entry a year after the plant died. It is being settled
- * in `trellis-ending-is-a-fact-about-a-day` rather than here.
- *
- * @param season - The season.
- * @returns The day, as `YYYY-MM-DD`, or null.
+ * @param season - The season, for the climate cell it was planned against.
+ * @param planting - The plant whose ending is being dated.
+ * @returns The day, as `YYYY-MM-DD`.
  */
-function seasonEndsOn(season: Season): string | null {
-  const first = season.days[0]?.date;
-  if (first === undefined) return null;
-  return formatIsoDate(endOfTheGrowingSeason(season.climate, parseIsoDate(first).getUTCFullYear()));
+function seasonEndsOn(season: Season, planting: Planting): string {
+  return formatIsoDate(endOfTheGrowingSeason(season.climate, seasonYearOf(planting)));
 }
 
 /**
@@ -302,22 +313,26 @@ function seasonEndsOn(season: Season): string | null {
  *
  * Null where the crop has no curated record, which is the same refusal every
  * other surface makes for the same reason: there is no name to put in the
- * sentence, and that is not a reason to drop the rest of the book.
+ * sentence, and that is not a reason to drop the rest of the book. Null too
+ * where the plant's own season has not ended yet, because the garden's status
+ * and the app's clock are settled by two different hooks and a book that stated
+ * a plant would come to nothing would be a prediction.
  *
  * @param planting - The planting the season left `failed`.
  * @param space - The space it stood in, which is the line under the note.
- * @param season - The season, for the curated record behind the crop.
- * @param on - The day the season ended, as `YYYY-MM-DD`.
+ * @param season - The season, for the curated record and the climate cell.
+ * @param today - The day the book ends on, as `YYYY-MM-DD`.
  * @returns The entry and the rule that changed, or null.
  */
 function endingOf(
   planting: Planting,
   space: GardenSpace,
   season: Season,
-  on: string,
+  today: string,
 ): BookEntry | null {
   const crop = season.crops.get(planting.crop_slug);
-  if (crop === undefined) return null;
+  const on = seasonEndsOn(season, planting);
+  if (crop === undefined || on > today) return null;
   return {
     entry: {
       id: `${planting.id}${ENDING_KEY}`,
@@ -356,16 +371,14 @@ function endingOf(
  * @returns One entry per plant that came to nothing, in no particular order.
  */
 function endingsOf(season: Season, today: string): readonly BookEntry[] {
-  const on = seasonEndsOn(season);
-  if (on === null || on > today) return [];
-  return season.spaces.flatMap((space) => endingsIn(space, season, on));
+  return season.spaces.flatMap((space) => endingsIn(space, season, today));
 }
 
 /** The endings in one space, which is where a planting finds its place line. */
-function endingsIn(space: GardenSpace, season: Season, on: string): readonly BookEntry[] {
+function endingsIn(space: GardenSpace, season: Season, today: string): readonly BookEntry[] {
   return space.plantings
     .filter((planting) => planting.status === 'failed')
-    .map((planting) => endingOf(planting, space, season, on))
+    .map((planting) => endingOf(planting, space, season, today))
     .filter((book): book is BookEntry => book !== null);
 }
 

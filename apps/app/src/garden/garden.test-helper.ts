@@ -250,6 +250,7 @@ function isChosen(planting: PlantingFixture): boolean {
  */
 function plantingRowOf(planting: PlantingFixture) {
   const chosen = isChosen(planting);
+  const wentIn = chosen ? undefined : (planting.startedOn ?? WENT_IN_ON);
   return {
     id: planting.id,
     container_id: planting.container,
@@ -262,13 +263,17 @@ function plantingRowOf(planting: PlantingFixture) {
     // is `sown` for everything here, since every fixture plant is a seed.
     // Growing is the default because most of these fixtures are drawn.
     current_stage_key: planting.stage ?? (chosen ? 'sown' : 'vegetative'),
-    stage_entered_on: STAGE_ENTERED_ON,
+    // Never before the day the plant went in, because no real row can be: a
+    // planting enters its first stage by being sown. A fixture stating a later
+    // start than the shared day would otherwise describe a plant that entered a
+    // stage before it existed.
+    stage_entered_on: wentIn !== undefined && wentIn > STAGE_ENTERED_ON ? wentIn : STAGE_ENTERED_ON,
     // Absent while the planting is still chosen rather than growing, because
     // that is exactly what `planned` says in the other direction; see
     // `plantingSchema`. A fixture that gave one a start date would be a
     // planting the product cannot produce, and it would hide the reader that
     // asks whether a seed has gone in.
-    started_on: chosen ? undefined : (planting.startedOn ?? WENT_IN_ON),
+    started_on: wentIn,
     planting_year_index: 1,
   };
 }

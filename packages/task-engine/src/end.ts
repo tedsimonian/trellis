@@ -251,22 +251,21 @@ function statusAtTheEndOfTheSeason(crop: CropRecord, planting: Planting): Planti
  * holding, because a frost that late leaves an indoor sowing falling in the
  * previous December.
  *
- * **The diary does not date an ending this way, and on one path the two
- * disagree.** `seasonEndsOn` in `apps/app/src/diary/book.ts` derives an ending's
- * date from the year of `season.days[0].date` rather than from the plant. They
- * agree on the local path, because `rebuiltSeason` keeps every day before today
- * so the season's first day stays in the season's own year. They diverge on the
- * restore path, which plans from a fresh forecast: a tender planting started
- * 2027-05-01 that never reached its harvest stage is correctly stored `failed`
- * when the gardener restores on 2028-04-20, while the diary carries no ending at
- * all for the whole of 2028 and then shows one dated 2028-10-14 whose own note
- * reads that the plant started in May 2027. That is being settled in
- * `trellis-ending-is-a-fact-about-a-day` rather than here.
+ * **The diary dates an ending this way too, and it is exported for that.**
+ * `endingOf` in `apps/app/src/diary/book.ts` read the year off
+ * `season.days[0].date` until 24 August 2026, which agreed with this only while
+ * the plan kept every day it had ever held. It stopped agreeing twice over: on
+ * the restore path, which plans from a fresh forecast, and on the trim, which
+ * keeps only the current season's plan days. Both move the plan's first day into
+ * a later year, and the book then dated a plant that died in 2027 by the 2028
+ * frost and filed nothing at all for the year in between. One reading rather
+ * than two is what stops the book and the plan disagreeing about when a plant
+ * stopped.
  *
  * @param planting - The planting as it stands.
  * @returns The year whose first autumn frost is the end of this plant.
  */
-function seasonYearOf(planting: Planting): number {
+export function seasonYearOf(planting: Planting): number {
   return parseIsoDate(planting.started_on ?? planting.stage_entered_on).getUTCFullYear();
 }
 
