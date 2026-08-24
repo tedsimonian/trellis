@@ -1,8 +1,11 @@
 import { instantFor, type MintedGarden } from '@trellis/db/garden';
 import type {
   GardenSpace,
+  GreenhouseThermometer,
+  GreenhouseVentilation,
   PlantingStatus,
   ReadinessMark,
+  ShadeLevel,
   SpacePurpose,
   StageKey,
   SupplyKind,
@@ -10,7 +13,7 @@ import type {
 
 import { logFailure } from '../log';
 
-import type { GardenEdit } from './edits';
+import type { ContainerSize, GardenEdit } from './edits';
 import { plantingIdentityFor } from './identities';
 import { mintedForSpace, type SpaceIdentitySteps } from './space-identity';
 
@@ -60,6 +63,55 @@ export type SetContainerLabelCall = (
 export type SetContainerFilledCall = (
   containerId: string,
   filled: boolean,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/** Tells `set_space_sun` how much sun a bed the caller owns gets. */
+export type SetSpaceSunCall = (
+  spaceId: string,
+  hours: number,
+  shade: ShadeLevel,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/** Tells `set_greenhouse_thermometer` what is fitted in a house of the caller's. */
+export type SetGreenhouseThermometerCall = (
+  spaceId: string,
+  thermometer: GreenhouseThermometer,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/** Tells `set_greenhouse_ventilation` how a house of the caller's lets the heat out. */
+export type SetGreenhouseVentilationCall = (
+  spaceId: string,
+  ventilation: GreenhouseVentilation,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/** Tells `set_container_size` how big one thing in a bed of the caller's is. */
+export type SetContainerSizeCall = (
+  containerId: string,
+  size: ContainerSize,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/** Tells `set_container_quantity` how many of one thing a bed of the caller's holds. */
+export type SetContainerQuantityCall = (
+  containerId: string,
+  quantity: number,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/** Tells `set_space_resting` that a bed of the caller's is resting, or is being tended again. */
+export type SetSpaceRestingCall = (
+  spaceId: string,
+  since: string | null,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/** Tells `record_rest_offer` the day the offer to rest a bed was drawn. */
+export type RecordRestOfferCall = (
+  spaceId: string,
+  on: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/** Tells `set_still_tending` the day the gardener said they are still tending a bed. */
+export type SetStillTendingCall = (
+  spaceId: string,
+  on: string,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 /** Tells `set_space_purpose` what a bed the caller owns is for. */
@@ -264,6 +316,14 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setEmptyHanded: SetEmptyHandedPickingsCall;
   readonly setStillPicking: SetStillPickingCall;
   readonly setEnded: EndPlantingCall;
+  readonly setSun: SetSpaceSunCall;
+  readonly setThermometer: SetGreenhouseThermometerCall;
+  readonly setVents: SetGreenhouseVentilationCall;
+  readonly setContainerSize: SetContainerSizeCall;
+  readonly setContainerCount: SetContainerQuantityCall;
+  readonly setResting: SetSpaceRestingCall;
+  readonly recordRestOffer: RecordRestOfferCall;
+  readonly setStillTending: SetStillTendingCall;
   /**
    * Writes down that the account has caught up with what one thing is called.
    *
@@ -359,63 +419,6 @@ async function sendName(
   return outcome;
 }
 
-/**
- * Sends what the gardener calls one thing in a bed, and forgets its older name.
- *
- * @param steps - The calls.
- * @param minted - What the database calls the bed it stands in.
- * @param edit - The name that stands, and the container it is about.
- * @returns What happened to it.
- */
-async function sendLabel(
-  steps: EditWriteSteps,
-  minted: MintedGarden,
-  edit: Extract<GardenEdit, { kind: 'label' }>,
-): Promise<SendOutcome> {
-  const container = minted.containers[edit.containerId];
-  if (container === undefined) return unaddressed(NO_CONTAINER_IDENTITY);
-  const outcome = landed(await steps.setLabel(container, edit.label));
-  if (outcome === 'sent') await steps.forgetAccountName(edit.containerId);
-  return outcome;
-}
-
-/**
- * Sends whether one thing in a bed already holds its fill.
- *
- * No name is forgotten with it, unlike the label above: the recognition in
- * `link-space.ts` fingerprints a space on four columns and this is not one of
- * them, so the answer changing leaves nothing about recognition behind.
- *
- * @param steps - The calls.
- * @param minted - What the database calls the bed it stands in.
- * @param edit - The answer that stands, and the container it is about.
- * @returns What happened to it.
- */
-async function sendFilled(
-  steps: EditWriteSteps,
-  minted: MintedGarden,
-  edit: Extract<GardenEdit, { kind: 'filled' }>,
-): Promise<SendOutcome> {
-  const container = minted.containers[edit.containerId];
-  if (container === undefined) return unaddressed(NO_CONTAINER_IDENTITY);
-  return landed(await steps.setFilled(container, edit.filled));
-}
-
-/**
- * Sends what a bed is for.
- *
- * @param steps - The calls.
- * @param minted - What the database calls that bed.
- * @param purpose - The answer that stands.
- * @returns What happened to it.
- */
-async function sendPurpose(
-  steps: EditWriteSteps,
-  minted: MintedGarden,
-  purpose: SpacePurpose,
-): Promise<SendOutcome> {
-  return landed(await steps.setPurpose(minted.space, purpose));
-}
 
 /** The twelve answers that are about one plant rather than about the bed. */
 type PlantEdit = Extract<
@@ -516,6 +519,116 @@ async function sendAboutAPlant(
   return landed(await callFor(steps, planting, edit));
 }
 
+/** The four answers that are about one thing in a bed rather than about the bed. */
+type ContainerEdit = Extract<
+  GardenEdit,
+  { kind: 'label' | 'filled' | 'containerSize' | 'containerCount' }
+>;
+
+/** How one kind of answer about a container is carried. */
+type CarriedContainer<K extends ContainerEdit['kind']> = (
+  steps: EditWriteSteps,
+  container: string,
+  edit: Extract<GardenEdit, { kind: K }>,
+) => CallAnswer;
+
+/**
+ * Which call carries each answer about a container.
+ *
+ * The same table `CARRIED_BY_KIND` is, for the same reason, and the mapped key
+ * keeps it exhaustive the same way.
+ */
+const CARRIED_BY_CONTAINER_KIND: { readonly [K in ContainerEdit['kind']]: CarriedContainer<K> } = {
+  label: (steps, container, edit) => steps.setLabel(container, edit.label),
+  filled: (steps, container, edit) => steps.setFilled(container, edit.filled),
+  containerSize: (steps, container, edit) => steps.setContainerSize(container, edit.size),
+  containerCount: (steps, container, edit) => steps.setContainerCount(container, edit.quantity),
+};
+
+/** Whether this answer is about one thing in a bed. */
+function isAboutAContainer(edit: GardenEdit): edit is ContainerEdit {
+  return edit.kind in CARRIED_BY_CONTAINER_KIND;
+}
+
+/**
+ * Sends whichever answer one container owes, once the account can name it.
+ *
+ * The identity is looked up once for all four, exactly as it is for a plant. A
+ * name is the one of them that leaves something behind: the record of the older
+ * name is what recognises the thing while the two copies are apart, so it goes
+ * as soon as they meet again and only once the send has landed.
+ *
+ * @param steps - The calls.
+ * @param minted - What the database calls the bed it stands in.
+ * @param edit - The answer that moved, and the container it is about.
+ * @returns What happened to it.
+ */
+async function sendAboutAContainer(
+  steps: EditWriteSteps,
+  minted: MintedGarden,
+  edit: ContainerEdit,
+): Promise<SendOutcome> {
+  const container = minted.containers[edit.containerId];
+  if (container === undefined) return unaddressed(NO_CONTAINER_IDENTITY);
+  const carry = CARRIED_BY_CONTAINER_KIND[edit.kind] as CarriedContainer<ContainerEdit['kind']>;
+  const outcome = landed(await carry(steps, container, edit));
+  if (outcome === 'sent' && edit.kind === 'label') await steps.forgetAccountName(edit.containerId);
+  return outcome;
+}
+
+/** The seven answers that are about the bed itself rather than anything in it. */
+type BedEdit = Extract<
+  GardenEdit,
+  {
+    kind: 'purpose' | 'sun' | 'thermometer' | 'vents' | 'resting' | 'restOffered' | 'stillTending';
+  }
+>;
+
+/** How one kind of answer about a bed is carried. */
+type CarriedBed<K extends BedEdit['kind']> = (
+  steps: EditWriteSteps,
+  space: string,
+  edit: Extract<GardenEdit, { kind: K }>,
+) => CallAnswer;
+
+/**
+ * Which call carries each answer about a bed.
+ *
+ * The name is deliberately not one of them, because it is the one answer that
+ * has to forget something once it lands; see `sendName`.
+ */
+const CARRIED_BY_BED_KIND: { readonly [K in BedEdit['kind']]: CarriedBed<K> } = {
+  purpose: (steps, space, edit) => steps.setPurpose(space, edit.purpose),
+  sun: (steps, space, edit) => steps.setSun(space, edit.hours, edit.shade),
+  thermometer: (steps, space, edit) => steps.setThermometer(space, edit.thermometer),
+  vents: (steps, space, edit) => steps.setVents(space, edit.ventilation),
+  resting: (steps, space, edit) => steps.setResting(space, edit.since),
+  restOffered: (steps, space, edit) => steps.recordRestOffer(space, edit.on),
+  stillTending: (steps, space, edit) => steps.setStillTending(space, edit.on),
+};
+
+/** Whether this answer is about the bed itself. */
+function isAboutTheBed(edit: GardenEdit): edit is BedEdit {
+  return edit.kind in CARRIED_BY_BED_KIND;
+}
+
+/**
+ * Sends whichever answer the bed itself owes.
+ *
+ * @param steps - The calls.
+ * @param minted - What the database calls the bed.
+ * @param edit - The answer that moved.
+ * @returns What happened to it.
+ */
+async function sendAboutTheBed(
+  steps: EditWriteSteps,
+  minted: MintedGarden,
+  edit: BedEdit,
+): Promise<SendOutcome> {
+  const carry = CARRIED_BY_BED_KIND[edit.kind] as CarriedBed<BedEdit['kind']>;
+  return landed(await carry(steps, minted.space, edit));
+}
+
 /**
  * What the database calls one space, asked once per run.
  *
@@ -564,7 +677,7 @@ async function sendOne(
 }
 
 /**
- * Whichever of the fourteen one answer is, once the bed it is about has a name.
+ * Whichever one answer is, once the bed it is about has a name.
  *
  * Split from `sendOne` so that neither carries the whole ladder: the one above
  * is what names the bed, and this is what one answer does with it.
@@ -580,9 +693,8 @@ async function sendNamed(
   edit: GardenEdit,
 ): Promise<SendOutcome> {
   if (edit.kind === 'name') return await sendName(steps, minted, edit);
-  if (edit.kind === 'label') return await sendLabel(steps, minted, edit);
-  if (edit.kind === 'filled') return await sendFilled(steps, minted, edit);
-  if (edit.kind === 'purpose') return await sendPurpose(steps, minted, edit.purpose);
+  if (isAboutAContainer(edit)) return await sendAboutAContainer(steps, minted, edit);
+  if (isAboutTheBed(edit)) return await sendAboutTheBed(steps, minted, edit);
   return await sendAboutAPlant(steps, minted, edit);
 }
 

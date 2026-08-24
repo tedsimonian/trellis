@@ -1,6 +1,9 @@
 import {
   withJobDone,
+  withResting,
+  withRestOffered,
   withShadeUp,
+  withStillTending,
   withWatering,
   type GardenSpace,
   type SpacePurpose,
@@ -214,6 +217,15 @@ describe('answersIn', () => {
       purposes: { 'space-1': 'food' },
       counts: { 'space-1-radish': 1, 'space-1-radish-2': 1 },
       covers: {},
+      sun: { 'space-1': { hours: 7, shade: 'light' } },
+      // The bed is in the open sky, so it has nothing fitted in it to say
+      // anything about.
+      thermometers: {},
+      vents: {},
+      containerSizes: {
+        'space-1-bed': { depthCm: 30, lengthCm: null, widthCm: null, volumeL: 340 },
+      },
+      containerCounts: { 'space-1-bed': 1 },
     });
   });
 
@@ -827,6 +839,9 @@ describe('knownAfter', () => {
       emptyHanded: {},
       stillPicking: {},
       endings: {},
+      resting: {},
+      restOffered: {},
+      stillTending: {},
     });
     expect(editsOwed([BED], known)).toStrictEqual([]);
   });
@@ -935,5 +950,137 @@ describe('the day the shade over a bed comes off', () => {
         .filter((edit) => edit.kind === 'shaded')
         .map((edit) => edit.plantingId),
     ).toStrictEqual(['space-1-radish']);
+  });
+});
+
+describe('what a bed itself owes once it is standing', () => {
+  /** A house under glass, with nothing fitted in it yet. */
+  function house(): GardenSpace {
+    return gardenSpaceOf({
+      id: 'glass',
+      name: 'The greenhouse',
+      exposure: 'greenhouse',
+      containers: [{ id: 'glass-bed', label: 'one raised bed' }],
+    });
+  }
+
+  it('names how much sun a bed now gets, as the figure and the word together', () => {
+    const changed = moved(BED, { sun_hours_estimate: 3, shade_level: 'heavy' });
+
+    expect(editsOwed([changed], told([BED]))).toStrictEqual([
+      { kind: 'sun', spaceId: 'space-1', hours: 3, shade: 'heavy' },
+    ]);
+  });
+
+  it('owes it where either half moved, because the two are one answer', () => {
+    // A bed holding a figure and a word that disagree is a bed whose settings
+    // screen argues with itself, so the send carries both and either one moving
+    // is enough to owe one.
+    const known = told([BED]);
+
+    expect(editsOwed([moved(BED, { shade_level: 'heavy' })], known)).toStrictEqual([
+      { kind: 'sun', spaceId: 'space-1', hours: BED.sun_hours_estimate, shade: 'heavy' },
+    ]);
+    expect(editsOwed([moved(BED, { sun_hours_estimate: 3 })], known)).toStrictEqual([
+      { kind: 'sun', spaceId: 'space-1', hours: 3, shade: BED.shade_level },
+    ]);
+  });
+
+  it('names each thing fitted in a house separately, because they are two fittings', () => {
+    const glass = house();
+    const built = glass.greenhouse;
+    if (built === undefined) throw new Error('the fixture built a house with no profile');
+    const fitted = moved(glass, {
+      greenhouse: { ...built, thermometer: 'digital_hygrometer', ventilation: 'powered_fan' },
+    });
+
+    expect(editsOwed([fitted], told([glass]))).toStrictEqual([
+      { kind: 'thermometer', spaceId: 'glass', thermometer: 'digital_hygrometer' },
+      { kind: 'vents', spaceId: 'glass', ventilation: 'powered_fan' },
+    ]);
+  });
+
+  it('owes nothing about fittings on a bed in the open sky', () => {
+    const changed = moved(BED, { sun_hours_estimate: 3 });
+
+    expect(editsOwed([changed], told([BED])).map((edit) => edit.kind)).toStrictEqual(['sun']);
+  });
+
+  it('names a container that has been measured again, and every figure of it', () => {
+    const resized = moved(BED, {
+      containers: BED.containers.map((container) => ({
+        ...container,
+        depth_cm: 45,
+        volume_l: 500,
+      })),
+    });
+
+    expect(editsOwed([resized], told([BED]))).toStrictEqual([
+      {
+        kind: 'containerSize',
+        spaceId: 'space-1',
+        containerId: 'space-1-bed',
+        size: { depthCm: 45, lengthCm: null, widthCm: null, volumeL: 500 },
+      },
+    ]);
+  });
+
+  it('names how many of a container there now are', () => {
+    const counted_again = moved(BED, {
+      containers: BED.containers.map((container) => ({ ...container, quantity: 3 })),
+    });
+
+    expect(editsOwed([counted_again], told([BED]))).toStrictEqual([
+      { kind: 'containerCount', spaceId: 'space-1', containerId: 'space-1-bed', quantity: 3 },
+    ]);
+  });
+
+  it('owes a bed going to rest, and owes the same bed being started again', () => {
+    const known = told([BED]);
+    const rested = withResting(BED, '2027-06-01');
+
+    expect(editsOwed([rested], known)).toStrictEqual([
+      { kind: 'resting', spaceId: 'space-1', since: '2027-06-01' },
+    ]);
+
+    const heard = knownAfter([rested], known, editsOwed([rested], known));
+    expect(editsOwed([withResting(rested, null)], heard)).toStrictEqual([
+      { kind: 'resting', spaceId: 'space-1', since: null },
+    ]);
+  });
+
+  it('takes a bed that has just been described as one the account holds tended', () => {
+    // Every bed is written into the account tended whichever flow wrote it, so
+    // there is nothing to say about one nobody has rested.
+    expect(editsOwed([BED], NOTHING_PUBLISHED)).toStrictEqual([]);
+  });
+
+  it('owes both of the days the offer keeps, and neither of them twice', () => {
+    const known = told([BED]);
+    const asked = withStillTending(withRestOffered(BED, '2027-06-01'), '2027-06-01');
+
+    const owed = editsOwed([asked], known);
+    expect(owed).toStrictEqual([
+      { kind: 'restOffered', spaceId: 'space-1', on: '2027-06-01' },
+      { kind: 'stillTending', spaceId: 'space-1', on: '2027-06-01' },
+    ]);
+    expect(editsOwed([asked], knownAfter([asked], known, owed))).toStrictEqual([]);
+  });
+
+  it('owes nothing where the account already holds a later day than the one in hand', () => {
+    const known = told([BED]);
+    const later = withRestOffered(BED, '2027-07-01');
+    const heard = knownAfter([later], known, editsOwed([later], known));
+
+    expect(editsOwed([withRestOffered(BED, '2027-06-01')], heard)).toStrictEqual([]);
+  });
+
+  it('leaves a bed at rest still owing it where the send did not land', () => {
+    const known = told([BED]);
+    const rested = withResting(BED, '2027-06-01');
+
+    expect(editsOwed([rested], knownAfter([rested], known, []))).toStrictEqual([
+      { kind: 'resting', spaceId: 'space-1', since: '2027-06-01' },
+    ]);
   });
 });

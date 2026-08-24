@@ -18,6 +18,9 @@ import {
   OUTDOORS,
   THAT_IS_RIGHT,
   TOWN_FIELD_LABEL,
+  TELL_ME_WHERE_YOU_LIVE,
+  THESE_THREE_STAY,
+  THREE_ANSWERS_I_WILL_HOLD_YOU_TO,
   TYPE_A_POSTCODE,
   USE_MY_LOCATION,
   WHERE_DO_YOU_LIVE,
@@ -177,6 +180,15 @@ function emptyStore(): SeasonHandle {
     setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
+    rest: () => undefined,
+    sayRestOffered: () => undefined,
+    sayStillTending: () => undefined,
+    setSun: () => undefined,
+    setFitting: () => undefined,
+    setContainerSize: () => undefined,
+    setContainerCount: () => undefined,
+    setContainerFilled: () => undefined,
+    addContainer: () => undefined,
     setCount: () => undefined,
     addPlanting: () => undefined,
     sow: () => undefined,
@@ -197,8 +209,8 @@ function emptyStore(): SeasonHandle {
   };
 }
 
-/** Opens the app on the first screen of setting up, with no garden behind it. */
-async function firstLaunch(): Promise<void> {
+/** Opens the app the way a fresh install opens it, with no garden behind it. */
+async function openTheApp(): Promise<void> {
   await render(
     <ThemeProvider>
       <SeasonContextForTests.Provider value={emptyStore()}>
@@ -206,6 +218,20 @@ async function firstLaunch(): Promise<void> {
       </SeasonContextForTests.Provider>
     </ThemeProvider>,
   );
+}
+
+/**
+ * Opens the app and reads the screen that says what stays as you set it.
+ *
+ * That screen is where setting up now begins, per `scenario-what-is-fixed.html`
+ * and the captain's ruling of 24 August 2026: a gardener is told which three
+ * answers are fixed for the life of the bed **before** they are asked any of
+ * them. It asks nothing, so every walk below steps straight through it and the
+ * describe at the foot of this file is where it is read.
+ */
+async function firstLaunch(): Promise<void> {
+  await openTheApp();
+  await press(TELL_ME_WHERE_YOU_LIVE);
 }
 
 /** Presses the control with these words on it, wherever on the screen it is. */
@@ -336,13 +362,29 @@ describe('the compass, as it lands', () => {
   });
 });
 
-describe('the first screen of all', () => {
-  it('draws no way back, because there is nowhere behind it', async () => {
-    await firstLaunch();
-    expect(screen.getByText(WHERE_DO_YOU_LIVE)).toBeTruthy();
-    expect(screen.queryByLabelText(BACK)).toBeNull();
+describe('the screen before the first question', () => {
+  it('says what stays as you set it, and asks nothing', async () => {
+    await openTheApp();
+    expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
+    expect(screen.getByText(THESE_THREE_STAY)).toBeTruthy();
+    // One control and no answer to give: the whole screen is a statement, so
+    // the only thing on it is the way on to the first real question.
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
+  it('leads to the first question, which is where the gardener lives', async () => {
+    await openTheApp();
+    await press(TELL_ME_WHERE_YOU_LIVE);
+    expect(screen.getByText(WHERE_DO_YOU_LIVE)).toBeTruthy();
+  });
+
+  it('draws no way back, because there is nowhere behind it', async () => {
+    await openTheApp();
+    expect(screen.queryByLabelText(BACK)).toBeNull();
+  });
+});
+
+describe('the first screen of all', () => {
   it('draws one the moment there is somewhere to go back to', async () => {
     await firstLaunch();
     await press(USE_MY_LOCATION);

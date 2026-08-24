@@ -6,10 +6,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { CompletionPicker } from '../day/completion';
 import { METRIC, taskOf } from '../day/season.test-helper';
-import { HIDE_THE_REASON, SHOW_THE_REASON, WHERE_THIS_BED_IS } from '../garden/copy';
+import { HIDE_THE_REASON, SHOW_THE_REASON } from '../garden/copy';
 import { colourOf, gardenSpaceOf } from '../garden/garden.test-helper';
 import { plotScene } from '../garden/plot';
-import { removalRow } from '../garden/removal-row';
+import { settingsRowLine } from '../garden/space-settings';
 import type { GardenIndex } from '../garden/rows';
 import type { SpaceCard, SpaceView } from '../garden/screen';
 import type { ContainerSpec } from '../garden/spec';
@@ -332,7 +332,14 @@ const SPACE = gardenSpaceOf({
 const SCENE = plotScene({ space: SPACE, plants: new Map(), asking: new Set() });
 
 const CARDS: readonly SpaceCard[] = [
-  { spaceId: 'back-beds', name: SPACE_NAME, meta: '4 plants', current: true, scene: SCENE },
+  {
+    spaceId: 'back-beds',
+    name: SPACE_NAME,
+    meta: '4 plants',
+    current: true,
+    resting: false,
+    scene: SCENE,
+  },
 ];
 
 const INDEX: GardenIndex = {
@@ -345,9 +352,11 @@ const INDEX: GardenIndex = {
       need: { role: 'late', word: 'Late' },
       next: null,
       nextDate: null,
+      resting: false,
     },
   ],
   quiet: [],
+  resting: [],
   summary: null,
 };
 
@@ -355,8 +364,8 @@ const INDEX: GardenIndex = {
 const QUIET_HEADING = '2 more containers';
 
 const VIEW: SpaceView = {
-  city: { label: 'Minneapolis', caption: WHERE_THIS_BED_IS },
-  removal: removalRow(2),
+  settings: settingsRowLine(),
+  resting: null,
   spaceId: 'back-beds',
   name: SPACE_NAME,
   meta: 'Outdoors · south · 6 h sun',

@@ -3,6 +3,7 @@ import type { ReadinessMark, Task, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { RESTING_BAND } from '../../band';
 import type { QuietContainer } from '../../garden/attention';
 import {
   ADD_A_PLANT,
@@ -18,6 +19,7 @@ import type { PlantGroup } from '../../garden/group';
 import type { NameRow, NameTarget } from '../../garden/naming';
 import type { SpaceView } from '../../garden/screen';
 import { textStyle, useScheme, useThemed } from '../../theme';
+import { Band } from '../band';
 import { OutlineButton } from '../controls';
 import { LeafIcon, PlantingSiteIcon, PotIcon, SeedIcon } from '../icons';
 import { PickRow } from '../pick-row';
@@ -204,6 +206,17 @@ function createStyles(scheme: ColorScheme) {
     },
     empty: {
       gap: tokens.space['2xs'],
+    },
+    // The band over a resting bed, and the drawing under it. The band takes the
+    // scene's own column rather than the screen's, because it stands over the
+    // picture and `garden-paused-space.html` draws the two on one edge. The gap
+    // under it is the card's own `margin: 8px 0 12px`, read as the lower half;
+    // the upper half is the body's own padding over its first child.
+    scene: {
+      gap: tokens.space.sm,
+    },
+    restingBand: {
+      paddingHorizontal: tokens.space.sm,
     },
     emptyHeading: {
       ...textStyle('titleMedium'),
@@ -523,6 +536,25 @@ function HoldingView({ space }: { readonly space: SpaceView }): React.JSX.Elemen
 }
 
 /**
+ * The one control on a bed at rest, and nothing at all on a bed being tended.
+ *
+ * It is drawn only where something is wired behind it, which is the rule every
+ * other control on this screen keeps: a control that promises a destination is
+ * drawn only where the destination exists.
+ */
+function RestingControl({
+  space,
+  onStartAgain,
+}: {
+  readonly space: SpaceView;
+  readonly onStartAgain: (() => void) | null;
+}): React.JSX.Element | null {
+  const resting = space.resting;
+  if (resting === null || onStartAgain === null) return null;
+  return <OutlineButton label={resting.control} onPress={onStartAgain} />;
+}
+
+/**
  * The jobs open in this space, drawn with the card the Tasks screen uses.
  *
  * The same card and never a second drawing of one, because two drawings of one
@@ -637,19 +669,19 @@ function AddPlantingControl({
  * @param props.space - The space, as a value.
  * @param props.onOpenPurpose - What tapping the purpose row does, or null.
  * @param props.onOpenName - What tapping a naming row does, or null.
- * @param props.onRemove - What tapping the removing row does, or null. Same
- *        rule again, and the row itself answers it on a gardener's only space.
+ * @param props.onOpenSettings - What tapping the last row does, or null. Same
+ *        rule again.
  */
 function SpaceBlockView({
   space,
   onOpenPurpose,
   onOpenName,
-  onRemove,
+  onOpenSettings,
 }: {
   readonly space: SpaceView;
   readonly onOpenPurpose: (() => void) | null;
   readonly onOpenName: ((target: NameTarget) => void) | null;
-  readonly onRemove: (() => void) | null;
+  readonly onOpenSettings: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   // The chevron and the hint both follow the destination rather than the shape,
@@ -657,10 +689,8 @@ function SpaceBlockView({
   // holds that rule; this is only how a row with no destination says so.
   const changePurpose =
     onOpenPurpose === null ? {} : { hint: CHANGE_WHAT_THIS_BED_IS_FOR, onPress: onOpenPurpose };
-  const removeThis =
-    onRemove === null || space.removal.hint === null
-      ? {}
-      : { hint: space.removal.hint, onPress: onRemove };
+  const openSettings =
+    onOpenSettings === null ? {} : { hint: space.settings.hint, onPress: onOpenSettings };
   return (
     <View>
       {/*
@@ -679,20 +709,15 @@ function SpaceBlockView({
       {space.purpose === null ? null : (
         <PickRow caption={space.purpose.caption} label={space.purpose.label} {...changePurpose} />
       )}
-      {/* No handler, which is what draws it as a statement rather than a
-          control: this bed keeps the city it was created with, and
-          `garden-space-settings.html` puts the rows that stay as they are under
-          the ones the gardener can change. It is above the removal row because
-          that card puts the gardener's own words above what the product worked
-          out, and below it is where the one destructive row goes. */}
-      <PickRow caption={space.city.caption} label={space.city.label} />
-      {/* Last of the block, which is where `component-confirm-destructive.html`
-          puts it: no destructive act is ever the first thing on a screen. On a
-          gardener's only space it is a statement in the same box, chevron and
-          press taken off, which is the same rule every other row here follows
-          and the shape `garden-containers.html` gives the last container in a
-          bed. */}
-      <PickRow caption={space.removal.caption} label={space.removal.label} {...removeThis} />
+      {/* Last of the block, which is where `garden-space-settings.html` puts
+          it and why: the three rows above are the answers the gardener wrote,
+          and this one is what the product worked out. Its heading is the same
+          three facts the app bar states, in the same words, because two
+          wordings would let the bar and the row disagree about the same bed.
+          Which city this bed is in and how it goes were both rows here until
+          24 August 2026, and both are on the screen this row opens now, so
+          each of the two has one place to be read and one door. */}
+      <PickRow caption={space.settings.caption} label={space.meta} {...openSettings} />
     </View>
   );
 }
@@ -748,8 +773,10 @@ function NameRowView({
  * @param props.onAddPlanting - What the outlined control under the roll call
  *        does, or null where nothing has wired the flow behind it. Same rule as
  *        the two above: a control that leads nowhere is not drawn at all.
- * @param props.onRemove - What tapping the removing row at the foot of the block
- *        does, or null. Same rule again.
+ * @param props.onOpenSettings - What tapping the last row of the block does, or
+ *        null. Same rule again.
+ * @param props.onStartAgain - What the control on a resting bed does, or null.
+ *        Same rule again.
  */
 export function SpaceViewBody({
   space,
@@ -760,7 +787,8 @@ export function SpaceViewBody({
   onOpenPurpose = null,
   onOpenName = null,
   onAddPlanting = null,
-  onRemove = null,
+  onOpenSettings = null,
+  onStartAgain = null,
 }: {
   readonly space: SpaceView;
   readonly at: Date;
@@ -770,7 +798,8 @@ export function SpaceViewBody({
   readonly onOpenPurpose?: (() => void) | null;
   readonly onOpenName?: ((target: NameTarget) => void) | null;
   readonly onAddPlanting?: (() => void) | null;
-  readonly onRemove?: (() => void) | null;
+  readonly onOpenSettings?: (() => void) | null;
+  readonly onStartAgain?: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const shortlisted = space.askingCount !== null;
@@ -778,13 +807,40 @@ export function SpaceViewBody({
   return (
     <View style={styles.body}>
       <AskingHeading count={space.askingCount} />
-      <PlotSceneView
-        label={space.meta}
-        needs={space.needs}
-        scene={space.scene}
-        width={shortlisted ? 'column' : 'space'}
-      />
+      <View style={styles.scene}>
+        {/*
+          The band states it and the control below changes it, which is two jobs
+          and two components. It stands over the drawing because it is about the
+          whole bed rather than about anything under it.
+        */}
+        {space.resting === null ? null : (
+          <View style={styles.restingBand}>
+            <Band hue={RESTING_BAND.hue} mark={RESTING_BAND.mark} sentence={space.resting.line} />
+          </View>
+        )}
+        <PlotSceneView
+          label={space.meta}
+          needs={space.needs}
+          resting={space.resting !== null}
+          scene={space.scene}
+          width={shortlisted ? 'column' : 'space'}
+        />
+      </View>
       <View style={[styles.column, styles.stack]}>
+        {/*
+          The one control on a resting bed, and it stands where the jobs would
+          have been. `garden-paused-space.html`: "Under the drawing is where a
+          bed says what it is asking of the gardener, and on a resting bed that
+          region is empty for exactly one reason. So it holds the one control
+          that changes that reason." A resting bed has no jobs, so this and the
+          list under it are never both drawn.
+
+          The outlined control and never the filled one: starting again is a way
+          back into the product rather than the answer the screen exists to
+          collect, and it is not urgent, because a bed the gardener rested is
+          resting because they wanted it to.
+        */}
+        <RestingControl onStartAgain={onStartAgain} space={space} />
         {/*
           The jobs come first, and the chips follow them. `garden-plot.html`
           orders the space plot, caption, space row, card, chips, and the reason
@@ -817,7 +873,7 @@ export function SpaceViewBody({
         <SpaceBlockView
           onOpenName={onOpenName}
           onOpenPurpose={onOpenPurpose}
-          onRemove={onRemove}
+          onOpenSettings={onOpenSettings}
           space={space}
         />
       </View>

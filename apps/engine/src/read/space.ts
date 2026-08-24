@@ -136,7 +136,7 @@ async function readSpaceRow(client: EngineClient, spaceId: string): Promise<Spac
       client
         .from('garden_spaces')
         .select(
-          'id,profile_id,name,exposure,placement,purpose,location_id,aspect_degrees,sun_hours_estimate,shade_level,grow_light',
+          'id,profile_id,name,exposure,placement,purpose,location_id,aspect_degrees,sun_hours_estimate,shade_level,grow_light,resting_since',
         )
         .eq('id', spaceId)
         .is('archived_at', null),
@@ -293,6 +293,7 @@ export async function readSpaceState(
     plantings: plantings.map((planting) => plantingFrom(planting, slugById, location.timezone)),
     ...optional('purpose', row.purpose),
     ...optional('aspect_degrees', row.aspect_degrees),
+    ...optional('resting_since', row.resting_since),
     ...greenhouse,
   });
 

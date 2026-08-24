@@ -94,7 +94,7 @@ export const SHIPPED_ENUMS: ShippedEnums = {
     'window_greenhouse',
   ],
   greenhouse_thermometer: ['none', 'min_max_thermometer', 'digital_hygrometer', 'connected_sensor'],
-  greenhouse_ventilation: ['manual_vents_only', 'automatic_vent_openers', 'powered_fan'],
+  greenhouse_ventilation: ['none', 'manual_vents_only', 'automatic_vent_openers', 'powered_fan'],
   grow_light: ['none', 'supplemental', 'primary'],
   growing_medium: ['garden_soil', 'raised_bed_mix', 'soilless_potting_mix'],
   growth_habit: ['indeterminate', 'determinate'],

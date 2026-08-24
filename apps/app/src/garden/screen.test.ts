@@ -4,6 +4,7 @@ import {
   containersNamed,
   defaultUnitPreferences,
   uniformContainerKind,
+  withResting,
   type GardenSpace,
   type HeldNote,
 } from '@trellis/domain';
@@ -13,6 +14,7 @@ import { loadSeason, type Season } from '../day/season';
 import { dayScreen } from '../day/state';
 import { REFERENCE_TRACK } from '../layout/widths.test-helper';
 import type { AnswerLog } from '../record/answers';
+import { RESTING, START_PLANNING_AGAIN } from './copy';
 import type { Garden } from './garden';
 import { SEEDED_CROPS, SEEDED_SPACE, cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { gardenScreen, type GardenInput } from './screen';
@@ -476,5 +478,36 @@ describe('a day the gardener has worked through', () => {
       heldBack: day(log).heldBack,
     });
     expect(day(log).progress.length).toBeGreaterThan(0);
+  });
+});
+
+describe('a bed the gardener has rested', () => {
+  /** The same planted bed, resting since the second of the month. */
+  function rested(id: string): GardenSpace {
+    return withResting(planted(id), '2027-04-02');
+  }
+
+  it('says so on its carousel card where the count would have been', () => {
+    // `garden-paused-space.html`: a card has room for one line under the name,
+    // and the count is the thing that gives way, because *Resting* is the more
+    // useful of the two at that size.
+    const screen = screenOf([rested('one'), planted('two')], CROPS);
+
+    expect(screen.carousel?.[0]?.meta).toBe(RESTING);
+    expect(screen.carousel?.[0]?.resting).toBe(true);
+    expect(screen.carousel?.[1]?.resting).toBe(false);
+  });
+
+  it('opens on a band naming the day it went to rest, and the way back', () => {
+    const screen = screenOf([rested('one'), planted('two')], CROPS, { openSpaceId: 'one' });
+
+    expect(screen.space?.resting?.line).toContain('2 Apr');
+    expect(screen.space?.resting?.control).toBe(START_PLANNING_AGAIN);
+  });
+
+  it('draws no band and no control on a bed still being tended', () => {
+    const screen = screenOf([planted('one'), planted('two')], CROPS, { openSpaceId: 'one' });
+
+    expect(screen.space?.resting).toBeNull();
   });
 });

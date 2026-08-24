@@ -34,6 +34,7 @@ import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
 import {
   askWhatYouCall,
   SPACE_NOUN,
+  THREE_ANSWERS_I_WILL_HOLD_YOU_TO,
   WHAT_IS_THIS_BED_FOR,
   WHERE_WILL_YOU_GROW,
 } from '../onboarding/copy';
@@ -247,6 +248,15 @@ function storeOf(season: Season): SeasonHandle {
     setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
+    rest: () => undefined,
+    sayRestOffered: () => undefined,
+    sayStillTending: () => undefined,
+    setSun: () => undefined,
+    setFitting: () => undefined,
+    setContainerSize: () => undefined,
+    setContainerCount: () => undefined,
+    setContainerFilled: () => undefined,
+    addContainer: () => undefined,
     setCount: () => undefined,
     addPlanting: () => undefined,
     sow: () => undefined,
@@ -499,7 +509,7 @@ describe('what one bed is for', () => {
 });
 
 describe('a route whose answers are all there', () => {
-  it('opens the first of the six questions that add a space', async () => {
+  it('opens the flow that adds a space, rather than a card about a missing answer', async () => {
     await render(
       on(
         seasonOf({ timeBudget: 'thirty_minutes' }),
@@ -507,7 +517,9 @@ describe('a route whose answers are all there', () => {
       ),
     );
 
-    expect(screen.getByText(WHERE_WILL_YOU_GROW)).toBeTruthy();
+    // The flow opens on the screen that says what stays as you set it, which
+    // since 24 August 2026 stands in front of the first question of both flows.
+    expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
     expect(screen.queryByText(NO_WEEK_HEADING)).toBeNull();
     expect(logged).toStrictEqual([]);
   });

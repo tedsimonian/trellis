@@ -16,6 +16,7 @@ import {
   formatIsoDate,
   formatMeasurement,
   isFinalPosition,
+  isResting,
   lastUsableDate,
   parseIsoDate,
   type ForecastDay,
@@ -3494,6 +3495,19 @@ const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting
  *          for every rule that declined to produce one.
  */
 export function generateCandidates(context: GenerationContext): GenerationResult {
+  // A bed the gardener has rested produces no candidate at all, rather than
+  // producing candidates that are then filtered somewhere downstream. That is
+  // what keeps it out of the weekly count without the count having to know
+  // anything about resting: `releasedThisWeek` counts what was released, and a
+  // space that proposes nothing has nothing released. `garden-paused-space.html`
+  // states both halves as one sentence, "a resting space generates nothing and
+  // spends none of the week", and the captain settled it on 24 August 2026.
+  //
+  // Nothing is held either. A held reason is the day accounting for a job it
+  // considered and declined, and a resting bed was never considered: the band on
+  // the bed says why it is silent, and a list of reasons under it would be the
+  // product arguing with the answer the gardener just gave.
+  if (isResting(context.space)) return { candidates: [], held: [] };
   const builder: Builder = { context, candidates: [], held: [] };
   const items = resolvePlantings(context);
   for (const rule of CONTAINER_RULES) rule(builder, items);

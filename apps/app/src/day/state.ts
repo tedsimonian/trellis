@@ -1,5 +1,6 @@
 import type { ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 
+import { gardenRestOffer } from '../garden/offer-to-rest';
 import { noticeFor, type Notice, type Reachability } from '../notice';
 import { answersOn, type AnswerLog, type Answers } from '../record/answers';
 import type { Away } from './away';
@@ -251,6 +252,16 @@ export function dayScreen(input: DayInput): DayScreen {
       refusedJob: input.refusedJob,
       replan: input.season.replan,
       away: input.away,
+      // The whole garden, because the offer is refused outright on a gardener's
+      // only bed and that is a fact about the garden rather than about the bed.
+      // The plan's own days are the record of what each bed was handed, so
+      // nothing new is stored to measure it.
+      offer: gardenRestOffer({
+        spaces: input.season.spaces,
+        days: input.season.days,
+        log: input.log,
+        today,
+      }),
     }),
   };
 }

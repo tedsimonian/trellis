@@ -3,28 +3,23 @@ import type { Exposure, GreenhouseStructure } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
-  BAND_JOINER,
   CHANGE_SOMETHING,
-  DEEPER_THAN,
   GREENHOUSE_STRUCTURE_BODY,
   GREENHOUSE_STRUCTURE_LABEL,
   GREENHOUSE_STRUCTURE_QUESTION,
   HERE_IS_WHAT_I_HAVE,
   INDOORS,
   IN_A_GREENHOUSE,
-  LONGER_THAN,
   OUTDOORS,
   START_WITH_ONE,
   THAT_IS_RIGHT,
-  UNDER,
   WHERE_WILL_YOU_GROW,
-  WIDER_THAN,
   questionCount,
   QUESTION_LABEL,
 } from '../../onboarding/copy';
 import { dayStartOf, deviceDateOf } from '../../day/calendar';
 import { CONTAINER_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
-import { bandLabel, depthBands, lengthBands } from '../../onboarding/bands';
+import { bandChoicesFor } from '../../onboarding/band-choices';
 import {
   offeredWithin,
   questionsFor,
@@ -158,23 +153,6 @@ export function GreenhouseScreen({ flow }: { readonly flow: OnboardingHandle }):
   );
 }
 
-/** What an open end of a band is called, per dimension. */
-const OPEN_HIGH = { length: LONGER_THAN, width: WIDER_THAN, depth: DEEPER_THAN } as const;
-
-/** The answers a band question offers, in the gardener's own units. */
-function bandChoices(
-  question: Step3Question,
-  units: UnitPreferences,
-): readonly { readonly value: string; readonly label: string }[] {
-  if (question.answered.kind !== 'band') return question.answered.options;
-  const { dimension } = question.answered;
-  const table = dimension === 'depth' ? depthBands(units.length) : lengthBands(units.length);
-  return table.map((band) => ({
-    value: band.id,
-    label: bandLabel(band, units, UNDER, OPEN_HIGH[dimension], BAND_JOINER),
-  }));
-}
-
 /**
  * Step 3: one of the questions about the space.
  *
@@ -196,7 +174,7 @@ export function QuestionScreen({
   if (question === undefined) return <></>;
   const answered = answers[question.id];
   const room = flow.room.containers;
-  const choices = bandChoices(question, units);
+  const choices = bandChoicesFor(question, units);
   return (
     <>
       <Text style={styles.kicker}>

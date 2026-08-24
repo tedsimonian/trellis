@@ -127,6 +127,7 @@ function BehindTheGate(): React.JSX.Element | null {
   return (
     <TasksScreen
       onOpenGarden={() => undefined}
+      onOfferRest={() => undefined}
       onOpenTask={() => undefined}
       onTakeOut={(removal) => {
         takenOut.asked = removal;

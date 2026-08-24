@@ -643,3 +643,81 @@ export function repickedSeason(input: ReplanInput): WireSeededSeason {
 export function removedSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }
+
+/**
+ * The plan rebuilt around a bed the gardener has just rested, or started again.
+ *
+ * The tenth rebuild, and the one that changes what the product is willing to
+ * ask for at all. `generateCandidates` refuses a resting space outright, so the
+ * bed proposes nothing; and because the weekly cap counts what was released
+ * rather than what was considered, the work it stops asking for is work the
+ * other beds can now be offered. The captain settled both halves as one
+ * sentence on 24 August 2026: "a resting space generates nothing and spends
+ * none of the weekly time budget."
+ *
+ * The whole garden, for the reason adding a space is the whole garden: a
+ * gardener has one hour a week rather than one hour per bed. Starting a bed
+ * again is the same rebuild in the other direction, and it is the same call:
+ * what makes a bed rest is a field on the space, and this is the plan being
+ * drawn on the garden as it now stands.
+ *
+ * The stored forecast rather than a fresh one, for the reason `resownSeason`
+ * takes one: the act is answered wherever the gardener is standing.
+ *
+ * Nothing is said about what moved. `garden-paused-space.html` gives the
+ * resting bed its own band and the day nothing at all, and the plan-moved
+ * sentence has a noun for a space that was added and none for one that stopped
+ * asking. Writing one here would be this file answering a question that is the
+ * design system's; see `quietlyRebuilt`.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function restedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
+ * The plan rebuilt around a greenhouse that has just been fitted with something.
+ *
+ * A thermometer and a set of vents are hardware, and hardware arrives after the
+ * house does. Both are read by the engine and both make it speak more precisely
+ * rather than differently: `greenhouseCeiling` takes the cautious end of the
+ * published rise where there is a thermometer to correct it with and the other
+ * end where there is nothing to read, and the ventilation rule states what to
+ * open. So a house that gains a thermometer is a house the venting card can
+ * name a real figure on, and the plan it was built for no longer exists.
+ *
+ * The stored forecast rather than a fresh one, and nothing said about it, for
+ * the reasons `restedSeason` above takes both.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function refittedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
+ * The plan rebuilt around what there is in a bed to plant in.
+ *
+ * One rebuild for all four of the answers a container carries, because they are
+ * one fact from the engine's side: how much growing there is here. A depth
+ * decides which crops the bed can hold at all, a length and a width decide how
+ * many plants a sowing card hands out through `plantCountFor`, a count decides
+ * how many of the thing there are, and whether it is already filled decides
+ * whether the gardener is asked to buy compost for it. Splitting them would be
+ * four exports differing in nothing but their prose.
+ *
+ * A container added is the same rebuild, for the same reason: it is more of the
+ * same fact.
+ *
+ * The stored forecast rather than a fresh one, and nothing said about it, for
+ * the reasons `restedSeason` above takes both.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function recontainedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}

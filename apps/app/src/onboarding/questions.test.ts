@@ -17,18 +17,40 @@ import { isBed, offeredWithin, questionsFor, totalQuestions } from './questions'
 const EVERYWHERE: readonly Exposure[] = ['outdoor', 'greenhouse', 'indoor'];
 
 describe('the count, which is the contract', () => {
-  it('never asks a fifth, wherever the gardener is growing', () => {
+  it('never asks a sixth, wherever the gardener is growing', () => {
     for (const exposure of EVERYWHERE) {
       const asked = new Set(questionsFor(exposure, 'raised_bed').map((one) => one.question));
-      expect(asked.size).toBeLessThanOrEqual(4);
-      expect(Math.max(...asked)).toBeLessThanOrEqual(4);
+      expect(asked.size).toBeLessThanOrEqual(5);
+      expect(Math.max(...asked)).toBeLessThanOrEqual(5);
     }
   });
 
-  it('promises three under cover and four outdoors, not four everywhere', () => {
-    expect(totalQuestions('outdoor')).toBe(4);
-    expect(totalQuestions('greenhouse')).toBe(3);
-    expect(totalQuestions('indoor')).toBe(3);
+  it('promises four under cover and five outdoors, not five everywhere', () => {
+    expect(totalQuestions('outdoor')).toBe(5);
+    expect(totalQuestions('greenhouse')).toBe(4);
+    expect(totalQuestions('indoor')).toBe(4);
+  });
+
+  it('numbers what it asks without a gap, so the counter never overruns', () => {
+    // The fill question is question three rather than a fifth appended after
+    // the two shade questions, which is what keeps this true under cover: the
+    // one question a covered place drops is the last of the five.
+    for (const exposure of EVERYWHERE) {
+      const asked = [...new Set(questionsFor(exposure, 'raised_bed').map((one) => one.question))];
+      expect(asked).toEqual(
+        Array.from({ length: totalQuestions(exposure) }, (_unused, index) => index + 1),
+      );
+    }
+  });
+
+  it('asks whether the container already holds its fill, of every place', () => {
+    // The captain settled it on 24 August 2026, against the card's own
+    // four-question contract: a pot on a sill needs compost exactly as a raised
+    // bed needs soil, and `fillVolume` in the engine reads the answer whatever
+    // the container is.
+    for (const exposure of EVERYWHERE) {
+      expect(questionsFor(exposure, 'pot').map((one) => one.id)).toContain('alreadyFilled');
+    }
   });
 
   it('asks exactly as many as it promised', () => {

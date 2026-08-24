@@ -1,0 +1,98 @@
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import type { UnitPreferences } from '@trellis/domain';
+import { StyleSheet, Text, View } from 'react-native';
+
+import {
+  CONTAINERS_ASK,
+  type AddContainerAnswers,
+  type ContainerAskScreen,
+} from '../garden/add-container';
+import { ADD_A_CONTAINER, BACK_FROM_CONTAINERS } from '../garden/copy';
+import { bandChoicesFor } from '../onboarding/band-choices';
+import { QUESTION_LABEL, questionCount } from '../onboarding/copy';
+import { textStyle, useThemed } from '../theme';
+import { ChoiceButton } from '../ui/controls';
+import { Question as QuestionHeading } from '../ui/onboarding';
+import { PushedScreen } from '../ui/pushed-screen';
+
+/**
+ * The three questions behind the control at the foot of the container list.
+ *
+ * `garden-containers.html` draws it as setting up's own step 3 with the counter
+ * on and the two shade questions taken off, so this file draws exactly what
+ * `screens/onboarding/space.tsx` draws for one question and decides nothing:
+ * `garden/add-container.ts` answers which screens there are and
+ * `onboarding/questions.ts` holds every word.
+ *
+ * The counter counts to three on every route, which is why it is a constant
+ * here where setting up reads the exposure: the two questions that come and go
+ * at setting up are both about the place, and neither is asked about a container
+ * joining a bed that already has one.
+ */
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    // The answers, at the gap step 3 puts between two of them.
+    answers: {
+      gap: tokens.space.xs,
+      paddingTop: tokens.space.md,
+    },
+    // The counter, in the words and at the step setting up's own kicker uses.
+    kicker: {
+      ...textStyle('labelSmall'),
+      color: color('text.muted', scheme),
+    },
+  });
+}
+
+/** Both palettes, built once at module load. */
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/**
+ * One of those three questions.
+ *
+ * @param props.answers - What has been said so far.
+ * @param props.question - The question being asked.
+ * @param props.units - The gardener's two settings, which pick the band table.
+ * @param props.onAnswer - What pressing an answer does.
+ * @param props.onBack - The way back, which is the last question or the list.
+ */
+export function AddContainerScreen({
+  answers,
+  question,
+  units,
+  onAnswer,
+  onBack,
+}: {
+  readonly answers: AddContainerAnswers;
+  readonly question: ContainerAskScreen;
+  readonly units: UnitPreferences;
+  readonly onAnswer: (value: string) => void;
+  readonly onBack: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const answered = answers[question.id];
+  const choices = bandChoicesFor(question, units);
+  return (
+    <PushedScreen backLabel={BACK_FROM_CONTAINERS} onBack={onBack} title={ADD_A_CONTAINER}>
+      <View>
+        <Text style={styles.kicker}>
+          {`${questionCount(question.question, CONTAINERS_ASK)} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
+        </Text>
+        <QuestionHeading above="label" body={question.body} title={question.title} />
+        <View style={styles.answers}>
+          {choices.map((option) => (
+            <ChoiceButton
+              key={option.value}
+              label={option.label}
+              onPress={() => {
+                onAnswer(option.value);
+              }}
+              selected={String(answered) === option.value}
+            />
+          ))}
+        </View>
+      </View>
+    </PushedScreen>
+  );
+}

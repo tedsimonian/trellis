@@ -37,6 +37,7 @@
 
 /** Every screen either flow can be on. */
 export const ONBOARDING_ROUTES = [
+  'Fixed',
   'Live',
   'Town',
   'Found',
@@ -82,6 +83,36 @@ export type FlowKind = (typeof FLOW_KINDS)[number];
  * from, which is why it sits in that step's own row below.
  */
 export const OVERLAY_ROUTE: OnboardingRoute = 'Plants';
+
+/**
+ * The screen that says what stays as the gardener sets it, which asks nothing.
+ *
+ * The captain settled it on 24 August 2026 and `scenario-what-is-fixed.html`
+ * draws it: three answers about a bed are set for the life of that bed, and the
+ * gardener is told so **before they answer them** rather than finding out months
+ * later. So it stands at the head of both flows.
+ *
+ * It is not a step, and the card is emphatic about why: setting up promises
+ * seven steps and shows the count "because a progress bar with no number is a
+ * promise nobody made". This screen answers no question, so counting it would
+ * break that promise in the other direction, telling the gardener there are
+ * eight questions and asking seven. It is on the line and out of the table, so
+ * `totalSteps` is untouched and `1 of 7` still means what it meant.
+ */
+const PREFACE_ROUTE: OnboardingRoute = 'Fixed';
+
+/**
+ * Whether a screen is one of the steps the gardener is counting.
+ *
+ * The preface alone is not, and it is asked here rather than in the drawing so
+ * the counter and the line read one answer.
+ *
+ * @param route - The screen.
+ * @returns False on the screen that asks nothing.
+ */
+export function countsAsAStep(route: OnboardingRoute): boolean {
+  return route !== PREFACE_ROUTE;
+}
 
 /**
  * Each flow's steps in order, and every screen that still counts as one of them.
@@ -169,5 +200,5 @@ export function progressOf(kind: FlowKind, route: OnboardingRoute): number {
  * @returns Every screen on the line, in order.
  */
 export function lineOf(kind: FlowKind): readonly OnboardingRoute[] {
-  return STEPS[kind].flat().filter((route) => route !== OVERLAY_ROUTE);
+  return [PREFACE_ROUTE, ...STEPS[kind].flat().filter((route) => route !== OVERLAY_ROUTE)];
 }

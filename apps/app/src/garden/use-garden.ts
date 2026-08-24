@@ -62,6 +62,15 @@ export interface GardenHandle {
    * with, and the two presses would count as one.
    */
   readonly count: (spaceId: string, plantingId: string, step: number) => void;
+  /**
+   * Starts planning for a bed the gardener rested.
+   *
+   * The one control a resting bed carries, and it writes the same field the
+   * settings screen's two answers write, because resting is one date on the
+   * space row and nothing else. Starting again re-plans from today across every
+   * space under the one shared week, which is what `rest` already does.
+   */
+  readonly startAgain: (spaceId: string) => void;
 }
 
 /**
@@ -143,6 +152,11 @@ export function useGarden(units: UnitPreferences): GardenHandle {
     // drawn with and keep only the second.
     count: (spaceId: string, plantingId: string, step: number) => {
       store.setCount(spaceId, plantingId, (held) => countAfterStep(held, step));
+    },
+    // Null is being tended, which is what `withResting` reads it as. The day is
+    // still handed over, because the rebuild behind it plans from today.
+    startAgain: (spaceId: string) => {
+      store.rest(spaceId, null, today);
     },
   };
 }

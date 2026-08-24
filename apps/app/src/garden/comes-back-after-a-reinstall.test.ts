@@ -78,6 +78,14 @@ import {
   type SetPlantingSownCall,
   type SetSpaceNameCall,
   type SetSpacePurposeCall,
+  type SetSpaceRestingCall,
+  type SetSpaceSunCall,
+  type SetStillTendingCall,
+  type SetGreenhouseThermometerCall,
+  type SetGreenhouseVentilationCall,
+  type SetContainerSizeCall,
+  type SetContainerQuantityCall,
+  type RecordRestOfferCall,
 } from './publish-edit';
 import { withMeasuredCell, NO_MEASURED_CELLS, type MeasuredCells } from './measured-cells';
 import {
@@ -289,6 +297,89 @@ function setPurposeOver(db: ProbeDatabase): SetSpacePurposeCall {
   };
 }
 
+/** `set_space_sun`, called the way the phone calls it. */
+function setSunOver(db: ProbeDatabase): SetSpaceSunCall {
+  return async (spaceId, hours, shade) => {
+    await db.query(`SELECT set_space_sun($1::uuid, $2::real, $3::shade_level);`, [
+      spaceId,
+      hours,
+      shade,
+    ]);
+    return { error: null };
+  };
+}
+
+/** `set_greenhouse_thermometer`, called the way the phone calls it. */
+function setThermometerOver(db: ProbeDatabase): SetGreenhouseThermometerCall {
+  return async (spaceId, thermometer) => {
+    await db.query(`SELECT set_greenhouse_thermometer($1::uuid, $2::greenhouse_thermometer);`, [
+      spaceId,
+      thermometer,
+    ]);
+    return { error: null };
+  };
+}
+
+/** `set_greenhouse_ventilation`, called the way the phone calls it. */
+function setVentsOver(db: ProbeDatabase): SetGreenhouseVentilationCall {
+  return async (spaceId, ventilation) => {
+    await db.query(`SELECT set_greenhouse_ventilation($1::uuid, $2::greenhouse_ventilation);`, [
+      spaceId,
+      ventilation,
+    ]);
+    return { error: null };
+  };
+}
+
+/** `set_container_size`, called the way the phone calls it. */
+function setContainerSizeOver(db: ProbeDatabase): SetContainerSizeCall {
+  return async (containerId, size) => {
+    await db.query(`SELECT set_container_size($1::uuid, $2::real, $3::real, $4::real, $5::real);`, [
+      containerId,
+      size.depthCm,
+      size.lengthCm,
+      size.widthCm,
+      size.volumeL,
+    ]);
+    return { error: null };
+  };
+}
+
+/** `set_container_quantity`, called the way the phone calls it. */
+function setContainerCountOver(db: ProbeDatabase): SetContainerQuantityCall {
+  return async (containerId, quantity) => {
+    await db.query(`SELECT set_container_quantity($1::uuid, $2::smallint);`, [
+      containerId,
+      quantity,
+    ]);
+    return { error: null };
+  };
+}
+
+/** `set_space_resting`, called the way the phone calls it. */
+function setRestingOver(db: ProbeDatabase): SetSpaceRestingCall {
+  return async (spaceId, since) => {
+    await db.query(`SELECT set_space_resting($1::uuid, $2::date);`, [spaceId, since]);
+    return { error: null };
+  };
+}
+
+/** `record_rest_offer`, called the way the phone calls it. */
+function recordRestOfferOver(db: ProbeDatabase): RecordRestOfferCall {
+  return async (spaceId, on) => {
+    await db.query(`SELECT record_rest_offer($1::uuid, $2::date);`, [spaceId, on]);
+    return { error: null };
+  };
+}
+
+/** `set_still_tending`, called the way the phone calls it. */
+function setStillTendingOver(db: ProbeDatabase): SetStillTendingCall {
+  return async (spaceId, on) => {
+    await db.query(`SELECT set_still_tending($1::uuid, $2::date);`, [spaceId, on]);
+    return { error: null };
+  };
+}
+
 /** `set_space_name`, called the way the phone calls it. */
 function setSpaceNameOver(db: ProbeDatabase): SetSpaceNameCall {
   return async (spaceId, name) => {
@@ -496,6 +587,9 @@ const SPACES_SQL = `
          s.aspect_degrees, s.sun_hours_estimate,
          s.shade_level::text AS shade_level, s.grow_light::text AS grow_light,
          to_jsonb(s.created_at) #>> '{}' AS created_at,
+         to_jsonb(s.resting_since) #>> '{}' AS resting_since,
+         to_jsonb(s.rest_offered_on) #>> '{}' AS rest_offered_on,
+         to_jsonb(s.still_tending_said_on) #>> '{}' AS still_tending_said_on,
          jsonb_build_object(
            'id', l.id::text,
            'label', l.label, 'latitude', l.latitude, 'longitude', l.longitude,
@@ -504,6 +598,7 @@ const SPACES_SQL = `
          coalesce((SELECT jsonb_agg(jsonb_build_object(
                      'id', c.id::text, 'kind', c.kind::text, 'label', c.label,
                      'depth_cm', c.depth_cm, 'volume_l', c.volume_l,
+                     'length_cm', c.length_cm, 'width_cm', c.width_cm,
                      'growing_medium', c.growing_medium::text,
                      'already_filled', c.already_filled,
                      'archived_at', to_jsonb(c.archived_at) #>> '{}',
@@ -889,6 +984,14 @@ function unreachable(device: Device): EditWriteSteps {
     setCover: refused,
     setMark: refused,
     setJobDone: refused,
+    setSun: refused,
+    setThermometer: refused,
+    setVents: refused,
+    setContainerSize: refused,
+    setContainerCount: refused,
+    setResting: refused,
+    recordRestOffer: refused,
+    setStillTending: refused,
     setWatered: refused,
     setHardened: refused,
     setShaded: refused,
@@ -959,6 +1062,14 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setEmptyHanded: setEmptyHandedOver(db),
     setStillPicking: setStillPickingOver(db),
     setEnded: setEndedOver(db),
+    setSun: setSunOver(db),
+    setThermometer: setThermometerOver(db),
+    setVents: setVentsOver(db),
+    setContainerSize: setContainerSizeOver(db),
+    setContainerCount: setContainerCountOver(db),
+    setResting: setRestingOver(db),
+    recordRestOffer: recordRestOfferOver(db),
+    setStillTending: setStillTendingOver(db),
   };
 }
 

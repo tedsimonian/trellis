@@ -6,8 +6,16 @@ import { CURRENT_ALLOWANCES } from '../entitlement/plan';
 import type { CarriedAnswers } from '../onboarding/carry-over';
 import type { EndingState } from '../onboarding/ending';
 import { stepCount } from '../onboarding/copy';
-import { progressOf, stepOf, totalSteps, type OnboardingRoute } from '../onboarding/steps';
+import {
+  countsAsAStep,
+  progressOf,
+  stepOf,
+  totalSteps,
+  type OnboardingRoute,
+} from '../onboarding/steps';
+import { fixedQuestionLine } from '../onboarding/what-is-fixed';
 import { useOnboarding, type OnboardingHandle } from '../onboarding/use-onboarding';
+import { Band } from '../ui/band';
 import { OnboardingFrame } from '../ui/onboarding';
 import {
   FoundFoot,
@@ -18,6 +26,7 @@ import {
   TownScreen,
 } from './onboarding/place';
 import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
+import { FixedFoot, FixedScreen } from './onboarding/fixed';
 import { FlowFoot } from './onboarding/flow-foot';
 import { NameScreen } from './onboarding/name';
 import { FacingFoot, FacingScreen, PurposeScreen, TimeScreen } from './onboarding/plan';
@@ -68,6 +77,11 @@ type Draw = (flow: OnboardingHandle, units: UnitPreferences) => Stage;
  * fails to typecheck instead of drawing the shortlist.
  */
 const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
+  Fixed: (flow) => ({
+    body: <FixedScreen flow={flow} />,
+    foot: <FixedFoot flow={flow} />,
+    listed: false,
+  }),
   Live: (flow) => ({
     body: <LiveScreen flow={flow} />,
     foot: <LiveFoot flow={flow} />,
@@ -182,14 +196,22 @@ function FlowScreen({
 }): React.JSX.Element {
   const { kind, cursor } = flow.state;
   const { body, foot, listed } = stage(flow, units);
+  // The plant list is drawn over whichever step is up, so it takes that step's
+  // own counter; every other screen takes its own. A screen that asks nothing
+  // takes none at all, which is why both halves of the counter are nullable.
+  const counted = countsAsAStep(cursor.route);
+  const stays = fixedQuestionLine(cursor.route);
   return (
     <OnboardingFrame
-      count={stepCount(stepOf(kind, cursor.route), totalSteps(kind))}
+      count={counted ? stepCount(stepOf(kind, cursor.route), totalSteps(kind)) : null}
       foot={foot}
       listed={listed}
       onBack={backControl(flow)}
-      progress={progressOf(kind, cursor.route)}
+      progress={counted ? progressOf(kind, cursor.route) : null}
     >
+      {stays === null || flow.state.plantsOpen ? null : (
+        <Band hue="rest" mark="question" sentence={stays} />
+      )}
       {body}
     </OnboardingFrame>
   );

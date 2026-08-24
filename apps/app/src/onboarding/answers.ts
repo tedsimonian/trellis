@@ -39,6 +39,27 @@ export type BesideAnswer = (typeof BESIDE_ANSWERS)[number];
 export const ABOVE_ANSWERS = ['open_sky', 'tree', 'roof', 'one_end'] as const;
 export type AboveAnswer = (typeof ABOVE_ANSWERS)[number];
 
+/**
+ * The two answers to whether the container already holds its fill.
+ *
+ * A vocabulary of its own rather than a boolean, because it is stored as the
+ * identity the answer was offered under, which is what every other closed
+ * question in step 3 stores and what the marked answer is compared against. It
+ * becomes `containers.already_filled` in `space.ts`, which is where it stops
+ * being a press and starts being a fact about a bed.
+ */
+export const ALREADY_FILLED_ANSWERS = ['yes', 'no'] as const;
+export type AlreadyFilledAnswer = (typeof ALREADY_FILLED_ANSWERS)[number];
+
+/**
+ * Which of the two answers means the container already holds its fill.
+ *
+ * Named rather than compared against a bare `'yes'`, because two surfaces turn
+ * that press into `containers.already_filled` and a literal typed twice is a
+ * literal one of them can get wrong.
+ */
+export const IT_IS_ALREADY_FILLED: AlreadyFilledAnswer = 'yes';
+
 /** Which way it faces, which is step four. `not_sure` is a first-class answer. */
 export const ASPECT_ANSWERS = ['east', 'south', 'west', 'not_sure'] as const;
 export type AspectAnswer = (typeof ASPECT_ANSWERS)[number];
@@ -61,6 +82,14 @@ export interface OnboardingAnswers {
   readonly lengthBandId: string | null;
   readonly widthBandId: string | null;
   readonly depthBandId: string | null;
+  /**
+   * Whether the container already holds its fill, which is question three.
+   *
+   * Null where nobody has answered, which is what a container written before the
+   * question existed carries: the engine reads that as nobody having said and
+   * raises the filling job exactly as it already did.
+   */
+  readonly alreadyFilled: AlreadyFilledAnswer | null;
   readonly beside: BesideAnswer | null;
   readonly above: AboveAnswer | null;
   readonly aspect: AspectAnswer | null;
@@ -91,6 +120,7 @@ export const NO_ANSWERS: OnboardingAnswers = {
   lengthBandId: null,
   widthBandId: null,
   depthBandId: null,
+  alreadyFilled: null,
   beside: null,
   above: null,
   aspect: null,

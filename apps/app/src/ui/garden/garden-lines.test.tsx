@@ -63,6 +63,7 @@ const QUIET = 4;
 const INDEX: GardenIndex = {
   asking: [],
   quiet: [],
+  resting: [],
   summary: indexSummary(ASKING, QUIET),
 };
 

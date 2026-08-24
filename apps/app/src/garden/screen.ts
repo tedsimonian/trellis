@@ -1,6 +1,7 @@
 import {
   containerCount,
   containersNamed,
+  isResting,
   uniformContainerKind,
   type GardenSpace,
   type HeldNote,
@@ -16,6 +17,7 @@ import { drawsSpaceCards, drawsSpaceRow } from './add-entry';
 import { needsByContainer, quietContainers, type Need, type QuietContainer } from './attention';
 import {
   NOTHING_TO_DO_IN_ANY,
+  RESTING,
   askingOfAll,
   quietContainersHeading,
   shortlistMeta,
@@ -25,8 +27,9 @@ import {
   spaceSummary,
 } from './copy';
 import { nameRows, type NameRow } from './naming';
+import { restingBand, type RestingBand } from './resting';
+import { settingsRowLine, type SettingsRowLine } from './space-settings';
 import { purposeRow, type PurposeRow } from './purpose';
-import { removalRow, type RemovalRow } from './removal-row';
 import type { Garden } from './garden';
 import { spaceOf } from './garden';
 import { plantGroups, type PlantGroup } from './group';
@@ -35,7 +38,6 @@ import { plotScene, type PlotScene } from './plot';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { containerRung, spaceRung, type SpaceRung } from './scale';
 import { waitingToSow, type WaitingToSow } from './sowing-opens';
-import { cityRow, type StatedRow } from './space-city';
 import { containerSpecs, outstandingCount, type ContainerSpec } from './spec';
 import { nextDayByPlanting, nextDayBySpace } from './upcoming';
 
@@ -62,6 +64,17 @@ export interface SpaceCard {
   readonly current: boolean;
   /** The space's own shape, for the drawing on the card. */
   readonly scene: PlotScene;
+  /**
+   * True where the gardener has rested the bed.
+   *
+   * The card says so in two ways and dims nothing: the drawing's own box takes
+   * the dashed boundary this system already spends on a thing that is here and
+   * not being asked of, and the slot that says when the space will next want
+   * something reads the word instead. `garden-paused-space.html` is emphatic
+   * that a resting bed is never greyed, emptied or drawn faintly: it is a real
+   * bed with real plants in it and the gardener chose this.
+   */
+  readonly resting: boolean;
 }
 
 /** One space, opened. */
@@ -176,28 +189,31 @@ export interface SpaceView {
    */
   readonly names: readonly NameRow[];
   /**
-   * Which city this bed is in, as the one row of that block that leads nowhere.
+   * The way in to what this bed is, as the last row of the same block.
    *
-   * Every bed keeps the city it was created with, so it states one and offers no
-   * way to change it: `garden-space-settings.html` says "a bed somewhere else is
-   * a new bed", and the way to change which city a new bed is planned against is
-   * on the You tab. See `garden/space-city.ts`.
+   * Always drawn. `garden-space-settings.html` puts it last and says why: the
+   * three rows above it are the answers the gardener wrote, and this one is what
+   * the product worked out, so the gardener's own words sit above the agent's.
    *
-   * It sits under the rows the gardener wrote and above the one that takes the
-   * bed out. `garden-space-settings.html` puts the gardener's own words above
-   * what the product worked out, and this is what the product worked out; the
-   * removal row is last for a reason of its own.
+   * Its own heading is `meta` above, which is the same three facts in the same
+   * words the app bar states them in. The card is emphatic that there is one
+   * wording rather than two, because two would let the bar and the row disagree
+   * about the same bed.
+   *
+   * How this space goes was the last row of this block until 24 August 2026. It
+   * is on the screen this row opens now, in that card's `Resting and removing`
+   * group, so deleting a bed has one door rather than two.
    */
-  readonly city: StatedRow;
+  readonly settings: SettingsRowLine;
   /**
-   * How this space goes, as the last row of the same block.
+   * The band at the top of a resting bed and the one control on it, or null.
    *
-   * Always drawn, unlike the purpose row: `component-confirm-destructive.html`
-   * puts it under the heading the naming rows already sit under, and on a
-   * gardener's only space it is a statement rather than a way through. See
-   * `removal-row.ts`.
+   * Null while the bed is being tended, which is every bed until a gardener
+   * rests one. The control stands where the jobs would have been, because on a
+   * resting bed there are none and an empty column under a band saying the
+   * product has stopped asking would say the same thing twice.
    */
-  readonly removal: RemovalRow;
+  readonly resting: RestingBand | null;
 }
 
 /** The whole screen. */
@@ -364,8 +380,8 @@ function spaceView(
     empty: tally.planted === 0 && tally.planned === 0,
     purpose: purposeRow(space),
     names: nameRows(space),
-    city: cityRow(space),
-    removal: removalRow(garden.spaces.length),
+    settings: settingsRowLine(),
+    resting: restingBand(space),
   };
 }
 
@@ -377,14 +393,22 @@ function spaceView(
  * makes in words. It does carry the plants: every space card
  * `garden-scale.html` draws has something growing in it, and a place drawn empty
  * says the place is empty.
+ *
+ * A resting card says so where the count would have been.
+ * `garden-paused-space.html`: "A card has room for one line under the name and
+ * the count is the thing that gives way, because *Resting* is the more useful
+ * of the two at that size."
  */
 function carouselOf(garden: Garden, current: string): readonly SpaceCard[] {
   const nothingAsking = new Set<string>();
   return garden.spaces.map((space) => ({
     spaceId: space.id,
     name: space.name,
-    meta: spaceSummary(plantTally(space, garden.crops), containerCount(space)),
+    meta: isResting(space)
+      ? RESTING
+      : spaceSummary(plantTally(space, garden.crops), containerCount(space)),
     current: space.id === current,
+    resting: isResting(space),
     scene: plotScene({
       space,
       plants: plantsByContainer(space, garden.crops),

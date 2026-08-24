@@ -177,6 +177,10 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
       // field is photographed by opening it, and a run never has to see the
       // number move; the same stub the season store's own stand-in carries.
     },
+    startAgain: () => {
+      // The same stub, for the same reason: a resting bed is photographed by the
+      // fixture that states one, and a run never has to see it wake up.
+    },
   };
 }
 

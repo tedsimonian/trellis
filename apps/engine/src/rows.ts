@@ -60,6 +60,14 @@ export const spaceRowSchema = z.object({
   sun_hours_estimate: z.number(),
   shade_level: shadeLevelSchema,
   grow_light: growLightSchema,
+  /**
+   * The day the gardener rested this bed, or null while it is being tended.
+   *
+   * Read because `generateCandidates` returns nothing at all for a rested bed,
+   * so a pass that did not carry it would plan a whole day's work for a bed the
+   * gardener has put down. See `0038_a_bed_can_rest.sql`.
+   */
+  resting_since: z.string().nullable(),
 });
 export type SpaceRow = z.infer<typeof spaceRowSchema>;
 

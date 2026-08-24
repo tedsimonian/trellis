@@ -10,6 +10,7 @@ import {
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import type { GardenSpace } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -28,11 +29,52 @@ import {
   whatYouCall,
   ADD_A_PLANT,
   ADD_A_SPACE,
+  BACK_FROM_CONTAINER_ANSWER,
+  BACK_FROM_CONTAINERS,
   BACK_FROM_NAME,
   BACK_FROM_PURPOSE,
+  BACK_FROM_RESTING,
+  BACK_FROM_SETTINGS,
+  BACK_FROM_SUN,
+  ADD_A_CONTAINER,
+  HOW_MUCH_SUN_I_THINK,
+  WHAT_IS_IN_THIS_BED,
+  WHAT_I_PLAN_THIS_BED_AGAINST,
   WHAT_THIS_BED_IS_FOR,
+  WHETHER_I_PLAN_ANYTHING,
 } from './garden/copy';
-import { rememberAccountName } from './garden/identity-store';
+import {
+  addContainerQuestions,
+  containerFrom,
+  NOTHING_SAID,
+  type AddContainerAnswers,
+} from './garden/add-container';
+import {
+  containerAsk,
+  containerList,
+  containerScreen,
+  containerSizeAfter,
+  type ContainerQuestion,
+} from './garden/containers';
+import type { RestOffer } from './garden/offer-to-rest';
+import { restingScreen, restOfferScreen, spaceAfterRestAnswer } from './garden/resting';
+import { fittingAfterPress, spaceSettings } from './garden/space-settings';
+import { sunQuestionsFor, sunScreen, type SunQuestion } from './garden/sun';
+import {
+  IT_IS_ALREADY_FILLED,
+  shadeLevelFrom,
+  type AboveAnswer,
+  type BesideAnswer,
+} from './onboarding/answers';
+import type { Question } from './onboarding/questions';
+import {
+  readAccountNames,
+  readIdentities,
+  rememberAccountName,
+  rememberSpace,
+} from './garden/identity-store';
+import { postContainer, readOwnSpaces } from './garden/post-planting';
+import { publishContainer } from './garden/publish-container';
 import { nameRowFor, type NameTarget } from './garden/naming';
 import { SPACE_NOUN } from './onboarding/copy';
 import { gardenOf } from './garden/garden';
@@ -56,6 +98,11 @@ import { PlaceScreen } from './screens/place-screen';
 import { PlanHeldScreen } from './screens/plan-held-screen';
 import { RemovalScreen } from './screens/removal-screen';
 import { NamingScreen } from './screens/naming-screen';
+import { AddContainerScreen } from './screens/add-container-screen';
+import { AskScreen } from './screens/ask-screen';
+import { ContainerListScreen, ContainerScreen } from './screens/containers-screen';
+import { RestingScreen } from './screens/resting-screen';
+import { SpaceSettingsScreen } from './screens/space-settings-screen';
 import { SpacePurposeScreen } from './screens/space-purpose-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
 import { TimeBudgetScreen } from './screens/time-budget-screen';
@@ -154,6 +201,17 @@ const Tab = createBottomTabNavigator<TabParamList>();
 interface TasksStackParamList extends Record<string, object | undefined> {
   Tasks: undefined;
   Task: { taskId: string };
+  /**
+   * The offer to rest a bed, which the band on the day opens.
+   *
+   * It carries the offer whole rather than the bed's identifier, which is the
+   * one place this file parts from the reading the confirmation's own parameter
+   * keeps. The offer is four scalars and it is deliberately a snapshot: the
+   * screen opens with the same words the band just said, "so the gardener knows
+   * they arrived where they meant to", and a second reading taken here could
+   * count a different number of jobs than the sentence they pressed.
+   */
+  Rest: { offer: RestOffer };
 }
 
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
@@ -481,6 +539,9 @@ function DayScreenRoute({
       onOpenGarden={() => {
         tabs.navigate('Garden');
       }}
+      onOfferRest={(offer) => {
+        navigation.navigate('Rest', { offer });
+      }}
       onOpenTask={(taskId) => {
         navigation.navigate('Task', { taskId });
       }}
@@ -508,12 +569,56 @@ function TaskDetailRoute({
   );
 }
 
+/**
+ * The screen the offer band opens, which is the resting screen with the offer's
+ * own two sentences in front of it.
+ *
+ * One screen and two doors: `scenario-offer-to-pause.html` is explicit that this
+ * is "the resting screen with an extra block above the answers, so there is one
+ * implementation of the two answers rather than two". The other door is the
+ * `Resting` route on the Garden tab, reached from the bed's own settings.
+ *
+ * Both answers are written down and both close the screen. Saying the bed is
+ * still being tended writes a date of its own rather than nothing, because it is
+ * what stops the offer coming back next week: "A gardener who says they are
+ * still tending a bed and is asked again seven days later has been told the
+ * product was not listening."
+ *
+ * There is no third control. The band was ignorable and this screen is leavable,
+ * and neither writes anything; a drawn `Ask me later` would do what leaving
+ * already does.
+ */
+function RestOfferRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<TasksStackParamList, 'Rest'>): React.JSX.Element {
+  const store = useSeasonStore();
+  const today = deviceDateOf(useClock());
+  const { offer } = route.params;
+  const back = (): void => {
+    navigation.goBack();
+  };
+  return (
+    <RestingScreen
+      onAnswer={(answer) => {
+        if (answer === 'rest') store.rest(offer.spaceId, today, today);
+        else store.sayStillTending(offer.spaceId, today);
+        back();
+      }}
+      onBack={back}
+      state={restOfferScreen(offer)}
+      title={offer.spaceName}
+    />
+  );
+}
+
 /** The Tasks tab: the day, with the detail view pushed over it. */
 function TasksTab(): React.JSX.Element {
   return (
     <TasksStack.Navigator screenOptions={{ headerShown: false }}>
       <TasksStack.Screen component={DayScreenRoute} name="Tasks" />
       <TasksStack.Screen component={TaskDetailRoute} name="Task" />
+      <TasksStack.Screen component={RestOfferRoute} name="Rest" />
     </TasksStack.Navigator>
   );
 }
@@ -554,6 +659,39 @@ interface GardenStackParamList extends Record<string, object | undefined> {
   Name: { spaceId: string; containerId?: string };
   AddSpace: undefined;
   AddPlanting: { spaceId: string };
+  /** What one bed is, which is the screen the last row of its block opens. */
+  Settings: { spaceId: string };
+  /** Whether the product is planning for that bed. */
+  Resting: { spaceId: string };
+  /** What there is in it to plant in. */
+  Containers: { spaceId: string };
+  /** One of those things. */
+  Container: { spaceId: string; containerId: string };
+  /**
+   * One of that container's four answers, asked again on its own screen.
+   *
+   * The question is a parameter rather than a route of its own, because all four
+   * are setting up's own screens with the counter taken off and a route each
+   * would be four copies of one wiring.
+   */
+  ContainerAnswer: { spaceId: string; containerId: string; ask: ContainerQuestion };
+  /**
+   * One more thing to plant in, at the question the run has reached.
+   *
+   * The index rather than the question, because the list grows as the gardener
+   * answers: question two cannot be built until question one has said what the
+   * container is. That is the same shape setting up's own step 3 route takes.
+   */
+  AddContainer: { spaceId: string; at?: number; said?: AddContainerAnswers };
+  /**
+   * How much sun the bed gets, which is asked as a run of two screens.
+   *
+   * The first answer travels in the parameters and the last screen writes, so an
+   * interrupted run leaves the bed exactly as it was. Neither answer can be read
+   * back out of what is stored, which is why both are asked again rather than
+   * one. See `garden/sun.ts`.
+   */
+  Sun: { spaceId: string; ask: SunQuestion; beside?: BesideAnswer };
 }
 
 const GardenStack = createNativeStackNavigator<GardenStackParamList>();
@@ -563,12 +701,6 @@ function GardenScreenRoute({
   navigation,
 }: NativeStackScreenProps<GardenStackParamList, 'Garden'>): React.JSX.Element {
   const { units } = useAccount();
-  // The confirmation is not on this stack, deliberately. Every other screen
-  // this tab opens is pushed over the tab and keeps the bar or the rail beside
-  // it; `component-confirm-destructive.html` gives this one the whole screen
-  // with nothing else on it, so it is registered above the tabs instead. See
-  // `useOpenRemoval`.
-  const openRemoval = useOpenRemoval();
   return (
     <GardenScreen
       onAddPlanting={(spaceId) => {
@@ -590,8 +722,8 @@ function GardenScreenRoute({
       onOpenPurpose={(spaceId) => {
         navigation.navigate('Purpose', { spaceId });
       }}
-      onRemoveSpace={(spaceId) => {
-        openRemoval({ kind: 'space', spaceId });
+      onOpenSettings={(spaceId) => {
+        navigation.navigate('Settings', { spaceId });
       }}
       units={units.preferences}
     />
@@ -726,6 +858,26 @@ function AddPlantingRoute({
 }
 
 /**
+ * The space one pushed screen is about, found by the identifier the route names.
+ *
+ * **Found by identifier and never by falling back to the first space.** `spaceOf`
+ * does fall back, deliberately, because the tab always has a space open; a
+ * screen that changes one named space must not write to a different one, so
+ * every route below reads this instead and draws the ruled card where it
+ * answers nothing.
+ *
+ * One reading rather than eight, because eight copies of a lookup is eight
+ * places for that rule to be relaxed one at a time.
+ *
+ * @param spaceId - The identifier the route carries.
+ * @returns The space, or undefined where the garden holds no such bed.
+ */
+function useHeldSpace(spaceId: string): GardenSpace | undefined {
+  const season = useSeason();
+  return gardenOf(season).spaces.find((held) => held.id === spaceId);
+}
+
+/**
  * What one space is for, over the space it belongs to.
  *
  * Choosing records the answer and leaves, which is the whole act: the row this
@@ -752,12 +904,11 @@ function SpacePurposeRoute({
   navigation,
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'Purpose'>): React.JSX.Element {
-  const season = useSeason();
   const store = useSeasonStore();
   // Found by identifier and never by falling back to the first space. `spaceOf`
   // does fall back, deliberately, because the tab always has a space open; a
   // screen that changes one named space must not write to a different one.
-  const space = gardenOf(season).spaces.find((held) => held.id === route.params.spaceId);
+  const space = useHeldSpace(route.params.spaceId);
   const back = (): void => {
     navigation.popTo('Garden');
   };
@@ -822,13 +973,12 @@ function NamingRoute({
   navigation,
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'Name'>): React.JSX.Element {
-  const season = useSeason();
   const store = useSeasonStore();
   const { spaceId, containerId } = route.params;
   // Found by identifier and never by falling back to the first space, for the
   // reason the purpose route gives: a screen that names one thing must not write
   // to another.
-  const space = gardenOf(season).spaces.find((held) => held.id === spaceId);
+  const space = useHeldSpace(spaceId);
   const back = (): void => {
     navigation.popTo('Garden');
   };
@@ -874,6 +1024,430 @@ function NamingRoute({
 }
 
 /**
+ * What one bed is, and everything about it a gardener can change.
+ *
+ * The captain settled the split on 24 August 2026 and `garden-space-settings.html`
+ * draws it: anything the task generator reads to decide what to grow and when is
+ * fixed for the life of the space, so this screen states those facts and changes
+ * none of them, and everything else about a bed is changed from here.
+ *
+ * **The confirmation is not on this stack, deliberately.** Every other screen
+ * this tab opens is pushed over the tab and keeps the bar or the rail beside it;
+ * `component-confirm-destructive.html` gives that one the whole screen with
+ * nothing else on it, so it is registered above the tabs instead. See
+ * `useOpenRemoval`.
+ *
+ * A space the identifier no longer names is the same race the purpose route
+ * guards and gets the same card, for the same reason: a screen that closes
+ * itself is as silent as a blank one.
+ */
+function SpaceSettingsRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Settings'>): React.JSX.Element {
+  const season = useSeason();
+  const store = useSeasonStore();
+  const openRemoval = useOpenRemoval();
+  const today = deviceDateOf(useClock());
+  const garden = gardenOf(season);
+  // Found by identifier and never by falling back to the first space, for the
+  // reason the purpose route gives.
+  const { spaceId } = route.params;
+  const space = garden.spaces.find((held) => held.id === spaceId);
+  const back = (): void => {
+    navigation.popTo('Garden');
+  };
+
+  if (space === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_SETTINGS}
+        missing="space"
+        onBack={back}
+        title={WHAT_I_PLAN_THIS_BED_AGAINST}
+      />
+    );
+  }
+  return (
+    <SpaceSettingsScreen
+      acts={{
+        onSun: () => {
+          // The first of the two, because neither answer can be read back out
+          // of what is stored, so both are asked again as one run. See
+          // `garden/sun.ts`.
+          navigation.navigate('Sun', { spaceId, ask: 'beside' });
+        },
+        onContainers: () => {
+          navigation.navigate('Containers', { spaceId });
+        },
+        onFitting: (fitting) => {
+          const glass = space.greenhouse;
+          if (glass === undefined) return;
+          const fitted =
+            fitting === 'thermometer' ? glass.thermometer !== 'none' : glass.ventilation !== 'none';
+          store.setFitting(spaceId, fittingAfterPress(fitting, fitted), today);
+        },
+        onResting: () => {
+          navigation.navigate('Resting', { spaceId });
+        },
+        onDelete: () => {
+          openRemoval({ kind: 'space', spaceId });
+        },
+      }}
+      groups={spaceSettings(space, garden.spaces.length)}
+      onBack={back}
+      title={space.name}
+    />
+  );
+}
+
+/**
+ * Whether the product is planning for one bed, asked as two answers.
+ *
+ * Resting is reversible, so it takes no confirmation: the whole of the answer is
+ * the two choices, and one press on the same row undoes it. See
+ * `garden/resting.ts`, which holds the captain's reasoning and the card's.
+ */
+function RestingRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Resting'>): React.JSX.Element {
+  const store = useSeasonStore();
+  const today = deviceDateOf(useClock());
+  const { spaceId } = route.params;
+  const space = useHeldSpace(spaceId);
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  if (space === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_RESTING}
+        missing="space"
+        onBack={back}
+        title={WHETHER_I_PLAN_ANYTHING}
+      />
+    );
+  }
+  return (
+    <RestingScreen
+      onAnswer={(answer) => {
+        store.rest(
+          spaceId,
+          spaceAfterRestAnswer(space, answer, today).resting_since ?? null,
+          today,
+        );
+        back();
+      }}
+      onBack={back}
+      state={restingScreen(space)}
+      title={space.name}
+    />
+  );
+}
+
+/**
+ * The two questions the sun figure is worked out from, asked as one run.
+ *
+ * Both are asked again rather than one, because `garden_spaces.shade_level` is
+ * the heavier of the two answers and neither is readable back out of it. The
+ * first screen carries its answer forward in the route's own parameters and the
+ * last one writes, so an interrupted run leaves the bed exactly as it was.
+ *
+ * Under glass the run is one screen, because setting up already drops question
+ * five for a place that is covered by definition.
+ */
+function SunRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Sun'>): React.JSX.Element {
+  const store = useSeasonStore();
+  const { spaceId, ask, beside } = route.params;
+  const space = useHeldSpace(spaceId);
+  const back = (): void => {
+    navigation.popTo('Garden');
+  };
+  const screen = space === undefined ? null : sunScreen(space, ask);
+
+  if (space === undefined || screen === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_SUN}
+        missing="space"
+        onBack={back}
+        title={HOW_MUCH_SUN_I_THINK}
+      />
+    );
+  }
+  const write = (answers: { beside: BesideAnswer; above: AboveAnswer | null }): void => {
+    store.setSun(spaceId, space.sun_hours_estimate, shadeLevelFrom(answers.beside, answers.above));
+    back();
+  };
+  return (
+    <AskScreen
+      ask={{ ...screen, standing: null }}
+      backLabel={BACK_FROM_SUN}
+      onAnswer={(value) => {
+        if (ask === 'above') {
+          // The first answer is gone where a run was entered at its second
+          // screen, which nothing can do, so the whole run is abandoned rather
+          // than half of it written.
+          if (beside === undefined) back();
+          else write({ beside, above: value as AboveAnswer });
+          return;
+        }
+        const said = value as BesideAnswer;
+        if (sunQuestionsFor(space).includes('above'))
+          navigation.navigate('Sun', { spaceId, ask: 'above', beside: said });
+        else write({ beside: said, above: null });
+      }}
+      onBack={back}
+      title={space.name}
+    />
+  );
+}
+
+/** What there is in one bed to plant in, with the way in to adding one under it. */
+function ContainerListRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Containers'>): React.JSX.Element {
+  const { units } = useAccount();
+  const { spaceId } = route.params;
+  const space = useHeldSpace(spaceId);
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  if (space === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_CONTAINERS}
+        missing="space"
+        onBack={back}
+        title={WHAT_IS_IN_THIS_BED}
+      />
+    );
+  }
+  return (
+    <ContainerListScreen
+      list={containerList(space, units.preferences)}
+      onAdd={() => {
+        navigation.navigate('AddContainer', { spaceId });
+      }}
+      onBack={back}
+      onOpen={(containerId) => {
+        navigation.navigate('Container', { spaceId, containerId });
+      }}
+      title={space.name}
+    />
+  );
+}
+
+/**
+ * One of those things, and everything about it a gardener can change.
+ *
+ * The kind is fixed and the row says why, which is the same split the space's
+ * own settings make one level up: a kind decides what fills a container, what
+ * fits in it and how deep it goes, so a raised bed turning into a grow bag is a
+ * different container rather than a correction.
+ */
+function ContainerRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Container'>): React.JSX.Element {
+  const { units } = useAccount();
+  const openRemoval = useOpenRemoval();
+  const { spaceId, containerId } = route.params;
+  const space = useHeldSpace(spaceId);
+  const container = space?.containers.find((held) => held.id === containerId);
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  if (space === undefined || container === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_CONTAINERS}
+        missing={space === undefined ? 'space' : 'named'}
+        onBack={back}
+        title={WHAT_IS_IN_THIS_BED}
+      />
+    );
+  }
+  const openAnswer = (ask: ContainerQuestion): void => {
+    navigation.navigate('ContainerAnswer', { spaceId, containerId, ask });
+  };
+  return (
+    <ContainerScreen
+      acts={{
+        onCount: () => {
+          openAnswer('count');
+        },
+        onLabel: () => {
+          navigation.navigate('Name', { spaceId, containerId });
+        },
+        onSize: openAnswer,
+        onFilled: () => {
+          openAnswer('alreadyFilled');
+        },
+        onRemove: () => {
+          openRemoval({ kind: 'container', spaceId, containerId });
+        },
+      }}
+      groups={containerScreen(space, container, units.preferences)}
+      onBack={back}
+      title={container.label}
+    />
+  );
+}
+
+/**
+ * One of a container's four answers, asked again on its own screen.
+ *
+ * The words are setting up's own: `containerAsk` takes the question out of
+ * `questionsFor` rather than writing a second wording of a settled question, and
+ * the band the stored figure falls in is what is marked.
+ */
+function ContainerAnswerRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'ContainerAnswer'>): React.JSX.Element {
+  const { units } = useAccount();
+  const store = useSeasonStore();
+  const today = deviceDateOf(useClock());
+  const { spaceId, containerId, ask } = route.params;
+  const space = useHeldSpace(spaceId);
+  const container = space?.containers.find((held) => held.id === containerId);
+  const asked = container === undefined ? null : containerAsk(container, ask, units.preferences);
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  if (container === undefined || asked === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_CONTAINER_ANSWER}
+        missing="named"
+        onBack={back}
+        title={WHAT_IS_IN_THIS_BED}
+      />
+    );
+  }
+  return (
+    <AskScreen
+      ask={{ ...asked, note: null }}
+      backLabel={BACK_FROM_CONTAINER_ANSWER}
+      onAnswer={(value) => {
+        if (ask === 'count') store.setContainerCount(spaceId, containerId, Number(value), today);
+        else if (ask === 'alreadyFilled')
+          store.setContainerFilled(spaceId, containerId, value === IT_IS_ALREADY_FILLED, today);
+        else
+          store.setContainerSize(
+            spaceId,
+            containerId,
+            containerSizeAfter(container, ask, value, units.preferences),
+            today,
+          );
+        back();
+      }}
+      onBack={back}
+      title={container.label}
+    />
+  );
+}
+
+/**
+ * The three questions behind the control at the foot of the container list.
+ *
+ * The run is held in the route's own parameters rather than in a store, because
+ * a container half described is not a fact about the garden: stepping back off
+ * the first question leaves nothing behind, and Android's own back control walks
+ * the run backwards one answer at a time for free.
+ *
+ * The last answer is what writes. `containerFrom` refuses to build a container
+ * while any answer is missing, so a run that is interrupted anywhere adds
+ * nothing at all.
+ */
+function AddContainerRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'AddContainer'>): React.JSX.Element {
+  const { units } = useAccount();
+  const season = useSeason();
+  const store = useSeasonStore();
+  const today = deviceDateOf(useClock());
+  const { spaceId, at = 0, said = NOTHING_SAID } = route.params;
+  const space = useHeldSpace(spaceId);
+  const question = space === undefined ? undefined : addContainerQuestions(space, said)[at];
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  if (space === undefined || question === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_CONTAINERS}
+        missing="space"
+        onBack={back}
+        title={ADD_A_CONTAINER}
+      />
+    );
+  }
+  return (
+    <AddContainerScreen
+      answers={said}
+      onAnswer={(value) => {
+        const answered = { ...said, [question.id]: valueForContainer(question, value) };
+        const container = containerFrom(space, answered, units.preferences);
+        if (container === null) {
+          navigation.push('AddContainer', { spaceId, at: at + 1, said: answered });
+          return;
+        }
+        store.addContainer(spaceId, container, today);
+        navigation.popTo('Containers', { spaceId });
+        // After the device holds it, and never before. Nothing is said about a
+        // write that did not happen, because the bed is in the gardener's own
+        // garden either way and there is nothing they could do about the rest.
+        void publishContainer(
+          {
+            readIdentities,
+            readAccountNames,
+            readSpaces: readOwnSpaces,
+            addContainer: postContainer,
+            remember: rememberSpace,
+          },
+          space,
+          season.climate.cell_key,
+          container,
+        );
+      }}
+      onBack={back}
+      question={question}
+      units={units.preferences}
+    />
+  );
+}
+
+/**
+ * What one answer of that run is stored as.
+ *
+ * How many is the one answer that is a number, because it is the group\'s own
+ * `quantity`. Everything else is stored as the identity it was offered under,
+ * which is a band id or one of a closed pair. `valueOf` in
+ * `screens/onboarding/space.tsx` says the same thing about the same answers, and
+ * the two are not shared because that one writes into a different shape.
+ *
+ * @param question - The question being answered.
+ * @param value - The identity of the option pressed.
+ * @returns The answer.
+ */
+function valueForContainer(question: Question, value: string): string | number {
+  return question.id === 'count' ? Number(value) : value;
+}
+
+/**
  * The four routes of this stack that can be entered with nothing to draw.
  *
  * Exported for `screens/missing-answer-routes.test.tsx`, and mounted there with
@@ -890,6 +1464,13 @@ export const GARDEN_ROUTES_FOR_TESTS = {
   AddPlantingRoute,
   SpacePurposeRoute,
   NamingRoute,
+  SpaceSettingsRoute,
+  RestingRoute,
+  SunRoute,
+  ContainerListRoute,
+  ContainerRoute,
+  ContainerAnswerRoute,
+  AddContainerRoute,
 } as const;
 
 /**
@@ -908,6 +1489,13 @@ export function GardenTab(): React.JSX.Element {
       <GardenStack.Screen component={NamingRoute} name="Name" />
       <GardenStack.Screen component={AddSpaceRoute} name="AddSpace" />
       <GardenStack.Screen component={AddPlantingRoute} name="AddPlanting" />
+      <GardenStack.Screen component={SpaceSettingsRoute} name="Settings" />
+      <GardenStack.Screen component={RestingRoute} name="Resting" />
+      <GardenStack.Screen component={SunRoute} name="Sun" />
+      <GardenStack.Screen component={ContainerListRoute} name="Containers" />
+      <GardenStack.Screen component={ContainerRoute} name="Container" />
+      <GardenStack.Screen component={ContainerAnswerRoute} name="ContainerAnswer" />
+      <GardenStack.Screen component={AddContainerRoute} name="AddContainer" />
     </GardenStack.Navigator>
   );
 }

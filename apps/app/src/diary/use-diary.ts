@@ -81,6 +81,10 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
     // surface after the session opens, which is the day, and it names a bed and
     // counts a day off a garden the book has no reading of. See `day/away.ts`.
     away: null,
+    // Null here too. The offer is a question about work the product handed out
+    // and never answered for, and it opens a screen; the book is the record of
+    // what did happen, and nothing on it is a way in to changing the garden.
+    offer: null,
   });
 
   return { chrome, rows, notice, today, retry: record.retry };
