@@ -637,15 +637,19 @@ function AddPlantingControl({
  * @param props.space - The space, as a value.
  * @param props.onOpenPurpose - What tapping the purpose row does, or null.
  * @param props.onOpenName - What tapping a naming row does, or null.
+ * @param props.onRemove - What tapping the removing row does, or null. Same
+ *        rule again, and the row itself answers it on a gardener's only space.
  */
 function SpaceBlockView({
   space,
   onOpenPurpose,
   onOpenName,
+  onRemove,
 }: {
   readonly space: SpaceView;
   readonly onOpenPurpose: (() => void) | null;
   readonly onOpenName: ((target: NameTarget) => void) | null;
+  readonly onRemove: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   // The chevron and the hint both follow the destination rather than the shape,
@@ -653,6 +657,10 @@ function SpaceBlockView({
   // holds that rule; this is only how a row with no destination says so.
   const changePurpose =
     onOpenPurpose === null ? {} : { hint: CHANGE_WHAT_THIS_BED_IS_FOR, onPress: onOpenPurpose };
+  const removeThis =
+    onRemove === null || space.removal.hint === null
+      ? {}
+      : { hint: space.removal.hint, onPress: onRemove };
   return (
     <View>
       {/*
@@ -671,6 +679,13 @@ function SpaceBlockView({
       {space.purpose === null ? null : (
         <PickRow caption={space.purpose.caption} label={space.purpose.label} {...changePurpose} />
       )}
+      {/* Last of the block, which is where `component-confirm-destructive.html`
+          puts it: no destructive act is ever the first thing on a screen. On a
+          gardener's only space it is a statement in the same box, chevron and
+          press taken off, which is the same rule every other row here follows
+          and the shape `garden-containers.html` gives the last container in a
+          bed. */}
+      <PickRow caption={space.removal.caption} label={space.removal.label} {...removeThis} />
     </View>
   );
 }
@@ -726,6 +741,8 @@ function NameRowView({
  * @param props.onAddPlanting - What the outlined control under the roll call
  *        does, or null where nothing has wired the flow behind it. Same rule as
  *        the two above: a control that leads nowhere is not drawn at all.
+ * @param props.onRemove - What tapping the removing row at the foot of the block
+ *        does, or null. Same rule again.
  */
 export function SpaceViewBody({
   space,
@@ -736,6 +753,7 @@ export function SpaceViewBody({
   onOpenPurpose = null,
   onOpenName = null,
   onAddPlanting = null,
+  onRemove = null,
 }: {
   readonly space: SpaceView;
   readonly at: Date;
@@ -745,6 +763,7 @@ export function SpaceViewBody({
   readonly onOpenPurpose?: (() => void) | null;
   readonly onOpenName?: ((target: NameTarget) => void) | null;
   readonly onAddPlanting?: (() => void) | null;
+  readonly onRemove?: (() => void) | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const shortlisted = space.askingCount !== null;
@@ -788,7 +807,12 @@ export function SpaceViewBody({
         <AddPlantingControl onAddPlanting={onAddPlanting} />
         <QuietView space={space} />
         <ContainerSpecList onMark={onMark} outstanding={space.outstanding} specs={space.specs} />
-        <SpaceBlockView onOpenName={onOpenName} onOpenPurpose={onOpenPurpose} space={space} />
+        <SpaceBlockView
+          onOpenName={onOpenName}
+          onOpenPurpose={onOpenPurpose}
+          onRemove={onRemove}
+          space={space}
+        />
       </View>
     </View>
   );

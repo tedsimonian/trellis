@@ -258,6 +258,7 @@ function storeOf(season: Season): SeasonHandle {
     grow: () => undefined,
     addSpace: () => undefined,
     refreshForecast: () => undefined,
+    remove: () => undefined,
     sayPlanMoved: () => undefined,
     saveFailed: false,
   };

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { BuildIdentity } from '../build-identity';
 import { NOTICES_CAPTION, NOTICES_TITLE } from '../notices/copy';
+import { DELETE_ACCOUNT_ROW } from '../removal/copy';
 import type { SignOutOutcome } from '../sign-out';
 import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
@@ -153,6 +154,15 @@ export interface AccountScreenProps {
   readonly onSignOut: () => Promise<SignOutOutcome>;
   /** Where the notices row leads. */
   readonly onOpenNotices: () => void;
+  /**
+   * Opens the confirmation that ends the account.
+   *
+   * A row of this screen rather than of the You tab, and the last one, for the
+   * reason the control under it is here: it is the only thing in the product
+   * that undoes everything at once, and a control with that reach behind the
+   * same shape a gardener has been tapping to change their units is a trap.
+   */
+  readonly onDeleteAccount: () => void;
   /** The way back to the You tab. */
   readonly onBack: () => void;
 }
@@ -208,6 +218,7 @@ function Fact({
  * @param props.email - The address signed in with, or null.
  * @param props.onSignOut - Ends the session and answers with what happened.
  * @param props.onOpenNotices - Where the notices row leads.
+ * @param props.onDeleteAccount - Where the last row leads.
  * @param props.onBack - The way back to the You tab.
  * @returns The screen.
  */
@@ -216,6 +227,7 @@ export function AccountScreen({
   email,
   onSignOut,
   onOpenNotices,
+  onDeleteAccount,
   onBack,
 }: AccountScreenProps): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -259,6 +271,18 @@ export function AccountScreen({
               screen with a screen behind it, and the chevron `PickRow` draws
               from its handler is what says so. */}
           <PickRow caption={NOTICES_CAPTION} label={NOTICES_TITLE} onPress={onOpenNotices} />
+          {/* Last, and under everything the screen has just finished stating,
+              which is what `component-confirm-destructive.html` asks for: no
+              destructive act is ever the first thing on a screen. The second
+              line is what makes the row safe to sit in a list of settings, and
+              it states the consequence rather than counting it, because a row
+              that counted would be a row whose words changed every time a plant
+              was sown. */}
+          <PickRow
+            caption={DELETE_ACCOUNT_ROW.under}
+            label={DELETE_ACCOUNT_ROW.label}
+            onPress={onDeleteAccount}
+          />
         </ScrollView>
         <View style={[styles.foot, { paddingBottom: footPadding }]}>
           {/* Above the control, because the control is the action the message

@@ -112,8 +112,9 @@ function CountedFieldSheet({
  * @param props.space - The space being looked at.
  * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.garden - The three ways the gardener can change any of it.
- * @param props.onOpenPurpose - What the last row of the block at the foot opens.
+ * @param props.onOpenPurpose - What the purpose row in the block at the foot opens.
  * @param props.onOpenName - What a naming row in the same block opens.
+ * @param props.onRemoveSpace - What the last row of the same block opens.
  * @param props.onAddSpace - What the last card in the row opens.
  * @param props.onAddPlanting - What the control under the roll call opens.
  */
@@ -124,6 +125,7 @@ function OpenSpace({
   garden,
   onOpenPurpose,
   onOpenName,
+  onRemoveSpace,
   onAddSpace,
   onAddPlanting,
 }: {
@@ -133,6 +135,7 @@ function OpenSpace({
   readonly garden: GardenHandle;
   readonly onOpenPurpose: (spaceId: string) => void;
   readonly onOpenName: (target: NameTarget) => void;
+  readonly onRemoveSpace: (spaceId: string) => void;
   readonly onAddSpace: () => void;
   readonly onAddPlanting: (spaceId: string) => void;
 }): React.JSX.Element {
@@ -168,6 +171,9 @@ function OpenSpace({
             onOpenPurpose={() => {
               onOpenPurpose(space.spaceId);
             }}
+            onRemove={() => {
+              onRemoveSpace(space.spaceId);
+            }}
             space={space}
             units={units}
           />
@@ -192,6 +198,10 @@ function OpenSpace({
  *        fourth shape of it.
  * @param props.onOpenName - What a naming row in the same block opens, which is
  *        a screen pushed over this tab for the same reason.
+ * @param props.onRemoveSpace - What the last row of the same block opens, which
+ *        is the confirmation, and it is pushed over the whole shell rather than
+ *        over this tab: `component-confirm-destructive.html` gives it the screen
+ *        with nothing else on it, so it has to cover the bar and the rail too.
  * @param props.onAddSpace - What the last card in the row under the plot opens,
  *        and what the control at the foot of the index opens, which is a screen
  *        pushed over this tab for the same reason.
@@ -202,12 +212,14 @@ export function GardenScreen({
   units,
   onOpenPurpose,
   onOpenName,
+  onRemoveSpace,
   onAddSpace,
   onAddPlanting,
 }: {
   readonly units: UnitPreferences;
   readonly onOpenPurpose: (spaceId: string) => void;
   readonly onOpenName: (target: NameTarget) => void;
+  readonly onRemoveSpace: (spaceId: string) => void;
   readonly onAddSpace: () => void;
   readonly onAddPlanting: (spaceId: string) => void;
 }): React.JSX.Element {
@@ -237,6 +249,7 @@ export function GardenScreen({
       onAddSpace={onAddSpace}
       onOpenName={onOpenName}
       onOpenPurpose={onOpenPurpose}
+      onRemoveSpace={onRemoveSpace}
       screen={screen}
       space={screen.space}
       units={units}

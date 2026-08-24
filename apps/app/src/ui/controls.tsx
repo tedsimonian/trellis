@@ -243,6 +243,27 @@ function createStyles(scheme: ColorScheme) {
       borderColor: color('action.primaryFill', scheme),
       borderWidth: SELECTED_OUTLINE_WIDTH,
     },
+    // Mid-act. A boundary control has no fill to step, so it steps along the
+    // paper ramp instead, which is the same rule `outlineWorking` above keeps
+    // and the one `component-controls.html` writes down for both of them.
+    // `component-confirm-destructive.html` is the surface that needed it here:
+    // the act on that screen is a choice control, because there is no screen in
+    // this product with two filled buttons on it.
+    choiceWorking: {
+      backgroundColor: color('bg.sunken', scheme),
+    },
+    // Shut. The same sunken ground under the disabled ink the primary takes,
+    // and the boundary drops to the hairline weight so the control reads as
+    // closed rather than as an outline nobody is answering. It is drawn on one
+    // control in the product: the way back, while the write it would have
+    // cancelled is already in the air.
+    choiceShut: {
+      backgroundColor: color('bg.sunken', scheme),
+      borderColor: color('border.hairline', scheme),
+    },
+    choiceShutLabel: {
+      color: color('text.disabled', scheme),
+    },
     // Two answers of equal weight, side by side. The gap is the system's own
     // floor for two independent targets, so neither can be hit by mistake.
     choiceRow: {
@@ -562,6 +583,16 @@ export function PrimaryButton({
  * @param props.leading - Whether the label starts at the leading edge. The
  *        design system decides this per screen rather than from what the choice
  *        carries, so the caller says and names the card it read.
+ * @param props.working - Whether it is doing the thing it was pressed for. The
+ *        label becomes the state, three static pips stand after it and the
+ *        surface steps along the paper ramp, which is the same drawing the
+ *        outlined control already carries and the one
+ *        `component-confirm-destructive.html` asks for on the act.
+ * @param props.disabled - Whether it is shut. Rare, and on this control it is
+ *        drawn rather than merely refused: the way back on the confirmation is
+ *        shut while the write is in the air, because it is the one control in
+ *        the product where a press during the write would be answering a
+ *        question that has already been sent.
  */
 export function ChoiceButton({
   label,
@@ -569,13 +600,19 @@ export function ChoiceButton({
   icon = null,
   selected = false,
   leading = false,
+  working = false,
+  disabled = false,
 }: ControlProps & {
   readonly icon?: React.ReactNode;
   readonly selected?: boolean;
   readonly leading?: boolean;
+  readonly working?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
+  // The same reading `PrimaryButton` takes: a control cannot be both mid-act and
+  // shut, and the act is the more recent fact about it.
+  const shut = disabled && !working;
   const tick = <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />;
   // Where the tick goes. A choice carrying a glyph keeps it and takes the tick
   // at the far end; a choice carrying none takes the tick in the glyph's own
@@ -585,13 +622,16 @@ export function ChoiceButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ busy: working, disabled: disabled || working, selected }}
+      disabled={disabled || working}
       onPress={onPress}
       style={({ pressed }) => [
         styles.choice,
         leading && styles.choiceLeading,
         selected && styles.choiceSelected,
         pressed && styles.choicePressed,
+        shut && styles.choiceShut,
+        working && styles.choiceWorking,
       ]}
     >
       <View
@@ -602,7 +642,18 @@ export function ChoiceButton({
         ]}
       >
         {ticked ? tick : icon}
-        <Text style={[styles.choiceLabel, wide && styles.choiceLabelWide]}>{label}</Text>
+        <View style={WORKING_LABEL_ROW}>
+          <Text
+            style={[
+              styles.choiceLabel,
+              wide && styles.choiceLabelWide,
+              shut && styles.choiceShutLabel,
+            ]}
+          >
+            {label}
+          </Text>
+          {working ? <WorkingPips ink={color('action.secondaryLabel', scheme)} /> : null}
+        </View>
         {wide ? tick : null}
       </View>
     </Pressable>

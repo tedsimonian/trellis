@@ -4068,12 +4068,18 @@ async function probePurgeWithAgentRuns(db: PGlite): Promise<ProbeResult[]> {
        VALUES ('${AGENT_RUN_C}', '${PROFILE_C}', 'synthesis.weather_clause', now());`,
   );
 
+  // As the gardener whose account it is, which is the only caller
+  // `0037_before_something_is_gone.sql` grants it to. It ran as the owning role
+  // until that file, because until then nothing outside the migrations could
+  // call it at all.
+  await signIn(db, PROFILE_C);
   const purged = await probe(
     db,
     'purge_profile: an account that has recorded model calls',
     'allowed',
     `SELECT purge_profile('${PROFILE_C}');`,
   );
+  await asOwner(db);
   const orphaned = await countRows(
     db,
     `SELECT count(*)::text AS count FROM agent_runs
@@ -4081,6 +4087,287 @@ async function probePurgeWithAgentRuns(db: PGlite): Promise<ProbeResult[]> {
   );
 
   return [purged, counted('purge_profile: the run survives with no owner', 'allowed', orphaned)];
+}
+
+/** A second bed for the space, so a container can be taken out of one that has two. */
+const SECOND_CONTAINER = 'c0ffee00-0000-4000-8000-000000000001';
+
+/** A plant standing in it, so taking the container out has something to take with it. */
+const SECOND_PLANTING = 'c0ffee00-0000-4000-8000-000000000002';
+
+/** The day a probe says a thing came out, which has to be in the past. */
+const TAKEN_OUT_ON = "(now() - interval '1 day')";
+
+/**
+ * The three garden write paths behind the confirmation screen.
+ *
+ * `component-confirm-destructive.html` draws one card with four callers on it,
+ * and three of the four act on a garden: a space, a container and a plant.
+ * `0037_before_something_is_gone.sql` is the file, and what it is proving here
+ * is the rule that file is built around: **nothing but the account is ever
+ * really deleted.** A space and a container are put beyond reach and kept, a
+ * plant is written `removed`, and the rows the diary hangs from all survive,
+ * which is what makes the screen's own promise true.
+ *
+ * The refusals are the ones every client-writable function in this schema
+ * makes, in the same words: no session at all, somebody else's row, a row
+ * nothing names, and the phone reaching around the function to the table. The
+ * two that are this file's own are the last container in a space, which
+ * `garden-containers.html` publishes the wording for, and the repeat, because a
+ * destructive act is the one write in the product that is not queued and a
+ * phone that lost the answer has to be able to ask again.
+ */
+async function probeTakingThingsOut(db: PGlite): Promise<ProbeResult[]> {
+  const { space, planting } = await theBedWithASeedIn(db);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'remove_planting: no session at all',
+    'rejected',
+    `SELECT remove_planting('${planting}', ${TAKEN_OUT_ON});`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'archive_garden_space: a bed belonging to somebody else',
+    'rejected',
+    `SELECT archive_garden_space('${space}');`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'archive_garden_space: a bed nothing at all names',
+    'rejected',
+    `SELECT archive_garden_space('${NO_SUCH_ROW}');`,
+  );
+  const direct = await probe(
+    db,
+    'garden_spaces: the phone puts a bed behind them itself',
+    'rejected',
+    `UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`,
+  );
+  const lastOne = await probe(
+    db,
+    'archive_container: the only thing in that bed to plant in',
+    'rejected',
+    `SELECT archive_container(
+       (SELECT id FROM containers WHERE garden_space_id = '${space}' ORDER BY id LIMIT 1),
+       ${TAKEN_OUT_ON});`,
+  );
+
+  // A second container with a plant standing in it, written by the owning role
+  // because there is no client path that adds a container to a space that
+  // already exists. What is being proved is what taking one out does, and that
+  // needs a space holding two.
+  await asOwner(db);
+  await db.exec(
+    `INSERT INTO containers (id, garden_space_id, kind, label, depth_cm, volume_l, quantity)
+       VALUES ('${SECOND_CONTAINER}', '${space}', 'pot', 'the pot', 25, 12, 1);
+     INSERT INTO plantings (
+       id, garden_space_id, container_id, crop_id, crop_version, quantity,
+       propagation_method, source, current_stage_key, stage_entered_at, status
+     ) VALUES (
+       '${SECOND_PLANTING}', '${space}', '${SECOND_CONTAINER}', '${CROP_RADISH}',
+       ${String(PUBLISHED_VERSION)}, 1, 'direct_sow', 'seed', 'sown', now(), 'active'
+     );`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const takenOut = await probe(
+    db,
+    'archive_container: the gardener takes the pot out',
+    'allowed',
+    `SELECT archive_container('${SECOND_CONTAINER}', ${TAKEN_OUT_ON});`,
+  );
+  const plantCameToo = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings
+      WHERE id = '${SECOND_PLANTING}' AND status = 'removed' AND ended_at IS NOT NULL;`,
+  );
+  const askedTwice = await probe(
+    db,
+    'archive_container: the phone asks again, having lost the answer',
+    'allowed',
+    `SELECT archive_container('${SECOND_CONTAINER}', ${TAKEN_OUT_ON});`,
+  );
+  const pulled = await probe(
+    db,
+    'remove_planting: the gardener pulls the radish out',
+    'allowed',
+    `SELECT remove_planting('${planting}', ${TAKEN_OUT_ON});`,
+  );
+  const cameOut = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings
+      WHERE id = '${planting}' AND status = 'removed';`,
+  );
+  const bedArchived = await probe(
+    db,
+    'archive_garden_space: the gardener deletes the bed',
+    'allowed',
+    `SELECT archive_garden_space('${space}');`,
+  );
+  const bedAskedTwice = await probe(
+    db,
+    'archive_garden_space: the phone asks again, having lost the answer',
+    'allowed',
+    `SELECT archive_garden_space('${space}');`,
+  );
+  // Nothing under it went with it, which is the whole of the sentence the
+  // screen prints: the containers, the plants and the diary entries are all
+  // still there and only the read has stopped reaching them.
+  const nothingWentWithIt = await countRows(
+    db,
+    `SELECT (
+       (SELECT count(*) FROM containers WHERE garden_space_id = '${space}') > 0
+       AND (SELECT count(*) FROM plantings WHERE garden_space_id = '${space}') > 0
+     )::int::text AS count;`,
+  );
+
+  // Back to the garden the later stages expect, which is the same undo every
+  // other probe of an archived space already makes.
+  await asOwner(db);
+  await db.exec(
+    `UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';
+     UPDATE plantings SET status = 'planned', ended_at = NULL WHERE id = '${planting}';
+     DELETE FROM plantings WHERE id = '${SECOND_PLANTING}';
+     DELETE FROM containers WHERE id = '${SECOND_CONTAINER}';`,
+  );
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    direct,
+    lastOne,
+    takenOut,
+    counted('plantings: the plant in it comes out too', 'allowed', plantCameToo),
+    askedTwice,
+    pulled,
+    counted('plantings: the radish reads as pulled out', 'allowed', cameOut),
+    bedArchived,
+    bedAskedTwice,
+    counted('garden_spaces: nothing under the bed went with it', 'allowed', nothingWentWithIt),
+  ];
+}
+
+/**
+ * Deleting an account, and what is left of the gardener afterwards.
+ *
+ * The captain's ruling of 24 August 2026 in full: a gardener may end their
+ * account, and every piece of their gardening information goes with it and
+ * cannot be restored. `purge_profile` has been the mechanism since `0006` and
+ * was granted to nobody until `0037_before_something_is_gone.sql`, so this is
+ * the first time anything has called it as a gardener.
+ *
+ * Two halves, and the first is the reason the grant needed a guard at all.
+ * `SECURITY DEFINER` bypasses row level security, so granted as it stood any
+ * signed-in caller could have purged any account whose identifier they held.
+ *
+ * The second is the promise. It runs last because it takes the seeded gardener
+ * with it: every table that names them is counted afterwards, and the count has
+ * to be nought in all of them. `agent_runs` is the deliberate exception and is
+ * covered above: the account goes and the money spent still happened.
+ */
+/**
+ * Everything one gardener has, counted across every table that can hold any of
+ * it.
+ *
+ * One number rather than a probe per table, because what the captain's ruling
+ * says is *all of it*: a report naming fourteen tables would still be silent
+ * about the fifteenth, and a single total that has to reach nought says the
+ * same thing about every table at once. It is read twice, either side of the
+ * purge, so a total of nought means the rows were there and went rather than
+ * that the query was looking in the wrong place.
+ *
+ * `agent_runs` is deliberately not in it. `0008` keeps a completed model call
+ * with its owner set to null, which is what a cost record is supposed to do:
+ * the account goes and the money spent still happened. It is proved on its own
+ * in `probePurgeWithAgentRuns`.
+ *
+ * @param spaces - The gardener's space identifiers, already quoted, comma
+ *   separated, or empty where they had none.
+ * @returns A statement answering one count.
+ */
+function theirGardenCount(spaces: string): string {
+  const theirs = spaces === '' ? 'NULL' : spaces;
+  return `SELECT (
+       (SELECT count(*) FROM profiles WHERE id = '${PROFILE_A}')
+       + (SELECT count(*) FROM locations WHERE profile_id = '${PROFILE_A}')
+       + (SELECT count(*) FROM garden_spaces WHERE profile_id = '${PROFILE_A}')
+       + (SELECT count(*) FROM containers WHERE garden_space_id IN (${theirs}))
+       + (SELECT count(*) FROM plantings WHERE garden_space_id IN (${theirs}))
+       + (SELECT count(*) FROM greenhouse_profiles WHERE garden_space_id IN (${theirs}))
+       + (SELECT count(*) FROM greenhouse_readings WHERE garden_space_id IN (${theirs}))
+       + (SELECT count(*) FROM tasks WHERE garden_space_id IN (${theirs}))
+       + (SELECT count(*) FROM task_candidates WHERE garden_space_id IN (${theirs}))
+       + (SELECT count(*) FROM diary_entries WHERE garden_space_id IN (${theirs}))
+       + (SELECT count(*) FROM task_status_events WHERE actor_profile_id = '${PROFILE_A}')
+       + (SELECT count(*) FROM push_devices WHERE profile_id = '${PROFILE_A}')
+       + (SELECT count(*) FROM notification_sends WHERE profile_id = '${PROFILE_A}')
+       + (SELECT count(*) FROM planting_supply_marks
+           WHERE planting_id IN (SELECT id FROM plantings WHERE garden_space_id IN (${theirs})))
+       + (SELECT count(*) FROM planting_jobs_done
+           WHERE planting_id IN (SELECT id FROM plantings WHERE garden_space_id IN (${theirs})))
+       + (SELECT count(*) FROM planting_stage_events
+           WHERE planting_id IN (SELECT id FROM plantings WHERE garden_space_id IN (${theirs})))
+     )::text AS count;`;
+}
+
+async function probeAccountDeletion(db: PGlite): Promise<ProbeResult[]> {
+  // The beds they have, read before the account goes, because every table under
+  // a garden is keyed on a space and the spaces are the first thing to be
+  // deleted. Counting them afterwards through a fresh read of `garden_spaces`
+  // would be counting nothing at all and would pass whatever was left behind.
+  const theirSpaces = await idOf(
+    db,
+    `SELECT string_agg(quote_literal(id::text), ',')::text AS id
+       FROM garden_spaces WHERE profile_id = '${PROFILE_A}';`,
+  );
+  const held = await countRows(db, theirGardenCount(theirSpaces));
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'purge_profile: no session at all',
+    'rejected',
+    `SELECT purge_profile('${PROFILE_A}');`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    "purge_profile: another gardener's account",
+    'rejected',
+    `SELECT purge_profile('${PROFILE_A}');`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const ownAccount = await probe(
+    db,
+    'purge_profile: the gardener deletes their own account',
+    'allowed',
+    `SELECT purge_profile('${PROFILE_A}');`,
+  );
+
+  await asOwner(db);
+  const left = await countRows(db, theirGardenCount(theirSpaces));
+  const somebodyElseKeptTheirs = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM garden_spaces WHERE profile_id = '${PROFILE_B}';`,
+  );
+
+  return [
+    counted('purge_profile: the account had a garden to lose', 'allowed', held > 0 ? 1 : 0),
+    anonymous,
+    stranger,
+    ownAccount,
+    counted('purge_profile: nothing of theirs is left anywhere', 'allowed', left === 0 ? 1 : 0),
+    counted('purge_profile: the other gardener still has theirs', 'allowed', somebodyElseKeptTheirs),
+  ];
 }
 
 /** The clock-parameterised window state function, read at four supplied times. */
@@ -4187,7 +4474,10 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeUnitPreferences(db)),
       ...(await probeNotifications(db)),
       ...(await probeAgentRuns(db)),
+      ...(await probeTakingThingsOut(db)),
       ...(await probePurgeWithAgentRuns(db)),
+      // Last, because it takes the seeded gardener's whole account with it.
+      ...(await probeAccountDeletion(db)),
     ];
 
     return {

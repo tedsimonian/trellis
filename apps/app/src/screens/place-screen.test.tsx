@@ -91,6 +91,7 @@ async function draw(
           grow: () => undefined,
           addSpace: () => undefined,
           refreshForecast: () => undefined,
+          remove: () => undefined,
           sayPlanMoved: () => undefined,
           saveFailed: false,
         }}

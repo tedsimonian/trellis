@@ -274,9 +274,11 @@ function handleFor(season: Season): SeasonHandle {
     shade: refuse,
     grow: refuse,
     refreshForecast: refuse,
-    // Not refused: nothing here rebuilds a plan, so the strip has nothing to
-    // write down, and a refusal would fail on the shape of the handle rather
-    // than on anything this file is about.
+    // Neither of these is refused. Nothing here takes anything out of a garden
+    // or rebuilds a plan, so the strip has nothing to write down either way, and
+    // a refusal would fail on the shape of the handle rather than on anything
+    // this file is about.
+    remove: () => undefined,
     sayPlanMoved: () => undefined,
     saveFailed: false,
   };

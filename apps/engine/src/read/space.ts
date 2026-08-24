@@ -240,6 +240,12 @@ export async function readSpaceState(
         .from('containers')
         .select('id,kind,label,depth_cm,volume_l,growing_medium,already_filled,quantity')
         .eq('garden_space_id', spaceId)
+        // A container the gardener has taken out, the way an archived space is
+        // already left out of the pass above. Its plants were written `removed`
+        // in the same statement, so every rule is already silent about them;
+        // this is what stops the fill job being raised for a pot that is gone.
+        // See `0037_before_something_is_gone.sql`.
+        .is('archived_at', null)
         .order('id'),
     containerRowSchema,
   );

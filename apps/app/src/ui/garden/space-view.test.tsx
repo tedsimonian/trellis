@@ -10,6 +10,8 @@ import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import type { PlantGroup } from '../../garden/group';
 import { nameRows, type NameTarget } from '../../garden/naming';
 import { plotScene } from '../../garden/plot';
+import { removalRow } from '../../garden/removal-row';
+import { DELETE_SPACE_ROW, LAST_SPACE_ROW } from '../../removal/copy';
 import type { SpaceView } from '../../garden/screen';
 import { ThemeProvider } from '../../theme';
 import { drawn, styleOf, type Drawn } from '../drawn.test-helper';
@@ -138,6 +140,7 @@ const META = spaceMeta(OUTDOORS, spaceAspect(SPACE.aspect_degrees), SPACE.sun_ho
 
 /** One opened space, carrying the two surfaces this file is about and nothing else. */
 const VIEW: SpaceView = {
+  removal: removalRow(2),
   spaceId: 'back-beds',
   name: 'Back beds',
   meta: META,
@@ -218,6 +221,7 @@ async function drawTheSpace(
   space: SpaceView = VIEW,
   onOpenGroup: ((plantingId: string) => void) | null = null,
   onOpenName: ((target: NameTarget) => void) | null = null,
+  onRemove: (() => void) | null = null,
 ): Promise<void> {
   palette.scheme = scheme;
   await render(
@@ -227,6 +231,7 @@ async function drawTheSpace(
         onMark={() => undefined}
         onOpenGroup={onOpenGroup}
         onOpenName={onOpenName}
+        onRemove={onRemove}
         space={space}
         units={METRIC}
       />
@@ -555,5 +560,54 @@ describe.each(SCHEMES)('what is in the space, in %s', (scheme) => {
       color: color('text.muted', scheme),
       fontSize: tokens.type.scale.counted.size,
     });
+  });
+});
+
+describe.each(SCHEMES)('the removing row at the foot of the block, in %s', (scheme) => {
+  /** The same space with only one bed left in the garden, so the row leads nowhere. */
+  const LAST: SpaceView = { ...VIEW, removal: removalRow(1) };
+
+  /** What a screen reader calls the row, which `PickRow` builds out of both lines. */
+  const DELETING_THE_SPACE = `${DELETE_SPACE_ROW.label}, ${DELETE_SPACE_ROW.under}`;
+  const KEEPING_THE_LAST_SPACE = `${LAST_SPACE_ROW.label}, ${LAST_SPACE_ROW.under}`;
+
+  it('is the last row of the block, under everything the space has just stated', async () => {
+    // `component-confirm-destructive.html`: no destructive act is ever the first
+    // thing on a screen. It goes under the naming rows and the purpose row that
+    // the same heading covers.
+    await drawTheSpace(scheme, VIEW, null, null, () => undefined);
+
+    expect(screen.getByText(DELETE_SPACE_ROW.label)).toBeTruthy();
+    expect(screen.getByText(DELETE_SPACE_ROW.under)).toBeTruthy();
+  });
+
+  it('is a control that hands the press back, where the garden holds another space', async () => {
+    const pressed: number[] = [];
+    await drawTheSpace(scheme, VIEW, null, null, () => {
+      pressed.push(1);
+    });
+
+    await userEvent.setup().press(screen.getByRole('button', { name: DELETING_THE_SPACE }));
+
+    expect(pressed).toHaveLength(1);
+  });
+
+  it('is drawn as the statement it is on the only space a gardener has', async () => {
+    // The same rule the purpose row and the naming rows keep: the chevron and
+    // the press follow the destination, so a row that leads nowhere is a
+    // statement in the same box rather than a control that does nothing. It
+    // keeps its place instead of vanishing, because a row that vanishes teaches
+    // nothing.
+    await drawTheSpace(scheme, LAST, null, null, () => undefined);
+
+    expect(screen.getByText(LAST_SPACE_ROW.under)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: KEEPING_THE_LAST_SPACE })).toBeNull();
+  });
+
+  it('is a statement too where nothing has wired the confirmation behind it', async () => {
+    await drawTheSpace(scheme);
+
+    expect(screen.getByText(DELETE_SPACE_ROW.label)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: DELETING_THE_SPACE })).toBeNull();
   });
 });

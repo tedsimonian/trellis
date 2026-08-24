@@ -84,6 +84,15 @@ function createStyles(scheme: ColorScheme) {
     failedRest: {
       borderLeftColor: color('status.rest.base', scheme),
     },
+    // The hue of the one thing in this system that has to be read before it is
+    // acted on. `component-confirm-destructive.html` takes it for the block
+    // saying what a deletion costs, on the same reasoning
+    // `component-states.html` gives the stale forecast band, and it is
+    // deliberately not the late rule: nothing on that screen has failed, and the
+    // gardener is about to do something on purpose.
+    failedDue: {
+      borderLeftColor: color('status.due.base', scheme),
+    },
     failedSentence: {
       ...textStyle('bodyMedium'),
       ...PROSE_MEASURE,
@@ -137,7 +146,8 @@ export const FAILURE_CARD_ID = 'failure-card';
 const HUE_STYLE = {
   late: 'failedLate',
   rest: 'failedRest',
-} as const satisfies Readonly<Record<FailureHue, string>>;
+  due: 'failedDue',
+} as const satisfies Readonly<Record<RuledHue, string>>;
 
 /**
  * The ringed check, a sentence, and the next dated thing.
@@ -236,12 +246,55 @@ export function FailureCard({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View style={[styles.failed, styles[HUE_STYLE[hue]]]} testID={FAILURE_CARD_ID}>
-      <Text style={styles.failedHeading}>{heading}</Text>
+    <RuledCard heading={heading} hue={hue} testID={FAILURE_CARD_ID}>
       <Text style={styles.failedSentence}>{sentence}</Text>
+      {children}
+    </RuledCard>
+  );
+}
+
+/** Which hue the rule down a ruled card's side takes. */
+export type RuledHue = FailureHue | 'due';
+
+/**
+ * The ruled card itself: a heading, a rule down its side, and whatever it holds.
+ *
+ * `.card.ruled.<hue>` in the design system's own stylesheet, which is one
+ * drawing with a hue axis rather than a card per state. A failure is the case it
+ * was written for and is the one below; the confirmation's block saying what a
+ * deletion costs is the second, and it holds a figures table and a sentence
+ * rather than a sentence alone, which is the whole reason the box is a component
+ * and the contents are the caller's.
+ *
+ * @param props.heading - The card's own heading, in the agent's voice.
+ * @param props.hue - Which rule it takes. Late by default, which is the failure.
+ * @param props.children - Everything under the heading, in the order it is drawn.
+ * @param props.testID - What a test finds it by, where the caller has one.
+ */
+export function RuledCard({
+  heading,
+  hue = 'late',
+  children,
+  testID,
+}: {
+  readonly heading: string;
+  readonly hue?: RuledHue;
+  readonly children: React.ReactNode;
+  readonly testID?: string;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={[styles.failed, styles[HUE_STYLE[hue]]]} testID={testID}>
+      <Text style={styles.failedHeading}>{heading}</Text>
       {children}
     </View>
   );
+}
+
+/** The sentence a ruled card's body is drawn in, which is the caller's to write. */
+export function RuledSentence({ children }: { readonly children: string }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return <Text style={styles.failedSentence}>{children}</Text>;
 }
 
 /**

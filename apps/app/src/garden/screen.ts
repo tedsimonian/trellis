@@ -26,6 +26,7 @@ import {
 } from './copy';
 import { nameRows, type NameRow } from './naming';
 import { purposeRow, type PurposeRow } from './purpose';
+import { removalRow, type RemovalRow } from './removal-row';
 import type { Garden } from './garden';
 import { spaceOf } from './garden';
 import { plantGroups, type PlantGroup } from './group';
@@ -173,6 +174,15 @@ export interface SpaceView {
    * without one. See `naming.ts`.
    */
   readonly names: readonly NameRow[];
+  /**
+   * How this space goes, as the last row of the same block.
+   *
+   * Always drawn, unlike the purpose row: `component-confirm-destructive.html`
+   * puts it under the heading the naming rows already sit under, and on a
+   * gardener's only space it is a statement rather than a way through. See
+   * `removal-row.ts`.
+   */
+  readonly removal: RemovalRow;
 }
 
 /** The whole screen. */
@@ -339,6 +349,7 @@ function spaceView(
     empty: tally.planted === 0 && tally.planned === 0,
     purpose: purposeRow(space),
     names: nameRows(space),
+    removal: removalRow(garden.spaces.length),
   };
 }
 

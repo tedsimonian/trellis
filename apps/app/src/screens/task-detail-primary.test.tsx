@@ -179,6 +179,7 @@ function handleFor(season: Season): SeasonHandle {
     // Not refused: the day this test draws has no rebuilt plan behind it, so
     // the strip has nothing to write down, and a refusal here would fail on the
     // shape of the handle rather than on anything the test is about.
+    remove: () => undefined,
     sayPlanMoved: () => undefined,
     saveFailed: false,
   };

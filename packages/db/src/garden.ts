@@ -656,6 +656,15 @@ export const heldContainerSchema = z.object({
   /** Null on every container written before the column existed, which is an answer. */
   already_filled: z.boolean().nullable(),
   quantity: z.number().int(),
+  /**
+   * When the gardener took this container out, or null while they still have it.
+   *
+   * Read rather than filtered away in the query, because what a gardener still
+   * has is a decision and every decision in this app is testable without a
+   * network behind it. `garden/restore.ts` is the one reader; see
+   * `0037_before_something_is_gone.sql`.
+   */
+  archived_at: z.string().nullable(),
 });
 
 /** One `plantings` row, with the slug of the crop it names. */

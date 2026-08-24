@@ -485,6 +485,7 @@ const SPACES_SQL = `
                      'depth_cm', c.depth_cm, 'volume_l', c.volume_l,
                      'growing_medium', c.growing_medium::text,
                      'already_filled', c.already_filled,
+                     'archived_at', to_jsonb(c.archived_at) #>> '{}',
                      'quantity', c.quantity))
                    FROM containers c WHERE c.garden_space_id = s.id), '[]'::jsonb) AS containers,
          coalesce((SELECT jsonb_agg(jsonb_build_object(
@@ -2511,5 +2512,144 @@ describe('a bed described after setting up', () => {
     );
     expect(again.wire.spaces.map((held) => held.name)).toContain(third.name);
     expect(again.wire.spaces).toHaveLength(3);
+  });
+});
+
+describe('what the gardener takes out', () => {
+  beforeAll(async () => {
+    // Every garden the cases above wrote is put behind its gardener, for the
+    // reason every block here does it: none of it is this case's, and a
+    // whole-garden read finds every space a gardener owns.
+    await db.exec(`RESET ROLE;`);
+    await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE archived_at IS NULL;`);
+  });
+
+  /** A bed and a pot in one space, so a container can be taken out of it. */
+  function spaceOfTwo(id: string, name: string): GardenSpace {
+    return gardenSpaceOf({
+      id,
+      name,
+      purpose: FIRST_PURPOSE,
+      containers: [
+        { id: `${id}-bed`, label: 'The long bed' },
+        { id: `${id}-pot`, kind: 'pot', label: 'The pot by the door' },
+      ],
+      plantings: [
+        { id: `${id}-in-the-bed`, container: `${id}-bed`, crop: RADISH.slug, status: 'planned' },
+        { id: `${id}-in-the-pot`, container: `${id}-pot`, crop: RADISH.slug, status: 'planned' },
+      ],
+    });
+  }
+
+  /**
+   * The row identifier the account minted for one container.
+   *
+   * Found by the space as well as by the label, because every case in this file
+   * writes a garden of its own into one database and two of them describe a pot
+   * by the same name.
+   *
+   * @param space - What the gardener calls the space it stands in.
+   * @param label - What they call the container.
+   * @returns The identifier.
+   */
+  async function containerIn(space: string, label: string): Promise<string> {
+    const rows = await db.query<{ id: string }>(
+      `SELECT c.id::text AS id FROM containers c
+         JOIN garden_spaces s ON s.id = c.garden_space_id
+        WHERE s.name = $1 AND c.label = $2 AND c.archived_at IS NULL;`,
+      [space, label],
+    );
+    const [row] = rows.rows;
+    if (row === undefined) throw new Error('The account holds no container by that name.');
+    return row.id;
+  }
+
+  it('leaves an archived container and its plants out of the garden that comes back', async () => {
+    // Nothing is deleted here: the container keeps its row and its plants are
+    // written `removed`, which is the account's memory of what went. What makes
+    // the bed stay gone on the next handset is the read, not a deletion.
+    await signIn(db, gardenerA);
+    const space = spaceOfTwo('space-with-a-pot', 'The bed and the pot');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const pot = await containerIn(space.name, 'The pot by the door');
+
+    await db.query(`SELECT archive_container($1::uuid, $2::timestamptz);`, [pot, NOW.toISOString()]);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(space.name);
+    expect(restored.containers.map((held) => held.label)).toStrictEqual(['The long bed']);
+    // One plant, and it is the one that was standing in the bed. A plant left
+    // behind in a container that has gone would draw a chip on nothing.
+    expect(restored.plantings).toHaveLength(1);
+  });
+
+  it('refuses the last thing in a space there is to plant in', async () => {
+    // A space with nothing to plant in is a space the flow that adds a plant
+    // cannot use, so the account refuses it rather than the app talking the
+    // gardener out of it.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-with-one-bed', 'The bed on its own');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const only = await containerIn(space.name, CONTAINER_LABEL);
+
+    await expect(
+      db.query(`SELECT archive_container($1::uuid, $2::timestamptz);`, [only, NOW.toISOString()]),
+    ).rejects.toThrow(/only thing in that space to plant in/u);
+  });
+
+  it('leaves a plant that came out of the garden that comes back', async () => {
+    await signIn(db, gardenerA);
+    const space = spaceOfTwo('space-a-plant-left', 'The bed a plant left');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const rows = await db.query<{ id: string }>(
+      `SELECT p.id::text AS id FROM plantings p
+         JOIN containers c ON c.id = p.container_id
+         JOIN garden_spaces s ON s.id = p.garden_space_id
+        WHERE s.name = $1 AND c.label = 'The pot by the door';`,
+      [space.name],
+    );
+    const [pulled] = rows.rows;
+    if (pulled === undefined) throw new Error('The account holds no plant in the pot.');
+
+    await db.query(`SELECT remove_planting($1::uuid, $2::timestamptz);`, [
+      pulled.id,
+      NOW.toISOString(),
+    ]);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(space.name);
+    // The plant is gone and the pot it stood in is not: taking a plant out is
+    // not taking the container out.
+    expect(restored.plantings).toHaveLength(1);
+    expect(restored.containers).toHaveLength(2);
+  });
+
+  it('leaves an archived space out of the garden that comes back', async () => {
+    await signIn(db, gardenerA);
+    const kept = spaceOf('space-that-stays', 'The bed that stays');
+    const going = spaceOf('space-that-goes', 'The bed that goes');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, kept);
+    await describeAnotherBed(db, phone, going);
+    const minted = phone.held().spaces[going.id];
+    if (minted === undefined) throw new Error('The handset never wrote down the second bed.');
+
+    await db.query(`SELECT archive_garden_space($1::uuid);`, [minted.space]);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+    // Stated as what came back rather than as the whole list, because every
+    // case in this block leaves its own garden standing behind it.
+    const names = outcome.wire.spaces.map((held) => held.name);
+    expect(names).toContain(kept.name);
+    expect(names).not.toContain(going.name);
   });
 });

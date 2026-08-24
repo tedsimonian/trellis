@@ -596,3 +596,29 @@ export function rewateredSeason(input: ReplanInput): WireSeededSeason {
 export function reshadedSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }
+
+/**
+ * The plan rebuilt around a garden the gardener has just taken something out of.
+ *
+ * The ninth rebuild, and the first that makes a garden smaller. The whole
+ * garden, for the reason adding a space is the whole garden: a gardener has one
+ * hour a week rather than one hour per bed, so the work a deleted bed stops
+ * asking for is work another bed can now be offered. Rebuilding the remaining
+ * spaces alone would leave the week spent on jobs nothing is going to do.
+ *
+ * The stored forecast rather than a fresh one, for the reason `resownSeason`
+ * takes one: the act is answered wherever the gardener is standing.
+ *
+ * Nothing is said about it, and that is the drawing rather than an omission.
+ * `component-confirm-destructive.html`: "The screen closes onto the surface the
+ * thing used to be on, and the thing is not there. That is the receipt." A band
+ * counting what moved would be the product narrating a loss the gardener chose
+ * and had just been shown the figures for.
+ *
+ * @param input - The stored season, every space that is left, the crops, its own
+ *        weather and today.
+ * @returns The season to store.
+ */
+export function removedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}

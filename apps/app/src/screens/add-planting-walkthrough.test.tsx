@@ -181,6 +181,7 @@ function storeOf(plantings: number): SeasonHandle {
     grow: () => undefined,
     addSpace: () => undefined,
     refreshForecast: () => undefined,
+    remove: () => undefined,
     sayPlanMoved: () => undefined,
     saveFailed: false,
   };
@@ -234,6 +235,7 @@ describe('the way in, on the Garden tab', () => {
           onAddSpace={() => undefined}
           onOpenName={() => undefined}
           onOpenPurpose={() => undefined}
+          onRemoveSpace={() => undefined}
           units={UNITS}
         />,
       ),

@@ -6,6 +6,7 @@ import {
 import { NavigationContainer, useIsFocused, useNavigation } from '@react-navigation/native';
 import {
   createNativeStackNavigator,
+  type NativeStackNavigationProp,
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
@@ -40,6 +41,8 @@ import { signOut } from './google-auth';
 import { useNavigationRail } from './layout/use-width';
 import { carriedFrom } from './onboarding/carry-over';
 import { readBuildIdentity } from './read-build-identity';
+import type { Removal } from './removal/ask';
+import { useRemoval } from './removal/use-removal';
 import { AccountScreen } from './screens/account-screen';
 import { DailyMessageScreen } from './screens/daily-message-screen';
 import { DiaryScreen } from './screens/diary-screen';
@@ -50,6 +53,7 @@ import { NoticesScreen } from './screens/notices-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
 import { PlaceScreen } from './screens/place-screen';
 import { PlanHeldScreen } from './screens/plan-held-screen';
+import { RemovalScreen } from './screens/removal-screen';
 import { NamingScreen } from './screens/naming-screen';
 import { SpacePurposeScreen } from './screens/space-purpose-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
@@ -549,6 +553,12 @@ function GardenScreenRoute({
   navigation,
 }: NativeStackScreenProps<GardenStackParamList, 'Garden'>): React.JSX.Element {
   const { units } = useAccount();
+  // The confirmation is not on this stack, deliberately. Every other screen
+  // this tab opens is pushed over the tab and keeps the bar or the rail beside
+  // it; `component-confirm-destructive.html` gives this one the whole screen
+  // with nothing else on it, so it is registered above the tabs instead. See
+  // `useOpenRemoval`.
+  const openRemoval = useOpenRemoval();
   return (
     <GardenScreen
       onAddPlanting={(spaceId) => {
@@ -569,6 +579,9 @@ function GardenScreenRoute({
       }}
       onOpenPurpose={(spaceId) => {
         navigation.navigate('Purpose', { spaceId });
+      }}
+      onRemoveSpace={(spaceId) => {
+        openRemoval({ kind: 'space', spaceId });
       }}
       units={units.preferences}
     />
@@ -1019,12 +1032,21 @@ function AccountRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'Account'>): React.JSX.Element {
   const { session } = useAccount();
+  const openRemoval = useOpenRemoval();
   return (
     <AccountScreen
       build={BUILD}
       email={session.user.email ?? null}
       onBack={() => {
         navigation.popTo('You');
+      }}
+      // Nothing is navigated when the account really goes: the purge ends the
+      // session, `useSession` is what is watching, and this whole tree is taken
+      // down and replaced by the sign-in screen. The confirmation navigating
+      // back would be a screen returning to a tab of an account that no longer
+      // exists.
+      onDeleteAccount={() => {
+        openRemoval({ kind: 'account' });
       }}
       onOpenNotices={() => {
         navigation.navigate('Notices');
@@ -1057,6 +1079,66 @@ function renderTabBar(props: BottomTabBarProps): React.JSX.Element | null {
 }
 
 /**
+ * The root: the four tabs, and the one route that covers them.
+ *
+ * `Remove` is a route of this navigator rather than of the stack it is opened
+ * from, which is what `component-confirm-destructive.html` asks for by name: it
+ * is presented as a contained modal "so it covers the tab bar and the rail".
+ * A route registered inside the Garden stack or the You stack would be laid out
+ * inside the tab navigator's own content region, so the bar would still be
+ * drawn under it and the rail beside it, and a gardener could walk to another
+ * tab with a confirmation still open behind them.
+ *
+ * It takes what is going rather than the thing itself. A navigation parameter
+ * has to survive being written down and read back, and the screen is pushed over
+ * a tab that goes on rebuilding its own garden behind it, so a space handed over
+ * whole would be the space as it stood when the row was pressed and the counts
+ * under the ask would be a claim about a garden that has moved.
+ */
+interface RootStackParamList extends Record<string, object | undefined> {
+  Tabs: undefined;
+  Remove: { removal: Removal };
+}
+
+const RootStack = createNativeStackNavigator<RootStackParamList>();
+
+/**
+ * Opens the confirmation over whatever the gardener is looking at.
+ *
+ * A hook rather than a prop threaded down through two navigators, because the
+ * route lives above both of them and every door into it is on a screen inside
+ * one. `useNavigation` is React Navigation's own way up the tree, and it is
+ * named here so that no screen in this app has to know it is in a navigator.
+ *
+ * @returns The way to ask about one removal.
+ */
+function useOpenRemoval(): (removal: Removal) => void {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  return (removal) => {
+    navigation.navigate('Remove', { removal });
+  };
+}
+
+/**
+ * The confirmation itself, over whatever raised it.
+ *
+ * Both answers close the route and only one of them changes anything, which is
+ * the whole of what this wiring does. Deleting the account is the one caller
+ * that does not close onto the surface the thing was on: it takes the session
+ * with it, so this tree goes and the sign-in screen stands where it was.
+ * `useSession` is what is watching, exactly as it is for a sign-out.
+ */
+function RemovalRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<RootStackParamList, 'Remove'>): React.JSX.Element {
+  const removal = useRemoval(route.params.removal, () => {
+    navigation.goBack();
+  });
+  return <RemovalScreen removal={removal} />;
+}
+
+/**
  * The four-tab shell, with Tasks as home.
  *
  * **The head strip is the navigator's to keep, not the shell's.** `sceneStyle`
@@ -1073,7 +1155,7 @@ function renderTabBar(props: BottomTabBarProps): React.JSX.Element | null {
  *
  * @returns The four destinations, and whichever screen is open in one of them.
  */
-export function TabShell(): React.JSX.Element {
+function Tabs(): React.JSX.Element {
   // Which edge the four destinations stand on. It is a screen option rather
   // than something the bar decides for itself, because the navigator is what
   // lays the chrome and the content region out: at the foot they stack, and
@@ -1084,21 +1166,45 @@ export function TabShell(): React.JSX.Element {
   const styles = useThemed(THEMES);
   const headPadding = useHeadPadding();
   return (
+    <Tab.Navigator
+      initialRouteName="Tasks"
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: [styles.scene, { paddingTop: headPadding }],
+        tabBarPosition: rail ? 'left' : 'bottom',
+      }}
+      tabBar={renderTabBar}
+    >
+      <Tab.Screen component={TasksTab} name="Tasks" />
+      <Tab.Screen component={GardenTab} name="Garden" />
+      <Tab.Screen component={DiaryTab} name="Diary" />
+      <Tab.Screen component={YouTab} name="You" />
+    </Tab.Navigator>
+  );
+}
+
+/**
+ * The whole navigator: the four tabs, and the confirmation that covers them.
+ *
+ * The tabs are a screen of a root stack rather than the root itself, so that one
+ * route can be presented over the bar and the rail. Nothing else is registered
+ * here and nothing else should be: a route that belongs inside a tab belongs in
+ * that tab's own stack, and this level exists for the surfaces the design system
+ * calls action moments.
+ *
+ * @returns The four destinations, and whichever screen is open in one of them.
+ */
+export function TabShell(): React.JSX.Element {
+  return (
     <NavigationContainer>
-      <Tab.Navigator
-        initialRouteName="Tasks"
-        screenOptions={{
-          headerShown: false,
-          sceneStyle: [styles.scene, { paddingTop: headPadding }],
-          tabBarPosition: rail ? 'left' : 'bottom',
-        }}
-        tabBar={renderTabBar}
-      >
-        <Tab.Screen component={TasksTab} name="Tasks" />
-        <Tab.Screen component={GardenTab} name="Garden" />
-        <Tab.Screen component={DiaryTab} name="Diary" />
-        <Tab.Screen component={YouTab} name="You" />
-      </Tab.Navigator>
+      <RootStack.Navigator screenOptions={{ headerShown: false }}>
+        <RootStack.Screen component={Tabs} name="Tabs" />
+        <RootStack.Screen
+          component={RemovalRoute}
+          name="Remove"
+          options={{ presentation: 'containedModal' }}
+        />
+      </RootStack.Navigator>
     </NavigationContainer>
   );
 }
