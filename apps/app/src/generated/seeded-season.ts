@@ -2459,7 +2459,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'radish',
             plant_count: 40,
-            needed_by: '2026-08-30',
+            needed_by: '30 Aug',
           },
           weather_dependent: false,
           window_start: '2026-08-18T00:00:00.000Z',
@@ -3198,7 +3198,7 @@ export const SEEDED_SEASON: WireSeededSeason = {
           slot_values: {
             plant_name: 'radish',
             plant_count: 40,
-            needed_by: '2026-08-30',
+            needed_by: '30 Aug',
           },
           weather_dependent: false,
           window_start: '2026-08-30T00:00:00.000Z',

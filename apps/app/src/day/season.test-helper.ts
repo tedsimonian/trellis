@@ -158,7 +158,9 @@ const QUESTION_TEMPLATE = {
     job: 'water it',
     plant_name: 'tomato',
     container_label: 'two pots on the bench',
-    closed_on: '2026-08-08',
+    // The day the window shut, in the form the generator writes every date
+    // slot in, which is the form the row beside the card is drawn in.
+    closed_on: '8 Aug',
   },
 } as const;
 

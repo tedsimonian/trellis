@@ -1,4 +1,4 @@
-import { addDays, formatIsoDate, parseIsoDate } from '@trellis/domain';
+import { addDays, dayAndShortMonth, formatIsoDate, parseIsoDate } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import type { GenerationContext } from './context.js';
@@ -115,7 +115,7 @@ describe('a gardener who joins while the sowing window is open', () => {
     const seed = seedOf(context);
 
     expect(seed?.template_id).toBe('acquire.seed.sowing_open');
-    expect(seed?.slot_values['needed_by']).toBe(RADISH_SPRING_CLOSES);
+    expect(seed?.slot_values['needed_by']).toBe(dayAndShortMonth(RADISH_SPRING_CLOSES));
   });
 
   it('moves on to the late window once the spring band has shut', async () => {
@@ -126,7 +126,7 @@ describe('a gardener who joins while the sowing window is open', () => {
     const seed = seedOf(context);
 
     expect(seed?.template_id).toBe('acquire.seed.sowing_open');
-    expect(seed?.slot_values['needed_by']).toBe(RADISH_LAST_SOWING);
+    expect(seed?.slot_values['needed_by']).toBe(dayAndShortMonth(RADISH_LAST_SOWING));
   });
 
   it('never says the window is about to open, because it is already open', async () => {
@@ -134,7 +134,7 @@ describe('a gardener who joins while the sowing window is open', () => {
     const seed = seedOf(context);
     const task = synthesise(seed!, parseIsoDate(MID_SPRING_BAND), METRIC_UNITS);
 
-    expect(task.card_body).toContain(RADISH_SPRING_CLOSES);
+    expect(task.card_body).toContain(dayAndShortMonth(RADISH_SPRING_CLOSES));
     expect(task.card_body).not.toContain('opens soon after');
     expect(task.instructions).not.toContain('the day the sowing job appears');
   });
@@ -148,7 +148,7 @@ describe('a gardener who joins while the sowing window is open', () => {
     const seed = seedOf(context);
 
     expect(seed?.template_id).toBe('acquire.seed.sowing_open');
-    expect(seed?.slot_values['needed_by']).toBe(BASIL_INDOOR_CLOSES);
+    expect(seed?.slot_values['needed_by']).toBe(dayAndShortMonth(BASIL_INDOOR_CLOSES));
   });
 });
 
@@ -161,7 +161,7 @@ describe('a gardener who was here before the window opened', () => {
     expect(rows).toHaveLength(15);
     for (const row of rows) {
       expect(row.templateId).toBe('acquire.seed');
-      expect(row.neededBy).toBe(RADISH_SEED_BY);
+      expect(row.neededBy).toBe(dayAndShortMonth(RADISH_SEED_BY));
     }
     // And on the last of those days the sowing job is standing beside it, which
     // is what the deadline was a promise about.
@@ -216,7 +216,7 @@ describe('a gardener whose sowing window has shut', () => {
     const seed = seedOf(context);
 
     expect(seed?.template_id).toBe('acquire.seed.sowing_open');
-    expect(seed?.slot_values['needed_by']).toBe(RADISH_LAST_SOWING);
+    expect(seed?.slot_values['needed_by']).toBe(dayAndShortMonth(RADISH_LAST_SOWING));
   });
 
   it('names the day the chance closed rather than a delivery date behind it', async () => {
@@ -276,7 +276,7 @@ describe('the fill a container is waiting for', () => {
     );
 
     expect(fill?.template_id).toBe('acquire.growing_medium.sowing_open');
-    expect(fill?.slot_values['needed_by']).toBe(RADISH_SPRING_CLOSES);
+    expect(fill?.slot_values['needed_by']).toBe(dayAndShortMonth(RADISH_SPRING_CLOSES));
   });
 
   it('drops the claim that it is wanted before the first sowing', async () => {
@@ -286,7 +286,7 @@ describe('the fill a container is waiting for', () => {
     );
     const task = synthesise(fill!, parseIsoDate(MID_SPRING_BAND), METRIC_UNITS);
 
-    expect(task.card_body).toContain(RADISH_SPRING_CLOSES);
+    expect(task.card_body).toContain(dayAndShortMonth(RADISH_SPRING_CLOSES));
     expect(task.card_body).not.toContain('before anything is sown in');
   });
 });

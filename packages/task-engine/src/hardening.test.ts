@@ -4,6 +4,7 @@ import {
   NOTIFICATION_POLICY,
   TASK_VOLUME_CAPS,
   addDays,
+  dayAndShortMonth,
   differenceInDays,
   formatIsoDate,
   parseIsoDate,
@@ -215,7 +216,7 @@ describe('scheduling the run backwards from planting out', () => {
 
     expect(candidate?.template_id).toBe('harden_off.first_day');
     expect(candidate?.slot_values['hardening_days']).toBe(14);
-    expect(candidate?.slot_values['planting_out_date']).toBe('2027-05-05');
+    expect(candidate?.slot_values['planting_out_date']).toBe(dayAndShortMonth('2027-05-05'));
     expect(candidate?.justification.crop_fields).toContain('sowing.hardening_off_days');
   });
 
@@ -266,7 +267,7 @@ describe('the widened margin where the frost dates cannot be trusted', () => {
     const guarded = await dayIn('2027-06-04', [boughtPlant()], { climate: FLAGSTAFF_GUARDED });
 
     expect(hardeningOf(generateCandidates(guarded))?.slot_values['planting_out_date']).toBe(
-      '2027-06-18',
+      dayAndShortMonth('2027-06-18'),
     );
   });
 });
@@ -295,7 +296,7 @@ describe('a day the gardener missed', () => {
     ]);
     const candidate = hardeningOf(generateCandidates(context));
 
-    expect(candidate?.slot_values['planting_out_date']).toBe('2027-05-08');
+    expect(candidate?.slot_values['planting_out_date']).toBe(dayAndShortMonth('2027-05-08'));
   });
 
   it('leaves the date alone for a run that has lost nothing', async () => {
@@ -305,7 +306,7 @@ describe('a day the gardener missed', () => {
     const candidate = hardeningOf(generateCandidates(context));
 
     expect(candidate?.slot_values['hardening_day']).toBe(4);
-    expect(candidate?.slot_values['planting_out_date']).toBe('2027-05-05');
+    expect(candidate?.slot_values['planting_out_date']).toBe(dayAndShortMonth('2027-05-05'));
   });
 
   it('does not ask twice on a day already answered for', async () => {
@@ -503,7 +504,7 @@ describe('a planting that begins at a bought plant rather than at a seed', () =>
     );
 
     expect(candidate?.slot_values['plant_count']).toBe(3);
-    expect(candidate?.slot_values['needed_by']).toBe('2027-04-07');
+    expect(candidate?.slot_values['needed_by']).toBe(dayAndShortMonth('2027-04-07'));
     expect(candidate?.slot_values['hardening_days']).toBe(14);
   });
 

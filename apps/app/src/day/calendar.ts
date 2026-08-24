@@ -1,4 +1,4 @@
-import { WEEKDAY_NAMES } from '@trellis/domain';
+import { dayAndShortMonth, MONTH_SHORT_NAMES, WEEKDAY_NAMES } from '@trellis/domain';
 
 /**
  * Calendar dates, as the gardener's own day rather than as an instant.
@@ -42,21 +42,12 @@ const WEEKDAY_LONG = WEEKDAY_NAMES;
  *
  * `Early Jun`, `Late Sep`. The season sheet says a month this way once a job is
  * far enough out that naming a week would be a false precision.
+ *
+ * Read off `@trellis/domain` rather than written out again, for the reason
+ * `WEEKDAY_LONG` is: the engine writes a date into a task card's own words from
+ * the same twelve words.
  */
-const MONTH_SHORT = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-] as const;
+const MONTH_SHORT = MONTH_SHORT_NAMES;
 
 /** The month names, in the order `Date.getUTCMonth` returns them. */
 const MONTH_NAMES = [
@@ -391,14 +382,13 @@ export function dayAndMonth(date: string): string {
  * two different Tuesdays. A quiet row reaches as far ahead as the season does,
  * where a weekday says nothing and a repeated day of the month is ambiguous.
  *
- * @param date - A date in `YYYY-MM-DD` form.
- * @returns The day and short month, or the string unchanged when it is not a date.
+ * The one definition lives in `@trellis/domain` and is re-exported here, so
+ * that a screen reads it off this module beside every other calendar rule while
+ * the engine fills a task card's own date slots from the very same function.
+ * Two definitions of one form is how a card came to say `2027-04-19` on a
+ * screen where every row around it said `19 Apr`.
  */
-export function dayAndShortMonth(date: string): string {
-  const parts = partsOf(date);
-  if (parts === null) return date;
-  return `${String(parts.day)} ${MONTH_SHORT[parts.month - 1] ?? ''}`;
-}
+export { dayAndShortMonth };
 
 /** The suffixes an English ordinal takes, indexed by the last digit. */
 const ORDINAL_SUFFIXES = ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'] as const;

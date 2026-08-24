@@ -2258,6 +2258,16 @@ Three rules settle a figure: state the source's own number when the source is al
 The vocabulary is `packages/crop-schema/src/unit-tokens.json`, read by the same two gates the folk measures use.
 Storage keeps `profiles.length_unit_system` and `profiles.temperature_unit`, and the app writes them; see "The two unit settings live on the account".
 
+**Never write a calendar date into a sentence, and `dayAndShortMonth` is the one form.**
+`YYYY-MM-DD` is the day key the engine reasons in, because every window is placed on a UTC day boundary; `19 Apr` is what a gardener writes.
+`dayAndShortMonth` in `packages/domain/src/clock.ts` is the single definition, held there rather than in the app for the reason `WEEKDAY_NAMES` is: the engine fills a task card's date slots from it and `apps/app/src/day/calendar.ts` re-exports it for every screen, so the date on a card and the date on the row beside it cannot be two forms.
+The engine composes it with `formatIsoDate`, which keeps the UTC reading visible at the point a slot is filled.
+Three slots carry a date onto a card, `needed_by`, `planting_out_date` and `closed_on`, and twenty-five template lines state one; all three stated the raw key until 24 August 2026, which was four families of card and fourteen hardening-off mornings each reading "Planting out on about 2027-05-10".
+`packages/task-engine/src/dates-a-gardener-reads.test.ts` is the gate and it has two halves that do not cover each other: the catalogue sweep renders every template from the fixture slot values, which catches the next template line to state a date, and the walk runs the real generator over a spring, which proves the fixture is honest about what the generator writes.
+A slot value is never parsed back, so this is a form and not a contract: only `WEATHER_CLAUSE_SLOT` is read by name anywhere.
+**Two dates are deliberately still written as keys.**
+`window_closes_on` in `apps/engine/src/read/recent.ts` is model-facing rather than gardener-facing, and the Place screen's provenance line states the archive request's own range, which is a data-source disclosure a person would quote back to Open-Meteo rather than an instruction to a gardener.
+
 **A comparison made in one unit and stated in another has to allow for both roundings, and `depthSuffices` is the only one this product makes.**
 `apps/app/src/onboarding/depth.ts`, read by the shortlist's refusal, by the container the add-a-plant flow chooses, and by the read-back line under the size questions, so no two screens can disagree about the same bed.
 Every `container_depth_min_cm` is a whole inch from an extension source held in centimetres to one decimal, so twelve inches is 30.5 and not 30.48, and `depthBands` restates those same boundaries again as whole inches in one table and whole centimetres in the other.
