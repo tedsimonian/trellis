@@ -2145,6 +2145,25 @@ Taking the year from the day asked about instead brought a dead plant back to li
 The dead zone ran from 1 January to that year's first autumn frost, which is the whole of the spring anybody comes back in, and it was invisible in daily use because a plant ended in October is only ever asked about later in the same year.
 Frost dates are a day of the year in the northern hemisphere, which `packages/climate` states outright, so a season and a calendar year are one span here.
 
+**A fourth author asks, because a crop picked again and again has no ending anything can work out.**
+`packages/task-engine/src/finished.ts` is that judgement, `voice-is-it-finished.html` is the card and the captain settled it on 24 August 2026.
+It exists because two radish sowings from April 2027 were still `active` in April 2028, still being handed watering, ready-check and heat cards every morning of both seasons: a radish is `lift_whole`, so its ending is an answer nobody gave, and it is `hardy` at every stage, so the frost that ends a tomato never reaches it.
+`finished.test.ts` walks that garden.
+**Two triggers and either one is enough**: a run of three picking jobs answered _I did not_, which is `EMPTY_HANDED_PICKINGS_BEFORE_ASKING` and is the captain's own number counted by answers rather than by elapsed time, and the crop's published picking period running out.
+The second fires on bush bean, pea and sweetcorn alone, because thirty-two of the thirty-five curated records mark `harvest.harvest_window_days` low and a date derived from a low figure is exactly what the confidence gate refuses; every other crop reaches the question through the run.
+The plant has to be standing where its own record says there is something to pick, so a seedling that never came up is never asked about: that plant failed, and the frost and the diary's second voice already have it.
+**The answer is a status and never a removal.** A gardener who leaves a bolted crop standing for the seed says yes to _is it finished_ and no to _shall I take it out_, and both answers are right, so `plantingAfterFinished` writes `harvested` or `failed` and taking the plant out is the confirmation surface's own act afterwards.
+`apps/app/src/day/finished.ts` is the two things a screen has to know, and `screens/is-it-finished-walkthrough.test.tsx` walks the morning.
+**A crop that carries over between seasons is asked nothing and ended by nothing.**
+`CARRIES_OVER_BY_LIFECYCLE` is exhaustive over `Lifecycle` and is the one reader of that field in the engine; it gates both this question and the first autumn frost, because two readings of one fact would let the product end a rhubarb in October and ask whether it was finished in the same breath.
+Nothing in the catalogue carries over today, so the spring _Did it come back?_ the card draws is dormant and must not be inferred.
+
+**Two columns carry it, and the settled figure travels rather than the press.**
+`plantings.empty_handed_pickings` and `plantings.still_picking_said_on`, added by `0038_when_a_crop_is_finished.sql` and written through `set_planting_empty_handed_pickings` and `set_planting_still_picking`.
+The run is a count the device folds out of the whole answer log rather than an increment, for the reason the hardening-off count is one: `useNewAnswers` re-reads the log on every new log object, so an increment would double.
+The day is one date moving one way and it clears the run in the same statement, because a gardener who has said a crop is still going has answered the calendar.
+`apps/app/src/season/picking.ts` is the fold, `use-picking.ts` the wiring, `PickingAnswered` in `app.tsx` where it is mounted, and `repickedSeason` the rebuild; both fields reach the account as ordinary garden edits.
+
 **The spine is walked by `packages/task-engine/src/stage.ts`, and it advances on what is known rather than on what is likely.**
 `standingOn(crop, planting, on)` walks a crop's `stages` from where the planting stands, and `advancedPlanting` is the same answer as a planting.
 Three of the six entry-condition kinds are used by the catalogue: `task_completed`, `elapsed_days` and `user_observation`.

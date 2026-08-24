@@ -324,6 +324,10 @@ export function plantingFor(input: NewPlantingInput): Planting | null {
     // Nothing has been done to a plant nobody has planted yet, which is the
     // whole of what this field says about it. See `season/once.ts`.
     jobs_done: [],
+    // Nobody has been out for it, so the empty-handed run has not begun. See
+    // `empty_handed_pickings` in the domain: nought is what a plant nobody has
+    // picked from carries, and it is not the same as a plant that has stopped.
+    empty_handed_pickings: 0,
     ...raisedUnderCoverField(input.crop, source),
   };
 }

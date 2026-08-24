@@ -703,6 +703,23 @@ export const heldPlantingSchema = z.object({
    */
   shade_up_until: z.string().nullable(),
   /**
+   * How many picking jobs in a row the gardener answered *I did not*.
+   *
+   * A run of them is one of the two triggers for asking whether the crop is
+   * finished, and the count is what a scheduled pass reads: the answer log is a
+   * fact about a device and `GenerationContext` carries none. Nought on every
+   * plant nobody has been out for empty handed; see
+   * `0038_when_a_crop_is_finished.sql`.
+   */
+  empty_handed_pickings: z.number().int(),
+  /**
+   * The day the gardener last said there was more to come, or null where they
+   * never have.
+   *
+   * A `date` column, so it comes back as the `YYYY-MM-DD` the domain states.
+   */
+  still_picking_said_on: z.string().nullable(),
+  /**
    * The embedded `planting_supply_marks` rows, which PostgREST hands over as an
    * array.
    *
@@ -916,6 +933,13 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
  * crop in one container and stays silent while today is inside it, so a day that
  * did not come back would ask a gardener to shade a bed they already shaded
  * every morning of the spell. See `0032_what_the_shade_is_standing_until.sql`.
+ *
+ * `empty_handed_pickings` and `still_picking_said_on` are the seventh and
+ * eighth, and they are columns for the same reason again. Without them a
+ * gardener who reinstalled would be asked to go out for a finished crop three
+ * more times before the question came back, and one who had already said there
+ * was more to come would be asked the whole question again on the next handset.
+ * See `0038_when_a_crop_is_finished.sql`.
  */
 function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
   return {
@@ -929,12 +953,14 @@ function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
     stage_entered_on: dayOf(row.stage_entered_at),
     planting_year_index: row.planting_year_index,
     hardening_off_days_done: row.hardening_off_days_done,
+    empty_handed_pickings: row.empty_handed_pickings,
     ...optional('cultivar', row.cultivar),
     ...optional('raised_under_cover', row.raised_under_cover),
     ...optional('started_on', row.started_at === null ? null : dayOf(row.started_at)),
     ...optional('last_watered_on', row.last_watered_on),
     ...optional('last_hardened_off_on', row.last_hardened_off_on),
     ...optional('shade_up_until', row.shade_up_until),
+    ...optional('still_picking_said_on', row.still_picking_said_on),
     supply_marks: row.planting_supply_marks.map((held) => ({
       supply: held.supply,
       mark: held.mark,

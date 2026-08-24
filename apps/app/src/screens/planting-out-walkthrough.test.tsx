@@ -131,6 +131,7 @@ function BehindTheGate(): React.JSX.Element | null {
     <TasksScreen
       onOpenGarden={() => undefined}
       onOpenTask={() => undefined}
+      onTakeOut={() => undefined}
       showing
       units={UNITS}
     />

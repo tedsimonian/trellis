@@ -154,6 +154,7 @@ function gardenOfOne(
     hardening_off_days_done: 0,
     supply_marks: [],
     jobs_done: [],
+    empty_handed_pickings: 0,
     raised_under_cover: raisedUnderCover,
   };
   return { ...space, plantings: [only] };

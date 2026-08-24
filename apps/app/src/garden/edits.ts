@@ -305,6 +305,44 @@ export type GardenEdit =
       readonly until: string;
     }
   | {
+      readonly kind: 'emptyHanded';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The plant the picking jobs named. */
+      readonly plantingId: string;
+      /**
+       * How many picking jobs in a row were answered *I did not*.
+       *
+       * The settled figure and never a step, which is what
+       * `set_planting_empty_handed_pickings` takes and the same rule the
+       * hardening-off count keeps: the device folds its whole answer log into one
+       * number, so a send that did not land leaves the account behind by nothing
+       * once the next one does.
+       *
+       * It is the one figure on this road that really does go down as well as up.
+       * A run is in a row, so a picking that found something puts it back to
+       * nought, and a guard refusing that would leave a crop between flushes
+       * counted as a crop that had stopped.
+       */
+      readonly run: number;
+    }
+  | {
+      readonly kind: 'stillPicking';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The plant the gardener answered about. */
+      readonly plantingId: string;
+      /**
+       * The day they said there was more to come, as `YYYY-MM-DD`.
+       *
+       * Forward only, because saying no has to mean something: it is what stops
+       * the same question coming back off the crop's own published picking
+       * period, and a phone that was out of signal must not be able to re-open a
+       * question the gardener has already answered.
+       */
+      readonly on: string;
+    }
+  | {
       readonly kind: 'stage';
       /** The space the plant stands in, which is what names the row. */
       readonly spaceId: string;
@@ -454,6 +492,27 @@ export interface PublishedAnswers extends GardenAnswers {
    */
   readonly shaded: Readonly<Record<string, string>>;
   /**
+   * How many picking jobs in a row each plant is known to have been answered
+   * *I did not* on.
+   *
+   * Never taken from the garden, only from a send that landed, for the reason
+   * the days above are not: every planting is written into the account with no
+   * trips out counted, whichever flow wrote it.
+   *
+   * The settled figure stands, in both directions. See `withEmptyHandedRun` in
+   * the domain and `set_planting_empty_handed_pickings` in
+   * `0038_when_a_crop_is_finished.sql`.
+   */
+  readonly emptyHanded: Readonly<Record<string, number>>;
+  /**
+   * The day each plant is known to have last been said to have more to come.
+   *
+   * Never taken from the garden, only from a send that landed, for the same
+   * reason. The furthest day stands, which is `withMorePickingToCome` in the
+   * domain and `set_planting_still_picking` keeping one rule.
+   */
+  readonly stillPicking: Readonly<Record<string, string>>;
+  /**
    * Which of the three terminal values each plant is known to have ended at.
    *
    * Never taken from the garden, only from a send that landed, for the reason
@@ -513,6 +572,8 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   watered: {},
   hardened: {},
   shaded: {},
+  emptyHanded: {},
+  stillPicking: {},
   endings: {},
 };
 
@@ -943,6 +1004,57 @@ function shadedOwed(
 }
 
 /**
+ * The run of empty-handed pickings this plant owes the account, or nothing.
+ *
+ * Never taken as read from the garden, for the reason a shade day is not: every
+ * planting is written into the account with no trips out counted, so the account
+ * holding a figure is something only a send establishes.
+ *
+ * Nought is owed as readily as three, and that is the point: a picking that
+ * found something is what ends a run, and an account left holding the old figure
+ * would go on asking whether a crop that is still producing is finished.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant the picking jobs named.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function emptyHandedOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const run = planting.empty_handed_pickings;
+  const held = known.emptyHanded[planting.id];
+  // Nought on a plant the account has never been told about owes nothing, because
+  // that is the figure every planting is written with. Anything else is owed.
+  if (held === undefined ? run === 0 : held === run) return null;
+  return { kind: 'emptyHanded', spaceId: space.id, plantingId: planting.id, run };
+}
+
+/**
+ * The day the gardener said there was more to come, or nothing.
+ *
+ * The same shape as `shadedOwed` above, and forward only for the same reason:
+ * the device only ever moves this on, so any day the account does not hold is a
+ * later one, and `set_planting_still_picking` refuses a nearer one anyway.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant the gardener answered about.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function stillPickingOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const on = planting.still_picking_said_on;
+  if (on === undefined || known.stillPicking[planting.id] === on) return null;
+  return { kind: 'stillPicking', spaceId: space.id, plantingId: planting.id, on };
+}
+
+/**
  * The ending this plant owes the account, or nothing.
  *
  * Only a plant that is really over, which is one of the three terminal values
@@ -1010,6 +1122,13 @@ function plantOwes(
     wateredOwed(space, planting, known),
     hardeningOwed(space, planting, known),
     shadedOwed(space, planting, known),
+    // What the gardener said about picking it, ahead of the ending because the
+    // ending is what one of those answers produced: a run of trips out with
+    // nothing to pick is what raised the question, and the day they said there
+    // was more to come is what silenced it. Both are true of a plant that has
+    // finished as much as of one still producing.
+    emptyHandedOwed(space, planting, known),
+    stillPickingOwed(space, planting, known),
     // Last of all, because it is the last thing that happened to the plant and
     // because the account refuses an ending on a plant it still holds as only
     // chosen. Everything above it is true of a plant that has finished as much
@@ -1020,7 +1139,7 @@ function plantOwes(
 }
 
 /**
- * Whichever of the fourteen a space owes, in the order a garden is read in.
+ * Whichever of the sixteen a space owes, in the order a garden is read in.
  *
  * What the gardener calls the bed first, then what they call each thing in it,
  * then what the bed is for, then the plants. The two names lead because they are
@@ -1071,7 +1190,7 @@ type Recorded<K extends GardenEdit['kind']> = (
  * Where each kind of landed answer goes.
  *
  * Fourteen one-line writes, each the same sentence with three words changed, so
- * they are a table rather than a fourteen-armed switch. The mapped key is what
+ * they are a table rather than a sixteen-armed switch. The mapped key is what
  * keeps it exhaustive: a new kind of edit with no entry here fails to compile,
  * which is the job the switch's own exhaustive return was doing.
  */
@@ -1113,6 +1232,14 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
   watered: (known, edit) => ({
     ...known,
     watered: { ...known.watered, [edit.plantingId]: edit.on },
+  }),
+  emptyHanded: (known, edit) => ({
+    ...known,
+    emptyHanded: { ...known.emptyHanded, [edit.plantingId]: edit.run },
+  }),
+  stillPicking: (known, edit) => ({
+    ...known,
+    stillPicking: { ...known.stillPicking, [edit.plantingId]: edit.on },
   }),
   hardened: (known, edit) => ({
     ...known,
@@ -1225,6 +1352,13 @@ export function knownAfter(
     // is written into the account with no shade over it, so the account holding
     // a day is something only a send says.
     shaded: known.shaded,
+    // And again, for what the gardener said about picking it. A plant is written
+    // into the account with no trips out counted and nothing said about there
+    // being more to come, so the account holding either is something only a send
+    // says. It is what keeps a run owed on the next launch when this one had no
+    // signal, which is the same reason `jobsDone` is never seeded.
+    emptyHanded: known.emptyHanded,
+    stillPicking: known.stillPicking,
     // And again. A plant is written into the account `planned`, so the account
     // holding one as over is something only a send says.
     endings: known.endings,

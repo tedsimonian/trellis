@@ -212,6 +212,40 @@ export type SetPlantingShadeUpCall = (
   until: string,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+/**
+ * Tells `set_planting_empty_handed_pickings` how many trips out found nothing.
+ *
+ * The settled figure and never a step, which is the rule every write on this
+ * road keeps: the device folds its whole append-only answer log into one number
+ * and states it, so a request that timed out and landed anyway costs nothing and
+ * a later run carrying the same figure costs nothing either.
+ *
+ * **The one figure sent from here that can go down.** A run is in a row, so a
+ * picking the gardener really picked something on takes it back to nought; a
+ * forward-only guard would leave a crop between flushes counted as one that had
+ * stopped. See `0038_when_a_crop_is_finished.sql`.
+ */
+export type SetEmptyHandedPickingsCall = (
+  plantingId: string,
+  run: number,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/**
+ * Tells `set_planting_still_picking` the day the gardener said a crop is still
+ * going.
+ *
+ * The day and not the instant, for the reason `SetJobDoneCall` above takes one:
+ * `plantings.still_picking_said_on` is a `date` column.
+ *
+ * Idempotent by nature: the function only ever moves the day forward, and it
+ * clears the empty-handed run in the same statement, because those trips out are
+ * exactly what the gardener has just answered.
+ */
+export type SetStillPickingCall = (
+  plantingId: string,
+  on: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 /** Everything this needs from outside the app, and from the device. */
 export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setName: SetSpaceNameCall;
@@ -227,6 +261,8 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setWatered: SetPlantingWateredCall;
   readonly setHardened: SetHardeningProgressCall;
   readonly setShaded: SetPlantingShadeUpCall;
+  readonly setEmptyHanded: SetEmptyHandedPickingsCall;
+  readonly setStillPicking: SetStillPickingCall;
   readonly setEnded: EndPlantingCall;
   /**
    * Writes down that the account has caught up with what one thing is called.
@@ -381,7 +417,7 @@ async function sendPurpose(
   return landed(await steps.setPurpose(minted.space, purpose));
 }
 
-/** The ten answers that are about one plant rather than about the bed. */
+/** The twelve answers that are about one plant rather than about the bed. */
 type PlantEdit = Extract<
   GardenEdit,
   {
@@ -395,6 +431,8 @@ type PlantEdit = Extract<
       | 'watered'
       | 'hardened'
       | 'shaded'
+      | 'emptyHanded'
+      | 'stillPicking'
       | 'ended';
   }
 >;
@@ -416,20 +454,21 @@ type Carried<K extends PlantEdit['kind']> = (
 /**
  * Which call carries each answer about a plant.
  *
- * Ten one-line calls, each the same sentence with two words changed, so they
+ * Twelve one-line calls, each the same sentence with two words changed, so they
  * are a table rather than a ten-armed switch; `RECORDED_BY_KIND` in `edits.ts`
  * is the same shape for the same reason. The mapped key is what keeps it
  * exhaustive: a new kind of answer about a plant with no entry here fails to
  * compile, which is the job the switch's own exhaustive return was doing.
  *
- * **Four of them state a day and the rest state an instant.** `set_job_done`,
- * `set_planting_watered`, `set_hardening_progress` and `set_planting_shade_up`
- * all write `date` columns, so the gardener's own answer about which day travels
- * as the day rather than as an instant something has to read a day back out of.
- * The three around them write `timestamptz`, and `instantFor` is the one rule
- * that turns a garden's calendar day into one. The last of the four is the only
- * one whose day is in the future, because the shade is standing until then
- * rather than having gone up then.
+ * **Five of them state a day, one states a count and the rest state an
+ * instant.** `set_job_done`, `set_planting_watered`, `set_hardening_progress`,
+ * `set_planting_shade_up` and `set_planting_still_picking` all write `date`
+ * columns, so the gardener's own answer about which day travels as the day
+ * rather than as an instant something has to read a day back out of. The three
+ * around them write `timestamptz`, and `instantFor` is the one rule that turns a
+ * garden's calendar day into one. `set_planting_shade_up` is the only one whose
+ * day is in the future, because the shade is standing until then rather than
+ * having gone up then.
  */
 const CARRIED_BY_KIND: { readonly [K in PlantEdit['kind']]: Carried<K> } = {
   count: (steps, planting, edit) => steps.setCount(planting, edit.count),
@@ -441,6 +480,8 @@ const CARRIED_BY_KIND: { readonly [K in PlantEdit['kind']]: Carried<K> } = {
   watered: (steps, planting, edit) => steps.setWatered(planting, edit.on),
   hardened: (steps, planting, edit) => steps.setHardened(planting, edit.days, edit.on),
   shaded: (steps, planting, edit) => steps.setShaded(planting, edit.until),
+  emptyHanded: (steps, planting, edit) => steps.setEmptyHanded(planting, edit.run),
+  stillPicking: (steps, planting, edit) => steps.setStillPicking(planting, edit.on),
   ended: (steps, planting, edit) => steps.setEnded(planting, edit.status, instantFor(edit.on)),
 };
 
@@ -457,7 +498,7 @@ function callFor(steps: EditWriteSteps, planting: string, edit: PlantEdit): Call
 /**
  * Sends whichever answer one plant owes, once the account can name the plant.
  *
- * The identity is looked up once for all ten, because a plant that nothing on
+ * The identity is looked up once for all twelve, because a plant that nothing on
  * this handset can name owes none of them for the same reason.
  *
  * @param steps - The calls.

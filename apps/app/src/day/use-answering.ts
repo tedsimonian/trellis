@@ -94,6 +94,31 @@ export interface Answering {
    * Which jobs offer it is `day/last-of-it.ts`, and neither footer decides.
    */
   readonly finish: () => void;
+  /**
+   * The gardener saying the crop is finished, on the question that asks.
+   *
+   * The same completion `finish` files, and for the same reason: the flag on it
+   * is the gardener having said a plant is over, and `season/picking.ts` reads
+   * it to end the plant. What it does not do is take the plant out, which is a
+   * second question with a second answer; `voice-is-it-finished.html` is
+   * emphatic that the two are different and that a gardener leaving a bolted
+   * crop standing for the seed answers yes to the first and no to the second.
+   * The screen opens the confirmation after this, and it is that screen's own
+   * answer which removes anything.
+   *
+   * No question of which day, for the reason a question about a plant asks none:
+   * what the gardener is reporting is what they can see now.
+   */
+  readonly sayFinished: () => void;
+  /**
+   * The gardener saying the crop is still going.
+   *
+   * A completion without the flag, which is the whole of the difference. It is
+   * kept rather than discarded because saying no has to mean something: the day
+   * is written on the plant and it is what stops the same question coming back
+   * off the calendar next week.
+   */
+  readonly sayMoreToCome: () => void;
   /** The quiet one. Deferral is the pressure valve, so it is always there. */
   readonly defer: () => void;
   /** One of the three answers to the question of which day. */
@@ -260,6 +285,33 @@ export function useAnswering(
     onFiled?.();
   };
 
+  /**
+   * Either answer to the question about a crop being finished.
+   *
+   * One helper rather than two, because the two answers differ in one flag: the
+   * gardener went out and looked either way, so both are a completion filed on
+   * today and both settle the card.
+   *
+   * @param finished - True where they said the crop is over.
+   */
+  const answerAboutThePlant = (finished: boolean): void => {
+    if (task === null) return;
+    record.append({
+      answer: 'done',
+      taskId: task.id,
+      effectiveOn: today,
+      answeredOn: today,
+      source: 'just-now',
+      // Absent rather than false, which is what the log's own schema asks for: the
+      // field is the gardener having said something, and a stored false would be a
+      // claim nobody made.
+      ...(finished ? { lastOfIt: true } : {}),
+    });
+    settle();
+    setFiled(null);
+    onFiled?.();
+  };
+
   return {
     ...stateOf(subject, answeringAt, today, picking),
     asking,
@@ -295,6 +347,12 @@ export function useAnswering(
       }
       setLastOfIt(true);
       setAsking(true);
+    },
+    sayFinished: () => {
+      answerAboutThePlant(true);
+    },
+    sayMoreToCome: () => {
+      answerAboutThePlant(false);
     },
     defer: () => {
       if (task === null) return;

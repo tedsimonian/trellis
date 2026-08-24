@@ -14,6 +14,7 @@ import {
 import {
   postContainerLabel,
   postContainerFilled,
+  postEmptyHandedPickings,
   postHardeningProgress,
   postJobDone,
   postPlantingCount,
@@ -26,6 +27,7 @@ import {
   postPlantingStage,
   postSpaceName,
   postSpacePurpose,
+  postStillPicking,
 } from './post-edit';
 import { readOwnSpaces } from './post-planting';
 import { publishEdits } from './publish-edit';
@@ -88,6 +90,8 @@ const STEPS = {
   setWatered: postPlantingWatered,
   setHardened: postHardeningProgress,
   setShaded: postPlantingShadeUp,
+  setEmptyHanded: postEmptyHandedPickings,
+  setStillPicking: postStillPicking,
   setEnded: postPlantingEnded,
 };
 

@@ -27,11 +27,13 @@ import type { WireSeededSeason } from './generated/seeded-season';
 import { withGrowth } from './season/grown';
 import { withObservations, type Observation } from './season/observed';
 import { withOneTimeJobs, type OneTimeJob } from './season/once';
+import { withPickingAnswers, type PickingAnswers } from './season/picking';
 import type { Removal } from './removal/ask';
 import { withoutRemoved } from './removal/gone';
 import {
   reforecastSeason,
   removedSeason,
+  repickedSeason,
   replannedSeason,
   resettledSeason,
   resownSeason,
@@ -248,6 +250,22 @@ export interface SeasonHandle {
    * `season/use-once.ts` is the only caller.
    */
   readonly settle: (jobs: readonly OneTimeJob[], today: string) => void;
+  /**
+   * Records what the gardener's picking answers settled, and rebuilds the plan.
+   *
+   * The write behind the question that ends a crop nothing else can end. Three
+   * things reach the garden through it: how many trips out in a row found
+   * nothing to pick, the day the gardener last said there was more to come, and
+   * the crop being over. Until it existed nothing anywhere in the product could
+   * end a plant picked again and again, so two radish sowings from April 2027
+   * were still being watered and asked about in April 2028.
+   *
+   * The same two steps `sow` takes, in the same order and for the same reasons.
+   * See `season/picking.ts` and `repickedSeason`.
+   *
+   * `season/use-picking.ts` is the only caller.
+   */
+  readonly pick: (answers: readonly PickingAnswers[], today: string) => void;
   /**
    * Records the day a plant was watered, and rebuilds the plan around it.
    *
@@ -606,6 +624,18 @@ export function SeasonProvider({
     );
   };
 
+  // Folded in the same way, and for the reason `settle` is: the answers were read
+  // off the season this render was drawn with, so a plant an earlier tick already
+  // moved has to be left alone here rather than moved twice. `withPickingAnswers`
+  // is what hands the same season back, and every figure it writes is the settled
+  // one rather than a step, so a log read twice lands in one place. See
+  // `season/picking.ts`.
+  const pick = (answers: readonly PickingAnswers[], today: string): void => {
+    setWire((current) =>
+      current === null ? current : withPicked(current, answers, today, answered.current),
+    );
+  };
+
   // Folded in the same way, and for the reason `settle` is: the waterings were
   // read off the season this render was drawn with, so a plant an earlier tick
   // already recorded has to be left alone here rather than re-recorded and
@@ -674,6 +704,7 @@ export function SeasonProvider({
         observe,
         work,
         settle,
+        pick,
         water,
         shade,
         remove,
@@ -934,6 +965,44 @@ function withSettled(
     spaces: settled.spaces,
     crops: new Map(Object.entries(settled.crops)),
     forecast: settled.forecast,
+    today,
+    answered,
+  });
+}
+
+/**
+ * The season with everything the picking answers settled on it, and the plan
+ * rebuilt around it.
+ *
+ * The same two steps `withSettled` takes, and the second is allowed to fail to
+ * happen for the same reason: what the gardener answered is a fact about a day
+ * that has already happened and survives whatever else is true, while a rebuild
+ * needs weather reaching forward from today. A season whose forecast has run out
+ * therefore comes back with the answers on the plants and its old plan still
+ * standing, and the next fresh forecast rebuilds around it.
+ *
+ * Nothing to do leaves the season exactly as it was, which is what stops a write
+ * and a rebuild firing on an answer that settled nothing. That is every answer
+ * about a job that is not a picking and is not the question.
+ *
+ * @param current - The season as it stands.
+ * @param answers - What the answer log says about picking each plant.
+ * @param today - Today, as the phone's own calendar states it.
+ * @returns The season to store.
+ */
+function withPicked(
+  current: WireSeededSeason,
+  answers: readonly PickingAnswers[],
+  today: string,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
+  const picked = withPickingAnswers(current, answers);
+  if (picked === current || !forecastStillReaches(picked, today)) return picked;
+  return repickedSeason({
+    wire: picked,
+    spaces: picked.spaces,
+    crops: new Map(Object.entries(picked.crops)),
+    forecast: picked.forecast,
     today,
     answered,
   });

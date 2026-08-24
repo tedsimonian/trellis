@@ -67,7 +67,9 @@ import {
   type SetContainerFilledCall,
   type SetContainerLabelCall,
   type SetHardeningProgressCall,
+  type SetEmptyHandedPickingsCall,
   type SetPlantingShadeUpCall,
+  type SetStillPickingCall,
   type SetPlantingCountCall,
   type SetPlantingCoverCall,
   type SetPlantingWateredCall,
@@ -420,6 +422,25 @@ function setShadedOver(db: ProbeDatabase): SetPlantingShadeUpCall {
 }
 
 /** `end_planting`, called the way the phone calls it. */
+/** The run of empty-handed pickings, through the real function. */
+function setEmptyHandedOver(db: ProbeDatabase): SetEmptyHandedPickingsCall {
+  return async (plantingId, run) => {
+    await db.query(`SELECT set_planting_empty_handed_pickings($1::uuid, $2::integer);`, [
+      plantingId,
+      run,
+    ]);
+    return { error: null };
+  };
+}
+
+/** The day the gardener said there was more to come, through the real function. */
+function setStillPickingOver(db: ProbeDatabase): SetStillPickingCall {
+  return async (plantingId, on) => {
+    await db.query(`SELECT set_planting_still_picking($1::uuid, $2::date);`, [plantingId, on]);
+    return { error: null };
+  };
+}
+
 function setEndedOver(db: ProbeDatabase): EndPlantingCall {
   return async (plantingId, status, endedAt) => {
     await db.query(`SELECT end_planting($1::uuid, $2::planting_status, $3::timestamptz);`, [
@@ -501,6 +522,8 @@ const SPACES_SQL = `
                      'hardening_off_days_done', p.hardening_off_days_done,
                      'last_hardened_off_on', p.last_hardened_off_on,
                      'shade_up_until', p.shade_up_until,
+                     'empty_handed_pickings', p.empty_handed_pickings,
+                     'still_picking_said_on', p.still_picking_said_on,
                      'crops', jsonb_build_object('slug', k.slug),
                      'planting_supply_marks',
                        coalesce((SELECT jsonb_agg(jsonb_build_object(
@@ -869,6 +892,8 @@ function unreachable(device: Device): EditWriteSteps {
     setWatered: refused,
     setHardened: refused,
     setShaded: refused,
+    setEmptyHanded: refused,
+    setStillPicking: refused,
     setEnded: refused,
   };
 }
@@ -931,6 +956,8 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setWatered: setWateredOver(db),
     setHardened: setHardenedOver(db),
     setShaded: setShadedOver(db),
+    setEmptyHanded: setEmptyHandedOver(db),
+    setStillPicking: setStillPickingOver(db),
     setEnded: setEndedOver(db),
   };
 }
@@ -984,7 +1011,8 @@ type RestoredGarden = Extract<GardenRestoreOutcome, { kind: 'restored' }>;
  */
 function restoredBy(outcome: GardenRestoreOutcome): RestoredGarden {
   if (outcome.kind !== 'restored') {
-    throw new Error(`The read answered ${outcome.kind} rather than with a garden.`);
+    const because = outcome.kind === 'out-of-reach' ? `: ${outcome.reason}` : '';
+    throw new Error(`The read answered ${outcome.kind} rather than with a garden${because}`);
   }
   return outcome;
 }

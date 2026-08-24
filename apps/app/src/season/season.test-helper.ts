@@ -1,6 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, Planting, SupplyKind, TaskFamily } from '@trellis/domain';
-import { acquireRuleId } from '@trellis/task-engine';
+import { EMPTY_HANDED_PICKINGS_BEFORE_ASKING, acquireRuleId } from '@trellis/task-engine';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
 import {
@@ -9,7 +9,7 @@ import {
   type WireSeededSeason,
 } from '../generated/seeded-season';
 import { sourceOf, startingStageFor } from '../onboarding/space';
-import { resownSeason } from './replan';
+import { repickedSeason, resownSeason } from './replan';
 
 /**
  * A garden that has grown, built out of the one the app already carries.
@@ -229,6 +229,40 @@ export function gardenStandingAtHarvest(cropSlug: string): WireSeededSeason {
     spaces: garden.spaces,
     crops: seededCrops(),
     forecast: garden.forecast,
+    today: dayAt(0),
+    answered: new Set(),
+  });
+}
+
+/**
+ * The same garden, where the gardener has been out for it and found nothing.
+ *
+ * The run is the threshold itself rather than a number written here, so a
+ * captain who moves `EMPTY_HANDED_PICKINGS_BEFORE_ASKING` moves this fixture
+ * with it. It is written onto the plant rather than folded out of an answer log
+ * because it is a fact the account carries: a gardener who reinstalled reads it
+ * back off `plantings.empty_handed_pickings` exactly like this.
+ *
+ * @param cropSlug - Which of the garden's crops nobody has managed to pick.
+ * @returns The plan, rebuilt around it, which is the plan that asks.
+ */
+export function gardenNobodyHasPicked(cropSlug: string): WireSeededSeason {
+  const standing = gardenStandingAtHarvest(cropSlug);
+  const asked: WireSeededSeason = {
+    ...standing,
+    spaces: standing.spaces.map((space) => ({
+      ...space,
+      plantings: space.plantings.map((planting) => ({
+        ...planting,
+        empty_handed_pickings: EMPTY_HANDED_PICKINGS_BEFORE_ASKING,
+      })),
+    })),
+  };
+  return repickedSeason({
+    wire: asked,
+    spaces: asked.spaces,
+    crops: seededCrops(),
+    forecast: asked.forecast,
     today: dayAt(0),
     answered: new Set(),
   });

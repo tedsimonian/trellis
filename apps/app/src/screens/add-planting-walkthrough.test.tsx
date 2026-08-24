@@ -176,6 +176,7 @@ function storeOf(plantings: number): SeasonHandle {
     observe: () => undefined,
     work: () => undefined,
     settle: () => undefined,
+    pick: () => undefined,
     water: () => undefined,
     shade: () => undefined,
     grow: () => undefined,

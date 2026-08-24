@@ -10,6 +10,7 @@ import {
   type PlantingStatus,
 } from '@trellis/domain';
 
+import { carriesOverBetweenSeasons } from './finished.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { frostToleranceAtStage, isUnderCover } from './generate.js';
 import { greenhouseProfileOf } from './greenhouse.js';
@@ -176,6 +177,13 @@ function facesTheAutumn(space: GardenSpace, crop: CropRecord, planting: Planting
  */
 function isStandingTender(space: GardenSpace, crop: CropRecord, planting: Planting): boolean {
   if (planting.status !== 'active') return false;
+  // A crop that carries over between seasons is never ended by a frost, because
+  // going over is what it is supposed to do; see `carriesOverBetweenSeasons`.
+  // The tolerance would already spare most of them and that is not the same
+  // thing: it would spare a rhubarb because rhubarb is hardy rather than because
+  // rhubarb comes back, and a `very_tender` crown curated later would be ended
+  // in its first October with nothing in the code to say otherwise.
+  if (carriesOverBetweenSeasons(crop)) return false;
   if (!KILLED_BY_THE_FIRST_AUTUMN_FROST.includes(frostToleranceAtStage(crop, planting)))
     return false;
   return facesTheAutumn(space, crop, planting);

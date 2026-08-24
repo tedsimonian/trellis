@@ -133,6 +133,7 @@ function handle(): SeasonHandle {
     observe: refused,
     work: refused,
     settle: refused,
+    pick: refused,
     water: refused,
     shade: refused,
     grow: refused,

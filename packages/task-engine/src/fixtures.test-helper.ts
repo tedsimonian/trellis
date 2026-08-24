@@ -21,6 +21,7 @@ import {
 } from '@trellis/domain';
 
 import type { GenerationContext } from './context.js';
+import { EMPTY_HANDED_PICKINGS_BEFORE_ASKING } from './finished.js';
 import { heatReliefSteps, type TaskTemplate } from './templates.js';
 
 /**
@@ -169,6 +170,8 @@ export function planting(
     last_hardened_off_on: undefined,
     supply_marks: [],
     jobs_done: [],
+    empty_handed_pickings: 0,
+    still_picking_said_on: undefined,
     ...overrides,
   };
 }
@@ -342,6 +345,15 @@ const TEMPLATE_SLOT_VALUES: Readonly<Record<string, SlotValue>> = {
   // writes every other date slot, and on a two-digit day for the reason those
   // two are.
   closed_on: dayAndShortMonth('2027-04-19'),
+  // The empty-handed run behind the question that asks whether a crop is
+  // finished. The captain's threshold, which is the smallest figure a card the
+  // gardener can reach ever carries; the run is unbounded above it, and the
+  // agreement gate renders every count at one and at three for itself.
+  empty_handed_count: EMPTY_HANDED_PICKINGS_BEFORE_ASKING,
+  // The day that question says the picking period ran out on, written the way
+  // the generator writes every other date slot and on a two-digit day for the
+  // reason the two above are.
+  picking_ran_out_on: dayAndShortMonth('2027-08-12'),
   // The three a gate that measures length reads from the curated records
   // instead. Stated here so a gate that does not care about length still has
   // something to render, and so a template that gains one of them fails on the

@@ -65,6 +65,7 @@ import {
   plantOutDate,
   type SowWindow,
 } from './dates.js';
+import { askIfFinished, type FinishedTriggers } from './finished.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
 import { acquireRuleId } from './supply.js';
@@ -3169,6 +3170,89 @@ function pushGreenhouseRead(builder: Builder, speaker: ResolvedPlanting): void {
 }
 
 /**
+ * How many days the question that asks whether a crop is finished stays open
+ * for.
+ *
+ * A week, which is the family's own floor in `WINDOW_BOUNDS_BY_FAMILY` and what
+ * `voice-is-it-finished.html` draws: the specimen is raised on a Friday and its
+ * status line reads *By Sunday*, so the card carries a real window rather than a
+ * confirmation's absence of one. "A crop that is finished is finished this week,
+ * and one nobody looks at goes on being watered."
+ */
+const FINISHED_QUESTION_DAYS = 7;
+
+/** The three shapes of the question, by which halves of the evidence fired. */
+const FINISHED_TEMPLATE = {
+  both: 'end_of_life.is_it_finished',
+  nothing_to_pick: 'end_of_life.is_it_finished.nothing_to_pick',
+  picking_time_over: 'end_of_life.is_it_finished.picking_time_over',
+} as const;
+
+/**
+ * Which of the three the card is written from.
+ *
+ * The card draws only the half it really saw, so the template is chosen by what
+ * fired rather than by an optional clause inside one sentence: a slot a
+ * candidate cannot fill is a slot `fill` throws on.
+ */
+function finishedTemplateFor(triggers: FinishedTriggers): string {
+  if (triggers.pickingRanOutOn === null) return FINISHED_TEMPLATE.nothing_to_pick;
+  if (triggers.emptyHanded === null) return FINISHED_TEMPLATE.picking_time_over;
+  return FINISHED_TEMPLATE.both;
+}
+
+/** The slots that shape of the question needs, and no others. */
+function finishedSlotValues(
+  crop: CropRecord,
+  triggers: FinishedTriggers,
+): Record<string, SlotValue> {
+  const slots: Record<string, SlotValue> = { plant_name: crop.common_name.toLowerCase() };
+  if (triggers.emptyHanded !== null) slots['empty_handed_count'] = triggers.emptyHanded;
+  if (triggers.pickingRanOutOn !== null) {
+    slots['picking_ran_out_on'] = dayAndShortMonth(triggers.pickingRanOutOn);
+  }
+  return slots;
+}
+
+/**
+ * The question that asks the gardener whether a crop is finished.
+ *
+ * The third of the four endings, and the only one the product cannot reach on
+ * its own. `finished.ts` holds the judgement and the reasoning behind both
+ * triggers, and `end.ts` holds the two endings nobody is ever asked about.
+ *
+ * It states nothing the record does not stand behind. Where the picking period
+ * is the reason, the figure it was read off is cited, so the validator refuses
+ * the candidate the day any record marks that field low; where the empty-handed
+ * run is the reason, the count is the gardener's own answers and no crop field is
+ * cited at all.
+ */
+function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  const triggers = askIfFinished(crop, planting, context.today);
+  if (triggers === null) return;
+  const bounds = windowFor('end_of_life', context.at, FINISHED_QUESTION_DAYS);
+  push(builder, {
+    planting_id: planting.id,
+    family: 'end_of_life',
+    rule_id: 'end_of_life.is_it_finished',
+    template_id: finishedTemplateFor(triggers),
+    slot_values: finishedSlotValues(crop, triggers),
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: triggers.pickingRanOutOn === null ? [] : ['harvest.harvest_window_days'],
+      crop_version: crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: 'the plant is still standing where there is something to pick',
+    },
+  });
+}
+
+/**
  * The rules that reason over a container rather than over one planting.
  *
  * The two weather interrupts, because the cover is one sheet over one bed. They
@@ -3186,6 +3270,17 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSowIndoor,
   ruleTransplant,
   ruleGreenhouseCondition,
+  // Above the watering and the picking it exists to end. It shares urgency 2
+  // with watering, thinning and the rest of the recoverable work, and rule order
+  // is what breaks a tie when the cap binds. It is the one rule in this list
+  // whose answer takes work away rather than adding it, so a garden crowded
+  // enough for the cap to bind is exactly the garden that needs it kept: a crop
+  // nothing can end spends a slot of that same cap every morning for the rest of
+  // the season, and then every morning of the next one. That is the shape
+  // `OBSERVATION_URGENCY` was raised for, and it is answered here by order rather
+  // than by urgency because `voice-is-it-finished.html` draws the card at
+  // `status.rest`: nothing is at risk and nothing is late.
+  ruleAskIfFinished,
   ruleWaterOutdoor,
   ruleWaterGreenhouse,
   ruleThin,

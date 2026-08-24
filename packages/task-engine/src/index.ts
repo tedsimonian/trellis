@@ -3,6 +3,7 @@ export * from './batch.js';
 export * from './context.js';
 export * from './dates.js';
 export * from './end.js';
+export * from './finished.js';
 export * from './frost-anchor.js';
 export * from './frost-night.js';
 export * from './frost-supersession.js';

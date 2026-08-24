@@ -18,6 +18,7 @@ function plantingOf(status: PlantingStatus, stage: StageKey): Planting {
     planting_year_index: 1,
     supply_marks: [],
     jobs_done: [],
+    empty_handed_pickings: 0,
   };
 }
 

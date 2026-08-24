@@ -149,6 +149,7 @@ function BehindTheGate({ showing }: { readonly showing: boolean }): React.JSX.El
     <TasksScreen
       onOpenGarden={() => undefined}
       onOpenTask={() => undefined}
+      onTakeOut={() => undefined}
       showing={showing}
       units={UNITS}
     />

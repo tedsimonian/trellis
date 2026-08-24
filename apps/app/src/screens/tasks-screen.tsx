@@ -12,12 +12,15 @@ import {
   REST_SENTENCE,
   countedLine,
   donePrimaryLabel,
+  FINISHED_ANSWERS,
   filedOnLine,
   finishedSentence,
 } from '../day/copy';
 import type { NextThing } from '../day/day';
+import { asksIfFinished, takingOutAfter } from '../day/finished';
 import { offersTheLastOfIt } from '../day/last-of-it';
 import type { Season } from '../day/season';
+import type { Removal } from '../removal/ask';
 import type { DayScreen, Stage } from '../day/state';
 import { confirmationOf, type Confirmation, type ConfirmationDegree } from '../day/confirmation';
 import { useAnswering, type Answering } from '../day/use-answering';
@@ -99,6 +102,11 @@ function createStyles(scheme: ColorScheme) {
     },
     // The footer. One primary action, one quiet one, and the counted line under
     // both of them and outside the stage.
+    // `voice-is-it-finished.html` draws its two answers as a pair and then puts
+    // `Not today` 4dp further down, which is the one place in this footer that
+    // parts from the even stack: the pair are the two answers to the question
+    // and the deferral is not a third.
+    deferralUnderAPair: { marginTop: tokens.space.xs },
     footer: {
       gap: tokens.touch.gap,
       paddingBottom: tokens.space.md,
@@ -132,11 +140,17 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * same primary control as the card; a question has neither, and a card that
  * reported itself as a button and then did nothing would be exactly the control
  * this product refuses to draw.
+ *
+ * **All three of the engine's questions lead nowhere, and only two of them are
+ * confirmations.** The question about a crop being finished carries a real
+ * window and a real status line, so it is an ordinary card in every way but
+ * this; `day/finished.ts` says why it leads nowhere all the same.
  */
 function StageCard({
   task,
   at,
   units,
+  asksIfCropIsFinished,
   confirmation,
   onOpenTask,
   onAnswerDegree,
@@ -144,10 +158,15 @@ function StageCard({
   readonly task: Task;
   readonly at: Date;
   readonly units: UnitPreferences;
+  /** True where the job is the question about a crop being finished. */
+  readonly asksIfCropIsFinished: boolean;
   readonly confirmation: Confirmation | null;
   readonly onOpenTask: (taskId: string) => void;
   readonly onAnswerDegree: (degree: ConfirmationDegree) => void;
 }): React.JSX.Element {
+  if (asksIfCropIsFinished) {
+    return <TaskCard at={at} surface="day" task={task} units={units} />;
+  }
   if (confirmation !== null) {
     return (
       <TaskCard
@@ -176,6 +195,7 @@ function StageCard({
 /** The stage: a job, a confirmation, or the statement that there is no job. */
 function StageView({
   stage,
+  asksIfCropIsFinished,
   at,
   next,
   filed,
@@ -187,6 +207,8 @@ function StageView({
   onAnswerDegree,
 }: {
   readonly stage: Stage;
+  /** True where the job on the stage is the question about a crop being finished. */
+  readonly asksIfCropIsFinished: boolean;
   readonly at: Date;
   readonly next: NextThing | null;
   readonly filed: string | null;
@@ -207,6 +229,7 @@ function StageView({
   if (stage.kind === 'working') {
     return (
       <StageCard
+        asksIfCropIsFinished={asksIfCropIsFinished}
         at={at}
         confirmation={confirmation}
         onAnswerDegree={onAnswerDegree}
@@ -230,27 +253,13 @@ function StageView({
 }
 
 /**
- * The footer, which is a different pair of controls in each state.
+ * Everything the footer needs to hand one job over, which two components share.
  *
- * Working hands over one job with two ways to answer it, and both advance the
- * stack. A quiet day offers the garden at the weight of an invitation, because
- * there is no job on the screen and nothing on it may look like one, and the
- * garden is what `scenario-quiet-day.html` says the one control on it is for.
+ * One type rather than two lists of the same twelve, because `FooterView`
+ * forwards every one of them to `WorkingFooter` and a props list written twice
+ * is a props list that drifts the first time either is edited.
  */
-function FooterView({
-  stage,
-  asking,
-  asksDegrees,
-  offersLastOfIt,
-  windowClosed,
-  onDone,
-  onFinish,
-  onDefer,
-  onAnswerWhen,
-  onPickADay,
-  onOpenGarden,
-}: {
-  readonly stage: Stage;
+interface AnswerControls {
   readonly asking: boolean;
   /**
    * True when the job on the stage is a question.
@@ -265,6 +274,14 @@ function FooterView({
    */
   readonly asksDegrees: boolean;
   /**
+   * True where the job on the stage is the question about a crop being finished.
+   *
+   * It carries its own two answers instead of the ordinary trio, which is why
+   * this is a state of the footer rather than another control in it. Decided by
+   * `day/finished.ts` off the family the template belongs to, never here.
+   */
+  readonly asksIfCropIsFinished: boolean;
+  /**
    * True where the gardener can say this harvest was the last of it.
    *
    * Decided by `day/last-of-it.ts` off the crop's own record, never here: this
@@ -275,25 +292,31 @@ function FooterView({
   readonly windowClosed: boolean;
   readonly onDone: () => void;
   readonly onFinish: () => void;
+  readonly onFinished: () => void;
+  readonly onMoreToCome: () => void;
   readonly onDefer: () => void;
   readonly onAnswerWhen: (answer: CompletionDay) => void;
   readonly onPickADay: () => void;
+}
+
+/**
+ * The footer, which is a different pair of controls in each state.
+ *
+ * Working hands over one job with two ways to answer it, and both advance the
+ * stack. A quiet day offers the garden at the weight of an invitation, because
+ * there is no job on the screen and nothing on it may look like one, and the
+ * garden is what `scenario-quiet-day.html` says the one control on it is for.
+ */
+function FooterView({
+  stage,
+  onOpenGarden,
+  ...answers
+}: AnswerControls & {
+  readonly stage: Stage;
   readonly onOpenGarden: () => void;
 }): React.JSX.Element | null {
   if (stage.kind === 'working') {
-    return (
-      <WorkingFooter
-        asking={asking}
-        asksDegrees={asksDegrees}
-        offersLastOfIt={offersLastOfIt}
-        onAnswerWhen={onAnswerWhen}
-        onDefer={onDefer}
-        onDone={onDone}
-        onFinish={onFinish}
-        onPickADay={onPickADay}
-        windowClosed={windowClosed}
-      />
-    );
+    return <WorkingFooter {...answers} />;
   }
   if (stage.kind === 'rest')
     return <ChoiceButton label={LOOK_AT_THE_GARDEN} onPress={onOpenGarden} />;
@@ -315,31 +338,64 @@ function FooterView({
 function WorkingFooter({
   asking,
   asksDegrees,
+  asksIfCropIsFinished,
   offersLastOfIt,
   windowClosed,
   onDone,
   onFinish,
+  onFinished,
+  onMoreToCome,
   onDefer,
   onAnswerWhen,
   onPickADay,
-}: {
-  readonly asking: boolean;
-  readonly asksDegrees: boolean;
-  readonly offersLastOfIt: boolean;
-  readonly windowClosed: boolean;
-  readonly onDone: () => void;
-  readonly onFinish: () => void;
-  readonly onDefer: () => void;
-  readonly onAnswerWhen: (answer: CompletionDay) => void;
-  readonly onPickADay: () => void;
-}): React.JSX.Element | null {
+}: AnswerControls): React.JSX.Element | null {
   if (asking) return <WhenQuestion onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
   if (asksDegrees) return null;
+  if (asksIfCropIsFinished)
+    return (
+      <FinishedAnswers onDefer={onDefer} onFinished={onFinished} onMoreToCome={onMoreToCome} />
+    );
   return (
     <>
       <PrimaryButton label={donePrimaryLabel(windowClosed)} onPress={onDone} />
       {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={onFinish} /> : null}
       <QuietButton label={NOT_TODAY} onPress={onDefer} />
+    </>
+  );
+}
+
+/**
+ * The footer under the question about a crop being finished.
+ *
+ * `voice-is-it-finished.html` draws it as a pair and then the deferral: the ink
+ * primary is the answer the screen is asking for, the quiet one beside it is the
+ * answer that leaves everything as it was, and `Not today` under both is the
+ * deferral every card in this product carries.
+ *
+ * It replaces the ordinary trio rather than adding to it, because there is no
+ * `Done` to give: the job is going out to look, and *It is finished* and *There
+ * is more to come* are the two things the gardener can come back and say. It is
+ * the footer rather than the card, unlike a confirmation's degrees, because that
+ * is where the card draws it, and because this job carries a real window and a
+ * real status line and is an ordinary card in every other way.
+ */
+function FinishedAnswers({
+  onFinished,
+  onMoreToCome,
+  onDefer,
+}: {
+  readonly onFinished: () => void;
+  readonly onMoreToCome: () => void;
+  readonly onDefer: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      <PrimaryButton label={FINISHED_ANSWERS.finished} onPress={onFinished} />
+      <QuietButton label={FINISHED_ANSWERS.moreToCome} onPress={onMoreToCome} />
+      <View style={styles.deferralUnderAPair}>
+        <QuietButton label={NOT_TODAY} onPress={onDefer} />
+      </View>
     </>
   );
 }
@@ -393,6 +449,7 @@ interface DayViewProps {
   readonly units: UnitPreferences;
   readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
+  readonly onTakeOut: (removal: Removal) => void;
 }
 
 /** The job on the stage, or null in every other state. */
@@ -431,6 +488,7 @@ function DayView({
   units,
   onOpenGarden,
   onOpenTask,
+  onTakeOut,
 }: DayViewProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
@@ -438,6 +496,7 @@ function DayView({
   const onStage = taskOn(screen.stage);
   const confirmation = confirmationOn(screen.stage, day.season, units);
   const answering = useAnswering(onStage, screen.at, day.today, undefined, confirmation);
+  const aboutBeingFinished = asksIfFinished(onStage);
   const counted = countedLine(screen.heldBack, screen.heldBackHorizon);
 
   const openSeason = (): void => {
@@ -460,6 +519,7 @@ function DayView({
             <NoticeStrip notice={screen.notice} onRetry={day.retry} today={day.today} />
           )}
           <StageView
+            asksIfCropIsFinished={aboutBeingFinished}
             at={screen.at}
             confirmation={confirmation}
             filed={answering.filed}
@@ -477,11 +537,24 @@ function DayView({
           <FooterView
             asking={answering.asking}
             asksDegrees={confirmation !== null}
+            asksIfCropIsFinished={aboutBeingFinished}
             offersLastOfIt={offersTheLastOfIt(onStage, day.season)}
             onAnswerWhen={answering.answerWhen}
             onDefer={answering.defer}
             onDone={answering.done}
             onFinish={answering.finish}
+            onFinished={() => {
+              answering.sayFinished();
+              // The second question, and it is a second question rather than the
+              // app refusing to believe the first answer: a gardener who leaves a
+              // bolted crop standing for the seed says yes here and no there, and
+              // both answers are correct. `voice-is-it-finished.html` states it,
+              // and taking a plant out is destructive, so it goes through the one
+              // confirmation every destructive act in this product goes through.
+              const takingOut = onStage === null ? null : takingOutAfter(onStage);
+              if (takingOut !== null) onTakeOut(takingOut);
+            }}
+            onMoreToCome={answering.sayMoreToCome}
             onOpenGarden={onOpenGarden}
             onPickADay={answering.pickADay}
             stage={screen.stage}
@@ -513,11 +586,20 @@ export function TasksScreen({
   units,
   onOpenGarden,
   onOpenTask,
+  onTakeOut,
   showing,
 }: {
   readonly units: UnitPreferences;
   readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
+  /**
+   * Opens the confirmation over this screen, about one plant.
+   *
+   * The one door this screen has into the destructive surface, and it is the
+   * fourth caller of it rather than a second pattern. Passed in for the reason
+   * every other route is: no screen in this app knows it is in a navigator.
+   */
+  readonly onTakeOut: (removal: Removal) => void;
   /**
    * Whether this is the screen in front of the gardener.
    *
@@ -545,6 +627,7 @@ export function TasksScreen({
       day={day}
       onOpenGarden={onOpenGarden}
       onOpenTask={onOpenTask}
+      onTakeOut={onTakeOut}
       screen={screen}
       units={units}
     />

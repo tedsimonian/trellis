@@ -41,6 +41,7 @@ function planting(overrides: Partial<Planting> = {}): Planting {
     planting_year_index: 1,
     supply_marks: [],
     jobs_done: [],
+    empty_handed_pickings: 0,
     hardening_off_days_done: 0,
     ...overrides,
   };

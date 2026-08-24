@@ -86,6 +86,7 @@ async function draw(
           observe: () => undefined,
           work: () => undefined,
           settle: () => undefined,
+          pick: () => undefined,
           water: () => undefined,
           shade: () => undefined,
           grow: () => undefined,

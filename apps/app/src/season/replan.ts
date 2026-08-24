@@ -598,9 +598,30 @@ export function reshadedSeason(input: ReplanInput): WireSeededSeason {
 }
 
 /**
+ * The plan rebuilt around a crop the gardener has just answered about.
+ *
+ * The ninth rebuild, and the shape of it is the eighth's. `askIfFinished` reads
+ * the empty-handed run and the day the gardener said there was more to come, and
+ * `settledSpace` reads the status, so an answer that reached the garden and not
+ * the plan would leave the gardener holding tomorrow morning's question about a
+ * crop they said was finished last night, and every watering and picking card
+ * behind it. That is the whole of what this fixes: two radish sowings from April
+ * 2027 were still being planned for in April 2028.
+ *
+ * The whole garden, the stored forecast and nothing said about it, for the three
+ * reasons `rewateredSeason` above gives.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function repickedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
  * The plan rebuilt around a garden the gardener has just taken something out of.
  *
- * The ninth rebuild, and the first that makes a garden smaller. The whole
+ * The tenth rebuild, and the first that makes a garden smaller. The whole
  * garden, for the reason adding a space is the whole garden: a gardener has one
  * hour a week rather than one hour per bed, so the work a deleted bed stops
  * asking for is work another bed can now be offered. Rebuilding the remaining

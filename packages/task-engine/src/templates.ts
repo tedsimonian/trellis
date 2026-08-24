@@ -364,6 +364,102 @@ function stageObservationTemplate(id: string): TaskTemplate {
 }
 
 /**
+ * The body of the question that asks whether a crop is finished, one per shape
+ * of the evidence behind it.
+ *
+ * `voice-is-it-finished.html` publishes the sentence with both halves drawn and
+ * rules that "where only one trigger fired, only that half is drawn". Three
+ * bodies rather than one with an optional clause, for the reason
+ * `sow.direct.open_window_unread` is its own template: a slot a candidate cannot
+ * fill is a slot `fill` throws on, and a half-sentence about a figure the
+ * product does not have is worse than not saying it.
+ *
+ * The question comes first in all three, because the question is what the
+ * gardener is being asked and the evidence is why. Both halves are read off the
+ * record rather than described, so the reasoning can be checked from the card.
+ *
+ * The count and its noun agree through the slot pair `synthesise` already
+ * publishes, so a run of exactly one reads "one time" rather than "one times",
+ * even though the threshold means no card the gardener can reach carries fewer
+ * than three.
+ */
+const FINISHED_BODIES: Readonly<Record<string, string>> = {
+  'end_of_life.is_it_finished':
+    'Is it finished? You have been out for it {empty_handed_count} {empty_handed_count:time|times} with nothing to pick, and its picking time ran out on {picking_ran_out_on}.',
+  'end_of_life.is_it_finished.nothing_to_pick':
+    'Is it finished? You have been out for it {empty_handed_count} {empty_handed_count:time|times} with nothing to pick.',
+  'end_of_life.is_it_finished.picking_time_over':
+    'Is it finished? Its picking time ran out on {picking_ran_out_on}.',
+};
+
+/**
+ * Which slots each of the three needs, derived from the body it writes.
+ *
+ * Derived rather than listed, because the body is the only thing that differs
+ * between them and a second list would be a second place for one of them to fall
+ * out of step with its own sentence.
+ */
+function finishedSlots(body: string): readonly string[] {
+  const named = ['plant_name'];
+  if (body.includes('{empty_handed_count}')) named.push('empty_handed_count');
+  if (body.includes('{picking_ran_out_on}')) named.push('picking_ran_out_on');
+  return named;
+}
+
+/**
+ * One of the three, built from its body.
+ *
+ * Built rather than written out three times for the reason the six stage
+ * questions are: everything except the body is identical, and three copies of
+ * one instruction would be three places for it to drift.
+ *
+ * **The headline is the job and the question is the body**, which is the card's
+ * own rule and the shape every observation job already keeps: *Have a look at
+ * the radish* is what the gardener is being asked to do, and the question is
+ * longer than a headline holds.
+ *
+ * **No diary pair, like the questions beside it.** A plant ending is something
+ * that happened in the garden and the diary files it; answering a question is
+ * how the product learned, and this system already rules that a question files
+ * nothing of its own. The entry itself belongs to the diary's own second voice,
+ * which speaks off the garden rather than off an answer log, and
+ * `voice-is-it-finished.html` proposes its sentence to the card that owns the
+ * book rather than settling it here. See
+ * `docs/design-requests/2026-08-24-when-a-crop-is-finished.md`.
+ *
+ * **No technique.** The design system names six actions that carry one and
+ * looking at a plant is not among them.
+ *
+ * @param id - The template identifier, which `ruleAskIfFinished` chooses.
+ * @returns The template.
+ */
+function finishedTemplate(id: string): TaskTemplate {
+  const body = FINISHED_BODIES[id];
+  if (body === undefined) {
+    throw new Error(`No body is written for the finished question ${id}.`);
+  }
+  return {
+    id,
+    family: 'end_of_life',
+    required_slots: finishedSlots(body),
+    measurement_slots: {},
+    headline: 'Have a look at the {plant_name}',
+    card_body: body,
+    instructions: [
+      'Go and look at the {plant_name}, and tell me whether it is done for this year.',
+      'If it is finished I will stop planning for it, and I will ask whether you want it taken out of your garden as well. Those are two different questions and you can answer them differently: a crop left standing for its seed is finished and still in the bed.',
+      'If there is more to come, say so and I will leave it alone and stop asking.',
+      'Until one of the two is answered I go on watering it and asking you to pick it, which is the whole reason this is worth the walk.',
+    ].join('\n'),
+    success_criterion:
+      'The {plant_name} stops asking for water and picking once you say it is done, and goes on asking while you say there is more to come.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  };
+}
+
+/**
  * The template catalogue.
  *
  * Written in the same plain register the product speaks in. No dash longer than
@@ -1535,6 +1631,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   // The six that ask what a plant looks like, last in the catalogue because
   // they were the last to be written. See `stageObservationTemplate`.
   ...Object.keys(STAGE_OBSERVATION_HEADLINES).map(stageObservationTemplate),
+  // The three that ask whether a crop is finished. See `FINISHED_BODIES`.
+  ...Object.keys(FINISHED_BODIES).map(finishedTemplate),
 ];
 
 /**

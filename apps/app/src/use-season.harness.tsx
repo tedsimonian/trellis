@@ -127,6 +127,11 @@ const HARNESS_HANDLE: SeasonHandle = {
     // nothing, so no stake is ever recorded as driven in and no card is retired
     // part way through a capture.
   },
+  pick: () => {
+    // The same again, for what the gardener said about picking a crop. A run
+    // answers nothing, so no crop is ever recorded as finished and the question
+    // never leaves a card part way through a capture.
+  },
   water: () => {
     // The same again, for a plant that has just been watered. A run answers
     // nothing, so no plant is ever recorded as watered and no watering card

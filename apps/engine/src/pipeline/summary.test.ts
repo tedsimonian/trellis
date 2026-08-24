@@ -35,6 +35,7 @@ function plantingOf(overrides: Partial<Planting> & Pick<Planting, 'id'>): Planti
     last_hardened_off_on: undefined,
     supply_marks: [],
     jobs_done: [],
+    empty_handed_pickings: 0,
     ...overrides,
   };
 }
