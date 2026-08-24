@@ -282,12 +282,10 @@ function PickerOver({ answering }: { readonly answering: Answering }): React.JSX
   );
 }
 
-/** One job the day is still asking for, with the two instants it settled on. */
+/** One job the day is still asking for, with the instant it settled on. */
 interface JobOnTheDay {
   readonly task: Task;
   readonly at: Date;
-  /** The instant an answer given here is judged against. `DayScreen.answeringAt`. */
-  readonly answeringAt: Date;
 }
 
 /**
@@ -354,11 +352,11 @@ function theDayStillCarries(
  * answer and closes the screen in one handler, so React commits the pop and the
  * rebuilt day together and this is never asked in between.
  *
- * Both instants travel with the job rather than being read again, because every
+ * The instant travels with the job rather than being read again, because every
  * figure of time on this screen has to come out of the same reading the card
- * behind it came out of. They are two readings of one clock and not two clocks:
- * `at` is the day being drawn and `answeringAt` is the day being lived, and the
- * screen draws with the first and answers with the second.
+ * behind it came out of. There were two of them here until 25 August 2026, one
+ * for the day being drawn and one for the day being lived; the day being drawn
+ * is today now, so there is one. See `DayScreen.at`.
  *
  * @param screen - The day, or null until device storage has been read.
  * @param season - The season that day was built from.
@@ -374,7 +372,7 @@ function jobInFront(
 ): JobOnTheDay | Absence {
   if (screen === null || openJobs === null) return 'reading';
   const task = theDayStillCarries(season, openJobs, taskId);
-  return task === null ? 'moved-on' : { task, at: screen.at, answeringAt: screen.answeringAt };
+  return task === null ? 'moved-on' : { task, at: screen.at };
 }
 
 /**
@@ -406,14 +404,13 @@ interface TaskInFullProps extends JobOnTheDay {
 function TaskInFull({
   task,
   at,
-  answeringAt,
   season,
   today,
   units,
   onClose,
 }: TaskInFullProps): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const answering = useAnswering(task, answeringAt, today, onClose);
+  const answering = useAnswering(task, at, today, onClose);
 
   // The screen's own gap under the last control, above whatever the phone
   // reserves for its own navigation. The tab bar is not drawn here, so this is
@@ -483,7 +480,6 @@ export function TaskDetailScreen({
 
   return (
     <TaskInFull
-      answeringAt={inFront.answeringAt}
       at={inFront.at}
       onClose={onClose}
       season={day.season}

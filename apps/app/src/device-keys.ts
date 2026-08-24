@@ -123,6 +123,20 @@ export const MEASURED_CELLS_KEY = 'trellis.measured-cells.v1';
 export const UNIT_PREFERENCES_KEY = 'trellis.unit-preferences.v1';
 
 /**
+ * Where the record of the gardener's last visit is kept.
+ *
+ * The last day the app was opened, and the absence the day is speaking for. The
+ * gardener's, because it is a fact about their own visits: the next person to
+ * sign in on this handset has never been away from this garden, and counting
+ * them as having been would be the product inventing an absence.
+ *
+ * Version 1, and a shape that changes gets a version 2 rather than a migration.
+ * Throwing this away costs one sentence on one morning, which is a sentence
+ * about a gap the record can no longer measure anyway.
+ */
+export const AWAY_KEY = 'trellis.away.v1';
+
+/**
  * Where the chosen theme is kept.
  *
  * The same rule as the unit settings: a stored shape that changes gets a new key
@@ -164,6 +178,7 @@ export const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: OUTBOX_KEY, owner: 'gardener' },
   { key: MEASURED_CELLS_KEY, owner: 'gardener' },
   { key: UNIT_PREFERENCES_KEY, owner: 'gardener' },
+  { key: AWAY_KEY, owner: 'gardener' },
   { key: THEME_CHOICE_KEY, owner: 'handset' },
   { key: BRIGHT_LIGHT_KEY, owner: 'handset' },
 ];

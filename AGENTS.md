@@ -746,7 +746,7 @@ Until the app can read a garden back out of the database, leaving a gardener key
 The rule down its side is a hue axis rather than a fixed colour, defaulting to the rust of a failure, because from 23 August 2026 one case it draws is not one; see "The fifth absence is the Tasks stack's".
 It goes above the control that failed, never under it, because that control is the retry the message offers and a reason printed after it is a reason read too late.
 No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and _failed_ by name.
-`apps/app/src/notice.ts` ranks the four things it can say, and a refused answer is the one that carries no action at all: something else settled that job first, so there is nothing to try again and the card says what the record holds instead.
+`apps/app/src/notice.ts` ranks the six things it can say, and a refused answer is the one that carries no action at all: something else settled that job first, so there is nothing to try again and the card says what the record holds instead.
 
 **The reason behind a failure goes to the log, and `apps/app/src/log.ts` is the only place the app writes one.**
 `component-states.html` and `scenario-add-space.html` both say it: "No code on the surface; the code goes to the log", so the card carries the gardener's own words and the reason is read in `adb logcat`, in the Metro console, or in the browser console under the visual harness.
@@ -1480,20 +1480,32 @@ The garden row read the end instant straight until 2026-08-18 and so was a day l
 `apps/app/src/ui/last-day.test.tsx` drives all four drawn surfaces and `apps/app/src/day/last-day.test.ts` asks the same question from nine hours either side of UTC, because reading the last instant in the device's zone would put every gardener east of UTC a day out.
 The same rule sets where "closing this week" turns: `daysLeft` in `apps/app/src/day/window.ts` counts to that day, and `day/day.ts` ranks a job and justifies a quiet day off the same count.
 
-**The day being drawn and the day being lived are two instants, and only one of them may decide what an answer records.**
-`DayScreen.at` is the shown day, which falls back to the last day the plan reaches once the plan has run out; `DayScreen.answeringAt` is where the gardener is actually standing.
-Everything drawn reads the first, because a window bar, a status hue and a kicker are statements about the day on the screen.
-`useAnswering` reads the second, and it is the only reader: `asksWhen` decides whether a job answered now has to be asked which day it happened on.
-Deriving both from the shown day is the defect fixed here on 22 August 2026: a job whose window closed in October 2027 still looked open on 20 April 2028, so nobody was asked and pressing Done wrote a diary entry dated 20 April 2028 for an act that did not happen.
-`apps/app/src/screens/came-back-next-season-walkthrough.test.tsx` is the walkthrough that holds it, and `day/state.test.ts` holds the two instants apart.
-**On a return morning the header, the weather line, the kicker, the window bar and the season sheet still speak for the stale day while the footer speaks for now**, which is a seam rather than a finished screen: what a return morning should show is a product decision that is still open.
-The sheet is one of them because `apps/app/src/day/use-day.ts` builds it with `at: screen.at` and `date: screen.date`, so `whenLabel` in `season/sheet.ts` reads `Today` for every job of the shown day, and the gardener reaches it from the day's own control.
-**What this fixed is narrower than the defect it was cut for, so read the two halves apart.**
-Fixed: no answer is filed on a date the gardener was not asked about, so the app no longer chooses the date silently.
-Not fixed: on a long return the picker offers no day the work could actually have happened on, because `earliestOffered` in `apps/app/src/day/completion.ts` returns the later of the job's own `window_start` and the backstop, so every offered day falls inside the stretch the gardener was away.
-On `day/state.test.ts`'s own fixture, a job whose window ran 2026-08-09 to 2026-08-10 answered on 2026-09-20 has an earliest of 2026-09-06, so all fourteen rows run 6 to 19 September, `lastUsableDate` is not among them and no row carries the closed-window line, and the boundary reads a bare "Anything back to Sunday the 6th."
-So this branch turns a silent wrong date into a consented wrong date, which is a real improvement and is not a fix for the gardener being unable to record what happened.
-That residual belongs to the same open decision as the surfaces listed above it, and it is listed here for the same reason they are: anything missing from that list distorts the decision.
+**The day the screen is about is today, and there is no fallback to anything else.**
+The captain settled it on 24 August 2026 and `scenario-coming-back.html` states it: today is the day the gardener is standing in, and the date, the weather, the window bars, the kickers, the sheet and the answers all speak for it.
+The screen fell back to the last day the plan reached until 25 August 2026, so a gardener opening the app on 20 April 2028 read 14 October 2027 at the top, drawn as though it were this morning with nothing marked late; four different future dates all drew the same stale October.
+`DayScreen` carried two instants for that, `at` for the shown day and `answeringAt` for the gardener's own, and the second is gone with the fallback: there is one instant now, and `useAnswering` reads it.
+`dayScreen` in `day/state.ts` and `gardenScreen` in `garden/screen.ts` are the two places the fallback lived, and both open on `input.today` now.
+**Showing today closes a second defect for nothing.**
+A job is drawn on the day while its window still touches that day, so a job whose window shut in October is not on an April screen at all; drawing the stale day is what kept it standing open, and what made answering it file a diary entry for an act that did not happen.
+The residual that fix left behind goes with it, which was that the completion picker offered no day the work could have happened on: the picker is unchanged and is simply no longer reachable for a job the day no longer carries.
+`apps/app/src/screens/came-back-next-season-walkthrough.test.tsx` walks the return morning and `day/state.test.ts` holds the four future dates.
+
+**The day says how long the gardener has been away, and it is the only surface that can.**
+`scenario-coming-back.html` is the card, and the sentence has been published since the setting-up scenario was drawn without ever reaching a phone: it was drawn on the returning sign-in screen, which has read no garden, so it can name no bed and count no day.
+The first surface after the session opens is the day, and `apps/app/src/day/away.ts` is the pure module that decides it from the garden, the last day the app was opened and today.
+Three shapes, because "Nothing has gone wrong" is true or it is not: nothing ended, something ended, and the season turned.
+Seven days before it is said at all and a whole season before the count of days gives way to naming a month, both the captain's figures of 24 August 2026; the season's length is the climate cell's own `growing_season_days`, which is the figure the season sheet already counts its weeks against.
+It is a sixth `Notice`, so it is drawn by the band the quiet strip already draws, in the resting hue with the leaf mark that `scenario-coming-back.html` gives all three shapes including the one naming a dead plant.
+It outranks the plan-moved line and both freshness bands, because a gardener who has been away a fortnight always has a stale forecast and ranking it under one would mean it was never drawn on the one morning it exists for; a refused answer and a failed save still outrank it, because both are about something the gardener has just done.
+The plant it names is read off the garden rather than derived again: `endOfTheGrowingSeason` for the plant's own year, which is the same reading `endingsOf` in `diary/book.ts` takes, so the band and the book cannot disagree about the day the basil went.
+**It is said once, on the first morning back**, which is the same one-value-moving-one-way shape the plan-moved line keeps: `AwayRecord.reported` names the morning it is for and the sentence is drawn only while that morning is today, so a gardener who opens the app twice before lunch reads it once and nothing has to be cleared.
+`trellis.away.v1` is the device key and it is the gardener's, because the next person to sign in on this handset has never been away from this garden.
+
+**A weekday names a date only where the gap is under a week, and the freshness bands were the surface that forgot.**
+`nearDayName` in `apps/app/src/day/calendar.ts` writes the weekday inside the week either side of today and `dayAndShortMonth` past it.
+Seven days ago is the same weekday as today, so that is exactly where a weekday stops naming one day: the stale-forecast band read `last Monday` about a recording ten months old, beside design-system specimens written as `yesterday morning`.
+Three surfaces take it, all of them unbounded in a way their wording did not admit: both freshness bands, the next dated thing on a quiet day, and the day a diary entry was filed on.
+`deadlineKicker` is deliberately not one of them, because it already stops naming a weekday at a fortnight and that ladder is the design system's own.
 
 **The forecast is fetched again on the two events that clock reads on, and the plan is rebuilt with it.**
 The captain settled it on 14 August 2026: the forecast used to be fetched once, at the end of onboarding, so after seven days the weather line emptied and the plan ran on for two more months against weather nobody had checked.
@@ -2558,7 +2570,7 @@ That is the shape of this class of defect, and the cure for both halves is the s
 **The band is one component and its mark is a property of the band, never of its hue.**
 `apps/app/src/ui/band.tsx` draws it and `apps/app/src/band.ts` holds the table of which hue and which mark each state takes.
 `scenario-add-space.html` states the whole component and bans one drawing by name: a coloured rectangle with no boundary and no mark is not this component, because two bands in the resting hue say entirely different things and the glyph is the only thing telling them apart at arm's length in the sun.
-The quiet strip's three bands are the readers today, and the sign-in and place screens are the other two callers.
+The quiet strip's four bands are the readers today, and the sign-in and place screens are the other two callers.
 
 **A glyph in a flex row must be given a box of its own size, because on the web it shrinks.**
 `react-native-svg` draws a bare `<svg>` on the web, which is a flex item with the CSS default of shrinking, so on a band whose sentence wraps the mark came out 10dp against the 20dp the system states; measured 2026-08-17.

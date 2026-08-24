@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { bandAppearance, type QuietNotice } from '../band';
-import { weekdayName } from '../day/calendar';
+import { nearDayName } from '../day/calendar';
 import {
   FAILED_HEADING,
   REFUSED_HEADING,
@@ -10,6 +10,7 @@ import {
   FAILED_SENTENCE,
   NEXT_LABEL,
   TRY_AGAIN,
+  awayLine,
   nextThingLine,
   offlineLine,
   staleWeatherLine,
@@ -144,15 +145,21 @@ const HUE_STYLE = {
  * @param props.sentence - What the day is, at the size the stage states it.
  * @param props.detail - The line under it, or null where the sentence is enough.
  * @param props.next - The next dated thing, or null when the season holds none.
+ * @param props.today - Today, which the next dated thing is named against. A
+ *        quiet day reaches as far ahead as the season does, so the day it names
+ *        is not bounded to a week and a bare weekday cannot stand for it. See
+ *        `nearDayName`.
  */
 export function Statement({
   sentence,
   detail = null,
   next,
+  today,
 }: {
   readonly sentence: string;
   readonly detail?: string | null;
   readonly next: NextThing | null;
+  readonly today: string;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
@@ -169,7 +176,9 @@ export function Statement({
       {next === null ? null : (
         <>
           <Text style={styles.nextLabel}>{NEXT_LABEL}</Text>
-          <Text style={styles.next}>{nextThingLine(weekdayName(next.date), next.headline)}</Text>
+          <Text style={styles.next}>
+            {nextThingLine(nearDayName(next.date, today), next.headline)}
+          </Text>
         </>
       )}
     </View>
@@ -238,14 +247,19 @@ export function FailureCard({
 /**
  * The quiet strip at the top of the day, and the two cards that replace it.
  *
- * @param props.notice - Which of the five applies.
+ * @param props.notice - Which of the six applies.
+ * @param props.today - Today, which the two freshness bands name their day
+ *        against. Neither is bounded to a week: a forecast last reached ten
+ *        months ago used to read "since Monday". See `nearDayName`.
  * @param props.onRetry - What the one action on the failed state does.
  */
 export function NoticeStrip({
   notice,
+  today,
   onRetry,
 }: {
   readonly notice: Notice;
+  readonly today: string;
   readonly onRetry: () => void;
 }): React.JSX.Element {
   // The ruled late card carries at most one action, and a refusal has none: the
@@ -267,19 +281,21 @@ export function NoticeStrip({
   // boundary and the mark the strip used to be drawn without. Which hue and which
   // mark is `band.ts`'s table rather than a choice made here.
   const { hue, mark } = bandAppearance(notice);
-  return <Band hue={hue} mark={mark} sentence={quietLine(notice)} />;
+  return <Band hue={hue} mark={mark} sentence={quietLine(notice, today)} />;
 }
 
 /**
- * What the quiet strip says, for the three states that are a statement rather
+ * What the quiet strip says, for the four states that are a statement rather
  * than a card.
  *
  * @param notice - Which one applies.
+ * @param today - Today, which the two freshness bands name their day against.
  * @returns The line.
  */
-function quietLine(notice: QuietNotice): string {
+function quietLine(notice: QuietNotice, today: string): string {
   if (notice.kind === 'replanned') return planMovedLine(notice.movedJobs, notice.added);
+  if (notice.kind === 'away') return awayLine(notice.away);
   return notice.kind === 'offline'
-    ? offlineLine(weekdayName(notice.lastKnown))
-    : staleWeatherLine(weekdayName(notice.lastKnown));
+    ? offlineLine(nearDayName(notice.lastKnown, today))
+    : staleWeatherLine(nearDayName(notice.lastKnown, today));
 }

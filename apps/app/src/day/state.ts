@@ -2,11 +2,12 @@ import type { ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 
 import { noticeFor, type Notice, type Reachability } from '../notice';
 import { answersOn, type AnswerLog, type Answers } from '../record/answers';
+import type { Away } from './away';
 import { instantOn } from './calendar';
 import { statusRole, type StatusRole } from './card';
 import { THIS_MONTH, afterLine, dayCountLine } from './copy';
 import { buildDay, type DayStack, type NextThing } from './day';
-import { dayOf, lastDate, lastForecastDateBy, weatherOf, type Season } from './season';
+import { lastForecastDateBy, weatherOf, type Season } from './season';
 
 /**
  * The Tasks screen, as a value.
@@ -44,51 +45,30 @@ export type Stage =
 
 /** The whole screen. */
 export interface DayScreen {
-  /** The day being shown, which is today whenever the season knows about today. */
+  /**
+   * The day being shown, which is today and is never anything else.
+   *
+   * It fell back to the last day the plan reached until 25 August 2026, so a
+   * gardener opening the app on 20 April 2028 read 14 October 2027 at the top,
+   * drawn as though it were this morning with nothing marked late.
+   * `scenario-coming-back.html` settles it: today is the day the gardener is
+   * standing in, and everything on the screen speaks for it.
+   */
   readonly date: string;
   /**
-   * The instant every window state on this screen is derived at.
+   * The instant every window state on this screen is derived at, and the instant
+   * an answer given now is judged against.
    *
    * Carried rather than recomputed, because the card and its window bar both
    * need it and two halves of one screen must never disagree about the time.
    *
-   * It is the shown day's instant and not the gardener's own, which are the same
-   * instant on every day the season reaches and two different ones once it does
-   * not; `answeringAt` below is the other half of that.
+   * **One instant, because the day being drawn and the day being lived are the
+   * same day.** There were two here until 25 August 2026, `at` for the shown day
+   * and `answeringAt` for the gardener's own, because `date` above fell back to
+   * the last day the plan reached and the two then parted. Nothing falls back
+   * any more, so the second reading has nothing left to say.
    */
   readonly at: Date;
-  /**
-   * The instant an answer given now is judged against.
-   *
-   * **The day being drawn and the day being lived are two different facts, and
-   * only one of them may decide what an answer records.** `date` above is what
-   * the app can show, which falls back to the last day the plan reaches; this is
-   * where the gardener is actually standing. Deriving both from the shown day is
-   * what let a job whose window closed in October 2027 still look open on 20
-   * April 2028, so the gardener was never asked which day they did the work and
-   * pressing Done wrote a diary entry for an act that did not happen.
-   *
-   * Everything drawn keeps reading `at`, because a window bar and a status hue
-   * are statements about the day on the screen. This decides one thing only:
-   * whether answering has to ask when the work happened. See
-   * `day/completion.ts`.
-   *
-   * So on a return morning the header, the weather line, the kicker, the window
-   * bar and the season sheet all still speak for the stale day while the footer
-   * speaks for now. The sheet is in that list because `day/use-day.ts` builds it
-   * with `at: screen.at` and `date: screen.date`, so `whenLabel` in
-   * `season/sheet.ts` reads `Today` for every job of the shown day, and the
-   * gardener reaches it from the day's own control. What a return morning should
-   * show is a product decision that is still open.
-   *
-   * The picker belongs to that same open decision. `earliestOffered` in
-   * `day/completion.ts` takes the later of the job's own `window_start` and the
-   * backstop, so on a long return every day it offers falls inside the stretch
-   * the gardener was away and none of them is a day the work could have happened
-   * on. What this settles is only that the app stops choosing the date silently,
-   * not that the gardener can record what really happened.
-   */
-  readonly answeringAt: Date;
   /** The weather for that day, or null where the recording says nothing. */
   readonly weather: ForecastDay | null;
   readonly stage: Stage;
@@ -149,17 +129,14 @@ export interface DayInput {
   readonly saveFailed: boolean;
   /** The headline of a job whose answer the record refused, or null. */
   readonly refusedJob: string | null;
-}
-
-/**
- * The day the app can actually show.
- *
- * Today, whenever the season reaches that far. Otherwise the last day it knows
- * about, which is the honest answer: the app is showing what it knew, and the
- * notice below says so.
- */
-function shownDate(season: Season, today: string): string | null {
-  return dayOf(season, today) === null ? lastDate(season) : today;
+  /**
+   * How long the gardener has been away, or null where there is nothing to say.
+   *
+   * Decided in `day/away.ts` from the garden and what the device remembers about
+   * the last visit, and handed in for the reason every other reading here is:
+   * this module reads no device and no clock. See `day/use-away.ts`.
+   */
+  readonly away: Away | null;
 }
 
 /**
@@ -238,24 +215,20 @@ function emptyStack(date: string): DayStack {
  * @returns The screen, ready to draw.
  */
 export function dayScreen(input: DayInput): DayScreen {
-  const shown = shownDate(input.season, input.today) ?? input.today;
-  const answeringAt = instantOn(input.today, input.clock);
-  // The same instant rather than a second reading of it, on every day the season
-  // reaches. The two only part where the shown day is not today.
-  const at = shown === input.today ? answeringAt : instantOn(shown, input.clock);
-  // Scoped to today rather than to the day being shown, because a deferral is
-  // scoped to the day the gardener gave it. The two are the same day in every
-  // season that reaches today, and where a stale season shows its last known day
-  // instead, a deferral given this morning is still a thing said this morning.
-  const answers = answersOn(input.log, input.today);
-  const stack = buildDay(input.season, shown, at, input.units, input.log) ?? emptyStack(shown);
+  // Today, and never the last day the plan reached. The captain settled it on 24
+  // August 2026 and `scenario-coming-back.html` states it: "The header is today,
+  // and there is no fallback to anything else." A plan that has run out draws an
+  // empty day, which is what `emptyStack` is for.
+  const today = input.today;
+  const at = instantOn(today, input.clock);
+  const answers = answersOn(input.log, today);
+  const stack = buildDay(input.season, today, at, input.units, input.log) ?? emptyStack(today);
   const stage = stageOf(stack, answers);
   const position = positionIn(stack, answers);
   return {
-    date: shown,
+    date: today,
     at,
-    answeringAt,
-    weather: weatherOf(input.season, shown),
+    weather: weatherOf(input.season, today),
     stage,
     progress: progressOf(stack, answers, at),
     countLine: dayCountLine(position, stack.tasks.length),
@@ -272,11 +245,12 @@ export function dayScreen(input: DayInput): DayScreen {
       // fire inside the plan's own horizon. `component-states.html` puts the
       // whole answer under "Where there is none": the Tasks screen has no
       // skeleton, and a stale forecast is said out loud on this strip instead.
-      lastKnown: lastForecastDateBy(input.season, shown),
+      lastKnown: lastForecastDateBy(input.season, today),
       reachability: input.reachability,
       saveFailed: input.saveFailed,
       refusedJob: input.refusedJob,
       replan: input.season.replan,
+      away: input.away,
     }),
   };
 }

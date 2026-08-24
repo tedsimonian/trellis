@@ -10,7 +10,7 @@ import {
 
 import { dayAndMonth, instantOn } from '../day/calendar';
 import { jobsOn } from '../day/day';
-import { dayOf, lastDate, type Season } from '../day/season';
+import { dayOf, type Season } from '../day/season';
 import type { AnswerLog } from '../record/answers';
 import { drawsSpaceCards, drawsSpaceRow } from './add-entry';
 import { needsByContainer, quietContainers, type Need, type QuietContainer } from './attention';
@@ -233,11 +233,6 @@ export interface GardenInput {
   readonly trackWidth: number;
 }
 
-/** The day the season can actually speak about, which is today wherever it reaches. */
-function shownDate(season: Season, today: string): string {
-  return dayOf(season, today) === null ? (lastDate(season) ?? today) : today;
-}
-
 /** Where a space sits on the ground: outdoors, under glass, or inside. */
 const EXPOSURE_WORDS = {
   outdoor: 'Outdoors',
@@ -288,11 +283,9 @@ function spaceView(
     /**
      * The day the screen is speaking about, in `YYYY-MM-DD` form.
      *
-     * The shown day rather than the real one, which is the same day `at` is an
-     * instant within, so the picture, the jobs and the chips under them all
-     * answer for one day. They part only on a season the calendar has already
-     * run off the end of, and `shownDate` says why the screen stays on the last
-     * day it can honestly speak about.
+     * Today, which is the same day `at` is an instant within, so the picture,
+     * the jobs and the chips under them all answer for one day. It fell back to
+     * the last day the plan reached until 25 August 2026; see `dayScreen`.
      */
     readonly shown: string;
     readonly units: UnitPreferences;
@@ -399,7 +392,11 @@ function opensOnIndex(rung: SpaceRung, input: GardenInput): boolean {
  * @returns The screen, ready to draw.
  */
 export function gardenScreen(input: GardenInput): GardenScreen {
-  const shown = shownDate(input.season, input.today);
+  // Today, and never the last day the plan reached. The same removal
+  // `scenario-coming-back.html` makes on the Tasks screen, made here for the
+  // same reason: a bed ringed as asking off a plan that ran out last October is
+  // the tab claiming work the gardener does not have.
+  const shown = input.today;
   const at = instantOn(shown, input.clock);
   const jobs = jobsOn({
     season: input.season,

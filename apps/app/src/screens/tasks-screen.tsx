@@ -3,7 +3,7 @@ import type { Task, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { weekdayName } from '../day/calendar';
+import { nearDayName } from '../day/calendar';
 import type { CompletionDay } from '../day/completion';
 import {
   LAST_OF_IT,
@@ -180,6 +180,7 @@ function StageView({
   next,
   filed,
   restReason,
+  today,
   units,
   onOpenTask,
   confirmation,
@@ -189,6 +190,12 @@ function StageView({
   readonly at: Date;
   readonly next: NextThing | null;
   readonly filed: string | null;
+  /**
+   * Today, which the day a late answer was filed on and the next dated thing are
+   * both named against. Neither is bounded to a week: the picker offers a
+   * fortnight back and the season reaches to the autumn frost.
+   */
+  readonly today: string;
   /** Why nothing is needed, on a quiet day the app holds a reason for. */
   readonly restReason: string | null;
   readonly units: UnitPreferences;
@@ -212,13 +219,14 @@ function StageView({
   if (stage.kind === 'finished') {
     return (
       <Statement
-        detail={filed === null ? null : filedOnLine(weekdayName(filed))}
+        detail={filed === null ? null : filedOnLine(nearDayName(filed, today))}
         next={next}
         sentence={finishedSentence(stage.heldBack)}
+        today={today}
       />
     );
   }
-  return <Statement detail={restReason} next={next} sentence={REST_SENTENCE} />;
+  return <Statement detail={restReason} next={next} sentence={REST_SENTENCE} today={today} />;
 }
 
 /**
@@ -429,7 +437,7 @@ function DayView({
   const [seasonOpen, setSeasonOpen] = useState(false);
   const onStage = taskOn(screen.stage);
   const confirmation = confirmationOn(screen.stage, day.season, units);
-  const answering = useAnswering(onStage, screen.answeringAt, day.today, undefined, confirmation);
+  const answering = useAnswering(onStage, screen.at, day.today, undefined, confirmation);
   const counted = countedLine(screen.heldBack, screen.heldBackHorizon);
 
   const openSeason = (): void => {
@@ -449,7 +457,7 @@ function DayView({
         <DayCount label={screen.countLine} />
         <View style={styles.stage}>
           {screen.notice === null ? null : (
-            <NoticeStrip notice={screen.notice} onRetry={day.retry} />
+            <NoticeStrip notice={screen.notice} onRetry={day.retry} today={day.today} />
           )}
           <StageView
             at={screen.at}
@@ -460,6 +468,7 @@ function DayView({
             onOpenTask={onOpenTask}
             restReason={screen.restReason}
             stage={screen.stage}
+            today={day.today}
             units={units}
           />
           {screen.afterLine === null ? null : <Text style={styles.after}>{screen.afterLine}</Text>}

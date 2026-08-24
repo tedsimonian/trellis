@@ -10,6 +10,7 @@ const FRESH: NoticeInput = {
   saveFailed: false,
   refusedJob: null,
   replan: null,
+  away: null,
 };
 
 /** What the gardener had just added, which is the sentence's second slot. */
@@ -131,6 +132,44 @@ describe('what the app says when a new space rebuilt the plan', () => {
       kind: 'replanned',
       movedJobs: 2,
       added: ADDED_A_SPACE,
+    });
+  });
+});
+
+describe('what the app says about the gardener having been away', () => {
+  /** An absence of eleven days with nothing to report about it. */
+  const ELEVEN_DAYS = {
+    kind: 'nothing_ended',
+    place: { kind: 'garden' },
+    days: 11,
+  } as const;
+
+  it('says it on the morning back', () => {
+    expect(noticeFor({ ...FRESH, away: ELEVEN_DAYS })).toStrictEqual({
+      kind: 'away',
+      away: ELEVEN_DAYS,
+    });
+  });
+
+  it('outranks the plan-moved line and both freshness bands', () => {
+    // A gardener who has been away for a fortnight always has a stale forecast,
+    // so ranking the absence under it would mean it was never drawn on the one
+    // morning it exists for.
+    const stale = { ...FRESH, lastKnown: '2026-07-30', away: ELEVEN_DAYS };
+    expect(noticeFor(stale)?.kind).toBe('away');
+    expect(noticeFor({ ...stale, reachability: 'unreachable' })?.kind).toBe('away');
+    expect(noticeFor({ ...stale, replan: REPLANNED_UNSAID })?.kind).toBe('away');
+  });
+
+  it('is outranked by an answer the record refused and by a failed save', () => {
+    // Both of those are about something the gardener has just done, and this is
+    // about the fortnight before it.
+    expect(noticeFor({ ...FRESH, away: ELEVEN_DAYS, refusedJob: 'Water the tomato' })).toEqual({
+      kind: 'refused',
+      job: 'Water the tomato',
+    });
+    expect(noticeFor({ ...FRESH, away: ELEVEN_DAYS, saveFailed: true })).toEqual({
+      kind: 'failed',
     });
   });
 });

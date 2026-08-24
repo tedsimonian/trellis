@@ -41,12 +41,11 @@ import {
  * a confirmation carries no diary lines of its own.
  *
  * **The question of which day is asked against the day the gardener is standing
- * in, never against the day on the screen.** Those are the same day on every day
- * the season reaches, and where the plan has run out the Tasks screen falls back
- * to the last day it knows about; a job whose window closed in that fallback day
- * still looked open, so nothing was asked and the answer was filed on the real
- * today regardless. The screen says which instant is which: see `answeringAt` on
- * `DayScreen`.
+ * in, which is the day on the screen.** The Tasks screen fell back to the last
+ * day the plan reached until 25 August 2026, and a job whose window closed in
+ * that fallback day still looked open, so nothing was asked and the answer was
+ * filed on the real today regardless. The screen shows today now, so there is
+ * one instant and one day: see `DayScreen.at`.
  *
  * **A question about a plant is answered about itself, and there is no day to
  * ask for.** Nothing sits underneath it: the fact is where the plant stands, and
@@ -185,8 +184,8 @@ function stateOf(
  * Wires one job to the record.
  *
  * @param task - The job being answered, or null where the surface has none.
- * @param answeringAt - The instant the gardener is answering at, which is
- *        today's and never the shown day's. `DayScreen.answeringAt`.
+ * @param answeringAt - The instant the gardener is answering at, which is the
+ *        day the screen is drawing. `DayScreen.at`.
  * @param today - Today, as the phone's own calendar states it.
  * @param onFiled - What happens once an answer has been filed, if anything. The
  *        day stays where it is and moves on to the next job; the detail view

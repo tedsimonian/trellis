@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { BandHue, BandMark } from '../band';
 import { textStyle, useScheme, useThemed } from '../theme';
-import { AlertIcon, ClockIcon, CloudIcon, QuestionIcon, type IconProps } from './icons';
+import { AlertIcon, ClockIcon, CloudIcon, LeafIcon, QuestionIcon, type IconProps } from './icons';
 import { PROSE_MEASURE } from './prose';
 
 /**
@@ -47,6 +47,7 @@ const BAND_GLYPH = {
   alert: AlertIcon,
   clock: ClockIcon,
   cloud: CloudIcon,
+  leaf: LeafIcon,
   question: QuestionIcon,
 } as const satisfies Readonly<Record<BandMark, (props: IconProps) => React.JSX.Element>>;
 

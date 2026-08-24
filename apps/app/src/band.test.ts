@@ -3,24 +3,25 @@ import { describe, expect, it } from 'vitest';
 import { BAND_APPEARANCE, bandAppearance, type QuietNotice } from './band';
 
 /**
- * The three bands, proved to draw three different things.
+ * The four bands, proved to draw four different things.
  *
  * `scenario-add-space.html` bans one failure by name: a band drawn as a coloured
  * rectangle with no boundary and no mark. Before this suite existed the app drew
- * all three states in the resting surface with no glyph at all, so the stale
- * forecast and the offline line were the same pixels. The assertions below are
- * written so that neither can come back.
+ * every state in the resting surface with no glyph at all, so the stale forecast
+ * and the offline line were the same pixels. The assertions below are written so
+ * that neither can come back.
  *
- * The important one is the mark. Two of the three bands share the resting hue on
+ * The important one is the mark. Three of the four bands share the resting hue on
  * purpose, so hue alone is not a signal here and a test that only counted hues
  * would pass on the drawing this replaces.
  */
 
-/** The three states, each as the strip receives it. */
+/** The four states, each as the strip receives it. */
 const BANDS: readonly QuietNotice[] = [
   { kind: 'replanned', movedJobs: 3, added: { noun: 'space', count: 1 } },
   { kind: 'offline', lastKnown: '2027-04-17' },
   { kind: 'stale', lastKnown: '2027-04-17' },
+  { kind: 'away', away: { kind: 'nothing_ended', place: { kind: 'garden' }, days: 11 } },
 ];
 
 describe('a band carries a mark and not only a hue', () => {
@@ -29,14 +30,15 @@ describe('a band carries a mark and not only a hue', () => {
     expect(new Set(marks).size).toBe(BANDS.length);
   });
 
-  it('leaves three distinct drawings once the hue is removed', () => {
+  it('leaves four distinct drawings once the hue is removed', () => {
     const drawings = BANDS.map((notice) => bandAppearance(notice).mark);
     expect(new Set(drawings).size).toBe(BANDS.length);
   });
 
-  it('rests the two that state something and asks to be read on the one that matters', () => {
+  it('rests the three that state something and asks to be read on the one that matters', () => {
     expect(BAND_APPEARANCE.replanned.hue).toBe('rest');
     expect(BAND_APPEARANCE.offline.hue).toBe('rest');
+    expect(BAND_APPEARANCE.away.hue).toBe('rest');
     expect(BAND_APPEARANCE.stale.hue).toBe('due');
   });
 
@@ -55,5 +57,24 @@ describe('a band carries a mark and not only a hue', () => {
     expect(BAND_APPEARANCE.replanned.mark).toBe('clock');
     expect(BAND_APPEARANCE.offline.mark).toBe('cloud');
     expect(BAND_APPEARANCE.stale.mark).toBe('alert');
+    expect(BAND_APPEARANCE.away.mark).toBe('leaf');
+  });
+
+  it("rests the band naming a plant that died, which is the card's own argument", () => {
+    // Nothing on it can be acted on, the frost has been, and the diary has
+    // already recorded it: the cold hue would warn about weather that has
+    // passed, and the late hue would say the gardener is in trouble for having
+    // been away.
+    const ending = bandAppearance({
+      kind: 'away',
+      away: {
+        kind: 'something_ended',
+        place: { kind: 'garden' },
+        days: 11,
+        ending: { crop: 'basil', on: '2026-10-06' },
+      },
+    });
+
+    expect(ending).toStrictEqual({ hue: 'rest', mark: 'leaf' });
   });
 });

@@ -1,9 +1,10 @@
+import type { Away } from './day/away';
 import type { WireReplan, WireReplanAdded } from './generated/seeded-season';
 
 /**
  * The quiet strip at the top of the day, and everything it can say.
  *
- * Five states, and none of them is an error. Each one states what is true, says
+ * Six states, and none of them is an error. Each one states what is true, says
  * when it was true, and gets out of the way. The word error never appears and
  * neither does a code: the agent is the one that knows what it is doing, so a
  * failure is its problem to report and to fix.
@@ -14,7 +15,7 @@ import type { WireReplan, WireReplanAdded } from './generated/seeded-season';
  * this rule would eventually disagree about which.
  */
 
-/** Which of the five applies. */
+/** Which of the six applies. */
 export type Notice =
   | { readonly kind: 'offline'; readonly lastKnown: string }
   | { readonly kind: 'stale'; readonly lastKnown: string }
@@ -50,7 +51,22 @@ export type Notice =
       readonly kind: 'replanned';
       readonly movedJobs: number;
       readonly added: WireReplanAdded;
-    };
+    }
+  /**
+   * The gardener has been away, and this is the morning they came back.
+   *
+   * The sixth, and the one the design system had written and never drawn.
+   * `scenario-coming-back.html` puts it here: it belongs to the first surface
+   * after the session opens, which is the day, because that is the only surface
+   * that has both the garden and the clock.
+   *
+   * It is a band on this strip rather than a second band beside it, because the
+   * design system draws one strip and because the shape it keeps is the
+   * plan-moved line's: said on one morning, standing for the whole of it, and
+   * gone by itself the next. What it says is `day/away.ts`'s, which takes the
+   * garden and answers one of three shapes.
+   */
+  | { readonly kind: 'away'; readonly away: Away };
 
 /** Whether the app could reach anything the last time it tried. */
 export type Reachability = 'reachable' | 'unreachable' | 'unknown';
@@ -86,6 +102,14 @@ export interface NoticeInput {
    * notice go away on its own.
    */
   readonly replan: WireReplan | null;
+  /**
+   * How long the gardener has been away, or null where there is nothing to say.
+   *
+   * Decided in `day/away.ts` from the garden and the record of the last visit,
+   * and passed in rather than derived here, because this module holds no season
+   * and the diary has no absence to report: the sentence is the day's alone.
+   */
+  readonly away: Away | null;
 }
 
 /**
@@ -94,11 +118,16 @@ export interface NoticeInput {
  * A refusal first, because it is the only one that is already final: the answer
  * the gardener gave is not the answer the record holds, and no amount of waiting
  * or retrying changes that. Then a failed save, which is the only one they can
- * act on. Then a rebuilt plan, because it is the only one the gardener has never
- * been told and the only one that goes away on its own. Then no signal,
- * because it explains the staleness underneath it. Staleness last, and it is
- * said out loud rather than left to be inferred: a frost warning silently
- * resting on an old forecast is the worst failure in the product.
+ * act on. Then the absence, because it is said on one morning of a season and it
+ * is what somebody who has been away is actually worried about; the two under
+ * it are said again tomorrow and this one is not, and a gardener back from a
+ * fortnight away always has a stale forecast, so ranking it under one would
+ * mean it was never drawn at all. Then a rebuilt plan, because it is the only
+ * other one the gardener has never been told and the only other one that goes
+ * away on its own. Then no signal, because it explains the staleness underneath
+ * it. Staleness last, and it is said out loud rather than left to be inferred:
+ * a frost warning silently resting on an old forecast is the worst failure in
+ * the product.
  *
  * @param input - The day, the season's reach, the network, the save, the record
  *        and the last rebuild.
@@ -107,6 +136,8 @@ export interface NoticeInput {
 export function noticeFor(input: NoticeInput): Notice | null {
   if (input.refusedJob !== null) return { kind: 'refused', job: input.refusedJob };
   if (input.saveFailed) return { kind: 'failed' };
+  const away = input.away;
+  if (away !== null) return { kind: 'away', away };
   return replanNotice(input) ?? freshnessNotice(input);
 }
 

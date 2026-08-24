@@ -1,15 +1,14 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { render, screen, waitFor } from '@testing-library/react-native';
 import { defaultUnitPreferences } from '@trellis/domain';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { awayLine, donePrimaryLabel } from '../day/copy';
 import { deviceDateOf, longDate } from '../day/calendar';
-import { JUST_NOW, WHEN_DID_YOU_DO_IT, donePrimaryLabel } from '../day/copy';
 import { localMorningOf } from '../day/season.test-helper';
-import { ANSWER_LOG_KEY, SEASON_KEY } from '../device-keys';
+import { AWAY_KEY, SEASON_KEY } from '../device-keys';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import type { WireSeededSeason } from '../generated/seeded-season';
-import type { AnswerLog } from '../record/answers';
 import { RecordProvider } from '../record/provider';
 import { dayAt, gardenStandingAtHarvest } from '../season/season.test-helper';
 import { useWorkedPlantings } from '../season/use-worked';
@@ -23,22 +22,25 @@ import { TasksScreen } from './tasks-screen';
  *
  * Measured against the real engine on 22 August 2026: a job whose window closed
  * on 15 October 2027 still looked open on the morning of 20 April 2028, because
- * the Tasks screen falls back to the last day it knows about and every window
+ * the Tasks screen fell back to the last day it knew about and every window
  * state on it was read at that day. So nobody was asked which day the work
  * happened, and pressing Done wrote a diary entry dated 20 April 2028 for an act
  * that did not happen.
  *
- * Which day the screen should show on a return morning is a product decision and
- * is not settled here; the fallback below is drawn exactly as it was. What is
- * settled is narrower and is the whole of this file: **an answer is never filed
- * on a day the gardener was not asked about.**
+ * `scenario-coming-back.html` settles both halves of that morning and this file
+ * walks them. The header is today and there is no fallback to anything else, so
+ * the job whose window closed months ago is not on the screen at all: the card
+ * calls that "a second defect closed for nothing", because the seam and the
+ * residual behind it were one fault. And the sentence the system has published
+ * since setting up was drawn, which no screen could source until now, is said
+ * on the band under the weather.
  *
  * A drawn test rather than a pure one, and for the reason
- * `the-last-of-it-walkthrough.test.tsx` is one. `day/state.test.ts` proves that
- * the screen carries the two instants apart and that the question is asked at
- * the right one; only a mounted screen over the real store can show that
- * pressing the real control on the real card reaches the question rather than
- * the record.
+ * `the-last-of-it-walkthrough.test.tsx` is one. `day/state.test.ts` proves the
+ * screen settles on today and `day/away.test.ts` proves which of the three
+ * shapes the sentence takes; only a mounted screen over the real store can show
+ * that the real day, read off the real clock through the real season, draws the
+ * real band.
  *
  * Everything stood in for is outside the app: the phone's clock, its storage,
  * the light sensor, the network and what the phone reserves for itself.
@@ -145,11 +147,22 @@ function thePlanTheyLeft(): WireSeededSeason {
 /** The plan, built once because nothing in this file changes it. */
 const THE_PLAN = thePlanTheyLeft();
 
-/** The primary on a job whose window has closed, taken from the module that writes it. */
-const MARK_DONE = donePrimaryLabel(true);
+/**
+ * The sentence the day says about the absence, written by the module that owns it.
+ *
+ * Built from the same three facts the app builds it from rather than typed, so
+ * a change to the wording is a change in one place. 120 days is well inside the
+ * seeded cell's own growing season, and nothing in this garden came to nothing,
+ * so it is the published shape: the reassurance.
+ */
+const THE_BED = THE_PLAN.spaces[0];
+if (THE_BED === undefined) throw new Error('The plan they left holds no space to name.');
 
-/** The primary on a job inside its window, which is what a return morning must not draw. */
-const DONE = donePrimaryLabel(false);
+const WELCOME_BACK = awayLine({
+  kind: 'nothing_ended',
+  place: { kind: 'space', name: THE_BED.name },
+  days: DAYS_AWAY,
+});
 
 /** The gate the tab shell stands behind, which is `app.tsx`'s own. */
 function BehindTheGate(): React.JSX.Element | null {
@@ -182,21 +195,14 @@ async function openTheDay(): Promise<void> {
 /** Waits until the day has drawn itself, which the date at the top says. */
 async function settled(): Promise<void> {
   await waitFor(() => {
-    expect(screen.getByText(longDate(THE_PLANS_LAST_DAY))).toBeTruthy();
+    expect(screen.getByText(longDate(THE_RETURN_DATE))).toBeTruthy();
   });
 }
 
-/** Presses a control by the words on it, and lets what it started settle. */
-async function press(label: string): Promise<void> {
-  await act(async () => {
-    await fireEvent.press(screen.getByText(label));
-  });
-}
-
-/** Everything written to the answer log, or an empty log where nothing was. */
-function answersWritten(): AnswerLog {
-  const call = storage.setItem.mock.calls.filter(([key]) => key === ANSWER_LOG_KEY).at(-1);
-  return call === undefined ? [] : (JSON.parse(call[1]) as AnswerLog);
+/** What the app last wrote down about the gardener's visits, or null. */
+function visitWritten(): unknown {
+  const call = storage.setItem.mock.calls.filter(([key]) => key === AWAY_KEY).at(-1);
+  return call === undefined ? null : JSON.parse(call[1]);
 }
 
 beforeEach(() => {
@@ -204,63 +210,67 @@ beforeEach(() => {
   storage.getItem.mockReset();
   storage.setItem.mockReset();
   storage.setItem.mockResolvedValue(undefined);
-  storage.getItem.mockImplementation((key: string) =>
-    Promise.resolve(key === SEASON_KEY ? JSON.stringify(THE_PLAN) : null),
-  );
+  storage.getItem.mockImplementation((key: string) => {
+    if (key === SEASON_KEY) return Promise.resolve(JSON.stringify(THE_PLAN));
+    // The device remembers the last morning they opened it, which is the day
+    // the plan they walked away from was built for.
+    if (key === AWAY_KEY) {
+      return Promise.resolve(JSON.stringify({ openedOn: THE_PLANS_LAST_DAY, reported: null }));
+    }
+    return Promise.resolve(null);
+  });
 });
 
 describe('the morning a gardener comes back to a plan that has run out', () => {
   it('opens on work the plan they left actually held', () => {
     // A guard on the fixture rather than a claim about the product: a plan whose
-    // last day held nothing would draw a quiet day and every press below would
-    // prove nothing.
+    // last day held nothing would prove nothing about a job going quiet below.
     expect(THE_PLAN.days).toHaveLength(1);
     expect(THE_PLAN.days[0]?.released.length ?? 0).toBeGreaterThan(0);
   });
 
-  it('still shows the last day it knows about, which is the fallback as drawn', async () => {
+  it('shows today, and never the last day the plan reached', async () => {
     await openTheDay();
     await settled();
 
-    // Unchanged, and deliberately so. Which day a return morning should show is
-    // a product decision and is not settled here.
-    expect(screen.queryByText(longDate(THE_PLANS_LAST_DAY))).not.toBeNull();
+    // The captain's first ruling of 24 August 2026, on the screen. The header
+    // read 14 October 2027 on the morning of 20 April 2028 before this.
+    expect(screen.queryByText(longDate(THE_RETURN_DATE))).not.toBeNull();
+    expect(screen.queryByText(longDate(THE_PLANS_LAST_DAY))).toBeNull();
   });
 
-  it('says the window has closed, rather than drawing the job as if it were open', async () => {
+  it('carries no job from the plan they left, because none of it reaches today', async () => {
     await openTheDay();
     await settled();
 
-    expect(screen.queryByText(MARK_DONE)).not.toBeNull();
-    expect(screen.queryByText(DONE)).toBeNull();
+    // The second defect, closed for nothing: a job is drawn while its window
+    // still touches the day, and none of that plan's windows touches today. So
+    // there is no control to press and nothing that can file a diary entry for
+    // an act that did not happen.
+    expect(screen.queryByText(donePrimaryLabel(false))).toBeNull();
+    expect(screen.queryByText(donePrimaryLabel(true))).toBeNull();
   });
 
-  it('asks which day the work happened instead of filing it', async () => {
+  it('says how long the garden has been on its own', async () => {
     await openTheDay();
-    await settled();
-    await press(MARK_DONE);
 
-    // The question is up and nothing has reached the record. Before this was
-    // fixed the press wrote an answer straight away, stamped with the day the
-    // gardener came back on and no question asked.
-    expect(screen.queryByText(WHEN_DID_YOU_DO_IT)).not.toBeNull();
-    expect(screen.queryByText(JUST_NOW)).not.toBeNull();
-    expect(answersWritten()).toStrictEqual([]);
+    // The sentence this system has published since setting up was drawn, on the
+    // first surface after the session opens, which is the only one that can
+    // source it: it has the garden and it has the clock.
+    await waitFor(() => {
+      expect(screen.getByText(WELCOME_BACK)).toBeTruthy();
+    });
   });
 
-  it('files on the day the gardener named, once they name one', async () => {
+  it('writes the morning down, so the sentence is said once and not again', async () => {
     await openTheDay();
     await settled();
-    await press(MARK_DONE);
-    await press(JUST_NOW);
 
     await waitFor(() => {
-      expect(answersWritten()).toHaveLength(1);
+      expect(visitWritten()).toStrictEqual({
+        openedOn: THE_RETURN_DATE,
+        reported: { from: THE_PLANS_LAST_DAY, on: THE_RETURN_DATE },
+      });
     });
-    // `Just now` is today, said in the gardener's own words on the control they
-    // pressed, so the day it files on is a day they were shown.
-    const [filed] = answersWritten();
-    expect(filed?.answer).toBe('done');
-    expect(filed?.answer === 'done' ? filed.effectiveOn : null).toBe(THE_RETURN_DATE);
   });
 });

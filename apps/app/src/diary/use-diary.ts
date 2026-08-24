@@ -31,6 +31,14 @@ export interface DiaryHandle {
   readonly rows: readonly DiaryRow[] | null;
   /** What the app could not check, or null when there is nothing to say. */
   readonly notice: Notice | null;
+  /**
+   * Today, as the phone's own calendar states it.
+   *
+   * Drawn with rather than merely derived from: the freshness band names the day
+   * it was last sure of anything, and how that day is named depends on how long
+   * ago it was. See `nearDayName`.
+   */
+  readonly today: string;
   /** Tries the last failed save again. The one action the failed state offers. */
   readonly retry: () => void;
 }
@@ -69,7 +77,11 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
     // the day says once, on the day it happened, beside the work it moved. The
     // book is a record of what has already been done and nothing in it changed.
     replan: null,
+    // Null here too. How long the gardener has been away is said on the first
+    // surface after the session opens, which is the day, and it names a bed and
+    // counts a day off a garden the book has no reading of. See `day/away.ts`.
+    away: null,
   });
 
-  return { chrome, rows, notice, retry: record.retry };
+  return { chrome, rows, notice, today, retry: record.retry };
 }
