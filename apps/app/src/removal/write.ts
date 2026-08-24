@@ -41,10 +41,7 @@ export type ArchiveContainerCall = (
 ) => PromiseLike<RemovalCallAnswer>;
 
 /** Takes one plant out. */
-export type RemovePlantingCall = (
-  plantingId: string,
-  on: string,
-) => PromiseLike<RemovalCallAnswer>;
+export type RemovePlantingCall = (plantingId: string, on: string) => PromiseLike<RemovalCallAnswer>;
 
 /** Ends the session, forgets the Google account and clears this handset. */
 export type EndSessionCall = () => PromiseLike<SignOutOutcome>;
@@ -66,8 +63,7 @@ export interface RemovalSteps {
  * `SignOutOutcome` takes and for the same reason.
  */
 export type RemovalOutcome =
-  | { readonly kind: 'removed' }
-  | { readonly kind: 'failed'; readonly reason: string };
+  { readonly kind: 'removed' } | { readonly kind: 'failed'; readonly reason: string };
 
 /**
  * What is said in the log when the client threw something that is not an error.

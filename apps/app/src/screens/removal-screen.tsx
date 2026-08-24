@@ -2,11 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useEffect } from 'react';
 import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import {
-  ALREADY_GONE,
-  BACK_TO_YOUR_GARDEN,
-  NOTHING_TO_TAKE_OUT,
-} from '../removal/copy';
+import { ALREADY_GONE, BACK_TO_YOUR_GARDEN, NOTHING_TO_TAKE_OUT } from '../removal/copy';
 import type { RemovalHandle } from '../removal/use-removal';
 import { textStyle, useThemed } from '../theme';
 import { ContentBlock } from '../ui/block';
@@ -118,8 +114,8 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** How a test finds the surface. */
-export const REMOVAL_SCREEN_ID = 'removal-screen';
+/** What the surface is called on the rendered tree. */
+const REMOVAL_SCREEN_ID = 'removal-screen';
 
 /**
  * Answers the phone's own back gesture the way the lower control does.
@@ -149,11 +145,7 @@ function useHardwareBack(keep: () => void): void {
  * @param props.removal - The screen's own state, from `useRemoval`.
  * @returns The screen.
  */
-export function RemovalScreen({
-  removal,
-}: {
-  readonly removal: RemovalHandle;
-}): React.JSX.Element {
+export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const headPadding = useHeadPadding();
   // The card's own 16dp under the last control, over whatever the phone

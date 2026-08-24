@@ -426,9 +426,17 @@ describe.each(SCHEMES)('the row that ends the account, in %s', (scheme) => {
     // The whole of the captain's ruling of 24 August 2026 rests on this row
     // opening a screen: nothing anywhere may delete on one press.
     const opened: number[] = [];
-    await draw(scheme, neverAnswers, ADDRESS, () => undefined, A_BUILD, () => undefined, () => {
-      opened.push(1);
-    });
+    await draw(
+      scheme,
+      neverAnswers,
+      ADDRESS,
+      () => undefined,
+      A_BUILD,
+      () => undefined,
+      () => {
+        opened.push(1);
+      },
+    );
 
     await userEvent.press(screen.getByRole('button', { name: ROW }));
 

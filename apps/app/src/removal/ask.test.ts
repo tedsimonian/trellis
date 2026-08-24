@@ -2,7 +2,14 @@ import type { AnswerLog } from '../record/answers';
 import { describe, expect, it } from 'vitest';
 
 import { candidateOf, seasonOf } from '../day/season.test-helper';
-import { ACCOUNT_NAME, ASK_BY_KIND, BLOCK_HEADING, COULD_NOT, ROW_NAME, WORDS_BY_KIND } from './copy';
+import {
+  ACCOUNT_NAME,
+  ASK_BY_KIND,
+  BLOCK_HEADING,
+  COULD_NOT,
+  ROW_NAME,
+  WORDS_BY_KIND,
+} from './copy';
 import { removalAsk, type RemovalAskInput } from './ask';
 
 /**
@@ -86,7 +93,12 @@ describe('one garden space', () => {
       ['2026-08-18', '2026-08-19', '2026-08-20'].map((date) => ({
         date,
         released: [
-          candidateOf({ id: `water-${date}`, from: date, to: '2026-08-21', planting: 'planting-basil' }),
+          candidateOf({
+            id: `water-${date}`,
+            from: date,
+            to: '2026-08-21',
+            planting: 'planting-basil',
+          }),
         ],
       })),
     );
@@ -116,15 +128,16 @@ describe('one garden space', () => {
       {
         answer: 'done',
         taskId: 'water-1',
+        effectiveOn: '2026-08-18',
         answeredOn: '2026-08-18',
         occurredAt: '2026-08-18T12:00:00.000Z',
+        source: 'just-now',
       },
     ];
     const names = rowsOf(asking({ season, log: done })).map(([name]) => name);
     expect(names).not.toContain(ROW_NAME.jobs);
   });
   it('calls the space by whatever the gardener named it', () => {
-  it('calls the space by the gardener's own name for it', () => {
     expect(removalAsk(asking())?.ask).toBe(ASK_BY_KIND.space('Back yard raised bed'));
   });
 });
@@ -133,9 +146,9 @@ describe('one container', () => {
   it('counts only the plants standing in that one', () => {
     // The bed holds the basil and both radish sowings; the grow bags hold the
     // tomatoes, and neither container may count the other.
-    expect(rowsOf(asking({ removal: { kind: 'container', spaceId: SPACE_ID, containerId: BED } }))).toStrictEqual([
-      [ROW_NAME.standing, '84'],
-    ]);
+    expect(
+      rowsOf(asking({ removal: { kind: 'container', spaceId: SPACE_ID, containerId: BED } })),
+    ).toStrictEqual([[ROW_NAME.standing, '84']]);
   });
 
   it('is taken out rather than deleted, and calls it what the gardener calls it', () => {
@@ -148,7 +161,9 @@ describe('one container', () => {
 
   it('says nothing at all where the season no longer holds it', () => {
     expect(
-      removalAsk(asking({ removal: { kind: 'container', spaceId: SPACE_ID, containerId: 'gone' } })),
+      removalAsk(
+        asking({ removal: { kind: 'container', spaceId: SPACE_ID, containerId: 'gone' } }),
+      ),
     ).toBeNull();
   });
 });
@@ -159,16 +174,22 @@ describe('one plant', () => {
       asking({ removal: { kind: 'planting', spaceId: SPACE_ID, plantingId: 'planting-basil' } }),
     );
     expect(ask?.ask).toBe(ASK_BY_KIND.planting('basil'));
-    expect(rowsOf(asking({ removal: { kind: 'planting', spaceId: SPACE_ID, plantingId: 'planting-basil' } }))).toStrictEqual([
-      [ROW_NAME.sown, '23 Jun'],
-    ]);
+    expect(
+      rowsOf(
+        asking({ removal: { kind: 'planting', spaceId: SPACE_ID, plantingId: 'planting-basil' } }),
+      ),
+    ).toStrictEqual([[ROW_NAME.sown, '23 Jun']]);
   });
 
   it('names no day for a plant the gardener has only chosen', () => {
     // The same rule a count of nought follows: a plant nobody has put in has no
     // day to name, and a row reading nothing would be the screen filling a gap.
     expect(
-      rowsOf(asking({ removal: { kind: 'planting', spaceId: SPACE_ID, plantingId: 'planting-radish-second' } })),
+      rowsOf(
+        asking({
+          removal: { kind: 'planting', spaceId: SPACE_ID, plantingId: 'planting-radish-second' },
+        }),
+      ),
     ).toStrictEqual([]);
   });
 

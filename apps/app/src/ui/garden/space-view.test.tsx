@@ -563,7 +563,7 @@ describe.each(SCHEMES)('what is in the space, in %s', (scheme) => {
   });
 });
 
-describe.each(SCHEMES)('the removing row at the foot of the block, in %s', (scheme) => {
+describe.each(SCHEMES)('the removing row at the bottom of the block, in %s', (scheme) => {
   /** The same space with only one bed left in the garden, so the row leads nowhere. */
   const LAST: SpaceView = { ...VIEW, removal: removalRow(1) };
 

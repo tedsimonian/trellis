@@ -337,7 +337,10 @@ A garden space and a container are archived, a planting is written `removed`, an
 `containers.archived_at` is the column that migration adds; the other three questions were already answerable.
 Four functions, each `SECURITY DEFINER` with a pinned `search_path` and each granted to `authenticated` alone: `archive_garden_space`, `archive_container`, `remove_planting`, and `purge_profile`, which `0006_grants_and_rls.sql` had written, revoked from `PUBLIC` and never granted to anybody, so nothing could call it.
 `archive_container` writes the plants standing in it out in the same statement and refuses the last live container in a space by name, because a space with nothing to plant in is a space the flows that add a plant cannot use.
-**`purge_profile` is the one act in the product that deletes anything**, and it deletes everything under one profile including the auth user, so what a gardener gets back by signing in again is nothing at all; `packages/db/src/probes.ts` proves the whole account leaves and that nobody else's garden moves.
+**`purge_profile` is the one act in the product that deletes anything**, and what it deletes is the `profiles` row and everything that hangs off it, the three append-only logs included, which is what lifting `trellis.allow_purge` is for.
+**It does not delete the auth user**, and nothing in this repository can: no migration here creates or references `auth.users`, so the sign-in identity is the platform's and survives.
+What a gardener gets back by signing in again is therefore a new empty profile from `ensure_profile` and nothing of their garden; `packages/db/src/probes.ts` proves the whole account leaves and that nobody else's garden moves.
+The device is only let go of once that write lands, and the session is ended after it rather than before, because ending it first would leave a gardener on the sign-in screen with an account still standing.
 The device drops the thing outright rather than drawing it in some spent state, which is `apps/app/src/removal/gone.ts` and is what makes the confirmation's own promise true: the surface the thing was on is the receipt.
 
 **A garden enters the database whole, through `create_garden`, or not at all.**

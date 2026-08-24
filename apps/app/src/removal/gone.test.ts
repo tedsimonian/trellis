@@ -16,9 +16,26 @@ import { isTheOnlySpace, withoutRemoved } from './gone';
 const SPACE_ID = 'space-minneapolis-app-seed';
 const BED = 'back-raised-bed';
 
+/**
+ * One space of a season, by its place in the list.
+ *
+ * A season names at least one space, but the wire shape says so as an array
+ * rather than as a type, so the read is stated once here and throws rather than
+ * every case carrying a guard the fixtures make untrue.
+ *
+ * @param wire - The season being read.
+ * @param at - Which space, counting from the first.
+ * @returns That space.
+ */
+function spaceAt(wire: WireSeededSeason, at: number): WireSeededSeason['spaces'][number] {
+  const space = wire.spaces[at];
+  if (space === undefined) throw new Error('This season holds no space there.');
+  return space;
+}
+
 /** The seeded garden with a second space beside it, for the cases that need two. */
 function twoSpaces(): WireSeededSeason {
-  const [one] = SEEDED_SEASON.spaces;
+  const one = spaceAt(SEEDED_SEASON, 0);
   return { ...SEEDED_SEASON, spaces: [one, { ...one, id: 'second', name: 'Front bed' }] };
 }
 
@@ -48,9 +65,11 @@ describe('taking one container out', () => {
       spaceId: SPACE_ID,
       containerId: BED,
     });
-    const [space] = left.spaces;
+    const space = spaceAt(left, 0);
     expect(space.containers.map((container) => container.id)).toStrictEqual(['grow-bags']);
-    expect(space.plantings.map((planting) => planting.id)).toStrictEqual(['planting-cherry-tomato']);
+    expect(space.plantings.map((planting) => planting.id)).toStrictEqual([
+      'planting-cherry-tomato',
+    ]);
   });
 });
 
@@ -61,7 +80,7 @@ describe('taking one plant out', () => {
       spaceId: SPACE_ID,
       plantingId: 'planting-basil',
     });
-    const [space] = left.spaces;
+    const space = spaceAt(left, 0);
     expect(space.plantings.map((planting) => planting.id)).not.toContain('planting-basil');
     expect(space.containers).toHaveLength(2);
   });
@@ -72,7 +91,7 @@ describe('taking one plant out', () => {
       spaceId: SPACE_ID,
       plantingId: 'planting-basil',
     });
-    const [, other] = left.spaces;
+    const other = spaceAt(left, 1);
     expect(other.plantings.map((planting) => planting.id)).toContain('planting-basil');
   });
 });

@@ -609,16 +609,7 @@ export function ChoiceButton({
   readonly working?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const scheme = useScheme();
-  // The same reading `PrimaryButton` takes: a control cannot be both mid-act and
-  // shut, and the act is the more recent fact about it.
-  const shut = disabled && !working;
-  const tick = <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />;
-  // Where the tick goes. A choice carrying a glyph keeps it and takes the tick
-  // at the far end; a choice carrying none takes the tick in the glyph's own
-  // place. See the note on `selected` above.
-  const wide = selected && icon !== null;
-  const ticked = selected && icon === null;
+  const drawing = choiceDrawing({ selected, marked: icon !== null, working, disabled });
   return (
     <Pressable
       accessibilityRole="button"
@@ -630,33 +621,125 @@ export function ChoiceButton({
         leading && styles.choiceLeading,
         selected && styles.choiceSelected,
         pressed && styles.choicePressed,
-        shut && styles.choiceShut,
+        drawing.shut && styles.choiceShut,
         working && styles.choiceWorking,
       ]}
     >
-      <View
+      <ChoiceFace drawing={drawing} icon={icon} label={label} />
+    </Pressable>
+  );
+}
+
+/**
+ * Which of the choice's drawings it is on, decided once.
+ *
+ * Three readings the surface, the body and the words each need, and each is a
+ * judgement rather than a style: taking them together is what stops one of them
+ * being answered differently in two places on the same control.
+ *
+ * @param props.selected - Whether the gardener has marked it.
+ * @param props.marked - Whether it already opens with a glyph of its own.
+ * @param props.working - Whether it is doing the thing it was pressed for.
+ * @param props.disabled - Whether it is shut.
+ * @returns Where the tick goes, and whether the control reads as closed.
+ */
+function choiceDrawing({
+  selected,
+  marked,
+  working,
+  disabled,
+}: {
+  readonly selected: boolean;
+  readonly marked: boolean;
+  readonly working: boolean;
+  readonly disabled: boolean;
+}): {
+  readonly shut: boolean;
+  readonly wide: boolean;
+  readonly ticked: boolean;
+  readonly working: boolean;
+} {
+  return {
+    // The same reading `PrimaryButton` takes: a control cannot be both mid-act
+    // and shut, and the act is the more recent fact about it.
+    shut: disabled && !working,
+    // Where the tick goes. A choice carrying a glyph keeps it and takes the tick
+    // at the far end; a choice carrying none takes the tick in the glyph's own
+    // place. See the note on `selected` above.
+    wide: selected && marked,
+    ticked: selected && !marked,
+    // Carried through rather than re-read, so the words and the surface cannot
+    // disagree about whether the control is mid-act.
+    working,
+  };
+}
+
+/** What one of the three readings above says about the control. */
+type ChoiceDrawing = ReturnType<typeof choiceDrawing>;
+
+/**
+ * The choice's face: whatever mark it opens with, its words, and its tick.
+ *
+ * @param props.drawing - Which of the drawings the control is on.
+ * @param props.icon - The glyph the caller gave it, or null.
+ * @param props.label - The words.
+ */
+function ChoiceFace({
+  drawing,
+  icon,
+  label,
+}: {
+  readonly drawing: ChoiceDrawing;
+  readonly icon: React.ReactNode;
+  readonly label: string;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const scheme = useScheme();
+  const tick = <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />;
+  return (
+    <View
+      style={[
+        styles.choiceBody,
+        drawing.ticked && styles.choiceBodyTicked,
+        drawing.wide && styles.choiceBodyWide,
+      ]}
+    >
+      {drawing.ticked ? tick : icon}
+      <ChoiceWords drawing={drawing} label={label} />
+      {drawing.wide ? tick : null}
+    </View>
+  );
+}
+
+/**
+ * The choice's words, and the pips that stand after them while it works.
+ *
+ * @param props.drawing - Which of the drawings the control is on.
+ * @param props.label - The words, which the caller has already made the state
+ *        while the control is mid-act.
+ */
+function ChoiceWords({
+  drawing,
+  label,
+}: {
+  readonly drawing: ChoiceDrawing;
+  readonly label: string;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const scheme = useScheme();
+  return (
+    <View style={WORKING_LABEL_ROW}>
+      <Text
         style={[
-          styles.choiceBody,
-          ticked && styles.choiceBodyTicked,
-          wide && styles.choiceBodyWide,
+          styles.choiceLabel,
+          drawing.wide && styles.choiceLabelWide,
+          drawing.shut && styles.choiceShutLabel,
         ]}
       >
-        {ticked ? tick : icon}
-        <View style={WORKING_LABEL_ROW}>
-          <Text
-            style={[
-              styles.choiceLabel,
-              wide && styles.choiceLabelWide,
-              shut && styles.choiceShutLabel,
-            ]}
-          >
-            {label}
-          </Text>
-          {working ? <WorkingPips ink={color('action.secondaryLabel', scheme)} /> : null}
-        </View>
-        {wide ? tick : null}
-      </View>
-    </Pressable>
+        {label}
+      </Text>
+      {drawing.working ? <WorkingPips ink={color('action.secondaryLabel', scheme)} /> : null}
+    </View>
   );
 }
 

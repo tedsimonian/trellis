@@ -2574,7 +2574,10 @@ describe('what the gardener takes out', () => {
     await setUpGarden(db, phone, space);
     const pot = await containerIn(space.name, 'The pot by the door');
 
-    await db.query(`SELECT archive_container($1::uuid, $2::timestamptz);`, [pot, NOW.toISOString()]);
+    await db.query(`SELECT archive_container($1::uuid, $2::timestamptz);`, [
+      pot,
+      NOW.toISOString(),
+    ]);
 
     phone.reinstall();
     expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');

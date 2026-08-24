@@ -115,7 +115,10 @@ describe('a write that did not happen', () => {
     expect(refused).toStrictEqual({ kind: 'failed', reason: 'that is not yours' });
 
     const thrown = await performRemoval(
-      { ...stepsThatWork(made), archiveSpace: () => Promise.reject(new Error('Network request failed')) },
+      {
+        ...stepsThatWork(made),
+        archiveSpace: () => Promise.reject(new Error('Network request failed')),
+      },
       { kind: 'space', spaceId: 'back-beds' },
       ON,
     );

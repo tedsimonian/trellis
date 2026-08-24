@@ -146,12 +146,7 @@ function accountSubject(season: Season, entries: number): Subject {
 }
 
 /** One garden space, and everything standing in it. */
-function spaceSubject(
-  season: Season,
-  log: AnswerLog,
-  today: string,
-  space: GardenSpace,
-): Subject {
+function spaceSubject(season: Season, log: AnswerLog, today: string, space: GardenSpace): Subject {
   const jobs = jobsStillPlanned(
     season,
     log,
@@ -212,13 +207,15 @@ function plantingSubject(
   const crop = season.crops.get(planting.crop_slug);
   if (crop === undefined) return null;
   const sown = planting.started_on;
-  const jobs = jobsStillPlanned(season, log, today, (candidate) => candidate.planting_id === plantingId);
+  const jobs = jobsStillPlanned(
+    season,
+    log,
+    today,
+    (candidate) => candidate.planting_id === plantingId,
+  );
   return {
     name: crop.common_name.toLowerCase(),
-    rows: [
-      ...(sown === undefined ? [] : [sownRow(sown)]),
-      ...countedRow(ROW_NAME.jobs, jobs),
-    ],
+    rows: [...(sown === undefined ? [] : [sownRow(sown)]), ...countedRow(ROW_NAME.jobs, jobs)],
   };
 }
 

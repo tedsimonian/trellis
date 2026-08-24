@@ -4366,7 +4366,11 @@ async function probeAccountDeletion(db: PGlite): Promise<ProbeResult[]> {
     stranger,
     ownAccount,
     counted('purge_profile: nothing of theirs is left anywhere', 'allowed', left === 0 ? 1 : 0),
-    counted('purge_profile: the other gardener still has theirs', 'allowed', somebodyElseKeptTheirs),
+    counted(
+      'purge_profile: the other gardener still has theirs',
+      'allowed',
+      somebodyElseKeptTheirs,
+    ),
   ];
 }
 
@@ -4476,15 +4480,23 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeAgentRuns(db)),
       ...(await probeTakingThingsOut(db)),
       ...(await probePurgeWithAgentRuns(db)),
-      // Last, because it takes the seeded gardener's whole account with it.
-      ...(await probeAccountDeletion(db)),
     ];
+
+    // Both readings are taken here rather than after the last probe, because
+    // that probe purges the seeded gardener's account and `purge_profile`
+    // really does delete everything under it: the task, its window and its
+    // append-only status log go with the profile, which is the whole claim
+    // the probe makes. A reading taken afterwards would report an empty
+    // history rather than the one every probe above wrote.
+    const windowStates = await readWindowStates(db);
+    const statusEvents = await readStatusEvents(db);
 
     return {
       serverVersion: versionRow.rows[0]?.version ?? 'unknown',
-      probes: results,
-      windowStates: await readWindowStates(db),
-      statusEvents: await readStatusEvents(db),
+      // Last, because it takes the seeded gardener's whole account with it.
+      probes: [...results, ...(await probeAccountDeletion(db))],
+      windowStates,
+      statusEvents,
     };
   } finally {
     await db.close();

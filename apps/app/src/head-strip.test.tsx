@@ -147,9 +147,30 @@ vi.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: () => undefined }),
 }));
 
+/**
+ * Every native stack, of which only the root one is walked into.
+ *
+ * `TabShell` is a root stack now, because the confirmation is presented over
+ * the bar and the rail, so the tab navigator this test is about sits one screen
+ * inside it. The screen carrying the tabs is therefore rendered and every other
+ * screen is left alone: a stack registered inside a tab would otherwise pull
+ * the whole app in behind it, and this test is about one navigator's options.
+ */
 vi.mock('@react-navigation/native-stack', () => ({
-  createNativeStackNavigator: () => ({ Navigator: () => null, Screen: () => null }),
+  createNativeStackNavigator: () => ({
+    Navigator: ({ children }: { readonly children: React.ReactNode }) => children,
+    Screen: ({
+      name,
+      component: Screen,
+    }: {
+      readonly name: string;
+      readonly component: () => React.JSX.Element;
+    }) => (name === ROOT_TABS_ROUTE ? <Screen /> : null),
+  }),
 }));
+
+/** What the root stack calls the screen the four destinations are on. */
+const ROOT_TABS_ROUTE = 'Tabs';
 
 /**
  * The strip the design system draws every screen under, in dp.

@@ -108,9 +108,7 @@ export function useRemoval(
       ? entriesIn(bookRows(season, log, today, units.preferences))
       : 0;
   const ask =
-    log === null
-      ? null
-      : removalAsk({ season, log, today, removal, diaryEntries: entries });
+    log === null ? null : removalAsk({ season, log, today, removal, diaryEntries: entries });
 
   const run = async (): Promise<void> => {
     setWorking(true);

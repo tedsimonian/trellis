@@ -69,10 +69,7 @@ function withoutPlanting(space: GardenSpace, plantingId: string): GardenSpace {
  * longer holds. That second case is a race rather than a fault: the confirmation
  * screen is pushed over a tab that goes on rebuilding behind it.
  */
-function withoutOneThing(
-  spaces: readonly GardenSpace[],
-  removal: Removal,
-): readonly GardenSpace[] {
+function withoutOneThing(spaces: readonly GardenSpace[], removal: Removal): readonly GardenSpace[] {
   if (removal.kind === 'account') return spaces;
   if (removal.kind === 'space') return spaces.filter((space) => space.id !== removal.spaceId);
   return spaces.map((space) => {
