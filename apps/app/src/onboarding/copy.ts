@@ -888,14 +888,17 @@ export const DISTINGUISHING_CLAUSE = {
  * Both are statements about when the product will take a sowing at all, and the
  * far end is the harder of the two, because after it there is nothing.
  *
- * **Two rows draw it where a choice is being made, and one states it about a
- * choice already made.** The shortlist is the first and the ticked group of the
+ * **Three rows draw it where a choice is being made, and one states it about a
+ * choice already made.** The shortlist is the first, the ticked group of the
  * plant list is the second, because that group carries the shortlist's own row
- * across word for word. The third is the Garden tab, from 22 August 2026: a crop
- * the gardener has already chosen stands under a chip reading `to plant`, and
- * this is what turns that promise into two dates. The fitting group of the plant
- * list is none of the three, and `plantListReason` says why it therefore says
- * nothing about the calendar.
+ * across word for word, and the fitting group of the plant list is the third,
+ * since 24 August 2026. The fourth is the Garden tab, from 22 August 2026: a
+ * crop the gardener has already chosen stands under a chip reading `to plant`,
+ * and this is what turns that promise into two dates.
+ *
+ * The fitting group carried it for one day in August and lost it again on the
+ * argument that a row there could not be ticked; `plantListReason` holds the
+ * whole of how that argument stopped being true and what the captain settled.
  *
  * The Garden tab reads the engine's own held reason rather than working the
  * window out again, which is what keeps the sentence identical on both surfaces.
@@ -956,27 +959,42 @@ export function crowdedOutLine(taken: string): string {
  * crop, so a gardener reading the long list gets what the plant is before they
  * get why it is not on the short one.
  *
- * **It said when the crop would be sown, for one day.** The sentence was added
- * here on 21 August 2026 against finding 3 of MVP walkthrough 8, so that a
- * gardener hunting for one particular crop read the product's own judgement
- * about the calendar; finding 2 of the ninth walkthrough took it back off again
- * the next day. What the ninth measured is that this row is not a way to choose
- * the crop: the fitting group of the plant list carries no tick, `PlantsBody`
- * hands it no control at all, and cantaloupe and watermelon, which are the two
- * crops the date was added for, are on no shortlist in any of the eight
- * situations that walkthrough probed.
- * So the date named a plan neither party could take up. A sowing sentence exists
- * to inform a choice, and there is no choice on this row to inform.
+ * **And it says when the crop can be sown, which the captain settled on
+ * 24 August 2026.** The sentence was first added here on 21 August against
+ * finding 3 of MVP walkthrough 8, so that the row a gardener hunting for one
+ * particular crop reads would carry the product's own judgement about the
+ * calendar. Finding 2 of the ninth walkthrough took it back off the next day, on
+ * the reading that this row was not a way to choose the crop: the fitting group
+ * carried no tick, `PlantsBody` handed it no control at all, and cantaloupe and
+ * watermelon, the two crops the date was added for, are on no shortlist in any
+ * of the eight situations that walkthrough probed.
  *
- * What the row still says is the answer to the question a gardener opened this
- * list to ask: the crop grows here, and here is why it is not on the short list.
+ * The first half of that reading stopped being true later the same day, when the
+ * captain gave the fitting group a control of its own; see `PlantCard` in
+ * `screens/onboarding/crops.tsx`. A row here can be taken now, so it is a row a
+ * choice is made on, and a gardener choosing a crop off it is entitled to the
+ * same two dates a gardener choosing the row above it gets. Item 2 of
+ * `docs/design-requests/2026-08-21-a-fitting-crop-a-gardener-can-take.md` is
+ * where the question was filed and where the answer is recorded.
+ *
+ * So the row answers all three of the questions a gardener opened this list
+ * with: the crop grows here, here is why it is not on the short list, and here
+ * is when it would go in. The third is one sentence rather than a second wording
+ * of one, because the shortlist's own row is built from the same
+ * `notSownUntilLine` off the same `sowingOutlookFor` judgement.
  *
  * @param maturity - What `maturityClause` returned.
  * @param leftOff - Why the crop is not on the shortlist.
- * @returns The row's reason, in two sentences.
+ * @param sownWhen - What `notSownUntilLine` returned, or null where a sowing is open today.
+ * @returns The row's reason, in two sentences, or three where a sowing is still ahead.
  */
-export function plantListReason(maturity: string, leftOff: string): string {
-  return `${maturity}. ${leftOff}`;
+export function plantListReason(
+  maturity: string,
+  leftOff: string,
+  sownWhen: string | null,
+): string {
+  const reason = `${maturity}. ${leftOff}`;
+  return sownWhen === null ? reason : `${reason} ${sownWhen}`;
 }
 
 /** What each purpose says the bed is for, in the middle of a sentence. */

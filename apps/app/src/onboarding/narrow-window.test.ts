@@ -5,8 +5,11 @@ import { formatIsoDate } from '@trellis/domain';
 import { sowingOutlookFor } from '@trellis/task-engine';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { dayAndMonth } from '../day/calendar';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { tickedRows } from './chosen';
+import { notSownUntilLine } from './copy';
+import { refusesGrowAnyway } from './grow-anyway';
 import { shortlistFor, type Shortlist, type ShortlistRow, type SpaceFacts } from './shortlist';
 
 /**
@@ -37,17 +40,24 @@ import { shortlistFor, type Shortlist, type ShortlistRow, type SpaceFacts } from
  * faster and covers the same category, so both melons sit on the long list,
  * where the reason said nothing about the calendar at all.
  *
- * **Saying it on the long list lasted one day.** The change of 21 August 2026 put
- * both dates on every row of the long list, and finding 2 of the ninth
- * walkthrough, the following day, measured what the gardener could do with them:
- * nothing. A row of the fitting group carries no tick, `PlantsBody` hands that
- * group no control at all, and neither melon reached the shortlist in any of the
- * eight situations probed, so the date named a plan neither the gardener nor the
- * product would ever take up. The alternative, saying the window
- * will probably not open, would need the day a Minneapolis cell reaches the
- * 18.3 C both records publish, and no curated figure anywhere states it. So the
- * sentence stays where a choice is made and goes from the fitting group, which is
- * what the second half of this file measures.
+ * **Saying it on the long list lasted one day, and then came back.** The change
+ * of 21 August 2026 put both dates on every row of the long list, and finding 2
+ * of the ninth walkthrough, the following day, measured what the gardener could
+ * do with them: nothing. A row of the fitting group carried no tick, `PlantsBody`
+ * handed that group no control at all, and neither melon reached the shortlist in
+ * any of the eight situations probed, so the date named a plan neither party
+ * would ever take up.
+ *
+ * The captain gave that group a control of its own later the same day, which
+ * left the first half of that measurement standing on nothing, and settled the
+ * rest on 24 August 2026: a row a crop can be taken from is a row a choice is
+ * made on, so it carries the same two dates the shortlist row above it carries.
+ * The alternative, saying the window will probably not open, is still refused,
+ * because it would need the day a Minneapolis cell reaches the 18.3 C both
+ * records publish and no curated figure anywhere states it.
+ *
+ * So the sentence is on every row a crop can be chosen from, in one wording out
+ * of one function, which is what the second half of this file measures.
  *
  * These claims are about what a row says. Nothing here is about which crops are
  * offered: refusing them would refuse a crop that can finish, because a 3 May
@@ -151,18 +161,32 @@ describe('a crop with a three-day sowing window', () => {
     }
   });
 
-  it('says what it is and why it is not on the shortlist, and no more', () => {
-    // The row answers the question a gardener opened the long list to ask. What
-    // it no longer answers is when the crop would be sown, because this row is
-    // not a way to choose the crop and the shortlist never offers it.
+  it('says what it is, why it is not on the shortlist, and when it would go in', () => {
+    // Three sentences, and the third is the one the finding was about. A press
+    // on this row takes the crop, so the gardener pressing it is owed the same
+    // two dates as the gardener pressing a shortlist row.
     const list = listOn('2027-03-01');
 
     expect(rowFor(list.fits, 'cantaloupe').reason).toBe(
-      'Ready in 75 to 85 days. Not on your shortlist only because the courgette already covers this kind of crop.',
+      'Ready in 75 to 85 days. Not on your shortlist only because the courgette already covers this kind of crop. I will not sow it until 3 May, and I will take no sowing after 5 May.',
     );
     expect(rowFor(list.fits, 'watermelon').reason).toBe(
-      'Ready in 80 to 100 days. Not on your shortlist only because the courgette already covers this kind of crop.',
+      'Ready in 80 to 100 days. Not on your shortlist only because the courgette already covers this kind of crop. I will not sow it until 3 May, and I will take no sowing after 5 May.',
     );
+  });
+
+  it("writes those three days out of the engine's own window and not a second reading", () => {
+    // The dates on the row are `SowWindow`'s own, rendered through the one
+    // sentence `notSownUntilLine` publishes. Nothing in the shortlist derives a
+    // sowing date for itself, which is the whole reason this seam exists.
+    const list = listOn('2027-03-01');
+
+    for (const slug of MELONS) {
+      const [opens, closes] = windowOn(slug, '2027-03-01');
+      expect(rowFor(list.fits, slug).reason).toContain(
+        notSownUntilLine(dayAndMonth(opens), dayAndMonth(closes)),
+      );
+    }
   });
 
   it('names the two days the engine would really take a sowing on', () => {
@@ -175,17 +199,23 @@ describe('a crop with a three-day sowing window', () => {
     }
   });
 
-  it('says the same thing on 2 January, because the row is silent on every day', () => {
+  it('names the same three days on every day the window is still ahead', () => {
+    // The window does not move as the gardener's own day does, so the row reads
+    // alike in January, in March and a fortnight before it opens. That is what
+    // makes the sentence a fact about the year rather than about the visit.
     for (const day of ['2027-01-02', '2027-03-01', '2027-04-15']) {
-      expect(rowFor(listOn(day).fits, 'cantaloupe').reason).not.toContain('I will not sow it');
+      expect(rowFor(listOn(day).fits, 'cantaloupe').reason).toContain(
+        'I will not sow it until 3 May, and I will take no sowing after 5 May.',
+      );
     }
   });
 
-  it('keeps the calendar its own sentence once the window has gone', () => {
-    // Unchanged by both this change and the one before it. From 6 May the crop
-    // leaves the long list for the list of what struggles, and the sentence
-    // there is the record's own claim repeated back. That row states a real
-    // refusal, so it stays exactly as it is.
+  it('says so plainly once the window has gone, and still offers to grow it', () => {
+    // The other end of the same sentence, and the reason the fitting group can
+    // never carry a date that has passed: from 6 May the crop leaves the fitting
+    // group for the list of what struggles, where the row names the day the
+    // window shut instead of a day it will open. The record's own claim is
+    // repeated back rather than a promise being made.
     const list = listOn('2027-06-01');
     for (const slug of MELONS) {
       const struggle = rowFor(list.struggles, slug);
@@ -194,19 +224,31 @@ describe('a crop with a three-day sowing window', () => {
         'Past its sowing window. It shut 27 days ago and this crop has no second sowing.',
       );
       expect(struggle.reason).not.toContain('I will not sow it');
+      expect(list.fits.some((row) => row.crop.slug === slug)).toBe(false);
+
+      // And the screen still lets the gardener overrule it, which is the rule
+      // `scenario-plant-list.html` states outright: this list never refuses.
+      expect(refusesGrowAnyway(struggle.struggle)).toBe(false);
     }
   });
 });
 
 describe('the rest of the long list', () => {
-  it('says nothing about the calendar on any row of it, on any day', () => {
+  it('says it on every row with a day to name, and on no row without one', () => {
     // The whole of the change, stated over the whole list rather than over the
-    // two crops that found it. Bush bean waits until 3 May in this bed and
-    // broccoli until 7 May, and neither says so here.
-    for (const day of ['2027-01-02', '2027-03-01', '2027-04-01', '2027-06-01']) {
-      const said = listOn(day).fits.filter((row) => row.reason.includes('I will not sow it'));
-      expect(said.map((row) => row.crop.slug)).toEqual([]);
-    }
+    // two crops that found it. On 1 June in this bed the courgette, the radish
+    // and the bush bean can all go in today, so there is nothing for the product
+    // to explain and those three rows say nothing; every other fitting row is
+    // waiting on a day and names it.
+    const list = listOn('2027-06-01');
+    const waiting = (slug: string): boolean =>
+      rowFor(list.fits, slug).reason.includes('I will not sow it');
+
+    expect(waiting('courgette')).toBe(false);
+    expect(waiting('radish')).toBe(false);
+    expect(waiting('bush-bean')).toBe(false);
+    expect(waiting('kohlrabi')).toBe(true);
+    expect(waiting('spring-onion')).toBe(true);
   });
 
   it('leaves the shortlist saying it, which is the row a crop is ticked on', () => {
@@ -219,27 +261,38 @@ describe('the rest of the long list', () => {
     );
   });
 
-  it('drops the sentence from the copy without severing the copy', () => {
-    // The long list repeats an offered crop's own reason rather than working one
-    // out for itself, and the distinguishing clause is assigned across the whole
-    // offered set, so a second reading here would drift. What the long list drops
-    // is the last sentence and nothing else.
+  it('gives an offered crop one sentence, read alike off both lists', () => {
+    // The acceptance the captain's decision turns on. The long list repeats an
+    // offered crop's own reason rather than working one out for itself, and the
+    // distinguishing clause is assigned across the whole offered set, so a
+    // second reading here would drift. From 24 August 2026 nothing is dropped in
+    // the carrying, so the two rows are one string.
     const list = listOn('2027-01-02');
     const offered = rowFor(list.offered, 'basil').reason;
     const fits = rowFor(list.fits, 'basil').reason;
 
+    expect(fits).toBe(offered);
     expect(fits).toBe(
-      'Six weeks from planting out to the first picking, and it wants the sunniest corner you have.',
-    );
-    expect(offered).toBe(
-      `${fits} I will not sow it until 22 March, and I will take no sowing after 3 July.`,
+      'Six weeks from planting out to the first picking, and it wants the sunniest corner you have. I will not sow it until 22 March, and I will take no sowing after 3 July.',
     );
   });
 
-  it('gives a crop that can be sown today the same one sentence on both lists', () => {
-    // Radish on 1 April in this bed. There was never a sowing sentence on it to
-    // drop, because the product is not holding the seed back, so this row is
-    // untouched by both changes and the two lists still read alike.
+  it('writes the same sowing sentence on both lists for every crop on both', () => {
+    // The same claim over every crop the two lists share rather than over one,
+    // so a wording that drifted for one category would fail here. There is one
+    // source of the sentence and this is what says so.
+    for (const day of ['2027-01-02', '2027-03-01', '2027-06-01']) {
+      const list = listOn(day);
+      for (const row of list.offered) {
+        expect(rowFor(list.fits, row.crop.slug).reason).toBe(row.reason);
+      }
+    }
+  });
+
+  it('gives a crop that can be sown today no sowing sentence at all', () => {
+    // Radish on 1 April in this bed. There is no day to name, because the
+    // product is not holding the seed back, so this row is untouched by every
+    // change to the sentence and reads on both lists as it always did.
     const list = listOn('2027-04-01');
     const radish = 'Ready in 25 to 45 days, and it will take a cold night without minding.';
     expect(rowFor(list.offered, 'radish').reason).toBe(radish);
