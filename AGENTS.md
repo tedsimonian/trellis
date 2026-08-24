@@ -1017,9 +1017,11 @@ Nothing is generated at completion time and the figures are rendered in the gard
 The second voice is lit for two things, and both are read off the garden rather than off the answer log because nobody answered anything.
 The first is a planting the season left `failed`, which `data/enums/planting_status.yaml` itself says "the diary must carry why".
 `endingsOf` in `diary/book.ts` files it off the garden's own record rather than off the answer log, because nobody answers a plant dying, and it dates it the median first autumn frost read off the same climate cell `packages/task-engine/src/end.ts` read when it wrote the status.
-**The two read that cell for a different year on the restore path, so the book and the plan really can disagree about when a season stopped.**
-`seasonEndsOn` takes the year off the season's own first day while `seasonYearOf` in `end.ts` takes it off the planting's `started_on`, and those are one year wherever the season was rebuilt in place and two after a restore, which plans from a fresh forecast.
-The `seasonEndsOn` docstring holds the worked case, and the divergence is filed as `trellis-ending-is-a-fact-about-a-day` rather than settled where it is found.
+**The two read that cell for the same year, and the book reads the plant rather than the plan to get it.**
+`seasonEndsOn` in `diary/book.ts` took the year off the season's own first day until 24 August 2026, which agreed with `seasonYearOf` in `end.ts` only while the plan kept every day it had ever held.
+Two things move that first day into a later year: the restore path, which plans from a fresh forecast, and the trim in `season/trim.ts`, which keeps only the current season's plan days.
+Under either one a plant that died in the autumn of 2027 was dated by the 2028 frost, so the book carried nothing at all for the whole of 2028 and then filed an entry a year after the plant died.
+`seasonYearOf` is exported for this, so there is one reading of when a plant's season ended rather than two.
 It files nothing ahead of the day the book is opened on, because the garden's status and the app's clock are settled by two different hooks and a book stating a plant _would_ come to nothing would be a prediction.
 Its three sentences are in `diary/copy.ts` rather than in a template, which is the one entry that is: a plant coming to nothing was never a task, so no template can speak for it.
 
@@ -2398,6 +2400,21 @@ Measured 2026-08-14: a season is 196 KB for the garden the repository seeds and 
 No plan bounds a garden since 18 August 2026, so what bounds the heavy half is now the curated catalogue's 35 records rather than a plantings ceiling.
 That is not a lag anybody feels, because the store is a passive effect rather than part of the render, the disk write is off the JavaScript thread, and the counted field has no hold-to-repeat, so twelve plants are twelve taps about 200 ms apart.
 `docs/season-write-cost.md` holds every figure, the fix that was therefore not built, and the four changes that would make it worth measuring again.
+
+**How many seasons are stored at once is the other half of that, and the plan is trimmed back to the one the gardener is standing in.**
+A rebuild keeps every day behind today, so the stored season only ever grew: measured at 1,225 days and 1,725,769 bytes after five yearly returns, against a storage limit the app cannot raise.
+The captain settled it on 24 August 2026: keep the diary, trim plan days, because the diary is what the gardener made and cannot be regenerated while a plan day can be rebuilt from the record at any time.
+`apps/app/src/season/trim.ts` is the whole of it and it runs inside `rebuiltSeason` rather than beside it, because that is the one place a plan's days are carried forward and a second seam would be a second answer to how long a season is kept.
+A day outside the current season keeps only the candidates an answer has closed and loses its held reasons, and a day with nothing left is dropped; the forecast is cut at the same boundary.
+That is what the diary is written from, because `bookRows` resolves each completion against the candidate the plan released, so a candidate dropped from the plan would silently delete an entry.
+The same five returns then hold 249 days and 405,261 bytes with every one of their twenty-five diary entries; `docs/season-history-trim.md` holds the whole measurement.
+
+**The boundary is the garden's, never the calendar's, and two rules fall out of the shape rather than being cases anything tests for.**
+`seasonOpenedOn` lays every planting out as a span and takes the first day of the last unbroken run of them, so nothing in it reads 1 January or any other date.
+A planting that is over closes its span at `endOfTheGrowingSeason` of its own start year, which is the same day `packages/task-engine/src/end.ts` reads to end a tender plant, and a planting that carries on leaves its span open.
+So a succession batch sown in July does not open a season of its own, because the spring planting beside it runs to the autumn frost and the two spans are one run; and a perennial keeps its season open, because a span with no end swallows every run after it.
+The cut is then held back to `PLAN_CARRY_DAYS` behind today, which is the longest window any family is given plus the week the volume cap counts: both `openIn` and `releasedInTheWeekBefore` reach backwards out of a rebuild, so a boundary landing inside them would take work the gardener really was given out of the count.
+`CARRIES_ON_BY_STATUS` is exhaustive over `PlantingStatus`, and `planned` is over with the three terminal ones on purpose: a chosen plant belongs to the season it was chosen into and to no other.
 
 ## The design system
 

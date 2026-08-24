@@ -434,8 +434,11 @@ export const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
 // Windows
 // ---------------------------------------------------------------------------
 
-/** Hours in one day, so window tables can be written in the unit each family is stated in. */
-const HOURS_PER_DAY = 24;
+/**
+ * Hours in one day, so window tables can be written in the unit each family is
+ * stated in, and so a reader of those tables can state its own answer in days.
+ */
+export const HOURS_PER_DAY = 24;
 
 /**
  * How far ahead a sowing window may open before a task is offered for it.

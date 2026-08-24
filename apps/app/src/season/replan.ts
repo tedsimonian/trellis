@@ -4,6 +4,7 @@ import { replaySeason } from '@trellis/task-engine';
 
 import { jobKey } from '../day/day';
 import { seasonFromWire } from '../day/season';
+import { trimmedSeason } from './trim';
 import type {
   WireCandidate,
   WireReplanAdded,
@@ -308,13 +309,21 @@ function rebuiltSeason(input: ReplanInput): Rebuilt {
   );
 
   return {
-    wire: {
-      ...wire,
-      spaces: input.spaces,
-      crops: Object.fromEntries(input.crops),
-      forecast: splicedForecast(wire.forecast, ahead, today),
-      days,
-    },
+    // Trimmed after the replay rather than before it, because the days behind
+    // today are what the engine was just handed as the work the garden is
+    // already carrying. Cutting them first would take the gardener's spent week
+    // out of the count that the plan above was built against.
+    wire: trimmedSeason({
+      wire: {
+        ...wire,
+        spaces: input.spaces,
+        crops: Object.fromEntries(input.crops),
+        forecast: splicedForecast(wire.forecast, ahead, today),
+        days,
+      },
+      today,
+      answered: input.answered,
+    }),
     movedJobs: movedJobsBetween(wire.days, days, today),
   };
 }
