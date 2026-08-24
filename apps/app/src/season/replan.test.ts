@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
-import { reforecastSeason, replannedSeason } from './replan';
+import { reforecastSeason, replannedSeason, restedSeason } from './replan';
 import { REPLAN_BUDGET, SECOND_BED, dayAt, secondBed, seededCrops } from './season.test-helper';
 
 /**
@@ -379,5 +379,92 @@ describe('a frost card a fresher forecast overtook', () => {
     const sharper = chilled(warned, 'high', 0.75, ADDED_ON, new Set([card?.id ?? '']));
 
     expect(frostCardOn(sharper, FIRST_DAY)?.id).toBe(card?.id);
+  });
+});
+
+describe('a bed the gardener has rested, against the one week they have', () => {
+  /**
+   * The same rebuild resting takes, which is the whole garden and says nothing.
+   *
+   * `restedSeason` is `quietlyRebuilt`, so there is no moved-jobs line to read
+   * and nothing to assert about one: what a rested bed costs the plan is the
+   * work the other beds get back, and that is counted off the days.
+   *
+   * @param wire - The plan as it stands.
+   * @param spaces - Every space the new plan covers, resting ones included.
+   * @param today - The day it is being rebuilt on.
+   * @returns The plan to store.
+   */
+  function rested(
+    wire: WireSeededSeason,
+    spaces: readonly GardenSpace[],
+    today: string,
+  ): WireSeededSeason {
+    return restedSeason({
+      wire,
+      spaces,
+      crops: seededCrops(),
+      forecast: wire.forecast,
+      today,
+      answered: new Set(),
+    });
+  }
+
+  /** The second bed, resting since the day it was rested on. */
+  function atRest(): GardenSpace {
+    return { ...secondBed(), resting_since: ADDED_ON };
+  }
+
+  it('releases nothing at all for it, on any day of the season', () => {
+    const both = planned(baseline(), [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
+    const after = rested(both, [...SEEDED_SEASON.spaces, atRest()], ADDED_ON);
+
+    // The days behind the rebuild keep what they released, because a rebuild
+    // never rewrites a day the gardener has lived through, so the count is
+    // taken from the day the bed went to rest.
+    const stillAsking = after.days
+      .filter((day) => day.date >= ADDED_ON)
+      .flatMap((day) => day.released)
+      .filter((candidate) => candidate.garden_space_id === SECOND_BED);
+    expect(stillAsking).toEqual([]);
+    expect(releasedIn(both, SECOND_BED)).toBeGreaterThan(0);
+  });
+
+  it('gives the week it was spending back to the bed still being tended', () => {
+    // The captain's sentence has two halves and this is the second: "a resting
+    // space generates nothing and spends none of the weekly time budget". The
+    // first half alone would be satisfied by a bed that went quiet and went on
+    // holding a share of the cap, which is exactly what a gardener who rested a
+    // bed would notice and could not name.
+    const both = planned(baseline(), [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
+    const after = rested(both, [...SEEDED_SEASON.spaces, atRest()], ADDED_ON);
+    const tended = SEEDED_SPACE.id;
+
+    const sharing = both.days
+      .filter((day) => day.date >= ADDED_ON)
+      .flatMap((day) => day.released)
+      .filter((candidate) => candidate.garden_space_id === tended).length;
+    const alone = after.days
+      .filter((day) => day.date >= ADDED_ON)
+      .flatMap((day) => day.released)
+      .filter((candidate) => candidate.garden_space_id === tended).length;
+
+    expect(alone).toBeGreaterThan(sharing);
+  });
+
+  it('is the same rebuild in the other direction when the bed starts again', () => {
+    // Nothing about resting is a state the plan has to remember: what makes a
+    // bed rest is a field on the space, and this is the plan drawn on the garden
+    // as it now stands. So starting again is the same call with the field gone.
+    const both = planned(baseline(), [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
+    const asleep = rested(both, [...SEEDED_SEASON.spaces, atRest()], ADDED_ON);
+    const awake = rested(asleep, [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
+
+    expect(
+      awake.days
+        .filter((day) => day.date >= ADDED_ON)
+        .flatMap((day) => day.released)
+        .filter((candidate) => candidate.garden_space_id === SECOND_BED).length,
+    ).toBeGreaterThan(0);
   });
 });
