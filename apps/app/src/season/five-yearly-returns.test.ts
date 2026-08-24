@@ -257,15 +257,10 @@ function firstCards(
   today: string,
   howMany: number,
 ): readonly { readonly id: string; readonly date: string }[] {
-  const cards: { id: string; date: string }[] = [];
-  for (const day of wire.days) {
-    if (day.date < today) continue;
-    for (const card of day.released) {
-      if (cards.length >= howMany) return cards;
-      cards.push({ id: card.id, date: day.date });
-    }
-  }
-  return cards;
+  return wire.days
+    .filter((day) => day.date >= today)
+    .flatMap((day) => day.released.map((card) => ({ id: card.id, date: day.date })))
+    .slice(0, howMany);
 }
 
 /**
@@ -317,8 +312,27 @@ function fiveReturns(): readonly Return[] {
 /** The five springs, walked once for every claim below. */
 const RETURNED = fiveReturns();
 
+/**
+ * One of the five springs, refusing one the walk never reached.
+ *
+ * Stated as a failure rather than as a guard on every claim below, because a
+ * walk that stopped short is a broken measurement rather than a case a test
+ * should quietly pass over.
+ *
+ * @param at - Which spring, counting from nought.
+ * @returns What that spring left behind.
+ */
+function springOf(at: number): Return {
+  const spring = RETURNED[at];
+  if (spring === undefined) throw new Error(`The walk never reached spring ${String(at)}.`);
+  return spring;
+}
+
+/** The first of them, which is the spring the garden was described in. */
+const FIRST = springOf(0);
+
 /** The last of them, which is the season a fifth-year gardener is carrying. */
-const FIFTH = RETURNED.at(-1);
+const FIFTH = springOf(RETURNS - 1);
 
 describe('the same garden, come back to five springs running', () => {
   it('stops growing, where it used to grow by a whole season every year', () => {
@@ -327,17 +341,12 @@ describe('the same garden, come back to five springs running', () => {
     // 393,117 bytes in the first spring, 1,225 days and 1,725,769 bytes in the
     // fifth. Trimmed, the same fifth spring holds 249 days and 405,261 bytes,
     // which is 12,144 bytes of growth over four returns against 1,332,652.
-    const first = RETURNED[0];
-    expect(first).toBeDefined();
-    expect(FIFTH).toBeDefined();
-    if (first === undefined || FIFTH === undefined) return;
-
-    expect(FIFTH.untrimmedDays).toBe(first.untrimmedDays * RETURNS);
-    expect(FIFTH.bytes - first.bytes).toBeLessThan(
-      (FIFTH.untrimmedBytes - first.untrimmedBytes) / FLAT_ENOUGH,
+    expect(FIFTH.untrimmedDays).toBe(FIRST.untrimmedDays * RETURNS);
+    expect(FIFTH.bytes - FIRST.bytes).toBeLessThan(
+      (FIFTH.untrimmedBytes - FIRST.untrimmedBytes) / FLAT_ENOUGH,
     );
     // Five springs trimmed cost less than two springs did untrimmed.
-    expect(FIFTH.bytes).toBeLessThan(RETURNED[1]?.untrimmedBytes ?? 0);
+    expect(FIFTH.bytes).toBeLessThan(springOf(1).untrimmedBytes);
   });
 
   it('holds one season, and grows only by the days an answer was given on', () => {
@@ -366,14 +375,12 @@ describe('the same garden, come back to five springs running', () => {
   it('files everything the gardener answered and everything the frost ended', () => {
     // Three cards worked through and two plants lost to the frost, every spring,
     // which is twenty-five entries by the fifth.
-    expect(FIFTH?.entries).toHaveLength(RETURNS * (ANSWERS_A_YEAR + PLANTS_A_YEAR));
+    expect(FIFTH.entries).toHaveLength(RETURNS * (ANSWERS_A_YEAR + PLANTS_A_YEAR));
   });
 
   it('is a no-op run over the season it has already trimmed', () => {
     // Storage that has been trimmed is trimmed: the same object back, which is
     // what stops `SeasonProvider` writing a season that did not change.
-    expect(FIFTH).toBeDefined();
-    if (FIFTH === undefined) return;
     const again = trimmedSeason({
       wire: FIFTH.wire,
       today: opensOn(FIRST_YEAR + RETURNS - 1),
