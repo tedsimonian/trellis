@@ -11,6 +11,7 @@ import { supabase } from '../supabase';
 import type {
   AdvancePlantingStageCall,
   EndPlantingCall,
+  SetContainerFilledCall,
   SetContainerLabelCall,
   SetHardeningProgressCall,
   SetPlantingCountCall,
@@ -25,9 +26,9 @@ import type {
 } from './publish-edit';
 
 /**
- * The thirteen calls a change to a garden makes, against the real database.
+ * The fourteen calls a change to a garden makes, against the real database.
  *
- * All thirteen are `SECURITY DEFINER` functions that take the profile from the
+ * All fourteen are `SECURITY DEFINER` functions that take the profile from the
  * session, because the signed-in role holds no UPDATE privilege on
  * `garden_spaces`, `containers` or `plantings` at all. The phone therefore does not write a
  * row; it names one and the function decides, checking in the same statement
@@ -42,11 +43,12 @@ import type {
  * `0024_how_a_planting_was_started.sql`, `0025_what_a_gardener_calls_a_bed.sql`,
  * `0026_what_a_plant_looks_like.sql`, `0030_a_job_done_once_stays_done.sql`,
  * `0031_what_the_gardener_did_on_the_day.sql` and
- * `0032_what_the_shade_is_standing_until.sql`.
+ * `0032_what_the_shade_is_standing_until.sql` and
+ * `0036_whether_a_container_is_already_filled.sql`.
  */
 
 /**
- * How long any of the thirteen may take before it is abandoned.
+ * How long any of the fourteen may take before it is abandoned.
  *
  * The same ten seconds the garden write, the plant write and the town lookup are
  * given, because all of them are one round trip to the same hosted service over
@@ -88,6 +90,23 @@ export const postContainerLabel: SetContainerLabelCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_container_label', { p_container: containerId, p_label: label })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account whether one thing in a bed already holds its fill.
+ *
+ * @param containerId - The `containers` row, by the identity the database minted.
+ * @param filled - The answer that stands.
+ * @returns Whatever Supabase said about it.
+ */
+export const postContainerFilled: SetContainerFilledCall = async (
+  containerId: string,
+  filled: boolean,
+) => {
+  const { error } = await supabase
+    .rpc('set_container_already_filled', { p_container: containerId, p_filled: filled })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

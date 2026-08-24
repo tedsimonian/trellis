@@ -1,4 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
+import { plantCountFor } from '@trellis/task-engine';
 import {
   CONTAINER_KIND_NAMES,
   uniformContainerKind,
@@ -21,12 +22,7 @@ import {
   type Struggle,
   type StruggleKind,
 } from '../onboarding/shortlist';
-import {
-  PLANTS_PER_FIRST_PLANTING,
-  raisedUnderCoverField,
-  sourceOf,
-  startingStageFor,
-} from '../onboarding/space';
+import { raisedUnderCoverField, sourceOf, startingStageFor } from '../onboarding/space';
 
 /**
  * Putting a plant in a space the gardener already has.
@@ -56,21 +52,26 @@ import {
 /**
  * How the flow chooses between two containers that both suit a crop.
  *
- * The card asks for the one with the most room left, and room left cannot be
- * read. The area a container gives is derivable, because a bed's `volume_l` is
- * its length by its width by its depth; what one plant takes out of that area is
- * not, because a footprint needs the gap between rows as well as the gap along
- * one and `spacing_in_row_cm` is the only spacing a curated record carries.
- * `suitability.container_volume_min_l` is not the missing figure either, whatever
- * its name suggests: it is the smallest container the crop can be grown in, not
- * the room one plant takes up in a shared bed, so reading it as an occupancy
- * would let a gardener put a hundred lettuces in one raised bed.
+ * The card asks for the one with the most room left. Both halves of that figure
+ * can now be read: `bedGrowingAreaCm2` gives the ground a bed offers, because a
+ * bed's `volume_l` is its length by its width by its depth, and `plantCountFor`
+ * gives what one plant takes out of it from the crop's own published standing
+ * spacing. `suitability.container_volume_min_l` is still not the second figure,
+ * whatever its name suggests: it is the smallest container the crop can be grown
+ * in rather than the room one plant takes up in a shared bed, so reading it as an
+ * occupancy would let a gardener put a hundred lettuces in one raised bed.
  *
- * So this is the closest thing that can be read: the container standing the
- * fewest plants, and the largest of those where two are level. It states nothing
- * to anybody, and that is the line it keeps: choosing the emptier bed is a
- * behaviour, and telling a gardener how much of one is free would be a figure no
- * source stands behind.
+ * The ranking is deliberately left as it was all the same: the container standing
+ * the fewest plants, and the largest of those where two are level. A count of
+ * plants is what "emptier" means to a gardener looking at two beds, and it needs
+ * neither an area nor a spacing to be true of a pot. Ranking on free ground
+ * instead would silently prefer the bed with the roomier crop in it, which is a
+ * product decision rather than a correction and belongs with the space settings
+ * surface that is being drawn separately.
+ *
+ * It still states nothing to anybody, and that is the line it keeps: choosing the
+ * emptier bed is a behaviour, and telling a gardener how much of one is free
+ * would be a claim the space settings surface has not been drawn to make.
  *
  * @param space - The space the plant is going into.
  * @param crop - The curated record for the crop.
@@ -269,27 +270,50 @@ export interface NewPlantingInput {
   readonly struggle: Struggle | null;
   /** Today, as the phone's own calendar states it. */
   readonly today: string;
+  /**
+   * How many other plants this same act is putting into the same container.
+   *
+   * Nought where one crop is being planted on its own, which is what a caller
+   * with one tick passes. It exists because the count is derived from the ground
+   * the container offers, and a bed cannot give the whole of that ground to each
+   * of three crops planted in one press: `plantingsFor` counts the ticks landing
+   * in each container and hands each planting the rest of them, so three crops
+   * into one bed take a third of it each rather than three beds' worth between
+   * them. The plants already standing in the container are counted here too, off
+   * the space itself.
+   */
+  readonly othersArriving?: number;
 }
 
 /**
  * One planting, as the gardener's own copy of their garden holds it.
  *
- * Chosen and not yet in the ground, which is what `planned` says, and one plant,
- * which is what every planting this product creates starts at: the count is
- * changed afterwards on the space, with the stepper under the plot.
+ * Chosen and not yet in the ground, which is what `planned` says. How many
+ * plants it holds is derived rather than started at one: `plantCountFor` reads
+ * the ground the chosen container offers and the crop's own published standing
+ * spacing, and the share it takes is this plant beside whatever else stands in
+ * that container and whatever else is arriving with it. The count is still
+ * corrected afterwards on the space, with the stepper under the plot.
  *
- * @param input - The space, the crop, how it struggles and today.
+ * @param input - The space, the crop, how it struggles, today and what else is arriving.
  * @returns The planting, or null where nothing in the space could hold it.
  */
 export function plantingFor(input: NewPlantingInput): Planting | null {
   const container = containerForCrop(input.space, input.crop);
   if (container === null) return null;
   const source = sourceForPick(input.crop, input.struggle);
+  const standing = input.space.plantings.filter(
+    (planting) => planting.container_id === container.id,
+  ).length;
   return {
     id: `${input.space.id}-${input.crop.slug}-${input.today}`,
     container_id: container.id,
     crop_slug: input.crop.slug,
-    quantity: PLANTS_PER_FIRST_PLANTING,
+    quantity: plantCountFor({
+      container,
+      crop: input.crop,
+      sharing: standing + (input.othersArriving ?? 0) + 1,
+    }),
     source,
     status: 'planned',
     current_stage_key: startingStageFor(source),
@@ -359,15 +383,34 @@ export function plantingsFor(
       row,
     ]),
   );
+  const chosen = picks.flatMap((slug) => {
+    const row = rows.get(slug);
+    if (row === undefined) return [];
+    const container = containerForCrop(space, row.crop);
+    return container === null ? [] : [{ row, containerId: container.id }];
+  });
+  // How many of this act's own ticks land in each container, so each planting
+  // takes a share of the ground rather than the whole of it. Counted before any
+  // planting is built, because a first tick that took the whole bed and a second
+  // that took half of it would be two answers to one question.
+  const arriving = new Map<string, number>();
+  for (const { containerId } of chosen) {
+    arriving.set(containerId, (arriving.get(containerId) ?? 0) + 1);
+  }
+
   const plantings: Planting[] = [];
   const crops = new Map<string, CropRecord>();
-  for (const slug of picks) {
-    const row = rows.get(slug);
-    if (row === undefined) continue;
-    const planting = plantingFor({ space, crop: row.crop, struggle: row.struggle, today });
+  for (const { row, containerId } of chosen) {
+    const planting = plantingFor({
+      space,
+      crop: row.crop,
+      struggle: row.struggle,
+      today,
+      othersArriving: (arriving.get(containerId) ?? 1) - 1,
+    });
     if (planting === null) continue;
     plantings.push(planting);
-    crops.set(slug, row.crop);
+    crops.set(row.crop.slug, row.crop);
   }
   return { plantings, crops };
 }

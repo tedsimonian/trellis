@@ -208,6 +208,9 @@ describe('answersIn', () => {
   it('states what every space and every group says now', () => {
     expect(answersIn([BED])).toStrictEqual({
       names: { 'space-1': 'The space-1', 'space-1-bed': 'one raised bed' },
+      // Nobody was asked whether the bed is already filled, so it says nothing
+      // about it rather than claiming an answer; see `filledOwed`.
+      filled: {},
       purposes: { 'space-1': 'food' },
       counts: { 'space-1-radish': 1, 'space-1-radish-2': 1 },
       covers: {},

@@ -158,6 +158,15 @@ export type GardenEdit =
       readonly label: string;
     }
   | {
+      readonly kind: 'filled';
+      /** The space that holds it, which is what names the row. */
+      readonly spaceId: string;
+      /** The container the answer lives on, by the identifier the device knows it by. */
+      readonly containerId: string;
+      /** Whether it already holds its fill. */
+      readonly filled: boolean;
+    }
+  | {
       readonly kind: 'purpose';
       /** The space it is about, by the identifier the device knows it by. */
       readonly spaceId: string;
@@ -336,6 +345,17 @@ export interface GardenAnswers {
    * a garden written before the identities existed is recognised by it.
    */
   readonly names: Readonly<Record<string, string>>;
+  /**
+   * Whether each container was last known to be already filled, where anything
+   * knew.
+   *
+   * A row really is written whole with this one, so it belongs beside `covers`
+   * rather than among the answers only a send can establish: `add_space` carries
+   * the field for every container whose gardener was asked. An entry is absent
+   * on a container written before the question existed, which is silence rather
+   * than an answer.
+   */
+  readonly filled: Readonly<Record<string, boolean>>;
   /** What each space was last known to be for. */
   readonly purposes: Readonly<Record<string, SpacePurpose>>;
   /** How many plants each group was last known to hold. */
@@ -482,6 +502,7 @@ function jobDoneKey(plantingId: string, templateId: string): string {
 /** Nothing known, which is what a run that has never seen the garden starts with. */
 export const NOTHING_PUBLISHED: PublishedAnswers = {
   names: {},
+  filled: {},
   purposes: {},
   counts: {},
   covers: {},
@@ -512,6 +533,15 @@ export function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
         [space.id, space.name] as const,
         ...space.containers.map((container) => [container.id, container.label] as const),
       ]),
+    ),
+    filled: Object.fromEntries(
+      spaces.flatMap((space) =>
+        space.containers.flatMap((container) =>
+          container.already_filled === undefined
+            ? []
+            : [[container.id, container.already_filled] as const],
+        ),
+      ),
     ),
     purposes: Object.fromEntries(
       spaces.flatMap((space) =>
@@ -585,6 +615,38 @@ function labelOwed(
   const held = known.names[container.id];
   if (held === undefined || held === container.label) return null;
   return { kind: 'label', spaceId: space.id, containerId: container.id, label: container.label };
+}
+
+/**
+ * Whether one container is filled, where the account has not heard the answer
+ * that stands.
+ *
+ * The same two refusals `purposeOwed` below makes, and for the same reasons. A
+ * container the record has never held was written whole by the flow that added
+ * it, so restating its answer here would be a second write of something the
+ * account already carries. And a container the gardener has never been asked
+ * about owes nothing at all: silence is not an answer, and sending one would be
+ * the app deciding on their behalf.
+ *
+ * @param space - The space that holds it, which is what names the row.
+ * @param container - The container.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function filledOwed(
+  space: GardenSpace,
+  container: Container,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const answer = container.already_filled;
+  if (answer === undefined) return null;
+  const held = known.filled[container.id];
+  if (held === answer) return null;
+  // Unseen is a container that has just appeared, which was written whole. It is
+  // told apart from unanswered by the names record, which carries an entry for
+  // every container the account has been told about.
+  if (known.names[container.id] === undefined) return null;
+  return { kind: 'filled', spaceId: space.id, containerId: container.id, filled: answer };
 }
 
 /**
@@ -958,7 +1020,7 @@ function plantOwes(
 }
 
 /**
- * Whichever of the thirteen a space owes, in the order a garden is read in.
+ * Whichever of the fourteen a space owes, in the order a garden is read in.
  *
  * What the gardener calls the bed first, then what they call each thing in it,
  * then what the bed is for, then the plants. The two names lead because they are
@@ -970,7 +1032,10 @@ function plantOwes(
 function owedBy(space: GardenSpace, known: PublishedAnswers): readonly (GardenEdit | null)[] {
   return [
     nameOwed(space, known),
-    ...space.containers.map((one) => labelOwed(space, one, known)),
+    ...space.containers.flatMap((one) => [
+      labelOwed(space, one, known),
+      filledOwed(space, one, known),
+    ]),
     purposeOwed(space, known),
     ...space.plantings.flatMap((one) => plantOwes(space, one, known)),
   ];
@@ -1005,14 +1070,18 @@ type Recorded<K extends GardenEdit['kind']> = (
 /**
  * Where each kind of landed answer goes.
  *
- * Thirteen one-line writes, each the same sentence with three words changed, so
- * they are a table rather than a thirteen-armed switch. The mapped key is what
+ * Fourteen one-line writes, each the same sentence with three words changed, so
+ * they are a table rather than a fourteen-armed switch. The mapped key is what
  * keeps it exhaustive: a new kind of edit with no entry here fails to compile,
  * which is the job the switch's own exhaustive return was doing.
  */
 const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
   name: (known, edit) => ({ ...known, names: { ...known.names, [edit.spaceId]: edit.name } }),
   label: (known, edit) => ({ ...known, names: { ...known.names, [edit.containerId]: edit.label } }),
+  filled: (known, edit) => ({
+    ...known,
+    filled: { ...known.filled, [edit.containerId]: edit.filled },
+  }),
   purpose: (known, edit) => ({
     ...known,
     purposes: { ...known.purposes, [edit.spaceId]: edit.purpose },
@@ -1124,6 +1193,7 @@ export function knownAfter(
   const now = answersIn(spaces);
   return sent.reduce(withPublishedEdit, {
     names: { ...now.names, ...known.names },
+    filled: { ...now.filled, ...known.filled },
     purposes: { ...now.purposes, ...known.purposes },
     counts: { ...now.counts, ...known.counts },
     covers: { ...coversOfUnseenPlants(now, known), ...known.covers },

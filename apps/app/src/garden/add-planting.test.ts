@@ -150,7 +150,7 @@ describe('whether a pick is a seed or a plant somebody else raised', () => {
 });
 
 describe('the planting the flow writes', () => {
-  it('starts one plant at the stage its own beginning puts it at', () => {
+  it('starts the plants the bed holds at the stage their own beginning puts them at', () => {
     const space = oneBed();
     const sown = plantingFor({ space, crop: RADISH, struggle: null, today: TODAY });
     const bought = plantingFor({
@@ -163,7 +163,9 @@ describe('the planting the flow writes', () => {
     expect(sown).toMatchObject({
       container_id: 'bed',
       crop_slug: 'radish',
-      quantity: 1,
+      // Derived, never one: that bed is 340 litres over 60 cm of depth, so
+      // 5,666.67 square centimetres of ground, and radish stands 10.2 cm apart.
+      quantity: 54,
       source: 'seed',
       status: 'planned',
       current_stage_key: 'sown',

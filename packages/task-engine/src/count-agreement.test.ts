@@ -9,9 +9,12 @@ import { TEMPLATES, type TaskTemplate } from './templates.js';
  * A counted noun agrees with the figure in front of it, in every template.
  *
  * Walkthrough 5's finding 7: every acquisition card a new gardener read said
- * "1 plants". `PLANTS_PER_FIRST_PLANTING` is one, so that was not an edge case;
- * it was the first thing anybody who finished onboarding read on every seed,
- * plant and stake card.
+ * "1 plants". Every planting created was one plant then, so that was not an edge
+ * case; it was the first thing anybody who finished onboarding read on every
+ * seed, plant and stake card. The count is derived from the bed and the crop's
+ * own spacing since 24 August 2026, so one is now the small end of a real range
+ * rather than the only figure a card ever states; the agreement gate is what
+ * makes both ends of it read correctly.
  *
  * The cure is machinery rather than eleven hand-written plurals, because a
  * hand-written plural is a decision each new sentence has to make again and the
@@ -180,8 +183,9 @@ describe('the acquisition cards a new gardener reads', () => {
   /**
    * What one seed card says at a given count.
    *
-   * `acquire.seed` is the template the walkthrough quoted, and one plant is what
-   * every crop chosen at onboarding gets: `PLANTS_PER_FIRST_PLANTING` is one.
+   * `acquire.seed` is the template the walkthrough quoted. One plant is still
+   * reachable, on a bed that has no room for two of the crop; see
+   * `plant-count.test.ts`.
    *
    * @param count - How many plants the seed is for.
    * @returns The card body a gardener reads.
