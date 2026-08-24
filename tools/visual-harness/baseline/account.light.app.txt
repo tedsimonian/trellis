@@ -1,3 +1,5 @@
+picture sha256:c0fbed5671932cbca8b0cf9c8e553f9676df0ec8d6956af26bb4199fdf2e9aa2
+
 Account
 Signed in as
 harness@trellis.invalid

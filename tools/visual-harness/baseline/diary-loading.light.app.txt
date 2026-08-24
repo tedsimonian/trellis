@@ -1,3 +1,5 @@
+picture sha256:1ebcbf3e3885a4d766f4ada9c53afe5b9df2b6d2cdc39d7bf74b957ea5598d68
+
 The diary
 Your first week. Everything, everywhere.
 Aug

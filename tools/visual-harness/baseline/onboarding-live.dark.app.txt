@@ -1,3 +1,5 @@
+picture sha256:486f811af6860c6ba4ab5b563ed7fb1cd112f137dc06281ead0f40a260efd286
+
 1 of 7
 Where do you live?
 Your location gives me your last frost date and what actually grows near you. That is the difference between advice and a guess.

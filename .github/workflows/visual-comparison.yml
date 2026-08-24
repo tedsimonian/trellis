@@ -24,8 +24,14 @@ name: Visual comparison
 # this comment.
 #
 # A run that could not do its job still fails, with or without `--gate`: an
-# unreadable register entry, a stale one, or a pair whose picture is missing.
-# This job cannot pass by having skipped.
+# unreadable register entry, a stale one, a pair whose picture is missing, and a
+# pair whose reading was not read off the picture beside it. This job cannot pass
+# by having skipped.
+#
+# That last one is the whole of what this workflow can say about a half-frozen
+# baseline, and it is not enough on its own, because this workflow gates nothing
+# and is not what merges a branch. `tools/visual-harness/src/frozen-together.test.ts`
+# runs in `ci.yml` and is what actually refuses one.
 #
 # It runs where it can say something: a change to the app is a change to one
 # side of the comparison, and a change to the harness is a change to the

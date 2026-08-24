@@ -2705,6 +2705,15 @@ Measured on 23 August 2026 against three copy changes that had already merged: `
 **That floor is not the thing to move**, because the same calibration run has two genuinely different screens of this product at 0.855, so tightening it trades a blind check for a noisy one.
 The reading carries no geometry, so a sentence moved across the screen reads as no change and the picture is what sees that; the two axes are kept apart for exactly that reason.
 
+**A reading opens by naming the picture it was read off, so the two halves of one capture cannot come apart.**
+`picture sha256:<digest>` and a blank line, written by `writeReading` off the bytes on the disk rather than off what the shutter believed it had written.
+It exists because they did come apart: on 24 August 2026 all 134 baseline readings were committed sixteen commits after the pictures beside them, so on five surfaces the comparison read the new sentence against itself while the picture still drew the old one, and the run called all 134 pairs matching.
+Three readers hold it up and each closes a different door.
+`compare` reports such a pair as `separate` and refuses to judge it, on both sides, which fails the command whether or not it was gating.
+`tools/visual-harness/src/frozen-together.test.ts` walks the checked-in baseline in `pnpm test`, so a half-freeze fails CI rather than merging; that is the one that would have caught it, because `pnpm shots compare` gates nothing and is not what merges a branch.
+And `capture.test-helper.ts` writes both halves in one call, so no test builds a stamped reading by hand.
+**Commit every file `pnpm shots baseline` wrote and never a subset**, which is the whole of the discipline the head enforces; it cannot stop a hand-written digest and does not try.
+
 **A surface is reached once and photographed in both palettes from that one visit.**
 The browser route used to reach every screen a second time to draw it in the other palette, which was a fifth of the whole run and judged nothing.
 `apps/app/src/use-theme.harness.ts` is what makes the palette movable while the app runs, because the real hook reads the stored choice once in an effect with an empty dependency list, so a theme written underneath a running app changed nothing.

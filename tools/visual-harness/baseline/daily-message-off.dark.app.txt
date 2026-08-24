@@ -1,3 +1,5 @@
+picture sha256:bd6944c24fb2c6eb012a2b405c2af8c9ef6159e66b62304c9466fd178a113da9
+
 How often should I write to you?
 This is the message that arrives each morning. It does not change what I ask you to do.
 One message a day

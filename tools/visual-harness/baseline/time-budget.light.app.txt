@@ -1,3 +1,5 @@
+picture sha256:302435f223b6d2091ba809f6ec62ca006960828e4d4eddf6f1846ac41286cca4
+
 How much time do you have?
 This sets how many jobs I hand you in a week. It does not decide what you can grow.
 About 10 minutes a week

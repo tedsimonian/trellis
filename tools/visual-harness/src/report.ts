@@ -151,6 +151,7 @@ function escaped(value: string): string {
  */
 const OUTCOME_ORDER: Readonly<Record<PairOutcome['outcome'], number>> = {
   missing: 0,
+  separate: 0,
   blank: 0,
   drifted: 1,
   matches: 2,
@@ -262,6 +263,28 @@ function whereFor(pair: PairOutcome, measurement: PairMeasurement | null): strin
   if (measurement !== null) return measurement.where;
   if (pair.measurement !== null)
     return 'nothing was judged: the register excused the whole picture';
+  return whyThereIsNoScore(pair);
+}
+
+/**
+ * Why a pair carries no score at all, in the sentence that says what to do.
+ *
+ * Three ways a pair is not looked at whole, and each is fixed differently: an
+ * absent picture is captured, a blank one was captured at a state that drew
+ * nothing and has to be captured again, and a reading that was not read off the
+ * picture beside it is a capture whose two halves came from two moments.
+ *
+ * `whyItWasNotJudged` in `print.ts` is the same three sentences written for a
+ * terminal. Two renderings rather than one string, because the page has room to
+ * say what to do about it and a line of a table has not.
+ *
+ * @param pair - The pair.
+ * @returns The sentence.
+ */
+function whyThereIsNoScore(pair: PairOutcome): string {
+  if (pair.separate.length > 0) {
+    return `${pair.separate.join(', ')}: not read off the picture beside it, so the two halves of that capture were frozen apart`;
+  }
   if (pair.blank.length > 0) return `${pair.blank.join(', ')}: one colour and nothing else`;
   return pair.absent.join(', ');
 }
@@ -340,6 +363,7 @@ function countsFor(counts: CoverageCounts, comparison: Comparison): string {
     [String(counts.matched), 'of those match'],
     [String(counts.excluded), 'pairs the register excused whole'],
     [String(counts.missing), 'pairs with a picture missing'],
+    [String(counts.separate), 'pairs whose reading was not read off the picture beside it'],
     [String(counts.blank), 'pairs with a picture that drew nothing'],
     [widths, counts.widths === 1 ? 'the only width judged' : 'the widths judged'],
   ];
@@ -374,7 +398,7 @@ td.name { font-weight:600; }
 td.where { color:var(--muted); }
 .verdict { border-radius:999px; padding:2px 8px; font-size:12px; white-space:nowrap; border:1px solid currentColor; }
 .verdict.matches { color:var(--good); }
-.verdict.drifted, .verdict.missing, .verdict.blank { color:var(--bad); }
+.verdict.drifted, .verdict.missing, .verdict.separate, .verdict.blank { color:var(--bad); }
 .verdict.excluded { color:var(--quiet); }
 .sheet { margin:0 0 28px; }
 .sheet figcaption { margin-bottom:6px; }

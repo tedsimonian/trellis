@@ -1,3 +1,5 @@
+picture sha256:cd24ee38ca3a5ab40d4b21268d96dd71faa50481f8a8b1b0cb68c493d8d95e47
+
 Trellis
 Tell me where you live and what you have to grow in. I will tell you what to do, one thing at a time, all season.
 Signing you in

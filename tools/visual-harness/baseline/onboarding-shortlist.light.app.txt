@@ -1,3 +1,5 @@
+picture sha256:3137d1b758b12914f907d2dbc5e1fc1b54d1ca8d4073e79f3a060bb1984592cf
+
 7 of 7
 One that suits this bed
 Tick the ones you want. Picked for a south-facing bed in zone 5a that you want food from, starting in August, and every bar fits inside your season.

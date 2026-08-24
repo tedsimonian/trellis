@@ -34,6 +34,7 @@
  * point of it.
  */
 
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 
 /**
@@ -298,25 +299,89 @@ export function describeWords(outcome: WordsOutcome): string {
 }
 
 /**
- * Reads a frozen or fresh reading off the disk.
+ * What a reading names at its head, so that it cannot be read off one picture
+ * and frozen beside another.
  *
- * @param path - Where it is.
- * @returns The reading, or null when there is none there.
+ * **A reading and the picture beside it are two files, and two files can be
+ * written at two different moments.** That is not a hypothetical: on 24 August
+ * 2026 all 134 baseline readings were written sixteen commits after the pictures
+ * they sit beside, so on every surface whose copy had moved inside those sixteen
+ * commits the comparison read the new sentence against itself and reported the
+ * pair as matching, with the old sentence still drawn in the picture. Four
+ * surfaces were stale that way and the run printed "Nothing drifted".
+ *
+ * So a reading opens by naming the picture it was read off, and both readers
+ * refuse a pair whose reading names anything else. The picture is named by the
+ * digest of its own bytes rather than by a date or a commit, because those are
+ * claims about when a file was written and this is a claim about which bytes
+ * were on the screen when the words were read.
  */
-export async function readWords(path: string): Promise<string | null> {
-  try {
-    return await readFile(path, 'utf8');
-  } catch {
-    return null;
-  }
+const STAMP = 'picture sha256:';
+
+/**
+ * The head of a reading and the blank line under it.
+ *
+ * The blank line is what keeps the stamp out of the words: a reading is one line
+ * per piece of copy and an empty line is never one of them, so the body starts
+ * where the first blank line ends and no line of copy can be mistaken for a head
+ * or a head for a line of copy.
+ */
+const STAMPED = new RegExp(`^${STAMP}([0-9a-f]{64})\\n\\n`);
+
+/** A reading, and the picture it says it was read off. */
+export interface Reading {
+  /** The digest of the picture the words were read off. */
+  readonly picture: string;
+  /** The words themselves, one line per piece of copy. */
+  readonly words: string;
 }
 
 /**
- * Writes a reading beside the picture it was taken with.
+ * What a picture is named by, which is the digest of its own bytes.
  *
- * @param path - Where it goes.
- * @param words - The reading.
+ * @param picture - The picture file's bytes.
+ * @returns The digest, in lower-case hexadecimal.
  */
-export async function writeWords(path: string, words: string): Promise<void> {
-  await writeFile(path, words, 'utf8');
+export function pictureNamedBy(picture: Uint8Array): string {
+  return createHash('sha256').update(picture).digest('hex');
+}
+
+/**
+ * Reads a frozen or fresh reading off the disk.
+ *
+ * @param path - Where it is.
+ * @returns The reading, or null when there is none there or it names no picture.
+ *   The two answer the same way on purpose: a reading written before this
+ *   harness stamped one cannot say which picture it was read off, so it is no
+ *   more use than an absent one and is taken again rather than trusted.
+ */
+export async function readReading(path: string): Promise<Reading | null> {
+  let held = '';
+  try {
+    held = await readFile(path, 'utf8');
+  } catch {
+    return null;
+  }
+  const stamp = STAMPED.exec(held);
+  if (stamp?.[1] === undefined) return null;
+  return { picture: stamp[1], words: held.slice(stamp[0].length) };
+}
+
+/**
+ * Writes a reading, naming the picture it was read off.
+ *
+ * The picture's bytes are read back off the disk rather than being carried here
+ * from wherever it was drawn, so what the head names is what a later reader will
+ * digest rather than what the writer believed it had written.
+ *
+ * @param path - Where the reading goes.
+ * @param words - The reading.
+ * @param picture - The bytes of the picture it was read off.
+ */
+export async function writeReading(
+  path: string,
+  words: string,
+  picture: Uint8Array,
+): Promise<void> {
+  await writeFile(path, `${STAMP}${pictureNamedBy(picture)}\n\n${words}`, 'utf8');
 }

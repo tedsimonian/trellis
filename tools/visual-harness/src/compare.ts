@@ -13,7 +13,7 @@
  * green run means now.
  */
 
-import { access, readdir } from 'node:fs/promises';
+import { access, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { isJudgedSurface, judgedSurfaces } from './coverage.js';
@@ -43,7 +43,13 @@ import {
   type Divergence,
   type PictureIdentity,
 } from './register.js';
-import { compareWords, readWords, type WordsOutcome } from './words.js';
+import {
+  compareWords,
+  pictureNamedBy,
+  readReading,
+  type Reading,
+  type WordsOutcome,
+} from './words.js';
 
 /** What a comparison of one pair came to. */
 export type Outcome =
@@ -55,6 +61,14 @@ export type Outcome =
   | 'excluded'
   /** One of the two pictures is not on the disk. */
   | 'missing'
+  /**
+   * A reading on the disk was not read off the picture it sits beside.
+   *
+   * The two halves of one capture were frozen apart, so the pair cannot be
+   * judged: the words would be compared against a screen the picture is not of.
+   * `words.ts` holds the day that happened and what the stamp is.
+   */
+  | 'separate'
   /** One of the two pictures is on the disk and drew nothing. */
   | 'blank';
 
@@ -93,6 +107,14 @@ export interface PairOutcome {
   readonly exclusions: readonly AppliedExclusion[];
   /** The picture files that were asked for and are not there. */
   readonly absent: readonly string[];
+  /**
+   * The reading files that name a picture other than the one they sit beside.
+   *
+   * The reading is named rather than the picture, because the reading is the
+   * half that makes the claim: it says which picture its words were read off,
+   * and a run can only report that the claim is not true of what is on the disk.
+   */
+  readonly separate: readonly string[];
   /**
    * The picture files that are there and carry one colour and nothing else.
    *
@@ -190,7 +212,8 @@ async function widthsIn(directory: string): Promise<readonly number[]> {
 type PicturesRead = PairPictures | { absent: readonly string[] };
 
 /** What a read of a pair's two readings came to. */
-type WordsRead = { words: WordsOutcome } | { absent: readonly string[] };
+type WordsRead =
+  { words: WordsOutcome } | { absent: readonly string[] } | { separate: readonly string[] };
 
 /**
  * Every side of a pair that is not on the disk, the picture and the reading
@@ -218,6 +241,16 @@ function wordsOf(read: WordsRead): WordsOutcome | null {
 }
 
 /**
+ * The readings of a pair that were not read off the pictures beside them.
+ *
+ * @param read - What the readings read came to.
+ * @returns The reading files, frozen side first, empty where the two agree.
+ */
+function separateOf(read: WordsRead): readonly string[] {
+  return 'separate' in read ? read.separate : [];
+}
+
+/**
  * Where the two pictures were read from, or null where one of them was not
  * there, so that a pair missing only its reading still says where its pictures
  * came from.
@@ -241,11 +274,11 @@ function sourcesOf(pictures: PicturesRead): PairSources | null {
  * @param app - What the fresh side answered, or null where it is absent.
  * @returns The absent sides, frozen first.
  */
-function absentSides(
+function absentSides<T>(
   request: CompareRequest,
   file: string,
-  reference: string | null,
-  app: string | null,
+  reference: T | null,
+  app: T | null,
 ): readonly string[] {
   return [
     reference === null ? join(request.baseline, file) : null,
@@ -300,11 +333,56 @@ async function wordsFor(
   width: number,
 ): Promise<WordsRead> {
   const file = wordsFileName(surface, theme, 'app', width);
-  const reference = await readWords(join(request.baseline, file));
-  const app = await readWords(join(request.directory, file));
+  const reference = await readReading(join(request.baseline, file));
+  const app = await readReading(join(request.directory, file));
   const absent = absentSides(request, file, reference, app);
   if (reference === null || app === null) return { absent };
-  return { words: compareWords(reference, app) };
+
+  const separate = (
+    await Promise.all([
+      readOffItsOwnPicture(request.baseline, file, surface, theme, width, reference),
+      readOffItsOwnPicture(request.directory, file, surface, theme, width, app),
+    ])
+  ).filter((named): named is string => named !== null);
+  if (separate.length > 0) return { separate };
+
+  return { words: compareWords(reference.words, app.words) };
+}
+
+/**
+ * Whether one reading was read off the picture it sits beside.
+ *
+ * The picture's file is read again here rather than the raster the comparison
+ * already decoded, because a reading names the bytes of a file and a raster is
+ * what those bytes decode to. Two PNGs that decode to the same pixels are two
+ * different files, and it is the file this is a claim about.
+ *
+ * @param directory - Which side of the pair to look in.
+ * @param file - The reading's file name.
+ * @param surface - The surface, for the picture's own name.
+ * @param theme - The palette, for the picture's own name.
+ * @param width - The width, for the picture's own name.
+ * @param reading - The reading, which names the picture it was read off.
+ * @returns The reading's path where it names another picture, and null where it
+ *   names this one. A picture that cannot be read answers null as well, because
+ *   an absent or unreadable picture is a fault the picture side already reports
+ *   and reporting it twice would name two faults for one file.
+ */
+async function readOffItsOwnPicture(
+  directory: string,
+  file: string,
+  surface: string,
+  theme: Theme,
+  width: number,
+  reading: Reading,
+): Promise<string | null> {
+  let picture: Uint8Array;
+  try {
+    picture = await readFile(join(directory, captureFileName(surface, theme, 'app', width)));
+  } catch {
+    return null;
+  }
+  return pictureNamedBy(picture) === reading.picture ? null : join(directory, file);
 }
 
 /**
@@ -390,6 +468,7 @@ async function comparePairAt(
   const read = await wordsFor(request, surface, theme, width);
   const shared = { surface, theme, width };
   const words = wordsOf(read);
+  const separate = separateOf(read);
   if ('absent' in pictures || 'absent' in read) {
     return {
       ...shared,
@@ -398,8 +477,27 @@ async function comparePairAt(
       words,
       exclusions: [],
       absent: everythingAbsent(pictures, read),
+      separate,
       blank: [],
       sources: sourcesOf(pictures),
+    };
+  }
+  // Before the pictures are looked at, because this is a question about which
+  // screen the two halves of a capture are of rather than about how far apart
+  // they are. A pair whose words were read off another picture cannot be judged
+  // on either axis: the score would be of two pictures and the words of two
+  // other screens.
+  if (separate.length > 0) {
+    return {
+      ...shared,
+      outcome: 'separate',
+      measurement: null,
+      words: null,
+      exclusions: [],
+      absent: [],
+      separate,
+      blank: [],
+      sources: pictures.sources,
     };
   }
   const blank = blankPictures(pictures);
@@ -411,6 +509,7 @@ async function comparePairAt(
       words,
       exclusions: [],
       absent: [],
+      separate,
       blank,
       sources: pictures.sources,
     };
@@ -428,6 +527,7 @@ async function comparePairAt(
     words,
     exclusions,
     absent: [],
+    separate,
     blank: [],
     sources: pictures.sources,
   };
@@ -536,9 +636,13 @@ function staleEntries(
  * names the surface: a directory of pictures taken before this harness read the
  * words is captured again rather than judged half.
  *
- * Only the fresh side is answered, because the frozen side cannot be taken by a
- * comparison: it is refreshed deliberately by `pnpm shots baseline` and a run
- * that quietly took it would be a run that re-baselined itself.
+ * **A capture whose two halves came from two moments names the surface too.**
+ * The reading names the picture it was read off, so a directory holding a
+ * picture from one run and a reading from another is a half-capture as surely
+ * as one missing a file, and taking it again is what fixes it. That is the
+ * output directory only: the frozen side is refreshed deliberately and a
+ * comparison that quietly took it would be a run that re-baselined itself, so a
+ * half-frozen baseline is reported rather than repaired.
  *
  * @param request - Where to look and what for.
  * @param width - The width the capture commands write at.
@@ -551,16 +655,34 @@ export async function missingCaptures(
   const absent = new Set<string>();
   for (const surface of judgedSurfaces().filter((name) => wanted(request.surfaces, name))) {
     for (const theme of request.themes) {
-      const files = [
-        captureFileName(surface, theme, 'app', width),
-        wordsFileName(surface, theme, 'app', width),
-      ];
-      for (const file of files) {
-        if ((await found(file, [request.directory])) === null) absent.add(surface);
-      }
+      if (await incomplete(request.directory, surface, theme, width)) absent.add(surface);
     }
   }
   return [...absent];
+}
+
+/**
+ * Whether one surface's capture in a directory has to be taken again.
+ *
+ * @param directory - Where the captures are.
+ * @param surface - The surface.
+ * @param theme - The palette.
+ * @param width - The width.
+ * @returns Whether a file is absent, or the reading was read off another picture.
+ */
+async function incomplete(
+  directory: string,
+  surface: string,
+  theme: Theme,
+  width: number,
+): Promise<boolean> {
+  const words = wordsFileName(surface, theme, 'app', width);
+  const reading = await readReading(join(directory, words));
+  if (reading === null) return true;
+  if ((await found(captureFileName(surface, theme, 'app', width), [directory])) === null) {
+    return true;
+  }
+  return (await readOffItsOwnPicture(directory, words, surface, theme, width, reading)) !== null;
 }
 
 /** What a run counted, for the three lines every run prints. */
@@ -571,6 +693,8 @@ export interface CoverageCounts {
   readonly excluded: number;
   /** Pairs whose pictures are not on the disk. */
   readonly missing: number;
+  /** Pairs whose reading was not read off the picture beside it. */
+  readonly separate: number;
   /** Pairs one of whose pictures is on the disk and drew nothing. */
   readonly blank: number;
   /** Of the pairs judged, how many matched. */
@@ -592,6 +716,7 @@ export function coverageOf(comparison: Comparison): CoverageCounts {
     compared: count('matches') + count('drifted'),
     excluded: count('excluded'),
     missing: count('missing'),
+    separate: count('separate'),
     blank: count('blank'),
     matched: count('matches'),
     widths: comparison.widths.length,
@@ -601,14 +726,19 @@ export function coverageOf(comparison: Comparison): CoverageCounts {
 /**
  * Whether the run could not do its job, which always fails the command.
  *
- * Four things, and none of them is a finding about the app. A register entry
+ * Five things, and none of them is a finding about the app. A register entry
  * that cannot be read, or one whose region the two sides now agree about, means
  * the exclusions cannot be trusted. A pair with a picture or a words reading
  * missing means that pair was not looked at whole. A pair with a blank picture
- * means the same, and it is the one of the four that hid: a picture that is
- * present and empty was scored eight times before anybody read it, because every
- * check the harness had asked whether a file was there rather than whether
- * anything was in it.
+ * means the same, and it is the one that hid longest: a picture that is present
+ * and empty was scored eight times before anybody read it, because every check
+ * the harness had asked whether a file was there rather than whether anything
+ * was in it.
+ *
+ * A pair whose reading was not read off the picture beside it is the fifth, and
+ * it hid in the same way for the same reason: the two files were there, so the
+ * run read one of each and said the pair matched. `words.ts` holds the day that
+ * cost five surfaces.
  *
  * Each of those is the instrument being broken or the work having silently
  * skipped, and a run that reported any of them while exiting 0 would be a check
@@ -621,9 +751,12 @@ export function runCouldNotDoItsJob(comparison: Comparison): boolean {
   return (
     comparison.registerFaults.length > 0 ||
     comparison.stale.length > 0 ||
-    comparison.pairs.some((pair) => pair.outcome === 'missing' || pair.outcome === 'blank')
+    comparison.pairs.some((pair) => NOT_LOOKED_AT.includes(pair.outcome))
   );
 }
+
+/** The three outcomes that mean a pair was not looked at whole. */
+const NOT_LOOKED_AT: readonly Outcome[] = ['missing', 'separate', 'blank'];
 
 /**
  * Whether any pair the run judged fell short of the thresholds.

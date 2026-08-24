@@ -4,9 +4,10 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { writeCapture } from './capture.test-helper.js';
 import { anythingDrifted, compare, coverageOf, runCouldNotDoItsJob } from './compare.js';
-import { captureFileName, DEVICE_HEIGHT, DEVICE_WIDTH, wordsFileName } from './device.js';
-import { canvasOf, fill, writeRaster, type Canvas } from './raster.js';
+import { DEVICE_HEIGHT, DEVICE_WIDTH } from './device.js';
+import { canvasOf, fill, type Canvas } from './raster.js';
 import {
   appliesTo,
   authorityOf,
@@ -15,7 +16,6 @@ import {
   registerFaults,
   type Divergence,
 } from './register.js';
-import { writeWords } from './words.js';
 
 /**
  * The register is the one part of this instrument that can lie, so it is the
@@ -185,16 +185,13 @@ describe('a register read against real pictures', () => {
     }
     const repainted = ground();
     fill(repainted, BAND, DRIFTED);
+    // Both sides say the same thing, so that everything measured here is a fact
+    // about the pictures. `words.test.ts` is where the other axis lives.
     for (const surface of ['tasks', 'you']) {
-      await writeRaster(join(baseline, captureFileName(surface, 'light', 'app')), proto);
-      // Both sides say the same thing, so that everything measured here is a
-      // fact about the pictures. `words.test.ts` is where the other axis lives.
-      for (const where of [baseline, directory]) {
-        await writeWords(join(where, wordsFileName(surface, 'light', 'app')), WORDS);
-      }
+      await writeCapture(baseline, surface, 'light', proto, WORDS);
     }
-    await writeRaster(join(directory, captureFileName('tasks', 'light', 'app')), striped);
-    await writeRaster(join(directory, captureFileName('you', 'light', 'app')), repainted);
+    await writeCapture(directory, 'tasks', 'light', striped, WORDS);
+    await writeCapture(directory, 'you', 'light', repainted, WORDS);
   });
 
   afterAll(async () => {
