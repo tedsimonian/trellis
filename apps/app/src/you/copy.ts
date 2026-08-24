@@ -147,10 +147,13 @@ export function spacesLine(count: number): string {
  *
  * **The card corrected its own third verb on 24 August 2026** and now writes
  * "Add, rename or rest a space", because the captain answered archiving with
- * resting and deleting. That leaves this line exactly where it was: resting a
- * space is drawn on `garden-paused-space.html` and is built nowhere, so the
- * third verb is still a promise this row cannot keep. It comes back the day
- * either act exists.
+ * resting and deleting. That leaves this line exactly where it was. Deleting a
+ * space was built the same day, on the space's own block, but the card's third
+ * verb is resting rather than deleting: resting is drawn on
+ * `garden-paused-space.html` and is built nowhere, so the verb the row would
+ * take is still a promise it cannot keep. It comes back the day a space can be
+ * rested, and putting a fourth verb here instead would be this file writing a
+ * sentence the design system did not.
  */
 export const SEE_THE_GARDEN = 'Add or rename a space';
 
