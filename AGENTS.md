@@ -744,6 +744,8 @@ That is why nothing about an existing garden reads differently: the same three f
 There is no write path to reach: `0033` fails against the development project and `0035` is written and unapplied, so a new function would fail on every project the app can reach today.
 The cost is stated: a gardener who changes their city and then reinstalls describes their next bed against the city their garden is in.
 It is the same shape `garden/measured-cells.ts` is in, and it goes onto the account with the migration that carries it.
+So the only thing that can refuse a change is device storage, and a refusal is said rather than swallowed: `useCity` puts the held city back and `screens/place-screen.tsx` draws the card `component-surfaces.html` already draws over the two unit rows, over the control that is the retry and with none of its own.
+`couldNotSaveCity` is that sentence and it is an extension, because the card publishes no failure at all; see `docs/design-requests/2026-08-24-changing-the-city-a-new-bed-is-planned-against.md`, which holds the four gaps the built screens ran into.
 
 **The first row under `Your garden` leads with the city, and the zone is the line under it.**
 It led with the zone until 24 August 2026, which is something the product worked out rather than something the gardener said, and it is why somebody who had moved could not find where to say so.

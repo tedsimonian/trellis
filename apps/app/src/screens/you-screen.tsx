@@ -403,6 +403,92 @@ function accountRows(session: Session, onOpenAccount: () => void): readonly Pick
 }
 
 /**
+ * The `How I reach you` group, drawn whole or not at all.
+ *
+ * A heading is never drawn over nothing, and this group's one row is the
+ * account's own answer, so it waits on that read rather than being drawn from a
+ * default: drawing the default would tell a gardener something they had already
+ * changed, for as long as the read took.
+ *
+ * @param props.reach - What the account says about being reached.
+ * @param props.onOpenMessage - Where the row stating the daily message leads.
+ * @returns The group, or nothing while the account has not answered.
+ */
+function ReachGroup({
+  reach,
+  onOpenMessage,
+}: {
+  readonly reach: ReachHandle;
+  readonly onOpenMessage: () => void;
+}): React.JSX.Element | null {
+  // Whether anything the product sends would actually arrive. Followed rather
+  // than read once, so the row states what the phone says now: see
+  // `notify/permission-watch.ts`.
+  const notificationsOn = notificationsAreOn(useNotificationPermission());
+  if (!reach.ready) {
+    return null;
+  }
+  return (
+    <PickGroup
+      label={HOW_I_REACH_YOU}
+      rows={reachRows(reach.reach, notificationsOn, onOpenMessage)}
+    />
+  );
+}
+
+/**
+ * What the two unit rows say when a change could not be saved.
+ *
+ * Above the two rows and never under them, because those rows are the retry it
+ * offers, and with no control of its own for the same reason. Both rows state
+ * what the account still holds: a change that did not land does not move a
+ * mark, which is what `screens-daily-message.html` requires of an account
+ * setting.
+ *
+ * @param props.units - The account's two unit settings, and their setters.
+ * @returns The card, or nothing while nothing has failed.
+ */
+function UnitsSaveFailure({
+  units,
+}: {
+  readonly units: UnitPreferencesHandle;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (!units.saveFailed) {
+    return null;
+  }
+  return (
+    <View style={styles.saveFailed}>
+      <FailureCard
+        heading={FAILED_HEADING}
+        sentence={couldNotSaveUnitsSentence(units.preferences)}
+      />
+    </View>
+  );
+}
+
+/**
+ * The `How I show it` group, drawn whole or not at all.
+ *
+ * Four device-held answers that settle together, so the group waits on both
+ * reads for the reason `ReachGroup` waits on its one.
+ *
+ * @param props.units - The account's two unit settings, and their setters.
+ * @returns The group, or nothing while either answer is still being read.
+ */
+function AppearanceGroup({
+  units,
+}: {
+  readonly units: UnitPreferencesHandle;
+}): React.JSX.Element | null {
+  const theme = useThemeHandle();
+  if (!units.ready || !theme.ready) {
+    return null;
+  }
+  return <PickGroup label={HOW_I_SHOW_IT} rows={appearanceRows(units, theme)} />;
+}
+
+/**
  * The You tab.
  *
  * @param props.session - The live session.
@@ -440,25 +526,17 @@ export function YouScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
-  const theme = useThemeHandle();
   const clock = useClock();
   const today = deviceDateOf(clock);
   const season = useSeason();
-  // Whether anything the product sends would actually arrive. Followed rather
-  // than read once, so the row states what the phone says now: see
-  // `notify/permission-watch.ts`.
-  const notificationsOn = notificationsAreOn(useNotificationPermission());
-  // A heading is never drawn over nothing. `How I reach you` is one row and it
-  // is the account's answer, so the whole group waits on that read; `How I show
-  // it` is four device-held answers that settle together, so it waits on both of
-  // those. Drawing either from its default would tell a gardener something they
-  // had already changed, for as long as the read took.
+  // A heading is never drawn over nothing, so two of the four groups decide for
+  // themselves whether they can be drawn at all; `ReachGroup` and
+  // `AppearanceGroup` each say what they are waiting on.
   //
-  // The other two groups need no gate. `Your account` states the session that
-  // mounted this tree, and `Your garden` states a season already on the device;
-  // the one row of it that is on the account joins the two that are not, which
+  // The other two need no gate. `Your account` states the session that mounted
+  // this tree, and `Your garden` states a season already on the device; the one
+  // row of it that is on the account joins the two that are not, which
   // `gardenRows` gives its reason for.
-  const settingsAreKnown = units.ready && theme.ready;
 
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
@@ -479,28 +557,9 @@ export function YouScreen({
               onOpenTime,
             )}
           />
-          {reach.ready ? (
-            <PickGroup
-              label={HOW_I_REACH_YOU}
-              rows={reachRows(reach.reach, notificationsOn, onOpenMessage)}
-            />
-          ) : null}
-          {units.saveFailed ? (
-            <View style={styles.saveFailed}>
-              {/* Above the two rows and never under them, because those rows are
-                  the retry it offers, and with no control of its own for the
-                  same reason. Both rows state what the account still holds: a
-                  change that did not land does not move a mark, which is what
-                  `screens-daily-message.html` requires of an account setting. */}
-              <FailureCard
-                heading={FAILED_HEADING}
-                sentence={couldNotSaveUnitsSentence(units.preferences)}
-              />
-            </View>
-          ) : null}
-          {settingsAreKnown ? (
-            <PickGroup label={HOW_I_SHOW_IT} rows={appearanceRows(units, theme)} />
-          ) : null}
+          <ReachGroup onOpenMessage={onOpenMessage} reach={reach} />
+          <UnitsSaveFailure units={units} />
+          <AppearanceGroup units={units} />
           <PickGroup label={YOUR_ACCOUNT} rows={accountRows(session, onOpenAccount)} />
         </ScrollView>
       </ContentBlock>

@@ -2,6 +2,7 @@ import { render, screen, userEvent } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
+import { FAILED_HEADING } from '../day/copy';
 import { loadSeason } from '../day/season';
 import { METRIC } from '../day/season.test-helper';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
@@ -16,6 +17,7 @@ import {
   WHAT_THE_RECORD_SAYS,
   WHERE_THESE_COME_FROM,
   bedsKeepTheirCity,
+  couldNotSaveCity,
   zoneLine,
 } from '../you/copy';
 import { PlaceScreen } from './place-screen';
@@ -73,12 +75,14 @@ function seededCity(): AccountCity {
  * @param city - The city under it, or the seeded garden's own.
  * @param onBack - The way back to the You tab.
  * @param onChange - The way to the location question.
+ * @param saveFailed - Whether the last change was refused by the device.
  */
 async function draw(
   scheme: ColorScheme,
   city: AccountCity = seededCity(),
   onBack: () => void = () => undefined,
   onChange: () => void = () => undefined,
+  saveFailed = false,
 ): Promise<void> {
   palette.scheme = scheme;
   await render(
@@ -90,6 +94,7 @@ async function draw(
         city={city}
         onBack={onBack}
         onChange={onChange}
+        saveFailed={saveFailed}
         units={METRIC}
       />
     </ThemeProvider>,
@@ -196,5 +201,45 @@ describe.each(SCHEMES)('the terrain guard, in %s', (scheme) => {
       backgroundColor: color('status.due.surface', scheme),
       borderColor: color('status.due.line', scheme),
     });
+  });
+});
+
+/**
+ * How many controls the screen carries: the way back, the disclosure over the
+ * source note, and the way to change the city.
+ *
+ * Counted so that the failure card cannot quietly grow one of its own: it offers
+ * no retry, because the control under it already is one.
+ */
+const CONTROLS_ON_THE_SCREEN = 3;
+
+describe('a change the device would not keep', () => {
+  it('says nothing at all where the last change was kept', async () => {
+    await draw('light');
+
+    expect(screen.queryByText(FAILED_HEADING)).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(CONTROLS_ON_THE_SCREEN);
+  });
+
+  it('names the city that still stands, over the control that is the retry', async () => {
+    const city = seededCity();
+    await draw(
+      'light',
+      city,
+      () => undefined,
+      () => undefined,
+      true,
+    );
+
+    // The city has not moved, because nothing is stated until it is stored, and
+    // the sentence names what a new bed is still planned against.
+    expect(screen.getByText(FAILED_HEADING)).toBeTruthy();
+    expect(screen.getByText(couldNotSaveCity(city.location.label))).toBeTruthy();
+    expect(screen.getByText(city.location.label)).toBeTruthy();
+
+    // No control of its own: the one under it is the way to try again, and the
+    // card adds nothing beside it.
+    expect(screen.getByRole('button', { name: CHANGE_MY_CITY })).toBeTruthy();
+    expect(screen.getAllByRole('button')).toHaveLength(CONTROLS_ON_THE_SCREEN);
   });
 });

@@ -989,6 +989,9 @@ function PlaceRoute({
       onChange={() => {
         navigation.navigate('City');
       }}
+      // The change is written on the way off the flow, so the screen it lands
+      // back on is where a device that would not keep it has to say so.
+      saveFailed={city.saveFailed}
       units={units.preferences}
     />
   );

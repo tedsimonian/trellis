@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadSeason } from '../day/season';
 import { ThemeProvider } from '../theme';
 import { cityOf, type AccountCity } from '../you/city';
-import { bedsKeepAndNewBedsUse, keepCity, useCityFromNowOn, zoneLine } from '../you/copy';
+import { bedsKeepAndNewBedsUse, keepCity, takeCity, zoneLine } from '../you/copy';
 import type { ChangeCityHandle } from '../you/use-change-city';
 import { ChangeCityScreen } from './change-city-screen';
 
@@ -122,9 +122,7 @@ describe('what the two controls do', () => {
     const pressed: string[] = [];
     await draw('light', pressed);
 
-    await userEvent.press(
-      screen.getByRole('button', { name: useCityFromNowOn(found().location.label) }),
-    );
+    await userEvent.press(screen.getByRole('button', { name: takeCity(found().location.label) }));
 
     expect(pressed).toStrictEqual(['take']);
   });
@@ -133,7 +131,9 @@ describe('what the two controls do', () => {
     const pressed: string[] = [];
     await draw('light', pressed);
 
-    await userEvent.press(screen.getByRole('button', { name: keepCity(standing().location.label) }));
+    await userEvent.press(
+      screen.getByRole('button', { name: keepCity(standing().location.label) }),
+    );
 
     expect(pressed).toStrictEqual(['keep']);
   });

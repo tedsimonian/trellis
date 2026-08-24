@@ -216,7 +216,6 @@ function reducePhase(
   }
 }
 
-
 /** Every curated crop, as the list the shortlist narrows. */
 const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
 

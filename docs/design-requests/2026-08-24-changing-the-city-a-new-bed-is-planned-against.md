@@ -1,11 +1,11 @@
-# Changing the city: two gaps the built screens ran into
+# Changing the city: four gaps the built screens ran into
 
 Staged for hand-back to the design project.
 Nothing here was written into the design system: firstmate owns every write to it.
 Each item names the card it belongs beside, what the app does today, and why.
 
 Raised 24 August 2026, building `screens-your-city.html` and the corrected first row of `component-surfaces.html`.
-Both screens are drawn and both were followed; these are the two places the drawings do not reach and the app had to decide something.
+Both screens are drawn and both were followed; these are the places the drawings do not reach and the app had to decide something.
 
 ## 1. The give-back says nothing where the new season is shorter
 
@@ -23,7 +23,7 @@ What the system is being asked for is either the missing clause or a ruling that
 Silence is defensible: the two figures are side by side and the shorter season is not a warning, because nothing about it has gone wrong.
 It is worth settling all the same, because a gardener who moves north is the case the sentence would matter most in.
 
-`A_LONGER_SEASON` in `apps/app/src/you/copy.ts` is the one string, and the branch it hangs on is one line in `recordLine` in `apps/app/src/screens/change-city-screen.tsx`.
+`A_LONGER_SEASON` in `apps/app/src/you/copy.ts` is the one string, and the branch it hangs on is one line in `foundRecordLine` in `apps/app/src/screens/change-city-screen.tsx`.
 
 ## 2. The band on the give-back has no published mark
 
@@ -58,3 +58,19 @@ The app inflects the count and rephrases the second half of the first sentence, 
 
 Both are marked as extensions where they are written, in `apps/app/src/you/copy.ts`.
 The system publishing its own singular would retire both.
+
+## 4. The city screen has no published failure state
+
+`screens-your-city.html` publishes six strings and none of them is a failure.
+Its own React Native note is why: it has the change writing a column on the profile, where every write path in this product already says what it could not do.
+
+The app cannot write that column today, for the reasons `AGENTS.md` records against `0033` and `0035`, so the change is kept on the handset and the one thing that can refuse it is device storage.
+A press that is refused and says nothing would be a press dropped in silence, which is the one thing every other account setting in this product is built not to do.
+
+So the city screen carries the card `component-surfaces.html` already draws over the two unit rows, in the same place and to the same rule: over the control, with no control of its own, naming what is still true.
+
+> I still plan a new bed against Minneapolis, and nothing has changed. Try again.
+
+`couldNotSaveCity` in `apps/app/src/you/copy.ts` is the one string and it is marked as an extension where it is written.
+It is in the agent's own first person, unlike the three sentences it is built beside, because the planning is the product's where getting a message and reading a figure are the gardener's.
+The ask is whether that is the right voice for this card, and the whole item retires the day the answer lives on the account.

@@ -95,7 +95,13 @@ export function reduceChangeCity(
     case 'found':
       // The matches go with the answer, so coming back to the question opens it
       // on the field rather than on a list the gardener has already chosen from.
-      return { ...state, phase: { kind: 'asking' }, matches: [], found: action.city, step: 'found' };
+      return {
+        ...state,
+        phase: { kind: 'asking' },
+        matches: [],
+        found: action.city,
+        step: 'found',
+      };
     case 'typeATown':
       return { ...state, phase: { kind: 'asking' }, step: 'town' };
     case 'setTown':

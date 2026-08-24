@@ -106,6 +106,8 @@ Bed 11
 What you call this bed
 Bed 12
 What you call this bed
+Minneapolis, MN
+Where this bed is. The whole season is planned against the weather here.
 Add a space
 Tasks
 Garden

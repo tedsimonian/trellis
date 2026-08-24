@@ -132,12 +132,12 @@ export function spacesLine(count: number): string {
  * What that row leads to, which is the Garden tab and what a gardener can do
  * there to a space.
  *
- * `component-surfaces.html` writes it "Add, rename or archive a space", and it
+ * `component-surfaces.html` wrote it "Add, rename or archive a space", and it
  * did none of the three until 2026-08-13, when it became the day's own way in to
  * the garden instead: the row switches to the Garden tab, and a mark promising a
  * destination is drawn only where the destination exists. Adding a space landed
  * behind that tab, renaming landed with the naming card, and archiving is not
- * built anywhere in the product and no card draws it.
+ * built anywhere in the product.
  *
  * So two of the card's three verbs come back and the third does not. It is a
  * subtraction from the system's own sentence rather than a phrase written here:
@@ -145,7 +145,12 @@ export function spacesLine(count: number): string {
  * nothing a gardener can reach is absent for the same reason the whole line was
  * replaced in the first place.
  *
- * Archiving comes back to this line the day it is drawn and built.
+ * **The card corrected its own third verb on 24 August 2026** and now writes
+ * "Add, rename or rest a space", because the captain answered archiving with
+ * resting and deleting. That leaves this line exactly where it was: resting a
+ * space is drawn on `garden-paused-space.html` and is built nowhere, so the
+ * third verb is still a promise this row cannot keep. It comes back the day
+ * either act exists.
  */
 export const SEE_THE_GARDEN = 'Add or rename a space';
 
@@ -447,6 +452,9 @@ const NOTHING_HAS_CHANGED = ' and nothing has changed. Try again.';
 /** The same first half for the two unit rows, whose answer is what a gardener reads. */
 const STILL_READ = 'You still read ';
 
+/** The same first half for the city, whose answer is what a new bed is planned against. */
+const STILL_PLAN_AGAINST = 'I still plan a new bed against ';
+
 /**
  * The half after that answer, which offers the two rows themselves as the retry.
  *
@@ -593,6 +601,33 @@ export function zoneAndFrostLine(zone: string, day: string): string {
  * ------------------------------------------------------------------------ */
 
 /**
+ * What the card over the city says when the device would not keep a change.
+ *
+ * The heading is `FAILED_HEADING`, which `component-surfaces.html` states word
+ * for word, and this is the sentence under it, in the construction the three
+ * sentences above already use: what is still true, then that nothing moved,
+ * then the control as the retry. The answer it names is the city the screen is
+ * still drawing, which is the one a new bed is still planned against.
+ *
+ * The words after the verb are the screen's own line, "This is what I plan a new
+ * bed against", so the sentence a gardener reads after a failure and the
+ * sentence they read before it name the same thing. It is in the agent's own
+ * first person for the same reason that line is: the planning is the product's,
+ * where getting a message and reading a figure are the gardener's.
+ *
+ * **An extension, marked as one.** `screens-your-city.html` publishes six
+ * strings and none of them is a failure, because the card's own React Native
+ * note has the change writing a profile column rather than this handset. It
+ * goes back to the system with the rest of this screen's failure state.
+ *
+ * @param city - The city the screen still states.
+ * @returns The sentence under the heading.
+ */
+export function couldNotSaveCity(city: string): string {
+  return `${STILL_PLAN_AGAINST}${city}${NOTHING_HAS_CHANGED}`;
+}
+
+/**
  * The title of the screen the city row opens.
  *
  * `screens-your-city.html` names the screen, and the name is the correction:
@@ -600,9 +635,6 @@ export function zoneAndFrostLine(zone: string, day: string): string {
  * it, so it is titled after the answer rather than after the record.
  */
 export const PLACE_TITLE = 'Your city';
-
-/** The kicker over the place the garden is in, in the shape onboarding's give-back uses. */
-export const YOUR_GARDEN_IS_IN = 'Your garden is in';
 
 /**
  * What the city on this screen is for, under the city itself.
@@ -658,17 +690,22 @@ export function bedsKeepTheirCity(beds: number, city: string): string {
  * @returns The band's sentence.
  */
 export function bedsKeepAndNewBedsUse(beds: number, kept: string, taken: string): string {
-  const keeping = beds === 1 ? `Your bed keeps ${kept}.` : `Your ${String(beds)} beds keep ${kept}.`;
+  const keeping =
+    beds === 1 ? `Your bed keeps ${kept}.` : `Your ${String(beds)} beds keep ${kept}.`;
   return `${keeping} New beds will use ${taken}.`;
 }
 
 /**
  * The control that takes the new city, which is the card's own filled one.
  *
+ * Named for what pressing it does rather than for the words on it, which is
+ * what keeps `keepCity` beside it as its pair, and it is what stops a copy
+ * builder reading as a React hook.
+ *
  * @param city - The city they have just found.
  * @returns The label.
  */
-export function useCityFromNowOn(city: string): string {
+export function takeCity(city: string): string {
   return `Use ${city} from now on`;
 }
 

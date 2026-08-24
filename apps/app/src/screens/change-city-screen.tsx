@@ -1,8 +1,8 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { dateOfDayOfYear, dayAndMonth, deviceDateOf } from '../day/calendar';
-import { frostDatesLine, seasonLengthLine } from '../onboarding/copy';
+import { deviceDateOf } from '../day/calendar';
+import { recordLine } from '../onboarding/give-back';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
 import { Band } from '../ui/band';
@@ -19,7 +19,7 @@ import {
   PLACE_TITLE,
   bedsKeepAndNewBedsUse,
   keepCity,
-  useCityFromNowOn,
+  takeCity,
   zoneLine,
 } from '../you/copy';
 import type { ChangeCityHandle } from '../you/use-change-city';
@@ -112,17 +112,11 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * @param today - The date the phone thinks it is.
  * @returns The card's body.
  */
-function recordLine(city: AccountCity, standing: AccountCity, today: string): string {
+function foundRecordLine(city: AccountCity, standing: AccountCity, today: string): string {
   const { climate } = city;
-  const lastFrost = dateOfDayOfYear(today, climate.last_spring_frost.p50_day_of_year);
-  const firstFrost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
-  const dates =
-    lastFrost === null || firstFrost === null
-      ? ''
-      : `${frostDatesLine(dayAndMonth(lastFrost), dayAndMonth(firstFrost))} `;
   const longer =
     climate.growing_season_days > standing.climate.growing_season_days ? ` ${A_LONGER_SEASON}` : '';
-  return `${dates}${seasonLengthLine(climate.growing_season_days)}${longer}`;
+  return `${recordLine(climate, today)}${longer}`;
 }
 
 /**
@@ -152,7 +146,7 @@ function GiveBack({
       <LeafIcon color={color('status.growth.base', scheme)} size={tokens.icon.size.xl} />
       <Text style={styles.place}>{found.location.label}</Text>
       <Card
-        body={recordLine(found, standing, today)}
+        body={foundRecordLine(found, standing, today)}
         heading={zoneLine(found.climate.hardiness_zone)}
         rule="growth"
       />
@@ -217,7 +211,7 @@ function Foot({
   if (flow.step === 'found' && found !== null) {
     return (
       <>
-        <PrimaryButton label={useCityFromNowOn(found.location.label)} onPress={flow.take} />
+        <PrimaryButton label={takeCity(found.location.label)} onPress={flow.take} />
         <QuietButton label={keepCity(standing.location.label)} onPress={flow.keep} />
       </>
     );

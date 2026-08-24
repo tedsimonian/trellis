@@ -2,12 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
 import type { AccountCity } from './city';
-import {
-  NO_CHANGE,
-  backFromStep,
-  reduceChangeCity,
-  type ChangeCityState,
-} from './change-city';
+import { NO_CHANGE, backFromStep, reduceChangeCity, type ChangeCityState } from './change-city';
 
 /**
  * Walking between the two screens `screens-your-city.html` draws.

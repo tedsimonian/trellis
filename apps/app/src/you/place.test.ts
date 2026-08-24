@@ -125,7 +125,9 @@ describe('the figures', () => {
     };
     const figureOn = (today: string): string =>
       answerOf(
-        placeDetail(cityWith(cell), today, METRIC, ONE_BED).figures.find((row) => row.name === LAST_FROST),
+        placeDetail(cityWith(cell), today, METRIC, ONE_BED).figures.find(
+          (row) => row.name === LAST_FROST,
+        ),
       );
 
     expect(figureOn('2027-06-15')).toBe('1 March');
@@ -142,7 +144,12 @@ describe('the figures', () => {
   });
 
   it('names the soil gate in the gardener’s own scale', () => {
-    const detail = placeDetail(cityWith({ soil_temp_10c_day_of_year: 100 }), TODAY, IMPERIAL, ONE_BED);
+    const detail = placeDetail(
+      cityWith({ soil_temp_10c_day_of_year: 100 }),
+      TODAY,
+      IMPERIAL,
+      ONE_BED,
+    );
     const gate = formatMeasurement({ value: SOIL_TEMPERATURE_GATE_C, unit: 'C' }, IMPERIAL);
 
     expect(detail.figures).toContainEqual({
@@ -152,7 +159,12 @@ describe('the figures', () => {
   });
 
   it('leaves the soil out rather than guessing at it, where the cell has no gate', () => {
-    const detail = placeDetail(cityWith({ soil_temp_10c_day_of_year: null }), TODAY, METRIC, ONE_BED);
+    const detail = placeDetail(
+      cityWith({ soil_temp_10c_day_of_year: null }),
+      TODAY,
+      METRIC,
+      ONE_BED,
+    );
     const gate = formatMeasurement({ value: SOIL_TEMPERATURE_GATE_C, unit: 'C' }, METRIC);
 
     expect(detail.figures.map((row) => row.name)).not.toContain(soilWarmEnoughLine(gate));

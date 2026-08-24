@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { dateOfDayOfYear, dayAndMonth, deviceDateOf } from '../../day/calendar';
+import { deviceDateOf } from '../../day/calendar';
 import {
   COULD_NOT_PLACE_YOU,
   FINDING_YOU,
@@ -21,9 +21,8 @@ import {
   WHICH_TOWN_BODY,
   WHY_LOCATION,
   WRONG_CITY,
-  frostDatesLine,
-  seasonLengthLine,
 } from '../../onboarding/copy';
+import { recordLine } from '../../onboarding/give-back';
 import type { PlaceQuestionHandle } from '../../onboarding/place-question';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../theme';
@@ -241,18 +240,12 @@ export function FoundScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
     );
   }
   const { climate } = place;
-  const lastFrost = dateOfDayOfYear(today, climate.last_spring_frost.p50_day_of_year);
-  const firstFrost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
-  const dates =
-    lastFrost === null || firstFrost === null
-      ? ''
-      : `${frostDatesLine(dayAndMonth(lastFrost), dayAndMonth(firstFrost))} `;
   return (
     <>
       <Text style={styles.kicker}>{FOUND_YOU}</Text>
       <Text style={styles.place}>{place.location.label}</Text>
       <Card
-        body={`${dates}${seasonLengthLine(climate.growing_season_days)}`}
+        body={recordLine(climate, today)}
         heading={zoneLine(climate.hardiness_zone)}
         rule="growth"
       />
