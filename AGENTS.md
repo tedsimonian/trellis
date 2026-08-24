@@ -782,9 +782,14 @@ The technique behind a figure and the reason a job is being asked for now are tw
 **Three surfaces state a figure in the design system's `table.data`, and exactly one component draws it.**
 `apps/app/src/ui/figures-table.tsx` is that component and `apps/app/src/figures.ts` is the row it takes: a name, and an answer as runs, where a run is either a measurement or the words standing around one.
 The task detail view, the place screen and onboarding's read-back all write that row, and none of them draws a table.
-The runs are what let one row say `1.5 m` **by** `0.6 m`, and the read-back had hand-rolled a second table until 2026-08-22 because the row could not say it: that copy drew no hairline under any row and halved the cell's padding, which made the card 55dp shorter than the drawing of it.
-The furniture is the class's own, `border.hairline` under every row and `space.xs` above and below each cell, and a caller holds no margin over the table because the first cell's own padding is the gap.
-How the table marks a measurement out, and whether the row name sits in primary or secondary ink, is an open question waiting on the captain; the point of one component is that the answer lands once.
+The runs are what let one row say `1.5 m` **by** `1 m`, and the read-back had hand-rolled a second table until 2026-08-22 because the row could not say it: that copy drew no hairline under any row and halved the cell's padding, which made the card 55dp shorter than the drawing of it.
+**Every step of `table.data td`'s `padding: 8px 12px` belongs to the cell, and the row carries the hairline and nothing else.**
+`CELL_PADDING` in that component is the pair, `space.xs` above and below and `space.sm` at each end, so the 12 is spent twice between two neighbouring cells and once at each outer edge of the table.
+Both halves sat on the row until 24 August 2026, the 12 as a `gap`, which spends it once across the middle and nought at the two ends: the figure sat hard against the card's right edge and the hairline started where no cell did.
+Captain's decision of the same day, restating what the card already drew.
+A caller holds no margin over the table, because the first cell's own padding is the gap to whatever stands above it.
+**How the table marks a measurement out is settled and it is ink, never weight**: the row name is `text.secondary`, the figure is `text.primary`, and the weight is one throughout.
+The captain settled it on 24 August 2026 in the app's favour and corrected the card, because following the card as drawn needed a semibold body step the scale does not publish: `bodyMedium` is 15 on 22 at weight 400 and the nearest semibold is `titleMedium` at 17 on 23, which is a heading step and would draw the figure larger than the row it stands in.
 
 **One action, two labels: the day says `Done` and the detail view says the job's own words, as in `I have sown them`.**
 The captain settled it on 2026-08-17, decision `task-detail-primary-label`.
@@ -1424,6 +1429,17 @@ The schema will not accept a greenhouse space without a profile, and the other f
 Purpose decides what is offered and the weekly time budget decides how many, and `shortlist.test.ts` changes one while holding the other.
 A crop the place cannot grow is never on either list: `struggleFor` checks season, then cover, then whether this space could start it at all, then container, then depth, then sun.
 A crop the product could build no sowing job for is on no list at all, and that check runs before every one of those; see the confidence entry under "Things that are load bearing".
+
+**The read-back's depth verdict is measured against the deepest crop this space would really be offered, never against the whole catalogue.**
+Captain's decision, 24 August 2026.
+`offeredBeforeDepth` in `apps/app/src/onboarding/shortlist.ts` is that set and `readBackFrom` in `onboarding/facts.ts` is the one place it meets the sentence, so the read-back at step 3 and the shortlist at step 7 cannot disagree about the same bed.
+**Depth cannot narrow the set the depth verdict is measured against**, or the deepest crop left in it always fits and the verdict can only ever say yes, so every container is measured at `DEPTH_NOT_YET_LOOKED_AT` and every other count is asked exactly as the shortlist asks it.
+Purpose is not one of them, because it is step 5 and this is step 3.
+The catalogue has a cliff in it rather than a spread: two curated records ask for 61 cm and every other one asks for 30.5 cm or less, so the comparison set picks one of two numbers rather than shading the answer.
+Measured over all five depth bands in both unit systems, and the two tables answer alike at every rung: an open Minneapolis bed in March still reads deep enough on 1 band of 5, because it really can grow a cantaloupe; the same bed on 1 June reads 2 of 5, because both 61 cm records are gone once their 3 May to 5 May window has passed; a pot reads 2 of 5; and a windowsill tray reads 5 of 5 against the basil at 10.2 cm, where against the whole catalogue not one rung did.
+`apps/app/src/onboarding/read-back-verdict.test.ts` walks that ladder, so the distribution is a fact rather than an impression.
+The verdict also stopped promising a list on the same day: it read "Deep enough for everything on your list" at step 3 of 7 while the list is made at step 7, and it reads `Deep enough for anything I could suggest` now.
+The other verdict is unchanged, because it never claimed a list and names the crop it means in its own next clause.
 
 **"Grow it anyway" overrules eight of those nine refusals and is refused on the ninth.**
 `apps/app/src/onboarding/grow-anyway.ts` is the whole rule, and both flows call it, so setting a garden up and adding to one later answer a press the same way.

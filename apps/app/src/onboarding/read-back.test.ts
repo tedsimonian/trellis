@@ -18,7 +18,14 @@ import { containerNoun, deepestRooting, lengthIn, readBackRows, type ReadBack } 
  * and these assert the figure.
  */
 
-/** Every curated record, which is what the read-back's last line is read off. */
+/**
+ * The crops the read-back is told are on offer, which is what its last line reads.
+ *
+ * Every curated record here, because what this file is about is what the module
+ * says about a set it is handed. Which crops a space is really offered is the
+ * shortlist's own judgement and moves with the day, and `read-back-verdict.test.ts`
+ * is where that is measured, over every depth band in both unit systems.
+ */
 const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
 
 /** One row, so a row that stopped being drawn fails here by name. */
@@ -210,7 +217,7 @@ describe('the depth row against what the gardener actually answered', () => {
 });
 
 describe('the line under the rows', () => {
-  it('names the deepest curated crop, whichever record that turns out to be', () => {
+  it('names the deepest crop on offer, whichever record that turns out to be', () => {
     const deepest = deepestRooting(CATALOGUE);
     expect(deepest).not.toBeNull();
     const line = readBackRows(TWO_BEDS, METRIC, CATALOGUE)?.depthLine ?? '';

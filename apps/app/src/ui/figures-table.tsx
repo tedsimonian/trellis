@@ -39,7 +39,7 @@ import { textStyle, useThemed } from '../theme';
  *
  * **`even`** is one share each, which is what the read-back's card draws: its
  * two widest cells are near enough equal ("Two raised beds" against
- * "1.5 m by 0.6 m"), so a browser gives them a share apiece and every answer
+ * "1.5 m by 1 m"), so a browser gives them a share apiece and every answer
  * starts at the same place.
  */
 const COLUMNS = {
@@ -51,6 +51,29 @@ const COLUMNS = {
 /** Which way a table's split leans. */
 export type FigureColumns = keyof typeof COLUMNS;
 
+/**
+ * What one cell of the table is padded by, which is the whole of its spacing.
+ *
+ * `table.data td` is `padding: 8px 12px`: `space.xs` above and below and
+ * `space.sm` at each end. So the 12 is spent **twice** between two neighbouring
+ * cells and once at each outer edge of the table, and it belongs to the cell
+ * rather than to the row.
+ *
+ * **This app read it as a gap between the columns until 24 August 2026**, and
+ * both halves were at the row: a `gap` of 12 across the middle and nought at the
+ * two ends, over a `paddingVertical` the cells never carried. That pulls the
+ * figure hard against the right edge of the card and moves the hairline's own
+ * inset. Captain's decision of the same day, restating what the card already
+ * drew, and the card was right.
+ *
+ * One object spread into both cells, because the two are the same cell of the
+ * same class and a second copy of the pair is a second thing to keep in step.
+ */
+const CELL_PADDING = {
+  paddingHorizontal: tokens.space.sm,
+  paddingVertical: tokens.space.xs,
+} as const;
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The answer's own column, in the row's ink. What is a measurement comes up
@@ -60,6 +83,7 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
       flexBasis: 0,
+      ...CELL_PADDING,
     },
     answerAnswerLed: {
       flexGrow: COLUMNS.answerLed.answer,
@@ -81,6 +105,7 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
       flexBasis: 0,
+      ...CELL_PADDING,
     },
     nameAnswerLed: {
       flexGrow: COLUMNS.answerLed.name,
@@ -92,15 +117,13 @@ function createStyles(scheme: ColorScheme) {
       flexGrow: COLUMNS.nameLed.name,
     },
     // A hairline under every row, which is the whole of the table's furniture.
-    // `table.data td` draws it under each cell and nothing draws a vertical, and
-    // the cell's own `padding: 8px 12px` is the vertical step below with the 12
-    // read as the gap between the two columns.
+    // `table.data td` draws it under each cell and nothing draws a vertical. The
+    // row carries the rule and no spacing at all: every step of `padding: 8px
+    // 12px` belongs to the cells, which is what `CELL_PADDING` states.
     row: {
       borderBottomColor: color('border.hairline', scheme),
       borderBottomWidth: tokens.border.hairline,
       flexDirection: 'row',
-      gap: tokens.space.sm,
-      paddingVertical: tokens.space.xs,
     },
   });
 }

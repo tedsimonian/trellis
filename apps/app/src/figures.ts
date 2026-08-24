@@ -9,7 +9,7 @@
  *
  * The read-back had a second drawing of the same table until 2026-08-22, and it
  * had one because the row modelled an answer as a single figure with an optional
- * qualifier after it, which cannot state `1.5 m` **by** `0.6 m`. The runs below
+ * qualifier after it, which cannot state `1.5 m` **by** `1 m`. The runs below
  * are what that copy carried and what this one now takes, so the table's own
  * furniture and the two questions still open about its treatment are in one file
  * rather than three.
@@ -19,8 +19,8 @@
  * One run of a row's answer: a figure, or the words standing around it.
  *
  * The answer is runs and not one string because the card marks the measurements
- * out of the words beside them: `1.5 m` **by** `0.6 m` sets both lengths apart
- * and leaves the joiner alone, `0.9 m²` **each** sets the area apart and leaves
+ * out of the words beside them: `1.5 m` **by** `1 m` sets both lengths apart
+ * and leaves the joiner alone, `1.5 m²` **each** sets the area apart and leaves
  * the word after it, and `one side` and `open sky` are not measurements at all
  * and are set apart from nothing. A value assembled into one string before it
  * reaches a `Text` cannot say any of that.

@@ -22,6 +22,7 @@ import {
   questionCount,
   QUESTION_LABEL,
 } from '../../onboarding/copy';
+import { dayStartOf, deviceDateOf } from '../../day/calendar';
 import { CONTAINER_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
 import { bandLabel, depthBands, lengthBands } from '../../onboarding/bands';
 import {
@@ -30,9 +31,10 @@ import {
   totalQuestions,
   type Question as Step3Question,
 } from '../../onboarding/questions';
-import { readBackRows } from '../../onboarding/read-back';
+import { readBackFrom } from '../../onboarding/facts';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../theme';
+import { useClock } from '../../use-clock';
 import { CHOICE_GLYPH_SIZE, ChoiceButton, OutlineButton, PrimaryButton } from '../../ui/controls';
 import { FiguresTable } from '../../ui/figures-table';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
@@ -270,8 +272,14 @@ function valueOf(question: Step3Question, value: string): string | number {
  * The read-back both step-3 routes end on.
  *
  * "A number the product will plan with is never held back from the person whose
- * garden it is." Every row is a figure this app computed, and the one under
- * them is read off whichever curated record roots deepest.
+ * garden it is." Every row is a figure this app computed, and the one under them
+ * is read off whichever of the crops this space would really be offered roots
+ * deepest.
+ *
+ * It reads the clock for the same reason step 7 does: which crops are on offer
+ * is a fact about the day as well as about the space, so a screen that read it
+ * for itself is how two surfaces come to disagree about which crops the year has
+ * run down past.
  *
  * @param props.flow - The flow.
  * @param props.units - The gardener's own units.
@@ -285,7 +293,7 @@ export function ReadBackScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const { answers } = flow.state;
-  const read = readBackRows(answers, units, flow.catalogue);
+  const read = readBackFrom(answers, units, flow.catalogue, dayStartOf(deviceDateOf(useClock())));
   if (read === null) return <></>;
   return (
     <Card heading={HERE_IS_WHAT_I_HAVE} rule="growth">
