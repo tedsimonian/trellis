@@ -123,6 +123,64 @@ export function weekdayName(instant: Date): string {
 }
 
 /**
+ * The months in their three-letter form, in the order `Date.getUTCMonth`
+ * returns them.
+ *
+ * Written out rather than read from `Intl` for the reason `WEEKDAY_NAMES` is,
+ * and held here for the same reason too: the engine writes a date into a task
+ * card's own words and the app draws one on a garden row, and two lists of
+ * twelve words eventually stop agreeing.
+ *
+ * The product is English-only until it says otherwise, and the day it is not,
+ * this is the one list that moves.
+ */
+export const MONTH_SHORT_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
+/** Splits a `YYYY-MM-DD` string into the day and the month a person reads off it. */
+function shortDateParts(date: string): { readonly month: number; readonly day: number } | null {
+  const match = /^\d{4}-(\d{2})-(\d{2})$/u.exec(date);
+  if (match === null) return null;
+  const [, month = '', day = ''] = match;
+  return { month: Number(month), day: Number(day) };
+}
+
+/**
+ * A calendar date as a gardener writes one: the day and the short month.
+ *
+ * `19 Apr`. This is the form the product states a date in wherever it says one
+ * to a gardener, and it is here rather than in the app because both sides of
+ * the product say one. The app draws it on a garden row and in a status
+ * kicker; the engine writes it into a task card's own body, its instructions
+ * and its diary note, where the slot is filled once at generation and read on
+ * whatever later day the card is still standing.
+ *
+ * Tolerant of a string that is not a date, because a slot value and a screen's
+ * own stored day are both strings that may be anything, and a card that said
+ * the wrong thing would be worse than one that said the raw value.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The day and short month, or the string unchanged when it is not a date.
+ */
+export function dayAndShortMonth(date: string): string {
+  const parts = shortDateParts(date);
+  if (parts === null) return date;
+  return `${String(parts.day)} ${MONTH_SHORT_NAMES[parts.month - 1] ?? ''}`;
+}
+
+/**
  * Returns the day of the year, counting 1 January as day 1.
  *
  * Frost bands are stored as day-of-year rather than as dates, because a band is

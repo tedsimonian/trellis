@@ -11,6 +11,7 @@ import {
   addDays,
   assertNever,
   canHoldAFinalPosition,
+  dayAndShortMonth,
   differenceInDays,
   formatIsoDate,
   formatMeasurement,
@@ -1387,7 +1388,11 @@ function hardeningCopy(
   plantingOut: Date,
 ): HardeningCopy {
   const plant_name = crop.common_name.toLowerCase();
-  const planting_out_date = formatIsoDate(plantingOut);
+  // Read on the UTC day boundary every window in this engine is placed on, then
+  // said the way a gardener writes a date. The slot is filled once here and is
+  // read on whatever later day the card is still standing, so it carries the
+  // gardener's own form rather than the day key the engine reasons in.
+  const planting_out_date = dayAndShortMonth(formatIsoDate(plantingOut));
   if (step.day === 1) {
     return {
       templateId: 'harden_off.first_day',
@@ -2765,7 +2770,7 @@ function acquisitionCopy(
   whileTheJobStands: boolean,
 ): AcquisitionCopy {
   const plant_name = need.item.crop.common_name.toLowerCase();
-  const needed_by = formatIsoDate(inHandBy);
+  const needed_by = dayAndShortMonth(formatIsoDate(inHandBy));
   if (need.supply === 'seed') {
     return {
       templateId: whileTheJobStands ? 'acquire.seed.sowing_open' : 'acquire.seed',
@@ -3250,7 +3255,10 @@ function pushConfirmation(builder: Builder, request: ConfirmationRequest): void 
       // and not the end instant itself: a window closing at midnight on Sunday
       // leaves the whole of Saturday and none of Sunday, so naming the end
       // instant would tell the gardener they had a day they never had.
-      closed_on: lastUsableDate(missed),
+      //
+      // Said the way a gardener writes a date, because this one goes in the
+      // middle of a sentence the gardener reads.
+      closed_on: dayAndShortMonth(lastUsableDate(missed)),
     },
     weather_dependent: false,
     window_start: bounds.start,
