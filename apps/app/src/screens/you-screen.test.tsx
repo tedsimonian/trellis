@@ -5,6 +5,7 @@ import type { TemperatureUnit, UnitSystem, WeeklyTimeBudget } from '@trellis/dom
 import { describe, expect, it, vi } from 'vitest';
 
 import { FAILED_HEADING } from '../day/copy';
+import { loadSeason } from '../day/season';
 import { NOTICES_TITLE } from '../notices/copy';
 import { TIME_BUDGET_ANSWER } from '../onboarding/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
@@ -32,6 +33,7 @@ import {
   digestCaption,
   digestLine,
 } from '../you/copy';
+import { cityOf } from '../you/city';
 import { ACCOUNT_DEFAULT_REACH, type Reach } from '../you/reach';
 import { ACCOUNT_DEFAULT_TIME_BUDGET } from '../you/time-budget';
 import type { ReachHandle } from '../you/use-reach';
@@ -152,6 +154,14 @@ function timeBudgetHandle(
 /** The address the account row states. */
 const ADDRESS = 'gardener@trellis.invalid';
 
+/**
+ * The city the first garden row leads with.
+ *
+ * Read off the season rather than typed, because it is the seeded garden's own
+ * place and this file is not the place to restate it.
+ */
+const CITY = cityOf(loadSeason(), null).location.label;
+
 /** A signed-in session, narrowed to the one field this screen reads. */
 const SESSION = {
   user: { email: ADDRESS, app_metadata: { provider: 'google' } },
@@ -222,6 +232,7 @@ async function draw(
     <ThemeProvider>
       <SeededSeasonProvider>
         <YouScreen
+          city={cityOf(loadSeason(), null)}
           onOpenAccount={leads.account ?? (() => undefined)}
           onOpenGarden={leads.garden ?? (() => undefined)}
           onOpenMessage={leads.message ?? (() => undefined)}
@@ -257,6 +268,18 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
     expect(screen.getByText(HOW_I_SHOW_IT)).toBeTruthy();
     expect(screen.getByText(YOUR_ACCOUNT)).toBeTruthy();
     expect(screen.getByText(ACCOUNT)).toBeTruthy();
+  });
+
+  it('leads the first garden row with the city, and puts the zone under it', async () => {
+    await draw(scheme);
+
+    // The row led with the zone until 24 August 2026, which is something the
+    // product worked out rather than something the gardener said, and it is why
+    // somebody who has moved could not find where to say so. The city is the
+    // answer they gave; the zone is what follows from it.
+    expect(screen.getByText(CITY)).toBeTruthy();
+    expect(screen.getByText(/^Zone /u)).toBeTruthy();
+    expect(screen.getByRole('button', { name: new RegExp(`^${CITY}, Zone `, 'u') })).toBeTruthy();
   });
 
   it('keeps the notices off the list, because a licence document answers nothing', async () => {
@@ -303,11 +326,11 @@ describe('what leads somewhere, and what does not', () => {
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the place from the row that states the zone', async () => {
+  it('opens the city from the row that names it', async () => {
     const opened = vi.fn();
     await draw('light', unitsHandle().handle, { place: opened });
 
-    await userEvent.press(screen.getByRole('button', { name: /^Zone /u }));
+    await userEvent.press(screen.getByRole('button', { name: new RegExp(`^${CITY}`, 'u') }));
 
     expect(opened).toHaveBeenCalledTimes(1);
   });

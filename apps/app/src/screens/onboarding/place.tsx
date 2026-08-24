@@ -1,7 +1,7 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { dateOfDayOfYear, dayAndMonth, deviceDateOf } from '../../day/calendar';
+import { deviceDateOf } from '../../day/calendar';
 import {
   COULD_NOT_PLACE_YOU,
   FINDING_YOU,
@@ -21,9 +21,9 @@ import {
   WHICH_TOWN_BODY,
   WHY_LOCATION,
   WRONG_CITY,
-  frostDatesLine,
-  seasonLengthLine,
 } from '../../onboarding/copy';
+import { recordLine } from '../../onboarding/give-back';
+import type { PlaceQuestionHandle } from '../../onboarding/place-question';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { useClock } from '../../use-clock';
@@ -98,7 +98,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  *
  * @param props.flow - The flow.
  */
-function Aside({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element | null {
+function Aside({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element | null {
   const { phase } = flow.state;
   if (phase.kind !== 'failed') return null;
   return <FailureCard heading={COULD_NOT_PLACE_YOU} sentence={phase.message} />;
@@ -109,7 +109,7 @@ function Aside({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element
  *
  * @param props.flow - The flow.
  */
-export function LiveScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function LiveScreen({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
   return (
@@ -139,7 +139,7 @@ export function LiveScreen({ flow }: { readonly flow: OnboardingHandle }): React
  *
  * @param props.flow - The flow.
  */
-export function LiveFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function LiveFoot({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
   const working = flow.state.phase.kind === 'working';
   return (
     <>
@@ -165,7 +165,7 @@ export function LiveFoot({ flow }: { readonly flow: OnboardingHandle }): React.J
  *
  * @param props.flow - The flow.
  */
-export function TownScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function TownScreen({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const { town, matches } = flow.state;
   return (
@@ -201,7 +201,7 @@ export function TownScreen({ flow }: { readonly flow: OnboardingHandle }): React
  *
  * @param props.flow - The flow.
  */
-export function TownFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+export function TownFoot({ flow }: { readonly flow: PlaceQuestionHandle }): React.JSX.Element {
   const { town, phase } = flow.state;
   const working = phase.kind === 'working';
   return (
@@ -240,18 +240,12 @@ export function FoundScreen({ flow }: { readonly flow: OnboardingHandle }): Reac
     );
   }
   const { climate } = place;
-  const lastFrost = dateOfDayOfYear(today, climate.last_spring_frost.p50_day_of_year);
-  const firstFrost = dateOfDayOfYear(today, climate.first_autumn_frost.p50_day_of_year);
-  const dates =
-    lastFrost === null || firstFrost === null
-      ? ''
-      : `${frostDatesLine(dayAndMonth(lastFrost), dayAndMonth(firstFrost))} `;
   return (
     <>
       <Text style={styles.kicker}>{FOUND_YOU}</Text>
       <Text style={styles.place}>{place.location.label}</Text>
       <Card
-        body={`${dates}${seasonLengthLine(climate.growing_season_days)}`}
+        body={recordLine(climate, today)}
         heading={zoneLine(climate.hardiness_zone)}
         rule="growth"
       />

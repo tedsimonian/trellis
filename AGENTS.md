@@ -727,6 +727,45 @@ Until then `create_garden` was the only writer and the answer given at setting u
 Bright light is the second row under `How I show it`, and `foundations-dark-theme.html` owns it: `apps/app/src/bright-light.ts` is the pure half, `apps/app/src/ambient-scheme.ts`'s `allowedOverride` is what the answer gates, and it gates the override rather than the sensor, so saying yes again is settled by the light the gardener is standing in.
 The one-time band that card also draws, said on the day the first time the light overrules somebody, is **not built**; it is a slot on the day's band stack and a stored date that moves one way, and it is queued work rather than a decision.
 
+**A gardener can change their city, and what a change reaches is a new bed and nothing else.**
+Setting up has always printed "Wrong city? You can change it any time" and nothing anywhere changed it, so the screen behind the first row of `Your garden` was one disclosure and a back control.
+The captain settled the whole shape on 24 August 2026, in `screens-your-city.html` and `garden-space-settings.html`: changing the city affects new garden spaces only, every existing space keeps the city it was created with, and no planned season is re-derived or re-planned.
+That is what makes the promise keepable, because a plan cannot move under a gardener who is halfway through a season.
+`apps/app/src/you/city.ts` is the answer, `you/change-city.ts` is the flow, `you/use-change-city.ts` is the edge, and `screens/change-city-screen.tsx` draws the question and the give-back.
+**Nothing in that road can re-plan, which is a property of the shape rather than a rule anybody keeps**: `cityOf` reads and a change writes one value, and no season is built anywhere in it.
+`apps/app/src/you/city.test.ts` holds the acceptance the decision turns on, over a garden that is already planted.
+
+**A gardener who has never changed it has a city all the same, and it is the garden's own.**
+`cityOf(season, stored)` falls back to the first space's location and the season's own guarded cell, so every reader states a city from the day the garden exists and a change is what replaces it.
+That is why nothing about an existing garden reads differently: the same three facts the You row, the city screen and `onboarding/carry-over.ts` already read, from one function instead of three.
+
+**It is a device key and not an account column, and that is named rather than excused.**
+`ACCOUNT_CITY_KEY` in `apps/app/src/device-keys.ts`, owned by the gardener so a sign-out clears it, with `you/city-store.ts` around it.
+There is no write path to reach: `0033` fails against the development project and `0035` is written and unapplied, so a new function would fail on every project the app can reach today.
+The cost is stated: a gardener who changes their city and then reinstalls describes their next bed against the city their garden is in.
+It is the same shape `garden/measured-cells.ts` is in, and it goes onto the account with the migration that carries it.
+So the only thing that can refuse a change is device storage, and a refusal is said rather than swallowed: `useCity` puts the held city back and `screens/place-screen.tsx` draws the card `component-surfaces.html` already draws over the two unit rows, over the control that is the retry and with none of its own.
+`couldNotSaveCity` is that sentence and it is an extension, because the card publishes no failure at all; see `docs/design-requests/2026-08-24-changing-the-city-a-new-bed-is-planned-against.md`, which holds the four gaps the built screens ran into.
+
+**The first row under `Your garden` leads with the city, and the zone is the line under it.**
+It led with the zone until 24 August 2026, which is something the product worked out rather than something the gardener said, and it is why somebody who had moved could not find where to say so.
+`zoneAndFrostLine` in `you/copy.ts` writes the caption, and `screens/you-screen.test.tsx` holds both halves.
+
+**A bed says which city it is in on its own screen, and never offers to move.**
+`apps/app/src/garden/space-city.ts` is that row and `garden-space-settings.html` is why it is read-only: "a bed somewhere else is a new bed".
+It is the stated row `PickRow` already draws for a row with no handler, which is the rule that a mark promising a destination is drawn only where the destination exists, and it is never greyed out because nothing about it is shut.
+
+**A bed in the city the gardener changed to is written with a place of its own.**
+`add_space` takes no climate cell, so joining the `locations` row the account already holds would file the new bed under the old city's climate and plan it against frost dates that are not its own.
+`FlowOptions.gardenCell` is what `handOver` in `apps/app/src/onboarding/use-onboarding.ts` compares the answered place's cell against, and a bed that differs takes `create_garden` instead, which is one `locations` row per city rather than per bed.
+The cells are compared and never the labels, because the cell is what a bed is planned from and two names for one rounded coordinate are one climate.
+`onboarding/finish.test.tsx` presses both routes.
+
+**One residual is left open and is stated rather than worked around.**
+A bed created after a change gets the new city's location, its account row, its cell and its shortlist, and the garden-wide plan still runs on the season's original climate and forecast.
+`SeasonInput` takes one `climate` and one `forecast` for the whole garden, so a garden in two cities needs per-space weather, and that raises product questions the design system has not answered: which weather the day header shows, and which zone the season sheet counts its weeks from.
+It is a decision before it is a refactor, so nothing here guesses at it.
+
 **Signing out lives on the Account screen, one press behind the You tab's last row.**
 `apps/app/src/screens/account-screen.tsx`, pushed over You by the stack in `navigation.tsx`, per `component-sign-out.html`.
 It is the outlined control and not the quiet one: signing out is a way out of the product rather than a way out of a screen, and it must not wear the smallest control in the set.

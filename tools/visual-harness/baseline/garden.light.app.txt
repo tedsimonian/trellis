@@ -80,6 +80,10 @@ grow bags by the fence
 What you call this grow bag
 Something to eat
 What this bed is for
+Minneapolis, MN
+Where this bed is. The whole season is planned against the weather here.
+Delete this space
+This is your only garden space. Add another and this one can go.
 Add a space
 Tasks
 Garden

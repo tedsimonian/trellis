@@ -109,6 +109,22 @@ export const OUTBOX_KEY = 'trellis.outbox.v1';
 export const MEASURED_CELLS_KEY = 'trellis.measured-cells.v1';
 
 /**
+ * Where the city a new bed is planned against is kept.
+ *
+ * The gardener's, because it is the one place they said they garden in. Version
+ * 1, and a shape that changes gets a version 2 rather than a migration: throwing
+ * this away puts the city back to the one the garden itself is in, which is
+ * where it stands before a gardener has ever changed it. See `you/city.ts`.
+ *
+ * **It is not on the account yet, and that is named rather than excused.** The
+ * account has no column for it and no write path, so a city changed on one
+ * handset is not read back on another and a reinstall reads the garden's own
+ * place again. The bed already written keeps its own city either way, which is
+ * the half of the captain's decision the account does hold.
+ */
+export const ACCOUNT_CITY_KEY = 'trellis.account-city.v1';
+
+/**
  * Where the copy of the two unit settings is kept.
  *
  * A copy and not the answer. `profiles.length_unit_system` and
@@ -177,6 +193,7 @@ export const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: GARDEN_IDENTITIES_KEY, owner: 'gardener' },
   { key: OUTBOX_KEY, owner: 'gardener' },
   { key: MEASURED_CELLS_KEY, owner: 'gardener' },
+  { key: ACCOUNT_CITY_KEY, owner: 'gardener' },
   { key: UNIT_PREFERENCES_KEY, owner: 'gardener' },
   { key: AWAY_KEY, owner: 'gardener' },
   { key: THEME_CHOICE_KEY, owner: 'handset' },

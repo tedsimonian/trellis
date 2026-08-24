@@ -51,6 +51,7 @@ import { GardenScreen } from './screens/garden-screen';
 import { MissingAnswerScreen } from './screens/missing-answer-screen';
 import { NoticesScreen } from './screens/notices-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
+import { ChangeCityScreen } from './screens/change-city-screen';
 import { PlaceScreen } from './screens/place-screen';
 import { PlanHeldScreen } from './screens/plan-held-screen';
 import { RemovalScreen } from './screens/removal-screen';
@@ -63,6 +64,8 @@ import { YouScreen } from './screens/you-screen';
 import { textStyle, useScheme, useThemed } from './theme';
 import { useClock } from './use-clock';
 import { useSeason, useSeasonStore } from './use-season';
+import { cityOf } from './you/city';
+import { useChangeCity } from './you/use-change-city';
 import { DiaryIcon, GardenIcon, TasksIcon, YouIcon } from './ui/icons';
 import { Pressable } from './ui/pressable';
 import { useHeadPadding } from './ui/screen-edges';
@@ -171,6 +174,7 @@ const TasksStack = createNativeStackNavigator<TasksStackParamList>();
 interface YouStackParamList extends Record<string, object | undefined> {
   You: undefined;
   Place: undefined;
+  City: undefined;
   Time: undefined;
   Message: undefined;
   Notices: undefined;
@@ -613,9 +617,9 @@ function GardenScreenRoute({
 function AddSpaceRoute({
   navigation,
 }: NativeStackScreenProps<GardenStackParamList, 'AddSpace'>): React.JSX.Element {
-  const { units } = useAccount();
+  const { units, city } = useAccount();
   const season = useSeason();
-  const carried = carriedFrom(season);
+  const carried = carriedFrom(season, cityOf(season, city.stored));
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
   const held = heldFromAddingASpace(caps);
   const back = (): void => {
@@ -644,6 +648,7 @@ function AddSpaceRoute({
   return (
     <AddSpaceScreen
       carried={carried}
+      gardenCell={season.climate.cell_key}
       onFinished={back}
       onLeave={back}
       room={roomForAnotherSpace(caps)}
@@ -917,10 +922,12 @@ function DiaryTab(): React.JSX.Element {
 function YouScreenRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
-  const { session, units, reach, timeBudget } = useAccount();
+  const { session, units, reach, timeBudget, city } = useAccount();
+  const season = useSeason();
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   return (
     <YouScreen
+      city={cityOf(season, city.stored)}
       onOpenAccount={() => {
         navigation.navigate('Account');
       }}
@@ -966,17 +973,52 @@ function TimeBudgetRoute({
   );
 }
 
-/** Where the garden is and what its climate record says, over the list it came off. */
+/** Which city a new bed is planned against, over the list it came off. */
 function PlaceRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'Place'>): React.JSX.Element {
-  const { units } = useAccount();
+  const { units, city } = useAccount();
+  const season = useSeason();
   return (
     <PlaceScreen
+      beds={season.spaces.length}
+      city={cityOf(season, city.stored)}
       onBack={() => {
         navigation.popTo('You');
       }}
+      onChange={() => {
+        navigation.navigate('City');
+      }}
+      // The change is written on the way off the flow, so the screen it lands
+      // back on is where a device that would not keep it has to say so.
+      saveFailed={city.saveFailed}
       units={units.preferences}
+    />
+  );
+}
+
+/**
+ * Changing that city, over the screen that states it.
+ *
+ * The store is read from the account rather than from this screen, so the city
+ * the screen behind it states and the change made here are one copy: see
+ * `account.tsx`. Both ways off the flow land back on that screen, because the
+ * change reaches a bed that does not exist yet and there is nothing there to
+ * look at afterwards.
+ */
+function ChangeCityRoute({
+  navigation,
+}: NativeStackScreenProps<YouStackParamList, 'City'>): React.JSX.Element {
+  const { city } = useAccount();
+  const season = useSeason();
+  const flow = useChangeCity(city, () => {
+    navigation.popTo('Place');
+  });
+  return (
+    <ChangeCityScreen
+      beds={season.spaces.length}
+      flow={flow}
+      standing={cityOf(season, city.stored)}
     />
   );
 }
@@ -1071,6 +1113,7 @@ function YouTab(): React.JSX.Element {
     <YouStack.Navigator screenOptions={{ headerShown: false }}>
       <YouStack.Screen component={YouScreenRoute} name="You" />
       <YouStack.Screen component={PlaceRoute} name="Place" />
+      <YouStack.Screen component={ChangeCityRoute} name="City" />
       <YouStack.Screen component={TimeBudgetRoute} name="Time" />
       <YouStack.Screen component={DailyMessageRoute} name="Message" />
       <YouStack.Screen component={NoticesRoute} name="Notices" />

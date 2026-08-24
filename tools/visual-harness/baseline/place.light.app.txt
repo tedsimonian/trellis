@@ -1,8 +1,8 @@
-picture sha256:32b03d924b9a9c9b162b75a8ad6d888fedf7adc252e528efaa5b79eb946dd42d
+picture sha256:b51400f01264fa23ac0ed3a0f942611c36abe9f816cdfc032c88ae926edbdb68
 
-Your place
-Your garden is in
+Your city
 Minneapolis, MN
+This is what I plan a new bed against.
 Zone 5a
 From the USDA plant hardiness zone map.
 What the record says
@@ -21,3 +21,5 @@ Growing season
 Soil reaches 50°F
 11 April
 Where these numbers come from
+Change my city
+Your bed is planned against Minneapolis, MN, and it keeps it whatever you change this to. Its own screen says which city it is.

@@ -21,6 +21,7 @@ import { FailureCard } from '../ui/statements';
 import { useClock } from '../use-clock';
 import { useSeason } from '../use-season';
 import { nextLengthSystem, nextTemperatureUnit } from '../unit-preferences';
+import type { AccountCity } from '../you/city';
 import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import {
   ACCOUNT,
@@ -40,8 +41,8 @@ import {
   couldNotSaveUnitsSentence,
   digestCaption,
   digestLine,
-  lastFrostLine,
   spacesLine,
+  zoneAndFrostLine,
   zoneLine,
 } from '../you/copy';
 import { opensDailyMessage } from '../you/message-entry';
@@ -156,10 +157,15 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * The rows about the garden, which are the rows whose answers change what the
  * product plans.
  *
- * The first two figures are read rather than chosen. The zone and the frost band
- * come off the climate cell the season was planned against, and the count of
- * spaces off the garden itself, so a gardener in another place reads their own
- * numbers.
+ * **The first row leads with the city, which is what the gardener said.** The
+ * captain settled it on 24 August 2026 and `component-surfaces.html` draws it:
+ * the zone is something the product worked out, so leading with it left a
+ * gardener who had moved with no row that reads as the place they live. The
+ * zone and the frost band are the sentence under it.
+ *
+ * Both of those are read rather than chosen. They come off the cell the city
+ * plans against, and the count of spaces off the garden itself, so a gardener in
+ * another place reads their own numbers.
  *
  * The frost band is stated as a day of the year, because a percentile taken over
  * thirty years belongs to no single one of them. It is placed back into the year
@@ -178,7 +184,9 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * because it is the third of three and it states a fact nothing else on the
  * screen restates.
  *
- * @param season - The gardener's own season, which carries their climate cell.
+ * @param city - The city a new bed is planned against, which carries the cell
+ *        the first row states.
+ * @param season - The gardener's own season, which carries their spaces.
  * @param today - The date the phone thinks it is, in `YYYY-MM-DD` form.
  * @param timeBudget - What the account says the gardener's week holds.
  * @param onOpenPlace - Where the first row leads.
@@ -187,6 +195,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * @returns The rows, in the order the design system draws them.
  */
 function gardenRows(
+  city: AccountCity,
   season: Season,
   today: string,
   timeBudget: TimeBudgetHandle,
@@ -194,30 +203,28 @@ function gardenRows(
   onOpenGarden: () => void,
   onOpenTime: () => void,
 ): readonly PickRowProps[] {
-  const SEASON = season;
   const GARDEN = gardenOf(season);
-  const frostDate = dateOfDayOfYear(today, SEASON.climate.last_spring_frost.p50_day_of_year);
-  // The zone is always known and the frost date is a second fact under it, so a
-  // date that cannot be named leaves the row stating the zone rather than
+  const { climate } = city;
+  const frostDate = dateOfDayOfYear(today, climate.last_spring_frost.p50_day_of_year);
+  // The zone is always known and the frost date is a second fact beside it, so a
+  // date that cannot be named leaves the caption stating the zone rather than
   // leaving the row out. There is no path to it from a climate cell the schema
-  // accepted; it is here because the alternative is a row that says "around"
+  // accepted; it is here because the alternative is a caption that says "around"
   // and then nothing.
   //
   // Both shapes carry the chevron, because the surface it promises exists: the
-  // place screen, which states where the garden is, which map named the zone,
-  // and the whole of both frost bands rather than the one median this row has
-  // room for. It was a statement with no mark until that screen was built.
-  const zone: PickRowProps =
-    frostDate === null
-      ? { label: zoneLine(SEASON.climate.hardiness_zone), onPress: onOpenPlace }
-      : {
-          label: zoneLine(SEASON.climate.hardiness_zone),
-          caption: lastFrostLine(dayAndMonth(frostDate)),
-          onPress: onOpenPlace,
-        };
-
+  // city screen, which states where a new bed would be planned, which map named
+  // the zone, the whole of both frost bands rather than the one median this row
+  // has room for, and the way to change the city.
   const place: readonly PickRowProps[] = [
-    zone,
+    {
+      label: city.location.label,
+      caption:
+        frostDate === null
+          ? zoneLine(climate.hardiness_zone)
+          : zoneAndFrostLine(climate.hardiness_zone, dayAndMonth(frostDate)),
+      onPress: onOpenPlace,
+    },
     { label: spacesLine(GARDEN.spaces.length), caption: SEE_THE_GARDEN, onPress: onOpenGarden },
   ];
 
@@ -396,6 +403,92 @@ function accountRows(session: Session, onOpenAccount: () => void): readonly Pick
 }
 
 /**
+ * The `How I reach you` group, drawn whole or not at all.
+ *
+ * A heading is never drawn over nothing, and this group's one row is the
+ * account's own answer, so it waits on that read rather than being drawn from a
+ * default: drawing the default would tell a gardener something they had already
+ * changed, for as long as the read took.
+ *
+ * @param props.reach - What the account says about being reached.
+ * @param props.onOpenMessage - Where the row stating the daily message leads.
+ * @returns The group, or nothing while the account has not answered.
+ */
+function ReachGroup({
+  reach,
+  onOpenMessage,
+}: {
+  readonly reach: ReachHandle;
+  readonly onOpenMessage: () => void;
+}): React.JSX.Element | null {
+  // Whether anything the product sends would actually arrive. Followed rather
+  // than read once, so the row states what the phone says now: see
+  // `notify/permission-watch.ts`.
+  const notificationsOn = notificationsAreOn(useNotificationPermission());
+  if (!reach.ready) {
+    return null;
+  }
+  return (
+    <PickGroup
+      label={HOW_I_REACH_YOU}
+      rows={reachRows(reach.reach, notificationsOn, onOpenMessage)}
+    />
+  );
+}
+
+/**
+ * What the two unit rows say when a change could not be saved.
+ *
+ * Above the two rows and never under them, because those rows are the retry it
+ * offers, and with no control of its own for the same reason. Both rows state
+ * what the account still holds: a change that did not land does not move a
+ * mark, which is what `screens-daily-message.html` requires of an account
+ * setting.
+ *
+ * @param props.units - The account's two unit settings, and their setters.
+ * @returns The card, or nothing while nothing has failed.
+ */
+function UnitsSaveFailure({
+  units,
+}: {
+  readonly units: UnitPreferencesHandle;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (!units.saveFailed) {
+    return null;
+  }
+  return (
+    <View style={styles.saveFailed}>
+      <FailureCard
+        heading={FAILED_HEADING}
+        sentence={couldNotSaveUnitsSentence(units.preferences)}
+      />
+    </View>
+  );
+}
+
+/**
+ * The `How I show it` group, drawn whole or not at all.
+ *
+ * Four device-held answers that settle together, so the group waits on both
+ * reads for the reason `ReachGroup` waits on its one.
+ *
+ * @param props.units - The account's two unit settings, and their setters.
+ * @returns The group, or nothing while either answer is still being read.
+ */
+function AppearanceGroup({
+  units,
+}: {
+  readonly units: UnitPreferencesHandle;
+}): React.JSX.Element | null {
+  const theme = useThemeHandle();
+  if (!units.ready || !theme.ready) {
+    return null;
+  }
+  return <PickGroup label={HOW_I_SHOW_IT} rows={appearanceRows(units, theme)} />;
+}
+
+/**
  * The You tab.
  *
  * @param props.session - The live session.
@@ -410,6 +503,7 @@ function accountRows(session: Session, onOpenAccount: () => void): readonly Pick
  */
 export function YouScreen({
   session,
+  city,
   units,
   reach,
   timeBudget,
@@ -420,6 +514,7 @@ export function YouScreen({
   onOpenAccount,
 }: {
   readonly session: Session;
+  readonly city: AccountCity;
   readonly units: UnitPreferencesHandle;
   readonly reach: ReachHandle;
   readonly timeBudget: TimeBudgetHandle;
@@ -431,25 +526,17 @@ export function YouScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
-  const theme = useThemeHandle();
   const clock = useClock();
   const today = deviceDateOf(clock);
   const season = useSeason();
-  // Whether anything the product sends would actually arrive. Followed rather
-  // than read once, so the row states what the phone says now: see
-  // `notify/permission-watch.ts`.
-  const notificationsOn = notificationsAreOn(useNotificationPermission());
-  // A heading is never drawn over nothing. `How I reach you` is one row and it
-  // is the account's answer, so the whole group waits on that read; `How I show
-  // it` is four device-held answers that settle together, so it waits on both of
-  // those. Drawing either from its default would tell a gardener something they
-  // had already changed, for as long as the read took.
+  // A heading is never drawn over nothing, so two of the four groups decide for
+  // themselves whether they can be drawn at all; `ReachGroup` and
+  // `AppearanceGroup` each say what they are waiting on.
   //
-  // The other two groups need no gate. `Your account` states the session that
-  // mounted this tree, and `Your garden` states a season already on the device;
-  // the one row of it that is on the account joins the two that are not, which
+  // The other two need no gate. `Your account` states the session that mounted
+  // this tree, and `Your garden` states a season already on the device; the one
+  // row of it that is on the account joins the two that are not, which
   // `gardenRows` gives its reason for.
-  const settingsAreKnown = units.ready && theme.ready;
 
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
@@ -460,30 +547,19 @@ export function YouScreen({
         <ScrollView contentContainerStyle={styles.list}>
           <PickGroup
             label={YOUR_GARDEN}
-            rows={gardenRows(season, today, timeBudget, onOpenPlace, onOpenGarden, onOpenTime)}
+            rows={gardenRows(
+              city,
+              season,
+              today,
+              timeBudget,
+              onOpenPlace,
+              onOpenGarden,
+              onOpenTime,
+            )}
           />
-          {reach.ready ? (
-            <PickGroup
-              label={HOW_I_REACH_YOU}
-              rows={reachRows(reach.reach, notificationsOn, onOpenMessage)}
-            />
-          ) : null}
-          {units.saveFailed ? (
-            <View style={styles.saveFailed}>
-              {/* Above the two rows and never under them, because those rows are
-                  the retry it offers, and with no control of its own for the
-                  same reason. Both rows state what the account still holds: a
-                  change that did not land does not move a mark, which is what
-                  `screens-daily-message.html` requires of an account setting. */}
-              <FailureCard
-                heading={FAILED_HEADING}
-                sentence={couldNotSaveUnitsSentence(units.preferences)}
-              />
-            </View>
-          ) : null}
-          {settingsAreKnown ? (
-            <PickGroup label={HOW_I_SHOW_IT} rows={appearanceRows(units, theme)} />
-          ) : null}
+          <ReachGroup onOpenMessage={onOpenMessage} reach={reach} />
+          <UnitsSaveFailure units={units} />
+          <AppearanceGroup units={units} />
           <PickGroup label={YOUR_ACCOUNT} rows={accountRows(session, onOpenAccount)} />
         </ScrollView>
       </ContentBlock>

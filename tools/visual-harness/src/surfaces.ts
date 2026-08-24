@@ -645,11 +645,12 @@ const NOTICES_LEAD =
   "Trellis is built on other people's work, and carries some of it inside the app.";
 
 /**
- * The zone row on the You tab, which is what opens the place screen.
+ * The first row under "Your garden" on the You tab, which opens the city screen.
  *
- * The row's own heading is the zone the seeded season carries, so this names
- * the word in front of it and `clickByName` matches the rest. Naming the zone
- * itself would tie the harness to the garden the app happens to ship with.
+ * The row leads with the city and states the zone under it, as of the captain's
+ * decision of 24 August 2026, so this names the word in front of the zone and
+ * `clickByName` matches the rest. Naming the city or the zone itself would tie
+ * the harness to the garden the app happens to ship with.
  */
 const ZONE_ROW = 'Zone';
 
@@ -723,8 +724,8 @@ const SPACE_NAME_ROW = 'What you call this space';
  */
 const CALL_IT_THAT = 'Call it that';
 
-/** The kicker over the place, which only the place screen draws. */
-const YOUR_GARDEN_IS_IN = 'Your garden is in';
+/** What the city is for, under it, which only the city screen draws. */
+const WHAT_A_CITY_PLANS = 'This is what I plan a new bed against.';
 
 /** The legend over the address, which only the account screen draws. */
 const SIGNED_IN_AS = 'Signed in as';
@@ -1193,13 +1194,14 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'place',
-    summary: 'Where the garden is and what its climate record says, one step behind the You tab.',
+    summary:
+      'Which city a new bed is planned against, what its climate record says, and the way to change it.',
     signedIn: true,
     // The place is a screen pushed over the You tab rather than a fifth
     // destination, and the browser title is the innermost focused route, so this
     // is what tells a picture of it from a picture of the list beneath.
     titledWhen: 'Place',
-    drawnWhen: YOUR_GARDEN_IS_IN,
+    drawnWhen: WHAT_A_CITY_PLANS,
     steps: ['You', ZONE_ROW],
   },
   {

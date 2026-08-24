@@ -215,6 +215,9 @@ export function OnboardingScreen({
     units,
     kind: 'first-garden',
     carried: null,
+    // No place to join. A first garden is written whole by `create_garden`,
+    // which mints the place it names.
+    gardenCell: null,
     room: roomForAFirstGarden(CURRENT_ALLOWANCES),
   });
   return <FlowScreen flow={flow} units={units} />;
@@ -229,6 +232,9 @@ export function OnboardingScreen({
  *
  * @param props.units - The gardener's own units.
  * @param props.carried - Where they live and how much time they have.
+ * @param props.gardenCell - The cell the place the account holds this garden at
+ *        sits in, so a bed in the same city joins it and a bed somewhere else
+ *        is written with a place of its own.
  * @param props.room - What the plan has not already spent on the garden this
  *        space is joining, worked out by the route that pushes this screen
  *        because that is where the garden is.
@@ -239,16 +245,26 @@ export function OnboardingScreen({
 export function AddSpaceScreen({
   units,
   carried,
+  gardenCell,
   room,
   onLeave,
   onFinished,
 }: {
   readonly units: UnitPreferences;
   readonly carried: CarriedAnswers;
+  readonly gardenCell: string | null;
   readonly room: FlowRoom;
   readonly onLeave: () => void;
   readonly onFinished: () => void;
 }): React.JSX.Element {
-  const flow = useOnboarding({ units, kind: 'another-space', carried, room, onLeave, onFinished });
+  const flow = useOnboarding({
+    units,
+    kind: 'another-space',
+    carried,
+    gardenCell,
+    room,
+    onLeave,
+    onFinished,
+  });
   return <FlowScreen flow={flow} units={units} />;
 }

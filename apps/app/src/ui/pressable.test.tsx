@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { CompletionPicker } from '../day/completion';
 import { METRIC, taskOf } from '../day/season.test-helper';
-import { HIDE_THE_REASON, SHOW_THE_REASON } from '../garden/copy';
+import { HIDE_THE_REASON, SHOW_THE_REASON, WHERE_THIS_BED_IS } from '../garden/copy';
 import { colourOf, gardenSpaceOf } from '../garden/garden.test-helper';
 import { plotScene } from '../garden/plot';
 import { removalRow } from '../garden/removal-row';
@@ -355,6 +355,7 @@ const INDEX: GardenIndex = {
 const QUIET_HEADING = '2 more containers';
 
 const VIEW: SpaceView = {
+  city: { label: 'Minneapolis', caption: WHERE_THIS_BED_IS },
   removal: removalRow(2),
   spaceId: 'back-beds',
   name: SPACE_NAME,

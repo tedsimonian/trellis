@@ -136,6 +136,7 @@ function Probe(): React.JSX.Element {
     units: UNITS,
     kind: 'first-garden',
     carried: null,
+    gardenCell: null,
     room: { containers: null, plantings: null },
   });
   return (

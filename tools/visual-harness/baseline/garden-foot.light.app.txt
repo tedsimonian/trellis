@@ -1,4 +1,4 @@
-picture sha256:f90b416b262e5905bc8c8728fd4f3482440ec827c567478f7a0c47024efe3a1b
+picture sha256:769031ae5bfd258057f119ed63898806e9c903a89165b7429d0cc1079ce371c0
 
 Back yard raised bed
 Outdoors · south · 7 h sun
@@ -80,6 +80,10 @@ grow bags by the fence
 What you call this grow bag
 Something to eat
 What this bed is for
+Minneapolis, MN
+Where this bed is. The whole season is planned against the weather here.
+Delete this space
+This is your only garden space. Add another and this one can go.
 Add a space
 Tasks
 Garden
