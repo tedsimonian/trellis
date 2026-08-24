@@ -149,6 +149,8 @@ interface Run {
   readonly purposes: [string, SpacePurpose][];
   /** Every group the account was told about, in the order it was told. */
   readonly counts: [string, number][];
+  /** Every move, as the plant and the container it went into. */
+  readonly moves: [string, string][];
   /** Every plant the account was told is in the ground, in the order it was told. */
   readonly sowings: [string, string][];
   /** Every plant the account was told where it was raised, in the order it was told. */
@@ -194,6 +196,7 @@ function runOver(answers: Answers): Run {
   const forgotten: string[] = [];
   const purposes: [string, SpacePurpose][] = [];
   const counts: [string, number][] = [];
+  const moves: [string, string][] = [];
   const sowings: [string, string][] = [];
   const covers: [string, boolean][] = [];
   const stages: [string, string, string][] = [];
@@ -228,6 +231,7 @@ function runOver(answers: Answers): Run {
     forgotten,
     purposes,
     counts,
+    moves,
     sowings,
     covers,
     stages,
@@ -288,6 +292,11 @@ function runOver(answers: Answers): Run {
       setCount: (plantingId, count) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         counts.push([plantingId, count]);
+        return Promise.resolve({ error: null });
+      },
+      setContainer: (plantingId, containerId) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        moves.push([plantingId, containerId]);
         return Promise.resolve({ error: null });
       },
       setSown: (plantingId, startedAt) => {

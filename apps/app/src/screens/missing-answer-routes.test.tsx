@@ -257,6 +257,7 @@ function storeOf(season: Season): SeasonHandle {
     setContainerCount: () => undefined,
     setContainerFilled: () => undefined,
     addContainer: () => undefined,
+    movePlanting: () => undefined,
     setCount: () => undefined,
     addPlanting: () => undefined,
     sow: () => undefined,

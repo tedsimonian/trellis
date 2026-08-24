@@ -25,6 +25,7 @@ import {
   withGreenhouseFitting,
   withPlanMovedSaid,
   withPlantingCount,
+  withPlantingMoved,
   withRestOffered,
   withSpaceName,
   withSpacePurpose,
@@ -474,6 +475,24 @@ export interface SeasonHandle {
    */
   readonly addContainer: (spaceId: string, container: Container, today: string) => void;
   /**
+   * Records that a plant now stands in a different container, and rebuilds.
+   *
+   * The captain's instruction of 24 August 2026: a card that calls for a move
+   * offers the move, and everything downstream follows the crop to its new home.
+   * The rebuild is what makes that true rather than a claim: the container is
+   * what a watering depth is measured over, what the plant counts are drawn from
+   * and what the filling job is raised against, so a move that left the plan
+   * alone would go on watering the bed the plant has left. See
+   * `recontainedSeason`, which is the same rebuild every other change to what a
+   * space holds takes.
+   */
+  readonly movePlanting: (
+    spaceId: string,
+    plantingId: string,
+    containerId: string,
+    today: string,
+  ) => void;
+  /**
    * Records the day the plan-moved line was first said.
    *
    * The one value behind that line, and it moves one way: never said, then said
@@ -828,6 +847,24 @@ export function SeasonProvider({
     );
   };
 
+  const movePlanting = (
+    spaceId: string,
+    plantingId: string,
+    containerId: string,
+    today: string,
+  ): void => {
+    setWire((current) =>
+      current === null
+        ? current
+        : rebuiltAround(
+            current,
+            withPlantingMoved(current, spaceId, plantingId, containerId),
+            today,
+            recontainedSeason,
+          ),
+    );
+  };
+
   // Folded in the same way, so a gardener who marks two cards inside one tick
   // keeps both answers rather than only the second.
   const setSupplyMark = (
@@ -951,6 +988,7 @@ export function SeasonProvider({
         setContainerCount,
         setContainerFilled,
         addContainer,
+        movePlanting,
         setCount,
         addSpace,
         addPlanting,

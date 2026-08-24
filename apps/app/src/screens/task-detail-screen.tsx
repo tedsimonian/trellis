@@ -7,14 +7,15 @@ import {
   COULD_NOT_DO_THIS_TODAY,
   KNOW_IT_WORKED,
   LAST_OF_IT,
+  PUT_IT_SOMEWHERE_ELSE,
   TAB_LABELS,
   THE_FIGURES,
   WHY_NOW,
 } from '../day/copy';
-import { jobKey } from '../day/day';
 import { taskDetail, type TaskDetail } from '../day/detail';
 import { offersTheLastOfIt } from '../day/last-of-it';
-import { candidatesById, type Season } from '../day/season';
+import { moveOfferedBy } from '../day/moving';
+import type { Season } from '../day/season';
 import type { DayScreen } from '../day/state';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay } from '../day/use-day';
@@ -29,6 +30,8 @@ import { useFootPadding } from '../ui/screen-edges';
 import { WhenQuestion } from '../ui/when-question';
 import { WindowBar } from '../ui/window-bar';
 import { PROSE_MEASURE } from '../ui/prose';
+import { theDayStillCarries } from '../day/still-carries';
+
 import { MissingAnswerScreen } from './missing-answer-screen';
 
 /**
@@ -236,12 +239,24 @@ function DetailFooter({
   answering,
   label,
   offersLastOfIt,
+  offersMove,
+  onMove,
 }: {
   readonly answering: Answering;
   /** What the primary says, from `TaskDetail`. */
   readonly label: string;
   /** True where the gardener can say this harvest was the last of it. */
   readonly offersLastOfIt: boolean;
+  /**
+   * True where this job's own act puts the plant in another container.
+   *
+   * The same control the day's card draws, because the design system holds the
+   * two surfaces to one action: a gardener who opened the job in full to read
+   * the instruction is the gardener most likely to have just done the work.
+   */
+  readonly offersMove: boolean;
+  /** Opens the screen that asks where the plant is standing now. */
+  readonly onMove: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   if (answering.asking) {
@@ -259,6 +274,11 @@ function DetailFooter({
       {offersLastOfIt ? (
         <View style={styles.primary}>
           <OutlineButton label={LAST_OF_IT} onPress={answering.finish} />
+        </View>
+      ) : null}
+      {offersMove ? (
+        <View style={styles.primary}>
+          <OutlineButton label={PUT_IT_SOMEWHERE_ELSE} onPress={onMove} />
         </View>
       ) : null}
       <View style={styles.escape}>
@@ -286,45 +306,6 @@ function PickerOver({ answering }: { readonly answering: Answering }): React.JSX
 interface JobOnTheDay {
   readonly task: Task;
   readonly at: Date;
-}
-
-/**
- * The job the day is still asking for that this screen was opened on, or null.
- *
- * **The card behind the null makes a claim about the day, so the question asked
- * here has to be a question about the day.** Its sentence is "the day I am
- * holding now does not carry it", and anything narrower than the day makes that
- * false while the day behind the screen is still handing the gardener the job:
- * the stage is only the first unanswered job, the stack behind the stage is
- * capped at `dayMaxCards`, and a candidate identifier is keyed on the day the
- * engine generated it. Each of those is a cheaper check, and none of them
- * answers the question the sentence asks.
- *
- * So the two things it reads are the two the repository already owns for those
- * questions. `jobsOn` in `day/day.ts` is what a day is still asking for, ordered
- * and uncapped and with both readings of the answer log already taken; the day
- * hands it down through `useDay` rather than this screen assembling a second
- * reading of one day. `jobKey` is what tells one job from another across days,
- * which the counted line and the season sheet already read, so a job re-issued
- * tomorrow morning under a new identifier is recognised as the same work.
- *
- * A season that no longer holds the opened identifier at all has no key to
- * compare against, and the honest answer there is that the day has moved on.
- *
- * @param season - The season the day was built from.
- * @param openJobs - Every job that day is still asking for.
- * @param taskId - The job the card handed over.
- * @returns The day's own reading of that job, or null.
- */
-function theDayStillCarries(
-  season: Season,
-  openJobs: readonly Task[],
-  taskId: string,
-): Task | null {
-  const opened = candidatesById(season).get(taskId);
-  if (opened === undefined) return null;
-  const key = jobKey(opened);
-  return openJobs.find((task) => jobKey(task) === key) ?? null;
 }
 
 /**
@@ -391,6 +372,8 @@ interface TaskInFullProps extends JobOnTheDay {
   readonly today: string;
   readonly units: UnitPreferences;
   readonly onClose: () => void;
+  /** Opens the screen that asks where a plant this job moved is standing now. */
+  readonly onMovePlant: (taskId: string) => void;
 }
 
 /**
@@ -408,6 +391,7 @@ function TaskInFull({
   today,
   units,
   onClose,
+  onMovePlant,
 }: TaskInFullProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const answering = useAnswering(task, at, today, onClose);
@@ -432,6 +416,10 @@ function TaskInFull({
             answering={answering}
             label={detail.primaryLabel}
             offersLastOfIt={offersTheLastOfIt(task, season)}
+            offersMove={moveOfferedBy(task, season) !== null}
+            onMove={() => {
+              onMovePlant(task.id);
+            }}
           />
         </ScrollView>
       </ContentBlock>
@@ -446,15 +434,18 @@ function TaskInFull({
  * @param props.taskId - The job this screen is about, which the card handed over.
  * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.onClose - The way back to the day.
+ * @param props.onMovePlant - Opens the screen that asks where the plant is now.
  */
 export function TaskDetailScreen({
   taskId,
   units,
   onClose,
+  onMovePlant,
 }: {
   readonly taskId: string;
   readonly units: UnitPreferences;
   readonly onClose: () => void;
+  readonly onMovePlant: (taskId: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const day = useDay(units);
@@ -482,6 +473,7 @@ export function TaskDetailScreen({
     <TaskInFull
       at={inFront.at}
       onClose={onClose}
+      onMovePlant={onMovePlant}
       season={day.season}
       task={inFront.task}
       today={day.today}

@@ -8,6 +8,7 @@ export * from './frost-anchor.js';
 export * from './frost-night.js';
 export * from './frost-supersession.js';
 export * from './hardening.js';
+export * from './move.js';
 export * from './observe.js';
 export * from './once.js';
 export * from './plant-count.js';

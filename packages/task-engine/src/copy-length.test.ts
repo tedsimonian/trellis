@@ -270,6 +270,7 @@ describe('the design system copy-length caps', () => {
       'Hardened',
       'Left',
       'Planted',
+      'Grafted',
       'Watered',
       'Thinned',
       'Put',

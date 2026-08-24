@@ -523,6 +523,7 @@ export const ENUM_JSON_SCHEMA_DEFS = {
       'pot_on',
       'harden_off',
       'transplant',
+      'graft',
       'water.outdoor',
       'water.indoor',
       'water.greenhouse',

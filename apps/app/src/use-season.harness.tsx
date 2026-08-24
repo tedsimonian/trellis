@@ -118,6 +118,10 @@ const HARNESS_HANDLE: SeasonHandle = {
   addContainer: () => {
     // Nothing: the harness draws a fixture and answers nothing.
   },
+  movePlanting: () => {
+    // The same. The move screen is photographed by naming it, so a run reaches
+    // it without ever moving a plant.
+  },
   setCount: () => {
     // The same, for the count on a group. The counted field is photographed by
     // opening it, and a run never has to see the number move.

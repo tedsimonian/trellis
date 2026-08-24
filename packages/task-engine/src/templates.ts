@@ -1350,6 +1350,43 @@ export const TEMPLATES: readonly TaskTemplate[] = [
       connective_weather_clause: 'The frosts have finished, so these can go in now.',
     },
   },
+  {
+    id: 'graft.onto_rootstock',
+    family: 'graft',
+    // The second family that moves a plant between containers, and the one that
+    // moves it for a reason planting out never has. Planting out takes a plant
+    // the gardener already has and puts it in the ground it will grow in; this
+    // joins two plants into one, and the one that results lives where the roots
+    // already are. So the destination named on this card is a container
+    // something is already standing in rather than an empty one, which is why
+    // `MOVES_THE_PLANT_BY_FAMILY` answers for both and `transplant` could not
+    // have carried this as a second template.
+    //
+    // Declared and not emitted, exactly as `greenhouse.read.min_max` above is.
+    // No curated record publishes a rootstock and no consulted source dates a
+    // graft, so a generator rule here would be the product inventing a figure.
+    // Every slot it carries comes from the garden the gardener described rather
+    // than from a crop record, which is what lets the words be written today
+    // without a curation hole behind any of them.
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    headline: 'Graft the {plant_name} onto the rootstock',
+    card_body:
+      'Onto the rootstock in the {container_label}, then bind the join and keep it out of direct sun until it takes.',
+    instructions: [
+      'Cut the scion and the rootstock so the two cut faces meet along as much of their length as they can, and line up the green layer just under the bark on at least one side.',
+      'Hold them together and bind the join firmly, then seal it so it cannot dry out.',
+      'The plant now lives where the rootstock is, so tell me which container that is and everything I plan for it follows it there.',
+      'Keep it out of direct sun and out of the wind while the join knits, and leave the binding on until the two have grown together.',
+    ].join('\n'),
+    diary_headline: 'Grafted the {plant_name}',
+    diary_note: 'Onto the rootstock in the {container_label}, and the join bound and sealed.',
+    success_criterion:
+      'The scion stays plump rather than shrivelling, and within a few weeks it puts out new growth of its own. That new growth is what tells you the join has taken.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
   // The two acquisition templates.
   //
   // The verb is "find", never "buy". Design system amendment A10: the product

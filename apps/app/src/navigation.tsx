@@ -16,6 +16,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAccount } from './account';
 import { deviceDateOf } from './day/calendar';
+import { moveOfferedBy } from './day/moving';
+import { theDayStillCarries } from './day/still-carries';
+import { useDay } from './day/use-day';
 import { BACK, TAB_LABELS } from './day/copy';
 import {
   gardenCaps,
@@ -57,6 +60,7 @@ import {
   type ContainerQuestion,
 } from './garden/containers';
 import type { RestOffer } from './garden/offer-to-rest';
+import { moveScreen } from './garden/move';
 import { restingScreen, restOfferScreen, spaceAfterRestAnswer } from './garden/resting';
 import { fittingAfterPress, spaceSettings } from './garden/space-settings';
 import { sunQuestionsFor, sunScreen, type SunQuestion } from './garden/sun';
@@ -91,6 +95,7 @@ import { DiaryScreen } from './screens/diary-screen';
 import { AddPlantingScreen } from './screens/add-planting-screen';
 import { GardenScreen } from './screens/garden-screen';
 import { MissingAnswerScreen } from './screens/missing-answer-screen';
+import { MoveScreen } from './screens/move-screen';
 import { NoticesScreen } from './screens/notices-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
 import { ChangeCityScreen } from './screens/change-city-screen';
@@ -212,6 +217,17 @@ interface TasksStackParamList extends Record<string, object | undefined> {
    * count a different number of jobs than the sentence they pressed.
    */
   Rest: { offer: RestOffer };
+  /**
+   * Where a plant one job moved is standing now, which that job's card opens.
+   *
+   * It carries the job's own identifier and nothing else, which is the reading
+   * the task detail route keeps rather than the offer's: everything the screen
+   * needs is read back off the day, so a snapshot here would be a second copy
+   * of a garden the gardener is in the middle of changing. A job the day no
+   * longer carries, or one that has stopped moving anything, draws the ruled
+   * card the pushed screens already draw for an answer that is not there.
+   */
+  Move: { taskId: string };
 }
 
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
@@ -539,6 +555,9 @@ function DayScreenRoute({
       onOpenGarden={() => {
         tabs.navigate('Garden');
       }}
+      onMovePlant={(taskId) => {
+        navigation.navigate('Move', { taskId });
+      }}
       onOfferRest={(offer) => {
         navigation.navigate('Rest', { offer });
       }}
@@ -562,6 +581,9 @@ function TaskDetailRoute({
     <TaskDetailScreen
       onClose={() => {
         navigation.popTo('Tasks');
+      }}
+      onMovePlant={(taskId) => {
+        navigation.navigate('Move', { taskId });
       }}
       taskId={route.params.taskId}
       units={units.preferences}
@@ -612,6 +634,59 @@ function RestOfferRoute({
   );
 }
 
+/**
+ * The screen a card that moves a plant opens, which asks where it went.
+ *
+ * The captain's instruction of 24 August 2026: a card that calls for a move
+ * offers the move, and the gardener picks the destination from the containers
+ * that space actually has. Which containers those are is `garden/move.ts`, and
+ * whether this job moves anything at all is `day/moving.ts`; neither is decided
+ * here.
+ *
+ * Everything is read off the day rather than carried in the parameter, so the
+ * job, the plant and the bed are the ones the gardener is looking at now. A job
+ * the day no longer carries draws the ruled card, exactly as the task detail
+ * view does when the day moves on under it.
+ *
+ * The write is folded into the season and the plan is rebuilt with it, which is
+ * `movePlanting`; the account hears about it through the ordinary garden edits,
+ * like every other change to a garden the gardener already has.
+ */
+function MovePlantRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<TasksStackParamList, 'Move'>): React.JSX.Element {
+  const { units } = useAccount();
+  const store = useSeasonStore();
+  const day = useDay(units.preferences);
+  const onTheDay =
+    day.openJobs === null
+      ? null
+      : theDayStillCarries(day.season, day.openJobs, route.params.taskId);
+  const subject = moveOfferedBy(onTheDay, day.season);
+  const back = (): void => {
+    navigation.goBack();
+  };
+  // The day has moved on from the job, which is the same absence the task
+  // detail view draws and the same card: the clock rebuilt the day underneath a
+  // pushed screen, and there is nothing left to say where a plant went for.
+  if (subject === null)
+    return (
+      <MissingAnswerScreen backLabel={BACK} missing="job" onBack={back} title={TAB_LABELS.tasks} />
+    );
+  return (
+    <MoveScreen
+      onAnswer={(containerId) => {
+        store.movePlanting(subject.space.id, subject.planting.id, containerId, day.today);
+        back();
+      }}
+      onBack={back}
+      state={moveScreen(subject.space, subject.planting, subject.crop, subject.plantName)}
+      title={subject.space.name}
+    />
+  );
+}
+
 /** The Tasks tab: the day, with the detail view pushed over it. */
 function TasksTab(): React.JSX.Element {
   return (
@@ -619,6 +694,7 @@ function TasksTab(): React.JSX.Element {
       <TasksStack.Screen component={DayScreenRoute} name="Tasks" />
       <TasksStack.Screen component={TaskDetailRoute} name="Task" />
       <TasksStack.Screen component={RestOfferRoute} name="Rest" />
+      <TasksStack.Screen component={MovePlantRoute} name="Move" />
     </TasksStack.Navigator>
   );
 }

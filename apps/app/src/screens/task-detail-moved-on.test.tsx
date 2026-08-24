@@ -270,6 +270,7 @@ function handleFor(season: Season): SeasonHandle {
     setContainerCount: refuse,
     setContainerFilled: refuse,
     addContainer: refuse,
+    movePlanting: refuse,
     setCount: refuse,
     addSpace: refuse,
     addPlanting: refuse,
@@ -330,6 +331,7 @@ async function openMondaysJob(season: Season = SEASON): Promise<void> {
             onClose={() => {
               closed = true;
             }}
+            onMovePlant={() => undefined}
             taskId={MONDAY_JOB}
             units={METRIC}
           />

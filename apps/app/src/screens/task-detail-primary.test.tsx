@@ -172,6 +172,7 @@ function handleFor(season: Season): SeasonHandle {
     setContainerCount: refuse,
     setContainerFilled: refuse,
     addContainer: refuse,
+    movePlanting: refuse,
     setCount: refuse,
     addSpace: refuse,
     addPlanting: refuse,
@@ -204,7 +205,12 @@ describe('the primary that answers a job', () => {
       <ThemeProvider>
         <SeasonContextForTests.Provider value={handleFor(job.season)}>
           <RecordProvider>
-            <TaskDetailScreen onClose={() => undefined} taskId={jobId} units={METRIC} />
+            <TaskDetailScreen
+              onClose={() => undefined}
+              onMovePlant={() => undefined}
+              taskId={jobId}
+              units={METRIC}
+            />
           </RecordProvider>
         </SeasonContextForTests.Provider>
       </ThemeProvider>,
@@ -226,6 +232,7 @@ describe('the primary that answers a job', () => {
           <RecordProvider>
             <TasksScreen
               onOfferRest={() => undefined}
+              onMovePlant={() => undefined}
               onOpenGarden={() => undefined}
               onOpenTask={() => undefined}
               onTakeOut={() => undefined}

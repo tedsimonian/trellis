@@ -9,6 +9,7 @@ import {
   LAST_OF_IT,
   LOOK_AT_THE_GARDEN,
   NOT_TODAY,
+  PUT_IT_SOMEWHERE_ELSE,
   REST_SENTENCE,
   countedLine,
   donePrimaryLabel,
@@ -19,6 +20,7 @@ import {
 import type { NextThing } from '../day/day';
 import { asksIfFinished, takingOutAfter } from '../day/finished';
 import { offersTheLastOfIt } from '../day/last-of-it';
+import { moveOfferedBy } from '../day/moving';
 import type { Season } from '../day/season';
 import type { Removal } from '../removal/ask';
 import type { DayScreen, Stage } from '../day/state';
@@ -291,10 +293,20 @@ interface AnswerControls {
    * draws the control and holds no rule about which crops carry it.
    */
   readonly offersLastOfIt: boolean;
+  /**
+   * True where the job on the stage moves the plant to another container.
+   *
+   * Decided by `day/moving.ts` off the family the template belongs to, never
+   * here: this draws the control and holds no rule about which cards carry it.
+   * It never coincides with `offersLastOfIt`, because the families that move a
+   * plant and the family that is picked again and again are different families.
+   */
+  readonly offersMove: boolean;
   /** True once the job on the stage is past its own window, which renames the primary. */
   readonly windowClosed: boolean;
   readonly onDone: () => void;
   readonly onFinish: () => void;
+  readonly onMove: () => void;
   readonly onFinished: () => void;
   readonly onMoreToCome: () => void;
   readonly onDefer: () => void;
@@ -343,9 +355,11 @@ function WorkingFooter({
   asksDegrees,
   asksIfCropIsFinished,
   offersLastOfIt,
+  offersMove,
   windowClosed,
   onDone,
   onFinish,
+  onMove,
   onFinished,
   onMoreToCome,
   onDefer,
@@ -362,6 +376,7 @@ function WorkingFooter({
     <>
       <PrimaryButton label={donePrimaryLabel(windowClosed)} onPress={onDone} />
       {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={onFinish} /> : null}
+      {offersMove ? <OutlineButton label={PUT_IT_SOMEWHERE_ELSE} onPress={onMove} /> : null}
       <QuietButton label={NOT_TODAY} onPress={onDefer} />
     </>
   );
@@ -455,6 +470,8 @@ interface DayViewProps {
   readonly onTakeOut: (removal: Removal) => void;
   /** Pushes the screen the offer band opens, which asks about one bed. */
   readonly onOfferRest: (offer: RestOffer) => void;
+  /** Pushes the screen that asks where a plant the job moved is standing now. */
+  readonly onMovePlant: (taskId: string) => void;
 }
 
 /** The job on the stage, or null in every other state. */
@@ -515,6 +532,7 @@ function DayView({
   onOpenTask,
   onTakeOut,
   onOfferRest,
+  onMovePlant,
 }: DayViewProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
@@ -570,6 +588,7 @@ function DayView({
             asksDegrees={confirmation !== null}
             asksIfCropIsFinished={aboutBeingFinished}
             offersLastOfIt={offersTheLastOfIt(onStage, day.season)}
+            offersMove={moveOfferedBy(onStage, day.season) !== null}
             onAnswerWhen={answering.answerWhen}
             onDefer={answering.defer}
             onDone={answering.done}
@@ -584,6 +603,9 @@ function DayView({
               // confirmation every destructive act in this product goes through.
               const takingOut = onStage === null ? null : takingOutAfter(onStage);
               if (takingOut !== null) onTakeOut(takingOut);
+            }}
+            onMove={() => {
+              if (onStage !== null) onMovePlant(onStage.id);
             }}
             onMoreToCome={answering.sayMoreToCome}
             onOpenGarden={onOpenGarden}
@@ -619,6 +641,7 @@ export function TasksScreen({
   onOpenTask,
   onTakeOut,
   onOfferRest,
+  onMovePlant,
   showing,
 }: {
   readonly units: UnitPreferences;
@@ -626,6 +649,15 @@ export function TasksScreen({
   readonly onOpenTask: (taskId: string) => void;
   /** Pushes the screen the offer band opens, which asks about one bed. */
   readonly onOfferRest: (offer: RestOffer) => void;
+  /**
+   * Pushes the screen that asks where a plant the job moved is standing now.
+   *
+   * Passed in for the reason every other route is: no screen in this app knows
+   * it is in a navigator. It carries the job's own identifier rather than the
+   * plant, because the screen behind it reads the day again to find out which
+   * plant that job is about and whether it still moves one.
+   */
+  readonly onMovePlant: (taskId: string) => void;
   /**
    * Opens the confirmation over this screen, about one plant.
    *
@@ -663,6 +695,7 @@ export function TasksScreen({
   return (
     <DayView
       day={day}
+      onMovePlant={onMovePlant}
       onOfferRest={onOfferRest}
       onOpenGarden={onOpenGarden}
       onOpenTask={onOpenTask}
