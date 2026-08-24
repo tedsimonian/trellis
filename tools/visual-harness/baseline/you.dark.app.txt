@@ -1,9 +1,9 @@
-picture sha256:a03ca37e271eb028fcab97ac176a432a25b23d80717c0077f1b7be5c8fa8cad4
+picture sha256:99713fbcc253b925056094c2ce6d9f976bedad7891a1ac54186d1fd05f6e1b6a
 
 You
 Your garden
-Zone 5a
-Last frost around 21 April
+Minneapolis, MN
+Zone 5a, last frost around 21 April
 1 space
 Add, rename or rest a space
 About 10 minutes a week
