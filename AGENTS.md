@@ -332,6 +332,32 @@ So it is a table keyed on the token rather than a column on `profiles`, it is wr
 `0012_purpose_time_budget_and_reach.sql` says why in full.
 Deleting a token the platform has reported dead is the sending slice's job and the only way a row ever leaves.
 
+**A bed can rest, and a resting bed is not planned for at all.**
+`0039_a_bed_can_rest.sql` adds `garden_spaces.resting_since`, `rest_offered_on` and `still_tending_said_on`, written only through `set_space_resting`, `record_rest_offer` and `set_still_tending`.
+`restingSpaces` in `packages/task-engine/src/resting.ts` is the one reader, and it takes the bed out before the generator and out of what the volume cap counts, so a resting bed releases nothing and spends none of the weekly budget: the gardener's hour goes to the beds they are still tending.
+It is a date rather than a flag, for the reason every other one-way answer in this product is: the day is what the bed's own band names, and starting again clears it.
+**The app never rests a bed by itself.**
+`apps/app/src/garden/offer-to-rest.ts` decides the offer and `scenario-offer-to-pause.html` is the card: after four whole weeks in which every one of them handed this bed work and nothing about it was answered, the day draws a band saying what it has seen and the gardener chooses.
+Five refusals and the offer is drawn only where all five hold, and two of them are worth knowing.
+It is never offered on a garden of one bed, because a gardener with one bed who has stopped answering has stopped using the product rather than stopped tending a bed.
+And it is refused unless every one of the four weeks really handed the bed something, because a bed nobody was asked about cannot have been ignored and a count of quiet days would fire on a February bed.
+The offer names one bed at a time, in the garden's own order, because the band is one sentence.
+
+**A garden space has its own settings view, and what is fixed there is one sentence.**
+`apps/app/src/garden/space-settings.ts` decides it and `garden-space-settings.html` draws it: **anything the task generator reads to decide what to grow and when is fixed for the life of the space**, which is the captain's ruling of 24 August 2026.
+Three facts answer to that and are stated with the reason on the row: where the bed is, whether it is under the open sky or under cover, and which way it faces.
+Everything else is changed from there, which is the name, the sun beside it and above it, a greenhouse thermometer and vents, and the containers with their own dimensions and whether each holds its fill.
+`0040_what_a_space_lets_you_change.sql` is the six setters behind it, in the idiom `0022` to `0025` already use.
+**A read-only row is the same row with the chevron and the press taken off**, never greyed out: `text.disabled` means a control is shut, and these could never be open, so drawing them shut would say the wrong thing twice and put the reason a gardener has to read into the ink reserved for text nobody has to.
+Setting up now says which three those are before it asks any of them, on a preface screen that is deliberately not one of the seven steps; `apps/app/src/onboarding/what-is-fixed.ts` decides it and `scenario-what-is-fixed.html` draws it.
+
+**Setting up a space asks five questions, and the number a gardener reads is a rank rather than the question's own ordinal.**
+`scenario-four-questions.html` and `garden-containers.html` both moved the count to five on 24 August 2026 and both put the new question last, after the two about the light: what is in the container before anything is sown.
+A place under cover is never asked what is above it, so its four questions carry the ordinals one, two, three and five, and `askedNumber` in `apps/app/src/onboarding/questions.ts` is what keeps the kicker counting one through four.
+The ordinal is the question's identity, so `QUESTION_LABEL` holds one word for it wherever it is asked and the two cards can name it in their own prose.
+`garden/add-container.ts` reuses the same three of those questions with the counter counting to three, so a container joining a bed is described in the words setting up describes the first one in.
+**The second half of that fifth question is not built**, which is `Is anything growing in it?` and the plant list behind it; `docs/design-requests/2026-08-24-what-a-space-lets-you-change.md` says why and what it costs.
+
 **Taking something out is `0037_before_something_is_gone.sql`, and only the account is really deleted.**
 A garden space and a container are archived, a planting is written `removed`, and the row stays where it was, because that mark is the account's memory of what went: `garden/read-garden.ts` asks for live spaces and live containers, `garden/restore.ts` drops a `removed` planting, and `apps/engine/src/read/space.ts` skips an archived container, so a bed does not come back on the next handset.
 `containers.archived_at` is the column that migration adds; the other three questions were already answerable.
@@ -369,8 +395,9 @@ A planting that carries no key is written and simply not named, unlike a contain
 `garden/publish-planting.ts` writes down what each plant it sent turned out to be called, because that is the only moment it is ever said.
 `link-space.ts` deliberately guesses at none of them: it recognises a space by four columns nothing in the app can change, and a planting has no such set, since the count and the stage are both columns the gardener's own answers change.
 
-**Fourteen answers about a garden can be changed after it is written, and every one of them reaches the account.**
-`apps/app/src/garden/edits.ts` holds the union and `garden/post-edit.ts` names the fourteen calls; the four below are the first of them, `0025_what_a_gardener_calls_a_bed.sql` adds the two naming setters, `0026_what_a_plant_looks_like.sql` adds `advance_planting_stage`, `0028_what_the_gardener_already_has.sql` adds `set_supply_mark`, `0029_a_planting_can_end.sql` adds `end_planting`, `0030_a_job_done_once_stays_done.sql` adds `set_job_done`, `0031_what_the_gardener_did_on_the_day.sql` adds two more, `0032_what_the_shade_is_standing_until.sql` adds the day the shade stands until, and `0036_whether_a_container_is_already_filled.sql` adds the last.
+**Every answer about a garden that can be changed after it is written reaches the account, and there are twenty-four of them.**
+`apps/app/src/garden/edits.ts` holds the union and `garden/post-edit.ts` names the calls; the four below are the first of them, `0025_what_a_gardener_calls_a_bed.sql` adds the two naming setters, `0026_what_a_plant_looks_like.sql` adds `advance_planting_stage`, `0028_what_the_gardener_already_has.sql` adds `set_supply_mark`, `0029_a_planting_can_end.sql` adds `end_planting`, `0030_a_job_done_once_stays_done.sql` adds `set_job_done`, `0031_what_the_gardener_did_on_the_day.sql` adds two more, `0032_what_the_shade_is_standing_until.sql` adds the day the shade stands until, `0036_whether_a_container_is_already_filled.sql` adds whether a container holds its fill, `0039_a_bed_can_rest.sql` adds the three about resting and `0040_what_a_space_lets_you_change.sql` adds the six behind the settings screen.
+**The union is a shape rather than a count**: `publish-edit.ts` splits it into what is about the bed, what is about one thing in the bed and what is about one plant, and each of the three is a table keyed on the kind, so a new answer with no entry fails to compile rather than falling through a switch.
 `0022_changing_a_bed_and_its_plants.sql` holds `set_space_purpose` and `set_planting_quantity`: what a bed is for, and how many plants stand in one group.
 `0023_a_seed_in_the_ground.sql` holds `set_planting_sown`, which is the seed going in: the status and the two dates, and no stage, because the row is already parked on the first stage of its own spine and a stage parameter would let a caller claim a plant is fruiting.
 It is the first of two that had to be made idempotent rather than being so by nature: only a `planned` planting moves, so a phone that was out of signal can send again and a plant that has grown past `sown` is never pulled back to it.
