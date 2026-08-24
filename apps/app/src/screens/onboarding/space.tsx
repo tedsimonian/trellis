@@ -302,7 +302,13 @@ export function ReadBackScreen({
           it here. Equal shares because the card's two widest cells are near
           enough equal; see `COLUMNS` in `ui/figures-table.tsx`. */}
       <FiguresTable columns="even" rows={read.rows} />
-      <Text style={styles.verdict}>{read.depthLine}</Text>
+      {/* Only where there is a verdict to give. The comparison is against the
+          crops this space would really be offered, and a space that is offered
+          none has no deepest crop to measure against, so the line is empty
+          rather than wrong. An empty `Text` is not nothing: it keeps its own
+          line height and the step above it, so it would draw a gap under the
+          table that reads as a sentence that failed to load. */}
+      {read.depthLine === '' ? null : <Text style={styles.verdict}>{read.depthLine}</Text>}
     </Card>
   );
 }

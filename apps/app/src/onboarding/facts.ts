@@ -86,9 +86,11 @@ export function shortlistFrom(
  * them here is what keeps the read-back's verdict and the shortlist two steps
  * later from disagreeing about the same bed.
  *
- * A space with no place answered yet has no cell to narrow against, so it is
- * offered nothing and the verdict is silent. The rows are drawn either way,
- * because they are what the gardener answered rather than anything derived.
+ * A space offered no crop at all has no deepest one to measure against, so the
+ * verdict is silent rather than wrong. That happens two ways: before a place is
+ * answered there is no cell to narrow against, and late enough in the year every
+ * crop's last sowing has closed. The rows are drawn either way, because they are
+ * what the gardener answered rather than anything derived.
  *
  * @param answers - Everything said so far.
  * @param units - The gardener's own units.
