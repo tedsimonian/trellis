@@ -1,4 +1,4 @@
-picture sha256:774f5fdabdd95a204b85c271f0bca63fd5f34ebda2adaae306c3a4d780b84a78
+picture sha256:769031ae5bfd258057f119ed63898806e9c903a89165b7429d0cc1079ce371c0
 
 Back yard raised bed
 Outdoors · south · 7 h sun
@@ -82,6 +82,8 @@ Something to eat
 What this bed is for
 Minneapolis, MN
 Where this bed is. The whole season is planned against the weather here.
+Delete this space
+This is your only garden space. Add another and this one can go.
 Add a space
 Tasks
 Garden

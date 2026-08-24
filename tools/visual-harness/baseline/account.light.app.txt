@@ -1,4 +1,4 @@
-picture sha256:c0fbed5671932cbca8b0cf9c8e553f9676df0ec8d6956af26bb4199fdf2e9aa2
+picture sha256:147a3d0f0289677173bbc621e4a949dd847680ebd8ac80bda16da2071f32bba5
 
 Account
 Signed in as
@@ -9,4 +9,6 @@ Build 0
 From commit 0000000
 Notices
 The fonts, code and data behind the app
+Delete my account
+Everything goes, and none of it comes back
 Sign out
