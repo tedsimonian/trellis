@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { tickedRows } from './chosen';
 import { notSownUntilLine } from './copy';
+import { refusesGrowAnyway } from './grow-anyway';
 import { shortlistFor, type Shortlist, type ShortlistRow, type SpaceFacts } from './shortlist';
 
 /**
@@ -30,11 +31,13 @@ import { shortlistFor, type Shortlist, type ShortlistRow, type SpaceFacts } from
  * `notSownUntilLine` carries the argument. Every claim here is unchanged in
  * shape and gains a second date.
  *
- * **And it is said only where a crop can be chosen, as of 22 August 2026.** The
- * shortlist is one such row and the plant list's ticked group is the other,
- * because that group is the shortlist's own row carried across. The plant list's
- * fitting group carries no tick, so it says nothing about the calendar;
- * `narrow-window.test.ts` holds the measurement.
+ * **And it is said on every row a crop can be chosen from, as of 24 August
+ * 2026.** The shortlist is one such row, the plant list's ticked group is
+ * another, because that group is the shortlist's own row carried across, and the
+ * plant list's fitting group is the third, since the captain gave that group a
+ * control of its own. It carried the sentence for one day in August and lost it
+ * again on the argument that nothing there could be ticked; `narrow-window.test.ts`
+ * holds both measurements and the answer.
  *
  * **Both places are real derived cells rather than invented ones**, because the
  * fault is a fact about a latitude: Seville's frost dates are what put basil's
@@ -168,16 +171,16 @@ describe('a crop whose next sowing is months away', () => {
     ]);
   });
 
-  it('drops it from the fitting group, where nothing can be ticked', () => {
-    // Finding 2 of MVP walkthrough 9, on 22 August 2026. That group carries no
-    // control at all, so a date on one of its rows is a plan nobody can take up;
-    // `narrow-window.test.ts` is the two crops that measured it. The rest of the
-    // row is the shortlist's own, word for word.
+  it('says the same sentence on the fitting row, which is the same row', () => {
+    // The captain's decision of 24 August 2026. A crop the shortlist offered is
+    // repeated onto the long list word for word, so the two rows are one string
+    // and the sowing sentence cannot be one thing on one screen and another on
+    // the next.
     const seville = listIn(SEVILLE_KEY, '2026-03-01', 'thirty_minutes');
-    expect(rowFor(seville.fits, 'basil').reason).toBe(
-      'Six weeks from planting out to the first picking, and it wants the sunniest corner you have.',
+    expect(rowFor(seville.fits, 'basil').reason).toBe(rowFor(seville.offered, 'basil').reason);
+    expect(rowFor(seville.fits, 'basil').reason).toContain(
+      notSownUntilLine('14 August', '4 September'),
     );
-    expect(rowFor(seville.offered, 'basil').reason).toContain(rowFor(seville.fits, 'basil').reason);
   });
 });
 
@@ -225,5 +228,13 @@ describe('a crop with no sowing window left at all this year', () => {
     const late = listIn(SEVILLE_KEY, '2026-09-05', 'thirty_minutes');
     expect(late.offered.some((row) => row.crop.slug === 'basil')).toBe(false);
     expect(late.fits.some((row) => row.crop.slug === 'basil')).toBe(false);
+  });
+
+  it('still lets the gardener grow it anyway, because this list never refuses', () => {
+    // `scenario-plant-list.html` states it as the rule the whole screen exists
+    // to keep. The year running out is the product's judgement about a garden it
+    // has never seen, so it is one of the eight a press may overrule.
+    const struggle = rowFor(listIn(SEVILLE_KEY, '2026-09-05', 'thirty_minutes').struggles, 'basil');
+    expect(refusesGrowAnyway(struggle.struggle)).toBe(false);
   });
 });
