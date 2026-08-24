@@ -15,6 +15,7 @@ import {
   longDate,
   millisecondsUntilNextDeviceDay,
   mondayOfWeek,
+  nearDayName,
   monthAfter,
   monthKey,
   monthName,
@@ -191,6 +192,24 @@ describe('a date in words', () => {
     expect(longDate('soon')).toBe('soon');
     expect(shortDate('soon')).toBe('soon');
     expect(weekdayName('soon')).toBe('soon');
+  });
+});
+
+describe('a date named beside a day the surface is not bounded to', () => {
+  it('names the weekday inside the week either side of today', () => {
+    expect(nearDayName('2026-08-13', '2026-08-16')).toBe('Thursday');
+    expect(nearDayName('2026-08-20', '2026-08-16')).toBe('Thursday');
+  });
+
+  it('names the day and the month once the gap reaches a whole week', () => {
+    // Seven days ago is the same weekday as today, so "last Monday" and "today"
+    // are the same word: this is where a weekday stops naming one day.
+    expect(nearDayName('2026-08-09', '2026-08-16')).toBe('9 Aug');
+    expect(nearDayName('2025-10-13', '2026-08-16')).toBe('13 Oct');
+  });
+
+  it('hands back anything that is not a date unchanged', () => {
+    expect(nearDayName('soon', '2026-08-16')).toBe('soon');
   });
 });
 

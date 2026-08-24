@@ -182,17 +182,20 @@ function keyOf(row: DiaryRow, index: number): string {
  * @param props.chrome - The title's own line and the strip, both known already.
  * @param props.rows - The lane, or null while device storage is being read.
  * @param props.notice - What the app could not check, or null.
+ * @param props.today - Today, which the freshness band names its day against.
  * @param props.onRetry - What the failed state's one action does.
  */
 function BookView({
   chrome,
   rows,
   notice,
+  today,
   onRetry,
 }: {
   readonly chrome: DiaryChrome;
   readonly rows: readonly DiaryRow[] | null;
   readonly notice: Notice | null;
+  readonly today: string;
   readonly onRetry: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -207,7 +210,7 @@ function BookView({
         <MonthStrip months={chrome.strip} />
         {notice === null ? null : (
           <View style={styles.notice}>
-            <NoticeStrip notice={notice} onRetry={onRetry} />
+            <NoticeStrip notice={notice} onRetry={onRetry} today={today} />
           </View>
         )}
         <ScrollView contentContainerStyle={styles.lane}>
@@ -230,6 +233,12 @@ function BookView({
 export function DiaryScreen({ units }: { readonly units: UnitPreferences }): React.JSX.Element {
   const diary = useDiary(units);
   return (
-    <BookView chrome={diary.chrome} notice={diary.notice} onRetry={diary.retry} rows={diary.rows} />
+    <BookView
+      chrome={diary.chrome}
+      notice={diary.notice}
+      onRetry={diary.retry}
+      rows={diary.rows}
+      today={diary.today}
+    />
   );
 }

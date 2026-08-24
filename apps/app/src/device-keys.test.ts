@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import * as registry from './device-keys';
 import {
   ANSWER_LOG_KEY,
+  AWAY_KEY,
   BRIGHT_LIGHT_KEY,
   DEVICE_KEYS,
   GARDEN_IDENTITIES_KEY,
@@ -203,6 +204,7 @@ describe('the registry against the app source', () => {
     expect(
       [
         ANSWER_LOG_KEY,
+        AWAY_KEY,
         BRIGHT_LIGHT_KEY,
         GARDEN_IDENTITIES_KEY,
         MEASURED_CELLS_KEY,

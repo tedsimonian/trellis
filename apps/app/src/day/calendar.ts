@@ -474,6 +474,32 @@ export function weekdayName(date: string): string {
 }
 
 /**
+ * A day named the way a surface bounded to a week may name one, and by its date
+ * once it is further off than that.
+ *
+ * The weekday alone is how a sentence names a day inside the same week, which is
+ * what `Thursday` reads as. Past a week it stops being a name and becomes a
+ * riddle: a forecast last checked ten months ago reads as "since Monday" beside
+ * specimens written as "yesterday morning", and a gardener has no way to tell
+ * that Monday from the one three days ago.
+ *
+ * So the rule this app already keeps for a date ahead is kept for one behind as
+ * well: "a weekday names a date only where the surface it sits on is bounded to
+ * a week", and anything reaching further takes the day and the short month.
+ * Seven days is where it turns, because seven days ago is the same weekday as
+ * today and there is no gap at which the two readings could both be right.
+ *
+ * @param date - The day being named, in `YYYY-MM-DD` form.
+ * @param from - The day it is being named from, which is today.
+ * @returns The weekday inside the week, and the day and short month outside it.
+ */
+export function nearDayName(date: string, from: string): string {
+  const days = daysBetween(date, from);
+  if (days === null) return date;
+  return Math.abs(days) < DAYS_PER_WEEK ? weekdayName(date) : dayAndShortMonth(date);
+}
+
+/**
  * The month a date falls in, in its three-letter form.
  *
  * @param date - A date in `YYYY-MM-DD` form.

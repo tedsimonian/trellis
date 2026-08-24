@@ -16,6 +16,7 @@ import {
   WEATHER_TAGS,
   WINDOW_NAME_BY_FAMILY,
   afterLine,
+  awayLine,
   beforeMonth,
   countWord,
   countedLine,
@@ -546,6 +547,61 @@ describe('what the app says when it could not check', () => {
     expect(nextThingLine('Thursday', 'Thin the radish seedlings')).toBe(
       'Thursday - Thin the radish seedlings',
     );
+  });
+});
+
+describe('what the app says about the gardener having been away', () => {
+  /** The one bed the sentence names, which is `scenario-coming-back.html`'s own. */
+  const BACK_BEDS = { kind: 'space', name: 'back beds' } as const;
+
+  it('states the bed and the count where nothing has gone wrong', () => {
+    // The card's own specimen, with one departure: it draws "eleven days" and
+    // `voice-rules.html` rule 3 publishes a word up to nine and digits from ten.
+    // The rule wins, and the difference is raised in the design request.
+    expect(awayLine({ kind: 'nothing_ended', place: BACK_BEDS, days: 11 })).toBe(
+      'Your back beds have been on their own for 11 days. Nothing has gone wrong.',
+    );
+  });
+
+  it('states the garden where there is more than one bed', () => {
+    expect(awayLine({ kind: 'nothing_ended', place: { kind: 'garden' }, days: 9 })).toBe(
+      'Your garden has been on its own for nine days. Nothing has gone wrong.',
+    );
+  });
+
+  it('names the plant and the day instead, where something did end', () => {
+    expect(
+      awayLine({
+        kind: 'something_ended',
+        place: BACK_BEDS,
+        days: 11,
+        ending: { crop: 'basil', on: '2026-10-06' },
+      }),
+    ).toBe(
+      'Your back beds have been on their own for 11 days. ' +
+        'The basil did not make it through the frost on 6 October.',
+    );
+  });
+
+  it('names a month rather than counting days once a season has turned', () => {
+    expect(awayLine({ kind: 'season_turned', place: BACK_BEDS, since: '2026-08-09' })).toBe(
+      'Your back beds have been on their own since August. ' +
+        'That season is over and it is all in your diary.',
+    );
+  });
+
+  it('never says error, never shows a code, and never counts past a season', () => {
+    const lines = [
+      awayLine({ kind: 'nothing_ended', place: BACK_BEDS, days: 11 }),
+      awayLine({ kind: 'season_turned', place: { kind: 'garden' }, since: '2026-08-09' }),
+    ];
+
+    for (const line of lines) {
+      expect(line.toLowerCase()).not.toContain('error');
+      expect(line.toLowerCase()).not.toContain('failed');
+      expect(line).not.toContain('—');
+      expect(line).not.toMatch(/\d{3}/u);
+    }
   });
 });
 

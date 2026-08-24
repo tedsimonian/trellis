@@ -403,7 +403,12 @@ describe('a space whose crops are all chosen and none of them in the ground', ()
  */
 describe('a day the gardener has worked through', () => {
   /** The rest of what the day's screen needs, none of which is under test here. */
-  const QUIET_EDGES = { reachability: 'reachable', saveFailed: false, refusedJob: null } as const;
+  const QUIET_EDGES = {
+    reachability: 'reachable',
+    saveFailed: false,
+    refusedJob: null,
+    away: null,
+  } as const;
 
   /** The day, as the Tasks screen states it. */
   function day(log: AnswerLog) {

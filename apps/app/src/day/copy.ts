@@ -8,6 +8,9 @@ import {
 } from '@trellis/domain';
 import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
 
+import type { Away, AwayPlace } from './away';
+import { dayAndMonth, monthName } from './calendar';
+
 /**
  * Every sentence this slice writes for a gardener, in one file.
  *
@@ -1111,6 +1114,71 @@ export const WEATHER_TAGS: Readonly<Partial<Record<TaskFamily, string>>> = {
   [FROST_FAMILY]: WINDOW_NAME_BY_FAMILY[FROST_FAMILY],
   'heat.protect': WINDOW_NAME_BY_FAMILY['heat.protect'],
 };
+
+/**
+ * What the app says about how long the gardener has been away.
+ *
+ * `scenario-coming-back.html` publishes all three, and every one of them opens
+ * on the same clause and closes on whichever second half is true. The opening
+ * clause is replaced rather than qualified, because a reassurance with an
+ * exception after it is not a reassurance.
+ *
+ * **The count is spelled by rule 3 of `voice-rules.html` and not by the card's
+ * own specimen.** That rule is the published one: "inside a sentence a count of
+ * things is a word up to nine and digits from ten", which is what `countWord`
+ * already writes everywhere else in this app. The card draws "eleven days" in
+ * one specimen and "34 days" in the next, so the two disagree at exactly the
+ * range between them; the rule wins over a card's literal, as the type scale
+ * does, and the difference is raised back to the system.
+ *
+ * **The bed's own name heads the clause, which is the card's rule.** It names
+ * one bed and it names the one the sentence is about, and it names the garden
+ * where more than one bed was being tended, because a list of beds grows without
+ * limit. A space name is the gardener's own text, so a singular one reads against
+ * the plural verb the card publishes; that is a correction owed to the system
+ * rather than a wording this app may invent, and it is raised in
+ * `docs/design-requests/2026-08-25-coming-back-after-being-away.md`.
+ *
+ * @param away - Which of the three shapes is true, from `day/away.ts`.
+ * @returns The sentence the band states.
+ */
+export function awayLine(away: Away): string {
+  const opening = awayOpening(away.place);
+  if (away.kind === 'season_turned') {
+    return `${opening} since ${monthName(away.since)}. ${SEASON_IS_OVER}`;
+  }
+  const clause = `${opening} for ${countWord(away.days)} days.`;
+  return away.kind === 'nothing_ended'
+    ? `${clause} ${NOTHING_HAS_GONE_WRONG}`
+    : `${clause} ${didNotMakeIt(away.ending.crop, away.ending.on)}`;
+}
+
+/** The opening clause, which names the bed or the garden and nothing else. */
+function awayOpening(place: AwayPlace): string {
+  return place.kind === 'space'
+    ? `Your ${place.name} have been on their own`
+    : 'Your garden has been on its own';
+}
+
+/** The second half where every plant that was standing is still standing. */
+const NOTHING_HAS_GONE_WRONG = 'Nothing has gone wrong.';
+
+/** The second half past a whole season, which says where everything went. */
+const SEASON_IS_OVER = 'That season is over and it is all in your diary.';
+
+/**
+ * The second half where a plant came to nothing.
+ *
+ * The gardener's own phrase. `died` is not what a person says about their own
+ * basil and `failed` is banned outright by `voice-rules.html`.
+ *
+ * @param crop - The crop's common name, lowered.
+ * @param on - The day it ended, in `YYYY-MM-DD` form.
+ * @returns The sentence.
+ */
+function didNotMakeIt(crop: string, on: string): string {
+  return `The ${crop} did not make it through the frost on ${dayAndMonth(on)}.`;
+}
 
 /**
  * What the app says when it is showing weather it could not check.

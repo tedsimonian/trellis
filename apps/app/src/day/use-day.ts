@@ -9,10 +9,12 @@ import { useOutbox } from '../record/use-outbox';
 import { seasonSheet, type SeasonSheet } from '../season/sheet';
 import { useClock } from '../use-clock';
 import { useSeason } from '../use-season';
+import { awayFor, type AwayRecord } from './away';
 import { deviceDateOf } from './calendar';
 import { jobsOn } from './day';
 import { candidatesById, type Season } from './season';
 import { dayScreen, type DayScreen } from './state';
+import { useAway } from './use-away';
 
 /**
  * The day the gardener is working through.
@@ -170,6 +172,8 @@ interface ReadingInput {
   readonly saveFailed: boolean;
   /** The headline of the most recently refused answer, or null. */
   readonly refusedJob: string | null;
+  /** What the device remembers about the last visit, or null while it is read. */
+  readonly awayRecord: AwayRecord | null;
 }
 
 /**
@@ -197,6 +201,7 @@ function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'sheet' | 'o
     reachability,
     saveFailed,
     refusedJob,
+    away: awayFor(season, input.awayRecord, today),
   });
   return {
     screen,
@@ -218,6 +223,10 @@ export function useDay(units: UnitPreferences): DayHandle {
   const reachability = useReachability();
   const record = useRecord();
   const log = record.log;
+  // Read and brought up to date here rather than at the screen, because the
+  // sentence it feeds is one of the day's own notices and the day is the only
+  // surface that draws it. See `scenario-coming-back.html`.
+  const awayRecord = useAway(today);
 
   // The outbox drains from here because this is the first place with both halves
   // of what it needs: the log, and the season that says where the season came
@@ -240,6 +249,7 @@ export function useDay(units: UnitPreferences): DayHandle {
     reachability,
     saveFailed: record.saveFailed,
     refusedJob,
+    awayRecord,
   });
 
   return { ...reading, today, season: SEASON, answer: record.append, retry: record.retry };
