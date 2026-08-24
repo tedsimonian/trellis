@@ -9,6 +9,7 @@ import {
   NOTHING_SAID,
   type AddContainerAnswers,
 } from './add-container';
+import { askedNumber } from '../onboarding/questions';
 import { gardenSpaceOf } from './garden.test-helper';
 
 /**
@@ -61,6 +62,25 @@ describe('addContainerQuestions', () => {
 
     expect(new Set(open.map((question) => question.question)).size).toBe(CONTAINERS_ASK);
     expect(glass.map((question) => question.id)).toStrictEqual(open.map((question) => question.id));
+  });
+
+  it('asks what is in it last, which is where the container card draws it', () => {
+    // `garden-containers.html` numbers the three: what and how many, how big,
+    // then what is in it already. The last of those is the only one this flow
+    // does not share word for word with question one or question two of setting
+    // up, and it is the one the card draws.
+    const asked = addContainerQuestions(space(), described()).map((question) => question.id);
+    expect(asked.at(-1)).toBe('alreadyFilled');
+  });
+
+  it('counts that last question as the third, whatever ordinal it carries', () => {
+    // It is question five at setting up, because setting up asks two questions
+    // about the light in between. Neither of those is asked here, so the rank
+    // the counter prints is three of three rather than five of three.
+    const asked = addContainerQuestions(space(), described());
+    const last = asked.at(-1);
+    if (last === undefined) throw new Error('The run asked nothing at all.');
+    expect(askedNumber(asked, last.question)).toBe(CONTAINERS_ASK);
   });
 
   it('holds back the questions that need to know what the container is', () => {

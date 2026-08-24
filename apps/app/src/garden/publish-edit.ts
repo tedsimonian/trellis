@@ -419,7 +419,6 @@ async function sendName(
   return outcome;
 }
 
-
 /** The twelve answers that are about one plant rather than about the bed. */
 type PlantEdit = Extract<
   GardenEdit,

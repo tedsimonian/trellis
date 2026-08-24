@@ -2307,7 +2307,7 @@ async function probeGardenEdits(db: PGlite): Promise<ProbeResult[]> {
 /**
  * A bed at rest, and the two dates that keep the offer from repeating.
  *
- * `0038_a_bed_can_rest.sql` is three columns and three functions, and what is
+ * `0039_a_bed_can_rest.sql` is three columns and three functions, and what is
  * proved here is the privilege model every other client-writable thing in this
  * schema keeps, plus the two rules the columns themselves rest on.
  *
@@ -2454,7 +2454,7 @@ async function probeResting(db: PGlite): Promise<ProbeResult[]> {
 /**
  * What a space lets a gardener change afterwards, and what it does not.
  *
- * `0039_what_a_space_lets_you_change.sql` is the six setters behind the settings
+ * `0040_what_a_space_lets_you_change.sql` is the six setters behind the settings
  * screen. What is proved here is the same privilege model, and the two rules
  * that are this migration's own: a house is the only thing that can be told what
  * is fitted in it, and a container joins a space the caller owns or joins

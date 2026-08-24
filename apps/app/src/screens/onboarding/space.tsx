@@ -21,6 +21,7 @@ import { dayStartOf, deviceDateOf } from '../../day/calendar';
 import { CONTAINER_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
 import { bandChoicesFor } from '../../onboarding/band-choices';
 import {
+  askedNumber,
   offeredWithin,
   questionsFor,
   totalQuestions,
@@ -178,7 +179,7 @@ export function QuestionScreen({
   return (
     <>
       <Text style={styles.kicker}>
-        {`${questionCount(question.question, totalQuestions(answers.exposure))} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
+        {`${questionCount(askedNumber(questions, question.question), totalQuestions(answers.exposure))} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
       </Text>
       <Question above="label" body={question.body} title={question.title} />
       <ContainerRoom choices={choices} question={question} room={room} />

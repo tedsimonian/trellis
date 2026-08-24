@@ -10,6 +10,7 @@ import {
 import { ADD_A_CONTAINER, BACK_FROM_CONTAINERS } from '../garden/copy';
 import { bandChoicesFor } from '../onboarding/band-choices';
 import { QUESTION_LABEL, questionCount } from '../onboarding/copy';
+import { askedNumber } from '../onboarding/questions';
 import { textStyle, useThemed } from '../theme';
 import { ChoiceButton } from '../ui/controls';
 import { Question as QuestionHeading } from '../ui/onboarding';
@@ -53,6 +54,8 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  *
  * @param props.answers - What has been said so far.
  * @param props.question - The question being asked.
+ * @param props.questions - Every screen this run will show, which is what the
+ *        counter ranks the question being asked against.
  * @param props.units - The gardener's two settings, which pick the band table.
  * @param props.onAnswer - What pressing an answer does.
  * @param props.onBack - The way back, which is the last question or the list.
@@ -60,12 +63,15 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 export function AddContainerScreen({
   answers,
   question,
+  questions,
   units,
   onAnswer,
   onBack,
 }: {
   readonly answers: AddContainerAnswers;
   readonly question: ContainerAskScreen;
+  /** Every screen this run will show, which is what the counter ranks against. */
+  readonly questions: readonly ContainerAskScreen[];
   readonly units: UnitPreferences;
   readonly onAnswer: (value: string) => void;
   readonly onBack: () => void;
@@ -77,7 +83,7 @@ export function AddContainerScreen({
     <PushedScreen backLabel={BACK_FROM_CONTAINERS} onBack={onBack} title={ADD_A_CONTAINER}>
       <View>
         <Text style={styles.kicker}>
-          {`${questionCount(question.question, CONTAINERS_ASK)} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
+          {`${questionCount(askedNumber(questions, question.question), CONTAINERS_ASK)} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
         </Text>
         <QuestionHeading above="label" body={question.body} title={question.title} />
         <View style={styles.answers}>

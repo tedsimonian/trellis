@@ -817,7 +817,7 @@ export const heldSpaceSchema = heldSpaceIdentitySchema.extend({
    *
    * Read back because a rested bed produces no candidate at all, so a garden
    * that came back without it would start planning for a bed the gardener put
-   * down. See `0038_a_bed_can_rest.sql`.
+   * down. See `0039_a_bed_can_rest.sql`.
    */
   resting_since: z.string().nullable(),
   /** The day the offer to rest was last made, or null. */

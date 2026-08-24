@@ -65,7 +65,7 @@ export const spaceRowSchema = z.object({
    *
    * Read because `generateCandidates` returns nothing at all for a rested bed,
    * so a pass that did not carry it would plan a whole day's work for a bed the
-   * gardener has put down. See `0038_a_bed_can_rest.sql`.
+   * gardener has put down. See `0039_a_bed_can_rest.sql`.
    */
   resting_since: z.string().nullable(),
 });

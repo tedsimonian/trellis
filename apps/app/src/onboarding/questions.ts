@@ -128,7 +128,7 @@ const CONTAINERS_BY_EXPOSURE: Readonly<Record<Exposure, readonly ContainerKind[]
 export const isBed = isBedKind;
 
 /**
- * Whether question four is asked at all.
+ * Whether the question about what is above it is asked at all.
  *
  * "Question four is not asked at all, because a greenhouse is by definition
  * covered." The same sentence is true of indoors for the same reason, so the
@@ -171,7 +171,7 @@ const ALREADY_FILLED_OPTIONS: readonly ChoiceOption[] = ALREADY_FILLED_ANSWERS.m
  */
 const FILLED_QUESTION: Question = {
   id: 'alreadyFilled',
-  question: 3,
+  question: 5,
   title: IS_THERE_SOIL_IN_IT_ALREADY,
   body: IF_IT_NEEDS_FILLING,
   answered: { kind: 'choice', options: ALREADY_FILLED_OPTIONS },
@@ -240,7 +240,7 @@ function besideQuestion(exposure: Exposure): Question {
   const underCover = isUnderCover(exposure);
   return {
     id: 'beside',
-    question: 4,
+    question: 3,
     title: underCover ? SHADED_FROM_OUTSIDE : ANYTHING_TALL_BESIDE_IT,
     body: underCover ? SHADED_FROM_OUTSIDE_BODY : ANYTHING_TALL_BODY,
     answered: { kind: 'choice', options: BESIDE_OPTIONS },
@@ -280,13 +280,13 @@ export function questionsFor(
         besideQuestion(exposure),
         {
           id: 'above',
-          question: 5,
+          question: 4,
           title: ANYTHING_OVER_THE_TOP,
           body: ANYTHING_OVER_BODY,
           answered: { kind: 'choice', options: ABOVE_OPTIONS },
         },
       ];
-  return [...opening, ...sizeQuestions(containerKind), FILLED_QUESTION, ...closing];
+  return [...opening, ...sizeQuestions(containerKind), ...closing, FILLED_QUESTION];
 }
 
 /**
@@ -330,4 +330,27 @@ export function offeredWithin(
  */
 export function totalQuestions(exposure: Exposure): number {
   return isUnderCover(exposure) ? 4 : 5;
+}
+
+/**
+ * Which of the questions really being asked this one is, counting from one.
+ *
+ * The ordinal on a question is its identity, so the two cards can name it in
+ * their own prose and `QUESTION_LABEL` can hold one word for it wherever it is
+ * asked. What the kicker prints is a rank, because a place under cover is never
+ * asked what is above it: there its four questions carry the ordinals one, two,
+ * three and five, and printing the ordinal would read "5 of 4".
+ *
+ * A question spans more than one screen and the kicker holds still across them,
+ * which is why the rank is taken over the distinct ordinals rather than over the
+ * screens.
+ *
+ * @param questions - Every screen this branch will show, in order.
+ * @param question - The ordinal of the question being drawn.
+ * @returns Its place among the questions this branch asks.
+ */
+export function askedNumber(questions: readonly Question[], question: number): number {
+  const asked: number[] = [];
+  for (const one of questions) if (!asked.includes(one.question)) asked.push(one.question);
+  return asked.indexOf(question) + 1;
 }

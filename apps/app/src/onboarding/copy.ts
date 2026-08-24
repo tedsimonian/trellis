@@ -319,34 +319,42 @@ export const HOW_WIDE_IS_EACH = 'How wide is each bed?';
 export const HOW_DEEP_IS_THE_SOIL = 'How deep is the soil?';
 
 /**
- * What each of the four questions is about, which the card draws as a kicker
- * over every screen: "1 of 4 · what and how many".
+ * What each of the five questions is about, which the card draws as a kicker
+ * over every screen: "1 of 5 · what and how many".
  *
  * Question one takes two screens and question two takes up to three, and the
- * kicker holds still across all of them. Four is the contract the gardener was
- * given, so the screens inside a question do not count themselves.
+ * kicker holds still across all of them. The count is the contract the gardener
+ * was given, so the screens inside a question do not count themselves.
+ *
+ * It is read by the question's own ordinal rather than by where the question
+ * falls in the list, because a place under cover is never asked what is above
+ * it and the four it is asked are still these words in this order.
  */
 export const QUESTION_LABEL = [
   'what and how many',
   'how big',
-  'what is in it',
   'what is beside it',
   'what is above it',
+  'what is in it',
 ] as const;
 
 /**
- * Question three, which is what is in the container before anything is sown.
+ * Question five, which is what is in the container before anything is sown.
  *
  * The captain settled it on 24 August 2026, and it supersedes the four-question
- * contract `scenario-four-questions.html` states: setting up a space asks five
- * questions, not four. `containers.already_filled` is what the answer writes,
- * and `fillVolume` in the engine reads it, so a bed that says it is ready gets
- * no filling job and a bed that says it is not gets one before anything is sown.
+ * contract `scenario-four-questions.html` used to state: setting up a space asks
+ * five questions, not four. `containers.already_filled` is what the answer
+ * writes, and `fillVolume` in the engine reads it, so a bed that says it is
+ * ready gets no filling job and a bed that says it is not gets one before
+ * anything is sown.
  *
- * It is question three rather than a fifth question appended after the two shade
- * questions, so the numbering never gaps: the two shade questions become four
- * and five, and question four is still the one dropped for a place that is
- * covered by definition.
+ * It is asked last, after the two questions about the light, which is where both
+ * `scenario-four-questions.html` and `garden-containers.html` put it: the first
+ * numbers its own five panels `1 of 5` through `5 of 5` with this one at the
+ * end, and the second draws it as the last of the three questions adding a
+ * container asks. The number a gardener reads is a rank among the questions
+ * really being asked rather than this ordinal, so a place under cover, which is
+ * never asked what is above it, reads this one as four of four.
  */
 export const IS_THERE_SOIL_IN_IT_ALREADY = 'Is there soil in it already?';
 

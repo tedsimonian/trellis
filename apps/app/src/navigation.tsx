@@ -1380,7 +1380,8 @@ function AddContainerRoute({
   const today = deviceDateOf(useClock());
   const { spaceId, at = 0, said = NOTHING_SAID } = route.params;
   const space = useHeldSpace(spaceId);
-  const question = space === undefined ? undefined : addContainerQuestions(space, said)[at];
+  const questions = space === undefined ? [] : addContainerQuestions(space, said);
+  const question = questions[at];
   const back = (): void => {
     navigation.goBack();
   };
@@ -1398,6 +1399,7 @@ function AddContainerRoute({
   return (
     <AddContainerScreen
       answers={said}
+      questions={questions}
       onAnswer={(value) => {
         const answered = { ...said, [question.id]: valueForContainer(question, value) };
         const container = containerFrom(space, answered, units.preferences);
