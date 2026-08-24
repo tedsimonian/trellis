@@ -12,6 +12,7 @@ import type {
   AdvancePlantingStageCall,
   EndPlantingCall,
   SetContainerFilledCall,
+  SetEmptyHandedPickingsCall,
   SetContainerLabelCall,
   SetHardeningProgressCall,
   SetPlantingCountCall,
@@ -20,15 +21,16 @@ import type {
   SetPlantingSownCall,
   SetPlantingWateredCall,
   SetJobDoneCall,
+  SetStillPickingCall,
   SetSpaceNameCall,
   SetSpacePurposeCall,
   SetSupplyMarkCall,
 } from './publish-edit';
 
 /**
- * The fourteen calls a change to a garden makes, against the real database.
+ * The sixteen calls a change to a garden makes, against the real database.
  *
- * All fourteen are `SECURITY DEFINER` functions that take the profile from the
+ * All sixteen are `SECURITY DEFINER` functions that take the profile from the
  * session, because the signed-in role holds no UPDATE privilege on
  * `garden_spaces`, `containers` or `plantings` at all. The phone therefore does not write a
  * row; it names one and the function decides, checking in the same statement
@@ -48,7 +50,7 @@ import type {
  */
 
 /**
- * How long any of the fourteen may take before it is abandoned.
+ * How long any of the sixteen may take before it is abandoned.
  *
  * The same ten seconds the garden write, the plant write and the town lookup are
  * given, because all of them are one round trip to the same hosted service over
@@ -246,6 +248,55 @@ export const postSupplyMark: SetSupplyMarkCall = async (
       p_planting: plantingId,
       p_supply: supply,
       p_mark: mark,
+    })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account how many trips out in a row found nothing to pick.
+ *
+ * One of the two triggers for asking whether a crop is finished, and the
+ * account is the only place both the phone and the scheduled pass can read it:
+ * `GenerationContext` carries no answer log at all, so a run that stayed on the
+ * handset would mean the question was never raised for a gardener whose plan is
+ * made on a server, and a reinstall would put it back to nought.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param run - How many in a row, as the device's own answer log states it.
+ * @returns Whatever Supabase said about it.
+ */
+export const postEmptyHandedPickings: SetEmptyHandedPickingsCall = async (
+  plantingId: string,
+  run: number,
+) => {
+  const { error } = await supabase
+    .rpc('set_planting_empty_handed_pickings', {
+      p_planting: plantingId,
+      p_count: run,
+    })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account the day the gardener said a crop is still going.
+ *
+ * The answer that stops the question coming back off the crop's own published
+ * picking period. A gardener who says a crop is still going and is asked again
+ * three days later has been told the product was not listening, and without this
+ * every handset but the one they answered on would do exactly that. The day, as
+ * the calendar day the column holds; see `0038_when_a_crop_is_finished.sql`.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param on - The day they said it, as `YYYY-MM-DD`.
+ * @returns Whatever Supabase said about it.
+ */
+export const postStillPicking: SetStillPickingCall = async (plantingId: string, on: string) => {
+  const { error } = await supabase
+    .rpc('set_planting_still_picking', {
+      p_planting: plantingId,
+      p_on: on,
     })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };

@@ -141,6 +141,7 @@ function plantedIn(year: number): readonly Planting[] {
     hardening_off_days_done: 0,
     supply_marks: [],
     jobs_done: [],
+    empty_handed_pickings: 0,
   }));
 }
 

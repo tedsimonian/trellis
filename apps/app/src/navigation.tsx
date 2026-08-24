@@ -467,6 +467,11 @@ function DayScreenRoute({
   const { units } = useAccount();
   const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const showing = useIsFocused();
+  // The day's one door into the destructive surface, which opens after the
+  // gardener answers that a crop is finished. It is on the root stack above the
+  // tabs, so it is reached the way the two rows in the garden reach it rather
+  // than through this tab's own stack; see `useOpenRemoval`.
+  const openRemoval = useOpenRemoval();
   return (
     <TasksScreen
       onOpenGarden={() => {
@@ -475,6 +480,7 @@ function DayScreenRoute({
       onOpenTask={(taskId) => {
         navigation.navigate('Task', { taskId });
       }}
+      onTakeOut={openRemoval}
       showing={showing}
       units={units.preferences}
     />

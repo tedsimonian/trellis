@@ -335,9 +335,22 @@ export function answersOn(log: AnswerLog, date: string): Answers {
  * @returns The completions, in the order they were recorded.
  */
 export function completions(log: AnswerLog): readonly Completion[] {
+  return standingAnswers(log).filter((record): record is Completion => record.answer === 'done');
+}
+
+/**
+ * Every answer that still stands, in the order they were given.
+ *
+ * The log is append-only and a gardener can answer the same job twice, so the
+ * last answer about a job is the one that is true and the ones before it are how
+ * they got there. `completions` is this narrowed to one answer; `season/picking.ts`
+ * needs three of the four, because a run of trips out with nothing to pick is
+ * counted from declines and ended by completions.
+ *
+ * @param log - The whole log.
+ * @returns The standing answers, oldest first.
+ */
+export function standingAnswers(log: AnswerLog): readonly AnswerRecord[] {
   const standing = latestByTask(log);
-  return log.filter(
-    (record): record is Completion =>
-      record.answer === 'done' && standing.get(record.taskId) === record,
-  );
+  return log.filter((record) => standing.get(record.taskId) === record);
 }

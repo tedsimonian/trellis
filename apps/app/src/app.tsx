@@ -21,6 +21,7 @@ import { takeLandingNote } from './sign-in/landing-note';
 import { useForecastRefresh } from './season/use-forecast-refresh';
 import { useGrowingPlants } from './season/use-growth';
 import { useObservedPlantings } from './season/use-observed';
+import { usePickingAnswers } from './season/use-picking';
 import { useSownPlantings } from './season/use-sown';
 import { useSettledJobs } from './season/use-once';
 import { useStockedSupplies } from './season/use-stocked';
@@ -316,6 +317,26 @@ function SettledJobs(): null {
 }
 
 /**
+ * What the gardener has just said about picking a crop, wherever they answered.
+ *
+ * A component that draws nothing, for the reason `ForecastRefresh` is one: the
+ * question is about the app rather than about a screen. A crop picked again and
+ * again through one season has no ending the product can work out for itself, so
+ * it asks, and the answer is the only thing that can end the plant; the run of
+ * trips out that produced the question is read off the same log. Until this
+ * existed nothing anywhere could end such a plant, and two radish sowings from
+ * April 2027 were still being watered, asked about and shaded in April 2028.
+ *
+ * It sits after `SettledJobs` and reads the same two stores. See
+ * `season/use-picking.ts`, which is the wiring, and `season/picking.ts`, which
+ * is the rule.
+ */
+function PickingAnswered(): null {
+  usePickingAnswers();
+  return null;
+}
+
+/**
  * The plants the gardener has just watered, wherever they answered.
  *
  * A component that draws nothing, for the reason `ForecastRefresh` is one: the
@@ -457,6 +478,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <ObservedPlantings />
           <WorkedPlantings />
           <SettledJobs />
+          <PickingAnswered />
           <WateredPlants />
           <ShadedBeds />
           <GrowingPlants />

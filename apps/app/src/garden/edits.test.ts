@@ -824,6 +824,8 @@ describe('knownAfter', () => {
       watered: {},
       hardened: {},
       shaded: {},
+      emptyHanded: {},
+      stillPicking: {},
       endings: {},
     });
     expect(editsOwed([BED], known)).toStrictEqual([]);

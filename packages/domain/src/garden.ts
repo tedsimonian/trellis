@@ -635,6 +635,53 @@ export const plantingSchema = z.strictObject({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
+  /**
+   * How many picking jobs in a row the gardener has answered *I did not*.
+   *
+   * On a picking job that answer means the gardener went out to pick and there
+   * was nothing to pick, so a run of them is the gardener saying so more than
+   * once. `voice-is-it-finished.html` makes three of them in a row one of the
+   * two triggers for asking whether the crop is finished, and the captain
+   * settled the figure on 24 August 2026: **three, counted by the gardener's own
+   * answers rather than by elapsed time**. One would fire on a bad week, and a
+   * count of days would fire on a crop between flushes.
+   *
+   * In a row, so a picking the gardener really did pick something on puts it
+   * back to nought. Zero is the normal state and means the last trip out was not
+   * empty-handed, which is also what a plant nobody has picked from yet carries.
+   *
+   * It is stored rather than counted off the answer log because the log is a
+   * fact about a device and the rules are asked on a server: `GenerationContext`
+   * carries no answers at all, and the account is the only thing both a scheduled
+   * pass and a second handset can read. That is the same argument
+   * `hardening_off_days_done` above makes for the same shape.
+   *
+   * `plantings.empty_handed_pickings` is where it lives, as of
+   * `0038_when_a_crop_is_finished.sql`.
+   */
+  empty_handed_pickings: z.number().int().nonnegative().default(0),
+  /**
+   * The day the gardener last answered *There is more to come*, as a calendar
+   * date. Absent means they have never been asked, or have never said it.
+   *
+   * **One date moving one way**, which is the shape `voice-is-it-finished.html`
+   * asks for by name: "a gardener who says a crop is still going and is asked
+   * again three days later has been told the product was not listening." So the
+   * answer is kept rather than being a press that settles one card, and it is
+   * what silences the picking-period trigger for good: the calendar has nothing
+   * further to say about a crop the gardener has already contradicted it about.
+   * The empty-handed run is what can ask again, and it starts again from nought.
+   *
+   * Forward only, like `last_watered_on` above and for the same reason: an
+   * answer log replayed in any order has to land on one day.
+   *
+   * `plantings.still_picking_said_on` is where it lives, as of
+   * `0038_when_a_crop_is_finished.sql`.
+   */
+  still_picking_said_on: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
   /** Which year of a perennial's life this is. Always 1 for an annual. */
   planting_year_index: z.number().int().positive().default(1),
   /**
@@ -791,6 +838,56 @@ export function withWatering(planting: Planting, on: string): Planting {
 export function withShadeUp(planting: Planting, until: string): Planting {
   if (until <= (planting.shade_up_until ?? '')) return planting;
   return { ...planting, shade_up_until: until };
+}
+
+/**
+ * The planting with the settled length of its empty-handed run on it.
+ *
+ * A run of trips out with nothing to pick is one of the two triggers for asking
+ * whether the crop is finished; see `empty_handed_pickings` above for the
+ * captain's figure and why it is a count of answers rather than of days.
+ *
+ * **The settled figure and never an increment**, which is the rule
+ * `set_hardening_progress` already keeps for the other count on this row: the
+ * device folds its whole append-only answer log into one number and states it,
+ * so replaying that log lands where a morning at a time lands and a send that
+ * did not reach the account leaves nothing double-counted.
+ *
+ * **In a row is the whole of the measure**, so the fold behind this puts it back
+ * to nought on a picking the gardener really picked something on. A crop between
+ * flushes is exactly the case the captain's decision names, and it is that reset
+ * which keeps it from being read as a crop that has stopped.
+ *
+ * Unbounded on purpose. The trigger reads *at least* the threshold, so a
+ * gardener who goes on answering while the question waits on the day's caps is
+ * still counted honestly, and nothing has to decide what a count past the
+ * threshold would mean.
+ *
+ * @param planting - The planting the count sits on.
+ * @param run - How many trips out in a row found nothing, as the log states it.
+ * @returns The planting, or the same one where it already held that figure.
+ */
+export function withEmptyHandedRun(planting: Planting, run: number): Planting {
+  if (planting.empty_handed_pickings === run) return planting;
+  return { ...planting, empty_handed_pickings: run };
+}
+
+/**
+ * The planting with the day the gardener said there was more to come on it.
+ *
+ * Forward only, like `withWatering` and `withShadeUp` above, and it puts the
+ * empty-handed run back to nought in the same move: the gardener has just said
+ * the crop is still going, so the three trips out that produced the question
+ * have been answered and counting them again would ask the same question twice
+ * off the same evidence.
+ *
+ * @param planting - The planting the day sits on.
+ * @param on - The day the gardener said it, as a calendar date.
+ * @returns The planting, or the same one where it already knew a later day.
+ */
+export function withMorePickingToCome(planting: Planting, on: string): Planting {
+  if (on <= (planting.still_picking_said_on ?? '')) return planting;
+  return { ...planting, still_picking_said_on: on, empty_handed_pickings: 0 };
 }
 
 export function withSupplyMark(

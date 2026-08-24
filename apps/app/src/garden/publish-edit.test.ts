@@ -164,6 +164,10 @@ interface Run {
   /** Every run the account was told how far it has come, in that order. */
   readonly hardenings: [string, number, string][];
   readonly shadings: [string, string][];
+  /** Every plant the account was told how many trips out found nothing, in that order. */
+  readonly emptyHanded: [string, number][];
+  /** Every plant the account was told still has more to come, in that order. */
+  readonly stillPicking: [string, string][];
   /** Every plant the account was told is over, in the order it was told. */
   readonly endings: [string, string, string][];
   /** How many times the gardener's own spaces were asked for. */
@@ -198,6 +202,8 @@ function runOver(answers: Answers): Run {
   const waterings: [string, string][] = [];
   const hardenings: [string, number, string][] = [];
   const shadings: [string, string][] = [];
+  const emptyHanded: [string, number][] = [];
+  const stillPicking: [string, string][] = [];
   const endings: [string, string, string][] = [];
   let ledger = answers.identities ?? NO_LEDGER;
   let reads = 0;
@@ -230,6 +236,8 @@ function runOver(answers: Answers): Run {
     waterings,
     hardenings,
     shadings,
+    emptyHanded,
+    stillPicking,
     endings,
     reads: () => reads,
     steps: {
@@ -312,6 +320,16 @@ function runOver(answers: Answers): Run {
       setShaded: (plantingId, until) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         shadings.push([plantingId, until]);
+        return Promise.resolve({ error: null });
+      },
+      setEmptyHanded: (plantingId, run) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        emptyHanded.push([plantingId, run]);
+        return Promise.resolve({ error: null });
+      },
+      setStillPicking: (plantingId, on) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        stillPicking.push([plantingId, on]);
         return Promise.resolve({ error: null });
       },
       setEnded: (plantingId, status, endedAt) => {

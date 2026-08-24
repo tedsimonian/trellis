@@ -195,6 +195,7 @@ async function drawProbe(again = false): Promise<void> {
           observe: () => undefined,
           work: () => undefined,
           settle: () => undefined,
+          pick: () => undefined,
           water: () => undefined,
           shade: () => undefined,
           grow: () => undefined,

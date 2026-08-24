@@ -94,6 +94,7 @@ function plant(id: string, cropSlug: string, containerId: string): Planting {
     last_hardened_off_on: undefined,
     supply_marks: [],
     jobs_done: [],
+    empty_handed_pickings: 0,
   };
 }
 

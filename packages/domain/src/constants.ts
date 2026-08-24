@@ -1038,9 +1038,14 @@ export const REPEAT_BY_FAMILY: Readonly<Record<TaskFamily, JobRepeat>> = {
   // success criterion is a bed with room on every side, which is a state rather
   // than a chore.
   thin: 'once_per_planting',
-  // The plant is finished and the bed is cleared. Reserved, and no rule raises
-  // it yet.
-  end_of_life: 'once_per_planting',
+  // Asking whether the crop is finished. It genuinely can apply again: a
+  // gardener who answers *There is more to come* is telling the product the
+  // plant is still producing, and a bed that then stops producing a fortnight
+  // later has to be asked again. What stops it repeating is the two triggers in
+  // `askIfFinished`, which are a fresh run of empty-handed pickings and a
+  // picking window nobody has answered about, rather than a fact about the
+  // plant that a job being done once would settle.
+  end_of_life: 'as_often_as_it_applies',
   // A seed goes in once, and a sown planting is no longer `planned`, which is
   // what the two sowing rules read.
   'sow.indoor': 'once_and_already_settled',

@@ -1289,6 +1289,33 @@ export const OBSERVATION_LABELS = {
   notYet: 'Not yet',
 } as const;
 
+/**
+ * The two answers to whether a crop is finished, most to least.
+ *
+ * `voice-is-it-finished.html`'s own strings, approved by the captain on 24
+ * August 2026, at 13 and 21 characters. The card states the rule behind them
+ * outright: "both answers are claims about the plant rather than instructions to
+ * the app, which is what the gardener is in a position to say". So neither is
+ * *Remove it* and neither is *Keep it*, because the gardener is answering about
+ * their garden rather than telling the product what to do with a record.
+ *
+ * The first is the ink primary and the second is the quiet one, which the card
+ * draws and which the three weights in `component-controls.html` explain: the
+ * question on the screen is whether the crop is finished, so the answer it is
+ * asking for takes the fill, and the answer that leaves everything as it was
+ * takes the weight every other way out of a card takes. Neither one is a
+ * boundary control, because neither is a second true answer to a question whose
+ * first answer is expected: they are the two answers.
+ *
+ * `Not today` is drawn under them and is imported from the pair above, because
+ * it is the deferral every card in this product carries and nothing about this
+ * question changes it.
+ */
+export const FINISHED_ANSWERS = {
+  finished: 'It is finished',
+  moreToCome: 'There is more to come',
+} as const;
+
 /** The four destinations, in the order the tab bar draws them. */
 export const TAB_LABELS = {
   tasks: 'Tasks',

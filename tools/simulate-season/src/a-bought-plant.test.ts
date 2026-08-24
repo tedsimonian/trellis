@@ -119,6 +119,7 @@ function gardenOfOneBoughtPlant(): GardenSpace {
     hardening_off_days_done: 0,
     supply_marks: [],
     jobs_done: [],
+    empty_handed_pickings: 0,
   };
   return { ...bed, plantings: [only] };
 }

@@ -2726,6 +2726,189 @@ async function probeShadeStanding(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * A day the gardener said the crop was still going, which is behind `now()` the
+ * way every answer about something that has already happened is.
+ */
+const STILL_PICKING_ON = "(now() - interval '2 days')::date";
+
+/** An earlier one, for the probe that the record only ever moves forward. */
+const STILL_PICKING_EARLIER = "(now() - interval '9 days')::date";
+
+/** A later one, for the probe that a fresher answer does replace the first. */
+const STILL_PICKING_LATER = "(now() - interval '1 day')::date";
+
+/**
+ * What the product saw before it asks whether a crop is finished.
+ *
+ * Two radish sowings from April 2027 were still `active` in April 2028, still
+ * being handed watering, ready-check and heat cards every morning, because a
+ * crop picked again and again has no ending the product can work out on its own.
+ * `askIfFinished` reads both of these columns to decide whether to ask, and both
+ * are on the account rather than on the device because the scheduled pass has no
+ * answer log at all and a second handset has none of the first one's.
+ *
+ * What is proved here is the privilege model, which is the one every other
+ * per-person write in this schema keeps, and the one rule each write has of its
+ * own. That the run of empty-handed trips out is a settled count and really does
+ * come back down, because a crop between flushes has not stopped and a
+ * forward-only guard would say it had. And that the day the gardener said there
+ * was more to come only ever moves forward, so a phone that was out of signal
+ * cannot re-open a question they have already answered, and that it clears the
+ * run in the same statement, because those trips out are what the answer was
+ * about.
+ */
+async function probeIsItFinished(db: PGlite): Promise<ProbeResult[]> {
+  const { space, planting } = await theBedWithASeedIn(db);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_planting_empty_handed_pickings: no session at all',
+    'rejected',
+    `SELECT set_planting_empty_handed_pickings('${planting}', 3);`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_planting_still_picking: a plant belonging to somebody else',
+    'rejected',
+    `SELECT set_planting_still_picking('${planting}', ${STILL_PICKING_ON});`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'set_planting_empty_handed_pickings: a plant nothing at all names',
+    'rejected',
+    `SELECT set_planting_empty_handed_pickings('${NO_SUCH_ROW}', 3);`,
+  );
+  const direct = await probe(
+    db,
+    'plantings: the phone writes the empty-handed run itself',
+    'rejected',
+    `UPDATE plantings SET empty_handed_pickings = 3 WHERE id = '${planting}';`,
+  );
+  const negative = await probe(
+    db,
+    'set_planting_empty_handed_pickings: fewer trips out than none',
+    'rejected',
+    `SELECT set_planting_empty_handed_pickings('${planting}', -1);`,
+  );
+  const ahead = await probe(
+    db,
+    'set_planting_still_picking: a day that has not happened yet',
+    'rejected',
+    `SELECT set_planting_still_picking('${planting}', (now() + interval '3 days')::date);`,
+  );
+  const wentOut = await probe(
+    db,
+    'set_planting_empty_handed_pickings: three trips out with nothing to pick',
+    'allowed',
+    `SELECT set_planting_empty_handed_pickings('${planting}', 3);`,
+  );
+  const counted3 = await countRows(
+    db,
+    `SELECT (empty_handed_pickings = 3)::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+  const pickedSomething = await probe(
+    db,
+    'set_planting_empty_handed_pickings: the next picking finds something',
+    'allowed',
+    `SELECT set_planting_empty_handed_pickings('${planting}', 0);`,
+  );
+  const backToNought = await countRows(
+    db,
+    `SELECT (empty_handed_pickings = 0)::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+
+  await db.exec(`SELECT set_planting_empty_handed_pickings('${planting}', 2);`);
+  const moreToCome = await probe(
+    db,
+    'set_planting_still_picking: the gardener says the crop is still going',
+    'allowed',
+    `SELECT set_planting_still_picking('${planting}', ${STILL_PICKING_ON});`,
+  );
+  const clearedTheRun = await countRows(
+    db,
+    `SELECT (empty_handed_pickings = 0 AND still_picking_said_on = ${STILL_PICKING_ON})::int::text
+       AS count FROM plantings WHERE id = '${planting}';`,
+  );
+  const older = await probe(
+    db,
+    'set_planting_still_picking: an older answer arrives afterwards',
+    'allowed',
+    `SELECT set_planting_still_picking('${planting}', ${STILL_PICKING_EARLIER});`,
+  );
+  const heldTheLaterDay = await countRows(
+    db,
+    `SELECT (still_picking_said_on = ${STILL_PICKING_ON})::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+  const fresher = await probe(
+    db,
+    'set_planting_still_picking: they say it again a day later',
+    'allowed',
+    `SELECT set_planting_still_picking('${planting}', ${STILL_PICKING_LATER});`,
+  );
+  const movedOn = await countRows(
+    db,
+    `SELECT (still_picking_said_on = ${STILL_PICKING_LATER})::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerReads = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings
+      WHERE id = '${planting}' AND still_picking_said_on IS NOT NULL;`,
+  );
+
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archived = await probe(
+    db,
+    'set_planting_empty_handed_pickings: a plant in a bed they have put behind them',
+    'rejected',
+    `SELECT set_planting_empty_handed_pickings('${planting}', 3);`,
+  );
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+  await db.exec(
+    `UPDATE plantings SET empty_handed_pickings = 0, still_picking_said_on = NULL
+      WHERE id = '${planting}';`,
+  );
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    direct,
+    negative,
+    ahead,
+    wentOut,
+    counted('plantings: the run of empty-handed trips out is what was said', 'allowed', counted3),
+    pickedSomething,
+    counted('plantings: a picking that found something clears the run', 'allowed', backToNought),
+    moreToCome,
+    counted(
+      'plantings: saying there is more to come clears the run with it',
+      'allowed',
+      clearedTheRun,
+    ),
+    older,
+    counted('plantings: the later day is the one that stands', 'allowed', heldTheLaterDay),
+    fresher,
+    counted('plantings: a fresher answer does replace it', 'allowed', movedOn),
+    counted('plantings: a stranger reads what somebody else is picking', 'rejected', strangerReads),
+    archived,
+  ];
+}
+
+/**
  * What the gardener already has, which is the answer that closes a seed job.
  *
  * The acquisition family refuses to raise a job for a supply marked `have_it`,
@@ -4468,6 +4651,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeJobsDone(db)),
       ...(await probeWhatWasDoneOnTheDay(db)),
       ...(await probeShadeStanding(db)),
+      ...(await probeIsItFinished(db)),
       ...(await probeGardenNaming(db)),
       ...(await probePlantingSown(db)),
       ...(await probePlantingCover(db)),

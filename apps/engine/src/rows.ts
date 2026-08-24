@@ -142,6 +142,24 @@ export const plantingRowSchema = z.object({
    */
   shade_up_until: daySchema.nullable(),
   /**
+   * How many picking jobs in a row the gardener answered *I did not*.
+   *
+   * One of the two triggers for asking whether the crop is finished, and it has
+   * to be read rather than derived: the answer log is a fact about a device and
+   * a scheduled pass has none of it. Nought on every plant nobody has been out
+   * for empty handed. See `0038_when_a_crop_is_finished.sql`.
+   */
+  empty_handed_pickings: z.number().int(),
+  /**
+   * The day the gardener last said there was more to come, or null where they
+   * never have.
+   *
+   * A `date` column, like the four above it. It is what stops the picking-window
+   * trigger asking the same question again the next morning: the gardener has
+   * answered it once and the window has not moved.
+   */
+  still_picking_said_on: daySchema.nullable(),
+  /**
    * The embedded `planting_supply_marks` rows, which PostgREST hands over as an
    * array.
    *

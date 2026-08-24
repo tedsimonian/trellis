@@ -172,6 +172,7 @@ function handleFor(season: Season): SeasonHandle {
     observe: refuse,
     work: refuse,
     settle: refuse,
+    pick: refuse,
     water: refuse,
     shade: refuse,
     grow: refuse,
@@ -217,6 +218,7 @@ describe('the primary that answers a job', () => {
             <TasksScreen
               onOpenGarden={() => undefined}
               onOpenTask={() => undefined}
+              onTakeOut={() => undefined}
               showing
               units={METRIC}
             />

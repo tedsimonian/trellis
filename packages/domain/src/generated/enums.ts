@@ -3580,8 +3580,9 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       },
       {
         value: 'end_of_life',
-        rationale: 'The planting is finished. Clear it and record the outcome.',
-        reserved: 'Declared for slice 5, where planting outcomes are written.',
+        rationale:
+          'The planting is finished, and the gardener is the one who says so. The question this family writes is asked about a crop nothing else in the product can end: one picking ends the plants a picking takes and the first autumn frost ends a tender one, and a hardy crop nobody picked falls through both. Answering it stops the plan for that plant and offers to take it out of the garden as well, which are two different questions.',
+        reserved: null,
       },
     ],
   },
