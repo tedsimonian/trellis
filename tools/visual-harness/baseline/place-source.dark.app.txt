@@ -1,8 +1,8 @@
-picture sha256:575187f60caadc854851a9177c37df65f4b52819346a1ef304e948bf7c809aa7
+picture sha256:52a7dd4ed208f8a38512491c5fef90c373a89f445b83a9b1ba25b3159e4a5f97
 
-Your place
-Your garden is in
+Your city
 Minneapolis, MN
+This is what I plan a new bed against.
 Zone 5a
 From the USDA plant hardiness zone map.
 What the record says
@@ -22,3 +22,5 @@ Soil reaches 50°F
 11 April
 Hide where they come from
 Counted from 30 years of daily records for this place. Derived from Open-Meteo era5_land daily minimum air temperature and 6 cm soil temperature at 44.98,-93.26 for 1995-01-01 to 2024-12-31, timezone America/Chicago.
+Change my city
+Your bed is planned against Minneapolis, MN, and it keeps it whatever you change this to. Its own screen says which city it is.
