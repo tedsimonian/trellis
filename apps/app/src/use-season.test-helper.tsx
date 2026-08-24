@@ -33,6 +33,7 @@ export function SeededSeasonProvider({
         setContainerCount: () => undefined,
         setContainerFilled: () => undefined,
         addContainer: () => undefined,
+        movePlanting: () => undefined,
         setCount: () => undefined,
         addPlanting: () => undefined,
         sow: () => undefined,

@@ -2457,6 +2457,14 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         reserved: null,
       },
       {
+        value: 'graft',
+        label: 'graft',
+        rationale:
+          'Join a scion to a rootstock, after which the one plant lives where the rootstock is. It is a family of its own rather than a line in `transplant` because the two answer different questions about the same act: planting out moves a plant the gardener already has into the ground it will grow in, and this joins two plants into one and leaves it where the roots already are. It is the third family whose own act moves a plant between containers, beside potting on and planting out, and `MOVES_THE_PLANT_BY_FAMILY` is where all three are stated.',
+        reserved:
+          'Declared for the post-v1 tree-fruit pass, beside `grafted` in `propagation_method`. The template is written and the generator does not emit it: no curated record publishes a rootstock, and dating a graft would be the product inventing a figure no source states.',
+      },
+      {
         value: 'water.outdoor',
         label: 'water.outdoor',
         rationale: 'Water an outdoor planting. Rain auto-satisfies it rather than cancelling it.',

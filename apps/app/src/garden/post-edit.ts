@@ -22,6 +22,7 @@ import type {
   SetContainerSizeCall,
   SetContainerLabelCall,
   SetHardeningProgressCall,
+  SetPlantingContainerCall,
   SetPlantingCountCall,
   SetPlantingCoverCall,
   SetPlantingShadeUpCall,
@@ -158,6 +159,23 @@ export const postPlantingCount: SetPlantingCountCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_planting_quantity', { p_planting: plantingId, p_quantity: count })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account which thing in a bed one plant now stands in.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param containerId - The `containers` row it moved into, the same way.
+ * @returns Whatever Supabase said about it.
+ */
+export const postPlantingContainer: SetPlantingContainerCall = async (
+  plantingId: string,
+  containerId: string,
+) => {
+  const { error } = await supabase
+    .rpc('set_planting_container', { p_planting: plantingId, p_container: containerId })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

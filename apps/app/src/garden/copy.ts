@@ -1444,3 +1444,60 @@ export function containerSizeClause(
   const wide = formatMeasurement(size.width, units);
   return `${long} by ${wide}, ${depth}`;
 }
+
+/* ---------------------------------------------------------------------------
+ * Moving a plant from one container to another
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Every word on the screen a card that moves a plant opens.
+ *
+ * **An extension to the design system, and marked as one.** The system draws no
+ * card for moving a plant between containers: `garden-containers.html` covers
+ * adding a container, taking one out and the rows a container carries, and says
+ * nothing about a plant changing which one it stands in. So every sentence below
+ * is written locally, out of the register the system does publish, and is staged
+ * for hand-back in `docs/design-requests/2026-08-24-moving-a-plant-from-the-card-that-asks.md`.
+ *
+ * The register is the resting screen's, because this is the same kind of screen:
+ * a question at the top, a line under it saying what the answer changes, choice
+ * controls with the standing answer marked, and a promise under them. Nothing
+ * here is confirmed, because nothing here is destructive.
+ */
+
+/** The way back off the screen the card opens. The glyph carries no word of its own. */
+export const BACK_FROM_MOVE = 'Back';
+
+/**
+ * The question the screen asks.
+ *
+ * It asks where the plant is rather than where to put it, because the gardener
+ * has already done the work by the time they are answering: the card asked them
+ * to plant it out or to graft it, and this is the product catching up with what
+ * is now true in the garden.
+ *
+ * @param plantName - The crop, in the gardener's own words and lower case.
+ * @returns The question.
+ */
+export function whereIsItStandingLine(plantName: string): string {
+  return `Where is the ${plantName} standing now?`;
+}
+
+/** What the answer changes, which is everything the product plans for that plant. */
+export const MOVE_IT_AND_EVERYTHING_FOLLOWS =
+  'Tell me which one it is in and everything I plan for it follows it there: the watering, the counts, and how full each container is.';
+
+/**
+ * Why every container is on the list rather than only the ones that suit.
+ *
+ * Said only where nothing in the bed suits the crop on the two curated gates,
+ * which are the kind of container and how deep it is. The product suggests and
+ * never gates, so the answer is to say what it thinks and then get out of the
+ * way, in the same voice the crop list's own escape route uses.
+ */
+export const NOTHING_HERE_LOOKS_RIGHT =
+  'None of these looks right to me for it, either in kind or in depth. You can see the bed and I cannot, so pick the one it is really in.';
+
+/** What makes moving safe to try, which is that a move takes nothing away. */
+export const YOU_CAN_MOVE_IT_AGAIN =
+  'Nothing is lost by moving it, and you can move it again the next time a card asks.';

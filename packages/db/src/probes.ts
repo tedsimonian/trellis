@@ -2305,6 +2305,144 @@ async function probeGardenEdits(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * A plant moved from one container to another, which is the one thing a garden
+ * could never say about a plant it already held.
+ *
+ * `0042_a_plant_can_move.sql` is one setter, and what is proved here is the
+ * privilege model every other client-writable thing in this schema keeps, plus
+ * the two rules the column itself rests on.
+ *
+ * **Both rows are found in one predicate.** A planting is reached through the
+ * bed that holds it and the destination through that same bed, so a container
+ * naming another gardener's bed and one naming nothing at all are refused in
+ * the same words. That is what stops the two columns on a planting disagreeing
+ * about which garden it is in.
+ *
+ * **A move is not a one-way answer.** Nothing is lost by making one and the
+ * plant can be moved straight back, which is why the app asks it on an ordinary
+ * choice screen rather than through the destructive confirmation.
+ */
+async function probeMovingAPlant(db: PGlite): Promise<ProbeResult[]> {
+  const { space, planting } = await theBedWithASeedIn(db);
+  const bed = await idOf(
+    db,
+    `SELECT container_id::text AS id FROM plantings WHERE id = '${planting}';`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const added = await probe(
+    db,
+    'add_container: the gardener describes somewhere else to put a plant',
+    'allowed',
+    `SELECT add_container('${space}', '{"kind":"pot","label":"the moving pot","quantity":1,"depth_cm":25,"growing_medium":"soilless_potting_mix"}'::jsonb);`,
+  );
+  await asOwner(db);
+  const pot = await idOf(
+    db,
+    `SELECT id::text AS id FROM containers
+      WHERE garden_space_id = '${space}' AND label = 'the moving pot' LIMIT 1;`,
+  );
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_planting_container: no session at all',
+    'rejected',
+    `SELECT set_planting_container('${planting}', '${pot}');`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_planting_container: a plant belonging to somebody else',
+    'rejected',
+    `SELECT set_planting_container('${planting}', '${pot}');`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const direct = await probe(
+    db,
+    'plantings: the phone moves a plant by writing the column',
+    'rejected',
+    `UPDATE plantings SET container_id = '${pot}' WHERE id = '${planting}';`,
+  );
+  const nowhere = await probe(
+    db,
+    'set_planting_container: a plant nothing at all names',
+    'rejected',
+    `SELECT set_planting_container('${NO_SUCH_ROW}', '${pot}');`,
+  );
+  const nothingToStandIn = await probe(
+    db,
+    'set_planting_container: a container nothing at all names',
+    'rejected',
+    `SELECT set_planting_container('${planting}', '${NO_SUCH_ROW}');`,
+  );
+  const moved = await probe(
+    db,
+    'set_planting_container: the gardener moves the plant',
+    'allowed',
+    `SELECT set_planting_container('${planting}', '${pot}');`,
+  );
+  const standsInThePot = await countRows(
+    db,
+    `SELECT (container_id = '${pot}')::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+  const movedBack = await probe(
+    db,
+    'set_planting_container: the gardener moves it straight back',
+    'allowed',
+    `SELECT set_planting_container('${planting}', '${bed}');`,
+  );
+  const standsInTheBed = await countRows(
+    db,
+    `SELECT (container_id = '${bed}')::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+  const putAway = await probe(
+    db,
+    'archive_container: the gardener takes the pot out again',
+    'allowed',
+    `SELECT archive_container('${pot}', ${TAKEN_OUT_ON});`,
+  );
+  const intoAnArchivedOne = await probe(
+    db,
+    'set_planting_container: a container the gardener has put behind them',
+    'rejected',
+    `SELECT set_planting_container('${planting}', '${pot}');`,
+  );
+
+  // The pot was this probe's own fixture, so the owning role takes the row out
+  // rather than leaving it archived in the bed. `probeTakingThingsOut` reaches
+  // for the lowest-numbered container of the same space to prove the last live
+  // one cannot come out, and `archive_container` returns silently on a
+  // container that is already archived, so a row left here decides that probe
+  // by the draw of a uuid rather than by the schema.
+  await asOwner(db);
+  await db.exec(`DELETE FROM containers WHERE id = '${pot}';`);
+
+  return [
+    added,
+    anonymous,
+    stranger,
+    direct,
+    nowhere,
+    nothingToStandIn,
+    moved,
+    counted(
+      'plantings: the plant stands in the container it was moved to',
+      'allowed',
+      standsInThePot,
+    ),
+    movedBack,
+    counted('plantings: and moving it back really moves it back', 'allowed', standsInTheBed),
+    putAway,
+    intoAnArchivedOne,
+  ];
+}
+
+/**
  * A bed at rest, and the two dates that keep the offer from repeating.
  *
  * `0039_a_bed_can_rest.sql` is three columns and three functions, and what is
@@ -4935,6 +5073,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeGardenEdits(db)),
       ...(await probeSupplyMarks(db)),
       ...(await probeJobsDone(db)),
+      ...(await probeMovingAPlant(db)),
       ...(await probeResting(db)),
       ...(await probeSpaceSettings(db)),
       ...(await probeWhatWasDoneOnTheDay(db)),

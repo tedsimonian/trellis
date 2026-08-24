@@ -92,6 +92,9 @@ export const COMPLETION_WORDS_BY_FAMILY: Readonly<Record<TaskFamily, CompletionW
   harden_off: { asked: 'harden it off', claimed: 'hardened it off' },
   // "Plant out the {plant_name}". The gardener's word for it, not the schema's.
   transplant: { asked: 'plant it out', claimed: 'planted it out' },
+  // "Graft the {plant_name} onto the rootstock". The gardener's own word for
+  // it, and the one act both halves of the phrase name.
+  graft: { asked: 'graft it', claimed: 'grafted it' },
   'water.outdoor': { asked: 'water it', claimed: 'watered it' },
   'water.indoor': { asked: 'water it', claimed: 'watered it' },
   'water.greenhouse': { asked: 'water it', claimed: 'watered it' },

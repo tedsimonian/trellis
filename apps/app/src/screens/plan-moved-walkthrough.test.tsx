@@ -148,6 +148,7 @@ function BehindTheGate({ showing }: { readonly showing: boolean }): React.JSX.El
   return (
     <TasksScreen
       onOfferRest={() => undefined}
+      onMovePlant={() => undefined}
       onOpenGarden={() => undefined}
       onOpenTask={() => undefined}
       onTakeOut={() => undefined}

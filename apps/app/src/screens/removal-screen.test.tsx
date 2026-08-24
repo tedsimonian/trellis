@@ -133,6 +133,7 @@ function handle(): SeasonHandle {
     setContainerCount: refused,
     setContainerFilled: refused,
     addContainer: refused,
+    movePlanting: refused,
     setCount: refused,
     addSpace: refused,
     addPlanting: refused,

@@ -804,6 +804,32 @@ export function jobPrimaryLabel(family: TaskFamily): string {
  */
 export const LAST_OF_IT = 'That was the last of it';
 
+/**
+ * The answer that says where the plant went, on a job that moves one.
+ *
+ * The captain's instruction of 24 August 2026: a card that calls for a move
+ * offers the move. Planting out, potting on and grafting all put a plant
+ * somewhere else, and until now the account went on holding it wherever it was
+ * first written, so every figure read off the container was read off the wrong
+ * one.
+ *
+ * It is the boundary control for the reason `LAST_OF_IT` beside it is: Done is
+ * what the screen is asking for, and this is a second true answer rather than
+ * the expected one. The two never appear together, because the families that
+ * move a plant and the family that is picked again and again are different
+ * families; `day/moving.ts` and `day/last-of-it.ts` are what decide each.
+ *
+ * The gardener's own words, a claim about the past, and it states the fact
+ * rather than the consequence, exactly as the two labels around it do. Which
+ * container it went into is the screen behind it and not this label, because a
+ * bed is something the gardener names and a control cannot carry free text.
+ *
+ * **An extension to the design system, marked as one**, and staged with the
+ * screen it opens in
+ * `docs/design-requests/2026-08-24-moving-a-plant-from-the-card-that-asks.md`.
+ */
+export const PUT_IT_SOMEWHERE_ELSE = 'I put it somewhere else';
+
 /** The quiet action beside it. Deferral is the pressure valve, so it is always there. */
 export const NOT_TODAY = 'Not today';
 
@@ -1049,6 +1075,8 @@ export const WINDOW_NAME_BY_FAMILY: Readonly<Record<TaskFamily, string>> = {
   harden_off: 'Hardening-off window',
   // "Plant out the {plant_name}". The gardener's word for it, not the schema's.
   transplant: 'Planting-out window',
+  // "Graft the {plant_name} onto the rootstock", and the verb is "graft it".
+  graft: 'Grafting window',
   // One name for all three, because the gardener is being given a window to
   // water in and where the water lands is the template's business.
   'water.outdoor': 'Watering window',

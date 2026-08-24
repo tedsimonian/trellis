@@ -127,6 +127,21 @@ export type SetPlantingCountCall = (
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
 /**
+ * Tells `set_planting_container` which thing in a bed one of the caller's plants
+ * now stands in.
+ *
+ * Two identifiers rather than one, unlike every other answer about a plant,
+ * which is why this is the second send with a lookup of its own: the plant is
+ * one row and the container it moved into is another, and nothing can be sent
+ * until this handset can name both. The account checks that the two belong to
+ * one bed for itself.
+ */
+export type SetPlantingContainerCall = (
+  plantingId: string,
+  containerId: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/**
  * Tells `set_planting_sown` that one of the caller's plants is in the ground.
  *
  * The instant rather than the day, because that is what the column holds and
@@ -305,6 +320,7 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setFilled: SetContainerFilledCall;
   readonly setPurpose: SetSpacePurposeCall;
   readonly setCount: SetPlantingCountCall;
+  readonly setContainer: SetPlantingContainerCall;
   readonly setSown: SetPlantingSownCall;
   readonly setStage: AdvancePlantingStageCall;
   readonly setCover: SetPlantingCoverCall;
@@ -417,6 +433,35 @@ async function sendName(
   const outcome = landed(await steps.setName(minted.space, edit.name));
   if (outcome === 'sent') await steps.forgetAccountName(edit.spaceId);
   return outcome;
+}
+
+/**
+ * Sends where a plant now stands, once the account can name both rows.
+ *
+ * The one answer that names two rows, which is why it is dispatched by name
+ * rather than through either table: `CARRIED_BY_KIND` is handed a plant and
+ * `CARRIED_BY_CONTAINER_KIND` is handed a container, and this needs both. It is
+ * the same shape `sendName` is in and for the same kind of reason.
+ *
+ * Neither lookup is a refusal. A plant or a container nothing on this handset
+ * can name leaves the move owed, so the next run carries it once the row it
+ * needs has been minted.
+ *
+ * @param steps - The calls.
+ * @param minted - What the database calls the bed and everything in it.
+ * @param edit - The move, and the plant and container it names.
+ * @returns What happened to it.
+ */
+async function sendMove(
+  steps: EditWriteSteps,
+  minted: MintedGarden,
+  edit: Extract<GardenEdit, { kind: 'moved' }>,
+): Promise<SendOutcome> {
+  const planting = plantingIdentityFor(minted, edit.plantingId);
+  if (planting === null) return unaddressed(NO_PLANTING_IDENTITY);
+  const container = minted.containers[edit.containerId];
+  if (container === undefined) return unaddressed(NO_CONTAINER_IDENTITY);
+  return landed(await steps.setContainer(planting, container));
 }
 
 /** The twelve answers that are about one plant rather than about the bed. */
@@ -692,6 +737,7 @@ async function sendNamed(
   edit: GardenEdit,
 ): Promise<SendOutcome> {
   if (edit.kind === 'name') return await sendName(steps, minted, edit);
+  if (edit.kind === 'moved') return await sendMove(steps, minted, edit);
   if (isAboutAContainer(edit)) return await sendAboutAContainer(steps, minted, edit);
   if (isAboutTheBed(edit)) return await sendAboutTheBed(steps, minted, edit);
   return await sendAboutAPlant(steps, minted, edit);

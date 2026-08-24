@@ -120,6 +120,7 @@ function BehindTheGate(): React.JSX.Element | null {
   return (
     <TasksScreen
       onOfferRest={() => undefined}
+      onMovePlant={() => undefined}
       onOpenGarden={() => undefined}
       onOpenTask={() => undefined}
       onTakeOut={() => undefined}

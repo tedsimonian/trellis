@@ -184,6 +184,22 @@ export type GardenEdit =
       readonly count: number;
     }
   | {
+      readonly kind: 'moved';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The plant that moved, by the identifier the device knows it by. */
+      readonly plantingId: string;
+      /**
+       * The container it now stands in, by the identifier the device knows it by.
+       *
+       * A container of the same space and never another one, which the account
+       * checks for itself: `set_planting_container` finds the destination
+       * through the space that already holds the plant, so a plant cannot be
+       * moved into another bed by a request that names one.
+       */
+      readonly containerId: string;
+    }
+  | {
       readonly kind: 'cover';
       /** The space the plant stands in, which is what names the row. */
       readonly spaceId: string;
@@ -470,6 +486,16 @@ export interface GardenAnswers {
   /** How many plants each group was last known to hold. */
   readonly counts: Readonly<Record<string, number>>;
   /**
+   * Which container each plant was last known to stand in.
+   *
+   * A row really is written whole with this one, so it belongs beside `counts`
+   * rather than among the answers only a send can establish: every flow that
+   * writes a planting names the container it goes into, because the column is
+   * not nullable. So a plant the record has never held owes nothing, and a plant
+   * it has held owes one send the day a card moves it.
+   */
+  readonly containers: Readonly<Record<string, string>>;
+  /**
    * Where each plant was last known to have been started, where anything knew.
    *
    * A row really is written whole with this one, so it belongs here rather than
@@ -734,6 +760,7 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   filled: {},
   purposes: {},
   counts: {},
+  containers: {},
   covers: {},
   sun: {},
   thermometers: {},
@@ -790,6 +817,11 @@ export function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
     counts: Object.fromEntries(
       spaces.flatMap((space) =>
         space.plantings.map((planting) => [planting.id, planting.quantity] as const),
+      ),
+    ),
+    containers: Object.fromEntries(
+      spaces.flatMap((space) =>
+        space.plantings.map((planting) => [planting.id, planting.container_id] as const),
       ),
     ),
     covers: Object.fromEntries(
@@ -949,6 +981,33 @@ function countOwed(
     spaceId: space.id,
     plantingId: planting.id,
     count: planting.quantity,
+  };
+}
+
+/**
+ * The container this plant owes the account, or nothing.
+ *
+ * The same refusal `countOwed` makes, and for the same reason: a plant the
+ * record has never held was written whole by the flow that added it, and every
+ * one of those names the container the plant goes into.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function movedOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const held = known.containers[planting.id];
+  if (held === undefined || held === planting.container_id) return null;
+  return {
+    kind: 'moved',
+    spaceId: space.id,
+    plantingId: planting.id,
+    containerId: planting.container_id,
   };
 }
 
@@ -1321,6 +1380,13 @@ function plantOwes(
     coverOwed(space, planting, known),
     stageOwed(space, planting, known),
     countOwed(space, planting, known),
+    // Where it is standing, beside the count and for the same reason: both are
+    // corrections to a plant the account already holds rather than news about
+    // one. It comes after the count because a card that moves a plant is
+    // answered about a plant that is already there, and before what the
+    // gardener did on the day because those three are things done to a plant
+    // standing where this says it is.
+    movedOwed(space, planting, known),
     ...marksOwed(space, planting, known),
     ...jobsDoneOwed(space, planting, known),
     wateredOwed(space, planting, known),
@@ -1550,6 +1616,10 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
     ...known,
     counts: { ...known.counts, [edit.plantingId]: edit.count },
   }),
+  moved: (known, edit) => ({
+    ...known,
+    containers: { ...known.containers, [edit.plantingId]: edit.containerId },
+  }),
   cover: (known, edit) => ({
     ...known,
     covers: { ...known.covers, [edit.plantingId]: edit.raisedUnderCover },
@@ -1696,6 +1766,9 @@ export function knownAfter(
     filled: { ...now.filled, ...known.filled },
     purposes: { ...now.purposes, ...known.purposes },
     counts: { ...now.counts, ...known.counts },
+    // Written whole by the flow that added the plant, for the reason above:
+    // every one of them names the container the plant goes into.
+    containers: { ...now.containers, ...known.containers },
     covers: { ...coversOfUnseenPlants(now, known), ...known.covers },
     // Written whole by the flow that added the bed, so a bed the record has
     // never held needs no send to be known: `add_space` carries the sun, the

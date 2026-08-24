@@ -1,5 +1,6 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
+  withContainer,
   withResting,
   withSupplyMark,
   type ClimateCell,
@@ -725,6 +726,47 @@ export function withSupplyMarked(
   /** The plant this answer is about, marked, and every other one untouched. */
   function marked(planting: Planting): Planting {
     return planting.id === plantingId ? withSupplyMark(planting, supply, mark) : planting;
+  }
+}
+
+/**
+ * The season with a plant standing in a different container.
+ *
+ * The one write behind a card that calls for a move, which the captain settled
+ * on 24 August 2026. It changes where the plant lives and nothing else: the
+ * status, the stage, the day it was sown, what has been watered, what has been
+ * hardened off and every mark the gardener has given about it all travel with
+ * it, because a move is not an ending and takes nothing away.
+ *
+ * Unlike `withSupplyMarked` above, the plan does have to be rebuilt afterwards,
+ * and the caller is what does it: the container is what the watering depth is
+ * measured over, what the plant counts are drawn from and what the fill job is
+ * raised against, so a move that left the plan alone would go on watering the
+ * bed the plant has left. `movePlanting` on the season store is that caller.
+ *
+ * A space or a plant the identifier does not name leaves the season untouched,
+ * and so does a move to the container the plant is already in.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - The space the plant stands in.
+ * @param plantingId - The plant being moved.
+ * @param containerId - The container it now stands in.
+ * @returns The season, with that plant in that container.
+ */
+export function withPlantingMoved(
+  wire: WireSeededSeason,
+  spaceId: string,
+  plantingId: string,
+  containerId: string,
+): WireSeededSeason {
+  const spaces = wire.spaces.map((held) =>
+    held.id === spaceId ? { ...held, plantings: held.plantings.map(moved) } : held,
+  );
+  return spaces.every((space, at) => space === wire.spaces[at]) ? wire : { ...wire, spaces };
+
+  /** The plant this answer is about, moved, and every other one untouched. */
+  function moved(planting: Planting): Planting {
+    return planting.id === plantingId ? withContainer(planting, containerId) : planting;
   }
 }
 

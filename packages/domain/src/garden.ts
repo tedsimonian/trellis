@@ -907,6 +907,37 @@ export function withMorePickingToCome(planting: Planting, on: string): Planting 
   return { ...planting, still_picking_said_on: on, empty_handed_pickings: 0 };
 }
 
+/**
+ * The planting standing in another container.
+ *
+ * The whole of what moving a crop writes. `container_id` is the one column that
+ * says where a plant lives, so every rule that reads the container reads it
+ * through this field and nothing has to be told twice: the watering card states
+ * a depth over the container the plant is in, the frost card names the container
+ * it covers, `plantCountFor` divides the container's own ground between the
+ * plantings standing in it, and the fill job is raised against the container a
+ * crop is about to go into.
+ *
+ * **A move is not an ending and it is not destructive**, which is why nothing
+ * else on the row moves with it. The plant is the same plant: it keeps its
+ * status, its stage, the day it was sown, the day it was last watered, how far
+ * its hardening-off run has come and everything the gardener has ever said about
+ * it. Only where it is standing has changed, and it can be moved again.
+ *
+ * A move to the container it is already in hands the same planting back, which
+ * is the rule every writer on this row keeps: an answer that changes nothing
+ * writes nothing, so a replayed answer log and a request that landed twice both
+ * cost nothing.
+ *
+ * @param planting - The planting being moved.
+ * @param containerId - The container it now stands in.
+ * @returns The planting, or the same one where it was already there.
+ */
+export function withContainer(planting: Planting, containerId: string): Planting {
+  if (planting.container_id === containerId) return planting;
+  return { ...planting, container_id: containerId };
+}
+
 export function withSupplyMark(
   planting: Planting,
   supply: SupplyKind,

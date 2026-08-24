@@ -531,6 +531,10 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   harden_off: { minHours: HOURS_PER_DAY, maxHours: HOURS_PER_DAY },
   // Soil-temperature climatology plus the last-frost band.
   transplant: { minHours: 5 * HOURS_PER_DAY, maxHours: 10 * HOURS_PER_DAY },
+  // Joining a scion to a rootstock. The same window planting out gets, because
+  // it is the same kind of job: a move with a few days of leeway either side and
+  // nothing that makes one morning better than the next.
+  graft: { minHours: 5 * HOURS_PER_DAY, maxHours: 10 * HOURS_PER_DAY },
   // The vision's own example: sow these seeds any time in the next two weeks.
   // Three weeks is the ceiling because the frost band itself is that wide.
   'sow.direct': { minHours: 7 * HOURS_PER_DAY, maxHours: 21 * HOURS_PER_DAY },
@@ -792,6 +796,7 @@ export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, Withholding
   // them costs a week of the growing season, which is days.
   transplant: 'a_day',
   pot_on: 'a_day',
+  graft: 'a_day',
   // A picking put off is a picking. Some crops go over, which is a day of
   // quality rather than a plant.
   harvest: 'a_day',
@@ -951,6 +956,7 @@ export const JOB_SUBJECT_BY_FAMILY: Readonly<Record<TaskFamily, JobSubject>> = {
   'sow.succession': 'the_planting',
   harden_off: 'the_planting',
   transplant: 'the_planting',
+  graft: 'the_planting',
   pot_on: 'the_planting',
   thin: 'the_planting',
   support: 'the_planting',
@@ -1053,6 +1059,10 @@ export const REPEAT_BY_FAMILY: Readonly<Record<TaskFamily, JobRepeat>> = {
   // The move into a final position, and the move into a bigger pot before it.
   // Each one enters the stage the record gates on it.
   transplant: 'once_and_already_settled',
+  // Grafting settles itself the same way planting out does, and by the same
+  // reading: the answer moves the plant into the container the rootstock stands
+  // in, and `MOVES_THE_PLANT_BY_FAMILY` is what makes that a fact a rule reads.
+  graft: 'once_and_already_settled',
   pot_on: 'once_and_already_settled',
   // Getting hold of something, settled per kind of supply by `supply_marks`.
   acquire: 'once_and_already_settled',
@@ -1127,6 +1137,7 @@ export const WATERS_THE_PLANT_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> =
   pot_on: false,
   harden_off: false,
   transplant: false,
+  graft: false,
   'frost.protect': false,
   'heat.protect': false,
   thin: false,
@@ -1185,6 +1196,7 @@ export const PUTS_SHADE_UP_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
   'sow.succession': false,
   harden_off: false,
   transplant: false,
+  graft: false,
   pot_on: false,
   thin: false,
   support: false,
@@ -1213,6 +1225,79 @@ export const PUTS_SHADE_UP_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
  */
 export function putsShadeUp(family: TaskFamily): boolean {
   return PUTS_SHADE_UP_BY_FAMILY[family];
+}
+
+/**
+ * Which families call for the plant to be moved into another container.
+ *
+ * The captain settled it on 24 August 2026: "for a garden a user can swap
+ * containers if a task asks for it, such as transplanting or grafting". So the
+ * card that calls for the move is what offers it, and this is the one
+ * declaration of which cards those are.
+ *
+ * **Three of them, and each one moves the plant for a different reason.**
+ * Planting out takes a plant raised under cover and puts it in the ground it
+ * will grow in. Potting on takes a seedling that has outgrown what it is in and
+ * puts it in something larger, still under cover. A graft joins a scion to a
+ * rootstock, after which the one plant lives where the rootstock already is,
+ * which is why the destination on that card is a container something is already
+ * standing in rather than an empty one.
+ *
+ * **Everything else answers false, and the interesting rows are the two that
+ * look like moves and are not.** `harden_off` carries a plant outside for a few
+ * hours and carries it back in, so the plant sleeps where it slept; a run of
+ * fourteen of those that each asked where the plant now lives would be the
+ * product asking a question it already knows the answer to. `frost.protect` and
+ * `heat.protect` say "cover, move or otherwise protect", and the move they mean
+ * is a pot carried under a porch for one night rather than a plant given a new
+ * home; the card's own answer is a sheet over the bed, and `PUTS_SHADE_UP_BY_FAMILY`
+ * is where the fact it settles is declared.
+ *
+ * A total record and not a set, so it is the compile that refuses to forget one:
+ * a value added to `data/enums/task_family.yaml` has to state whether it moves
+ * the plant before `pnpm typecheck` passes. That is the same argument
+ * `WATERS_THE_PLANT_BY_FAMILY` and `PUTS_SHADE_UP_BY_FAMILY` above make, and it
+ * is the only one that holds: a set of the three that do is a set nobody is
+ * forced to revisit.
+ */
+export const MOVES_THE_PLANT_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
+  transplant: true,
+  pot_on: true,
+  graft: true,
+  // Everything else. See the note above for the two that read like moves.
+  harden_off: false,
+  'frost.protect': false,
+  'heat.protect': false,
+  'sow.indoor': false,
+  'sow.direct': false,
+  'sow.succession': false,
+  thin: false,
+  support: false,
+  'prune.pinch': false,
+  pollinate: false,
+  'light.adjust': false,
+  'water.outdoor': false,
+  'water.indoor': false,
+  'water.greenhouse': false,
+  'greenhouse.condition': false,
+  'greenhouse.vent': false,
+  'greenhouse.read': false,
+  harvest: false,
+  acquire: false,
+  'observe.confirm': false,
+  end_of_life: false,
+};
+
+/**
+ * Whether a job of this family calls for the plant to be moved.
+ *
+ * The reader beside the table, so nothing outside this file indexes it by hand.
+ *
+ * @param family - The family of the job on the surface.
+ * @returns True where the card offers the gardener somewhere to move the plant to.
+ */
+export function movesThePlant(family: TaskFamily): boolean {
+  return MOVES_THE_PLANT_BY_FAMILY[family];
 }
 
 /**
@@ -1272,6 +1357,7 @@ export const CONFIRMATION_GRACE_DAYS_BY_FAMILY: Readonly<Record<TaskFamily, numb
   'sow.indoor': 3,
   'sow.succession': 3,
   transplant: 3,
+  graft: 3,
   pot_on: 3,
   thin: 3,
   support: 3,
@@ -1381,6 +1467,10 @@ export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   'sow.direct': 3,
   'sow.indoor': 3,
   transplant: 3,
+  // The same rung planting out sits on, because it is the same shape of job:
+  // a move with a comfortable window that costs a day of the season when it
+  // slips and nothing when it is done a morning later.
+  graft: 3,
   harvest: 3,
   // The design system draws the acquisition card at urgency 3, which is where
   // a closing window sits. That is what this is: the window closes on the day

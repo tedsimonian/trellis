@@ -70,6 +70,7 @@ import {
   type SetEmptyHandedPickingsCall,
   type SetPlantingShadeUpCall,
   type SetStillPickingCall,
+  type SetPlantingContainerCall,
   type SetPlantingCountCall,
   type SetPlantingCoverCall,
   type SetPlantingWateredCall,
@@ -414,6 +415,14 @@ function setCountOver(db: ProbeDatabase): SetPlantingCountCall {
       plantingId,
       String(count),
     ]);
+    return { error: null };
+  };
+}
+
+/** `set_planting_container`, called the way the phone calls it. */
+function setContainerOver(db: ProbeDatabase): SetPlantingContainerCall {
+  return async (plantingId, containerId) => {
+    await db.query(`SELECT set_planting_container($1::uuid, $2::uuid);`, [plantingId, containerId]);
     return { error: null };
   };
 }
@@ -979,6 +988,7 @@ function unreachable(device: Device): EditWriteSteps {
     setFilled: refused,
     setPurpose: refused,
     setCount: refused,
+    setContainer: refused,
     setSown: refused,
     setStage: refused,
     setCover: refused,
@@ -1051,6 +1061,7 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setFilled: setContainerFilledOver(db),
     setPurpose: setPurposeOver(db),
     setCount: setCountOver(db),
+    setContainer: setContainerOver(db),
     setSown: setSownOver(db),
     setStage: advanceStageOver(db),
     setCover: setCoverOver(db),
