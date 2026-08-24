@@ -1109,8 +1109,9 @@ The design system draws no such block, so this is a second drawing of the one `c
 
 **Expo commands run inside the app, never at the repository root.**
 `expo` resolves from `apps/app` and does not resolve from the root, so a bare `npx expo` or `eas` command at the root fails with `ConfigError: Cannot determine the project's Expo SDK version because the module 'expo' is not installed`, or with `eas.json could not be found at <repo root>/eas.json`.
-Either run the command from `apps/app`, or use the root passthroughs `pnpm eas <command>` and `pnpm expo <command>`, which delegate with `pnpm --filter @trellis/app exec`.
-Add a new root script the same way rather than reaching for a bare command.
+Either run the command from `apps/app`, or use the root passthroughs `pnpm eas <command>` and `pnpm expo <command>`.
+`pnpm expo` delegates with `pnpm --filter @trellis/app exec`; `pnpm eas` goes through `apps/app/scripts/eas.ts`, which runs `eas` in the same directory with the prebuild guard below in front of it.
+Add a new root script that runs EAS through that wrapper rather than reaching for a bare command, because a second route to `eas` is a second route past the guard.
 
 **Getting it onto a phone.**
 Google native sign-in cannot work in Expo Go, so a development build is required from the start.
@@ -1130,6 +1131,34 @@ Find the current one rather than keeping one: `adb devices` for a phone that is 
 Git is not the whole gate, though: Prettier reads the root `.gitignore` and never a nested one, and ESLint reads no `.gitignore` at all, so both are told about `apps/app/android` and `apps/app/ios` by hand, in `.prettierignore` and in `eslint.config.mjs`.
 Without those entries one Gradle invocation is enough to fail `pnpm gate` on Gradle's own JSON and HTML, which is not this repository's to format.
 Delete the directory when the build is done, because nothing in git speaks for what is in it.
+
+**Nothing publishes from EAS while a generated native project is on disk, so `pnpm eas build` and `pnpm eas update` refuse to start while one is there.**
+`runtimeVersion.policy` is `fingerprint`, and git ignores `apps/app/android` and `apps/app/ios`, so the archive EAS is sent can never hold one while the working tree the runtime version is read from here can.
+Publishing under a reading taken of something EAS never saw is what is refused; `apps/app/scripts/generated-native-projects.ts` is the rule, `apps/app/scripts/eas.ts` is the wrapper every root script reaches EAS through, and the refusal names the directories and the one command that removes them rather than deleting anything itself.
+`update` is guarded as well as `build` because it is the quieter one: nothing recomputes an update's runtime version, so it publishes under whatever this machine read and every installed app that disagrees simply never sees it.
+`workflow:run` is deliberately not guarded, because that command runs the whole pipeline on EAS where every reading is taken of one tree.
+
+**A prebuild artefact does not move the fingerprint today, and that is measured rather than assumed.**
+`@expo/fingerprint` resolves this project as managed exactly because the native directory is gitignored, and a managed project has `android/**/*` appended to its own ignore paths, so the directory hashes to null and the hasher skips it.
+Measured on 24 August 2026 against `@expo/fingerprint@0.20.9`: the hash was `805482b4` before an `expo prebuild --platform android` and `805482b4` after it, with and without the ignore paths eas-cli adds for a managed workflow, and the one difference between the two readings was `added dir android hash=null`.
+**So a fingerprint diff whose only line names `android` with the reason `bareNativeDir` has not explained anything**, because a null-hash source appears in a diff and contributes nothing to the hash.
+Build `72715cc3-1b09-47dd-94e4-eaa7c273c545` failed on `Runtime version mismatch` on 22 August 2026 and its diff named exactly that, and on these figures that directory cannot have been what differed; what really differed is still open.
+The candidate nobody has ruled out is the resolved Expo config, because `app.config.ts` builds it from the repository `.env`, which is gitignored and so reaches no worker, while on EAS the same values come from the `preview` environment; that is a hypothesis rather than a measurement, and `pnpm app:env:push` is what keeps the two halves the same.
+
+**An `.easignore` is not the fix for any of this and would cost something.**
+`@expo/fingerprint` hashes `.easignore` as a source of its own, beside `eas.json`, so adding one moves the runtime version of every build that already exists and orphans each installed handset from the updates it would otherwise take.
+It also replaces `.gitignore` outright for what is uploaded, which puts `.env` and `node_modules` one forgotten line away from an EAS worker, and it is deliberately not read as an ignore file by the fingerprint at all, so it could not remove a native directory from this machine's own reading.
+
+**The Expo packages move together, on the patch line the installed SDK asks for, and `npx expo-doctor` is the check.**
+It runs on every EAS build, so a failure there is noise sitting in front of a real build log.
+Two of its twenty-one checks are about dependencies and in practice they are one: a package left behind pulls its own copy of a native module, and a native build may hold only one version of one.
+That is exactly what happened on 22 August 2026, where `expo-notifications` held at `57.0.10` pulled `expo-constants@57.0.10` in beside the `57.0.9` the app itself named.
+So bring the seven Expo packages up as one change and re-run the check, rather than taking whichever one a warning names.
+Doctor needs the app's environment to read the config at all, so run it with the repository `.env` in place or with the three required values exported.
+
+**`typescript` is in `expo.install.exclude` in `apps/app/package.json`, and it is the only thing there.**
+The SDK asks for TypeScript 6 and this workspace is on 5.9; that is a major bump for all thirty-one workspace projects and for `tsc --build` over every one of them, so it is its own piece of work rather than a patch sweep's tail.
+An exclusion is a decision on the record, which is why doctor is held at twenty-one of twenty-one rather than at nineteen with two known failures: a check that is always red says nothing on the day it goes red for a new reason.
 
 **Four build profiles, in `apps/app/eas.json`.**
 `development` is the one on the phone: a development client, internal distribution, an APK.
