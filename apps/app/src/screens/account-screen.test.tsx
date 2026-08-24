@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { BuildIdentity } from '../build-identity';
 import { NOTICES_CAPTION, NOTICES_TITLE } from '../notices/copy';
+import { DELETE_ACCOUNT_ROW } from '../removal/copy';
 import { STILL_SIGNED_IN, type SignOutOutcome } from '../sign-out';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { drawn, styleOf, type Drawn } from '../ui/drawn.test-helper';
@@ -106,6 +107,7 @@ function neverAnswers(): Promise<SignOutOutcome> {
  * @param onBack - The way back to the You tab.
  * @param build - Which build is drawing it.
  * @param onOpenNotices - Where the notices row leads.
+ * @param onDeleteAccount - Where the last row leads.
  */
 async function draw(
   scheme: ColorScheme,
@@ -114,6 +116,7 @@ async function draw(
   onBack: () => void = () => undefined,
   build: BuildIdentity = A_BUILD,
   onOpenNotices: () => void = () => undefined,
+  onDeleteAccount: () => void = () => undefined,
 ): Promise<void> {
   palette.scheme = scheme;
   await render(
@@ -122,6 +125,7 @@ async function draw(
         build={build}
         email={email}
         onBack={onBack}
+        onDeleteAccount={onDeleteAccount}
         onOpenNotices={onOpenNotices}
         onSignOut={onSignOut}
       />
@@ -205,14 +209,23 @@ describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
     // The card draws one legend-figure-sentence block and leaves the rest of
     // the screen open. This is a second of the same block rather than a new
     // one, and the account is what the screen is about, so it goes first. The
-    // notices come third, under the build they are the contents of.
+    // notices come third, under the build they are the contents of, and the row
+    // that ends the account is last, which is what
+    // `component-confirm-destructive.html` asks for: no destructive act is ever
+    // the first thing on a screen.
     const address = drawn(screen.getByText(SIGNED_IN_AS).parent, 'address block');
     const list = drawn(address.parent, 'list');
-    expect(list.children).toHaveLength(3);
+    expect(list.children).toHaveLength(4);
     expect(list.children[0]).toBe(address);
     expect(list.children[1]).toBe(drawn(screen.getByText(THIS_BUILD).parent, 'build block'));
     expect(list.children[2]).toBe(
       drawn(screen.getByRole('button', { name: new RegExp(NOTICES_CAPTION, 'u') }), 'notices row'),
+    );
+    expect(list.children[3]).toBe(
+      drawn(
+        screen.getByRole('button', { name: new RegExp(DELETE_ACCOUNT_ROW.label, 'u') }),
+        'delete row',
+      ),
     );
   });
 
@@ -382,5 +395,51 @@ describe.each(SCHEMES)('the screen when the sign-out will not happen, in %s', (s
 
     await userEvent.press(control());
     expect(screen.queryByText(COULD_NOT_SIGN_YOU_OUT)).toBeNull();
+  });
+});
+
+describe.each(SCHEMES)('the row that ends the account, in %s', (scheme) => {
+  /** What a screen reader calls it, which `PickRow` builds out of both lines. */
+  const ROW = `${DELETE_ACCOUNT_ROW.label}, ${DELETE_ACCOUNT_ROW.under}`;
+
+  it('is the last row of the screen, under everything it has just stated', async () => {
+    // `component-confirm-destructive.html`: no destructive act is ever the first
+    // thing on a screen. It is a row of this screen rather than of the You tab
+    // for the reason the control under it is here, which the screen states in
+    // full: a control with that reach behind the shape a gardener has been
+    // tapping to change their units is a trap.
+    await draw(scheme);
+
+    expect(screen.getByText(DELETE_ACCOUNT_ROW.label)).toBeTruthy();
+    expect(screen.getByText(DELETE_ACCOUNT_ROW.under)).toBeTruthy();
+  });
+
+  it('states the consequence rather than counting it', async () => {
+    // A row that counted would be a row whose second line changed every time a
+    // plant was sown. The counts are on the screen it opens.
+    await draw(scheme);
+
+    expect(DELETE_ACCOUNT_ROW.under).not.toMatch(/\d/u);
+  });
+
+  it('opens the confirmation rather than deleting anything itself', async () => {
+    // The whole of the captain's ruling of 24 August 2026 rests on this row
+    // opening a screen: nothing anywhere may delete on one press.
+    const opened: number[] = [];
+    await draw(
+      scheme,
+      neverAnswers,
+      ADDRESS,
+      () => undefined,
+      A_BUILD,
+      () => undefined,
+      () => {
+        opened.push(1);
+      },
+    );
+
+    await userEvent.press(screen.getByRole('button', { name: ROW }));
+
+    expect(opened).toHaveLength(1);
   });
 });

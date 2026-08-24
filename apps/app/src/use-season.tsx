@@ -27,8 +27,11 @@ import type { WireSeededSeason } from './generated/seeded-season';
 import { withGrowth } from './season/grown';
 import { withObservations, type Observation } from './season/observed';
 import { withOneTimeJobs, type OneTimeJob } from './season/once';
+import type { Removal } from './removal/ask';
+import { withoutRemoved } from './removal/gone';
 import {
   reforecastSeason,
+  removedSeason,
   replannedSeason,
   resettledSeason,
   resownSeason,
@@ -306,6 +309,24 @@ export interface SeasonHandle {
    */
   readonly refreshForecast: (refreshed: RefreshedForecast) => void;
   /**
+   * Takes something out of the garden, and rebuilds the plan without it.
+   *
+   * The one write on this handle that makes a garden smaller, and the one the
+   * caller must not reach until the account has answered:
+   * `component-confirm-destructive.html` refuses an optimistic update here,
+   * because a deletion that stands on the phone and never reached the account is
+   * a garden that comes back on the next handset. See `removal/write.ts`, which
+   * is what waits, and `removal/use-removal.ts`, which is the only caller.
+   *
+   * The whole garden is replanned, for the reason adding a space replans the
+   * whole garden: the hour a week is the gardener's rather than the bed's. The
+   * stored forecast rather than a fresh one, for the reason `sow` takes one.
+   *
+   * The account is not one of the four here. Deleting it takes the session with
+   * it, and the third act of `performSignOut` is what clears this handset.
+   */
+  readonly remove: (removal: Removal, today: string) => void;
+  /**
    * Records the day the plan-moved line was first said.
    *
    * The one value behind that line, and it moves one way: never said, then said
@@ -532,6 +553,16 @@ export function SeasonProvider({
     );
   };
 
+  // Folded in the same way, and for the reason `sow` is: the removal was decided
+  // from the season this render was drawn with, so a thing an earlier tick has
+  // already taken out has to leave the season alone here rather than be taken
+  // out twice. `withoutRemoved` is what hands the same season back.
+  const remove = (removal: Removal, today: string): void => {
+    setWire((current) =>
+      current === null ? current : withRemoved(current, removal, today, answered.current),
+    );
+  };
+
   // Folded in the same way, so a gardener who marks two cards inside one tick
   // keeps both answers rather than only the second.
   const setSupplyMark = (
@@ -645,6 +676,7 @@ export function SeasonProvider({
         settle,
         water,
         shade,
+        remove,
         grow,
         refreshForecast,
         sayPlanMoved,
@@ -1033,4 +1065,41 @@ export function useSeasonStore(): SeasonHandle {
   const handle = useContext(SeasonContext);
   if (handle === null) throw new Error('useSeasonStore outside SeasonProvider.');
   return handle;
+}
+
+/**
+ * The season with one thing out of the garden, and the plan rebuilt without it.
+ *
+ * The same two steps `withStocked` takes, and the second is allowed not to
+ * happen for the same reason: what the gardener took out is a fact about their
+ * garden and survives whatever else is true, while a rebuild needs weather
+ * reaching forward from today. A season whose forecast has run out therefore
+ * comes back smaller with its old plan still standing, and the next fresh
+ * forecast rebuilds around it.
+ *
+ * Nothing to take out leaves the season exactly as it was, which is what stops a
+ * write and a rebuild firing on a thing the garden had already lost.
+ *
+ * @param current - The season as it stands.
+ * @param removal - What the gardener took out.
+ * @param today - Today, as the phone's own calendar states it.
+ * @param answered - The jobs the gardener has already settled.
+ * @returns The season to store.
+ */
+function withRemoved(
+  current: WireSeededSeason,
+  removal: Removal,
+  today: string,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
+  const left = withoutRemoved(current, removal);
+  if (left === current || !forecastStillReaches(left, today)) return left;
+  return removedSeason({
+    wire: left,
+    spaces: left.spaces,
+    crops: new Map(Object.entries(left.crops)),
+    forecast: left.forecast,
+    today,
+    answered,
+  });
 }

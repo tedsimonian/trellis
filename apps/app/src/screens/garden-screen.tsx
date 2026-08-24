@@ -36,6 +36,34 @@ import { SpaceViewBody } from '../ui/garden/space-view';
  * neither surface may lean on the other for it.
  */
 
+/**
+ * Every screen this tab can push, as one value.
+ *
+ * The tab and the space it opens hand on exactly the same set, so it is stated
+ * once and passed on whole: two lists of the same five callbacks are two places
+ * for the next one to be added to only one of them.
+ */
+export interface GardenWaysOut {
+  /** What the purpose row in the block at the foot of a space opens. */
+  readonly onOpenPurpose: (spaceId: string) => void;
+  /** What a naming row in the same block opens. */
+  readonly onOpenName: (target: NameTarget) => void;
+  /**
+   * What the last row of the same block opens, which is the confirmation, and
+   * it is pushed over the whole shell rather than over this tab:
+   * `component-confirm-destructive.html` gives it the screen with nothing else
+   * on it, so it has to cover the bar and the rail too.
+   */
+  readonly onRemoveSpace: (spaceId: string) => void;
+  /**
+   * What the last card in the row under the plot opens, and what the control at
+   * the foot of the index opens.
+   */
+  readonly onAddSpace: () => void;
+  /** What the control under the roll call opens. */
+  readonly onAddPlanting: (spaceId: string) => void;
+}
+
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The one block the tab is drawn in: the bar, the drawing, the words under
@@ -112,30 +140,24 @@ function CountedFieldSheet({
  * @param props.space - The space being looked at.
  * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.garden - The three ways the gardener can change any of it.
- * @param props.onOpenPurpose - What the last row of the block at the foot opens.
- * @param props.onOpenName - What a naming row in the same block opens.
- * @param props.onAddSpace - What the last card in the row opens.
- * @param props.onAddPlanting - What the control under the roll call opens.
+ * @param props.waysOut - Every screen this tab can push, carried as one value
+ *        rather than as five props, because the tab and the space it opens hand
+ *        on exactly the same set and two lists of them would drift apart.
  */
 function OpenSpace({
   screen,
   space,
   units,
   garden,
-  onOpenPurpose,
-  onOpenName,
-  onAddSpace,
-  onAddPlanting,
+  waysOut,
 }: {
   readonly screen: GardenScreenValue;
   readonly space: SpaceView;
   readonly units: UnitPreferences;
   readonly garden: GardenHandle;
-  readonly onOpenPurpose: (spaceId: string) => void;
-  readonly onOpenName: (target: NameTarget) => void;
-  readonly onAddSpace: () => void;
-  readonly onAddPlanting: (spaceId: string) => void;
+  readonly waysOut: GardenWaysOut;
 }): React.JSX.Element {
+  const { onOpenPurpose, onOpenName, onRemoveSpace, onAddSpace, onAddPlanting } = waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   return (
@@ -168,6 +190,9 @@ function OpenSpace({
             onOpenPurpose={() => {
               onOpenPurpose(space.spaceId);
             }}
+            onRemove={() => {
+              onRemoveSpace(space.spaceId);
+            }}
             space={space}
             units={units}
           />
@@ -187,30 +212,17 @@ function OpenSpace({
  * The Garden tab.
  *
  * @param props.units - The gardener's two unit settings, which every figure is written in.
- * @param props.onOpenPurpose - What the last row of the block at the foot of a
- *        space opens, which is a screen pushed over this tab rather than a
- *        fourth shape of it.
- * @param props.onOpenName - What a naming row in the same block opens, which is
- *        a screen pushed over this tab for the same reason.
- * @param props.onAddSpace - What the last card in the row under the plot opens,
- *        and what the control at the foot of the index opens, which is a screen
- *        pushed over this tab for the same reason.
- * @param props.onAddPlanting - What the control under the roll call opens, which
- *        is a screen pushed over this tab for the same reason again.
+ * @param props - Every way out of the tab besides the units, which is
+ *        `GardenWaysOut`: each one is a screen pushed over this tab rather than
+ *        a further shape of it, except the confirmation, which is pushed over
+ *        the whole shell.
  */
 export function GardenScreen({
   units,
-  onOpenPurpose,
-  onOpenName,
-  onAddSpace,
-  onAddPlanting,
+  ...waysOut
 }: {
   readonly units: UnitPreferences;
-  readonly onOpenPurpose: (spaceId: string) => void;
-  readonly onOpenName: (target: NameTarget) => void;
-  readonly onAddSpace: () => void;
-  readonly onAddPlanting: (spaceId: string) => void;
-}): React.JSX.Element {
+} & GardenWaysOut): React.JSX.Element {
   const styles = useThemed(THEMES);
   const garden = useGarden(units);
   const screen = garden.screen;
@@ -223,7 +235,7 @@ export function GardenScreen({
     return (
       <SpaceIndex
         index={screen.index}
-        onAdd={onAddSpace}
+        onAdd={waysOut.onAddSpace}
         onOpen={garden.open}
         plantings={garden.plantings}
       />
@@ -233,13 +245,10 @@ export function GardenScreen({
   return (
     <OpenSpace
       garden={garden}
-      onAddPlanting={onAddPlanting}
-      onAddSpace={onAddSpace}
-      onOpenName={onOpenName}
-      onOpenPurpose={onOpenPurpose}
       screen={screen}
       space={screen.space}
       units={units}
+      waysOut={waysOut}
     />
   );
 }

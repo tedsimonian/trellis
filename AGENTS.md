@@ -332,6 +332,17 @@ So it is a table keyed on the token rather than a column on `profiles`, it is wr
 `0012_purpose_time_budget_and_reach.sql` says why in full.
 Deleting a token the platform has reported dead is the sending slice's job and the only way a row ever leaves.
 
+**Taking something out is `0037_before_something_is_gone.sql`, and only the account is really deleted.**
+A garden space and a container are archived, a planting is written `removed`, and the row stays where it was, because that mark is the account's memory of what went: `garden/read-garden.ts` asks for live spaces and live containers, `garden/restore.ts` drops a `removed` planting, and `apps/engine/src/read/space.ts` skips an archived container, so a bed does not come back on the next handset.
+`containers.archived_at` is the column that migration adds; the other three questions were already answerable.
+Four functions, each `SECURITY DEFINER` with a pinned `search_path` and each granted to `authenticated` alone: `archive_garden_space`, `archive_container`, `remove_planting`, and `purge_profile`, which `0006_grants_and_rls.sql` had written, revoked from `PUBLIC` and never granted to anybody, so nothing could call it.
+`archive_container` writes the plants standing in it out in the same statement and refuses the last live container in a space by name, because a space with nothing to plant in is a space the flows that add a plant cannot use.
+**`purge_profile` is the one act in the product that deletes anything**, and what it deletes is the `profiles` row and everything that hangs off it, the three append-only logs included, which is what lifting `trellis.allow_purge` is for.
+**It does not delete the auth user**, and nothing in this repository can: no migration here creates or references `auth.users`, so the sign-in identity is the platform's and survives.
+What a gardener gets back by signing in again is therefore a new empty profile from `ensure_profile` and nothing of their garden; `packages/db/src/probes.ts` proves the whole account leaves and that nobody else's garden moves.
+The device is only let go of once that write lands, and the session is ended after it rather than before, because ending it first would leave a gardener on the sign-in screen with an account still standing.
+The device drops the thing outright rather than drawing it in some spent state, which is `apps/app/src/removal/gone.ts` and is what makes the confirmation's own promise true: the surface the thing was on is the receipt.
+
 **A garden enters the database whole, through `create_garden`, or not at all.**
 `0017_garden_creation.sql` takes one `jsonb` document and writes the climate cell, the location, the space, its greenhouse profile, its containers and its plantings in one transaction, because a garden written in pieces can be written in half by a phone that loses signal.
 `@trellis/db/garden` builds that document and is the one mapping from a `GardenSpace` to the columns: `tools/dev-garden` maps a committed fixture through the same module, so the shape a phone writes and the shape a fixture writes cannot drift.
@@ -724,6 +735,15 @@ Nothing is confirmed, because the garden is not on the phone and the next sign-i
 **A sign-out is two acts, and only the first of them decides the outcome.**
 `performSignOut` in `apps/app/src/sign-out.ts` answers `failed` when the session refused, because the gardener is still signed in and the control is the retry; it answers `signed-out` with a `note` when the session went and the cached Google account stayed, because there is nothing left to press.
 By the time that note exists the account screen has been replaced, so `apps/app/src/sign-in/landing-note.ts` carries it across to the sign-in screen, which says it on the band in place of the provider line.
+
+**Every destructive act in the product goes through one confirmation, and it is one surface with four callers.**
+The captain's ruling of 24 August 2026, section 5 of `data/trellis-captain-decisions/2026-08-24-mvp-scope-and-garden-spaces.md`, drawn in full by `component-confirm-destructive.html`.
+`apps/app/src/removal/` is the decisions half and `screens/removal-screen.tsx` draws it: the ask, a ruled block in the `status.due` hue saying what goes with it, the act, and the way back, with both answers as choice controls because no screen in this product carries two filled buttons.
+A caller fills in the thing being named, the counted rows, the closing sentence and the two labels, and nothing else on the screen is a caller's to set.
+It is registered on a root stack above the tabs, in `navigation.tsx`, because the card gives it the whole screen and a route on a tab's own stack would keep the bar or the rail beside it.
+Deleting an account and deleting a space are wired; taking out a container and taking out a plant are built and have no door, because the two screens `garden-containers.html` and `voice-is-it-finished.html` hang them off do not exist yet.
+**The write is awaited and never queued**, which is the one place in the app an answer does not reach the device first: a deletion that stands on the phone and never reached the account is a garden that comes back on the next handset, so the season is folded only after the account says yes and a failure leaves both copies exactly where they were.
+The last garden space is refused rather than deleted, because a season names at least one and `spacesOf` states that as a type; `docs/design-requests/2026-08-24-taking-something-out.md` holds that and the four sentences the design system has not published.
 
 **The daily message is answered on its own screen, and both answers live on the account.**
 `screens-daily-message.html` governs it, `apps/app/src/screens/daily-message-screen.tsx` draws it, and `apps/app/src/you/copy.ts` holds every word.

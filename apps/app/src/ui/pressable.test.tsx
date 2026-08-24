@@ -9,6 +9,7 @@ import { METRIC, taskOf } from '../day/season.test-helper';
 import { HIDE_THE_REASON, SHOW_THE_REASON } from '../garden/copy';
 import { colourOf, gardenSpaceOf } from '../garden/garden.test-helper';
 import { plotScene } from '../garden/plot';
+import { removalRow } from '../garden/removal-row';
 import type { GardenIndex } from '../garden/rows';
 import type { SpaceCard, SpaceView } from '../garden/screen';
 import type { ContainerSpec } from '../garden/spec';
@@ -354,6 +355,7 @@ const INDEX: GardenIndex = {
 const QUIET_HEADING = '2 more containers';
 
 const VIEW: SpaceView = {
+  removal: removalRow(2),
   spaceId: 'back-beds',
   name: SPACE_NAME,
   meta: 'Outdoors · south · 6 h sun',

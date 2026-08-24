@@ -597,7 +597,8 @@ export default tseslint.config(
     // around the terms it quotes, every sentence the product says about a job
     // the engine decided not to raise, and what the phone's own notification
     // list calls each of the three channels, which is prose the product writes
-    // and a screen it does not draw.
+    // and a screen it does not draw, and every word the product says before it
+    // takes something out of a garden or ends an account.
     files: [
       'apps/app/src/day/copy.ts',
       'apps/app/src/diary/copy.ts',
@@ -607,6 +608,7 @@ export default tseslint.config(
       'apps/app/src/notices/copy.ts',
       'apps/app/src/notify/copy.ts',
       'apps/app/src/onboarding/copy.ts',
+      'apps/app/src/removal/copy.ts',
       'apps/app/src/season/copy.ts',
       'apps/app/src/sign-in/copy.ts',
       'apps/app/src/you/copy.ts',
