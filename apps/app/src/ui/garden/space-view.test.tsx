@@ -8,6 +8,7 @@ import type { QuietContainer } from '../../garden/attention';
 import {
   ASKING_TODAY,
   THIS_SPACE,
+  WHAT_THIS_BED_IS_FOR,
   WHERE_THIS_BED_IS,
   spaceAspect,
   spaceMeta,
@@ -532,6 +533,55 @@ describe('the naming rows in the block under a space', () => {
     if (space === undefined) throw new Error('The block drew no row for the space.');
     expect(screen.getByText(space.label)).toBeTruthy();
     expect(screen.queryByRole('button', { name: rowNamed(space.label) })).toBeNull();
+  });
+});
+
+/**
+ * One row label, safe to put inside an alternation.
+ *
+ * A space's name and a container's label are the gardener's own words, so a
+ * fixture is free to carry a bracket or a full stop and a raw string would then
+ * match something else.
+ *
+ * @param text - The label.
+ * @returns The label with every regex character escaped.
+ */
+function escapeForRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+describe('the order of the block under a space', () => {
+  it('runs what the gardener wrote, then the city, then the way the bed goes', async () => {
+    // Two cards decide this between them and neither decides it alone.
+    // `garden-space-settings.html` puts "the gardener's own words above the
+    // agent's", which is the name and the purpose above the city, and
+    // `component-confirm-destructive.html` says no destructive act is ever the
+    // first thing on a screen, which puts the removal row under all of them.
+    // Nothing else in this file reads position, so a merge that reordered these
+    // rows would otherwise pass every test on the block.
+    const WITH_PURPOSE: SpaceView = {
+      ...VIEW,
+      purpose: { label: 'Something to eat', caption: WHAT_THIS_BED_IS_FOR },
+    };
+    const [firstName] = WITH_PURPOSE.names;
+    if (firstName === undefined) throw new Error('The block drew no row for the space.');
+    const expected = [
+      firstName.label,
+      'Something to eat',
+      WITH_PURPOSE.city.label,
+      WITH_PURPOSE.removal.label,
+    ];
+
+    await drawTheSpace('light', WITH_PURPOSE, null, null, () => undefined);
+
+    // A regex over exactly those four, because the query answers in the order
+    // the tree draws them and that order is the whole subject of this test.
+    const anyOfThem = new RegExp(`^(${expected.map(escapeForRegex).join('|')})$`);
+    const drawnLabels = screen
+      .getAllByText(anyOfThem)
+      .map((node) => node.props['children'] as string);
+
+    expect(drawnLabels).toEqual(expected);
   });
 });
 
