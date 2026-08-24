@@ -314,6 +314,34 @@ describe('what the gardener has already said', () => {
     expect(acquisitionsOf(context, 'acquire.seed')).toHaveLength(1);
   });
 
+  it('treats a container the gardener said is already filled as filled', async () => {
+    const base = await contextAt('2027-03-01', [planting({ id: 'p1', crop_slug: 'basil' })]);
+    const context = withContainer(base, { already_filled: true });
+
+    // The gardener's own answer, given when they added the container. It is a
+    // different question from what is in it, and it is the one that stops the
+    // product asking somebody to go and fill a bed that has been full since
+    // March; see `0036_whether_a_container_is_already_filled.sql`.
+    expect(acquisitionsOf(context, 'acquire.growing_medium')).toHaveLength(0);
+    expect(acquisitionsOf(context, 'acquire.seed')).toHaveLength(1);
+  });
+
+  it('still asks a container the gardener said is not filled', async () => {
+    const base = await contextAt('2027-03-01', [planting({ id: 'p1', crop_slug: 'basil' })]);
+    const context = withContainer(base, { already_filled: false });
+
+    expect(acquisitionsOf(context, 'acquire.growing_medium')).toHaveLength(1);
+  });
+
+  it('still asks a container written before anybody could be asked', async () => {
+    const base = await contextAt('2027-03-01', [planting({ id: 'p1', crop_slug: 'basil' })]);
+    const context = withContainer(base, { already_filled: undefined });
+
+    // Absent is nobody having said rather than an answer, so it raises the job
+    // exactly as every garden written before the column existed already did.
+    expect(acquisitionsOf(context, 'acquire.growing_medium')).toHaveLength(1);
+  });
+
   it('states no quantity for a container whose volume nobody recorded', async () => {
     const base = await contextAt('2027-03-01', [planting({ id: 'p1', crop_slug: 'basil' })]);
     const context = withContainer(base, { volume_l: undefined });

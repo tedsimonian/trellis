@@ -89,6 +89,8 @@ export interface ContainerColumns {
   readonly depth_cm: number;
   readonly volume_l: number | null;
   readonly growing_medium: string | null;
+  /** Null where nobody has said, which is what the engine reads as "not filled". */
+  readonly already_filled: boolean | null;
   readonly quantity: number;
 }
 
@@ -105,6 +107,7 @@ export function containerColumns(container: Container): ContainerColumns {
     depth_cm: container.depth_cm,
     volume_l: container.volume_l ?? null,
     growing_medium: container.growing_medium ?? null,
+    already_filled: container.already_filled ?? null,
     quantity: container.quantity,
   };
 }
@@ -650,6 +653,8 @@ export const heldContainerSchema = z.object({
   depth_cm: z.number(),
   volume_l: z.number().nullable(),
   growing_medium: z.string().nullable(),
+  /** Null on every container written before the column existed, which is an answer. */
+  already_filled: z.boolean().nullable(),
   quantity: z.number().int(),
 });
 
@@ -867,6 +872,7 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
     quantity: row.quantity,
     ...optional('volume_l', row.volume_l),
     ...optional('growing_medium', row.growing_medium),
+    ...optional('already_filled', row.already_filled),
   };
 }
 

@@ -141,6 +141,8 @@ interface Run {
   readonly names: [string, string][];
   /** Every container the account was told what it is called, in that order. */
   readonly labels: [string, string][];
+  /** Every container the account was told whether it is already filled, in that order. */
+  readonly fills: [string, boolean][];
   /** Every thing whose older name the ledger has been told to drop. */
   readonly forgotten: string[];
   /** Every bed the account was told about, in the order it was told. */
@@ -184,6 +186,7 @@ const REFUSAL = 'the network is not there';
 function runOver(answers: Answers): Run {
   const names: [string, string][] = [];
   const labels: [string, string][] = [];
+  const fills: [string, boolean][] = [];
   const forgotten: string[] = [];
   const purposes: [string, SpacePurpose][] = [];
   const counts: [string, number][] = [];
@@ -202,6 +205,7 @@ function runOver(answers: Answers): Run {
     names.length +
     labels.length +
     purposes.length +
+    fills.length +
     counts.length +
     sowings.length +
     covers.length +
@@ -214,6 +218,7 @@ function runOver(answers: Answers): Run {
   return {
     names,
     labels,
+    fills,
     forgotten,
     purposes,
     counts,
@@ -243,6 +248,11 @@ function runOver(answers: Answers): Run {
       setLabel: (containerId, label) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         labels.push([containerId, label]);
+        return Promise.resolve({ error: null });
+      },
+      setFilled: (containerId, filled) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        fills.push([containerId, filled]);
         return Promise.resolve({ error: null });
       },
       readSpaces: () => {

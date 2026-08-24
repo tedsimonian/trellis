@@ -315,24 +315,14 @@ export function growingArea(lengthCm: number, widthCm: number, units: UnitPrefer
   return (squareCentimetres / per).toFixed(AREA_DECIMALS);
 }
 
-/** Cubic centimetres in a litre. */
-const CUBIC_CM_PER_LITRE = 1000;
-
 /**
  * How much a bed of these three dimensions holds, in litres.
  *
- * A rectangular box, which is what a raised bed is. It is the one container
- * whose volume the product can compute rather than guess at, so it is the one
- * container this returns a volume for; `containers.volume_l` is optional in the
- * schema and absent means nobody knows, which for a pot is the truth. The card
- * says a container's volume "follows from the kind and the depth" and names no
- * relation it follows by, and inventing one would be inventing a number.
- *
- * @param lengthCm - The length figure, in centimetres.
- * @param widthCm - The width figure, in centimetres.
- * @param depthCm - The depth figure, in centimetres.
- * @returns The volume in litres.
+ * The multiplication lives in `@trellis/domain` beside its own inverse,
+ * `bedGrowingAreaCm2`, which is what the derived plant count reads. Two halves
+ * of one relation in two packages would drift, and the drift would surface as a
+ * bed offered seed for the wrong number of plants rather than as anything either
+ * file could see. It is re-exported here because this is the module onboarding
+ * reads its figures from.
  */
-export function bedVolumeLitres(lengthCm: number, widthCm: number, depthCm: number): number {
-  return (lengthCm * widthCm * depthCm) / CUBIC_CM_PER_LITRE;
-}
+export { bedVolumeLitres } from '@trellis/domain';

@@ -1,4 +1,4 @@
-import type { ContainerKind, Exposure } from '@trellis/domain';
+import { isBedKind, type ContainerKind, type Exposure } from '@trellis/domain';
 
 import {
   ABOVE_LABEL,
@@ -102,12 +102,16 @@ const CONTAINERS_BY_EXPOSURE: Readonly<Record<Exposure, readonly ContainerKind[]
  * where the gardener can see two sides of a rectangle and the product cannot
  * work them out from anything.
  */
-const BEDS: readonly ContainerKind[] = ['ground', 'raised_bed'];
-
-/** Whether this container is a bed, so its length and width are asked. */
-export function isBed(kind: ContainerKind): boolean {
-  return BEDS.includes(kind);
-}
+/**
+ * Whether this container is a bed, so its length and width are asked.
+ *
+ * `isBedKind` in `@trellis/domain` is the one definition, because the same
+ * answer decides whether a volume is written for the container and whether that
+ * volume can be divided back into the growing area the plant count is derived
+ * from. Two definitions would let this flow write a figure the reader refused to
+ * read.
+ */
+export const isBed = isBedKind;
 
 /**
  * Whether question four is asked at all.

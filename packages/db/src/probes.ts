@@ -1133,6 +1133,11 @@ function probeGarden(lastFrostDoy: number): NewGarden {
         depth_cm: 30,
         volume_l: 320,
         growing_medium: 'raised_bed_mix',
+        // The gardener said the bed was already full when they described it,
+        // which is what stops the acquisition rule sending them for compost.
+        // Read back below, beside the fill it holds, because the two answer
+        // different questions and 0036 gives each its own column.
+        already_filled: true,
         quantity: 1,
       },
     ],
@@ -1273,6 +1278,7 @@ async function probeGardenCreation(db: PGlite): Promise<ProbeResult[]> {
         AND l.climate_cell_key = '${PROBE_CELL}'
         AND s.purpose = 'food'
         AND c.growing_medium = 'raised_bed_mix'
+        AND c.already_filled
         AND p.crop_id = '${CROP_RADISH}'
         AND p.crop_version = ${String(PUBLISHED_VERSION)}
         AND p.propagation_method = 'direct_sow';`,
@@ -1783,6 +1789,9 @@ const SECOND_BED: NewGarden = {
       depth_cm: 25,
       volume_l: 12,
       growing_medium: 'soilless_potting_mix',
+      // Nobody was asked, which is the null every container written before
+      // 0036 carries and which the engine reads as "not filled".
+      already_filled: null,
       quantity: 3,
     },
   ],
@@ -1959,6 +1968,7 @@ function probeBed(place: string): NewSpace & { readonly time_budget: string } {
         depth_cm: 25,
         volume_l: 40,
         growing_medium: 'soilless_potting_mix',
+        already_filled: null,
         quantity: 1,
       },
     ],

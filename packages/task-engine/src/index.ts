@@ -9,6 +9,7 @@ export * from './frost-supersession.js';
 export * from './hardening.js';
 export * from './observe.js';
 export * from './once.js';
+export * from './plant-count.js';
 export * from './planting-out.js';
 export * from './templates.js';
 export * from './verbs.js';

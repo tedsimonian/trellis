@@ -121,6 +121,47 @@ describe('what the gardener said, in the shape the schema holds', () => {
   });
 });
 
+describe('how many plants a first planting holds', () => {
+  /**
+   * The bed those answers describe: 1.5 m by 1 m by 25 cm, twice over, which is
+   * 375 litres each and 3 square metres of ground between them. Every figure
+   * below is that area over the crop's own published standing spacing, and the
+   * spacing is read back out of the catalogue in the same test that uses it, so
+   * a re-curation fails here rather than quietly changing how much seed a
+   * gardener is asked to buy. See `plantCountFor` in `@trellis/task-engine`.
+   */
+  it('derives it from the bed and the crop, rather than starting at one', () => {
+    expect(CROP_CATALOGUE['radish']?.sowing.spacing_in_row_cm?.max).toBe(10.2);
+    // 30,000 square centimetres over a 10.2 by 10.2 square is 288.4 plants.
+    expect(build(OUTDOOR).plantings[0]?.quantity).toBe(288);
+  });
+
+  it('gives a crop that stands further apart far fewer of the same bed', () => {
+    expect(CROP_CATALOGUE['cherry-tomato']?.sowing.spacing_in_row_cm?.max).toBe(61);
+    // The same 30,000 over 61 squared is 8.0.
+    const space = build({ ...OUTDOOR, picks: ['cherry-tomato'] });
+    expect(space.plantings[0]?.quantity).toBe(8);
+  });
+
+  it('shares one bed between the crops the gardener ticked for it', () => {
+    // Every pick goes into the one container this flow builds, so three crops
+    // take a third of the bed each rather than three beds' worth between them.
+    const space = build({ ...OUTDOOR, picks: ['radish', 'lettuce', 'cherry-tomato'] });
+    const counts = Object.fromEntries(
+      space.plantings.map((planting) => [planting.crop_slug, planting.quantity]),
+    );
+    expect(counts).toEqual({ radish: 96, lettuce: 10, 'cherry-tomato': 2 });
+  });
+
+  it('gives one plant per container where the container is not a box', () => {
+    // A pot states no length and no width, so nothing divides an area out of
+    // it. Two pots, two plants, and never a count nothing measured.
+    const pots = build({ ...OUTDOOR, containerKind: 'pot', count: 2 });
+    expect(pots.containers[0]?.volume_l).toBeUndefined();
+    expect(pots.plantings[0]?.quantity).toBe(2);
+  });
+});
+
 describe('what it never invents', () => {
   it('writes no bearing where the gardener said they did not know', () => {
     expect(build({ ...OUTDOOR, aspect: 'not_sure' }).aspect_degrees).toBeUndefined();

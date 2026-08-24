@@ -99,6 +99,8 @@ export const containerRowSchema = z.object({
   depth_cm: z.number(),
   volume_l: z.number().nullable(),
   growing_medium: growingMediumSchema.nullable(),
+  /** Null on every container written before the column existed, which is an answer. */
+  already_filled: z.boolean().nullable(),
   quantity: z.number().int(),
 });
 export type ContainerRow = z.infer<typeof containerRowSchema>;

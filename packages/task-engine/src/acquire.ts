@@ -473,13 +473,26 @@ function mediumFor(container: Container, crop: CropRecord): GrowingMedium | null
 /**
  * The volume of fill this container takes, or null when it takes none.
  *
- * A container that already records what is in it is a container that is
- * filled. That is a fact the space states about itself rather than an answer to
- * a question, so it is read before the mark is. A container with no volume
- * recorded has no quantity the engine could state, and stating one it does not
- * have is the thing this product never does.
+ * Two facts the space states about itself say it takes none, and both are read
+ * before the mark is, because each is something the container knows rather than
+ * an answer to a job.
+ *
+ * A container that says it is **already filled** is filled. That is the
+ * gardener's own answer, given when the container was added and correctable on
+ * the space afterwards, and it is the whole of the captain's decision of
+ * 24 August 2026 on this field: until it existed nothing on a container could
+ * say so, so the product asked every gardener to fill a bed that was already
+ * full. Absent means nobody has said, which is what every container written
+ * before the field existed carries and which raises the job exactly as before.
+ *
+ * A container that already records **what is in it** is filled too, which is the
+ * older of the two readings and is unchanged.
+ *
+ * A container with no volume recorded has no quantity the engine could state,
+ * and stating one it does not have is the thing this product never does.
  */
 function fillVolume(container: Container): number | null {
+  if (container.already_filled === true) return null;
   if (container.growing_medium !== undefined) return null;
   if (container.volume_l === undefined) return null;
   return container.volume_l * container.quantity;

@@ -64,6 +64,7 @@ import {
   type AdvancePlantingStageCall,
   type EditWriteSteps,
   type EndPlantingCall,
+  type SetContainerFilledCall,
   type SetContainerLabelCall,
   type SetHardeningProgressCall,
   type SetPlantingShadeUpCall,
@@ -302,6 +303,17 @@ function setContainerLabelOver(db: ProbeDatabase): SetContainerLabelCall {
   };
 }
 
+/** `set_container_already_filled`, called the way the phone calls it. */
+function setContainerFilledOver(db: ProbeDatabase): SetContainerFilledCall {
+  return async (containerId, filled) => {
+    await db.query(`SELECT set_container_already_filled($1::uuid, $2::boolean);`, [
+      containerId,
+      String(filled),
+    ]);
+    return { error: null };
+  };
+}
+
 /** `set_planting_quantity`, called the way the phone calls it. */
 function setCountOver(db: ProbeDatabase): SetPlantingCountCall {
   return async (plantingId, count) => {
@@ -472,6 +484,7 @@ const SPACES_SQL = `
                      'id', c.id::text, 'kind', c.kind::text, 'label', c.label,
                      'depth_cm', c.depth_cm, 'volume_l', c.volume_l,
                      'growing_medium', c.growing_medium::text,
+                     'already_filled', c.already_filled,
                      'quantity', c.quantity))
                    FROM containers c WHERE c.garden_space_id = s.id), '[]'::jsonb) AS containers,
          coalesce((SELECT jsonb_agg(jsonb_build_object(
@@ -844,6 +857,7 @@ function unreachable(device: Device): EditWriteSteps {
     forgetAccountName: device.forgetAccountName,
     setName: refused,
     setLabel: refused,
+    setFilled: refused,
     setPurpose: refused,
     setCount: refused,
     setSown: refused,
@@ -905,6 +919,7 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     forgetAccountName: device.forgetAccountName,
     setName: setSpaceNameOver(db),
     setLabel: setContainerLabelOver(db),
+    setFilled: setContainerFilledOver(db),
     setPurpose: setPurposeOver(db),
     setCount: setCountOver(db),
     setSown: setSownOver(db),

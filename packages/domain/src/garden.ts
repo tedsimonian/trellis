@@ -292,6 +292,91 @@ export function mediaForContainer(
   return MEDIA_BY_CONTAINER_KIND[kind].filter((medium) => allowed.includes(medium));
 }
 
+/**
+ * The container kinds whose recorded volume is a box the product measured.
+ *
+ * Onboarding asks a bed for a length and a width and asks no other kind for
+ * either, because a bed is the one container whose volume follows from figures
+ * a gardener can state; `bedVolumeLitres` below is that multiplication and
+ * `bedGrowingAreaCm2` is the same relation read back the other way. A pot is
+ * round and tapered and a bag slumps, so neither states a volume at all and
+ * neither has a growing area anything here could recover from one.
+ *
+ * Open ground is a bed on the same reading: the gardener states how much of it
+ * they are gardening, and that rectangle is what the plants stand in.
+ */
+export const BED_CONTAINER_KINDS: readonly ContainerKind[] = ['ground', 'raised_bed'];
+
+/**
+ * Whether this kind of container is a box, so its length and width are asked
+ * and its volume is those two multiplied by its depth.
+ *
+ * One definition, read by onboarding to decide which questions to ask and by
+ * `bedGrowingAreaCm2` to decide whether a recorded volume can be divided back
+ * into an area. Two definitions would let the flow write a volume the reader
+ * refused to read.
+ *
+ * @param kind - The kind of container.
+ * @returns Whether it is a bed.
+ */
+export function isBedKind(kind: ContainerKind): boolean {
+  return BED_CONTAINER_KINDS.includes(kind);
+}
+
+/** Cubic centimetres in a litre. */
+const CUBIC_CM_PER_LITRE = 1000;
+
+/**
+ * How much a bed of these three dimensions holds, in litres.
+ *
+ * A rectangular box, which is what a raised bed is. It is the one container
+ * whose volume the product can compute rather than guess at, so it is the one
+ * container a volume is written for; `containers.volume_l` is optional in the
+ * schema and absent means nobody knows, which for a pot is the truth. The
+ * design system's card says a container's volume "follows from the kind and the
+ * depth" and names no relation it follows by, and inventing one would be
+ * inventing a number.
+ *
+ * @param lengthCm - The length figure, in centimetres.
+ * @param widthCm - The width figure, in centimetres.
+ * @param depthCm - The depth figure, in centimetres.
+ * @returns The volume in litres.
+ */
+export function bedVolumeLitres(lengthCm: number, widthCm: number, depthCm: number): number {
+  return (lengthCm * widthCm * depthCm) / CUBIC_CM_PER_LITRE;
+}
+
+/**
+ * The ground a container offers plants, in square centimetres, or null where the
+ * record states nothing that could answer.
+ *
+ * The exact inverse of `bedVolumeLitres`, which is what makes this a reading of
+ * the container's own dimensions rather than an estimate: the volume written for
+ * a bed is its length by its width by its depth, so dividing that volume by that
+ * same depth gives back the length by the width and nothing has been guessed at
+ * on the way. It is multiplied by `quantity` because one record stands for as
+ * many identical containers as the gardener said, exactly as `fillVolume` in the
+ * task engine already reads it.
+ *
+ * Null for every other kind of container, and for a bed that carries no volume.
+ * A pot's volume is not a box, so dividing it by the depth would give a rim area
+ * nobody measured, and a container that states no volume states no area either.
+ * Null means "the product cannot read this", never nought.
+ *
+ * @param container - The container.
+ * @returns The area in square centimetres, or null.
+ */
+export function bedGrowingAreaCm2(container: {
+  readonly kind: ContainerKind;
+  readonly depth_cm: number;
+  readonly volume_l?: number | undefined;
+  readonly quantity: number;
+}): number | null {
+  if (!isBedKind(container.kind)) return null;
+  if (container.volume_l === undefined) return null;
+  return ((container.volume_l * CUBIC_CM_PER_LITRE) / container.depth_cm) * container.quantity;
+}
+
 /** The thing the plants are in: what it is, how deep it is, and what fills it. */
 export const containerSchema = z.strictObject({
   id: z.string().min(1),
@@ -313,6 +398,31 @@ export const containerSchema = z.strictObject({
    * on the container where a wrong assumption costs the crop.
    */
   growing_medium: growingMediumSchema.optional(),
+  /**
+   * Whether the container already holds its fill, as the gardener answered when
+   * they added it.
+   *
+   * A different question from `growing_medium`, which says *what* is in it. A
+   * gardener knows perfectly well whether the bed is full and very often could
+   * not name the mix, so asking for the value in order to learn the fact would
+   * be asking the harder question to answer the easier one. The captain's
+   * decision of 24 August 2026 asks for the fact: "Whether a container is
+   * already filled. Asked when the container is added, correctable afterwards.
+   * Today this is a constant, which is why the app asks a gardener to fill a bed
+   * that is already full."
+   *
+   * Optional, and absent means nobody has said. That is what every container
+   * written before this field existed carries, and it resolves to exactly the
+   * behaviour those gardens already had: the fill job is raised, because a
+   * container the product has never been told about is a container it cannot
+   * claim is full. Defaulting it either way would be the product inventing user
+   * context, which is the same refusal `growing_medium` above makes.
+   *
+   * `fillVolume` in the task engine is the one reader, and it reads this beside
+   * the medium: a container that records what is in it is a container that is
+   * filled, and a container that says it is filled is one too.
+   */
+  already_filled: z.boolean().optional(),
   quantity: z.number().int().positive(),
 });
 export type Container = z.infer<typeof containerSchema>;

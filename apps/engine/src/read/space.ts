@@ -55,6 +55,7 @@ function containerFrom(row: ContainerRow): Record<string, unknown> {
     quantity: row.quantity,
     ...optional('volume_l', row.volume_l),
     ...optional('growing_medium', row.growing_medium),
+    ...optional('already_filled', row.already_filled),
   };
 }
 
@@ -237,7 +238,7 @@ export async function readSpaceState(
     () =>
       client
         .from('containers')
-        .select('id,kind,label,depth_cm,volume_l,growing_medium,quantity')
+        .select('id,kind,label,depth_cm,volume_l,growing_medium,already_filled,quantity')
         .eq('garden_space_id', spaceId)
         .order('id'),
     containerRowSchema,

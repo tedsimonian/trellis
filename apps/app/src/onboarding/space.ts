@@ -1,4 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
+import { plantCountFor } from '@trellis/task-engine';
 import {
   gardenSpaceSchema,
   type ContainerKind,
@@ -153,17 +154,6 @@ function greenhouseProfileOf(structure: GreenhouseStructure): GreenhouseProfile 
     thermometer: 'none',
   };
 }
-
-/**
- * How many plants of one crop a first planting holds.
- *
- * One, because the gardener ticked a crop and not a number of plants. What
- * `spacing_in_row_cm` would give is the number that fits, which is a different
- * question from the number they mean to grow, and the sowing task states the
- * spacing when the day comes. It becomes a real count when the gardener records
- * what they actually sowed.
- */
-export const PLANTS_PER_FIRST_PLANTING = 1;
 
 /** What the space is made of, and the day its plantings were planned. */
 export interface SpaceInput {
@@ -366,6 +356,25 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
   const containerId = `${id}-container`;
   const label = spaceLabelFor(answers.containerKind, answers.count);
   const name = spaceName(answers, label);
+  const container = {
+    id: containerId,
+    kind: answers.containerKind,
+    // What is in the space, lowered, and never the space's own name. A
+    // first space takes the same phrase for both, because one container is
+    // the whole of it; a gardener who called their second space "the sunny
+    // corner" has named a place rather than described a container, and a
+    // container labelled "the sunny corner" would be the app repeating a
+    // name back where a description belongs. A second container gets its own
+    // label when the Garden tab can add one.
+    label: label.toLowerCase(),
+    depth_cm: depthCm,
+    // Only a bed, and only because its volume is a box the product can
+    // multiply out. See `bedVolumeLitres`.
+    ...(lengthCm === null || widthCm === null
+      ? {}
+      : { volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm) }),
+    quantity: answers.count,
+  };
   return gardenSpaceSchema.parse({
     id,
     name,
@@ -384,33 +393,22 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
       answers.greenhouseStructure === null
         ? undefined
         : greenhouseProfileOf(answers.greenhouseStructure),
-    containers: [
-      {
-        id: containerId,
-        kind: answers.containerKind,
-        // What is in the space, lowered, and never the space's own name. A
-        // first space takes the same phrase for both, because one container is
-        // the whole of it; a gardener who called their second space "the sunny
-        // corner" has named a place rather than described a container, and a
-        // container labelled "the sunny corner" would be the app repeating a
-        // name back where a description belongs. A second container gets its own
-        // label when the Garden tab can add one.
-        label: label.toLowerCase(),
-        depth_cm: depthCm,
-        // Only a bed, and only because its volume is a box the product can
-        // multiply out. See `bedVolumeLitres`.
-        volume_l:
-          lengthCm === null || widthCm === null
-            ? undefined
-            : bedVolumeLitres(lengthCm, widthCm, depthCm),
-        quantity: answers.count,
-      },
-    ],
+    containers: [container],
     plantings: answers.picks.map((slug) => ({
       id: `${id}-${slug}`,
       container_id: containerId,
       crop_slug: slug,
-      quantity: PLANTS_PER_FIRST_PLANTING,
+      // Derived from the bed the gardener just described and the crop's own
+      // published standing spacing, never the constant 1 this used to write.
+      // Every pick goes into the one container this flow builds, so they share
+      // it: `plantCountFor` divides the bed between them rather than promising
+      // each of them the whole of it. A crop the catalogue has no record for
+      // still gets a count, because the fallback reads the container.
+      quantity: plantCountFor({
+        container,
+        crop: catalogue[slug],
+        sharing: answers.picks.length,
+      }),
       source: sourceOf(catalogue[slug]),
       // Chosen, not yet in the ground, which is exactly what the seeded
       // fixture's next batch of radish carries. The stage follows the beginning

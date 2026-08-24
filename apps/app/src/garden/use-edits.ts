@@ -13,6 +13,7 @@ import {
 } from './identity-store';
 import {
   postContainerLabel,
+  postContainerFilled,
   postHardeningProgress,
   postJobDone,
   postPlantingCount,
@@ -76,6 +77,7 @@ const STEPS = {
   forgetAccountName,
   setName: postSpaceName,
   setLabel: postContainerLabel,
+  setFilled: postContainerFilled,
   setPurpose: postSpacePurpose,
   setCount: postPlantingCount,
   setSown: postPlantingSown,

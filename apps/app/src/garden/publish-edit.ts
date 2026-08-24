@@ -56,6 +56,12 @@ export type SetContainerLabelCall = (
   label: string,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+/** Tells `set_container_already_filled` whether one thing in a bed of their own holds its fill. */
+export type SetContainerFilledCall = (
+  containerId: string,
+  filled: boolean,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 /** Tells `set_space_purpose` what a bed the caller owns is for. */
 export type SetSpacePurposeCall = (
   spaceId: string,
@@ -210,6 +216,7 @@ export type SetPlantingShadeUpCall = (
 export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setName: SetSpaceNameCall;
   readonly setLabel: SetContainerLabelCall;
+  readonly setFilled: SetContainerFilledCall;
   readonly setPurpose: SetSpacePurposeCall;
   readonly setCount: SetPlantingCountCall;
   readonly setSown: SetPlantingSownCall;
@@ -334,6 +341,28 @@ async function sendLabel(
   const outcome = landed(await steps.setLabel(container, edit.label));
   if (outcome === 'sent') await steps.forgetAccountName(edit.containerId);
   return outcome;
+}
+
+/**
+ * Sends whether one thing in a bed already holds its fill.
+ *
+ * No name is forgotten with it, unlike the label above: the recognition in
+ * `link-space.ts` fingerprints a space on four columns and this is not one of
+ * them, so the answer changing leaves nothing about recognition behind.
+ *
+ * @param steps - The calls.
+ * @param minted - What the database calls the bed it stands in.
+ * @param edit - The answer that stands, and the container it is about.
+ * @returns What happened to it.
+ */
+async function sendFilled(
+  steps: EditWriteSteps,
+  minted: MintedGarden,
+  edit: Extract<GardenEdit, { kind: 'filled' }>,
+): Promise<SendOutcome> {
+  const container = minted.containers[edit.containerId];
+  if (container === undefined) return unaddressed(NO_CONTAINER_IDENTITY);
+  return landed(await steps.setFilled(container, edit.filled));
 }
 
 /**
@@ -494,7 +523,7 @@ async function sendOne(
 }
 
 /**
- * Whichever of the thirteen one answer is, once the bed it is about has a name.
+ * Whichever of the fourteen one answer is, once the bed it is about has a name.
  *
  * Split from `sendOne` so that neither carries the whole ladder: the one above
  * is what names the bed, and this is what one answer does with it.
@@ -511,6 +540,7 @@ async function sendNamed(
 ): Promise<SendOutcome> {
   if (edit.kind === 'name') return await sendName(steps, minted, edit);
   if (edit.kind === 'label') return await sendLabel(steps, minted, edit);
+  if (edit.kind === 'filled') return await sendFilled(steps, minted, edit);
   if (edit.kind === 'purpose') return await sendPurpose(steps, minted, edit.purpose);
   return await sendAboutAPlant(steps, minted, edit);
 }
