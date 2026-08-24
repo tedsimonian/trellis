@@ -188,7 +188,8 @@ vi.mock('../google-auth', () => ({
  *
  * None of the three is what this file is about, and the session in particular
  * cannot be built without a client. What the Garden stack actually reads is the
- * two unit settings, so that is what this answers with.
+ * two unit settings and the city a new bed would be planned against, so that is
+ * what this answers with.
  */
 vi.mock('../account', () => ({
   useAccount: () => ({
@@ -200,6 +201,8 @@ vi.mock('../account', () => ({
       setTemperature: () => undefined,
     },
     reach: { reach: null, ready: true, save: () => undefined },
+    // Nothing changed, so every screen reads the city the garden is in.
+    city: { stored: null, ready: true, change: () => undefined, saveFailed: false },
   }),
 }));
 

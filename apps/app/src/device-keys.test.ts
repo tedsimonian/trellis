@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as registry from './device-keys';
 import {
+  ACCOUNT_CITY_KEY,
   ANSWER_LOG_KEY,
   AWAY_KEY,
   BRIGHT_LIGHT_KEY,
@@ -203,6 +204,7 @@ describe('the registry against the app source', () => {
     expect([...REGISTERED_NAMES].length).toBe(DEVICE_KEYS.length);
     expect(
       [
+        ACCOUNT_CITY_KEY,
         ANSWER_LOG_KEY,
         AWAY_KEY,
         BRIGHT_LIGHT_KEY,

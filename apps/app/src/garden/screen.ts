@@ -35,6 +35,7 @@ import { plotScene, type PlotScene } from './plot';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { containerRung, spaceRung, type SpaceRung } from './scale';
 import { waitingToSow, type WaitingToSow } from './sowing-opens';
+import { cityRow, type StatedRow } from './space-city';
 import { containerSpecs, outstandingCount, type ContainerSpec } from './spec';
 import { nextDayByPlanting, nextDayBySpace } from './upcoming';
 
@@ -174,6 +175,20 @@ export interface SpaceView {
    * without one. See `naming.ts`.
    */
   readonly names: readonly NameRow[];
+  /**
+   * Which city this bed is in, as the one row of that block that leads nowhere.
+   *
+   * Every bed keeps the city it was created with, so it states one and offers no
+   * way to change it: `garden-space-settings.html` says "a bed somewhere else is
+   * a new bed", and the way to change which city a new bed is planned against is
+   * on the You tab. See `garden/space-city.ts`.
+   *
+   * It sits under the rows the gardener wrote and above the one that takes the
+   * bed out. `garden-space-settings.html` puts the gardener's own words above
+   * what the product worked out, and this is what the product worked out; the
+   * removal row is last for a reason of its own.
+   */
+  readonly city: StatedRow;
   /**
    * How this space goes, as the last row of the same block.
    *
@@ -349,6 +364,7 @@ function spaceView(
     empty: tally.planted === 0 && tally.planned === 0,
     purpose: purposeRow(space),
     names: nameRows(space),
+    city: cityRow(space),
     removal: removalRow(garden.spaces.length),
   };
 }

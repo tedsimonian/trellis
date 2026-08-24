@@ -114,6 +114,18 @@ export const ADD_A_PLANT = 'Add a plant';
  */
 export const THIS_SPACE = 'This space';
 
+/**
+ * What the city row of that block is, under the city itself.
+ *
+ * `garden-space-settings.html` writes it word for word, and it is the half of
+ * the captain's decision of 24 August 2026 a bed carries: the whole season of
+ * this bed is planned against the weather where it was created, whatever the
+ * gardener changes the city to afterwards. The row states it and leads nowhere,
+ * because "a bed somewhere else is a new bed".
+ */
+export const WHERE_THIS_BED_IS =
+  'Where this bed is. The whole season is planned against the weather here.';
+
 /** What that row is, under the answer standing on it. */
 export const WHAT_THIS_BED_IS_FOR = 'What this bed is for';
 

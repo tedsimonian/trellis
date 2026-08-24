@@ -568,15 +568,133 @@ export function couldNotSaveTimeBudget(stored: WeeklyTimeBudget): string {
   return `${STILL_HAVE}${TIME_BUDGET_PHRASE[stored]}${NOTHING_HAS_CHANGED}`;
 }
 
+/**
+ * The zone and the frost date on one row, under the city.
+ *
+ * `component-surfaces.html` draws the first row under "Your garden" with the
+ * city in the bold line and both of these under it, which is the correction the
+ * captain settled on 24 August 2026: the zone is something the product worked
+ * out and the city is what the gardener said, so a gardener who has moved could
+ * not find the row that says so.
+ *
+ * The card writes "Zone 8b, last frost around 5 April". The day is already in
+ * words when it arrives, in the shape every other date on this tab is written.
+ *
+ * @param zone - The hardiness zone the climate cell states.
+ * @param day - The day and month the median frost falls on, already in words.
+ * @returns The sentence under the city.
+ */
+export function zoneAndFrostLine(zone: string, day: string): string {
+  return `${zoneLine(zone)}, last frost around ${day}`;
+}
+
 /* ---------------------------------------------------------------------------
- * The place screen, which the zone row opens
+ * The city screen, which the first row of "Your garden" opens
  * ------------------------------------------------------------------------ */
 
-/** The title of the screen the zone row opens. */
-export const PLACE_TITLE = 'Your place';
+/**
+ * The title of the screen the city row opens.
+ *
+ * `screens-your-city.html` names the screen, and the name is the correction:
+ * the screen states a place the gardener chose and now offers the way to change
+ * it, so it is titled after the answer rather than after the record.
+ */
+export const PLACE_TITLE = 'Your city';
 
 /** The kicker over the place the garden is in, in the shape onboarding's give-back uses. */
 export const YOUR_GARDEN_IS_IN = 'Your garden is in';
+
+/**
+ * What the city on this screen is for, under the city itself.
+ *
+ * The card's own line, and it is the whole of the captain's decision said to a
+ * gardener: this answer reaches a bed that does not exist yet, and no bed that
+ * does.
+ */
+export const WHAT_A_CITY_PLANS = 'This is what I plan a new bed against.';
+
+/** The control that opens the location question, which the card gives the outline. */
+export const CHANGE_MY_CITY = 'Change my city';
+
+/**
+ * What changing the city will and will not do, at the foot of the screen.
+ *
+ * The card publishes it as "Your 5 beds are planned against Minneapolis, and
+ * they keep it whatever you change this to. Each one says which city it is on
+ * its own screen", and it is told before it is taken rather than confirmed
+ * afterwards: the whole reason no confirmation is drawn is that this sentence
+ * has already been read.
+ *
+ * **The singular is an agreement of the card's own sentence and is marked as
+ * an extension.** The system publishes the plural alone, and "Your 1 beds" is
+ * not a sentence; the second half is rephrased rather than inflected, which is
+ * the cure `count-agreement.test.ts` states for exactly this. Everything else
+ * is the card's, word for word.
+ *
+ * @param beds - How many spaces the gardener has.
+ * @param city - The city they are all planned against.
+ * @returns The sentence at the foot of the screen.
+ */
+export function bedsKeepTheirCity(beds: number, city: string): string {
+  if (beds === 1) {
+    return `Your bed is planned against ${city}, and it keeps it whatever you change this to. Its own screen says which city it is.`;
+  }
+  return `Your ${String(beds)} beds are planned against ${city}, and they keep it whatever you change this to. Each one says which city it is on its own screen.`;
+}
+
+/**
+ * What a change would do, on the band over the two controls of the give-back.
+ *
+ * The card's own line: "Your 5 beds keep Minneapolis. New beds will use
+ * Portland." It is the resting band rather than a caution, because nothing here
+ * has gone wrong and nothing is being warned about.
+ *
+ * The singular is the same agreement the sentence above makes, for the same
+ * reason.
+ *
+ * @param beds - How many spaces the gardener has.
+ * @param kept - The city those beds keep.
+ * @param taken - The city they have just found.
+ * @returns The band's sentence.
+ */
+export function bedsKeepAndNewBedsUse(beds: number, kept: string, taken: string): string {
+  const keeping = beds === 1 ? `Your bed keeps ${kept}.` : `Your ${String(beds)} beds keep ${kept}.`;
+  return `${keeping} New beds will use ${taken}.`;
+}
+
+/**
+ * The control that takes the new city, which is the card's own filled one.
+ *
+ * @param city - The city they have just found.
+ * @returns The label.
+ */
+export function useCityFromNowOn(city: string): string {
+  return `Use ${city} from now on`;
+}
+
+/**
+ * The control that leaves everything as it was, which is the card's quiet one.
+ *
+ * One filled and one quiet, never two filled, because only one of the two is
+ * the thing the gardener came here to do.
+ *
+ * @param city - The city that stands today.
+ * @returns The label.
+ */
+export function keepCity(city: string): string {
+  return `Keep ${city}`;
+}
+
+/**
+ * What the new city's season is, where it is longer than the one they know.
+ *
+ * The card publishes this clause and no other, so the product says nothing at
+ * all where the new season is shorter or the same: writing the opposite clause
+ * would be inventing product voice, and the give-back already states both
+ * seasons in figures. `docs/design-requests/2026-08-24-changing-the-city-a-new-bed-is-planned-against.md`
+ * asks the system for the other half.
+ */
+export const A_LONGER_SEASON = 'That is a longer season than the one you have been gardening in.';
 
 /** The heading over the table of figures. */
 export const WHAT_THE_RECORD_SAYS = 'What the record says';

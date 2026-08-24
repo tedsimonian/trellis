@@ -1,6 +1,7 @@
 import type { WeeklyTimeBudget } from '@trellis/domain';
 
 import type { Season } from '../day/season';
+import type { AccountCity } from '../you/city';
 import type { FoundPlace } from './answers';
 
 /**
@@ -27,10 +28,15 @@ export interface CarriedAnswers {
 /**
  * What the gardener's own season already answers.
  *
- * The climate is the cell the season was planned against, which the terrain
- * guard has already had its say about. That is what every screen of the flow
- * reads it for, and it is deliberately not guarded a second time: the guard
- * pulls the planting window in at both ends and is not idempotent.
+ * **The place is the city a new bed is planned against, not the garden's own.**
+ * The captain settled it on 24 August 2026: changing the city reaches a new bed
+ * and no bed that already stands, and this is the one place a new bed's own
+ * place comes from. A gardener who has never changed it carries the garden's
+ * place, because that is what `cityOf` answers.
+ *
+ * The climate is the guarded cell that city plans against, and it is
+ * deliberately not guarded a second time: the guard pulls the planting window in
+ * at both ends and is not idempotent.
  *
  * Null where the season names no week. That is the seeded garden and only the
  * seeded garden: it is a fixture with nobody behind it, so nobody was ever
@@ -39,14 +45,13 @@ export interface CarriedAnswers {
  * come through onboarding always has a band, because step 6 has no skip.
  *
  * @param season - The gardener's season.
+ * @param city - The city a new bed is planned against.
  * @returns The two carried answers, or null.
  */
-export function carriedFrom(season: Season): CarriedAnswers | null {
+export function carriedFrom(season: Season, city: AccountCity): CarriedAnswers | null {
   if (season.timeBudget === null) return null;
   return {
-    // The first space, because where a garden is is an account fact and every
-    // space in it carries the same one. `you/place.ts` reads it the same way.
-    place: { location: season.spaces[0].location, climate: season.climate },
+    place: { location: city.location, climate: city.climate },
     timeBudget: season.timeBudget,
   };
 }

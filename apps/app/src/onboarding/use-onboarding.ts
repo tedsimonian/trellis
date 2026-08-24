@@ -5,12 +5,11 @@ import type {
   Location as GardenLocation,
   UnitPreferences,
 } from '@trellis/domain';
-import * as Device from 'expo-location';
 import { useReducer } from 'react';
 
 import { placeFor } from '../garden/identities';
 import { readIdentities, rememberSpace } from '../garden/identity-store';
-import { readMeasuredCell, rememberMeasuredCell } from '../garden/measured-cell-store';
+import { readMeasuredCell } from '../garden/measured-cell-store';
 import { mintOneAtATime } from '../garden/minting';
 import { NO_MEASUREMENT } from '../garden/measured-cells';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
@@ -20,17 +19,10 @@ import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 import { wireOf } from '../season/wire';
 import { NO_ANSWERS, answersAfter, togglePick, withPick, type OnboardingAnswers } from './answers';
-import {
-  COULD_NOT_FINISH,
-  COULD_NOT_LOOK,
-  LOCATION_FAILED,
-  LOCATION_REFUSED,
-  NO_SUCH_PLACE,
-} from './copy';
+import { COULD_NOT_FINISH } from './copy';
 import type { CarriedAnswers } from './carry-over';
 import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
 import { refusesGrowAnyway, type GrowOutcome } from './grow-anyway';
-import { placeFromDevice, searchPlaces, type DeviceFix } from './geocode';
 import { postGarden, postSpace } from './post-garden';
 import {
   finishGarden,
@@ -40,7 +32,8 @@ import {
   writeSpace,
   type GardenWriteOutcome,
 } from './publish';
-import { climateFor, forecastFor, plannedSeason } from './season-for';
+import { placeFinder } from './place-finder';
+import { forecastFor, plannedSeason } from './season-for';
 import type { ShortlistRow } from './shortlist';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind } from './steps';
@@ -58,6 +51,10 @@ import type { FlowKind } from './steps';
  * is awaited once, on a press, and its result becomes an answer. Nothing polls
  * and nothing tracks: the promise step one makes is a promise this code keeps,
  * and `getCurrentPositionAsync` is called exactly once, from one place.
+ *
+ * Three of those four are `onboarding/place-finder.ts`, which is the location
+ * question itself and is shared with the gardener changing the city a new bed
+ * is planned against. What stays here is where the answer goes.
  */
 
 /** How many characters of an ISO instant are its calendar date. */
@@ -219,33 +216,6 @@ function reducePhase(
   }
 }
 
-/**
- * The place a device fix and its reverse-geocoded address make, or nothing.
- *
- * The town is the one field with no fallback. `expo-location` gives `city` on
- * most devices and `subregion` on the ones that call it a county, and offline
- * it gives neither, which is not a place: `geocode.ts` says so and the screen
- * routes to the town question instead.
- *
- * @param coords - What the device measured.
- * @param address - What its own reverse geocoder made of that, where it ran.
- * @returns The fix, or null where there is no town in it.
- */
-function deviceFixFrom(
-  coords: { readonly latitude: number; readonly longitude: number },
-  address: Device.LocationGeocodedAddress | undefined,
-): DeviceFix | null {
-  if (address === undefined) return null;
-  const city = address.city ?? address.subregion;
-  if (city === null) return null;
-  return {
-    latitude: coords.latitude,
-    longitude: coords.longitude,
-    city,
-    region: address.region,
-    country: address.isoCountryCode,
-  };
-}
 
 /** Every curated crop, as the list the shortlist narrows. */
 const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
@@ -355,6 +325,16 @@ export interface FlowOptions {
   /** What the account already answers, or null for a first garden. */
   readonly carried: CarriedAnswers | null;
   /**
+   * The climate cell the place the account already holds this garden at, or
+   * null where there is no such place.
+   *
+   * A bed joins that place only where it is in the same city, which is what the
+   * captain's decision of 24 August 2026 makes possible: a gardener can change
+   * the city a new bed is planned against, so the next bed really can be
+   * somewhere else. Null for a first garden, which has no place to join.
+   */
+  readonly gardenCell: string | null;
+  /**
    * How much room the gardener's plan leaves this flow.
    *
    * The flow is told what it may describe and never which plan the gardener is
@@ -390,85 +370,37 @@ export interface FlowOptions {
  * @returns Everything the screens read and every handler they call.
  */
 export function useOnboarding(options: FlowOptions): OnboardingHandle {
-  const { units, kind, carried, room, start, onLeave, onFinished } = options;
+  const { units, kind, carried, gardenCell, room, start, onLeave, onFinished } = options;
   const [state, dispatch] = useReducer(reduce, start ?? startFor(kind, carried));
   const clock = useClock();
   const store = useSeasonStore();
 
-  /** Derives the climate for a place and lands the gardener on step 1c. */
-  const settle = async (location: GardenLocation): Promise<void> => {
-    dispatch({ type: 'working' });
-    try {
-      const climate = await climateFor(location, clock);
-      // Written down where it is measured, because nothing can state it again:
-      // the season keeps the guarded reading, and a fresh derivation months
-      // later reads a different thirty years. It is what a garden that never
-      // reached the account is handed over with. See
-      // `garden/measured-cells.ts`.
-      await rememberMeasuredCell(climate);
-      dispatch({ type: 'answer', patch: { place: { location, climate } } });
-      dispatch({ type: 'next' });
-    } catch {
-      dispatch({ type: 'failed', message: COULD_NOT_LOOK });
-    }
-  };
-
-  /** Reads the device's own fix, once, and turns it into a place. */
-  const readDevice = async (): Promise<void> => {
-    // The lowest accuracy the platform offers, because a climate cell is
-    // rounded to a tenth of a degree and a metre of precision would cost
-    // battery to be thrown away.
-    const fix = await Device.getCurrentPositionAsync({ accuracy: Device.Accuracy.Low });
-    const [address] = await Device.reverseGeocodeAsync(fix.coords);
-    const found = deviceFixFrom(fix.coords, address);
-    if (found === null) {
-      dispatch({ type: 'failed', message: LOCATION_FAILED });
-      return;
-    }
-    await settle(await placeFromDevice(found));
-  };
-
-  const useMyLocation = async (): Promise<void> => {
-    dispatch({ type: 'working' });
-    const granted = await Device.requestForegroundPermissionsAsync();
-    if (!granted.granted) {
-      dispatch({ type: 'failed', message: LOCATION_REFUSED });
-      return;
-    }
-    try {
-      await readDevice();
-    } catch {
-      dispatch({ type: 'failed', message: LOCATION_FAILED });
-    }
-  };
-
   /**
-   * What a town search turns into: nowhere, several places, or one place.
+   * The location question, which this flow shares with changing a city.
    *
-   * One match settles straight away rather than offering a list of one, which
-   * would make the gardener confirm what they already typed.
+   * `onboarding/place-finder.ts` holds the three acts a screen of that question
+   * can start; what is this flow's own is where the answer goes, which is an
+   * answer and a step forward. See `screens-your-city.html`, which is why the two
+   * flows share one implementation of finding a city.
    */
-  const takeMatches = async (found: readonly GardenLocation[]): Promise<void> => {
-    const only = found.length === 1 ? found[0] : undefined;
-    if (only !== undefined) {
-      await settle(only);
-      return;
-    }
-    dispatch(
-      found.length === 0
-        ? { type: 'failed', message: NO_SUCH_PLACE }
-        : { type: 'matches', matches: found },
-    );
-  };
-
-  const findTown = async (): Promise<void> => {
-    dispatch({ type: 'working' });
-    try {
-      await takeMatches(await searchPlaces(state.town));
-    } catch {
-      dispatch({ type: 'failed', message: COULD_NOT_LOOK });
-    }
-  };
+  const finder = placeFinder(
+    {
+      working: () => {
+        dispatch({ type: 'working' });
+      },
+      failed: (message) => {
+        dispatch({ type: 'failed', message });
+      },
+      found: (place) => {
+        dispatch({ type: 'answer', patch: { place } });
+        dispatch({ type: 'next' });
+      },
+      matched: (matches) => {
+        dispatch({ type: 'matches', matches });
+      },
+    },
+    clock,
+  );
 
   /**
    * The garden the answers describe, which both flows build the same way, or
@@ -586,7 +518,16 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     space: GardenSpace,
     answers: CompletedAnswers,
   ): Promise<GardenWriteOutcome> => {
-    const place = state.kind === 'another-space' ? placeFor(await readIdentities()) : null;
+    // The bed joins the place the account holds only where it is in the same
+    // city. A gardener who has changed the city is describing a bed somewhere
+    // else, and `add_space` takes no cell at all: joining would file the new bed
+    // under the old city's climate and plan it against frost dates that are not
+    // its own. The cells are compared rather than the labels, because the cell
+    // is what a bed is planned from and two names for one rounded coordinate are
+    // one climate.
+    const joinsThePlace =
+      state.kind === 'another-space' && answers.place.climate.cell_key === gardenCell;
+    const place = joinsThePlace ? placeFor(await readIdentities()) : null;
     if (place !== null) {
       return await writeSpace(postSpace, { space, location: place, crops: plantedCrops(space) });
     }
@@ -678,7 +619,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       dispatch({ type: 'next' });
     },
     useMyLocation: () => {
-      void useMyLocation();
+      void finder.useMyLocation();
     },
     typeATown: () => {
       dispatch({ type: 'ask-town' });
@@ -687,10 +628,10 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       dispatch({ type: 'town', town });
     },
     findTown: () => {
-      void findTown();
+      void finder.findTown(state.town);
     },
     takeMatch: (place) => {
-      void settle(place);
+      void finder.takeMatch(place);
     },
     room,
     toggle: (slug) => {

@@ -679,6 +679,13 @@ function SpaceBlockView({
       {space.purpose === null ? null : (
         <PickRow caption={space.purpose.caption} label={space.purpose.label} {...changePurpose} />
       )}
+      {/* No handler, which is what draws it as a statement rather than a
+          control: this bed keeps the city it was created with, and
+          `garden-space-settings.html` puts the rows that stay as they are under
+          the ones the gardener can change. It is above the removal row because
+          that card puts the gardener's own words above what the product worked
+          out, and below it is where the one destructive row goes. */}
+      <PickRow caption={space.city.caption} label={space.city.label} />
       {/* Last of the block, which is where `component-confirm-destructive.html`
           puts it: no destructive act is ever the first thing on a screen. On a
           gardener's only space it is a statement in the same box, chevron and

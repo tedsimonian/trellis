@@ -2,30 +2,33 @@ import { render, screen, userEvent } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
-import { loadSeason, type Season } from '../day/season';
+import { loadSeason } from '../day/season';
 import { METRIC } from '../day/season.test-helper';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { drawn, styleOf } from '../ui/drawn.test-helper';
-import { SeasonContextForTests } from '../use-season';
+import { cityOf, type AccountCity } from '../you/city';
 import {
   BACK_TO_YOU,
+  CHANGE_MY_CITY,
   HIDE_WHERE_THESE_COME_FROM,
   PLACE_TITLE,
+  WHAT_A_CITY_PLANS,
   WHAT_THE_RECORD_SAYS,
   WHERE_THESE_COME_FROM,
-  YOUR_GARDEN_IS_IN,
+  bedsKeepTheirCity,
   zoneLine,
 } from '../you/copy';
 import { PlaceScreen } from './place-screen';
 
 /**
- * The place screen, held to the design system rather than to a card of its own.
+ * The city screen, held to `screens-your-city.html` and to the design system.
  *
- * There is no card for this screen and no prototype drawing of it, so what is
- * proved here is that every piece of it is a piece the system already draws:
- * the app bar the account screen carries, the give-back's kicker and serif
- * place, the panel title the task detail view sets over its own table, and the
- * disclosure that opens the provenance. `place.test.ts` proves what it says.
+ * The card draws the city at its own display step over the line that says what
+ * the city is for, an outlined control, and the sentence at the foot that is
+ * read instead of a confirmation. The rest is what the system already draws:
+ * the app bar the account screen carries, the panel title the task detail view
+ * sets over its own table, and the disclosure that opens the provenance.
+ * `place.test.ts` proves what it says.
  *
  * Both palettes, because the band and the muted ink swap ends between them.
  */
@@ -55,52 +58,40 @@ const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
 /** What the terrain guard says where a cell's own two hardiness figures disagree. */
 const GUARDED = 'Frost dates here are less certain than usual.';
 
+/** How many beds the foot sentence counts, where a test does not care which. */
+const ONE_BED = 1;
+
+/** The city the seeded garden is in, which is what the screen opens on. */
+function seededCity(): AccountCity {
+  return cityOf(loadSeason(), null);
+}
+
 /**
- * Draws the screen over a season.
+ * Draws the screen over a city.
  *
  * @param scheme - The palette to draw it in.
- * @param season - The season under it, or the seeded one.
+ * @param city - The city under it, or the seeded garden's own.
  * @param onBack - The way back to the You tab.
+ * @param onChange - The way to the location question.
  */
 async function draw(
   scheme: ColorScheme,
-  season: Season = loadSeason(),
+  city: AccountCity = seededCity(),
   onBack: () => void = () => undefined,
+  onChange: () => void = () => undefined,
 ): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
-      <SeasonContextForTests.Provider
-        value={{
-          season,
-          reading: false,
-          plant: () => undefined,
-          setPurpose: () => undefined,
-          setSpaceName: () => undefined,
-          setContainerLabel: () => undefined,
-          setCount: () => undefined,
-          addPlanting: () => undefined,
-          sow: () => undefined,
-          stock: () => undefined,
-          setSupplyMark: () => undefined,
-          observe: () => undefined,
-          work: () => undefined,
-          settle: () => undefined,
-          pick: () => undefined,
-          water: () => undefined,
-          shade: () => undefined,
-          grow: () => undefined,
-          addSpace: () => undefined,
-          refreshForecast: () => undefined,
-          remove: () => undefined,
-          sayPlanMoved: () => undefined,
-          saveFailed: false,
-        }}
-      >
-        {/* Metric, because the conversion itself is proved in `place.test.ts`
-            against both settings and this file is about the drawing. */}
-        <PlaceScreen onBack={onBack} units={METRIC} />
-      </SeasonContextForTests.Provider>
+      {/* Metric, because the conversion itself is proved in `place.test.ts`
+          against both settings and this file is about the drawing. */}
+      <PlaceScreen
+        beds={ONE_BED}
+        city={city}
+        onBack={onBack}
+        onChange={onChange}
+        units={METRIC}
+      />
     </ThemeProvider>,
   );
 }
@@ -117,23 +108,23 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
     });
   });
 
-  it('sets the place itself in the serif, at the step onboarding’s give-back sets it', async () => {
-    const season = loadSeason();
-    await draw(scheme, season);
+  it('sets the city itself in the serif, at the step the card sets it', async () => {
+    const city = seededCity();
+    await draw(scheme, city);
 
-    expect(styleOf(screen.getByText(season.spaces[0].location.label))).toMatchObject({
+    expect(styleOf(screen.getByText(city.location.label))).toMatchObject({
       color: color('text.primary', scheme),
       fontFamily: DISPLAY_FONT_FAMILY,
-      fontSize: tokens.type.scale.displayMedium.size,
+      fontSize: tokens.type.scale.displayHeader.size,
     });
   });
 
-  it('sets the kicker over it at the muted label step', async () => {
+  it('says what the city is for straight under it, at the card’s own step', async () => {
     await draw(scheme);
 
-    expect(styleOf(screen.getByText(YOUR_GARDEN_IS_IN))).toMatchObject({
-      color: color('text.muted', scheme),
-      fontSize: tokens.type.scale.label.size,
+    expect(styleOf(screen.getByText(WHAT_A_CITY_PLANS))).toMatchObject({
+      color: color('text.secondary', scheme),
+      fontSize: tokens.type.scale.bodyLarge.size,
     });
   });
 
@@ -149,10 +140,10 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
 
 describe('what the screen says without being opened', () => {
   it('states the zone and which map named it', async () => {
-    const season = loadSeason();
-    await draw('light', season);
+    const city = seededCity();
+    await draw('light', city);
 
-    expect(screen.getByText(zoneLine(season.climate.hardiness_zone))).toBeTruthy();
+    expect(screen.getByText(zoneLine(city.climate.hardiness_zone))).toBeTruthy();
   });
 
   it('keeps the provenance closed, and opens it on a press', async () => {
@@ -167,23 +158,35 @@ describe('what the screen says without being opened', () => {
 
   it('leads back to the You tab from the one glyph in its bar', async () => {
     const back = vi.fn();
-    await draw('light', loadSeason(), back);
+    await draw('light', seededCity(), back);
 
     await userEvent.press(screen.getByLabelText(BACK_TO_YOU));
 
     expect(back).toHaveBeenCalledTimes(1);
   });
+
+  it('offers the way to change the city, and says what a change would reach', async () => {
+    const change = vi.fn();
+    const city = seededCity();
+    await draw('light', city, () => undefined, change);
+
+    expect(screen.getByText(bedsKeepTheirCity(ONE_BED, city.location.label))).toBeTruthy();
+
+    await userEvent.press(screen.getByRole('button', { name: CHANGE_MY_CITY }));
+
+    expect(change).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe.each(SCHEMES)('the terrain guard, in %s', (scheme) => {
   it('draws no band at all where the dates need no warning', async () => {
-    await draw(scheme, { ...loadSeason(), climateWarning: null });
+    await draw(scheme, { ...seededCity(), climateWarning: null });
 
     expect(screen.queryByText(GUARDED)).toBeNull();
   });
 
   it('states the warning in the tone the system gives a figure it is less sure of', async () => {
-    await draw(scheme, { ...loadSeason(), climateWarning: GUARDED });
+    await draw(scheme, { ...seededCity(), climateWarning: GUARDED });
 
     const sentence = screen.getByText(GUARDED);
     const band = drawn(sentence.parent, 'band around the terrain warning');

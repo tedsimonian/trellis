@@ -161,7 +161,7 @@ vi.mock('../google-auth', () => ({
   signOut: () => Promise.reject(new Error('The walk never signs out.')),
 }));
 
-/** The account, of which these routes read the two unit settings and nothing else. */
+/** The account, of which these routes read the two unit settings and the city. */
 vi.mock('../account', () => ({
   useAccount: () => ({
     session: null,
@@ -172,6 +172,8 @@ vi.mock('../account', () => ({
       setTemperature: () => undefined,
     },
     reach: { reach: null, ready: true, save: () => undefined },
+    // Nothing changed, so every screen reads the city the garden is in.
+    city: { stored: null, ready: true, change: () => undefined, saveFailed: false },
   }),
 }));
 

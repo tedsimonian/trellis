@@ -77,6 +77,7 @@ function Probe(): React.JSX.Element {
     units: defaultUnitPreferences('US'),
     kind: 'first-garden',
     carried: null,
+    gardenCell: null,
     room: { containers: 3, plantings: ROOM_FOR },
   });
   return (

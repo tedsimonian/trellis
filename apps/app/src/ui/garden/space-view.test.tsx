@@ -5,7 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { METRIC } from '../../day/season.test-helper';
 import type { QuietContainer } from '../../garden/attention';
-import { ASKING_TODAY, THIS_SPACE, spaceAspect, spaceMeta } from '../../garden/copy';
+import {
+  ASKING_TODAY,
+  THIS_SPACE,
+  WHERE_THIS_BED_IS,
+  spaceAspect,
+  spaceMeta,
+} from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import type { PlantGroup } from '../../garden/group';
 import { nameRows, type NameTarget } from '../../garden/naming';
@@ -140,6 +146,7 @@ const META = spaceMeta(OUTDOORS, spaceAspect(SPACE.aspect_degrees), SPACE.sun_ho
 
 /** One opened space, carrying the two surfaces this file is about and nothing else. */
 const VIEW: SpaceView = {
+  city: { label: 'Minneapolis', caption: WHERE_THIS_BED_IS },
   removal: removalRow(2),
   spaceId: 'back-beds',
   name: 'Back beds',
@@ -525,6 +532,28 @@ describe('the naming rows in the block under a space', () => {
     if (space === undefined) throw new Error('The block drew no row for the space.');
     expect(screen.getByText(space.label)).toBeTruthy();
     expect(screen.queryByRole('button', { name: rowNamed(space.label) })).toBeNull();
+  });
+});
+
+describe('the city row in the block under a space', () => {
+  it('says which city the bed is in, and says what that means', async () => {
+    await drawTheSpace('light');
+
+    expect(screen.getByText(VIEW.city.label)).toBeTruthy();
+    expect(screen.getByText(WHERE_THIS_BED_IS)).toBeTruthy();
+  });
+
+  it('leads nowhere, because a bed somewhere else is a new bed', async () => {
+    // `garden-space-settings.html` states it outright: the city "stays as it is
+    // for as long as this bed does". So the row is the statement `PickRow`
+    // draws for a row with no handler, rather than a control that is shut.
+    await drawTheSpace('light');
+
+    expect(
+      screen.queryByRole('button', {
+        name: `${VIEW.city.label}, ${VIEW.city.caption}`,
+      }),
+    ).toBeNull();
   });
 });
 
