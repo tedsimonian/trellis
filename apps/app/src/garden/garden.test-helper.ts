@@ -134,6 +134,17 @@ export interface PlantingFixture {
   readonly source?: PlantingSource;
   /** The day it went in, where a test is about telling two batches apart. */
   readonly startedOn?: string;
+  /**
+   * The day it was chosen, where a test is about a window that has shut.
+   *
+   * A chosen planting's `stage_entered_on` is the day the gardener picked the
+   * crop, and from 25 August 2026 two readers ask whether that day is before or
+   * after the crop's last sowing window closed: a plant chosen while a window
+   * was open lost one it was offered, and one chosen afterwards is the gardener
+   * insisting. The shared day is years after the seasons some fixtures are
+   * written in, so a test about either reading has to state its own.
+   */
+  readonly chosenOn?: string;
 }
 
 /** What a test says about one space. */
@@ -262,11 +273,12 @@ function wentInOn(planting: PlantingFixture): string | undefined {
  * shared day would otherwise describe a plant that entered a stage before it
  * existed.
  *
+ * @param planting - What the test said about it.
  * @param wentIn - The day it went in, or undefined where it is only chosen.
  * @returns The day.
  */
-function stageEnteredOn(wentIn: string | undefined): string {
-  if (wentIn === undefined) return STAGE_ENTERED_ON;
+function stageEnteredOn(planting: PlantingFixture, wentIn: string | undefined): string {
+  if (wentIn === undefined) return planting.chosenOn ?? STAGE_ENTERED_ON;
   return wentIn > STAGE_ENTERED_ON ? wentIn : STAGE_ENTERED_ON;
 }
 
@@ -307,7 +319,7 @@ function plantingRowOf(planting: PlantingFixture) {
     source: planting.source ?? 'seed',
     status: planting.status ?? 'active',
     current_stage_key: standingOn(planting),
-    stage_entered_on: stageEnteredOn(wentIn),
+    stage_entered_on: stageEnteredOn(planting, wentIn),
     started_on: wentIn,
     planting_year_index: 1,
   };

@@ -72,7 +72,16 @@ export type SowWindowDating =
    * emergence rather than maturity, so the days to maturity are not read at all
    * and a record marking them low does not silence it.
    */
-  | 'overwinters';
+  | 'overwinters'
+  /**
+   * The day the gardener chose the crop, after every window for it had shut.
+   *
+   * Not a curated claim at all, and the only dating that is not. See
+   * `insisted.ts`, which is where the judgement behind it lives: the shortlist
+   * is advice rather than permission, so a crop taken through "Grow it anyway"
+   * past its own window is offered the sowing from the day it was taken.
+   */
+  | 'chosen_after_the_window_shut';
 
 /** One outdoor sowing window, and which of the two ends of the year it came from. */
 export interface SowWindow {

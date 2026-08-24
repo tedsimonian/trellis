@@ -328,6 +328,18 @@ describe('a plant that came to nothing', () => {
 });
 
 /**
+ * Chosen well before either window shut, which is what this whole lane is about.
+ *
+ * A plant chosen **after** its last window closed is the gardener insisting, and
+ * from 25 August 2026 the product honours that: the sowing is offered from the
+ * day they chose it and `chosen-anyway.ts` files the reason they were shown
+ * instead. So a fixture meant to lose a window it was offered has to say the day
+ * it was chosen, because the shared fixture day is a year later than the season
+ * these are written in.
+ */
+const CHOSEN_IN_TIME = { status: 'planned', chosenOn: '2026-03-01' } as const;
+
+/**
  * The bed the melon and the kale were chosen for and never went into.
  *
  * Both are the crops the silence was measured on, and both are still `planned`,
@@ -339,8 +351,8 @@ const NEVER_SOWN_BED = gardenSpaceOf({
   name: 'Deep melon bed',
   containers: [{ id: 'deep-bed', depthCm: 61 }],
   plantings: [
-    { id: 'melon', container: 'deep-bed', crop: 'cantaloupe', quantity: 2, status: 'planned' },
-    { id: 'radish-ahead', container: 'deep-bed', crop: 'radish', quantity: 40, status: 'planned' },
+    { id: 'melon', container: 'deep-bed', crop: 'cantaloupe', quantity: 2, ...CHOSEN_IN_TIME },
+    { id: 'radish-ahead', container: 'deep-bed', crop: 'radish', quantity: 40, ...CHOSEN_IN_TIME },
   ],
 });
 
@@ -430,7 +442,7 @@ describe('a plant whose sowing time ran out', () => {
               container: 'deep-bed',
               crop: 'cantaloupe',
               source: 'seedling',
-              status: 'planned',
+              ...CHOSEN_IN_TIME,
             },
           ],
         }),

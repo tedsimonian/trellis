@@ -1480,6 +1480,41 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    // `acquire.plant` says the date is "the day the run outside starts", and
+    // once that day has gone by it is not. Same job, same figures, and the one
+    // thing that changes is what the date means: the plants have to be here in
+    // time for the run to finish inside the season rather than in time for it to
+    // start when the frost dates say it should. It is the same pair
+    // `acquire.seed` and `acquire.seed.sowing_open` already are, for the same
+    // reason, and `acquisitionDates` in `acquire.ts` is what chooses between
+    // them.
+    //
+    // No sentence here says the gardener is late. Plenty of gardeners buy plants
+    // after the frost dates would have had them buy seed, and the product's job
+    // is to tell them what is left rather than what they missed.
+    id: 'acquire.plant.run_open',
+    family: 'acquire',
+    required_slots: ['plant_name', 'plant_count', 'needed_by', 'hardening_days'],
+    measurement_slots: {},
+    headline: 'Find the {plant_name} {plant_count:plant|plants}',
+    card_body:
+      '{plant_count} {plant_count:plant|plants}, by {needed_by}. That is the last day the {hardening_days} {hardening_days:day|days} outside still fit before the season ends.',
+    instructions: [
+      'Get {plant_count} {plant_name} {plant_count:plant|plants}.',
+      'Have the {plant_name} here by {needed_by}. The run outside starts the day they arrive, an hour at a time, and it takes {hardening_days} {hardening_days:day|days} before the ground is safe.',
+      'A plant off a bench under cover has soft leaves and no wind in it. Straight into open ground it scorches, and the gardener reads that as a frost.',
+      'Mark it off once it is here, and this job closes.',
+    ].join('\n'),
+    diary_headline: 'Got the {plant_name} {plant_count:plant|plants} in',
+    diary_note:
+      '{plant_count} {plant_count:plant|plants}, with {hardening_days} {hardening_days:day|days} outside to come before the ground is safe.',
+    success_criterion:
+      'The {plant_name} is here with the {hardening_days} {hardening_days:day|days} outside still able to finish before the season ends.',
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'acquire.growing_medium',
     family: 'acquire',
     required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label', 'needed_by'],

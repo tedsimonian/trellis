@@ -1531,6 +1531,35 @@ Eight of the struggles are the app's judgement about a garden it has never seen 
 The refused press states the row's own reason under `CANNOT_PLAN_THIS_ONE` and replaces the control, because a refusal offers no retry.
 There is deliberately no second guard over the `acquire` family: the crop never enters the picks, so no planting exists for the engine to be asked about, and two rules for one decision is a place for them to disagree later.
 
+**A press that is honoured has to produce a plan, and until 25 August 2026 it produced nothing.**
+The captain's principle of 24 August 2026 is that a gardener can still grow a crop at any point and the product only suggests.
+A pick taken through the control on a row reading `Past its sowing window` was written as a planting both sowing rules then declined every morning for the rest of the year, so the crop was chosen, no card was ever offered for it, and there was nothing anywhere to press.
+Three things produced that one silence and each is fixed where it was made.
+`acquire.plant` was dated against the day the hardening-off run opens, which is behind a gardener who chose the crop late, so `acquire.plant.run_open` is the same job dated against the last day that run still fits inside the season and `usableUntil` on the need is what chooses between the two, exactly as `acquire.seed` and `acquire.seed.sowing_open` already are.
+`sourceForPick` in `apps/app/src/onboarding/space.ts` is now shared by both flows, because setting up read the calendar alone and never the row's own reason, so a late pick was written as a seed whatever the gardener had been told.
+And `canBeBoughtAsPlants` in `packages/task-engine/src/acquire.ts` is what stops the fix moving the silence: fourteen of the thirty-five curated records state neither the planting-out date nor the hardening-off run, which are the two figures the bought-plant job is dated from, so a late pick of one of those stays a seed rather than becoming a planting no rule can speak for.
+
+**The other eighteen records needed the sowing itself, and `packages/task-engine/src/insisted.ts` is that judgement.**
+A planting the gardener chose **after** the last window for it here had shut is offered its sowing from the day they chose it, outdoors through `insistedSowWindow` and under cover through `insistedIndoorSowWindow`, because a windowsill tray never reaches `ruleSowDirect` and would otherwise have no escape route at all.
+Two things have to be true and both are already stored.
+`sowingOutlookFor` has to answer `shut`, which is the same judgement that drew the row the gardener pressed, so a crop with a real window still ahead of it is untouched: basil chosen on 15 April is past its sowing under cover and three weeks short of sowing outdoors, and what it needs is the May window rather than a second card today.
+And `plantings.stage_entered_on` has to be later than the day the window shut, so a crop chosen in April whose window ran out in May keeps the silence it already had: that gardener was offered the sowing and did not take it, and the diary's "sowing time ran out" entry is the honest record of it.
+`SowWindowDating` gains `chosen_after_the_window_shut`, which cites no curated calendar field, because the day is the gardener's own and citing `late_sowing_habit` would claim the record says there is a sowing left when it says the opposite.
+The run is the family's own ceiling from `WINDOW_BOUNDS_BY_FAMILY`, so it is one card: suggested once and then out of the way.
+`acquire.ts` reads the same two windows in the same order the rules read them, through `outdoorStart` and `indoorStart`, or `orderForRelease`'s invariant breaks and a sowing goes out on a day that refused the seed for it.
+
+**The reason is then filed in the diary, once, on the day the crop was chosen.**
+`scenario-plant-list.html` has asked for it since the plant list was drawn and it had never been built, so the product warned a gardener once, on a screen they then left, and said nothing about it again.
+`apps/app/src/garden/chosen-anyway.ts` derives the reason rather than carrying it: `struggleFor` is the same judgement the row was drawn from and every input it reads is already on the device, so the entry says what the gardener read word for word rather than a second sentence written about the same crop.
+`sowingClosedOn` goes silent for that plant, so the chip on the Garden tab cannot argue with the card on the Tasks screen and the book cannot file "the last day it could have gone in was 5 May" about a plant that did not exist on 5 May.
+It speaks only for a planting that is still `planned`, because `stage_entered_on` stops meaning the day the crop was chosen the moment the plant is sown; carrying the day the control was pressed is a column and a migration, and it is what the design card's own October example needs.
+Three sentences the design system does not publish are marked as extensions and staged in `docs/design-requests/2026-08-25-a-crop-taken-anyway.md`.
+
+**Two hard gates are left and both are curation rather than product.**
+`never_reaches_the_ground` is the one struggle the control does not overrule, above, and the way out of it is curating `sowing.hardening_off_days` on the four records that mark it low.
+`speakableIn` is the other and the larger: a crop whose sowing figures are marked low confidence is on none of the three lists, so it is unreachable from the plant list entirely and nothing anywhere says why.
+That silence is the same one `sowing.field_confidence` asks for everywhere else and every sentence the list could write instead would be false, so the way out is curating the field rather than adding a control.
+
 **Both of the plant list's groups carry a control, and the word on it is the only difference between them.**
 `GROW_IT` on a crop that fits and `GROW_IT_ANYWAY` on one that will struggle, drawn by `PlantCard` in `apps/app/src/screens/onboarding/crops.tsx`, which records the captain's decision of 21 August 2026 and the counter-argument it answers.
 Until then only the struggling group had one, so a gardener could insist on a crop the app says will fail and could not reach a cucumber it says will thrive.

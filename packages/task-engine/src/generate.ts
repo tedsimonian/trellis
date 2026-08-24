@@ -67,6 +67,7 @@ import {
   type SowWindow,
 } from './dates.js';
 import { askIfFinished, type FinishedTriggers } from './finished.js';
+import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
 import { acquireRuleId } from './supply.js';
@@ -628,7 +629,9 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined) return;
 
-  const window = nextSowWindow(crop, context.climate, context.at, weeks);
+  const window =
+    nextSowWindow(crop, context.climate, context.at, weeks) ??
+    insistedSowWindow(context, item, weeks);
   if (window === null) {
     hold(builder, 'sow.direct', item, sowingIsOverReason(context, crop, weeks));
     return;
@@ -1170,8 +1173,9 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
   // figure low asks for everywhere else. See `planting-out.ts`.
   if (!reachesTheGround(crop, context.space.exposure)) return;
 
-  const window = indoorSowWindow(crop, context.climate, context.at.getUTCFullYear());
-  if (window === null) return;
+  const stated = indoorSowWindow(crop, context.climate, context.at.getUTCFullYear());
+  if (stated === null) return;
+  const window = insistedIndoorSowWindow(context, item) ?? stated;
 
   const held = sowIndoorHold(context, window, lastSowingDayFor(context, crop));
   if (held !== null) {
@@ -2783,7 +2787,7 @@ function acquisitionCopy(
   }
   if (need.supply === 'plant') {
     return {
-      templateId: 'acquire.plant',
+      templateId: whileTheJobStands ? 'acquire.plant.run_open' : 'acquire.plant',
       slots: {
         plant_name,
         plant_count: need.plantCount,
@@ -2825,18 +2829,28 @@ function acquisitionCopy(
  * Why the item is no longer worth getting, in the words of whichever deadline
  * has run out.
  *
- * Two sentences, because the two deadlines mean different things. Before the
+ * Three sentences, because the deadlines mean three different things. Before the
  * job appeared, the deadline was a promise about lead time and missing it is a
  * missed delivery. Once the job stood on the list, the deadline was the last
  * day the job itself could be done, and missing it means the chance is gone, so
  * the sentence names that day rather than a delivery date weeks behind it.
  *
+ * A bought plant is the third, and it needs its own words twice over. What ran
+ * out is the season rather than a job with a window, so "the job the plants was
+ * for" is both untrue and ungrammatical; and the day it names is the last day
+ * the run outside could still have finished, which is a figure the sentence has
+ * to explain rather than state.
+ *
+ * @param need - The need being dated, which says what ran out.
  * @param dates - The dates this need was worked out to.
  * @param label - What the item is called.
  * @returns The reason, in the shape every other held reason takes.
  */
-function acquisitionIsOverReason(dates: AcquisitionDates, label: string): string {
+function acquisitionIsOverReason(need: SupplyNeed, dates: AcquisitionDates, label: string): string {
   const by = formatIsoDate(dates.inHandBy);
+  if (need.supply === 'plant' && dates.whileTheJobStands) {
+    return `the ${label} had to be here by ${by} for the ${String(need.hardeningDays)} days outside to finish before the season ends`;
+  }
   if (dates.whileTheJobStands) {
     return `the job the ${label} was for closed on ${by}, so there is nothing left this year for it to be spent on`;
   }
@@ -2865,7 +2879,7 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
     return;
   }
   if (context.at.getTime() > inHandBy.getTime()) {
-    hold(builder, 'acquire', need.item, acquisitionIsOverReason(dates, label));
+    hold(builder, 'acquire', need.item, acquisitionIsOverReason(need, dates, label));
     return;
   }
 
