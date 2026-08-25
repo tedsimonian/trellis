@@ -44,6 +44,50 @@ export function isTheOnlySpace(wire: WireSeededSeason): boolean {
   return wire.spaces.length <= 1;
 }
 
+/**
+ * Whether this is the only thing left in a bed to plant in.
+ *
+ * The account refuses the last live container by name, in `archive_container`,
+ * and the row on the container's own settings screen says so rather than
+ * disappearing: *This is the only thing in this bed to plant in. Deleting the bed
+ * is how it goes.* This is the third statement of the same rule, at the point the
+ * season is written, in the shape `isTheOnlySpace` above takes: a space with
+ * nothing to plant in is a space the flows that add a plant cannot use, and a
+ * screen is not a guarantee.
+ *
+ * @param space - The space the container stands in, or undefined where the season
+ *        no longer holds it.
+ * @param containerId - The container being taken out.
+ * @returns True where taking it out would leave the bed with nothing.
+ */
+export function isTheOnlyContainer(
+  space: GardenSpace | undefined,
+  containerId: string,
+): boolean {
+  if (space === undefined) return false;
+  return space.containers.length <= 1 && space.containers.some((one) => one.id === containerId);
+}
+
+/**
+ * Whether this removal would take the last of something a garden needs one of.
+ *
+ * The two refusals read as one question here rather than as two guards on the
+ * way through `withoutRemoved`, so that function stays a statement of what a
+ * removal does rather than a list of what it declines.
+ *
+ * @param wire - The season as it stands.
+ * @param removal - What the gardener is taking out.
+ * @returns True where the device refuses it, as the account does.
+ */
+function isTheLastOfItsKind(wire: WireSeededSeason, removal: Removal): boolean {
+  if (removal.kind === 'space') return isTheOnlySpace(wire);
+  if (removal.kind !== 'container') return false;
+  return isTheOnlyContainer(
+    wire.spaces.find((space) => space.id === removal.spaceId),
+    removal.containerId,
+  );
+}
+
 /** The same space, less one container and everything standing in it. */
 function withoutContainer(space: GardenSpace, containerId: string): GardenSpace {
   return {
@@ -100,11 +144,12 @@ export function withoutRemoved(wire: WireSeededSeason, removal: Removal): WireSe
   // with the session, through the third act of `performSignOut`. See
   // `removal/write.ts`.
   if (removal.kind === 'account') return wire;
-  // Never the last one, for the reason `isTheOnlySpace` gives. The row that
-  // opens the screen already says so, and this is the second guard on the same
-  // rule at the point the season is written, because a season with no space in
-  // it cannot be read back at all.
-  if (removal.kind === 'space' && isTheOnlySpace(wire)) return wire;
+  // Never the last space and never the last container in a bed. The row that
+  // opens each screen already says so and the account refuses both by name; this
+  // is the guard on the same two rules at the point the season is written,
+  // because a season with no space in it cannot be read back at all and a bed
+  // with nothing to plant in is a bed no flow that adds a plant can use.
+  if (isTheLastOfItsKind(wire, removal)) return wire;
   const spaces = withoutOneThing(wire.spaces, removal);
   if (sameSpaces(wire.spaces, spaces)) return wire;
   return { ...wire, spaces };
