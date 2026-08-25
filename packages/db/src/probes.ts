@@ -7,6 +7,12 @@ import type {
   NewPlantingInSpace,
   NewSpace,
 } from './garden.js';
+import {
+  everythingUnder,
+  outlivingReferences,
+  stillHolding,
+  type LeftBehind,
+} from './left-behind.js';
 import { loadAuthShim, loadMigrations } from './migrations.js';
 
 /**
@@ -4862,79 +4868,121 @@ async function probeTakingThingsOut(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
- * Deleting an account, and what is left of the gardener afterwards.
+ * Deleting an account, and what is really left of the gardener afterwards.
  *
- * The captain's ruling of 24 August 2026 in full: a gardener may end their
- * account, and every piece of their gardening information goes with it and
- * cannot be restored. `purge_profile` has been the mechanism since `0006` and
- * was granted to nobody until `0037_before_something_is_gone.sql`, so this is
- * the first time anything has called it as a gardener.
+ * The captain's ruling of 24 August 2026: a gardener may end their account, and
+ * every piece of their gardening information goes with it and cannot be
+ * restored. `purge_profile` has been the mechanism since `0006` and was granted
+ * to nobody until `0037_before_something_is_gone.sql`, so this stage is the
+ * first time anything has called it as a gardener.
  *
- * Two halves, and the first is the reason the grant needed a guard at all.
- * `SECURITY DEFINER` bypasses row level security, so granted as it stood any
- * signed-in caller could have purged any account whose identifier they held.
+ * The first half is why the grant needed a guard at all. `SECURITY DEFINER`
+ * bypasses row level security, so granted as it stood any signed-in caller
+ * could have purged any account whose identifier they held.
  *
- * The second is the promise. It runs last because it takes the seeded gardener
- * with it: every table that names them is counted afterwards, and the count has
- * to be nought in all of them. `agent_runs` is the deliberate exception and is
- * covered above: the account goes and the money spent still happened.
+ * The second half is the promise, restated on 25 August 2026 as "there should
+ * be nothing left existing", and **it is measured rather than listed**. Nothing
+ * in this stage names a table. Everything of the gardener's is collected by
+ * walking the references the migrations themselves wrote, and every uuid column
+ * in `public` is then asked whether it still holds one of those identifiers, so
+ * a table added six months from now is covered on the day it lands. See
+ * `left-behind.ts` for both readings and for the one thing that is written out
+ * by hand, which is the exception below.
+ *
+ * The limit is worth knowing: the sweep asks uuid columns, so a table that held
+ * a gardener's own rows under a key of another type would not be found by it.
+ * Nothing in this schema does, and `push_devices` is the near miss, keyed on
+ * the token and carrying `profile_id` beside it.
+ *
+ * It runs last because it takes the seeded gardener with it.
  */
 /**
- * Everything one gardener has, counted across every table that can hold any of
- * it.
+ * What a gardener's deletion is allowed to pass over, and nothing else.
  *
- * One number rather than a probe per table, because what the captain's ruling
- * says is *all of it*: a report naming fourteen tables would still be silent
- * about the fifteenth, and a single total that has to reach nought says the
- * same thing about every table at once. It is read twice, either side of the
- * purge, so a total of nought means the rows were there and went rather than
- * that the query was looking in the wrong place.
+ * One row in this schema is meant to outlive its owner and `0008` says why in
+ * full: a completed model call is a cost record, so the account goes and the
+ * money spent still happened. `agent_runs` keeps the run and drops both of the
+ * identifiers that said whose it was.
  *
- * `agent_runs` is deliberately not in it. `0008` keeps a completed model call
- * with its owner set to null, which is what a cost record is supposed to do:
- * the account goes and the money spent still happened. It is proved on its own
- * in `probePurgeWithAgentRuns`.
- *
- * @param spaces - The gardener's space identifiers, already quoted, comma
- *   separated, or empty where they had none.
- * @returns A statement answering one count.
+ * Written out here so that it is the only part of this claim anybody had to
+ * type. Every other reference of that shape is found by reading the catalogue,
+ * so a table added six months from now with `ON DELETE SET NULL` on a
+ * gardener's own row fails this probe on the day it lands rather than being
+ * silently absent from a list.
  */
-function theirGardenCount(spaces: string): string {
-  const theirs = spaces === '' ? 'NULL' : spaces;
-  return `SELECT (
-       (SELECT count(*) FROM profiles WHERE id = '${PROFILE_A}')
-       + (SELECT count(*) FROM locations WHERE profile_id = '${PROFILE_A}')
-       + (SELECT count(*) FROM garden_spaces WHERE profile_id = '${PROFILE_A}')
-       + (SELECT count(*) FROM containers WHERE garden_space_id IN (${theirs}))
-       + (SELECT count(*) FROM plantings WHERE garden_space_id IN (${theirs}))
-       + (SELECT count(*) FROM greenhouse_profiles WHERE garden_space_id IN (${theirs}))
-       + (SELECT count(*) FROM greenhouse_readings WHERE garden_space_id IN (${theirs}))
-       + (SELECT count(*) FROM tasks WHERE garden_space_id IN (${theirs}))
-       + (SELECT count(*) FROM task_candidates WHERE garden_space_id IN (${theirs}))
-       + (SELECT count(*) FROM diary_entries WHERE garden_space_id IN (${theirs}))
-       + (SELECT count(*) FROM task_status_events WHERE actor_profile_id = '${PROFILE_A}')
-       + (SELECT count(*) FROM push_devices WHERE profile_id = '${PROFILE_A}')
-       + (SELECT count(*) FROM notification_sends WHERE profile_id = '${PROFILE_A}')
-       + (SELECT count(*) FROM planting_supply_marks
-           WHERE planting_id IN (SELECT id FROM plantings WHERE garden_space_id IN (${theirs})))
-       + (SELECT count(*) FROM planting_jobs_done
-           WHERE planting_id IN (SELECT id FROM plantings WHERE garden_space_id IN (${theirs})))
-       + (SELECT count(*) FROM planting_stage_events
-           WHERE planting_id IN (SELECT id FROM plantings WHERE garden_space_id IN (${theirs})))
-     )::text AS count;`;
+const OUTLIVES_A_GARDENER: readonly string[] = [
+  'agent_runs.garden_space_id',
+  'agent_runs.profile_id',
+];
+
+/**
+ * A crop correction, filed before the account goes.
+ *
+ * The probe seeds one because the leak it demonstrates is real and was the
+ * reason for `0043_what_a_deleted_account_leaves_behind.sql`: under `0003`'s
+ * reference the row survived its author, and `crop_corrections.task_id` is a
+ * bare uuid with nothing behind it, so it went on naming a task that had been
+ * deleted. Measured on 25 August 2026 with that reference put back: the sweep
+ * below reports `crop_corrections.task_id` holding one row.
+ *
+ * Written as the owner, because nothing in the product may write this table at
+ * all: `0006` granted it to nobody and the surface that would file one does not
+ * exist yet.
+ */
+const CROP_CORRECTION = `INSERT INTO crop_corrections (profile_id, crop_id, field_group, task_id, note)
+   VALUES ('${PROFILE_A}', '${CROP_RADISH}', 'sowing', '${TASK_A}', 'The spacing looks wrong to me.');`;
+
+/**
+ * Reports every place one of the gardener's identifiers was still found.
+ *
+ * The message names the table and the column rather than a total, because a
+ * total sends the next person back to the schema to work out where to look.
+ *
+ * @param found - Whatever the sweep turned up.
+ * @returns The probe result.
+ */
+function nothingLeft(found: readonly LeftBehind[]): ProbeResult {
+  const where = found
+    .map((place) => `${place.table}.${place.column} (${String(place.rows)})`)
+    .join(', ');
+  return {
+    name: 'purge_profile: no identifier of theirs is left in any table',
+    expected: 'allowed',
+    actual: found.length === 0 ? 'allowed' : 'rejected',
+    message: found.length === 0 ? 'nothing left' : `still held by: ${where}`,
+    passed: found.length === 0,
+  };
+}
+
+/**
+ * Reports whether the schema lets anything but the written exception outlive a
+ * gardener.
+ *
+ * @param found - Every such reference, read off the catalogue.
+ * @returns The probe result.
+ */
+function onlyTheExceptionOutlives(found: readonly string[]): ProbeResult {
+  const agreed = found.join(', ') === OUTLIVES_A_GARDENER.join(', ');
+  return {
+    name: 'purge_profile: only the recorded exception outlives a gardener',
+    expected: 'allowed',
+    actual: agreed ? 'allowed' : 'rejected',
+    message: `outliving references: ${found.join(', ')}`,
+    passed: agreed,
+  };
 }
 
 async function probeAccountDeletion(db: PGlite): Promise<ProbeResult[]> {
-  // The beds they have, read before the account goes, because every table under
-  // a garden is keyed on a space and the spaces are the first thing to be
-  // deleted. Counting them afterwards through a fresh read of `garden_spaces`
-  // would be counting nothing at all and would pass whatever was left behind.
-  const theirSpaces = await idOf(
-    db,
-    `SELECT string_agg(quote_literal(id::text), ',')::text AS id
-       FROM garden_spaces WHERE profile_id = '${PROFILE_A}';`,
-  );
-  const held = await countRows(db, theirGardenCount(theirSpaces));
+  await asOwner(db);
+  await db.exec(CROP_CORRECTION);
+
+  // Everything of theirs, worked out by walking the references the migrations
+  // themselves wrote rather than by naming tables here. It has to be read
+  // before the account goes: every table under a garden is keyed on a space,
+  // and the spaces are among the first rows deleted, so a walk taken afterwards
+  // would collect nothing at all and would pass whatever was left behind.
+  const theirs = await everythingUnder(db, PROFILE_A);
+  const outliving = await outlivingReferences(db);
 
   await signedOut(db);
   const anonymous = await probe(
@@ -4961,18 +5009,19 @@ async function probeAccountDeletion(db: PGlite): Promise<ProbeResult[]> {
   );
 
   await asOwner(db);
-  const left = await countRows(db, theirGardenCount(theirSpaces));
+  const left = await stillHolding(db, theirs);
   const somebodyElseKeptTheirs = await countRows(
     db,
     `SELECT count(*)::text AS count FROM garden_spaces WHERE profile_id = '${PROFILE_B}';`,
   );
 
   return [
-    counted('purge_profile: the account had a garden to lose', 'allowed', held > 0 ? 1 : 0),
+    counted('purge_profile: the account had a garden to lose', 'allowed', theirs.length),
     anonymous,
     stranger,
     ownAccount,
-    counted('purge_profile: nothing of theirs is left anywhere', 'allowed', left === 0 ? 1 : 0),
+    nothingLeft(left),
+    onlyTheExceptionOutlives(outliving),
     counted(
       'purge_profile: the other gardener still has theirs',
       'allowed',
