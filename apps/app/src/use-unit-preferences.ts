@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { TemperatureUnit, UnitPreferences, UnitSystem } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 
+import { accountWrites } from './account-writes';
 import { UNIT_PREFERENCES_KEY } from './device-keys';
 import { logFailure } from './log';
 import {
@@ -30,9 +31,6 @@ export interface UnitPreferencesHandle {
 
 /** What the log calls an account whose units could not be read at all. */
 const UNITS_NOT_READ = 'the account was not asked what units it holds';
-
-/** What the log calls a change to the units that stayed on the handset. */
-const UNITS_NOT_WRITTEN = 'a change to the units did not reach the account';
 
 /** Whatever was thrown, as one line worth keeping. */
 function reasonFrom(thrown: unknown): string {
@@ -224,6 +222,21 @@ function accountIsOwed(answer: AccountAnswer, held: UnitPreferences, pressed: bo
  * nothing moves on the screen and nothing is said, and the next launch asks
  * again.
  *
+ * **Every write goes through `account-writes.ts`, and one is in the air at a
+ * time.** This store already corrected one row pressed twice inside one round
+ * trip, by recording a landed write's own value as the account's answer whether
+ * or not a later press had superseded it. What it could not correct was two
+ * rows pressed in separate ticks, because each press started a write of its own
+ * and two requests in the air can be applied in either order: the account then
+ * settled on whichever the server took last rather than on the answer the
+ * gardener chose last, and a later write could fail while an earlier one landed,
+ * which put the rows back past an answer the account really took. The boundary
+ * refuses an offer while a write is out, and the write effect above offers again
+ * the moment the one in the air records what the account holds. So the ordering
+ * is the gardener's own, the roll-back below goes back to what the account
+ * really holds rather than to what this store assumed, and the sentence over the
+ * two rows can say so; `you/copy.ts` carries that half.
+ *
  * **The device copy has one owner, and it follows the account rather than the
  * screen.** One effect writes it, off whatever the account is known to hold, so
  * every landed write reaches it through the answer it records rather than from
@@ -253,6 +266,10 @@ export function useUnitPreferences(): UnitPreferencesHandle {
   // outranks the account's arriving late: they pressed the row after reading it,
   // and the write below is already carrying what they pressed upward.
   const answered = useRef(false);
+  // This store's own writer, which is what keeps one write in the air at a time.
+  // Held rather than made per render, so the one in the air is the one every
+  // later offer is refused by.
+  const writes = useRef(accountWrites<UnitPreferences>('units'));
 
   useEffect(() => {
     // Whether this effect still owns the screen, asked through a call rather
@@ -299,63 +316,48 @@ export function useUnitPreferences(): UnitPreferencesHandle {
     // attempt, and the way out of that state is answering again.
     if (!ready || saveFailed || !accountIsOwed(answer, preferences, answered.current)) return;
 
-    // Disarmed by the cleanup below when a later change starts its own write, so
-    // an earlier write landing late cannot report on an answer that is no longer
-    // the one on screen.
-    let current = true;
     // What the account still holds, which is what a failed change goes back to.
-    // Null where it holds nothing and where it could not be read at all.
+    // Null where it holds nothing and where it could not be read at all. Read
+    // from this render rather than at the moment the write settles, which is
+    // exact because only one write can be in the air: nothing else could have
+    // moved what the account holds between the offer and its answer.
     const held = drawableIn(answer);
-    // The value this write carries, held rather than read off `preferences`
-    // again, because a later press moves that and this write still landed as
-    // whatever it was sent with.
-    const sent = preferences;
-    writeUnitPreferences(sent).then(
-      () => {
-        // The account holds this now, whether or not it is still what the
-        // screen shows, and recording it either way is what corrects one row
-        // pressed twice inside one round trip: the effect then sees the account
-        // disagreeing with the screen and writes the settled answer up. Losing
-        // it instead left the account holding the value the gardener discarded,
-        // and the next launch drew that over them.
+    // Offered rather than sent, and refused outright where a write is already in
+    // the air. The recording below is what lets the next one through, so a chain
+    // of presses costs one write per round trip and the account is given each
+    // answer in the order the gardener gave it.
+    //
+    // Nothing is disarmed on the way out of this effect. A write that lands has
+    // to record its answer even where a later press has moved the screen past
+    // it, because that recording is what sends the later press, and a write that
+    // was refused is now the only account write in existence and has to be the
+    // one that says so.
+    writes.current.offer({
+      value: preferences,
+      write: writeUnitPreferences,
+      landed: (sent) => {
+        // The account holds this now, whether or not it is still what the screen
+        // shows, and recording it either way is what corrects one row pressed
+        // twice inside one round trip: the effect then sees the account
+        // disagreeing with the screen and writes the settled answer up. Losing it
+        // instead left the account holding the value the gardener discarded, and
+        // the next launch drew that over them.
         //
         // The device copy follows this recording rather than being written from
-        // here, which is the effect below. A write disarmed by a later one still
-        // landed, so a chain of overlapping writes left the copy holding a value
-        // the account no longer had: every landing skipped the copy on its way
-        // past the disarm, and the copy went stale until a launch that could
-        // reach the account.
-        //
-        // One row pressed twice is the whole of what this closes, and it is
-        // closed because the second press owes nothing, so no second write ever
-        // starts. Two different rows pressed in separate ticks do start one
-        // while the first is still in the air, and this recording settles them
-        // only where the answers come back in the order the account applied
-        // them.
-        //
-        // Where they do not, the cost is wider than which value the account
-        // settles on. A later write can fail while an earlier one lands: the
-        // rejection puts the rows back past the answer the account really took,
-        // the failure card over them can only speak for the rows, and the copy
-        // below then follows the account onto the answer the gardener had
-        // already pressed past, so the screen and the copy disagree until a
-        // launch that reads the account. That is why
-        // `you/copy.ts` states the rows and never the account. Serialising the
-        // writes is what closes all of it, and it is filed on its own as
-        // `trellis-account-setting-writes-need-one-boundary`, covering this
-        // store and `you/use-reach.ts` together.
+        // here, which is the effect below. That was true before the writes were
+        // ordered and it stays true: one owner of the copy is one place for it to
+        // be wrong.
         setAnswer(sent);
       },
-      (thrown: unknown) => {
-        // Recorded whether or not anything is drawn about it, because a seed
-        // that keeps failing quietly is the state nobody would otherwise see.
-        logFailure(UNITS_NOT_WRITTEN, reasonFrom(thrown));
+      refused: () => {
         // A seed nobody asked for fails quietly and is asked for again next
         // launch, which is what `answered` tells apart: it says the gardener
         // pressed something, where the absence of a held answer only says the
         // account had not spoken, and that is true of a failed change as well
-        // as of a seed.
-        if (!current || !answered.current) return;
+        // as of a seed. The reason is already in the log by now, put there by
+        // the boundary, which is the one place every account setting's refused
+        // write is recorded.
+        if (!answered.current) return;
         // Back to what the account still holds, or to this handset's copy of it
         // where the account could not be read. Moving the mark and then moving
         // it back would tell the gardener the change happened, which is
@@ -364,11 +366,7 @@ export function useUnitPreferences(): UnitPreferencesHandle {
         if (goesBackTo !== null) setPreferences(goesBackTo);
         setSaveFailed(true);
       },
-    );
-
-    return () => {
-      current = false;
-    };
+    });
   }, [ready, saveFailed, answer, preferences]);
 
   useEffect(() => {

@@ -449,18 +449,6 @@ const STILL_READ = 'You still read ';
 /** The same first half for the city, whose answer is what a new bed is planned against. */
 const STILL_PLAN_AGAINST = 'I still plan a new bed against ';
 
-/**
- * The half after that answer, which offers the two rows themselves as the retry.
- *
- * The reach sentence and the weekly one both say *and nothing has changed* here
- * and this one deliberately does not, because that half is a claim about the
- * account and this screen cannot see one. Two rows pressed in separate ticks put
- * two writes in the air at once, so a later one can fail while an earlier one
- * lands, and the rows then go back past an answer the account really took. What
- * is on the screen is true either way, so it is the whole of what this says.
- * Serialising the writes is `trellis-account-setting-writes-need-one-boundary`.
- */
-const READ_HERE_TRY_AGAIN = '. Try again.';
 
 /**
  * What the card above the answers says when the account would not take one.
@@ -502,19 +490,21 @@ export function couldNotSaveSentence(stored: Reach): string {
  * goes to the account in one call and a failure puts both rows back together.
  * Naming one would be true about one row and silent about the other.
  *
- * **It states the rows and never the account.** The card's own rule is two facts
- * and no code, and the heading is already the first of them; the second is what
- * a gardener can see, which is what the two rows read now. What the account
- * settled on is not visible from here while two writes can be in the air at
- * once, so the specimen's *and nothing has changed* is left off rather than
- * asserted. `READ_HERE_TRY_AGAIN` carries the whole of that reasoning.
+ * **It states the rows and the account together**, which is the specimen's own
+ * construction and is true of this screen now that `account-writes.ts` keeps one
+ * write in the air at a time. It said only what the rows read while two writes
+ * could be out at once, because a later one could fail while an earlier one
+ * landed and the rows would then go back past an answer the account really took,
+ * so *and nothing has changed* would have been a claim this screen could not
+ * see. Ordered writes make the roll-back exact: what the rows read after a
+ * refusal is what the account holds, so both halves are one fact again.
  *
  * @param stored - What both rows read, which is what the sentence names.
  * @returns The sentence under the heading.
  */
 export function couldNotSaveUnitsSentence(stored: UnitPreferences): string {
   const answer = `${settingValueLabel(stored.length)} and ${settingValueLabel(stored.temperature)}`;
-  return `${STILL_READ}${answer}${READ_HERE_TRY_AGAIN}`;
+  return `${STILL_READ}${answer}${NOTHING_HAS_CHANGED}`;
 }
 
 /* ---------------------------------------------------------------------------

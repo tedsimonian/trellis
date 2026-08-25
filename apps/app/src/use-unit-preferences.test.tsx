@@ -436,7 +436,16 @@ describe('the gardener changing one row twice inside one round trip', () => {
     });
     expect(sent[0]?.preferences).toEqual({ length: 'metric', temperature: 'fahrenheit' });
 
+    // Nothing goes out for this press while the first write is in the air, which
+    // is what `account-writes.ts` owns: two requests at once can be applied in
+    // either order, and the account would then settle on whichever the server
+    // took last rather than on what the gardener chose last.
     await fireEvent.press(screen.getByTestId(TO_IMPERIAL));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(sent).toHaveLength(1);
+
     await act(async () => {
       sent[0]?.land();
       await Promise.resolve();
@@ -463,16 +472,18 @@ describe('the gardener changing one row twice inside one round trip', () => {
 });
 
 describe('the gardener changing two rows inside one round trip', () => {
-  it('leaves the device holding what the account settled on', async () => {
+  it('sends one write at a time, in the order the two presses were made', async () => {
     // The other shape of an overlapping write, and the one the first press
-    // cannot reach: two different rows, so each press starts a write while the
-    // one before it is still in the air. Every landing after the first is
-    // therefore disarmed by a later press or by the recording that follows one.
+    // cannot reach: two different rows, so each press used to start a write
+    // while the one before it was still in the air. Two requests in the air can
+    // be applied in either order, so the account settled on whichever the server
+    // took last rather than on the answer the gardener chose last, and every
+    // landing after the first was disarmed by a later press.
     //
-    // Refreshing the device copy in the write's own handler skipped it on every
-    // one of those landings, so the account settled correctly and this handset
-    // went on holding what it had before either press. Offline, the next launch
-    // then drew the discarded answer back over the gardener.
+    // `account-writes.ts` is what closes it. A press made while a write is out
+    // is not sent, and the write effect offers again the moment the one in the
+    // air records what the account holds, so both answers reach the account and
+    // they reach it in the order they were given.
     const sent: { preferences: UnitPreferences; land: () => void }[] = [];
     account.write.mockImplementation(
       (preferences) =>
@@ -495,16 +506,31 @@ describe('the gardener changing two rows inside one round trip', () => {
 
     // The second press, on the other row, before the first write has landed.
     // What it settles on is neither the copy nor the first press, so a copy left
-    // holding either one is visible.
+    // holding either one is visible. Nothing goes out for it yet: one write is
+    // in the air, and this is the assertion the boundary exists for.
     await fireEvent.press(screen.getByTestId(TO_IMPERIAL));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(sent).toHaveLength(1);
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
+
+    // The first write lands, which records what the account holds, and that
+    // recording is what lets the second answer through.
+    await act(async () => {
+      sent[0]?.land();
+      await Promise.resolve();
+    });
     await waitFor(() => {
       expect(sent).toHaveLength(2);
     });
     expect(sent[1]?.preferences).toEqual(ANSWERED_ELSEWHERE);
 
-    // Then the whole chain lands, in the order the account took it, each landing
-    // free to start one more write.
-    for (let landed = 0; landed < sent.length && landed < WRITES_BEFORE_GIVING_UP; landed += 1) {
+    // And the rest of the chain lands, each landing free to start one more
+    // write. The bound turns a store that never converges into a failed
+    // assertion rather than a run that hangs.
+    for (let landed = 1; landed < sent.length && landed < WRITES_BEFORE_GIVING_UP; landed += 1) {
       const write = sent[landed];
       await act(async () => {
         write?.land();
@@ -515,15 +541,74 @@ describe('the gardener changing two rows inside one round trip', () => {
     expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
     expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
     expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
-    // The account was given the settled answer last of all, and the copy on the
-    // device is that same answer rather than the value this handset opened on.
-    expect(sent.at(-1)?.preferences).toEqual(ANSWERED_ELSEWHERE);
+    // The account was given both answers, in the order the gardener gave them,
+    // and it ends on the one they settled on. The copy on the device is that
+    // same answer rather than the value this handset opened on.
+    expect(sent).toHaveLength(2);
+    expect(sent.map((write) => write.preferences)).toEqual([PRESSED, ANSWERED_ELSEWHERE]);
     await waitFor(() => {
       expect(storage.setItem).toHaveBeenLastCalledWith(
         UNIT_PREFERENCES_KEY,
         JSON.stringify(ANSWERED_ELSEWHERE),
       );
     });
+  });
+
+  it('says a refused write did not land, rather than losing it behind a later press', async () => {
+    // The same two presses with the first write refused. Before the boundary the
+    // second press started a write of its own, whose effect disarmed the first
+    // write's handlers, so the refusal was swallowed whole: no card, no
+    // roll-back, and the gardener left reading an answer nothing had stored.
+    //
+    // With one write in the air the refusal is the only account write there is,
+    // so it is the one that speaks. The rows go back to what the account really
+    // holds rather than to what the screen was showing, which is both settings
+    // rather than the one the last press moved.
+    const sent: { preferences: UnitPreferences; refuse: () => void }[] = [];
+    account.write.mockImplementation(
+      (preferences) =>
+        new Promise<void>((_resolve, reject) => {
+          sent.push({
+            preferences,
+            refuse: () => {
+              reject(new Error('refused'));
+            },
+          });
+        }),
+    );
+
+    await open('imperial');
+    await fireEvent.press(screen.getByTestId(BOTH));
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+
+    await fireEvent.press(screen.getByTestId(TO_IMPERIAL));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    // The screen is showing what the gardener pressed, and the account holds
+    // neither half of it.
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
+    expect(sent).toHaveLength(1);
+
+    await act(async () => {
+      sent[0]?.refuse();
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId(FAILED)).toHaveTextContent('yes');
+    });
+    // Back to what the account holds, which is what this store read at launch
+    // and what nothing has moved since. Not to what the screen assumed, which
+    // still had the temperature the first press moved.
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
+    // One attempt per answer, so the discarded press starts nothing of its own
+    // and the copy on the device is untouched.
+    expect(account.write).toHaveBeenCalledTimes(1);
+    expect(storage.setItem).not.toHaveBeenCalled();
   });
 });
 
