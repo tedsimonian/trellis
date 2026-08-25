@@ -504,7 +504,7 @@ function basilShortOfHarvest(): Planting {
  */
 function everyDayFrom(first: string, last: string): readonly string[] {
   const days: string[] = [];
-  for (let at = new Date(`${first}T00:00:00.000Z`); formatIsoDate(at) <= last; ) {
+  for (let at = new Date(`${first}T00:00:00.000Z`); formatIsoDate(at) <= last;) {
     days.push(formatIsoDate(at));
     at = new Date(at.getTime() + 24 * 60 * 60 * 1000);
   }
@@ -530,12 +530,13 @@ describe('an ending is a fact about a day', () => {
     // time alone, so it is the only crop on which the status of an ending can
     // move after the plant is dead. Every other harvest stage waits on somebody
     // looking or on a job being answered, and nobody answers anything to a plant
-    // the frost has taken. The stage such a plant is recorded at moves on 25 of
-    // the 35 records, which is what the case below this one holds.
+    // the frost has taken. The stage such a plant is recorded at is the wider
+    // half and moves on 25 of the 35 records, measured on 25 August 2026, which
+    // is the count of records carrying any `elapsed_days` gate at all.
     const byTimeAlone = [...crops.values()].filter((crop) =>
       crop.stages.some(
         (stage) =>
-          stage.actions.includes('harvest') && stage.entry_condition?.kind === 'elapsed_days',
+          stage.actions.includes('harvest') && stage.entry_condition.kind === 'elapsed_days',
       ),
     );
     expect(byTimeAlone.map((crop) => crop.slug)).toStrictEqual(['basil']);
@@ -546,7 +547,13 @@ describe('an ending is a fact about a day', () => {
     const early = basilPickingBeforeTheFrost();
     const space = await spaceHolding([early]);
 
-    const after = plantingAfterAutumn(space, crops.get('basil')!, early, MINNEAPOLIS, A_MONTH_LATER);
+    const after = plantingAfterAutumn(
+      space,
+      crops.get('basil')!,
+      early,
+      MINNEAPOLIS,
+      A_MONTH_LATER,
+    );
 
     // Standing at `harvest` since 12 September, so the night took a plant that
     // had been picked from: "finished and taken", which is the catalogue's own
@@ -651,9 +658,9 @@ describe('an ending is a fact about a day', () => {
     }
     const jumped = settledSpace(space, crops, MINNEAPOLIS, THE_FOLLOWING_SPRING);
 
-    expect(walked.plantings.map((one) => `${one.status} at ${one.current_stage_key}`)).toStrictEqual(
-      jumped.plantings.map((one) => `${one.status} at ${one.current_stage_key}`),
-    );
+    expect(
+      walked.plantings.map((one) => `${one.status} at ${one.current_stage_key}`),
+    ).toStrictEqual(jumped.plantings.map((one) => `${one.status} at ${one.current_stage_key}`));
     expect(jumped.plantings.map((one) => one.status)).toStrictEqual(['failed', 'harvested']);
   });
 });

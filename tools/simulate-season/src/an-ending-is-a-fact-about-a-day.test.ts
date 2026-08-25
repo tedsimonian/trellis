@@ -153,12 +153,8 @@ describe('a season the frost ended a plant in', () => {
 
   it('reaches the same garden as a phone that jumped straight to the last day', () => {
     const walked = only(season());
-    const jumped = settledSpace(
-      gardenOfOneLateBasil(),
-      base.crops,
-      base.climate,
-      LAST_DAY,
-    ).plantings[0];
+    const jumped = settledSpace(gardenOfOneLateBasil(), base.crops, base.climate, LAST_DAY)
+      .plantings[0];
 
     // The one claim. The scripted gardener cannot move this plant, so the two
     // readings differ only in how many days each stepped through to get there,

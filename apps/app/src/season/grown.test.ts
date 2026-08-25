@@ -146,7 +146,9 @@ describe('a plant the first autumn frost ended', () => {
     // is the one date the engine, the diary and this fold all read.
     const frostDay = formatIsoDate(endOfTheGrowingSeason(wire.climate, seasonYearOf(basil)));
 
-    const theMorningAfter = basilOf(withGrowth(wire, formatIsoDate(addDays(parseIsoDate(frostDay), 1))));
+    const theMorningAfter = basilOf(
+      withGrowth(wire, formatIsoDate(addDays(parseIsoDate(frostDay), 1))),
+    );
     const theFollowingSpring = basilOf(withGrowth(wire, '2027-04-20'));
 
     // `endingsOf` in `diary/book.ts` files a "nothing came of it" entry off this

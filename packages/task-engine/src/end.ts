@@ -296,17 +296,26 @@ export function seasonYearOf(planting: Planting): number {
  * read there: the tolerance the frost is measured against, whether the plant was
  * still under cover, and which of the two terminal statuses is written.
  *
- * Until 25 August 2026 `settledSpace` walked the plant to the day being asked
- * about before handing it here, so one basil answered two different questions.
- * Its record gates `harvest` on 42 elapsed days from `vegetative`, so a plant
- * that entered vegetative on 15 September 2027 crossed into harvest on 27
- * October, thirteen days after the 14 October frost that had already ended it:
- * asked on 15 October it was `failed`, and asked on 20 April 2028 it was
- * `harvested`. `endingsOf` in `apps/app/src/diary/book.ts` files its "nothing
- * came of it" entry off that status, and the ending is recomputed on every
- * device day rather than stored, so the entry a gardener read in October was
- * silently gone by the spring. A record that can appear and disappear depending
- * on when it is opened is not a record.
+ * Until 25 August 2026 this was wrong twice over, in opposite directions, and
+ * each half showed on a different plant. `settledSpace` walked the plant to the
+ * day being asked about before handing it here, so the ending was read off a
+ * stage the plant reached after it was already dead; and this function on its
+ * own walked it nowhere at all, so the ending was read off whatever stage the
+ * caller happened to be storing, which for a garden read back months later is
+ * the stage it held when the phone last looked. Basil gates `harvest` on 42
+ * elapsed days from `vegetative`, so a plant that entered vegetative on 15
+ * September 2027 crossed into harvest on 27 October, thirteen days after the 14
+ * October frost that had already ended it: through the fold it was `failed` on
+ * 15 October and `harvested` on 20 April 2028, and a second basil that really
+ * had been picked from since 12 September was the same pair the other way about.
+ * On 14 November 2027 the rule and the fold around it answered `failed` at
+ * `vegetative` and `harvested` at `harvest` about one plant on one day.
+ *
+ * `endingsOf` in `apps/app/src/diary/book.ts` files its "nothing came of it"
+ * entry off that status, and the ending is recomputed on every device day rather
+ * than stored, so the entry a gardener read in October was silently gone by the
+ * spring. A record that can appear and disappear depending on when it is opened
+ * is not a record.
  *
  * **The frost day is derived from the planting as the caller holds it**, before
  * anything walks it, because `advancedPlanting` rewrites `stage_entered_on` and
