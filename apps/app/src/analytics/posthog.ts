@@ -109,7 +109,7 @@ export async function sendToPostHog(host: string, batch: CaptureBatch): Promise<
  */
 export async function readPostHogFlags(host: string, request: FlagsRequest): Promise<unknown> {
   const response = await post(`${host}${FLAGS_PATH}`, request);
-  if (response === null || !response.ok) return null;
+  if (response?.ok !== true) return null;
   try {
     return await response.json();
   } catch {

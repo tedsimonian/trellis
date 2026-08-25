@@ -141,7 +141,10 @@ export const PROPERTIES_BY_EVENT: Readonly<
  * @param value - What the property held.
  * @returns True where it is inside the range and has no fractional part.
  */
-function withinRange(shape: { readonly least: number; readonly most: number }, value: number): boolean {
+function withinRange(
+  shape: { readonly least: number; readonly most: number },
+  value: number,
+): boolean {
   return Number.isInteger(value) && value >= shape.least && value <= shape.most;
 }
 

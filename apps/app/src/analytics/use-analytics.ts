@@ -7,7 +7,6 @@ import { useClock } from '../use-clock';
 import { createAnalytics, type Analytics, type AnalyticsSource } from './analytics';
 import { analyticsConfiguration } from './configuration';
 import type { AnalyticsEvent } from './events';
-import type { FeatureFlag } from './flags';
 import { installationName } from './installation-store';
 import { readPostHogFlags, sendToPostHog } from './posthog';
 
@@ -92,10 +91,17 @@ export function recordAnalytics(event: AnalyticsEvent): void {
  * somebody is reading, which is what makes it read the flags for the first time;
  * the effect below is what makes it read them again.
  *
- * The reading itself is subscribed to rather than ignored so that a screen
- * holding `useFeatureFlag` is re-rendered when a flag genuinely moves, which is
- * the whole reason the store compares a fresh reading against the held one
- * instead of replacing it.
+ * `useSyncExternalStore` rather than an effect that subscribes, which is the
+ * shape `use-clock.ts` and `use-reachability.ts` already use over the same
+ * broadcast: it is what starts the source on the first reader and stops it on
+ * the last, so the store is never left asking about flags nobody is holding.
+ * Nothing is drawn from the reading here, and re-rendering this costs nothing
+ * because it draws nothing at all.
+ *
+ * It is also what the store's own `sameReading` is for. A fresh reading lands
+ * every time the flags are asked about, and a snapshot that were a new object
+ * each time would put React in a loop, so comparing rather than replacing is
+ * load bearing here rather than an optimisation.
  */
 export function useAnalyticsFlags(): void {
   const clock = useClock();
@@ -137,15 +143,20 @@ export function useAppOpened(): void {
   }, []);
 }
 
-/**
- * Whether a flag is on.
+/*
+ * There is deliberately no hook here for a screen to read a flag with.
  *
- * False until a reading has landed saying otherwise, which is what makes a
- * service that cannot be reached identical to a service that says no.
+ * One was written and taken out again, because nothing calls it: the one flag
+ * this product declares is `analytics.paused`, and the store reads that itself
+ * rather than any surface reading it. An exported hook with no caller is an
+ * answer to a question nobody has asked yet, and it would go stale in the way
+ * `add-entry.ts` records a comment going stale, by standing in for a decision
+ * that has not been taken.
  *
- * @param flag - The flag.
- * @returns Whether it is on.
+ * The road to it is short and is already whole: `appAnalytics.isOn` is the
+ * reading and `appAnalytics.subscribe` is the change, so the day a surface is
+ * held back by a flag the edge is `useSyncExternalStore(appAnalytics.subscribe,
+ * () => appAnalytics.isOn(flag))` and it arrives with the surface that needs it.
+ * Which surface that is, and whether a flag should hold one back at all, is a
+ * decision about the product rather than about this boundary.
  */
-export function useFeatureFlag(flag: FeatureFlag): boolean {
-  return useSyncExternalStore(appAnalytics.subscribe, () => appAnalytics.isOn(flag));
-}

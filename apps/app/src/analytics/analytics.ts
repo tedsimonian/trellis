@@ -158,8 +158,11 @@ const PAUSED: FeatureFlag = 'analytics.paused';
  *
  * Twenty, which is the batch the service's own clients use, so the size of a
  * request this endpoint is asked to take is the size it is already used to.
+ *
+ * Exported so `analytics.test.ts` reads it rather than restating it, which is
+ * the rule every figure in this repository is held to.
  */
-const MOST_IN_ONE_BATCH = 20;
+export const MOST_IN_ONE_BATCH = 20;
 
 /**
  * How long a measurement waits for company before it is sent, in milliseconds.
@@ -178,8 +181,10 @@ const QUIET_BEFORE_SENDING_MS = 10_000;
  * keeps everything; a phone with none for a week keeps the most recent hundred
  * and drops the oldest, because a queue that only grows is a memory leak with a
  * respectable name on it.
+ *
+ * Exported for the reason the batch size above is.
  */
-const MOST_HELD = 100;
+export const MOST_HELD = 100;
 
 /**
  * The reasons this file can give the log.
@@ -209,11 +214,13 @@ interface PendingEvent {
 /**
  * Whether two readings say the same thing about the same flags.
  *
- * A fresh reading lands every time the flags are asked about, so without this
- * every screen reading a flag would re-render on the app coming back to the
- * gardener's hand and again when the day turned over, having learnt nothing.
- * Comparing rather than replacing is what keeps the snapshot React subscribes to
- * stable.
+ * A fresh reading lands every time the flags are asked about, and `read` is the
+ * snapshot `useSyncExternalStore` holds, which has to be the same object until
+ * something really moves or React re-renders for ever. So comparing rather than
+ * replacing is load bearing rather than an optimisation, and the same comparison
+ * is what stops a screen that does read a flag re-rendering on the app coming
+ * back to the gardener's hand and again when the day turns over, having learnt
+ * nothing.
  *
  * @param held - What is held, or null before anything has landed.
  * @param fresh - What just came back.
@@ -223,7 +230,9 @@ function sameReading(held: FlagReading | null, fresh: FlagReading): boolean {
   if (held === null) return false;
   const keys = Object.keys(fresh);
   if (keys.length !== Object.keys(held).length) return false;
-  return keys.every((key) => held[key]?.on === fresh[key]?.on && held[key]?.arm === fresh[key]?.arm);
+  return keys.every(
+    (key) => held[key]?.on === fresh[key]?.on && held[key]?.arm === fresh[key]?.arm,
+  );
 }
 
 /**
@@ -295,7 +304,18 @@ export function createAnalytics(
     held = held.slice(going.length);
     const items = itemsFor(going, installation);
     if (items.length === 0) return;
-    settle(await source.send(captureBatch(key, items)), going);
+    const outcome = await source.send(captureBatch(key, items));
+    settle(outcome, going);
+    // A batch that landed on a backlog gets the next one its own turn, on the
+    // same cadence, so a phone that has been out of signal drains rather than
+    // waiting for a measurement it may not take for hours.
+    //
+    // Deliberately only where it landed. A send that did not is a phone with no
+    // signal, and asking again every ten seconds for as long as that lasts is
+    // the tight loop `reachability.ts` already refuses to write: the queue waits
+    // for the next measurement instead, which is the next time anything happened
+    // worth sending anyway.
+    if (outcome === 'sent' && held.length > 0) armSend();
   }
 
   /** Sends what is held, and stops holding it. */

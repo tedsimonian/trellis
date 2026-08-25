@@ -88,7 +88,9 @@ function drawCharacter(draw: () => number): string {
  */
 function mintedAt(at: Date): string {
   const epochMs = at.getTime();
-  const usable = Number.isFinite(epochMs) ? Math.max(epochMs, EARLIEST_EPOCH_MS) : EARLIEST_EPOCH_MS;
+  const usable = Number.isFinite(epochMs)
+    ? Math.max(epochMs, EARLIEST_EPOCH_MS)
+    : EARLIEST_EPOCH_MS;
   return usable.toString(ID_ALPHABET.length);
 }
 

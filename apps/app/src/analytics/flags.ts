@@ -91,10 +91,7 @@ export type FlagReading = Readonly<Record<string, FlagState>>;
  * field would have led to.
  */
 const flagsAnswerSchema = z.object({
-  flags: z.record(
-    z.string(),
-    z.object({ enabled: z.boolean(), variant: z.string().optional() }),
-  ),
+  flags: z.record(z.string(), z.object({ enabled: z.boolean(), variant: z.string().optional() })),
 });
 
 /**
