@@ -378,13 +378,27 @@ Everything else is changed from there, which is the name, the sun beside it and 
 **A read-only row is the same row with the chevron and the press taken off**, never greyed out: `text.disabled` means a control is shut, and these could never be open, so drawing them shut would say the wrong thing twice and put the reason a gardener has to read into the ink reserved for text nobody has to.
 Setting up now says which three those are before it asks any of them, on a preface screen that is deliberately not one of the seven steps; `apps/app/src/onboarding/what-is-fixed.ts` decides it and `scenario-what-is-fixed.html` draws it.
 
-**Setting up a space asks five questions, and the number a gardener reads is a rank rather than the question's own ordinal.**
-`scenario-four-questions.html` and `garden-containers.html` both moved the count to five on 24 August 2026 and both put the new question last, after the two about the light: what is in the container before anything is sown.
-A place under cover is never asked what is above it, so its four questions carry the ordinals one, two, three and five, and `askedNumber` in `apps/app/src/onboarding/questions.ts` is what keeps the kicker counting one through four.
+**Setting up a space asks six questions, and the number a gardener reads is a rank rather than the question's own ordinal.**
+`scenario-four-questions.html` and `garden-containers.html` both moved the count to five on 24 August 2026 and both put the new question last, after the questions about the light: what is in the container before anything is sown.
+How much sun the bed gets took a place among those light questions on 25 August 2026, which is what moved the count to six and pushed that one to question six.
+A place under cover is never asked what is above it, so its five questions carry the ordinals one, two, three, four and six, and `askedNumber` in `apps/app/src/onboarding/questions.ts` is what keeps the kicker counting one through five.
 The ordinal is the question's identity, so `QUESTION_LABEL` holds one word for it wherever it is asked and the two cards can name it in their own prose.
 `garden/add-container.ts` reuses the same three of those questions with the counter counting to three, so a container joining a bed is described in the words setting up describes the first one in.
-**One of the five is answered by a panel rather than by a list**, which is how many of them; see "The count question is the counting panel".
-**The second half of that fifth question is not built**, which is `Is anything growing in it?` and the plant list behind it; `docs/design-requests/2026-08-24-what-a-space-lets-you-change.md` says why and what it costs.
+**One of the six is answered by a panel rather than by a list**, which is how many of them; see "The count question is the counting panel".
+**The second half of the last question is not built**, which is `Is anything growing in it?` and the plant list behind it; `docs/design-requests/2026-08-24-what-a-space-lets-you-change.md` says why and what it costs.
+
+**Every onboarding answer is a band, and the vague answer is a real one.**
+The captain settled it on 25 August 2026: a gardener is never asked for a figure they cannot know, so every question offers a small set of ranges and every set carries an honest answer for somebody who does not know, which plans a real garden rather than skipping the question.
+**How much sun the bed gets was the one question the product answered for itself**, writing `ASSUMED_SUN_HOURS` onto `sun_hours_estimate` on every space on every route beside a facing screen promising to correct it as things grew, with nothing anywhere that could.
+It is asked now, and the boundaries are read off the catalogue rather than chosen: every crop record states `suitability.sun_hours_min` and across all thirty-five records that field takes exactly three values, four on lettuce and spinach, six on thirty-two of them and eight on celosia, so those three are the only figures a band may cut at.
+`SUN_BOUNDARY` in `apps/app/src/onboarding/answers.ts` holds them, every label is built from it, and `onboarding/sun-bands.test.ts` fails the day a record is curated at a fourth figure.
+**A closed band plans at its own middle and the open one at its own boundary**, because overstating the sun offers a crop that then fails in the ground while understating it moves the crop onto the struggling list, where `Grow it anyway` stands on every row.
+The vague answer plans at `ASSUMED_SUN_HOURS`, which is what every garden was planned against before the question existed, and `sunHoursAnswerFor` matches an exact figure before any range so a garden written before this reads back as that answer rather than as an observation nobody made.
+Hours are not a unit setting, because an hour is an hour in both systems and `hours` is deliberately absent from `unit-tokens.json`, so nothing about a sun band goes through `formatMeasurement`; `hoursPhrase` in `onboarding/copy.ts` is the one place a count of hours meets its noun and `sunRowLabel` in `garden/copy.ts` composes it.
+**The asked hours and `shade_level` are two facts and neither is a second reading of the other**: the hours are what the gardener watched, and the shade is what stands around the bed, which is what `data/enums/shade_level.yaml` defines it as.
+It is changed afterwards from the space's own settings, where the run is three screens rather than two and only the first of them can mark a standing answer; `apps/app/src/garden/sun.ts` says why the other two cannot.
+It needed no migration: `set_space_sun` in `0040_what_a_space_lets_you_change.sql` has written both columns since the settings screen was built, and `create_garden` and `add_space` have carried the column since `0017` and `0021`.
+Every string it adds is an extension to the design system, marked as one where it is written and staged in `docs/design-requests/2026-08-25-how-much-sun-does-it-get.md`, because no card draws this question at all.
 
 **A container has its own settings too, one level under the bed's, and `garden-containers.html` draws both screens.**
 `apps/app/src/garden/containers.ts` decides them: `containerList` is what a bed holds, one row per group with the outlined control at its foot, and `containerScreen` is one group in four blocks.
@@ -1972,7 +1986,7 @@ It has one now, at the foot of its own list, so the two shapes of the tab each c
 
 **The count question is the counting panel, and it can express any number a gardener owns.**
 It was four choice controls until 25 August 2026, one, two, three and `Four or more`, and the open-ended one was stored as the number it opens at, so a gardener with seven pots was planned for as having four.
-`component-inputs.html` publishes the panel and calls it "the product's answer to every count a gardener owns", so `apps/app/src/ui/count-answer.tsx` is that one drawing and both surfaces read it: setting up's fifth question and the count row on a container joining a bed.
+`component-inputs.html` publishes the panel and calls it "the product's answer to every count a gardener owns", so `apps/app/src/ui/count-answer.tsx` is that one drawing and both surfaces read it: the second screen of setting up's first question and the count row on a container joining a bed.
 `countWithin` and `countIsCapped` in `onboarding/questions.ts` are the whole of the arithmetic, and the ceiling they read is the plan's `FlowRoom` and nothing else, so the plus target is shut only where a plan says so and no plan says so today.
 **The Next is what records it**, because a panel records without moving the flow on: a gardener who reads _1 container_ and presses on has answered, and recording only what the two targets moved left that gardener with no bed to describe.
 

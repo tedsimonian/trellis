@@ -411,7 +411,7 @@ export type ContainerQuestion = 'count' | 'length' | 'width' | 'depth' | 'alread
 const OPEN_HIGH = { length: LONGER_THAN, width: WIDER_THAN, depth: DEEPER_THAN } as const;
 
 /**
- * The one screen of step 3 that asks this, read off the four questions.
+ * The one screen of step 3 that asks this, read off the six questions.
  *
  * Matched on what the question answers rather than on its own key: a size screen
  * is keyed on the band it writes into the onboarding answers, `lengthBandId` and
@@ -419,7 +419,8 @@ const OPEN_HIGH = { length: LONGER_THAN, width: WIDER_THAN, depth: DEEPER_THAN }
  * already exists.
  *
  * The exposure is only ever read to decide which containers are offered and
- * whether question four is asked, and neither of those is one of these four.
+ * whether what is above the bed is asked, and neither of those is one of these
+ * four.
  *
  * @param kind - What the container is, which decides whether it has sides.
  * @param question - Which of the four.

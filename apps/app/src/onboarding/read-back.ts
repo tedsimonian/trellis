@@ -8,15 +8,19 @@ import {
   CONTAINER_SINGULAR,
   DEEPER_THAN,
   GROWING_AREA,
+  MY_OWN_GUESS,
+  OVER,
   OVERHEAD,
   OVERHEAD_VALUE,
   SHADED_FROM,
   SHADED_FROM_VALUE,
   SIZE_JOINER,
   SOIL_DEPTH,
+  SUN_A_DAY,
   UNDER,
   containerPhrase,
   deepEnoughLine,
+  hoursPhrase,
   tooShallowLine,
 } from './copy';
 import {
@@ -29,7 +33,7 @@ import {
   openEndOf,
   type Band,
 } from './bands';
-import type { OnboardingAnswers } from './answers';
+import { answered, sunHoursFrom, type OnboardingAnswers, type SunHoursAnswer } from './answers';
 import { depthSuffices } from './depth';
 import { isBed } from './questions';
 
@@ -75,6 +79,33 @@ function depthAnswer(band: Band, units: UnitPreferences): readonly AnswerRun[] {
   const end = openEndOf(band);
   if (end === null) return [figure];
   return [words(`${end === 'low' ? UNDER : DEEPER_THAN} `), figure];
+}
+
+/**
+ * The band picked for the sun, said back as the figure the product will plan
+ * with.
+ *
+ * The same rule the depth row keeps, for the same stated reason: "the band is
+ * what the gardener can answer honestly, the figure is what the agent computes
+ * with. Showing the figure is what lets them catch a band they misjudged." So a
+ * closed band is its middle figure and nothing else.
+ *
+ * The two departures are the two bands with nothing in the middle of them.
+ * `over_8h` is open at the top and takes the word from the control it was
+ * pressed on, exactly as a depth band open at one end does. `not_sure` is not a
+ * measurement at all: nobody watched the bed, so printing a bare figure would be
+ * the product telling the gardener something they never said. It is marked as
+ * the product's own guess instead, with the figure it is guessing still shown,
+ * which is what makes it correctable on the space's own settings later.
+ *
+ * @param answer - The band the gardener pressed.
+ * @returns The runs of the row's answer.
+ */
+function sunAnswer(answer: SunHoursAnswer): readonly AnswerRun[] {
+  const figure = measured(hoursPhrase(sunHoursFrom(answer)));
+  if (answer === 'not_sure') return [figure, words(`, ${MY_OWN_GUESS}`)];
+  if (answer === 'over_8h') return [words(`${OVER} `), figure];
+  return [figure];
 }
 
 /**
@@ -146,10 +177,9 @@ export function readBackRows(
   units: UnitPreferences,
   offered: readonly CropRecord[],
 ): ReadBack | null {
-  const { containerKind, count, depthBandId, beside } = answers;
-  if (containerKind === null || count === null || depthBandId === null || beside === null) {
-    return null;
-  }
+  const given = answered(answers, ['containerKind', 'count', 'depthBandId', 'sunHours', 'beside']);
+  if (given === null) return null;
+  const { containerKind, count, depthBandId, beside } = given;
   const depthBand = bandById(depthBands(units.length), depthBandId);
   const depthCm = figureOf(depthBand);
   const lengths = lengthBands(units.length);
@@ -184,6 +214,7 @@ export function readBackRows(
       answer: count === 1 ? [measured(area)] : [measured(area), words(` ${AREA_EACH}`)],
     });
   }
+  rows.push({ name: SUN_A_DAY, answer: sunAnswer(given.sunHours) });
   rows.push({ name: SHADED_FROM, answer: [words(SHADED_FROM_VALUE[beside])] });
   if (answers.above !== null) {
     rows.push({ name: OVERHEAD, answer: [words(OVERHEAD_VALUE[answers.above])] });

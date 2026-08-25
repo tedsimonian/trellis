@@ -61,7 +61,7 @@ export const NOTHING_SAID: AddContainerAnswers = {
  */
 export const CONTAINERS_ASK = 3;
 
-/** Which of setting up's five questions belong to the container itself. */
+/** Which of setting up's six questions belong to the container itself. */
 const ABOUT_THE_CONTAINER = [
   'containerKind',
   'count',

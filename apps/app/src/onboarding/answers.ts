@@ -31,11 +31,11 @@ export interface FoundPlace {
   readonly climate: ClimateCell;
 }
 
-/** What is beside the space, which is question three of the four. */
+/** What is beside the space, which is question four. */
 export const BESIDE_ANSWERS = ['open', 'one_side', 'two_or_more', 'not_sure'] as const;
 export type BesideAnswer = (typeof BESIDE_ANSWERS)[number];
 
-/** What is above it, which is question four. */
+/** What is above it, which is question five. */
 export const ABOVE_ANSWERS = ['open_sky', 'tree', 'roof', 'one_end'] as const;
 export type AboveAnswer = (typeof ABOVE_ANSWERS)[number];
 
@@ -83,13 +83,23 @@ export interface OnboardingAnswers {
   readonly widthBandId: string | null;
   readonly depthBandId: string | null;
   /**
-   * Whether the container already holds its fill, which is question three.
+   * Whether the container already holds its fill, which is question six.
    *
    * Null where nobody has answered, which is what a container written before the
    * question existed carries: the engine reads that as nobody having said and
    * raises the filling job exactly as it already did.
    */
   readonly alreadyFilled: AlreadyFilledAnswer | null;
+  /**
+   * How much sun the bed gets, which is question three.
+   *
+   * The gardener's own observation, and the one thing on this record the
+   * generator reads about the light. Null until it is answered, and the vague
+   * band is an answer rather than a null: somebody who has not watched the bed
+   * presses `not_sure` and is planned for, which is not the same thing as
+   * nobody having pressed anything.
+   */
+  readonly sunHours: SunHoursAnswer | null;
   readonly beside: BesideAnswer | null;
   readonly above: AboveAnswer | null;
   readonly aspect: AspectAnswer | null;
@@ -121,6 +131,7 @@ export const NO_ANSWERS: OnboardingAnswers = {
   widthBandId: null,
   depthBandId: null,
   alreadyFilled: null,
+  sunHours: null,
   beside: null,
   above: null,
   aspect: null,
@@ -269,7 +280,8 @@ export function aspectDegreesFrom(aspect: AspectAnswer): number | null {
 }
 
 /**
- * How many hours of sun a day the space is reckoned to get.
+ * How many hours of sun a day the space is reckoned to get, where nobody has
+ * watched it.
  *
  * Six, which is the one figure the design system states for this question and
  * it states it twice: `scenario-onboarding.html` draws "I will assume six hours
@@ -277,14 +289,164 @@ export function aspectDegreesFrom(aspect: AspectAnswer): number | null {
  * table says "I am not sure" "assumes six hours and corrects itself from how
  * things actually grow".
  *
+ * **It is what the vague answer means and no longer what every space gets.**
+ * The captain settled it on 25 August 2026: the gardener is asked how much sun
+ * the bed gets and the product plans against their answer. Until then this
+ * constant was written onto every space on every route and nothing anywhere
+ * changed it, so the sentence the compass printed was a promise the product had
+ * never kept. It stays because somebody who has not watched the bed for a day
+ * still has to be planned for, and this is the figure they are planned against:
+ * thirty-two of the thirty-five curated records ask for exactly six hours, so it
+ * is the answer that leaves the catalogue open rather than a round number.
+ *
  * It does not vary by bearing, and that is the enumeration's own division of
  * labour rather than an omission: `shade_level` is defined as "how much the
  * space is shaded by things the sun-hours estimate does not already capture",
  * so what is beside and above the bed carries the rest and this figure carries
- * the open-sky case. What corrects it is the same thing the card names, which
- * is how the plants actually grow.
+ * the open-sky case.
  */
 export const ASSUMED_SUN_HOURS = 6;
+
+/**
+ * The three figures the curated catalogue decides something at.
+ *
+ * Every crop record states `suitability.sun_hours_min`, and across the whole
+ * catalogue those figures are exactly these three: four on lettuce and spinach,
+ * six on thirty-two records and eight on celosia. They are the band boundaries
+ * below, the ranges the inverse reads, and the figures the labels state, so the
+ * words a gardener reads and the arithmetic behind them cannot drift apart.
+ *
+ * `sun-bands.test.ts` reads the catalogue and fails when a curated record adds a
+ * decision point this table has no boundary for.
+ */
+export const SUN_BOUNDARY = {
+  /** Lettuce and spinach, the two records that grow on less than half a day. */
+  few: 4,
+  /** Thirty-two of the thirty-five records, which is the catalogue's own middle. */
+  most: 6,
+  /** Celosia, the one record that asks for a whole day of it. */
+  all: 8,
+} as const;
+
+/** How a band's two ends are joined into the middle the product plans with. */
+const BAND_MIDPOINT_DIVISOR = 2;
+
+/** The bottom of the bottom band, because a day cannot give less sun than none. */
+const NO_SUN_AT_ALL = 0;
+
+/**
+ * How much sun the space gets, in bands, which is question three.
+ *
+ * The captain settled the shape on 25 August 2026: "if you ask them how much sun
+ * do they get add multiple choice, where they can select 0 to a few hours or a
+ * few hours to multiple hours or 8 hours plus... The user won't be able to be
+ * specific, but they should be able to choose between some ranges."
+ *
+ * **The boundaries are the decision points the curated set actually has**, which
+ * is the rule `DEPTH_BANDS` is built on rather than a shape invented here. The
+ * captain's middle band is split at six because six is where the catalogue turns:
+ * see `SUN_BOUNDARY`.
+ *
+ * **Nothing here goes through `formatMeasurement`.** An hour is an hour in both
+ * unit systems, so a sun band is one table rather than two and carries no
+ * `Measurement`, which is the same reading `sunRowLabel` in `garden/copy.ts`
+ * already takes of the same figure.
+ *
+ * `not_sure` is last, where every other vocabulary in this flow puts it, and it
+ * is a real answer rather than a skip: see `SUN_HOURS`.
+ */
+export const SUN_HOURS_ANSWERS = [
+  'under_4h',
+  '4h_to_6h',
+  '6h_to_8h',
+  'over_8h',
+  'not_sure',
+] as const;
+
+/** One of `SUN_HOURS_ANSWERS`. */
+export type SunHoursAnswer = (typeof SUN_HOURS_ANSWERS)[number];
+
+/** The middle of a band, which is the figure a band with two ends plans with. */
+function middleOf(low: number, high: number): number {
+  return (low + high) / BAND_MIDPOINT_DIVISOR;
+}
+
+/**
+ * The figure each band plans with.
+ *
+ * A band with two ends is taken at its middle, which is `figureOf`'s own rule
+ * for the sizes and its own reason: the band is what the gardener can answer
+ * honestly and the figure is what the agent computes with. Each one is derived
+ * from the boundaries above rather than transcribed, so a boundary that moves
+ * moves the figure with it.
+ *
+ * **The bottom band has a middle because a day cannot give less sun than none.**
+ * `Less than 4 hours` is nought to four whether or not the label spells the
+ * nought out, so it is closed at both ends like the two above it. Reading it as
+ * open at the bottom and taking its boundary, which is what `figureOf` does with
+ * an open end, would plan a bed that gets an hour of sun as though it got four.
+ *
+ * `8 hours or more` is genuinely open at the top and takes its own boundary,
+ * which understates. That is the safe direction here: overstating the sun offers
+ * a crop that will fail in the ground, and understating it moves the crop onto
+ * the list that struggles, where `Grow it anyway` is on every row.
+ *
+ * `not_sure` takes `ASSUMED_SUN_HOURS`, which is what every space in this
+ * product was planned against before the question existed. So the gardener who
+ * has not watched the bed is planned for exactly as every gardener already was,
+ * and thirty-four of the thirty-five curated crops are still on offer to them.
+ */
+const SUN_HOURS: Readonly<Record<SunHoursAnswer, number>> = {
+  under_4h: middleOf(NO_SUN_AT_ALL, SUN_BOUNDARY.few),
+  '4h_to_6h': middleOf(SUN_BOUNDARY.few, SUN_BOUNDARY.most),
+  '6h_to_8h': middleOf(SUN_BOUNDARY.most, SUN_BOUNDARY.all),
+  over_8h: SUN_BOUNDARY.all,
+  not_sure: ASSUMED_SUN_HOURS,
+};
+
+/**
+ * The figure a band plans with.
+ *
+ * @param answer - The band the gardener pressed.
+ * @returns The hours, which is what `garden_spaces.sun_hours_estimate` holds.
+ */
+export function sunHoursFrom(answer: SunHoursAnswer): number {
+  return SUN_HOURS[answer];
+}
+
+/** The bands with two ends, low to high, which is what the inverse walks. */
+const SUN_BAND_CEILINGS: readonly (readonly [SunHoursAnswer, number])[] = [
+  ['under_4h', SUN_BOUNDARY.few],
+  ['4h_to_6h', SUN_BOUNDARY.most],
+  ['6h_to_8h', SUN_BOUNDARY.all],
+];
+
+/**
+ * Which band a stored figure was answered as.
+ *
+ * The inverse of the table above, and the reason a space's own settings screen
+ * can mark the answer that stands: the row has to mark what the gardener
+ * pressed, and what they pressed is a band rather than a figure.
+ *
+ * A figure this product wrote is one of the five above, so the exact match is
+ * what answers every space the app can produce, and it is asked first for the
+ * one figure two bands could otherwise claim: six is the vague answer's own
+ * figure and it is also inside `6h_to_8h`, so a garden written before this
+ * question existed reads back as the vague answer it really was rather than as
+ * an observation nobody made.
+ *
+ * Anything else is read against the bands' own ranges, which is what a fixture
+ * or a hand-written row can produce.
+ *
+ * @param hours - The figure the space carries.
+ * @returns The band that holds it.
+ */
+export function sunHoursAnswerFor(hours: number): SunHoursAnswer {
+  const exact = SUN_HOURS_ANSWERS.find((answer) => SUN_HOURS[answer] === hours);
+  if (exact !== undefined) return exact;
+  const held = SUN_BAND_CEILINGS.find(([, ceiling]) => hours < ceiling);
+  return held?.[0] ?? 'over_8h';
+}
 
 /**
  * Which length system these answers are stated in, or null before there is a place.

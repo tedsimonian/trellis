@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { CONTAINER_KIND_NAMES, type UnitPreferences } from '@trellis/domain';
 
-import { ASSUMED_SUN_HOURS, answered, type OnboardingAnswers } from './answers';
+import { answered, sunHoursFrom, type OnboardingAnswers } from './answers';
 import { bandById, depthBands, figureOf } from './bands';
 import { lengthIn, readBackRows, type ReadBack } from './read-back';
 import {
@@ -36,7 +36,13 @@ function spaceFactsFrom(
   units: UnitPreferences,
   today: Date,
 ): SpaceFacts | null {
-  const given = answered(answers, ['place', 'containerKind', 'exposure', 'depthBandId']);
+  const given = answered(answers, [
+    'place',
+    'containerKind',
+    'exposure',
+    'depthBandId',
+    'sunHours',
+  ]);
   if (given === null) return null;
   return {
     exposure: given.exposure,
@@ -50,7 +56,11 @@ function spaceFactsFrom(
         depthCm: figureOf(bandById(depthBands(units.length), given.depthBandId)),
       },
     ],
-    sunHours: ASSUMED_SUN_HOURS,
+    // The gardener's own answer, from the bands at question three. It was
+    // `ASSUMED_SUN_HOURS` for every garden in the product until 25 August 2026,
+    // which meant the shortlist narrowed a north-facing yard and a roof terrace
+    // against the same six hours.
+    sunHours: sunHoursFrom(given.sunHours),
     climate: given.place.climate,
     today,
   };
@@ -94,10 +104,12 @@ export function shortlistFrom(
  * later from disagreeing about the same bed.
  *
  * A space offered no crop at all has no deepest one to measure against, so the
- * verdict is silent rather than wrong. That happens two ways: before a place is
- * answered there is no cell to narrow against, and late enough in the year every
- * crop's last sowing has closed. The rows are drawn either way, because they are
- * what the gardener answered rather than anything derived.
+ * verdict is silent rather than wrong. That happens three ways: before a place
+ * is answered there is no cell to narrow against, late enough in the year every
+ * crop's last sowing has closed, and a bed the gardener says gets less than four
+ * hours of sun is under the least any curated record asks for. The rows are
+ * drawn either way, because they are what the gardener answered rather than
+ * anything derived.
  *
  * @param answers - Everything said so far.
  * @param units - The gardener's own units.
