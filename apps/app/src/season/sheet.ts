@@ -1,10 +1,5 @@
 import { tokens } from '@trellis/design-tokens';
-import {
-  lastUsableDate,
-  taskWindowState,
-  type Task,
-  type UnitPreferences,
-} from '@trellis/domain';
+import { lastUsableDate, taskWindowState, type Task, type UnitPreferences } from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 
 import { statusRole, type StatusRole } from '../day/card';

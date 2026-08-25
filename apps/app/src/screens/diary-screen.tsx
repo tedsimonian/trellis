@@ -149,10 +149,7 @@ function MonthStrip({ months }: { readonly months: readonly StripMonth[] }): Rea
   return (
     <View style={styles.strip}>
       {months.map((month) => (
-        <View
-          key={month.key}
-          style={[styles.stripChip, month.current && styles.stripChipCurrent]}
-        >
+        <View key={month.key} style={[styles.stripChip, month.current && styles.stripChipCurrent]}>
           <Text style={[styles.stripMonth, month.current && styles.stripMonthCurrent]}>
             {month.label}
           </Text>

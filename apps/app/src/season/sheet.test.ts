@@ -305,7 +305,6 @@ describe('the month groups', () => {
   });
 });
 
-
 describe('a month heading that could be two different months', () => {
   /**
    * A plan keeps the days behind the season the gardener is standing in, so a

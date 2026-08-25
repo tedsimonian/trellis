@@ -1,4 +1,10 @@
-import { dayAndShortMonth, MONTH_SHORT_NAMES, shortYear, WEEKDAY_NAMES, yearOf } from '@trellis/domain';
+import {
+  dayAndShortMonth,
+  MONTH_SHORT_NAMES,
+  shortYear,
+  WEEKDAY_NAMES,
+  yearOf,
+} from '@trellis/domain';
 
 /**
  * Calendar dates, as the gardener's own day rather than as an instant.
