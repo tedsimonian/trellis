@@ -1,7 +1,8 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { StatusRole } from '../../day/card';
+import type { IndexSearch } from '../../garden/find';
 import {
   ADD_A_SPACE,
   GARDEN_HEADING,
@@ -25,6 +26,7 @@ import { OutlineButton } from '../controls';
 import { GridIcon } from '../icons';
 import { Pressable } from '../pressable';
 import { useTabBottomInset } from '../screen-edges';
+import { TextField } from '../text-field';
 import { SpaceThumbnail } from './space-thumbnail';
 import { PROSE_MEASURE } from '../prose';
 
@@ -163,6 +165,21 @@ function createStyles(scheme: ColorScheme) {
     // same distance off what they add to.
     addSpace: {
       paddingTop: tokens.space.lg,
+    },
+    // The field over the rows, held off them by the step the groups are held
+    // apart by, so it reads as one more thing on the list rather than as chrome.
+    find: {
+      paddingBottom: tokens.space.md,
+    },
+    // What the screen says where nothing answers to what was typed: a heading
+    // and one line, in the shape a space with nothing in it already draws.
+    missing: {
+      gap: tokens.space['2xs'],
+      paddingTop: tokens.space.md,
+    },
+    missingHeading: {
+      ...textStyle('titleMedium'),
+      color: color('text.primary', scheme),
     },
     // The one block the index is drawn in: the bar and every row take the same
     // left edge and the same width, and the block fills. The index is a list at
@@ -357,20 +374,29 @@ function GroupView({
 export function SpaceIndex({
   index,
   plantings,
+  search,
   onOpen,
   onAdd,
+  onFind,
 }: {
   readonly index: GardenIndex;
   readonly plantings: number;
+  /** The field over the rows, or null on a rung that draws none. */
+  readonly search: IndexSearch | null;
   readonly onOpen: (spaceId: string) => void;
   readonly onAdd: () => void;
+  /** What typing into that field does. */
+  readonly onFind: (typed: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   // Every space the gardener has, resting ones included: the card's own table
   // says the count of a gardener's spaces counts a resting bed, "because it is
   // still theirs".
-  const spaces = index.asking.length + index.quiet.length + index.resting.length;
+  //
+  // The index's own figure and never the rows on the screen, because the field
+  // takes rows out of the three groups and this is a fact about the garden.
+  const spaces = index.spaces;
 
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
@@ -382,6 +408,7 @@ export function SpaceIndex({
           trailing={<UpPill glyph={GridIcon} label={AT_THE_INDEX} onPress={null} />}
         />
         <ScrollView contentContainerStyle={styles.pageContent}>
+          <FindField onFind={onFind} search={search} />
           <GroupView heading={NEEDS_YOU_TODAY} onOpen={onOpen} quiet={false} rows={index.asking} />
           <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
           {/*
@@ -396,6 +423,7 @@ export function SpaceIndex({
             exactly the weight and ink a quiet row's takes.
           */}
           <GroupView heading={RESTING} onOpen={onOpen} quiet rows={index.resting} />
+          <NothingFound search={search} />
           {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
           {/*
             Last, under the sentence that closes the list, for the reason the
@@ -418,6 +446,65 @@ export function SpaceIndex({
           </View>
         </ScrollView>
       </ContentBlock>
+    </View>
+  );
+}
+
+/**
+ * The field that finds one bed, on the rung that draws one and nowhere else.
+ *
+ * The list narrows as the gardener types, so the keyboard's own key has nothing
+ * left to run and puts itself away instead. There is no control beside the
+ * field for the same reason: what the typing did is already on the screen.
+ *
+ * @param props.search - The field, or null on a rung that draws none.
+ * @param props.onFind - What typing does.
+ */
+function FindField({
+  search,
+  onFind,
+}: {
+  readonly search: IndexSearch | null;
+  readonly onFind: (typed: string) => void;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (search === null) return null;
+  return (
+    <View style={styles.find}>
+      <TextField
+        label={search.label}
+        onChange={onFind}
+        onSubmit={() => {
+          Keyboard.dismiss();
+        }}
+        value={search.typed}
+      />
+    </View>
+  );
+}
+
+/**
+ * What stands where the rows would be when nothing answers to the typing.
+ *
+ * A heading and one line, which is the shape a space with nothing in it draws,
+ * and no control: the field is the way out and a second offer of it would be
+ * two. It stands under the three empty groups rather than in place of them,
+ * because a group with no rows draws nothing at all.
+ *
+ * @param props.search - The field, or null on a rung that draws none.
+ */
+function NothingFound({
+  search,
+}: {
+  readonly search: IndexSearch | null;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (search === null) return null;
+  if (search.missingHeading === null || search.missingSentence === null) return null;
+  return (
+    <View style={styles.missing}>
+      <Text style={styles.missingHeading}>{search.missingHeading}</Text>
+      <Text style={styles.summary}>{search.missingSentence}</Text>
     </View>
   );
 }

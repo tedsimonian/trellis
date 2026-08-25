@@ -23,7 +23,13 @@ import {
   type OnboardingAnswers,
 } from './answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
-import { CONTAINER_PLURAL, CONTAINER_SINGULAR, containerPhrase } from './copy';
+import {
+  A_CONTAINER,
+  CONTAINER_PLURAL,
+  CONTAINER_SINGULAR,
+  CONTAINERS,
+  containerPhrase,
+} from './copy';
 import { struggleFrom } from './facts';
 import { isBed } from './questions';
 import type { Struggle, StruggleKind } from './shortlist';
@@ -220,8 +226,31 @@ function sizeOf(answers: CompletedAnswers, units: UnitPreferences): ContainerSiz
  * @returns The phrase, such as "Two raised beds".
  */
 export function spaceLabelFor(kind: ContainerKind, count: number): string {
-  const noun = count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
-  return containerPhrase(count, noun);
+  return containerPhrase(count, containerCountNoun(kind, count));
+}
+
+/**
+ * What this many of a container is called, with no number in front of it.
+ *
+ * The noun half of the phrase above, exported because the counting panel names
+ * the thing it is counting under the number and the phrase the gardener
+ * confirms two screens later has to be the same words. Two vocabularies for one
+ * container is how the question and the read-back come to disagree about the
+ * same bed.
+ *
+ * The category word where nobody has said what the container is. The count is
+ * asked after the kind on both flows that ask it, so that is the answer to a
+ * question that cannot be reached rather than a fallback anybody meets; it is
+ * the same word `containersNamed` writes for a space whose containers are not
+ * all one kind, because it is the same absence.
+ *
+ * @param kind - What the container is, or null where nobody has said.
+ * @param count - How many of them, which is what chooses the plural.
+ * @returns The noun, singular at one and plural above it.
+ */
+export function containerCountNoun(kind: ContainerKind | null, count: number): string {
+  if (kind === null) return count === 1 ? A_CONTAINER : CONTAINERS;
+  return count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
 }
 
 /**

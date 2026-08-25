@@ -301,18 +301,22 @@ export const PICK_THE_ONE_THAT_FITS = 'Pick the one that fits best. You can add 
 
 export const HOW_MANY_OF_THEM = 'How many of them?';
 
-/**
- * The four answers to how many, which the card lists as its whole screen:
- * "One, two, three, four or more."
+/*
+ * How many is answered by the counting panel and no longer by a list.
  *
- * It is the one question of the four that draws no line under its heading,
- * because the options are the explanation. The top answer is open and the
- * others are exact, which is the one place a band is open at an end on this
- * route; a garden with five beds is a garden the gardener will add to by hand,
- * and asking them to count past four to start one is the homework this product
- * exists to remove.
+ * `COUNT_LABEL` held the card's own four answers, "One, two, three, four or
+ * more", and it is gone with the list. The top answer was open and was stored
+ * as the four it opened at, so a gardener with seven pots described four and a
+ * garden could be capped by the shape of a question rather than by a plan. The
+ * captain settled it on 25 August 2026: nothing a gardener builds is capped by a
+ * drawing.
+ *
+ * The panel is the design system's own and states what it is for: "A stepper,
+ * not a number pad ... the product's answer to every count a gardener owns."
+ * `component-inputs.html` draws it; `ui/count-answer.tsx` is where this question
+ * meets it. The four-answer list is an open correction on
+ * `scenario-four-questions.html`; see the design request of 25 August 2026.
  */
-export const COUNT_LABEL = ['One', 'Two', 'Three', 'Four or more'] as const;
 
 export const HOW_LONG_IS_EACH = 'How long is each bed?';
 export const HOW_WIDE_IS_EACH = 'How wide is each bed?';
@@ -1271,6 +1275,17 @@ export const CONTAINER_PLURAL = {
   windowsill_tray: 'windowsill trays',
   plastic_container: 'plastic containers',
 } as const;
+
+/**
+ * The category word, for a count asked before anybody has said what is being
+ * counted.
+ *
+ * The same two words `containersNamed` in `@trellis/domain` writes for a space
+ * whose containers are not all one kind, because it is the same absence: the
+ * product knows how many there are and not what they are.
+ */
+export const A_CONTAINER = 'container';
+export const CONTAINERS = 'containers';
 
 /** The same, for the one case where there is only one of them. */
 export const CONTAINER_SINGULAR = {

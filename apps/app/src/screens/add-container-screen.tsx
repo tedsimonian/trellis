@@ -1,5 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { UnitPreferences } from '@trellis/domain';
+import type { ContainerKind, UnitPreferences } from '@trellis/domain';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -9,12 +10,12 @@ import {
 } from '../garden/add-container';
 import { ADD_A_CONTAINER, BACK_FROM_CONTAINERS } from '../garden/copy';
 import type { FlowRoom } from '../entitlement/caps';
-import { bandChoicesFor } from '../onboarding/band-choices';
-import { QUESTION_LABEL, questionCount } from '../onboarding/copy';
-import { askedNumber, offeredWithin } from '../onboarding/questions';
+import { NEXT, QUESTION_LABEL, questionCount } from '../onboarding/copy';
+import { askedNumber, COUNT_OPENS_AT } from '../onboarding/questions';
 import { textStyle, useThemed } from '../theme';
-import { ContainerRoom } from '../ui/container-room';
-import { ChoiceButton } from '../ui/controls';
+import { BandAnswers } from '../ui/band-answers';
+import { PrimaryButton } from '../ui/controls';
+import { CountAnswer } from '../ui/count-answer';
 import { Question as QuestionHeading } from '../ui/onboarding';
 import { PushedScreen } from '../ui/pushed-screen';
 
@@ -83,9 +84,6 @@ export function AddContainerScreen({
   readonly onBack: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const answered = answers[question.id];
-  const choices = bandChoicesFor(question, units);
-  const left = room.containers;
   return (
     <PushedScreen backLabel={BACK_FROM_CONTAINERS} onBack={onBack} title={ADD_A_CONTAINER}>
       <View>
@@ -93,20 +91,109 @@ export function AddContainerScreen({
           {`${questionCount(askedNumber(questions, question.question), CONTAINERS_ASK)} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
         </Text>
         <QuestionHeading above="label" body={question.body} title={question.title} />
-        <ContainerRoom choices={choices} question={question} room={left} />
-        <View style={styles.answers}>
-          {offeredWithin(question, choices, left).map((option) => (
-            <ChoiceButton
-              key={option.value}
-              label={option.label}
-              onPress={() => {
-                onAnswer(option.value);
-              }}
-              selected={String(answered) === option.value}
-            />
-          ))}
-        </View>
+        <Answers
+          answers={answers}
+          onAnswer={onAnswer}
+          question={question}
+          room={room.containers}
+          units={units}
+        />
       </View>
     </PushedScreen>
+  );
+}
+
+/**
+ * The answers to one of those questions: a list on two of the three, and the
+ * counting panel on the other.
+ *
+ * The same split setting up makes, drawn by the same component, because a
+ * container joining a bed is described in the words setting up describes the
+ * first one in.
+ *
+ * @param props.answers - What has been said so far.
+ * @param props.question - The question being asked.
+ * @param props.room - How many more containers the plan holds, or null where it
+ *        sets no ceiling, which is every plan today.
+ * @param props.units - The gardener's two settings, which pick the band table.
+ * @param props.onAnswer - What answering it does.
+ */
+function Answers({
+  answers,
+  question,
+  room,
+  units,
+  onAnswer,
+}: {
+  readonly answers: AddContainerAnswers;
+  readonly question: ContainerAskScreen;
+  readonly room: number | null;
+  readonly units: UnitPreferences;
+  readonly onAnswer: (value: string) => void;
+}): React.JSX.Element {
+  if (question.answered.kind === 'count') {
+    return (
+      <CountAnswers
+        held={answers.count}
+        kind={answers.containerKind}
+        onAnswer={onAnswer}
+        room={room}
+      />
+    );
+  }
+  return (
+    <BandAnswers
+      onAnswer={onAnswer}
+      question={question}
+      standing={String(answers[question.id] ?? '')}
+      units={units}
+    />
+  );
+}
+
+/**
+ * How many of them, and the one control on this flow that moves it forward.
+ *
+ * The count stands in this screen's own state rather than in the route's
+ * parameters, because a press of the panel is not an answer yet: this flow
+ * records an answer by pushing the next question, and pushing a screen per press
+ * of a stepper would put a run of forty containers forty screens deep. The
+ * answer is the Next, and it is the answer the route stores.
+ *
+ * The plan's own room is passed and the panel reads it, because the route
+ * asking before the flow opens is not the whole answer here: this flow adds one
+ * container to a bed that already has some, so what is left is a figure the
+ * question itself has to respect. No plan sets one today.
+ *
+ * @param props.held - What the route already recorded, or null on a fresh run.
+ * @param props.kind - What the container is, which names what is being counted.
+ * @param props.room - How many more containers the plan holds, or null.
+ * @param props.onAnswer - What pressing on records.
+ */
+function CountAnswers({
+  held,
+  kind,
+  room,
+  onAnswer,
+}: {
+  readonly held: number | null;
+  readonly kind: ContainerKind | null;
+  readonly room: number | null;
+  readonly onAnswer: (value: string) => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const [count, setCount] = useState(held ?? COUNT_OPENS_AT);
+  return (
+    <>
+      <CountAnswer count={count} kind={kind} onCount={setCount} room={room} />
+      <View style={styles.answers}>
+        <PrimaryButton
+          label={NEXT}
+          onPress={() => {
+            onAnswer(String(count));
+          }}
+        />
+      </View>
+    </>
   );
 }

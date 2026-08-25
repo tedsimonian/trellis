@@ -306,6 +306,15 @@ async function pressTheAddCard(spaces: number): Promise<void> {
   await userEvent.press(screen.getByRole('button', { name: ADD_A_SPACE }));
 }
 
+/**
+ * A garden far past the last rung of the ladder.
+ *
+ * The count the ruling of 25 August 2026 is measured at: `largeIndex` opens at
+ * twelve and there is nothing above it, so forty is a garden the ladder has no
+ * shape of its own for and the tab has to carry the way in anyway.
+ */
+const FORTY_SPACES = 40;
+
 describe('the add card on the Garden tab', () => {
   it('opens the flow for a garden that held every space it may', async () => {
     await pressTheAddCard(FREE_GARDEN_SPACES);
@@ -332,6 +341,21 @@ describe('the add card on the Garden tab', () => {
 
     expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
   });
+
+  it.each([1, 4, 12, FORTY_SPACES])(
+    'is pressed and opens the flow on a garden of %i spaces',
+    async (spaces) => {
+      // One count from each rung of the ladder, and then a garden far past the
+      // last of them. The captain's ruling of 25 August 2026 is that nothing a
+      // gardener builds is capped by a drawing, so the way in to the next space
+      // has to survive every count there is rather than the four the ladder
+      // happens to change shape at. `garden/screen.test.ts` holds the same
+      // claim over the decisions half; this is the press itself.
+      await pressTheAddCard(spaces);
+
+      expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
+    },
+  );
 
   it('opens the screen that refuses it again the moment a plan is put back in force', async () => {
     planInForce.allowances = PLAN_ALLOWANCES.free;

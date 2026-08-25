@@ -20,6 +20,15 @@ import type { ChoiceOption, Question } from './questions';
 const OPEN_HIGH = { length: LONGER_THAN, width: WIDER_THAN, depth: DEEPER_THAN } as const;
 
 /**
+ * What a question answered by counting offers, which is nothing at all.
+ *
+ * The counting panel has no list behind it, so there is no answer to draw and
+ * no ceiling to narrow. Built once rather than returned as a fresh literal,
+ * because it never varies.
+ */
+const NOTHING_TO_LIST: readonly ChoiceOption[] = [];
+
+/**
  * Those answers.
  *
  * @param question - The question being drawn.
@@ -30,7 +39,8 @@ export function bandChoicesFor(
   question: Question,
   units: UnitPreferences,
 ): readonly ChoiceOption[] {
-  if (question.answered.kind !== 'band') return question.answered.options;
+  if (question.answered.kind === 'choice') return question.answered.options;
+  if (question.answered.kind === 'count') return NOTHING_TO_LIST;
   const { dimension } = question.answered;
   const table = dimension === 'depth' ? depthBands(units.length) : lengthBands(units.length);
   return table.map((band) => ({

@@ -1343,7 +1343,14 @@ function SunRoute({
   };
   return (
     <AskScreen
-      ask={{ ...screen, standing: null }}
+      ask={{
+        title: screen.title,
+        body: screen.body,
+        // Nothing is marked, because neither answer is readable back out of the
+        // one figure the space stores. `garden/sun.ts` says the whole of it.
+        answered: { kind: 'list', options: screen.options, standing: null },
+        note: screen.note,
+      }}
       backLabel={BACK_FROM_SUN}
       onAnswer={(value) => {
         if (ask === 'above') {

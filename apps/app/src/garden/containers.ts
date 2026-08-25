@@ -12,6 +12,7 @@ import {
   lengthBands,
   type Band,
 } from '../onboarding/bands';
+import { countWord } from '../day/copy';
 import type { AlreadyFilledAnswer } from '../onboarding/answers';
 import { questionsFor, type Question } from '../onboarding/questions';
 import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from '../onboarding/copy';
@@ -34,6 +35,7 @@ import {
   READY_TO_PLANT,
   RESTING_AND_REMOVING,
   TAKE_THESE_OUT,
+  THAT_IS_HOW_MANY,
   THE_ONLY_THING_TO_PLANT_IN,
   WHAT_IS_IN_THEM,
   WHAT_IS_IN_THIS_BED,
@@ -45,6 +47,7 @@ import {
 } from './copy';
 import { sentenceCase } from './copy';
 import { sizeOfContainer, type ContainerSize } from './edits';
+import type { AskAnswers } from './ask';
 import { containerRestingRowLabel } from './resting';
 
 /**
@@ -208,19 +211,20 @@ function fillLabel(filled: boolean | undefined): string {
   return filled ? READY_TO_PLANT : NEEDS_FILLING;
 }
 
-/** How many of a thing there are, as the count row states it. */
-function countLabel(quantity: number): string {
-  return sentenceCase(`${COUNT_WORD[quantity] ?? String(quantity)} of them`);
-}
-
 /**
- * The four counts a container is described in, spelled out.
+ * How many of a thing there are, as the count row states it.
  *
- * The same four bands the count question offers, which is one, two, three, and
- * four or more. A garden carrying more than four is a garden an earlier answer
- * put there, so the figure is stated rather than refused.
+ * `countWord` is the one spelling of a count in this app, which spells one to
+ * nine and states the digits from ten. It carried a table of its own here until
+ * 25 August 2026, spelling exactly one, two, three and four because those were
+ * the only four answers the count question offered; a bed of seven pots then
+ * read *7 of them* beside a bed of three that read *Three of them*, which is one
+ * row of one list written two ways. Nothing caps what a gardener builds, so
+ * nothing about how a count is spelled may stop at a number either.
  */
-const COUNT_WORD: Readonly<Record<number, string>> = { 1: 'one', 2: 'two', 3: 'three', 4: 'four' };
+function countLabel(quantity: number): string {
+  return sentenceCase(`${countWord(quantity)} of them`);
+}
 
 /**
  * The first group, which is what the container is and what it is called.
@@ -392,10 +396,8 @@ export interface ContainerAsk {
   readonly title: string;
   /** The line under it, or null where it carries none. */
   readonly body: string | null;
-  /** The answers, in the card's order. */
-  readonly options: readonly { readonly value: string; readonly label: string }[];
-  /** The answer that stands, or null where nobody has answered. */
-  readonly standing: string | null;
+  /** How it is answered: from the card's own list, or by counting. */
+  readonly answered: AskAnswers;
 }
 
 /** Which of a container's four answers a screen is asking about. */
@@ -445,19 +447,34 @@ export function containerAsk(
 ): ContainerAsk | null {
   const asked = questionFor(container.kind, question);
   if (asked === undefined) return null;
+  if (asked.answered.kind === 'count') {
+    return {
+      title: asked.title,
+      body: asked.body,
+      answered: {
+        kind: 'count',
+        counting: container.kind,
+        standing: container.quantity,
+        confirm: THAT_IS_HOW_MANY,
+      },
+    };
+  }
   if (asked.answered.kind === 'choice') {
     return {
       title: asked.title,
       body: asked.body,
-      options: asked.answered.options,
-      standing: standingChoice(container, question),
+      answered: {
+        kind: 'list',
+        options: asked.answered.options,
+        standing: standingFill(container),
+      },
     };
   }
   return sizeAsk(container, asked, asked.answered.dimension, units);
 }
 
 /**
- * Which answer stands on one of the two questions answered from a fixed list.
+ * Which answer stands on the one question still answered from a fixed list.
  *
  * The fill answer is the one place in this file a stored value can be absent,
  * because absent is a real third answer there and means nobody has said. A
@@ -466,12 +483,14 @@ export function containerAsk(
  * rest keeps: marking one would be the product telling the gardener what they
  * said.
  *
+ * The count used to be answered from a list here too, and was capped at the four
+ * answers that list held: a gardener with seven pots could not say seven. It is
+ * the counting panel now, which has a floor and no ceiling at all.
+ *
  * @param container - The container.
- * @param question - Which of the two.
  * @returns The answer that stands, or null where nobody has answered.
  */
-function standingChoice(container: Container, question: ContainerQuestion): string | null {
-  if (question !== 'alreadyFilled') return String(container.quantity);
+function standingFill(container: Container): string | null {
   const filled = container.already_filled;
   return filled === undefined ? null : FILLED_ANSWER_OF[filled ? 'true' : 'false'];
 }
@@ -505,11 +524,14 @@ function sizeAsk(
   return {
     title: asked.title,
     body: asked.body,
-    options: table.map((band) => ({
-      value: band.id,
-      label: bandLabel(band, units, UNDER, OPEN_HIGH[dimension], BAND_JOINER),
-    })),
-    standing: bandHolding(table, cm).id,
+    answered: {
+      kind: 'list',
+      options: table.map((band) => ({
+        value: band.id,
+        label: bandLabel(band, units, UNDER, OPEN_HIGH[dimension], BAND_JOINER),
+      })),
+      standing: bandHolding(table, cm).id,
+    },
   };
 }
 

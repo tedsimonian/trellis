@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deviceDateOf } from '../day/calendar';
 import { loadSeason, type Season, type Spaces } from '../day/season';
-import { capHeading } from '../entitlement/copy';
+import { capHeading, roomHeading } from '../entitlement/copy';
 import type * as PlanModule from '../entitlement/plan';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { NOTHING_SAID } from '../garden/add-container';
@@ -20,11 +20,13 @@ import {
   BEING_TENDED,
   CALL_IT_THAT,
   NO_LET_THESE_REST,
+  ONE_FEWER,
+  ONE_MORE,
   YES_KEEP_THESE_ON_MY_LIST,
 } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
-import { COUNT_LABEL, HOW_MANY_OF_THEM } from '../onboarding/copy';
+import { HOW_MANY_OF_THEM } from '../onboarding/copy';
 import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
 
@@ -106,6 +108,12 @@ const FREE_CONTAINERS = ((): number => {
   }
   return ceiling;
 })();
+
+/**
+ * How much room the plan has left in the case below, which is what the note
+ * over the panel states: a bed already holding all but one of them.
+ */
+const CONTAINERS_LEFT = 1;
 
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => NO_INSETS,
@@ -462,7 +470,7 @@ describe('renaming a container', () => {
 });
 
 describe('adding a container to a bed that already has some', () => {
-  it('asks the three questions where the plan holds more', async () => {
+  it('asks how many with the panel, and leaves it open where the plan holds more', async () => {
     await render(
       on(
         seasonOf(bed([1])),
@@ -473,12 +481,14 @@ describe('adding a container to a bed that already has some', () => {
     );
 
     expect(screen.getByText(HOW_MANY_OF_THEM)).toBeTruthy();
-    // Nothing is in force, so every answer stands, the open-ended one included.
-    for (const label of COUNT_LABEL)
-      expect(screen.getByRole('button', { name: label })).toBeTruthy();
+    // Nothing is in force, so the increment is open and there is no number this
+    // question cannot be given.
+    expect(
+      screen.getByRole('button', { name: ONE_MORE }).props['accessibilityState'],
+    ).toMatchObject({ disabled: false });
   });
 
-  it('offers only the counts the plan has room for once one is in force', async () => {
+  it('shuts the increment and says what is left once a plan is in force', async () => {
     planInForce.allowances = PLAN_ALLOWANCES.free;
 
     await render(
@@ -490,11 +500,14 @@ describe('adding a container to a bed that already has some', () => {
       ),
     );
 
-    // One container left, so `Four or more` goes first because it claims more
-    // than any finite ceiling holds, and every exact answer above one goes with it.
-    expect(screen.getByRole('button', { name: COUNT_LABEL[0] })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: COUNT_LABEL[1] })).toBeNull();
-    expect(screen.queryByRole('button', { name: COUNT_LABEL[3] })).toBeNull();
+    // Room for one, which is where the panel opens, so the plus is drawn shut
+    // and the note over it says what the plan has left. The panel is never
+    // taken away and the count it already states is still an answer.
+    expect(
+      screen.getByRole('button', { name: ONE_MORE }).props['accessibilityState'],
+    ).toMatchObject({ disabled: true });
+    expect(screen.getByText(roomHeading('containers', CONTAINERS_LEFT))).toBeTruthy();
+    expect(screen.getByRole('button', { name: ONE_FEWER })).toBeTruthy();
   });
 
   it('says so at the door rather than after three questions, once the plan is full', async () => {

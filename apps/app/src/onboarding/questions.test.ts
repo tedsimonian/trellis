@@ -3,7 +3,21 @@ import { describe, expect, it } from 'vitest';
 
 import { roomForAFirstGarden } from '../entitlement/caps';
 import { CURRENT_ALLOWANCES } from '../entitlement/plan';
-import { askedNumber, isBed, offeredWithin, questionsFor, totalQuestions } from './questions';
+import {
+  askedNumber,
+  COUNT_OPENS_AT,
+  countIsCapped,
+  countWithin,
+  isBed,
+  questionsFor,
+  totalQuestions,
+} from './questions';
+
+/** A gardener with seven pots, which the four-answer list could not express. */
+const SEVEN_POTS = 7;
+
+/** A bed of forty containers, which is the acceptance the whole change is held to. */
+const FORTY_CONTAINERS = 40;
 
 /**
  * Step 3, and the count that is a contract.
@@ -164,7 +178,7 @@ describe('what each place can hold', () => {
   });
 });
 
-describe('what the plan leaves the count question to offer', () => {
+describe('the count, which the plan alone may ever bound', () => {
   /** The count question, whichever branch of step 3 it is asked on. */
   function countQuestion() {
     const found = questionsFor('outdoor', 'raised_bed').find((one) => one.id === 'count');
@@ -172,48 +186,56 @@ describe('what the plan leaves the count question to offer', () => {
     return found;
   }
 
-  /** The answers it offers with no ceiling on it. */
-  function allAnswers(): readonly { readonly value: string; readonly label: string }[] {
-    const question = countQuestion();
-    if (question.answered.kind !== 'choice') throw new Error('The count is no longer a choice.');
-    return question.answered.options;
-  }
-
-  it('offers every answer where the plan sets no ceiling', () => {
-    expect(offeredWithin(countQuestion(), allAnswers(), null)).toEqual(allAnswers());
+  it('is answered by counting rather than from a list', () => {
+    // The whole of the fix of 25 August 2026. It was a list of four answers, so
+    // the largest exact number a gardener could describe was three and the
+    // fourth answer was open ended and stored as the number it opened at.
+    expect(countQuestion().answered.kind).toBe('count');
   });
 
-  it('offers all four to a gardener setting up today, the open ended one included', () => {
+  it('opens on one, which is the fewest a gardener can have', () => {
+    expect(COUNT_OPENS_AT).toBe(1);
+    expect(countWithin(COUNT_OPENS_AT, null)).toBe(COUNT_OPENS_AT);
+  });
+
+  it('can express seven, and seven is what it answers', () => {
+    // The acceptance case: a gardener with seven pots says seven.
+    expect(countWithin(SEVEN_POTS, null)).toBe(SEVEN_POTS);
+    expect(countIsCapped(SEVEN_POTS, null)).toBe(false);
+  });
+
+  it('can express forty, because nothing here has a ceiling of its own', () => {
+    expect(countWithin(FORTY_CONTAINERS, null)).toBe(FORTY_CONTAINERS);
+    expect(countIsCapped(FORTY_CONTAINERS, null)).toBe(false);
+  });
+
+  it('lets a gardener setting up today say any number at all', () => {
     // The rule above joined to what the app really hands it. Setting up and
     // adding a space both pass the room a first garden has, and while the MVP
-    // is being tested that is no ceiling at all, so `Four or more` stands for
-    // the first time and nobody with four pots is told to say three.
+    // is being tested that is no ceiling at all.
     const room = roomForAFirstGarden(CURRENT_ALLOWANCES);
-    const offered = offeredWithin(countQuestion(), allAnswers(), room.containers);
-    expect(offered).toEqual(allAnswers());
+    expect(room.containers).toBeNull();
+    expect(countWithin(FORTY_CONTAINERS, room.containers)).toBe(FORTY_CONTAINERS);
   });
 
-  it('stops at the number the plan has room for', () => {
-    const offered = offeredWithin(countQuestion(), allAnswers(), 2);
-    expect(offered.map((option) => option.value)).toEqual(['1', '2']);
+  it('never falls under one, however little room a plan leaves', () => {
+    // A plan with no room left is a refusal the flow makes before it opens, so
+    // the panel never draws nought: nought containers is not a garden space.
+    expect(countWithin(0, null)).toBe(COUNT_OPENS_AT);
+    expect(countWithin(SEVEN_POTS, 0)).toBe(COUNT_OPENS_AT);
   });
 
-  it('drops the open ended answer the moment any ceiling applies', () => {
-    // `Four or more` claims an unbounded number, so no finite ceiling holds it.
-    const offered = offeredWithin(countQuestion(), allAnswers(), 10);
-    expect(offered).toHaveLength(allAnswers().length - 1);
-    expect(offered.map((option) => option.value)).not.toContain('4');
+  it('stops at the number the plan has room for, and says it is standing there', () => {
+    const room = 2;
+    expect(countWithin(SEVEN_POTS, room)).toBe(room);
+    expect(countIsCapped(room, room)).toBe(true);
+    expect(countIsCapped(room - 1, room)).toBe(false);
   });
 
-  it('offers nothing at all where the plan has no room left', () => {
-    expect(offeredWithin(countQuestion(), allAnswers(), 0)).toEqual([]);
-  });
-
-  it('narrows no other question, because no other one asks for a quantity', () => {
+  it('leaves every other question answered from its own list', () => {
     for (const question of questionsFor('outdoor', 'raised_bed')) {
-      if (question.id === 'count' || question.answered.kind !== 'choice') continue;
-      const { options } = question.answered;
-      expect(offeredWithin(question, options, 1)).toEqual(options);
+      if (question.id === 'count') continue;
+      expect(question.answered.kind).not.toBe('count');
     }
   });
 });
