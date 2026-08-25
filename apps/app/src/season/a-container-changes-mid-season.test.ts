@@ -70,10 +70,11 @@ const FIRST_DAY = dayAt(0);
 /**
  * The day the gardener changes what is in the bed.
  *
- * Three days in, because the cherry tomato is handed a watering card on the
- * second morning and a staking card on the second, so by the fourth there is
- * real work already promised for the container about to go. A change made on the
- * first day would prove nothing: there is nothing behind it to settle.
+ * Three days in, because the cherry tomato in the grow bags is handed a harvest
+ * confirmation, a watering card and a staking card on the second morning and a
+ * pinching card on the third, so by the fourth day there is real work already
+ * promised for the container about to go. A change made on the first day would
+ * prove nothing: there is nothing behind it to settle.
  */
 const CHANGED_ON = dayAt(3);
 
@@ -99,6 +100,9 @@ const NEW_BED: Container = {
   volume_l: 864,
   quantity: 1,
 };
+
+/** A litre is a thousand cubic centimetres, which is how a bed's volume reads as ground. */
+const CM3_PER_LITRE = 1000;
 
 /**
  * What the gardener calls one container of the seeded bed.
@@ -366,7 +370,9 @@ describe('the plant counts', () => {
     // far from its neighbour occupies. Derived here from the same two published
     // figures `plantCountFor` reads rather than written down, so a curated
     // spacing that moves moves this with it.
-    const areaCm2 = ((NEW_BED.volume_l ?? 0) * 1000) / NEW_BED.depth_cm;
+    const volumeL = NEW_BED.volume_l;
+    if (volumeL === undefined) throw new Error('The bed being added states no volume.');
+    const areaCm2 = (volumeL * CM3_PER_LITRE) / NEW_BED.depth_cm;
     expect(planting.quantity).toBe(Math.floor(areaCm2 / (spacingCm * spacingCm)));
   });
 
