@@ -103,6 +103,7 @@ describe('the shared constants', () => {
       'EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID',
       'EXPO_PUBLIC_POSTHOG_KEY',
       'EXPO_PUBLIC_POSTHOG_HOST',
+      'EXPO_PUBLIC_ENGINE_URL',
     ]);
   });
 

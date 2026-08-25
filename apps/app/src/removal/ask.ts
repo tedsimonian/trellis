@@ -12,12 +12,15 @@ import {
   ASK_BY_KIND,
   BLOCK_HEADING,
   COULD_NOT,
+  COULD_NOT_FINISH,
   PLACE_CLOSING,
   PLANT_CLOSING,
   ROW_NAME,
+  SIGN_IN_STAYED,
   WORDS_BY_KIND,
   stillHereSentence,
 } from './copy';
+import type { RemovalFailure } from './write';
 
 /**
  * What the screen that stands between a gardener and something going says.
@@ -69,10 +72,20 @@ export interface RemovalAsk {
   readonly working: string;
   /** The lower control, which names what stays. */
   readonly wayBack: string;
-  /** The failure card's heading, where the write did not happen. */
-  readonly failureHeading: string;
-  /** Its body, which names the thing and says it is still there. */
-  readonly failureSentence: string;
+  /**
+   * What the failure card says, per way the act can stop.
+   *
+   * Both ways for every caller, because the card is one drawing and the words
+   * are what change; only the account can reach `the_sign_in_stayed`, since it
+   * is the only caller with a sign-in to lose.
+   */
+  readonly failure: Readonly<Record<RemovalFailure, RemovalCardWords>>;
+}
+
+/** The two facts a failure card carries: what I could not do, and what is true. */
+export interface RemovalCardWords {
+  readonly heading: string;
+  readonly sentence: string;
 }
 
 /** What the row this screen was opened from is about, for the counting below. */
@@ -285,7 +298,9 @@ export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
     act: words.act,
     working: words.working,
     wayBack: words.wayBack,
-    failureHeading: COULD_NOT,
-    failureSentence: stillHereSentence(subject.name),
+    failure: {
+      nothing_happened: { heading: COULD_NOT, sentence: stillHereSentence(subject.name) },
+      the_sign_in_stayed: { heading: COULD_NOT_FINISH, sentence: SIGN_IN_STAYED },
+    },
   };
 }

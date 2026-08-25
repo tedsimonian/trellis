@@ -127,6 +127,35 @@ export function stillHereSentence(name: string): string {
 }
 
 /**
+ * The heading where the account went and the sign-in identity did not.
+ *
+ * Its own heading rather than `COULD_NOT`, because something really was deleted
+ * and *I could not delete that* would be the screen contradicting itself. It
+ * names the half that is left, which is also the half the gardener can still do
+ * something about.
+ *
+ * A local extension. The confirmation card publishes one failure and this is a
+ * second, staged in
+ * `docs/design-requests/2026-08-25-deleting-an-account-takes-the-sign-in-too.md`.
+ */
+export const COULD_NOT_FINISH = 'I could not delete your sign-in';
+
+/**
+ * The body under it: what went, that it is not coming back, and what to do.
+ *
+ * **It must not read as reassurance.** The other failure on this screen is good
+ * news and this one is not: the gardener's garden really has gone, so the
+ * sentence says so first and offers the press that finishes the job second.
+ * Pressing again is safe, which is what makes the offer honest: `purge_profile`
+ * deletes a row that has already gone without complaint, so a second run writes
+ * nothing and asks for the sign-in again. See `removal/write.ts`.
+ *
+ * The same extension as the heading above it.
+ */
+export const SIGN_IN_STAYED =
+  'Everything in your account has gone and none of it comes back. Your sign-in is still here, so press again to finish it.';
+
+/**
  * The row on the account screen that opens this, and the line under it.
  *
  * A proposal to `component-sign-out.html`, which owns that screen and is open to

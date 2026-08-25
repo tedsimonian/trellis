@@ -105,6 +105,24 @@ const publicEnvSchema = z.object({
    * anything is sent, which is what makes that a choice rather than an omission.
    */
   EXPO_PUBLIC_POSTHOG_HOST: z.url().optional(),
+
+  /**
+   * Where `apps/engine` answers, which the app calls in exactly one place.
+   *
+   * Deleting an account has to take the sign-in identity too, and that call
+   * needs Supabase's admin API and the secret key, which this contract keeps out
+   * of the bundle. So the phone asks the engine to do it and this is the address
+   * it asks; `packages/domain/src/identity.ts` holds the whole argument and the
+   * path, so only the host is a value.
+   *
+   * Optional for the reason the Android client is: it cannot exist until the
+   * engine is deployed, and every other surface in the app works without it. Its
+   * absence is never silent, though. A deletion that cannot reach the engine
+   * stops with the gardener's sign-in intact, says so on the confirmation
+   * screen, and writes the reason to the log, which is the same answer they get
+   * from an engine that is simply out of reach.
+   */
+  EXPO_PUBLIC_ENGINE_URL: z.url().optional(),
 });
 
 /**

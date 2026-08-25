@@ -88,10 +88,14 @@ let closed = false;
 /** Whether the next call the account is told is refused. */
 let refuse: string | null = null;
 
-/** The five calls, recorded rather than made. */
+/** The seven calls, recorded rather than made. */
 const STEPS: RemovalSteps = {
   purgeAccount: () => {
     told.push('purge');
+    return Promise.resolve({ error: refuse === null ? null : { message: refuse } });
+  },
+  deleteIdentity: () => {
+    told.push('identity');
     return Promise.resolve({ error: refuse === null ? null : { message: refuse } });
   },
   archiveSpace: (spaceId) => {
@@ -109,6 +113,10 @@ const STEPS: RemovalSteps = {
   endSession: () => {
     told.push('sign out');
     return Promise.resolve({ kind: 'signed-out', note: null });
+  },
+  forgetGardener: () => {
+    told.push('forget');
+    return Promise.resolve(undefined);
   },
 };
 
@@ -251,15 +259,16 @@ describe('going through with it', () => {
     expect(closed).toBe(true);
   });
 
-  it('purges the account and ends the session, and takes nothing out of a garden', async () => {
+  it('takes the account and the sign-in, then ends the session and lets this handset go', async () => {
     await confirming({ kind: 'account' });
 
     await press(WORDS_BY_KIND.account.act);
 
-    // The season is not folded: the sign-out's own third act clears everything
-    // this handset was holding, so there is no garden left to take a space out
+    // Four calls in one order, and the order is what makes each of them safe.
+    // The season is not folded, because the last of the four clears everything
+    // this handset was holding and there is no garden left to take a space out
     // of.
-    expect(told).toStrictEqual(['purge', 'sign out']);
+    expect(told).toStrictEqual(['purge', 'identity', 'sign out', 'forget']);
     expect(dropped).toStrictEqual([]);
   });
 });
