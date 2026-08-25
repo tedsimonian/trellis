@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
-import { isTheOnlySpace, withoutRemoved } from './gone';
+import { isTheOnlyContainer, isTheOnlySpace, withoutRemoved } from './gone';
 
 /**
  * The garden with the thing the gardener took out no longer in it.
@@ -31,6 +31,21 @@ function spaceAt(wire: WireSeededSeason, at: number): WireSeededSeason['spaces']
   const space = wire.spaces[at];
   if (space === undefined) throw new Error('This season holds no space there.');
   return space;
+}
+
+/** The seeded garden with one thing in its bed to plant in, which is the last one. */
+function oneContainer(): WireSeededSeason {
+  const one = spaceAt(SEEDED_SEASON, 0);
+  return {
+    ...SEEDED_SEASON,
+    spaces: [
+      {
+        ...one,
+        containers: one.containers.filter((container) => container.id === BED),
+        plantings: one.plantings.filter((planting) => planting.container_id === BED),
+      },
+    ],
+  };
 }
 
 /** The seeded garden with a second space beside it, for the cases that need two. */
@@ -70,6 +85,32 @@ describe('taking one container out', () => {
     expect(space.plantings.map((planting) => planting.id)).toStrictEqual([
       'planting-cherry-tomato',
     ]);
+  });
+
+  it('refuses the only thing in a bed there is to plant in, and hands the season straight back', () => {
+    // A bed with nothing to plant in is a bed no flow that adds a plant can use,
+    // so `archive_container` refuses it by name and the row on the container's
+    // own settings screen says where to go instead. This is the same rule at the
+    // point the season is written, because the device has to reach the same
+    // garden the account holds.
+    const wire = oneContainer();
+    const space = spaceAt(wire, 0);
+    expect(isTheOnlyContainer(space, BED)).toBe(true);
+    expect(withoutRemoved(wire, { kind: 'container', spaceId: SPACE_ID, containerId: BED })).toBe(
+      wire,
+    );
+  });
+
+  it('is not the only one where the bed holds another, whatever else it holds', () => {
+    expect(isTheOnlyContainer(spaceAt(SEEDED_SEASON, 0), BED)).toBe(false);
+  });
+
+  it('is not the only one where the bed does not hold it at all', () => {
+    // A container the season no longer names is a removal the garden has already
+    // lost, which `withoutOneThing` answers by handing the same garden back. It
+    // is deliberately not a refusal, because there is nothing left to refuse.
+    expect(isTheOnlyContainer(spaceAt(oneContainer(), 0), 'gone')).toBe(false);
+    expect(isTheOnlyContainer(undefined, BED)).toBe(false);
   });
 });
 

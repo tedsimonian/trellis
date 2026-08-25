@@ -194,14 +194,27 @@ const PULLED_OUT = 'removed';
  * decides they are gone, exactly as an archived space has always been left out
  * of `readSpaces` rather than removed from the table.
  *
- * The plants in a container that has gone are already `removed`, written in the
- * same statement that archived it, so this needs no join between the two.
+ * **A plant is read against the container it stood in as well as its own
+ * status.** `archive_container` writes out only the plants that had not already
+ * finished, so a crop the gardener harvested and then took the pot out from
+ * behind keeps `harvested` and comes back naming a container this read has just
+ * left out. That is not a chip drawn on nothing: `gardenSpaceSchema` refuses a
+ * planting whose container is not in the space, so the whole read failed and the
+ * gardener was shown the garden-out-of-reach screen with no way back to a garden
+ * that was still there. The device already reads it this way, because
+ * `withoutContainer` in `removal/gone.ts` drops every plant standing in the
+ * container whatever state it was in, so this is the two halves agreeing rather
+ * than a rule of its own.
  */
 function withoutWhatIsGone(space: HeldSpace): HeldSpace {
+  const containers = space.containers.filter((row) => row.archived_at === null);
+  const live = new Set(containers.map((row) => row.id));
   return {
     ...space,
-    containers: space.containers.filter((row) => row.archived_at === null),
-    plantings: space.plantings.filter((row) => row.status !== PULLED_OUT),
+    containers,
+    plantings: space.plantings.filter(
+      (row) => row.status !== PULLED_OUT && live.has(row.container_id),
+    ),
   };
 }
 
