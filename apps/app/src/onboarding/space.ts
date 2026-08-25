@@ -14,13 +14,14 @@ import {
 } from '@trellis/domain';
 
 import {
-  ASSUMED_SUN_HOURS,
   aspectDegreesFrom,
   shadeLevelFrom,
+  sunHoursFrom,
   type AboveAnswer,
   type BesideAnswer,
   type FoundPlace,
   type OnboardingAnswers,
+  type SunHoursAnswer,
 } from './answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
 import {
@@ -63,6 +64,7 @@ export interface CompletedAnswers extends OnboardingAnswers {
   readonly containerKind: NonNullable<OnboardingAnswers['containerKind']>;
   readonly count: number;
   readonly depthBandId: string;
+  readonly sunHours: SunHoursAnswer;
   readonly beside: BesideAnswer;
   readonly aspect: NonNullable<OnboardingAnswers['aspect']>;
   readonly purpose: NonNullable<OnboardingAnswers['purpose']>;
@@ -76,6 +78,7 @@ const ALWAYS_ASKED = [
   'containerKind',
   'count',
   'depthBandId',
+  'sunHours',
   'beside',
   'aspect',
   'purpose',
@@ -481,7 +484,7 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
           volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm),
         }),
     quantity: answers.count,
-    // Question three, and the key is left off rather than set to nothing where
+    // Question six, and the key is left off rather than set to nothing where
     // nobody answered: absent is the third answer, and it is what every
     // container written before the question existed carries. `fillVolume` in
     // the engine reads it that way and raises the filling job exactly as it
@@ -496,7 +499,15 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     purpose: answers.purpose,
     location: answers.place.location,
     aspect_degrees: aspectDegreesFrom(answers.aspect) ?? undefined,
-    sun_hours_estimate: ASSUMED_SUN_HOURS,
+    // Question three, which the gardener answered from bands. It was
+    // `ASSUMED_SUN_HOURS` on every space in the product until 25 August 2026,
+    // beside a facing screen promising to correct it as things grew and
+    // nothing anywhere that could.
+    sun_hours_estimate: sunHoursFrom(answers.sunHours),
+    // Questions four and five, which are a different fact and not a second
+    // reading of the one above. The hours are what the gardener watched; this
+    // is what stands around the bed, which `data/enums/shade_level.yaml`
+    // defines as the shade "the sun-hours estimate does not already capture".
     shade_level: shadeLevelFrom(answers.beside, aboveOf(answers)),
     // Not asked, and `none` is what the gardener has told us. A light is a
     // thing somebody buys and knows they bought, so its absence is the only

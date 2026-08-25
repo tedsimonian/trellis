@@ -69,13 +69,15 @@ import type { RestOffer } from './garden/offer-to-rest';
 import { moveScreen } from './garden/move';
 import { restingScreen, restOfferScreen, spaceAfterRestAnswer } from './garden/resting';
 import { fittingAfterPress, spaceSettings } from './garden/space-settings';
-import { sunQuestionsFor, sunScreen, type SunQuestion } from './garden/sun';
 import {
-  IT_IS_ALREADY_FILLED,
-  shadeLevelFrom,
-  type AboveAnswer,
-  type BesideAnswer,
-} from './onboarding/answers';
+  sunAnswer,
+  sunQuestionAfter,
+  sunRunAfter,
+  sunScreen,
+  type SunQuestion,
+  type SunRun,
+} from './garden/sun';
+import { IT_IS_ALREADY_FILLED } from './onboarding/answers';
 import type { Question } from './onboarding/questions';
 import {
   readAccountNames,
@@ -766,14 +768,14 @@ interface GardenStackParamList extends Record<string, object | undefined> {
    */
   AddContainer: { spaceId: string; at?: number; said?: AddContainerAnswers };
   /**
-   * How much sun the bed gets, which is asked as a run of two screens.
+   * How much sun the bed gets, which is asked as a run of three screens.
    *
-   * The first answer travels in the parameters and the last screen writes, so an
-   * interrupted run leaves the bed exactly as it was. Neither answer can be read
-   * back out of what is stored, which is why both are asked again rather than
-   * one. See `garden/sun.ts`.
+   * The answers already given travel in the parameters and the last screen
+   * writes, so an interrupted run leaves the bed exactly as it was. Only the
+   * first of the three can be read back out of what is stored, so the other two
+   * are asked again rather than marked. See `garden/sun.ts`.
    */
-  Sun: { spaceId: string; ask: SunQuestion; beside?: BesideAnswer };
+  Sun: { spaceId: string; ask: SunQuestion } & SunRun;
 }
 
 const GardenStack = createNativeStackNavigator<GardenStackParamList>();
@@ -1160,10 +1162,11 @@ function SpaceSettingsRoute({
     <SpaceSettingsScreen
       acts={{
         onSun: () => {
-          // The first of the two, because neither answer can be read back out
-          // of what is stored, so both are asked again as one run. See
-          // `garden/sun.ts`.
-          navigation.navigate('Sun', { spaceId, ask: 'beside' });
+          // The first of the three, which is the figure the row itself states.
+          // The two after it are what stands around the bed, and neither can be
+          // read back out of what is stored, so both are asked again as part of
+          // the same run. See `garden/sun.ts`.
+          navigation.navigate('Sun', { spaceId, ask: 'sunHours' });
         },
         onContainers: () => {
           navigation.navigate('Containers', { spaceId });
@@ -1236,14 +1239,20 @@ function RestingRoute({
 }
 
 /**
- * The two questions the sun figure is worked out from, asked as one run.
+ * How much sun the bed gets and what stands around it, asked as one run.
  *
- * Both are asked again rather than one, because `garden_spaces.shade_level` is
- * the heavier of the two answers and neither is readable back out of it. The
- * first screen carries its answer forward in the route's own parameters and the
- * last one writes, so an interrupted run leaves the bed exactly as it was.
+ * Three screens, because the captain settled on 25 August 2026 that the hours
+ * are the gardener's own answer rather than an assumption: the run opens on
+ * that question, and the two about what is beside and above the bed follow it in
+ * the order setting up asks them. The two after the first are asked again rather
+ * than marked, because `garden_spaces.shade_level` is the heavier of them and
+ * neither is readable back out of it.
  *
- * Under glass the run is one screen, because setting up already drops question
+ * Each screen carries what has been answered so far in the route's own
+ * parameters and the last one writes, so an interrupted run leaves the bed
+ * exactly as it was.
+ *
+ * Under glass the run is two screens, because setting up already drops question
  * five for a place that is covered by definition.
  */
 function SunRoute({
@@ -1251,7 +1260,7 @@ function SunRoute({
   route,
 }: NativeStackScreenProps<GardenStackParamList, 'Sun'>): React.JSX.Element {
   const store = useSeasonStore();
-  const { spaceId, ask, beside } = route.params;
+  const { spaceId, ask, ...held } = route.params;
   const space = useHeldSpace(spaceId);
   const back = (): void => {
     navigation.popTo('Garden');
@@ -1268,35 +1277,25 @@ function SunRoute({
       />
     );
   }
-  const write = (answers: { beside: BesideAnswer; above: AboveAnswer | null }): void => {
-    store.setSun(spaceId, space.sun_hours_estimate, shadeLevelFrom(answers.beside, answers.above));
+  const answered = (value: string): void => {
+    const run = sunRunAfter(held, ask, value);
+    const next = sunQuestionAfter(space, ask);
+    if (next !== null) {
+      navigation.navigate('Sun', { ...run, spaceId, ask: next });
+      return;
+    }
+    // Null is a run that was entered part way through, which nothing in the app
+    // can do. It is abandoned rather than half written; `garden/sun.ts` says
+    // why.
+    const settled = sunAnswer(run);
+    if (settled !== null) store.setSun(spaceId, settled.hours, settled.shade);
     back();
   };
   return (
     <AskScreen
-      ask={{
-        title: screen.title,
-        body: screen.body,
-        // Nothing is marked, because neither answer is readable back out of the
-        // one figure the space stores. `garden/sun.ts` says the whole of it.
-        answered: { kind: 'list', options: screen.options, standing: null },
-        note: screen.note,
-      }}
+      ask={screen}
       backLabel={BACK_FROM_SUN}
-      onAnswer={(value) => {
-        if (ask === 'above') {
-          // The first answer is gone where a run was entered at its second
-          // screen, which nothing can do, so the whole run is abandoned rather
-          // than half of it written.
-          if (beside === undefined) back();
-          else write({ beside, above: value as AboveAnswer });
-          return;
-        }
-        const said = value as BesideAnswer;
-        if (sunQuestionsFor(space).includes('above'))
-          navigation.navigate('Sun', { spaceId, ask: 'above', beside: said });
-        else write({ beside: said, above: null });
-      }}
+      onAnswer={answered}
       onBack={back}
       title={space.name}
     />

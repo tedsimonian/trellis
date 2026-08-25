@@ -134,6 +134,9 @@ const ANSWERED: OnboardingAnswers = {
   lengthBandId: lengthBands(SEEDED_UNITS.length)[SEEDED_BANDS.length]?.id ?? '',
   widthBandId: lengthBands(SEEDED_UNITS.length)[SEEDED_BANDS.width]?.id ?? '',
   depthBandId: depthBands(SEEDED_UNITS.length)[SEEDED_BANDS.depth]?.id ?? '',
+  // The band that holds the seeded garden's own `sun_hours_estimate`, so the
+  // photographed read-back states the figure the seeded space really carries.
+  sunHours: '6h_to_8h',
   beside: 'one_side',
   above: 'open_sky',
   aspect: 'south',

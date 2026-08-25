@@ -90,6 +90,7 @@ function answersFor(exposure: Exposure): OnboardingAnswers {
     lengthBandId: lengthBands(UNITS.length)[1]?.id ?? '',
     widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
     depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
+    sunHours: '6h_to_8h',
     beside: 'one_side',
     above: exposure === 'outdoor' ? 'open_sky' : null,
     greenhouseStructure: exposure === 'greenhouse' ? 'freestanding_glass' : null,

@@ -6,7 +6,17 @@ import type { TableFigure } from '../figures';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { depthBands, figureOf, lengthBands } from './bands';
-import { DEEPER_THAN, GROWING_AREA, OVERHEAD, SHADED_FROM, SOIL_DEPTH, UNDER } from './copy';
+import {
+  DEEPER_THAN,
+  GROWING_AREA,
+  MY_OWN_GUESS,
+  OVER,
+  OVERHEAD,
+  SHADED_FROM,
+  SOIL_DEPTH,
+  SUN_A_DAY,
+  UNDER,
+} from './copy';
 import { containerNoun, deepestRooting, lengthIn, readBackRows, type ReadBack } from './read-back';
 
 /**
@@ -59,7 +69,10 @@ function deepestBand(system: 'metric' | 'imperial'): string {
   return table[table.length - 1]?.id ?? '';
 }
 
-/** A gardener with two raised beds, 1.5 m by 1 m, 25 cm deep, open on one side. */
+/**
+ * A gardener with two raised beds, 1.5 m by 1 m, 25 cm deep, six to eight hours
+ * of sun, open on one side.
+ */
 const TWO_BEDS: OnboardingAnswers = {
   ...NO_ANSWERS,
   exposure: 'outdoor',
@@ -68,6 +81,7 @@ const TWO_BEDS: OnboardingAnswers = {
   lengthBandId: lengthBands('metric')[1]?.id ?? '',
   widthBandId: lengthBands('metric')[0]?.id ?? '',
   depthBandId: depthBands('metric')[2]?.id ?? '',
+  sunHours: '6h_to_8h',
   beside: 'one_side',
   above: 'open_sky',
 };
@@ -76,6 +90,7 @@ describe('what the read-back has to say', () => {
   it('says nothing until step 3 has been answered', () => {
     expect(readBackRows(NO_ANSWERS, METRIC, CATALOGUE)).toBeNull();
     expect(readBackRows({ ...TWO_BEDS, beside: null }, METRIC, CATALOGUE)).toBeNull();
+    expect(readBackRows({ ...TWO_BEDS, sunHours: null }, METRIC, CATALOGUE)).toBeNull();
   });
 
   it('states the space itself first, in the phrase it will be named', () => {
@@ -118,6 +133,7 @@ describe('what the read-back has to say', () => {
       'Two raised beds',
       SOIL_DEPTH,
       GROWING_AREA,
+      SUN_A_DAY,
       SHADED_FROM,
     ]);
     expect(readBackRows(TWO_BEDS, METRIC, CATALOGUE)?.rows.map((row) => row.name)).toContain(
@@ -216,6 +232,40 @@ describe('the depth row against what the gardener actually answered', () => {
   });
 });
 
+describe('the sun row, which is the answer the whole plan narrows on', () => {
+  it('states the figure the plan will use rather than the band that was pressed', () => {
+    // The depth row's own rule, for the same stated reason: "showing the figure
+    // is what lets them catch a band they misjudged".
+    expect(valueOf(readBackRows(TWO_BEDS, METRIC, CATALOGUE), SUN_A_DAY)).toBe('7 hours');
+  });
+
+  it('marks the figure out and leaves any word around it alone', () => {
+    const row = rowOf(readBackRows(TWO_BEDS, METRIC, CATALOGUE), SUN_A_DAY);
+    expect(row.answer.filter((run) => run.measured).map((run) => run.text)).toEqual(['7 hours']);
+  });
+
+  it('keeps the word from the control on the band that is open at the top', () => {
+    const sunny: OnboardingAnswers = { ...TWO_BEDS, sunHours: 'over_8h' };
+    expect(valueOf(readBackRows(sunny, METRIC, CATALOGUE), SUN_A_DAY)).toBe(`${OVER} 8 hours`);
+  });
+
+  it('says the figure is its own guess where the gardener has not watched the bed', () => {
+    // The vague answer is a real answer and plans a real garden, and it is
+    // still not a measurement: printing a bare figure would be the product
+    // telling the gardener something they never said.
+    const vague: OnboardingAnswers = { ...TWO_BEDS, sunHours: 'not_sure' };
+    expect(valueOf(readBackRows(vague, METRIC, CATALOGUE), SUN_A_DAY)).toBe(
+      `6 hours, ${MY_OWN_GUESS}`,
+    );
+  });
+
+  it('reads the same in both unit systems, because hours are not a unit setting', () => {
+    expect(valueOf(readBackRows(TWO_BEDS, IMPERIAL, CATALOGUE), SUN_A_DAY)).toBe(
+      valueOf(readBackRows(TWO_BEDS, METRIC, CATALOGUE), SUN_A_DAY),
+    );
+  });
+});
+
 describe('the line under the rows', () => {
   it('names the deepest crop on offer, whichever record that turns out to be', () => {
     const deepest = deepestRooting(CATALOGUE);
@@ -238,7 +288,7 @@ describe('the line under the rows', () => {
     const read = readBackRows(shallow, METRIC, CATALOGUE);
     expect(read?.depthLine).toContain('shallow');
     // The rows are unchanged, because nothing here narrows the shortlist early.
-    expect(read?.rows).toHaveLength(5);
+    expect(read?.rows).toHaveLength(6);
   });
 
   it('says so plainly when everything fits', () => {

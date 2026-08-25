@@ -123,6 +123,7 @@ function spaceOf(
     containerKind,
     count: 1,
     depthBandId,
+    sunHours: '6h_to_8h',
     beside: 'open',
     above: 'open_sky',
   };

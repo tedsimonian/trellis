@@ -3,6 +3,8 @@ import type { WeeklyTimeBudget } from '@trellis/domain';
 import { countWord, countWordCapitalised } from '../day/copy';
 import type { WireReplanAdded } from '../generated/seeded-season';
 
+import { SUN_BOUNDARY, type SunHoursAnswer } from './answers';
+
 /**
  * Every sentence onboarding says, in one file.
  *
@@ -323,8 +325,8 @@ export const HOW_WIDE_IS_EACH = 'How wide is each bed?';
 export const HOW_DEEP_IS_THE_SOIL = 'How deep is the soil?';
 
 /**
- * What each of the five questions is about, which the card draws as a kicker
- * over every screen: "1 of 5 · what and how many".
+ * What each of the six questions is about, which the card draws as a kicker
+ * over every screen: "1 of 6 · what and how many".
  *
  * Question one takes two screens and question two takes up to three, and the
  * kicker holds still across all of them. The count is the contract the gardener
@@ -337,6 +339,7 @@ export const HOW_DEEP_IS_THE_SOIL = 'How deep is the soil?';
 export const QUESTION_LABEL = [
   'what and how many',
   'how big',
+  'how much sun',
   'what is beside it',
   'what is above it',
   'what is in it',
@@ -1317,7 +1320,78 @@ export const DEEPER_THAN = 'Deeper than';
 export const BAND_JOINER = 'to';
 
 /* ---------------------------------------------------------------------------
- * The answers to questions three and four
+ * The answers to question three, which is how much sun the bed gets
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Question three, and the line under it.
+ *
+ * **An extension to the design system, marked as one.** No card draws this
+ * question at all: `scenario-onboarding.html` had the product assume the figure
+ * and promise to correct it, and nothing ever did. The captain settled on 25
+ * August 2026 that it is asked instead, so every word here is written locally
+ * and staged in `docs/design-requests/2026-08-25-how-much-sun-does-it-get.md`.
+ *
+ * The line under it is the same reassurance the two size questions carry, in the
+ * same voice: a gardener cannot time the sun with a watch and is not being asked
+ * to. It says outright that the last answer is a real one, because a vague band
+ * offered without that reads as the answer for somebody who is giving up.
+ */
+export const HOW_MUCH_SUN_DOES_IT_GET = 'How much sun does it get?';
+
+/** The line under it. */
+export const NEAR_ENOUGH_ON_A_BRIGHT_DAY =
+  'Near enough on a bright day. If you have not watched it, say so and I will plan for the middle.';
+
+/**
+ * The five answers, in the order they are offered.
+ *
+ * Each figure is `SUN_BOUNDARY`'s own rather than typed here, so the words a
+ * gardener reads and the ranges the plan uses are one fact. The vague answer is
+ * last, where every other vocabulary in this flow puts `not_sure`, and it says
+ * what it will do rather than only what it does not know.
+ */
+export const SUN_HOURS_LABEL: Readonly<Record<SunHoursAnswer, string>> = {
+  under_4h: `Less than ${String(SUN_BOUNDARY.few)} hours`,
+  '4h_to_6h': `${String(SUN_BOUNDARY.few)} to ${String(SUN_BOUNDARY.most)} hours`,
+  '6h_to_8h': `${String(SUN_BOUNDARY.most)} to ${String(SUN_BOUNDARY.all)} hours`,
+  over_8h: `${String(SUN_BOUNDARY.all)} hours or more`,
+  not_sure: 'I have not watched it',
+};
+
+/** What the read-back calls the row. */
+export const SUN_A_DAY = 'Sun a day';
+
+/**
+ * What an open top end is called on the sun band, where the size bands say
+ * `Deeper than` and `Longer than`.
+ *
+ * Its own word rather than one of theirs, because none of them reads as a count
+ * of hours: `Over 8 hours` is what a gardener says and `Longer than 8 hours`
+ * would be about how long the day is rather than how much of it is sunny.
+ */
+export const OVER = 'Over';
+
+/** What the read-back adds where the gardener has not watched the bed. */
+export const MY_OWN_GUESS = 'my guess';
+
+/**
+ * A count of hours with the noun that agrees with it.
+ *
+ * Hours are not a unit setting, because the word is the same in both systems, so
+ * nothing here goes through `formatMeasurement`. `sunRowLabel` in
+ * `garden/copy.ts` reads the same figure through this, so the read-back and the
+ * space's own settings row cannot come to count hours two different ways.
+ *
+ * @param hours - The figure.
+ * @returns The phrase, such as "5 hours".
+ */
+export function hoursPhrase(hours: number): string {
+  return `${String(hours)} ${hours === 1 ? 'hour' : 'hours'}`;
+}
+
+/* ---------------------------------------------------------------------------
+ * The answers to questions four and five
  * ------------------------------------------------------------------------ */
 
 export const BESIDE_LABEL = {
@@ -1334,7 +1408,7 @@ export const ABOVE_LABEL = {
   one_end: 'Partly, at one end',
 } as const;
 
-/** How the read-back states the answer to question three. */
+/** How the read-back states the answer to question four. */
 export const SHADED_FROM_VALUE = {
   open: 'nothing',
   one_side: 'one side',
@@ -1342,7 +1416,7 @@ export const SHADED_FROM_VALUE = {
   not_sure: 'nothing you could see',
 } as const;
 
-/** How it states the answer to question four. */
+/** How it states the answer to question five. */
 export const OVERHEAD_VALUE = {
   open_sky: 'open sky',
   tree: 'a tree',
@@ -1394,19 +1468,35 @@ export const BEARING_CLAUSE = {
  * directive applied to an input: the user supplies the observation, the agent
  * supplies the judgement."
  *
- * All three bearings are the design system's own sentences, from "What each
- * bearing says" in `scenario-onboarding.html`, which settled east and west on
- * 15 August 2026 and states there why they are not mirrors of each other.
+ * East and west are the design system's own sentences, from "What each bearing
+ * says" in `scenario-onboarding.html`, which settled them on 15 August 2026 and
+ * states there why they are not mirrors of each other.
  *
- * `not_sure` is **an extension to this system and is marked as one**: it is not
- * a bearing, so no card writes a sentence for it, and whether the system should
- * write one is an open question rather than something to settle here.
+ * **South and `not_sure` are rewritten, and both are extensions marked as one.**
+ * The card's own south read "I will assume six hours of sun and correct it as
+ * things grow", and `not_sure` read the same promise a second time. Nothing in
+ * the product ever corrected it: `ASSUMED_SUN_HOURS` was written onto every
+ * space on every route and no surface anywhere changed it. From 25 August 2026
+ * the gardener is asked how much sun the bed gets, two questions earlier, so
+ * neither sentence can be left standing: the first would promise a correction
+ * that has already happened and the second would say the product was guessing at
+ * an answer it now holds.
+ *
+ * South therefore says what the bearing means, which is what the other two
+ * already say and what `component-inputs.html` asks this control for: "the user
+ * supplies the observation, the agent supplies the judgement". `not_sure` says
+ * which answer the plan really rests on, so a gardener who does not know their
+ * bearing knows the plan is not resting on it.
+ *
+ * `not_sure` was already an extension before this, because it is not a bearing
+ * and no card writes a sentence for it. Both are staged in
+ * `docs/design-requests/2026-08-25-how-much-sun-does-it-get.md`.
  */
 export const BEARING_MEANING = {
   east: 'Morning sun, then shade from the middle of the day. It comes while the ground is still cool, which is the gentle half of the day.',
-  south: 'The best one there is. I will assume six hours of sun and correct it as things grow.',
+  south: 'The best one there is. It gets whatever sun the day has, from morning to evening.',
   west: 'Shade until the middle of the day, then full afternoon sun. Heat and sun land together, so anything that wilts will feel it here.',
-  not_sure: 'That is fine. I will assume six hours of sun and correct it as things grow.',
+  not_sure: 'That is fine. I plan this bed against the hours you gave me rather than the bearing.',
 } as const;
 
 /* ---------------------------------------------------------------------------
