@@ -33,12 +33,7 @@ import {
   openEndOf,
   type Band,
 } from './bands';
-import {
-  answered,
-  sunHoursFrom,
-  type OnboardingAnswers,
-  type SunHoursAnswer,
-} from './answers';
+import { answered, sunHoursFrom, type OnboardingAnswers, type SunHoursAnswer } from './answers';
 import { depthSuffices } from './depth';
 import { isBed } from './questions';
 

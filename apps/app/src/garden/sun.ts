@@ -19,10 +19,10 @@ import { THINGS_GROW_AND_FENCES_GO_UP } from './copy';
  *
  * `garden-space-settings.html`: "the screen behind it asks no new question: it
  * is questions three and four of the four questions, with the step counter
- * taken off and the standing answers marked" (its own ordinals, which the sun
- * question has since moved). So nothing here writes a
- * question: `questionsFor` is the one place they are worded, and this takes
- * them out of it.
+ * taken off and the standing answers marked". Those are the card's own ordinals
+ * and the sun question has since moved them, but the rule is untouched: nothing
+ * here writes a question, `questionsFor` is the one place they are worded, and
+ * this takes them out of it.
  *
  * **There are three of them now, and the first is the figure itself.** The card
  * was written when six hours was assumed on every route setting up takes, so

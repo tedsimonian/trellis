@@ -22,15 +22,15 @@
  *
  * **`Grow` has a second screen and the questions do not.** A greenhouse cannot
  * be created without saying what kind of greenhouse it is, and the questions'
- * count is a contract that forbids a fifth question, so `Greenhouse` sits with
- * the screen that asks where the gardener will grow. See `copy.ts`.
+ * count is a contract that forbids a question nobody published, so `Greenhouse`
+ * sits with the screen that asks where the gardener will grow. See `copy.ts`.
  *
  * **The photo route is not here.** `scenario-onboarding.html` draws a camera
  * control and a screen that reads three facts off the photograph, and this app
  * has no image understanding of any kind, so those three read-outs could only
- * be synthesised. The four questions are the route this builds, and the
- * four-questions card is emphatic that they are "the real path, not a
- * fallback": the same four facts, gathered by asking instead of by looking.
+ * be synthesised. The asked questions are the route this builds, and the card
+ * that draws them is emphatic that they are "the real path, not a fallback":
+ * the same facts, gathered by asking instead of by looking.
  * Whether the product ships without the camera or waits for a way to read a
  * picture is a decision above this code, and it is recorded rather than guessed.
  */

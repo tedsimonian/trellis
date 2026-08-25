@@ -454,8 +454,8 @@ export function totalQuestions(exposure: Exposure): number {
  * The ordinal on a question is its identity, so the two cards can name it in
  * their own prose and `QUESTION_LABEL` can hold one word for it wherever it is
  * asked. What the kicker prints is a rank, because a place under cover is never
- * asked what is above it: there its four questions carry the ordinals one, two,
- * three and five, and printing the ordinal would read "5 of 4".
+ * asked what is above it: there its five questions carry the ordinals one, two,
+ * three, four and six, and printing the ordinal would read "6 of 5".
  *
  * A question spans more than one screen and the kicker holds still across them,
  * which is why the rank is taken over the distinct ordinals rather than over the

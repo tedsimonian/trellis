@@ -80,9 +80,7 @@ describe('where the boundaries came from', () => {
   it('reads the middle boundary off the figure most of the catalogue asks for', () => {
     // Thirty-two of the thirty-five records, which is why the vague answer
     // takes it: it is the catalogue's own middle rather than a guess.
-    const asking = CATALOGUE.filter(
-      (crop) => crop.suitability.sun_hours_min === SUN_BOUNDARY.most,
-    );
+    const asking = CATALOGUE.filter((crop) => crop.suitability.sun_hours_min === SUN_BOUNDARY.most);
 
     expect(asking.length).toBeGreaterThan(CATALOGUE.length / 2);
     expect(ASSUMED_SUN_HOURS).toBe(SUN_BOUNDARY.most);
