@@ -735,6 +735,13 @@ The name carries a digest of the checkout, so two worktrees capturing at the sam
 Sharing one would mean the second run navigating the first one's page, and what comes back then is a white rectangle or a picture of the wrong surface rather than an error.
 Give the second run `--port` as well, because the dev server ports are the other thing two runs share.
 
+**The bridge behind it spawns `chrome-devtools-mcp@latest`, so an upstream release can end a run overnight.**
+On 25 August 2026 that package went to 1.8.0 in the middle of a session and made `pageId` required on `take_snapshot`, which `chrome-devtools-axi` 0.1.29 does not send.
+Every `open` then answered `refs: 0` with an `MCP error -32602` in place of a snapshot, and the harness died on its first browser command with `Unexpected token 'M', "MCP error "... is not valid JSON` and nothing else to go on.
+A cold bridge did not help and neither did a fresh session name, because the version is resolved per spawn rather than held.
+`CHROME_DEVTOOLS_AXI_MCP_PATH` is the way out and it needs no change here: install a working `chrome-devtools-mcp` anywhere and point the variable at its `build/src/bin/chrome-devtools-mcp.js`, and the bridge runs that instead of resolving `@latest`.
+So a harness run that fails at the very first command is worth one check of the browser on its own before it is read as anything about this repository.
+
 **One checkout at a time on the app port.**
 A dev server that is already answering is reused, and the harness first asks it which checkout it is serving.
 A neighbouring worktree's server is refused by name rather than photographed, since the two serve the same app under the same address and nothing else would tell them apart.

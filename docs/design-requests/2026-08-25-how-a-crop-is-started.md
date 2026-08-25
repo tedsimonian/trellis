@@ -76,7 +76,7 @@ Sow it where it will grow
 Buy it as a young plant
 ```
 
-Three, and never fewer than one, because a crop with no route at all is never asked about.
+Three at most and never fewer than two, because a crop the product can plan exactly one way is settled without being asked about.
 The recommendation is marked, in the shape the compass at step 4 already lands on south: the body names one route in words, and a list with nothing marked under it would be one screen stating two answers.
 
 The words are deliberately not the enumeration's.

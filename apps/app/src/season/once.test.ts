@@ -100,11 +100,28 @@ describe('a cherry tomato alone outdoors, over the whole committed recording', (
     expect(cardsOf(WITH, 'support')).toBe(1);
   });
 
-  it('records that one job on the plant and nothing else at all', () => {
+  it('records the one-time jobs on the plant and nothing else at all', () => {
     // A record written for a repeating family would silence it too, so this is
     // the other half of every claim below about a job that comes back.
-    expect(recordedBy(WITH)).toStrictEqual(['support.stake']);
+    //
+    // Two of them since 25 August 2026, and the second is the whole of what
+    // `pot_on.into_a_bigger_pot` added: this plant is raised under cover, so it
+    // is asked to move out of the tray it outgrew on the way to the bed. Sorted,
+    // because the order is the order the season released them in and the claim
+    // is about the set.
+    expect([...recordedBy(WITH)].sort()).toStrictEqual([
+      'pot_on.into_a_bigger_pot',
+      'support.stake',
+    ]);
     expect(recordedBy(WITHOUT)).toStrictEqual([]);
+  });
+
+  it('asks for the potting on once as well, and never before this bridge', () => {
+    // The same claim the staking one makes, said about the family that had no
+    // template at all until 25 August 2026. Without the bridge the answer never
+    // reaches the garden, so the card comes back for the rest of the stage.
+    expect(cardsOf(WITH, 'pot_on')).toBe(1);
+    expect(cardsOf(WITHOUT, 'pot_on')).toBeGreaterThan(1);
   });
 
   it('leaves every watering alone, because a watering is a new job every time', () => {
