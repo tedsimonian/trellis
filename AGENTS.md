@@ -395,7 +395,7 @@ The handset is let go of unconditionally once the identity has gone, which is wh
 **Whatever the analytics service knows a person by must not be derivable from anything a deletion removes.**
 The captain's ruling of 25 August 2026 keeps the analytics record, outside the product database, and that is only compatible with "there should be no way to restore it after" if the surviving record cannot be joined back to the person.
 So that identifier is minted independently rather than taken from `auth.uid()`, from `profiles.id` or from a hash of either, and it carries no personal data.
-`packages/domain/src/identity.ts` states it where both ends read it, and building the record itself is `trellis-analytics-posthog` rather than anything here.
+`packages/domain/src/identity.ts` states it where both ends read it, and `apps/app/src/analytics/installation.ts` is what satisfies it: an id drawn once on the handset, derived from nothing, kept under a handset key, so neither `purge_profile` nor the sign-out's own clearing can reach it or anything it could be joined through.
 
 **A garden enters the database whole, through `create_garden`, or not at all.**
 `0017_garden_creation.sql` takes one `jsonb` document and writes the climate cell, the location, the space, its greenhouse profile, its containers and its plantings in one transaction, because a garden written in pieces can be written in half by a phone that loses signal.
@@ -2665,11 +2665,11 @@ Captain's decision, 14 August 2026.
 See `docs/licensing.md`.
 It is a release gate, not a preference.
 
-**The app bundle carries only the Supabase address, its publishable key and the two addresses it calls.**
+**The app bundle carries an address and a publishable key for each service it talks to, and nothing else.**
 Plan section 11.4.
 Provider keys, the gateway key and the Supabase secret key belong to `apps/engine`, because anything that costs money is called from where the money is spent, and the same argument keeps a credential that can delete any user there.
 `apps/app/src/env-contract.ts` is what enforces it, and it is an allow list rather than a check: Zod strips what it does not declare, so a secret in the same file cannot travel with the values that do.
-`EXPO_PUBLIC_ENGINE_URL` is the second address and the app calls it in exactly one place, which is deleting an account; see "Taking a sign-in identity away".
+`EXPO_PUBLIC_ENGINE_URL` is one of those addresses and the app calls it in exactly one place, which is deleting an account; see "Taking a sign-in identity away".
 
 **The signed-in session lives in the phone's keystore, split across entries.**
 `apps/app/src/session/` is the whole of it: the chunking rule, the one-time move from the store the app used to use, and one wiring file that names a platform.

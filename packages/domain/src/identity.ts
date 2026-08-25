@@ -31,8 +31,8 @@ import { z } from 'zod';
  *
  * The captain kept the analytics record in the same ruling: "we do not delete
  * logs of accounts that have been deleted. That is for our own analytics." That
- * record lives outside the product database and is not built here, and the one
- * thing this deletion owes it is a constraint rather than a schema.
+ * record lives outside the product database, and the one thing this deletion
+ * owes it is a constraint rather than a schema.
  *
  * **Whatever identifier the analytics service knows a person by must be minted
  * independently of everything a deletion removes, and must carry no personal
@@ -44,11 +44,17 @@ import { z } from 'zod';
  * with nothing in this database left to join them to, which is what the ruling
  * asks for.
  *
- * **What this deletion cannot promise is the handset.** An identifier scoped to
- * an installation survives on the phone that had it, so the same handset used
- * again is the same identifier. Whether that is acceptable is a question about
- * the analytics record rather than about this deletion, and it belongs to
- * whoever builds it.
+ * `apps/app/src/analytics/installation.ts` is what satisfies it, and it does so
+ * by construction rather than by agreement: the id is drawn once on the handset,
+ * derived from nothing, and kept under a handset key, so `purge_profile` and
+ * `forgetGardenerState` between them can reach neither the id nor anything it
+ * could be joined through.
+ *
+ * **What this deletion cannot promise is the handset.** That identifier survives
+ * on the phone that had it, so the same handset used again is the same
+ * identifier. It names an installation and not a person, which is the answer to
+ * that, and whether it is the right answer is a question about the analytics
+ * record rather than about this deletion.
  */
 
 /** The engine's own route for deleting a sign-in identity. */
