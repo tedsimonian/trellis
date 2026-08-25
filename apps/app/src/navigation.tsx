@@ -10,7 +10,7 @@ import {
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { GardenSpace } from '@trellis/domain';
+import type { Container, GardenSpace } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -1028,6 +1028,34 @@ function useHeldSpace(spaceId: string): GardenSpace | undefined {
   return gardenOf(season).spaces.find((held) => held.id === spaceId);
 }
 
+/** One thing to plant in, and the bed the identifier says holds it. */
+interface HeldContainer {
+  /** The bed, or undefined where the identifier names none. */
+  readonly space: GardenSpace | undefined;
+  /** The thing in it, or undefined where either identifier names none. */
+  readonly container: Container | undefined;
+}
+
+/**
+ * The container two identifiers name, with the bed that holds it.
+ *
+ * Three routes reach a container by a pair of identifiers and every one of them
+ * has to say which half of the pair went missing, so the pair is read once here
+ * rather than three times: `missing` on the card is `space` where the bed itself
+ * has gone and `named` where the bed is there and the group in it is not.
+ *
+ * Both halves can be undefined at once and that is a race rather than a fault:
+ * the bed or the group went while the screen was opening. See `useHeldSpace`.
+ *
+ * @param spaceId - The bed.
+ * @param containerId - The thing in it.
+ * @returns Both, either of which may be undefined.
+ */
+function useHeldContainer(spaceId: string, containerId: string): HeldContainer {
+  const space = useHeldSpace(spaceId);
+  return { space, container: space?.containers.find((held) => held.id === containerId) };
+}
+
 /**
  * What one space is for, over the space it belongs to.
  *
@@ -1424,8 +1452,7 @@ function ContainerRoute({
   const { units } = useAccount();
   const openRemoval = useOpenRemoval();
   const { spaceId, containerId } = route.params;
-  const space = useHeldSpace(spaceId);
-  const container = space?.containers.find((held) => held.id === containerId);
+  const { space, container } = useHeldContainer(spaceId, containerId);
   const back = (): void => {
     navigation.goBack();
   };
@@ -1487,8 +1514,7 @@ function ContainerRestingRoute({
   const store = useSeasonStore();
   const today = deviceDateOf(useClock());
   const { spaceId, containerId } = route.params;
-  const space = useHeldSpace(spaceId);
-  const container = space?.containers.find((held) => held.id === containerId);
+  const { space, container } = useHeldContainer(spaceId, containerId);
   const back = (): void => {
     navigation.goBack();
   };
@@ -1536,8 +1562,7 @@ function ContainerAnswerRoute({
   const store = useSeasonStore();
   const today = deviceDateOf(useClock());
   const { spaceId, containerId, ask } = route.params;
-  const space = useHeldSpace(spaceId);
-  const container = space?.containers.find((held) => held.id === containerId);
+  const { space, container } = useHeldContainer(spaceId, containerId);
   const asked = container === undefined ? null : containerAsk(container, ask, units.preferences);
   const back = (): void => {
     navigation.goBack();
@@ -1547,7 +1572,11 @@ function ContainerAnswerRoute({
     return (
       <MissingAnswerScreen
         backLabel={BACK_FROM_CONTAINER_ANSWER}
-        missing="named"
+        // Which half went is read the way the other two container routes read
+        // it. This said `named` whatever had gone, so a gardener whose bed went
+        // while the screen was opening was told the group in it could not be
+        // found, about a bed that was no longer there either.
+        missing={space === undefined ? 'space' : 'named'}
         onBack={back}
         title={WHAT_IS_IN_THIS_BED}
       />

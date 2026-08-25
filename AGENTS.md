@@ -336,12 +336,39 @@ Deleting a token the platform has reported dead is the sending slice's job and t
 `0039_a_bed_can_rest.sql` adds `garden_spaces.resting_since`, `rest_offered_on` and `still_tending_said_on`, written only through `set_space_resting`, `record_rest_offer` and `set_still_tending`.
 `restingSpaces` in `packages/task-engine/src/resting.ts` is the one reader, and it takes the bed out before the generator and out of what the volume cap counts, so a resting bed releases nothing and spends none of the weekly budget: the gardener's hour goes to the beds they are still tending.
 It is a date rather than a flag, for the reason every other one-way answer in this product is: the day is what the bed's own band names, and starting again clears it.
-**The app never rests a bed by itself.**
+**Nothing rests a bed on a gardener who is still opening the app.**
 `apps/app/src/garden/offer-to-rest.ts` decides the offer and `scenario-offer-to-pause.html` is the card: after four whole weeks in which every one of them handed this bed work and nothing about it was answered, the day draws a band saying what it has seen and the gardener chooses.
 Five refusals and the offer is drawn only where all five hold, and two of them are worth knowing.
 It is never offered on a garden of one bed, because a gardener with one bed who has stopped answering has stopped using the product rather than stopped tending a bed.
 And it is refused unless every one of the four weeks really handed the bed something, because a bed nobody was asked about cannot have been ignored and a count of quiet days would fire on a February bed.
 The offer names one bed at a time, in the garden's own order, because the band is one sentence.
+
+**One thing in a bed can rest too, and it is the same act one level down.**
+`0044_resting_one_container_and_coming_back.sql` adds `containers.resting_since`, written only through `set_container_resting`, and `resolvePlantings` in `packages/task-engine/src/context.ts` is the one seam: a plant standing in a resting container is dropped before a single rule runs, so the container proposes nothing, releases nothing and spends none of the week.
+The captain asked for it on 25 August 2026, and what it answers is a gardener with one bed of eight containers who has finished with two of them and until now had no way to say so at all.
+It carries one date and not `0039`'s three, because the other two exist so the four-week offer cannot repeat and nothing offers to rest a container.
+`apps/app/src/garden/resting.ts` holds both grains and the container's own last block carries both acts, the reversible one in front of the one that cannot be undone.
+`garden-containers.html` heads that block `Removing`, from the day the row under it was the only one there, so the heading is `Resting and removing` here and the change is staged rather than two headings being kept for one pair of acts.
+Resting a group is deliberately not gated on the bed holding more than one, which is the one refusal the removal row beside it makes: a bed with nothing to plant in is not a bed, and a bed whose only group is resting is a bed with nothing in it to ask about.
+**A bed whose every container is resting is not a resting bed**, and neither field is derived from the other.
+Resting is what somebody said, which is what lets the band on a bed name a day and what makes one press undo it; a bed rested by arithmetic would carry a day nobody chose, and starting it again would leave every container still resting and the bed still silent.
+
+**The product rests a garden nobody has come back to, and the gardener can tell which rest is which.**
+`apps/app/src/garden/rest-while-away.ts` decides it and `use-rest-while-away.ts` is the edge, mounted at the app beside the season rather than on the Tasks screen, because a garden nobody plans for any more must not depend on which tab was opened first.
+The trigger is `awayFor` in `apps/app/src/day/away.ts` answering `season_turned` rather than a second reading of the same absence, so the threshold is **a whole growing season** and the figure is the climate cell's own `growing_season_days` rather than a number chosen here.
+`AWAY_LONG_ENOUGH_TO_REST` carries the reasoning: the product already asks at four weeks, the day already stops counting days at a season, and `season/trim.ts` has already thrown that plan's days away, so past it there is no plan being neglected because there is no plan.
+It rests every bed still being tended rather than one at a time, because it writes nothing anybody reads on its own and it has seen exactly as much of each bed as of the others, and it copies none of the offer's smallest-garden refusal, because a gardener gone a whole season is not a gardener being given up on.
+`garden_spaces.rested_while_away_on` is how the two rests are told apart, and it is a second write door rather than a third parameter, so who rested a bed is a property of the write path and never of what a caller claimed: `record_rest_while_away` sets both columns and refuses a bed that is already resting, and `set_space_resting` clears the mark whichever way it is answered.
+`placeOfGarden` in `day/away.ts` counts a bed the product rested as one that was being tended over the absence, because reading `isResting` alone would make the welcome depend on whether that rest landed before or after the band was drawn.
+
+**Coming back asks what happened, before anything is planned.**
+`apps/app/src/garden/coming-back.ts` raises one question about one bed, drawn on the day's quiet strip under the welcome and above the offer, and answered on the drawing `ui/asked-screen.tsx` already holds with neither answer marked, because the product raised the screen and marking the answer the bed stands on would mark the product's own decision as the gardener's.
+It sits under the welcome because that one is said on one morning and gone by the next while this stands until it is answered, and above every band that is likewise said once and then spent.
+The mark is what ends it: `rested_while_away_on` says both that the rest was the product's and that the question is still owed, and every answer clears it, so a bed is asked about once and a gardener who never answers is asked again rather than having the product decide a second time.
+**Anything the gardener does not answer stays exactly as the account holds it**, which is a property of the shape rather than a rule anybody keeps: both answers write one date on one bed and neither touches a planting.
+Nothing is asked about a plant, deliberately, because `voice-is-it-finished.html` already publishes that question and raising it here would be two askings of one question in two voices.
+What that leaves open is a hardy crop the account still holds as `active` through a whole absence, which is handed watering and picking cards again the moment the bed is picked back up; `packages/task-engine/src/finished.ts` is the surface that settles it and neither of its two triggers counts a season nobody was there for, so reaching that plant is a third trigger there rather than a second question here.
+`docs/design-requests/2026-08-25-resting-one-thing-in-a-bed.md` stages every sentence in all three of these that the design system does not publish.
 
 **A garden space has its own settings view, and what is fixed there is one sentence.**
 `apps/app/src/garden/space-settings.ts` decides it and `garden-space-settings.html` draws it: **anything the task generator reads to decide what to grow and when is fixed for the life of the space**, which is the captain's ruling of 24 August 2026.
