@@ -2,7 +2,6 @@ import {
   addDays,
   formatIsoDate,
   parseIsoDate,
-  type GardenSpace,
   type Planting,
   type StageEntryConditionKind,
   type StageKey,
@@ -482,6 +481,13 @@ export function standingOn(crop: CropRecord, planting: Planting, on: string): St
  * the result unconditionally and still write nothing on the ordinary day when
  * no plant in the garden crossed a stage.
  *
+ * **A garden is folded through `settledSpace` in `end.ts` and never here.** This
+ * file had a per-space fold of its own until 25 August 2026, walking every plant
+ * to one day, and that is the assumption an ending removes: a plant the first
+ * autumn frost ended never reaches the day being asked about, because it stops
+ * on the night that ended it. So the two things a day does to a garden are
+ * settled together, per plant, in the one place that knows the frost date.
+ *
  * @param crop - The curated record behind this planting.
  * @param planting - The planting as it stands.
  * @param on - The day being asked about, as `YYYY-MM-DD`.
@@ -495,35 +501,4 @@ export function advancedPlanting(crop: CropRecord, planting: Planting, on: strin
     current_stage_key: standing.stageKey,
     stage_entered_on: standing.enteredOn,
   };
-}
-
-/**
- * One space with each of its plants at the stage the day has brought it to.
- *
- * Both callers need the same fold and neither may write its own: the engine
- * grows a space as it walks the days of a plan, and the device grows the stored
- * one as real days pass, so two folds would be two answers to where a garden
- * stands. A crop the caller holds no record for is left exactly as it is, which
- * is the only honest answer when the spine it would be walked along is missing.
- *
- * The same object back where nothing moved, which is the ordinary day: a plant
- * crosses a stage a handful of times in a season.
- *
- * @param space - The space as the caller holds it.
- * @param crops - The curated record behind every crop it plants, keyed by slug.
- * @param on - The day being asked about, as `YYYY-MM-DD`.
- * @returns The space, with each planting at the stage it has reached.
- */
-export function advancedSpace(
-  space: GardenSpace,
-  crops: ReadonlyMap<string, CropRecord>,
-  on: string,
-): GardenSpace {
-  const plantings = space.plantings.map((planting) => {
-    const crop = crops.get(planting.crop_slug);
-    return crop === undefined ? planting : advancedPlanting(crop, planting, on);
-  });
-  return plantings.every((planting, at) => planting === space.plantings[at])
-    ? space
-    : { ...space, plantings };
 }
