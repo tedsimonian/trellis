@@ -7,7 +7,9 @@ import {
   ASK_BY_KIND,
   BLOCK_HEADING,
   COULD_NOT,
+  COULD_NOT_FINISH,
   ROW_NAME,
+  SIGN_IN_STAYED,
   WORDS_BY_KIND,
 } from './copy';
 import { removalAsk, type RemovalAskInput } from './ask';
@@ -66,7 +68,7 @@ describe('the account', () => {
   it('names the account rather than a bed, and never a gardener', () => {
     const ask = removalAsk(asking({ removal: { kind: 'account' } }));
     expect(ask?.ask).toBe(ASK_BY_KIND.account(ACCOUNT_NAME));
-    expect(ask?.failureSentence).toContain(ACCOUNT_NAME);
+    expect(ask?.failure.nothing_happened.sentence).toContain(ACCOUNT_NAME);
   });
 });
 
@@ -207,6 +209,15 @@ describe('every caller', () => {
     expect(removalAsk(asking({ removal: { kind: 'space', spaceId: 'gone' } }))).toBeNull();
   });
 
+  it('carries the words for the sign-in staying, on the one caller that has one', () => {
+    // The card is one drawing and the words are what change, so the map is
+    // total. Only the account can reach this half, because it is the only
+    // caller with a sign-in to lose; `write.ts` is where that is decided.
+    const ask = removalAsk(asking({ removal: { kind: 'account' } }));
+    expect(ask?.failure.the_sign_in_stayed.heading).toBe(COULD_NOT_FINISH);
+    expect(ask?.failure.the_sign_in_stayed.sentence).toBe(SIGN_IN_STAYED);
+  });
+
   it('heads the block with one heading, whatever is going', () => {
     for (const removal of [
       { kind: 'account' },
@@ -216,7 +227,7 @@ describe('every caller', () => {
     ] as const) {
       const ask = removalAsk(asking({ removal }));
       expect(ask?.heading).toBe(BLOCK_HEADING);
-      expect(ask?.failureHeading).toBe(COULD_NOT);
+      expect(ask?.failure.nothing_happened.heading).toBe(COULD_NOT);
       expect(ask?.act).toBe(WORDS_BY_KIND[removal.kind].act);
       expect(ask?.wayBack).toBe(WORDS_BY_KIND[removal.kind].wayBack);
     }

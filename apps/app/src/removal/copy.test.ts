@@ -9,6 +9,8 @@ import {
   ASK_BY_KIND,
   BACK_TO_YOUR_GARDEN,
   BLOCK_HEADING,
+  COULD_NOT,
+  COULD_NOT_FINISH,
   DELETE_ACCOUNT_ROW,
   DELETE_SPACE_ROW,
   LAST_SPACE_ROW,
@@ -16,6 +18,7 @@ import {
   PLACE_CLOSING,
   PLANT_CLOSING,
   ROW_NAME,
+  SIGN_IN_STAYED,
   WORDS_BY_KIND,
   stillHereSentence,
 } from './copy';
@@ -25,8 +28,8 @@ import {
  * rules.
  *
  * The design system publishes most of these on
- * `component-confirm-destructive.html` and it publishes none of the four this
- * file extends it with, so this is the only thing checking those four. The rules
+ * `component-confirm-destructive.html` and it publishes none of the six this
+ * file extends it with, so this is the only thing checking those six. The rules
  * are `voice-rules.html`'s, and the one that matters most here is the ban on
  * *failed*, because a screen about deleting things is where a maintainer is most
  * tempted to write it.
@@ -46,9 +49,12 @@ const EVERY_SENTENCE: readonly string[] = [
   ASK_BEFORE_THIS_SPACE_GOES,
   BACK_TO_YOUR_GARDEN,
   BLOCK_HEADING,
+  COULD_NOT,
+  COULD_NOT_FINISH,
   NOTHING_TO_TAKE_OUT,
   PLACE_CLOSING,
   PLANT_CLOSING,
+  SIGN_IN_STAYED,
   DELETE_ACCOUNT_ROW.label,
   DELETE_ACCOUNT_ROW.under,
   DELETE_SPACE_ROW.label,
@@ -102,7 +108,7 @@ describe('what the agent says before it takes something out', () => {
     expect(line).not.toContain('—');
   });
 
-  it.each([ACCOUNT_CLOSING, PLACE_CLOSING, PLANT_CLOSING, NOTHING_TO_TAKE_OUT])(
+  it.each([ACCOUNT_CLOSING, PLACE_CLOSING, PLANT_CLOSING, NOTHING_TO_TAKE_OUT, SIGN_IN_STAYED])(
     'keeps a body sentence inside the card body cap: %s',
     (line) => {
       expect(line.length).toBeLessThanOrEqual(tokens.renderRule.cardBodyMaxChars);
@@ -126,6 +132,20 @@ describe('what the agent says before it takes something out', () => {
     expect(said).toContain('every one of them');
     expect(said).toContain('the account itself');
     expect(said).toContain('get any of it back');
+  });
+
+  it('says what went and what is left where the sign-in stayed, and offers the press', () => {
+    // The one place on this screen where a failure is not good news. The
+    // gardener's garden really has gone, so the sentence has to say so before it
+    // offers anything, and the offer has to be a real one: pressing again is
+    // safe because `purge_profile` deletes a row that has already gone without
+    // complaint. See `removal/write.ts`.
+    const said = SIGN_IN_STAYED.toLowerCase();
+    expect(said).toContain('has gone');
+    expect(said).toContain('none of it comes back');
+    expect(said).toContain('press again');
+    // And it must not read as the other failure, which says nothing changed.
+    expect(said).not.toContain('exactly as it was');
   });
 
   it('names the thing in the failure, and says it is exactly as it was', () => {

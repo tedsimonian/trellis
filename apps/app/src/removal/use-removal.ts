@@ -10,7 +10,7 @@ import { useSeason, useSeasonStore } from '../use-season';
 
 import { removalAsk, type Removal, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
-import { performRemoval, type RemovalSteps } from './write';
+import { performRemoval, type RemovalFailure, type RemovalSteps } from './write';
 
 /**
  * The confirmation screen's own state: what it says, what it is doing, and what
@@ -36,8 +36,15 @@ export interface RemovalHandle {
   readonly ask: RemovalAsk | null;
   /** True while the account is being told, which is what the controls draw. */
   readonly working: boolean;
-  /** True where the last attempt did not happen, which draws the ruled card. */
-  readonly failed: boolean;
+  /**
+   * How far the last attempt got, or null where none has stopped.
+   *
+   * Not a boolean, because deleting an account is two writes to two services and
+   * the first can land while the second does not. The card in front of the
+   * gardener then has to say which, so `ask.failure` carries the words for each
+   * and this says which of them to draw.
+   */
+  readonly failed: RemovalFailure | null;
   /**
    * True while device storage has not answered yet.
    *
@@ -99,7 +106,7 @@ export function useRemoval(
   const clock = useClock();
   const { units } = useAccount();
   const [working, setWorking] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<RemovalFailure | null>(null);
   const today = deviceDateOf(clock);
   const log = record.log;
 
@@ -112,7 +119,7 @@ export function useRemoval(
 
   const run = async (): Promise<void> => {
     setWorking(true);
-    setFailed(false);
+    setFailed(null);
     const outcome = await performRemoval(steps, removal, clock.toISOString());
     if (outcome.kind === 'failed') {
       // No code reaches the surface, per `component-states.html`: the card says
@@ -121,12 +128,12 @@ export function useRemoval(
       // refused connection from a refused session.
       logFailure('removal', outcome.reason);
       setWorking(false);
-      setFailed(true);
+      setFailed(outcome.failure);
       return;
     }
     // The account is not folded here. Deleting it ends the session in the same
-    // act, and the third act of `performSignOut` clears everything this handset
-    // was holding, so there is no season left to take a space out of.
+    // act and lets this handset go with it, so there is no season left to take
+    // a space out of. See `deleteAccount` in `write.ts`.
     if (removal.kind !== 'account') store.remove(removal, today);
     setWorking(false);
     onDone();

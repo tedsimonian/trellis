@@ -6,12 +6,12 @@ import { UNKNOWN_REASON, performRemoval, type RemovalSteps } from './write';
 /**
  * What the account is told, and in which order.
  *
- * Two rules carry the whole file. Nothing here touches the season, so a write
+ * Three rules carry the whole file. Nothing here touches the season, so a write
  * that did not happen leaves the garden exactly as it was and the failure card
- * in front of the gardener is telling the truth. And the account is purged
- * before the session is ended, never after, because signing a gardener out first
- * would land them on the sign-in screen with an account that is still there and
- * nothing on any surface to say so.
+ * in front of the gardener is telling the truth. The account is purged before
+ * the sign-in identity is deleted and both before the session is ended, because
+ * each of those orders is the only one that leaves nothing behind. And a
+ * deletion that got half way says so rather than reporting a deletion.
  */
 
 const ON = '2026-08-24T09:00:00.000Z';
@@ -30,6 +30,10 @@ function stepsThatWork(made: Made, refuse: string | null = null): RemovalSteps {
       made.calls.push('purge');
       return Promise.resolve(answer);
     },
+    deleteIdentity: () => {
+      made.calls.push('identity');
+      return Promise.resolve(answer);
+    },
     archiveSpace: (spaceId) => {
       made.calls.push(`space ${spaceId}`);
       return Promise.resolve(answer);
@@ -46,13 +50,20 @@ function stepsThatWork(made: Made, refuse: string | null = null): RemovalSteps {
       made.calls.push('sign out');
       return Promise.resolve(SIGNED_OUT);
     },
+    forgetGardener: () => {
+      made.calls.push('forget');
+      return Promise.resolve(undefined);
+    },
   };
 }
+
+/** The whole account act, in the order the four calls have to happen in. */
+const THE_WHOLE_ACT = ['purge', 'identity', 'sign out', 'forget'];
 
 describe('each of the four callers', () => {
   it('makes one call, and only its own', async () => {
     for (const [removal, expected] of [
-      [{ kind: 'account' }, ['purge', 'sign out']],
+      [{ kind: 'account' }, THE_WHOLE_ACT],
       [{ kind: 'space', spaceId: 'back-beds' }, ['space back-beds']],
       [{ kind: 'container', spaceId: 'back-beds', containerId: 'pot' }, [`container pot ${ON}`]],
       [{ kind: 'planting', spaceId: 'back-beds', plantingId: 'basil' }, [`planting basil ${ON}`]],
@@ -66,29 +77,59 @@ describe('each of the four callers', () => {
 });
 
 describe('deleting the account', () => {
-  it('purges first and signs out second, never the other way round', async () => {
+  it('purges, then takes the sign-in, then ends the session, never another way round', async () => {
     const made: Made = { calls: [] };
     await performRemoval(stepsThatWork(made), { kind: 'account' }, ON);
-    expect(made.calls).toStrictEqual(['purge', 'sign out']);
+    expect(made.calls).toStrictEqual(THE_WHOLE_ACT);
   });
 
   it('leaves the gardener signed in with everything they had when the purge is refused', async () => {
     // The failure card in front of them says the account is still here, and it
     // has to be true: a sign-out here would put them on the sign-in screen with
-    // an account that was never deleted.
+    // an account that was never deleted, and an identity deleted here would
+    // leave a garden nobody can ever reach or delete.
     const made: Made = { calls: [] };
     const outcome = await performRemoval(
       stepsThatWork(made, 'permission denied'),
       { kind: 'account' },
       ON,
     );
-    expect(outcome).toStrictEqual({ kind: 'failed', reason: 'permission denied' });
+    expect(outcome).toStrictEqual({
+      kind: 'failed',
+      failure: 'nothing_happened',
+      reason: 'permission denied',
+    });
     expect(made.calls).toStrictEqual(['purge']);
   });
 
+  it('says the sign-in stayed rather than reporting a deletion', async () => {
+    // The captain's ruling of 25 August 2026 is that a deletion leaves nothing,
+    // the sign-in identity included. A purge that landed and an identity that
+    // did not is half of that, and reporting it as done would put the gardener
+    // on the sign-in screen able to sign straight back in.
+    const made: Made = { calls: [] };
+    const steps: RemovalSteps = {
+      ...stepsThatWork(made),
+      deleteIdentity: () => {
+        made.calls.push('identity');
+        return Promise.resolve({ error: { message: 'The platform kept it.' } });
+      },
+    };
+
+    const outcome = await performRemoval(steps, { kind: 'account' }, ON);
+
+    expect(outcome).toStrictEqual({
+      kind: 'failed',
+      failure: 'the_sign_in_stayed',
+      reason: 'The platform kept it.',
+    });
+    expect(made.calls).toStrictEqual(['purge', 'identity']);
+  });
+
   it('is removed even where the sign-out afterwards had something to report', async () => {
-    // By then the account is gone, so there is nothing left to press and nothing
-    // to retry. What that sign-out reports is a note about this handset.
+    // By then the account and the identity are gone, so there is nothing left to
+    // press and nothing to retry. What that sign-out reports is a note about
+    // this handset.
     const made: Made = { calls: [] };
     const steps: RemovalSteps = {
       ...stepsThatWork(made),
@@ -98,6 +139,25 @@ describe('deleting the account', () => {
       },
     };
     expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({ kind: 'removed' });
+  });
+
+  it('lets this handset go even where the session itself refused', async () => {
+    // This is where deleting an account parts from signing out. A sign-out that
+    // could not end the session leaves the device alone, because the gardener is
+    // still signed in and it is still their garden. Here the account behind that
+    // session has gone, so what is left on the phone is a garden whose owner no
+    // longer exists, and the next person to sign in would be shown it.
+    const made: Made = { calls: [] };
+    const steps: RemovalSteps = {
+      ...stepsThatWork(made),
+      endSession: () => {
+        made.calls.push('sign out');
+        return Promise.resolve({ kind: 'failed', message: 'That token names nobody.' });
+      },
+    };
+
+    expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({ kind: 'removed' });
+    expect(made.calls).toStrictEqual(THE_WHOLE_ACT);
   });
 });
 
@@ -112,7 +172,11 @@ describe('a write that did not happen', () => {
       { kind: 'space', spaceId: 'back-beds' },
       ON,
     );
-    expect(refused).toStrictEqual({ kind: 'failed', reason: 'that is not yours' });
+    expect(refused).toStrictEqual({
+      kind: 'failed',
+      failure: 'nothing_happened',
+      reason: 'that is not yours',
+    });
 
     const thrown = await performRemoval(
       {
@@ -122,7 +186,32 @@ describe('a write that did not happen', () => {
       { kind: 'space', spaceId: 'back-beds' },
       ON,
     );
-    expect(thrown).toStrictEqual({ kind: 'failed', reason: 'Network request failed' });
+    expect(thrown).toStrictEqual({
+      kind: 'failed',
+      failure: 'nothing_happened',
+      reason: 'Network request failed',
+    });
+  });
+
+  it('reports the sign-in stayed even where the engine could not be reached at all', async () => {
+    // The same two ways of failing, on the call that has to say something
+    // different: an engine that threw took no identity away, and the account it
+    // was asked about has already gone.
+    const made: Made = { calls: [] };
+    const outcome = await performRemoval(
+      {
+        ...stepsThatWork(made),
+        deleteIdentity: () => Promise.reject(new Error('Network request failed')),
+      },
+      { kind: 'account' },
+      ON,
+    );
+    expect(outcome).toStrictEqual({
+      kind: 'failed',
+      failure: 'the_sign_in_stayed',
+      reason: 'Network request failed',
+    });
+    expect(made.calls).toStrictEqual(['purge']);
   });
 
   it('has something to write in the log even where the client threw a bare value', async () => {
@@ -135,7 +224,11 @@ describe('a write that did not happen', () => {
       { kind: 'account' },
       ON,
     );
-    expect(outcome).toStrictEqual({ kind: 'failed', reason: UNKNOWN_REASON });
+    expect(outcome).toStrictEqual({
+      kind: 'failed',
+      failure: 'nothing_happened',
+      reason: UNKNOWN_REASON,
+    });
     expect(made.calls).toStrictEqual([]);
   });
 });

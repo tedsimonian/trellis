@@ -195,10 +195,15 @@ export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }):
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
             {/* Above the controls and never under them, because the upper
                 control is the retry the message offers. Two facts and no code:
-                what I could not do, and that the thing is still there. */}
-            {removal.failed ? (
-              <FailureCard heading={ask.failureHeading} sentence={ask.failureSentence} />
-            ) : null}
+                what I could not do, and what is still true. Which pair is drawn
+                is how far the act got, because a deleted account whose sign-in
+                stayed must not read as one where nothing happened. */}
+            {removal.failed === null ? null : (
+              <FailureCard
+                heading={ask.failure[removal.failed].heading}
+                sentence={ask.failure[removal.failed].sentence}
+              />
+            )}
             <ChoiceButton
               label={removal.working ? ask.working : ask.act}
               onPress={removal.act}

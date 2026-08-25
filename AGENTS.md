@@ -364,10 +364,38 @@ A garden space and a container are archived, a planting is written `removed`, an
 Four functions, each `SECURITY DEFINER` with a pinned `search_path` and each granted to `authenticated` alone: `archive_garden_space`, `archive_container`, `remove_planting`, and `purge_profile`, which `0006_grants_and_rls.sql` had written, revoked from `PUBLIC` and never granted to anybody, so nothing could call it.
 `archive_container` writes the plants standing in it out in the same statement and refuses the last live container in a space by name, because a space with nothing to plant in is a space the flows that add a plant cannot use.
 **`purge_profile` is the one act in the product that deletes anything**, and what it deletes is the `profiles` row and everything that hangs off it, the three append-only logs included, which is what lifting `trellis.allow_purge` is for.
-**It does not delete the auth user**, and nothing in this repository can: no migration here creates or references `auth.users`, so the sign-in identity is the platform's and survives.
-What a gardener gets back by signing in again is therefore a new empty profile from `ensure_profile` and nothing of their garden; `packages/db/src/probes.ts` proves the whole account leaves and that nobody else's garden moves.
-The device is only let go of once that write lands, and the session is ended after it rather than before, because ending it first would leave a gardener on the sign-in screen with an account still standing.
+**It does not delete the auth user and no migration can**, because no migration here creates or references `auth.users`: the sign-in identity is the platform's, and taking it away needs the admin API and the secret key.
+So a deletion is two writes, and `apps/engine` makes the second; see "Taking a sign-in identity away" below.
+`packages/db/src/probes.ts` proves the whole account leaves and that nobody else's garden moves, and it proves it by measuring rather than by naming tables; see "Nothing left behind is measured".
+The device is only let go of once both writes land, and the session is ended after them rather than before, because ending it first would leave a gardener on the sign-in screen with an account still standing.
 The device drops the thing outright rather than drawing it in some spent state, which is `apps/app/src/removal/gone.ts` and is what makes the confirmation's own promise true: the surface the thing was on is the receipt.
+
+**Nothing left behind is measured, because a probe that names fourteen tables proves nothing about the fifteenth.**
+`packages/db/src/left-behind.ts` names no table at all.
+It reads every foreign key the migrations declared, walks out from the gardener's own `profiles` row following every edge except the ones the schema writes `ON DELETE SET NULL`, collects each reached row's own identifier, and after the purge asks every uuid column in `public` whether it still holds one.
+`SET NULL` is the schema saying in as many words that the child may outlive its parent, so what is allowed to survive is found the same way and compared against one short written list, which is `OUTLIVES_A_GARDENER` in `probes.ts` and holds `agent_runs` alone.
+The sweep is over every uuid column rather than over the tables the walk reached, which is the half a list of tables can never do: a column carrying a gardener's identifier with no foreign key on it is unreachable from the graph and is exactly what the after-sweep sees.
+`packages/db/src/left-behind.test.ts` is what proves the instrument bites, over a schema built to be wrong in each of those ways, because finding nothing in the real migrations is also what an instrument measuring nothing would report.
+`0043_what_a_deleted_account_leaves_behind.sql` is what that measurement found: `crop_corrections.profile_id` was `ON DELETE SET NULL`, which is a row of a gardener's own words outliving them, and it is `ON DELETE CASCADE` now.
+
+**Taking a sign-in identity away is `apps/engine`, and it is there because of the credential rather than because of the schema.**
+Deleting an auth user needs Supabase's admin API and the secret key, which plan section 11.4 keeps out of the app bundle, and the same argument covers a credential that can delete any user at all.
+`packages/domain/src/identity.ts` is the one contract both ends read, so neither half writes the route or the answer shape twice, and `apps/engine/src/identity/` is the route: `remove.ts` is the rule with no Supabase in it, `steps.ts` is the wiring, and `handler.ts` is the Vercel function behind `api/identity.js`.
+**It refuses while a profile is still there**, which is what makes the ordering a property rather than a convention: the caller is read from their own token, the product is asked whether it still holds a profile for them, and only then is the identity taken.
+So an identity can never be deleted out from under a garden nobody could then reach or delete.
+The engine now bundles two routes rather than one, and `apps/engine/build.ts` holds both.
+
+**A deletion that got half way says so and does not report a deletion.**
+`apps/app/src/removal/write.ts` runs the four steps in the one order that leaves nothing behind: purge, identity, end the session, let this handset go.
+A purge that was refused stops with everything the gardener had, and an identity that stayed stops with `the_sign_in_stayed`, which draws its own failure card saying the garden has gone and the sign-in has not.
+**The second press is safe and that is a property**: `purge_profile` deletes a row that has already gone without complaining and `current_profile_id()` reads the session's own token rather than a table, so pressing the act again purges nothing and asks for the identity a second time.
+The handset is let go of unconditionally once the identity has gone, which is where this parts from `performSignOut`: that one leaves the device alone when the session call refuses, because the gardener is still signed in and it is still their garden, and here the account behind the session no longer exists, so what is left on the phone is a garden whose owner has gone.
+`EXPO_PUBLIC_ENGINE_URL` is where the engine answers and it is optional, so an app built before that deployment exists still builds; a deletion that cannot reach it stops with the sign-in intact and says so rather than reporting one that did not happen.
+
+**Whatever the analytics service knows a person by must not be derivable from anything a deletion removes.**
+The captain's ruling of 25 August 2026 keeps the analytics record, outside the product database, and that is only compatible with "there should be no way to restore it after" if the surviving record cannot be joined back to the person.
+So that identifier is minted independently rather than taken from `auth.uid()`, from `profiles.id` or from a hash of either, and it carries no personal data.
+`packages/domain/src/identity.ts` states it where both ends read it, and building the record itself is `trellis-analytics-posthog` rather than anything here.
 
 **A garden enters the database whole, through `create_garden`, or not at all.**
 `0017_garden_creation.sql` takes one `jsonb` document and writes the climate cell, the location, the space, its greenhouse profile, its containers and its plantings in one transaction, because a garden written in pieces can be written in half by a phone that loses signal.
@@ -583,6 +611,7 @@ As of suite 3 the record carries every judgement case in every round rather than
 `apps/engine` is the service that runs the pipeline on a schedule, and it is the only thing that writes a row into `tasks`.
 `apps/engine/README.md` is the whole of it: what the three jobs are, what one pass does in order, and what a deploy needs.
 It holds no second copy of any rule; it imports the packages that already exist and calls them.
+It serves two routes rather than one: the Inngest handler, and the one that takes a sign-in identity away when a gardener deletes their account, which is here for the credential it needs; see "Taking a sign-in identity away" under "The database".
 
 **Both of the engine's writes go through a `SECURITY DEFINER` function, not through a grant.**
 `promote_candidate` is the only door into `tasks` as of `0015`, which revoked the application role's INSERT; it reads the recorded candidate rather than trusting its caller, and it writes the release event itself.
@@ -2636,10 +2665,11 @@ Captain's decision, 14 August 2026.
 See `docs/licensing.md`.
 It is a release gate, not a preference.
 
-**The app bundle carries only the Supabase address and its publishable key.**
+**The app bundle carries only the Supabase address, its publishable key and the two addresses it calls.**
 Plan section 11.4.
-Provider keys, the gateway key and the Supabase secret key belong to `apps/engine`, because anything that costs money is called from where the money is spent.
-`apps/app/src/env-contract.ts` is what enforces it.
+Provider keys, the gateway key and the Supabase secret key belong to `apps/engine`, because anything that costs money is called from where the money is spent, and the same argument keeps a credential that can delete any user there.
+`apps/app/src/env-contract.ts` is what enforces it, and it is an allow list rather than a check: Zod strips what it does not declare, so a secret in the same file cannot travel with the values that do.
+`EXPO_PUBLIC_ENGINE_URL` is the second address and the app calls it in exactly one place, which is deleting an account; see "Taking a sign-in identity away".
 
 **The signed-in session lives in the phone's keystore, split across entries.**
 `apps/app/src/session/` is the whole of it: the chunking rule, the one-time move from the store the app used to use, and one wiring file that names a platform.
