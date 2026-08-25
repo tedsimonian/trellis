@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { canHoldAFinalPosition, differenceInDays } from '@trellis/domain';
+import { canHoldAFinalPosition, differenceInDays, lastDayHasPassed } from '@trellis/domain';
 import type {
   ClimateCell,
   ContainerKind,
@@ -638,7 +638,11 @@ function tooLateFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
   const year = facts.today.getUTCFullYear();
   const last = lastSowingThatMatures(crop, facts.climate, year);
   const needs = daysFromSowingToHarvest(crop);
-  if (last === null || needs === null || last.getTime() >= facts.today.getTime()) return null;
+  // The last sowing that still matures is a whole day, so it is over only once
+  // that day is. `lastDayHasPassed` is the one definition of when a day named as
+  // a deadline has gone, and reading the midnight that starts it instead is what
+  // put this whole module a day ahead of the plan.
+  if (last === null || needs === null || !lastDayHasPassed(last, facts.today)) return null;
   const frost = dateOfFirstAutumnFrost(facts.climate, year, crop.suitability.frost_tolerance);
   return {
     kind: 'too_late_this_year',

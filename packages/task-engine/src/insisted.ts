@@ -2,6 +2,7 @@ import type { CuratedRange } from '@trellis/crop-schema/pure';
 import {
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
+  lastDayHasPassed,
   parseIsoDate,
   type Planting,
   type TaskFamily,
@@ -116,7 +117,9 @@ function insistedSowing(
   // honour and the ordinary answer stands.
   if (opens.getTime() <= shutOn.getTime() || opens.getTime() > at.getTime()) return null;
   const closes = addDays(opens, runDays(family));
-  return at.getTime() > closes.getTime() ? null : { opens, closes };
+  // The run is open for the whole of the day it closes on, which is what
+  // `lastDayHasPassed` states once for every far end of a sowing window.
+  return lastDayHasPassed(closes, at) ? null : { opens, closes };
 }
 
 /** Days per week, for counting the record's own lead time forward. */

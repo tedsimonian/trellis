@@ -1,4 +1,9 @@
-import { WINDOW_BOUNDS_BY_FAMILY, addDays, type ClimateCell } from '@trellis/domain';
+import {
+  WINDOW_BOUNDS_BY_FAMILY,
+  addDays,
+  lastDayHasPassed,
+  type ClimateCell,
+} from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
 import type { GenerationContext } from './context.js';
@@ -383,6 +388,15 @@ function lateWindowOpens(crop: CropRecord, spring: SowWindow, last: Date): Date 
  * most of the year and the late one after it. A crop past both has no sowing
  * left this season.
  *
+ * **A window is open for the whole of the day it closes on.** `closes` is the
+ * midnight that starts that day rather than the instant it ends, so comparing an
+ * instant against it directly threw the closing day away from one millisecond
+ * past midnight. It read correctly only for a caller holding a midnight of its
+ * own, which the season replay does and the scheduled pass does not: the pass
+ * runs at five in the gardener's morning, so on the last day of a window it
+ * refused the very sowing the replay had planned. `lastDayHasPassed` is the one
+ * definition of when a day named as a deadline is over.
+ *
  * @param crop - The curated record.
  * @param climate - The cell being planned against, guard already applied.
  * @param at - The instant the pass is running at.
@@ -396,7 +410,7 @@ export function nextSowWindow(
   weeks: CuratedRange,
 ): SowWindow | null {
   const windows = outdoorSowWindows(crop, climate, at.getUTCFullYear(), weeks);
-  return windows.find((window) => window.closes.getTime() >= at.getTime()) ?? null;
+  return windows.find((window) => !lastDayHasPassed(window.closes, at)) ?? null;
 }
 
 /**

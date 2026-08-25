@@ -13,10 +13,12 @@ import {
   canHoldAFinalPosition,
   dayAndShortMonth,
   differenceInDays,
+  endOfLastDay,
   formatIsoDate,
   formatMeasurement,
   isFinalPosition,
   isResting,
+  lastDayHasPassed,
   lastUsableDate,
   parseIsoDate,
   type ForecastDay,
@@ -346,7 +348,10 @@ interface BandedWindow {
  * The band closes at the end of its own last day rather than at the midnight
  * that starts it. That is the same day the rules' own hold gates still offer the
  * job on, and it is the day the copy names, so the gardener keeps the whole of
- * the closing day rather than losing it to an off-by-one.
+ * the closing day rather than losing it to an off-by-one. `endOfLastDay` is that
+ * instant, and it is read from `@trellis/domain` rather than added here, because
+ * every gate that decides whether a band is over has to reach the same midnight
+ * this one clamps a card to.
  *
  * @param family - The task family, which supplies the floor and the ceiling.
  * @param start - When the window opens.
@@ -361,7 +366,7 @@ function windowWithinBand(
   bandCloses: Date,
 ): BandedWindow {
   const unclamped = windowFor(family, start, requestedDays);
-  const bandEnds = addDays(bandCloses, 1);
+  const bandEnds = endOfLastDay(bandCloses);
   if (unclamped.end.getTime() <= bandEnds.getTime()) return { ...unclamped, clamped: false };
   return { start, end: bandEnds, clamped: true };
 }
@@ -1013,7 +1018,7 @@ function chainEnd(facts: SuccessionFacts): string {
  * summer. It is offered on the day it is due and not before.
  */
 function successionHold(context: GenerationContext, facts: SuccessionFacts): string | null {
-  if (context.at.getTime() > facts.closes.getTime()) {
+  if (lastDayHasPassed(facts.closes, context.at)) {
     return `sowing this crop again stopped for the season on ${chainEnd(facts)}`;
   }
   if (facts.due.getTime() > facts.closes.getTime()) {
@@ -1136,7 +1141,7 @@ function sowIndoorHold(
   window: IndoorSowWindow,
   lastSowingOn: string | null,
 ): HoldDecision | null {
-  if (context.at.getTime() > window.closes.getTime()) {
+  if (lastDayHasPassed(window.closes, context.at)) {
     // No note. A sowing window that has shut is the ending `sowing-closed.ts`
     // already reads on the phone off the same judgement, and it draws it on the
     // chip and files it in the diary. A second copy on the wire would be a
@@ -2878,7 +2883,10 @@ function pushAcquire(builder: Builder, need: SupplyNeed): void {
     hold(builder, 'acquire', need.item, reason);
     return;
   }
-  if (context.at.getTime() > inHandBy.getTime()) {
+  // The whole of the in-hand day, because `windowWithinBand` below clamps this
+  // card to the end of that same day: a gate reading the midnight that starts it
+  // would refuse the card on the one day the clamp was written to keep.
+  if (lastDayHasPassed(inHandBy, context.at)) {
     hold(builder, 'acquire', need.item, acquisitionIsOverReason(need, dates, label));
     return;
   }

@@ -2,6 +2,7 @@ import {
   SOWING_LOOKAHEAD_DAYS,
   WINDOW_BOUNDS_BY_FAMILY,
   addDays,
+  lastDayHasPassed,
   mediaForContainer,
   type Container,
   type GrowingMedium,
@@ -268,7 +269,11 @@ function indoorStart(context: GenerationContext, item: ResolvedPlanting): Sowing
  */
 function sowingOpensFor(context: GenerationContext, item: ResolvedPlanting): SowingStart | null {
   const starts = sowingStarts(context, item);
-  const open = starts.find((start) => start.lastChance.getTime() >= context.at.getTime());
+  // A chance lasts the whole of the day it runs out on, which is the same
+  // reading `nextSowWindow` takes of the window that dated it. Comparing the
+  // instant against that day's opening midnight instead dropped the chance a day
+  // early, and the seed job would then be dated against the chance behind it.
+  const open = starts.find((start) => !lastDayHasPassed(start.lastChance, context.at));
   return open ?? starts[starts.length - 1] ?? null;
 }
 

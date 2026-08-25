@@ -1628,6 +1628,18 @@ The garden row read the end instant straight until 2026-08-18 and so was a day l
 `apps/app/src/ui/last-day.test.tsx` drives all four drawn surfaces and `apps/app/src/day/last-day.test.ts` asks the same question from nine hours either side of UTC, because reading the last instant in the device's zone would put every gardener east of UTC a day out.
 The same rule sets where "closing this week" turns: `daysLeft` in `apps/app/src/day/window.ts` counts to that day, and `day/day.ts` ranks a job and justifies a quiet day off the same count.
 
+**A day named as a deadline lasts the whole of that day, and `lastDayHasPassed` is where that is said once.**
+`endOfLastDay` beside it in `@trellis/domain` is the instant such a day runs out, which is the midnight after it, and the pair is the inverse of `lastUsableDate` above: one turns a window's exclusive end into the day a gardener reads, and the other turns a day the product named back into the instant it stops being true.
+A sowing window's `closes` is the midnight that **starts** its own last day, so comparing an instant against it directly called the whole of that day gone.
+That read correctly only for a caller holding a midnight of its own, which is why it survived: `replaySeason` steps at UTC midnight and agreed with itself, and every test in the engine built its context at midnight too, while the crop shortlist reads the phone's own clock and the scheduled pass runs at five in the gardener's morning.
+MVP walkthrough 11 measured what it cost: on 30 August 2027 a garden created that day was handed the radish sowing and picked it fifteen days before the frost, and the shortlist told the same gardener there was nothing left to sow this year.
+Eight comparisons took it and every one now asks the same question: `nextSowWindow`, `sowingOutlookFor`, the hold gates behind sowing under cover and the succession chain, the acquisition's in-hand day and the chance it is dated against, the run `insisted.ts` opens after a window has shut, and the shortlist's own countback in `apps/app/src/onboarding/shortlist.ts`.
+`windowWithinBand` already clamped a card to the end of the closing day and now reads `endOfLastDay` for it, so the gate that decides a band is over and the clamp that keeps the last day of it cannot come apart.
+**The frame is UTC and the residual is stated rather than closed.**
+A garden's own calendar day is what `GenerationContext.today` carries and none of these comparisons reads it, so west of UTC the last hours of the gardener's own closing day fall past the UTC midnight that ends it.
+That is the same blind spot recorded above against the three heat readers, and moving it is a decision about carrying `today` through the whole engine rather than a fix.
+`apps/app/src/onboarding/last-day-to-sow.test.ts` holds both readings on both sides of the boundary day, and `packages/task-engine/src/last-day-of-a-sowing-window.test.ts` asks the two engine readings at every hour of it.
+
 **The day the screen is about is today, and there is no fallback to anything else.**
 The captain settled it on 24 August 2026 and `scenario-coming-back.html` states it: today is the day the gardener is standing in, and the date, the weather, the window bars, the kickers, the sheet and the answers all speak for it.
 The screen fell back to the last day the plan reached until 25 August 2026, so a gardener opening the app on 20 April 2028 read 14 October 2027 at the top, drawn as though it were this morning with nothing marked late; four different future dates all drew the same stale October.
