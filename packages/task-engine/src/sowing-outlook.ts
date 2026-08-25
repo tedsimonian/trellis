@@ -1,4 +1,9 @@
-import { canHoldAFinalPosition, type ClimateCell, type Exposure } from '@trellis/domain';
+import {
+  canHoldAFinalPosition,
+  lastDayHasPassed,
+  type ClimateCell,
+  type Exposure,
+} from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
@@ -16,9 +21,12 @@ import { SOW_INDOOR_FIELDS, sowDirectFields } from './sowing-confidence.js';
  * release a sowing job cannot come to different conclusions about the same crop
  * on the same day.
  *
- * Two separate faults have now walked in through exactly that gap, and both
- * looked identical to the gardener: the crop is picked, no sowing job is ever
- * offered for it, and there is no Done to press.
+ * Four separate faults have now walked in through exactly that gap. The first
+ * three looked identical to the gardener: the crop is picked, no sowing job is
+ * ever offered for it, and there is no Done to press. The fourth is that one
+ * held up to a mirror, and it is the disagreement this seam exists to make
+ * impossible: on one day of the year the plan sowed the crop and the shortlist
+ * said there was nothing left to sow.
  *
  * The first was confidence. `validateCandidates` refuses a candidate citing a
  * field the record marks `field_confidence: low`, and until 20 August 2026 the
@@ -38,6 +46,18 @@ import { SOW_INDOOR_FIELDS, sowDirectFields } from './sowing-confidence.js';
  * and the shortlist modelled no exposure at all, so a windowsill was counted
  * every direct sowing in the catalogue. Fourteen of the thirty-five curated
  * records state no other way of starting.
+ *
+ * The fourth was the time of day, and it is the one fault of the four that did
+ * not come from this module modelling something the rules did not. Both sides
+ * asked the same question and one of them held a real clock: a sowing window's
+ * `closes` is the midnight that starts its own last day, so comparing an instant
+ * against it threw that whole day away. The season replay steps at UTC midnight
+ * and agreed with itself; the shortlist reads the phone's own clock, so on
+ * 30 August 2027 it told a Minneapolis gardener there was nothing left to sow
+ * while a garden created that same day was handed the radish sowing and picked
+ * it fifteen days before the frost. `lastDayHasPassed` in `@trellis/domain` is
+ * the one definition of when a day named as a deadline is over, and every reader
+ * of a sowing window's far end now asks it.
  *
  * **A bed under glass is a final position, as of 20 August 2026.** The gate was
  * `exposure === 'outdoor'` when the fault above was closed, which was
@@ -423,7 +443,7 @@ export function sowingOutlookFor(
   const ways = waysReachingTheGround(crop, here, exposure);
   if (ways.length === 0) return { kind: 'never_reaches_the_ground' };
 
-  const ahead = ways.filter((way) => way.closes.getTime() >= at.getTime());
+  const ahead = ways.filter((way) => !lastDayHasPassed(way.closes, at));
   if (ahead.length > 0) return whileSomethingIsAhead(ahead, at);
 
   const last = latestOf(ways.filter((way) => !way.silenced));

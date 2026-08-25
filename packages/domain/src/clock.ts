@@ -84,6 +84,51 @@ export function differenceInDays(from: Date, to: Date): number {
 }
 
 /**
+ * The instant a deadline named as a day runs out, which is the midnight after it.
+ *
+ * The companion of `lastUsableDate`, and the inverse of it. That function takes
+ * a window's exclusive end instant and answers the day a gardener is told;
+ * this takes a day the product has named as a deadline and answers the instant
+ * it stops being true. Between them the same day means the same thing whichever
+ * end it is read from.
+ *
+ * Every deadline in this product that is stated as a day is inclusive of the
+ * whole of that day: a sowing window closing on 30 August is open all day on
+ * 30 August, which is what `windowWithinBand` in the task engine already says
+ * about the band it clamps a card to.
+ *
+ * Read in UTC, because that is the zone every one of those days is placed in:
+ * `parseIsoDate` and `addDays` put a day at midnight UTC, and the engine's own
+ * windows sit on UTC day boundaries so that a season can be replayed.
+ *
+ * @param lastDay - The last day the thing is still true, at UTC midnight.
+ * @returns The instant it stops being true, which is the next UTC midnight.
+ */
+export function endOfLastDay(lastDay: Date): Date {
+  return addDays(lastDay, 1);
+}
+
+/**
+ * Whether a deadline named as a day has already gone at this instant.
+ *
+ * **A day compared against an instant is the off-by-one this exists to end.**
+ * A deadline is stored as the midnight that *starts* its own last day, so
+ * `at > lastDay` is true from one millisecond past that midnight and calls the
+ * whole of the last day gone. It only ever read correctly where the caller
+ * happened to hold a midnight of its own, which is why the season replay agreed
+ * and every reader holding a real clock did not: on 30 August 2027 the plan
+ * sowed a Minneapolis radish and the crop shortlist, asked at any time of day,
+ * said there was nothing left to sow this year.
+ *
+ * @param lastDay - The last day the thing is still true, at UTC midnight.
+ * @param at - The instant being asked about.
+ * @returns True once that day is over.
+ */
+export function lastDayHasPassed(lastDay: Date, at: Date): boolean {
+  return at.getTime() >= endOfLastDay(lastDay).getTime();
+}
+
+/**
  * The weekdays spelled out, in the order `Date.getUTCDay` returns them.
  *
  * Written out rather than read from `Intl`, which Hermes does not ship on every
