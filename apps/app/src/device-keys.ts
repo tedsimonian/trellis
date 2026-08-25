@@ -173,6 +173,31 @@ export const THEME_CHOICE_KEY = 'trellis.theme-choice.v1';
 export const BRIGHT_LIGHT_KEY = 'trellis.bright-light.v1';
 
 /**
+ * Where the name this installation is measured under is kept.
+ *
+ * The handset's, and the two reasons are worth keeping apart.
+ *
+ * The first is what it is. It names an installation of this app rather than a
+ * person: it is drawn from nothing the gardener told the product, it is not
+ * derived from the account, and two gardeners who sign in on one handset one
+ * after the other are measured under it as one installation, which is what the
+ * word means and is less than a per-person name would say rather than more.
+ *
+ * The second is what has to stay true when an account goes. `purge_profile` is
+ * the one act in this product that deletes anything, and what it deletes is a
+ * gardener's whole account. The measurements this name sits on have to survive
+ * that carrying nobody, so the name must not be reachable from anything the
+ * deletion removes and must not be removed with it. A `gardener` key would fail
+ * both halves: it is cleared by `forgetGardenerState`, so the next launch would
+ * mint a second name and the record of one installation would read as two.
+ *
+ * Version 1, and a shape that changes gets a version 2 rather than a migration.
+ * Throwing this away costs one installation being counted as two, which is the
+ * cheapest thing on this list to lose.
+ */
+export const ANALYTICS_INSTALLATION_KEY = 'trellis.installation.v1';
+
+/**
  * Every key, with its owner.
  *
  * The unit settings are the one classification worth stating outright: they read
@@ -186,6 +211,10 @@ export const BRIGHT_LIGHT_KEY = 'trellis.bright-light.v1';
  * is an override of this phone's own behaviour and belongs to the phone. The
  * bright-light answer is the same fact one step further out: it says whether
  * that measurement is allowed to decide anything on this handset at all.
+ *
+ * The installation's name is the handset's for a reason of its own, and it is
+ * the one entry here where the classification is load bearing rather than tidy.
+ * See its own note above.
  */
 export const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: SEASON_KEY, owner: 'gardener' },
@@ -198,6 +227,7 @@ export const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: AWAY_KEY, owner: 'gardener' },
   { key: THEME_CHOICE_KEY, owner: 'handset' },
   { key: BRIGHT_LIGHT_KEY, owner: 'handset' },
+  { key: ANALYTICS_INSTALLATION_KEY, owner: 'handset' },
 ];
 
 /** Everything one gardener told this phone, which a sign-out takes away. */

@@ -5,8 +5,9 @@ import type {
   Location as GardenLocation,
   UnitPreferences,
 } from '@trellis/domain';
-import { useReducer } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 
+import { recordAnalytics } from '../analytics/use-analytics';
 import { placeFor } from '../garden/identities';
 import { readIdentities, rememberSpace } from '../garden/identity-store';
 import { readMeasuredCell } from '../garden/measured-cell-store';
@@ -36,7 +37,8 @@ import { placeFinder } from './place-finder';
 import { forecastFor, plannedSeason } from './season-for';
 import type { ShortlistRow } from './shortlist';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
-import type { FlowKind } from './steps';
+import type { FlowKind, OnboardingRoute } from './steps';
+import { countsAsAStep, stepOf } from './steps';
 
 /**
  * The whole flow's state, and the four things that talk to the outside world.
@@ -363,6 +365,43 @@ export interface FlowOptions {
 }
 
 /**
+ * Records which steps of a flow a gardener actually got to.
+ *
+ * Setting up is the longest thing this product asks of anybody before it has
+ * given them anything, and nothing today can say which of the seven steps
+ * somebody stops at. This is the whole of the answer to that: the flow, and a
+ * step number off `steps.ts`, and nothing else. No answer given on any of those
+ * screens travels with it, so the measurement says where a gardener got to and
+ * nothing at all about the garden they were describing.
+ *
+ * Each step is recorded once per flow rather than once per screen, and the two
+ * differ: step 3 of the first flow takes several screens and the gardener was
+ * promised seven steps, so a screen apiece would count a step the product never
+ * claimed to have. The set is what makes walking back and forward over one step
+ * one arrival rather than three.
+ *
+ * The preface is not a step and is left out here for exactly the reason
+ * `countsAsAStep` leaves it out of the counter: it asks nothing.
+ *
+ * @param kind - Which flow.
+ * @param route - The screen the flow is on.
+ */
+function useStepsReached(kind: FlowKind, route: OnboardingRoute): void {
+  // Every step already recorded. A ref rather than state, because nothing here
+  // is drawn and a re-render would be a measurement changing what a gardener
+  // sees.
+  const recorded = useRef<Set<number>>(new Set());
+
+  useEffect(() => {
+    if (!countsAsAStep(route)) return;
+    const step = stepOf(kind, route);
+    if (recorded.current.has(step)) return;
+    recorded.current.add(step);
+    recordAnalytics({ name: 'setting.up.reached', flow: kind, step });
+  }, [kind, route]);
+}
+
+/**
  * The flow.
  *
  * @param options - Which flow, the units, what is carried over and the two ways out.
@@ -373,6 +412,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
   const [state, dispatch] = useReducer(reduce, start ?? startFor(kind, carried));
   const clock = useClock();
   const store = useSeasonStore();
+  useStepsReached(state.kind, state.cursor.route);
 
   /**
    * The location question, which this flow shares with changing a city.
@@ -590,7 +630,14 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       // after every answer has been given, so what the gardener needs told is
       // that their answers are still here.
       dispatch({ type: 'failed', message: COULD_NOT_FINISH });
+      return;
     }
+    // The other end of the measurement `useStepsReached` takes. It is recorded
+    // here rather than where the account is written, because the gardener has a
+    // garden the moment the device holds one: a write that did not reach the
+    // account is a garden still whole on the phone, and counting that as an
+    // abandoned flow would say something untrue about the product.
+    recordAnalytics({ name: 'setting.up.finished', flow: state.kind });
   };
 
   return {
