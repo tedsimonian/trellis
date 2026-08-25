@@ -3,11 +3,13 @@
 The service that runs the Trellis task pipeline on a schedule.
 
 It is the only thing in this product that decides _when_, and the only thing that writes a row into `tasks`.
+It also holds one route that is not a schedule at all, which is where a gardener's sign-in identity is deleted.
 Everything it decides _what_ with is a package that already exists: it imports `@trellis/task-engine`, `@trellis/agent`, `@trellis/climate`, `@trellis/weather` and `@trellis/domain`, and it holds no second copy of any rule in any of them.
 
 ## What it does
 
-Four things, and the first two are the same pipeline behind two different triggers.
+Five things.
+The first two are the same pipeline behind two different triggers, and the last one is not the pipeline at all.
 
 **The daily pass, per timezone bucket.**
 `src/functions/daily-pass.ts`.
@@ -34,6 +36,41 @@ A window that closed with nobody answering gets a status event and a diary entry
 It waits first, though.
 A closed window is when the gardener is about to be asked, and `observe.confirm` raises that question after the family's own grace period, so expiring inside that span would expire a job the product is still asking about.
 `confirmationOpportunityDays` in the task engine is the whole span, and the sweep and the season simulator read the one definition.
+
+**Deleting a sign-in identity.**
+`src/identity/`.
+An HTTP route rather than a job, called by the gardener's own phone at the end of deleting their account, because the credential that can delete an auth user lives here and never in the app.
+It is the whole of the next section.
+
+## Taking a sign-in identity away
+
+**`/api/identity` is the second route this service has, and the only one a gardener's own phone calls.**
+`src/identity/` is the whole of it: `remove.ts` decides, `steps.ts` is the wiring, and `handler.ts` is the route.
+
+Deleting an account has two halves and the migrations can reach only one of them.
+`purge_profile` takes the `profiles` row and everything hanging off it, and no migration in this repository creates or references `auth.users`, so the sign-in identity is the platform's own record and survived it.
+Signing in again then handed the same person a new empty profile under the identity they already had, which is not a deletion.
+The captain settled on 25 August 2026 that a deletion leaves nothing, the identity included.
+
+**It is here because the credential is here.**
+Deleting an auth user needs Supabase's admin API and the secret key, and plan section 11.4 keeps that key in this service: the app bundle carries the project address and the publishable key and nothing else, which `apps/app/src/env-contract.ts` makes a property of the build rather than a rule somebody keeps.
+A credential that can delete any user in the project is that same argument one turn harder.
+
+**It refuses while the product still holds a profile for the caller.**
+That is what makes the order a property rather than a convention: the phone purges the account, then asks for the identity, then ends the session, and a caller asking in any other order is refused.
+An identity deleted first would leave a garden in the database with nobody able to sign in and reach it, and `purge_profile` is granted to the gardener alone, so nothing could ever delete it afterwards.
+
+**The caller is read from the session and never from a request body**, so there is no identifier for a caller to name and a gardener can only ever delete their own identity.
+That is the ownership rule every `SECURITY DEFINER` function in `supabase/migrations` keeps, made here by having nothing else to read rather than by a predicate.
+
+**An identity the platform says it has never heard of counts as gone.**
+What matters is that there is none left rather than which attempt took it, and a gardener whose profile has already gone has nothing left to press.
+
+**It is deliberately not served by `src/handler.ts`.**
+That file is Inngest's, and the first thing it does is `refuseUnrunnableSchedules()`, which declines the whole route where a deployment holds no credentials for a cron.
+This route is neither a cron nor Inngest's, so it answers on its own entry and a deployment stood down from the crons can still let a gardener leave.
+It is bundled separately for the same reason, because one shared bundle would put the scheduler, its function list and every package it reaches into the cold start of a route that deletes one record.
+`maxDuration` in `vercel.json` is 30 seconds rather than the scheduler's 300, because this route is two round trips with a gardener watching a control and a longer ceiling would only hold a phone open on a request that has already failed.
 
 ## Where the hourly crons run
 
@@ -217,16 +254,16 @@ Every workspace package here declares `"exports": { ".": "./src/index.ts" }`, wh
 Vercel's Node builder compiles the entry it is given and rewrites that file's relative imports, but it does not compile TypeScript reached through `node_modules`, so a deployed function was left importing `@trellis/agent/src/index.ts` and exited before the handler ran.
 `build.ts` is one esbuild invocation that resolves that at the one Node consumer, and nothing else in the repository changes shape for it: the phone still bundles through Metro, and `pnpm engine:dev` and `pnpm engine:pass` still run this source through `tsx`.
 
-Three files, and which is committed matters.
-`src/handler.ts` is the source, `dist/inngest.js` is the bundle, and `api/inngest.js` is two lines re-exporting it.
-**The last of those is committed and the bundle is not**, because Vercel matches `api/` against the tree it cloned before any build command runs: a generated entry there is a function the deployment never finds, and a build from a clean checkout produced a service with no route at all.
+Three files per route, and which is committed matters.
+`src/handler.ts` is the scheduler's source, `dist/inngest.js` is its bundle, and `api/inngest.js` is two lines re-exporting it; `src/identity/handler.ts`, `dist/identity.js` and `api/identity.js` are the same three for the identity route.
+**The entries under `api/` are committed and the bundles are not**, because Vercel matches `api/` against the tree it cloned before any build command runs: a generated entry there is a function the deployment never finds, and a build from a clean checkout produced a service with no route at all.
 
-`dist/inngest.js` does not exist in a fresh checkout, so that re-export is the one import in this repository nothing can resolve statically.
-`ignoreUnresolvedImports` in `.fallowrc.json` names it, which is the setting fallow documents for a generated specifier; nothing else is exempt.
+Neither bundle exists in a fresh checkout, so those two re-exports are the only imports in this repository nothing can resolve statically.
+`ignoreUnresolvedImports` in `.fallowrc.json` names both, which is the setting fallow documents for a generated specifier; nothing else is exempt.
 
-The bundle's own path is not free either.
+A bundle's own path is not free either.
 `@trellis/config` resolves the repository root by counting directories up from its own file, bundling inlines that count, and the deployed function reads `data/models` off that root.
-`build.ts` refuses to emit at a depth that would move it.
+`build.ts` refuses to emit either bundle at a depth that would move it.
 
 **Nothing is listed in `includeFiles` and nothing should be.**
 Measured on 2026-08-13 against the real builder: a glob reaching outside the project root, which `../../data/models/**` did, is recorded in the function's `filePathMap` and the files are never copied in, so the registry the review pass needs was absent.

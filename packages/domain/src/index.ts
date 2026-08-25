@@ -8,6 +8,7 @@ export * from './entitlements.js';
 export * from './climate.js';
 export * from './garden.js';
 export * from './held.js';
+export * from './identity.js';
 export * from './notifications.js';
 export * from './task.js';
 export * from './units.js';
