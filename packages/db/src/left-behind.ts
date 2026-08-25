@@ -31,7 +31,7 @@ import type { PGlite } from '@electric-sql/pglite';
  */
 
 /** One foreign key, as the catalogue holds it. */
-export interface ForeignKeyEdge {
+interface ForeignKeyEdge {
   /** The table holding the reference. */
   readonly child: string;
   /** The column holding it. */
@@ -118,7 +118,7 @@ const UUID_COLUMNS = `
  * @param db - The probe database.
  * @returns One entry per foreign key in `public`.
  */
-export async function foreignKeys(db: PGlite): Promise<readonly ForeignKeyEdge[]> {
+async function foreignKeys(db: PGlite): Promise<readonly ForeignKeyEdge[]> {
   const rows = await db.query<{
     child: string;
     child_column: string;
@@ -148,7 +148,7 @@ async function columnList(db: PGlite, sql: string): Promise<readonly UuidColumn[
 }
 
 /** Every uuid column anywhere in `public`. */
-export async function uuidColumns(db: PGlite): Promise<readonly UuidColumn[]> {
+async function uuidColumns(db: PGlite): Promise<readonly UuidColumn[]> {
   return columnList(db, UUID_COLUMNS);
 }
 
@@ -238,6 +238,51 @@ export async function tablesCarriedAway(db: PGlite): Promise<ReadonlySet<string>
 }
 
 /**
+ * Adds identifiers to what a table is known to hold.
+ *
+ * @param held - What each table is known to hold so far, changed in place.
+ * @param table - The table these identifiers name rows of.
+ * @param ids - The identifiers reached.
+ * @returns True where at least one of them was not already held.
+ */
+function noteHolding(
+  held: Map<string, Set<string>>,
+  table: string,
+  ids: readonly string[],
+): boolean {
+  const known = held.get(table) ?? new Set<string>();
+  const before = known.size;
+  for (const id of ids) known.add(id);
+  held.set(table, known);
+  return known.size !== before;
+}
+
+/**
+ * Follows one reference one step out from what is already held.
+ *
+ * A reference whose parent nothing is held for reaches nothing, and one whose
+ * child names its rows by something other than a uuid cannot be followed at all,
+ * because there would be no identifier to carry on with.
+ *
+ * @param db - The probe database.
+ * @param edge - The reference being followed.
+ * @param held - What each table is known to hold so far, changed in place.
+ * @param identities - Each table's own uuid primary key, where it has one.
+ * @returns True where it reached a row that was not already held.
+ */
+async function followed(
+  db: PGlite,
+  edge: ForeignKeyEdge,
+  held: Map<string, Set<string>>,
+  identities: ReadonlyMap<string, string>,
+): Promise<boolean> {
+  const identity = identities.get(edge.child);
+  const parentIds = [...(held.get(edge.parent) ?? [])];
+  if (identity === undefined || parentIds.length === 0) return false;
+  return noteHolding(held, edge.child, await reachedThrough(db, edge, parentIds, identity));
+}
+
+/**
  * Walks out from one gardener's profile row, collecting what cannot outlive it.
  *
  * Breadth first over the foreign key graph, following only the edges that carry
@@ -250,10 +295,7 @@ export async function tablesCarriedAway(db: PGlite): Promise<ReadonlySet<string>
  * @returns Every uuid naming one of their own rows.
  * @throws {Error} When the graph did not settle, which means it holds a cycle.
  */
-export async function everythingUnder(
-  db: PGlite,
-  profileId: string,
-): Promise<readonly string[]> {
+export async function everythingUnder(db: PGlite, profileId: string): Promise<readonly string[]> {
   const edges = (await foreignKeys(db)).filter((edge) => !edge.outlivesTheParent);
   const identities = await identityColumns(db);
   const held = new Map<string, Set<string>>([['profiles', new Set([profileId])]]);
@@ -261,15 +303,9 @@ export async function everythingUnder(
   for (let round = 0; round < MAX_WALK_ROUNDS; round += 1) {
     let grew = false;
     for (const edge of edges) {
-      const parentIds = [...(held.get(edge.parent) ?? [])];
-      const identity = identities.get(edge.child);
-      if (parentIds.length === 0 || identity === undefined) continue;
-      const reached = await reachedThrough(db, edge, parentIds, identity);
-      const known = held.get(edge.child) ?? new Set<string>();
-      const before = known.size;
-      for (const id of reached) known.add(id);
-      if (known.size !== before) grew = true;
-      held.set(edge.child, known);
+      // Sequential by nature: each round has to see what the round before it
+      // reached, or a table three references deep is never found.
+      if (await followed(db, edge, held, identities)) grew = true;
     }
     if (!grew) return [...held.values()].flatMap((ids) => [...ids]);
   }
