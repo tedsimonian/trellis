@@ -164,3 +164,10 @@ It states no pot size, because no curated field publishes the intermediate conta
 Stating it would be the product inventing a figure.
 
 **What is asked:** whether a potting-on card that names no size is worth drawing, or whether the curated schema should gain the field first.
+
+**A photograph of the question.**
+The visual harness has no surface for this screen, so the system is being asked to read it off this file rather than off a picture.
+The reason is the fixture rather than the screen: the harness ticks whatever the shortlist offers on the day the shutter opens, and whether any of those crops carries a route question moves with the day.
+Measured over the 2027 Minneapolis year, one of them does on 227 of the 242 days the shortlist offers anything, and on the fifteen days from 16 to 30 August none does, which is where today falls.
+So a surface added now would photograph the screen stating it has nothing to ask.
+Giving it a stable picture means pinning a crop the way the fixture gardens pin theirs, and that is a decision about the fixture rather than about this question.
