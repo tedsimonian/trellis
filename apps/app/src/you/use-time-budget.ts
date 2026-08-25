@@ -1,6 +1,8 @@
 import type { WeeklyTimeBudget } from '@trellis/domain';
 import { useEffect, useRef, useState } from 'react';
 
+import { accountWrites } from '../account-writes';
+
 import { ACCOUNT_DEFAULT_TIME_BUDGET } from './time-budget';
 import { readTimeBudget, writeTimeBudget } from './time-budget-account';
 
@@ -15,6 +17,16 @@ import { readTimeBudget, writeTimeBudget } from './time-budget-account';
  * The setter folds into whatever React holds rather than into the render it was
  * drawn from, and the write follows the settled value rather than being
  * computed beside it, which is the rule all three of this app's stores keep.
+ *
+ * **The write goes through `account-writes.ts`**, which is the one boundary
+ * every account setting is written through and which keeps one write in the air
+ * at a time. This row carries the smallest risk of the three, because a band is
+ * one control and three answers rather than two rows: reaching two writes at
+ * once means pressing two bands inside one round trip. It goes through the
+ * boundary all the same, so that there is one shape rather than two and so that
+ * a refused write leaves its reason in the log. What the account is known to
+ * hold is state rather than a ref for the boundary's own reason: a landing has
+ * to reach the write effect for the answer waiting behind it to go.
  *
  * **Nothing is marked until it is stored.** `component-surfaces.html` draws the
  * failure state of this very screen and states what is true underneath it: "You
@@ -47,17 +59,19 @@ export function useTimeBudget(): TimeBudgetHandle {
   const [budget, setBudgetState] = useState<WeeklyTimeBudget>(ACCOUNT_DEFAULT_TIME_BUDGET);
   const [ready, setReady] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  // What the account is known to hold. Anything else is a write owed. A ref
-  // rather than state, because it settles a write that has already happened and
-  // must not draw the screen again.
-  const stored = useRef<WeeklyTimeBudget | null>(null);
+  // What the account is known to hold. Anything else is a write owed. State
+  // rather than a ref, because the effect below is what offers the answer
+  // waiting behind a write that has just landed, and a ref would not reach it.
+  const [stored, setStored] = useState<WeeklyTimeBudget | null>(null);
+  // This store's own writer, which is what keeps one write in the air at a time.
+  const writes = useRef(accountWrites<WeeklyTimeBudget>('weekly_time_budget'));
 
   useEffect(() => {
     let subscribed = true;
     readTimeBudget().then(
       (read) => {
         if (!subscribed) return;
-        stored.current = read;
+        setStored(read);
         setBudgetState(read);
         setReady(true);
       },
@@ -78,32 +92,25 @@ export function useTimeBudget(): TimeBudgetHandle {
     // already holds this band, and nothing to write while the app sits in the
     // failed state: one gardener action is one attempt, and the way out of that
     // state is answering again.
-    if (!ready || budget === stored.current || saveFailed) return;
+    if (!ready || budget === stored || saveFailed) return;
 
-    // Disarmed by the cleanup below when a later change starts its own write, so
-    // an earlier write landing late cannot report on a band that is no longer
-    // the one on screen.
-    let current = true;
-    writeTimeBudget(budget).then(
-      () => {
-        if (!current) return;
-        stored.current = budget;
+    // Refused where a write is already in the air, and offered again by this
+    // same effect when that one records what the account holds.
+    writes.current.offer({
+      value: budget,
+      write: writeTimeBudget,
+      landed: (value) => {
+        setStored(value);
         setSaveFailed(false);
       },
-      () => {
-        if (!current) return;
+      refused: () => {
         // The mark goes back where the account still has it, which is the card's
         // own rule.
-        const held = stored.current;
-        if (held !== null) setBudgetState(held);
+        if (stored !== null) setBudgetState(stored);
         setSaveFailed(true);
       },
-    );
-
-    return () => {
-      current = false;
-    };
-  }, [ready, budget, saveFailed]);
+    });
+  }, [ready, budget, stored, saveFailed]);
 
   return {
     budget,

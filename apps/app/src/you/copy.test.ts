@@ -196,10 +196,10 @@ describe('the card over the two unit rows', () => {
     // failure specimen, with this screen's answer in it. Both settings are
     // named because both rows go back: the pair is written in one call.
     expect(couldNotSaveUnitsSentence({ length: 'metric', temperature: 'celsius' })).toBe(
-      'You still read Metric and Celsius. Try again.',
+      'You still read Metric and Celsius and nothing has changed. Try again.',
     );
     expect(couldNotSaveUnitsSentence({ length: 'imperial', temperature: 'fahrenheit' })).toBe(
-      'You still read Imperial and Fahrenheit. Try again.',
+      'You still read Imperial and Fahrenheit and nothing has changed. Try again.',
     );
   });
 
@@ -211,17 +211,22 @@ describe('the card over the two unit rows', () => {
     expect(sentence).toContain(settingValueLabel(mixed.temperature));
   });
 
-  it('claims nothing about what the account settled on', () => {
-    // Two rows pressed in separate ticks put two writes in the air, so a later
-    // one can fail while an earlier one lands and the rows go back past an
-    // answer the account really took. The sentence the gardener then reads may
-    // state the rows in front of them and may not state the account, so it
-    // carries neither the sibling sentences' claim that nothing moved nor any
-    // second value it could only have got from the account.
+  it('says what the rows read and that nothing moved, which are one fact again', () => {
+    // The sentence stated only the rows while two writes could be in the air at
+    // once: a later one could fail while an earlier one landed, so the rows went
+    // back past an answer the account really took and *and nothing has changed*
+    // would have been a claim this screen could not see. `account-writes.ts`
+    // keeps one write in the air at a time, so the roll-back is exact and the
+    // specimen's own construction is true here as it is on the two sibling
+    // sentences.
+    //
+    // It still names exactly the two answers the rows read and no third value,
+    // because a second figure could only have come from somewhere this screen
+    // cannot see.
     for (const stored of EVERY_UNIT_ANSWER) {
       const sentence = couldNotSaveUnitsSentence(stored);
 
-      expect(sentence.toLowerCase()).not.toContain('nothing has changed');
+      expect(sentence.toLowerCase()).toContain('nothing has changed');
       expect(namedIn(sentence)).toStrictEqual([
         settingValueLabel(stored.length),
         settingValueLabel(stored.temperature),
