@@ -449,7 +449,6 @@ const STILL_READ = 'You still read ';
 /** The same first half for the city, whose answer is what a new bed is planned against. */
 const STILL_PLAN_AGAINST = 'I still plan a new bed against ';
 
-
 /**
  * What the card above the answers says when the account would not take one.
  *
