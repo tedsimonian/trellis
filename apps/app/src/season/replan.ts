@@ -233,6 +233,95 @@ function withoutRetracted(
   }));
 }
 
+/** Everything a card can still be about, out of the garden as it now stands. */
+interface HeldSubjects {
+  /** Every space the gardener still has. */
+  readonly spaces: ReadonlySet<string>;
+  /** Every plant still standing in one of them. */
+  readonly plantings: ReadonlySet<string>;
+}
+
+/**
+ * What the garden still holds, as the two identities a candidate names.
+ *
+ * @param spaces - The garden as it now stands.
+ * @returns The spaces and the plants a card may still speak for.
+ */
+function heldSubjects(spaces: readonly GardenSpace[]): HeldSubjects {
+  return {
+    spaces: new Set(spaces.map((space) => space.id)),
+    plantings: new Set(spaces.flatMap((space) => space.plantings.map((planting) => planting.id))),
+  };
+}
+
+/**
+ * Whether the garden still holds what one card speaks for.
+ *
+ * The space and the plant, which are the two identities every candidate carries
+ * and the whole of what a card can be about. The container is not one of them
+ * and needs to be: a container that goes takes its plants with it, in
+ * `withoutContainer` on the device and in `archive_container`'s own statement on
+ * the account, so a card about a container that has gone is a card about a plant
+ * the garden no longer holds.
+ *
+ * @param candidate - The card.
+ * @param held - What the garden still holds.
+ * @returns Whether it still has a subject.
+ */
+function stillInTheGarden(candidate: WireCandidate, held: HeldSubjects): boolean {
+  if (!held.spaces.has(candidate.garden_space_id)) return false;
+  return candidate.planting_id === null || held.plantings.has(candidate.planting_id);
+}
+
+/**
+ * A plan with the work promised for something the garden no longer holds taken
+ * out of the days behind today.
+ *
+ * The days ahead of today need none of this, because they are thrown away and
+ * planned again from the garden as it now stands. The days behind today are kept
+ * verbatim, and that is what lets a card outlive its own subject: a job is handed
+ * to every day its window covers, so a watering card released on Tuesday for a
+ * bed the gardener took out on Wednesday was still on Thursday morning's screen,
+ * stating a depth of water over a container that is not there. It also went on
+ * spending the week, because the days behind today are handed to `replaySeason`
+ * as the work the garden is already carrying and `releasedInTheWeekBefore` counts
+ * every one of them: the bed that went was still taking its share of the one hour
+ * the gardener has, from beds that are still being tended.
+ *
+ * **A card the gardener has answered is never taken out**, wherever it sits, for
+ * the reason `withoutRetracted` gives above: the diary is written from the cards
+ * on the days behind today, so dropping one takes an entry for work the gardener
+ * really did off the book for good. A gardener who watered a bed on Tuesday
+ * watered it, whatever they did with the bed on Wednesday.
+ *
+ * It runs on every rebuild rather than on the ones that make a garden smaller,
+ * and it costs nothing where nothing went: a plan whose every card still has a
+ * subject is handed straight back. One reading rather than one per cause is what
+ * stops the next thing that can take a plant out of a garden forgetting it.
+ *
+ * @param days - The whole plan, oldest first.
+ * @param spaces - The garden as it now stands.
+ * @param today - Today, as `YYYY-MM-DD`.
+ * @param answered - The jobs the gardener has already settled.
+ * @returns The same days, each less whatever it promised for something gone.
+ */
+function withoutWorkForWhatIsGone(
+  days: readonly WireSeededDay[],
+  spaces: readonly GardenSpace[],
+  today: string,
+  answered: ReadonlySet<string>,
+): readonly WireSeededDay[] {
+  const held = heldSubjects(spaces);
+  const kept = days.map((day) => {
+    if (day.date >= today) return day;
+    const released = day.released.filter(
+      (candidate) => answered.has(candidate.id) || stillInTheGarden(candidate, held),
+    );
+    return released.length === day.released.length ? day : { ...day, released };
+  });
+  return kept.every((day, at) => day === days[at]) ? days : kept;
+}
+
 /** A candidate on its way back to the shape the device stores. */
 function toWire(candidate: TaskCandidate): WireCandidate {
   return {
@@ -280,8 +369,12 @@ interface Rebuilt {
 function rebuiltSeason(input: ReplanInput): Rebuilt {
   const { wire, today } = input;
   const ahead = fromToday(input.forecast, today);
-  const before = wire.days.filter((day) => day.date < today);
-  const carried = seasonFromWire(wire).days.filter((day) => day.date < today);
+  // Settled before either reading of the past is taken, because both of them
+  // carry a stale card forward: `before` puts it back on the gardener's screen
+  // and `carried` spends their week on it. See `withoutWorkForWhatIsGone`.
+  const kept = withoutWorkForWhatIsGone(wire.days, input.spaces, today, input.answered);
+  const before = kept.filter((day) => day.date < today);
+  const carried = seasonFromWire({ ...wire, days: kept }).days.filter((day) => day.date < today);
 
   const replayed = replaySeason({
     spaces: input.spaces,

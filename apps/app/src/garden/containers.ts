@@ -13,6 +13,7 @@ import {
   type Band,
 } from '../onboarding/bands';
 import { countWord } from '../day/copy';
+import { isTheOnlyContainer } from '../removal/gone';
 import type { AlreadyFilledAnswer } from '../onboarding/answers';
 import { questionsFor, type Question } from '../onboarding/questions';
 import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from '../onboarding/copy';
@@ -318,7 +319,10 @@ function whatIsInThem(space: GardenSpace, container: Container): ContainerGroup 
  * @returns The group.
  */
 function removing(space: GardenSpace, container: Container): ContainerGroup {
-  const canGo = space.containers.length > 1;
+  // Read rather than counted again here: the season's own fold refuses the same
+  // container and so does `archive_container`, and three counts of one bed is
+  // three places for them to disagree about it.
+  const canGo = !isTheOnlyContainer(space, container.id);
   return {
     heading: REMOVING,
     rows: [

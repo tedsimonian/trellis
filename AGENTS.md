@@ -386,6 +386,31 @@ So a deletion is two writes, and `apps/engine` makes the second; see "Taking a s
 The device is only let go of once both writes land, and the session is ended after them rather than before, because ending it first would leave a gardener on the sign-in screen with an account still standing.
 The device drops the thing outright rather than drawing it in some spent state, which is `apps/app/src/removal/gone.ts` and is what makes the confirmation's own promise true: the surface the thing was on is the receipt.
 
+**A container is added and taken out mid-season, and what follows from it is the product's job rather than the gardener's.**
+The captain settled it on 25 August 2026, section 12 of `data/trellis-captain-decisions/2026-08-24-mvp-scope-and-garden-spaces.md`.
+Both ends already wrote the garden and rebuilt the plan around it; what did not settle was the past.
+`rebuiltSeason` keeps every day behind today exactly as it was, and `releasedBy` hands each of those cards to every day its own window covers, so a card for a bed that had gone stayed on the day screen and went on spending the gardener's week through `releasedInTheWeekBefore`.
+`withoutWorkForWhatIsGone` in `apps/app/src/season/replan.ts` is that settling, and it runs before either reading of the past is taken, because `before` is what goes back into the stored plan and `carried` is what the replay counts as work already handed over.
+It takes out a card whose space or whose plant the garden no longer holds, and never one the gardener has answered, for the reason `withoutRetracted` gives beside it: the diary is written from the cards on the days behind today, so dropping an answered one takes the record of real work off the book for good.
+The container is deliberately not one of the two identities it reads, because a container that goes takes its plants with it in `withoutContainer` and in `archive_container` alike, so the plant is the finer question and answering it answers both.
+It runs on every rebuild rather than on a removal alone, so no later cause of a smaller garden has to remember to ask.
+Measured on the seeded garden on 25 August 2026: taking the grow bags out on the fourth day left `observe.confirm.harvest` and `prune.pinch.side_shoots` naming _grow bags by the fence_ on the day screen, and the week from that day held 7 jobs where it had held 8 with the bed still standing, and holds 10 now.
+
+**A container arriving settles by offering nothing, and that is the honest answer rather than a gap.**
+`garden/add-container.ts` describes a container with nothing in it, and `mediumNeedFor` raises the fill job only for a container that has a plant planned in it, so the rebuild that follows an arrival raises no job at all.
+The plant put in afterwards is what brings the container into the plan, through the flow that adds one, and `plantCountFor` reads that plant's count off the container's own dimensions and the crop's published spacing at the moment it is created.
+Its `sharing` is the crops in that one container, so a bed arriving or leaving never moves the derived count of a plant standing somewhere else.
+
+**A container that goes takes its plants with it, and the device has to reach the same garden the account does.**
+`archive_container` writes out the plants that had not already finished, which is what its own `status NOT IN ('harvested','failed','removed')` says, so a picked plant keeps the record of having been picked and comes back still naming a container the read has left out.
+`gardenSpaceSchema` refuses a planting whose container is not in its space, so the whole restore answered `out-of-reach` and the gardener met the garden-out-of-reach screen with a garden standing perfectly well behind it.
+`withoutWhatIsGone` in `apps/app/src/garden/restore.ts` reads a plant against its container now, as `withoutContainer` already did, rather than against its status alone.
+
+**The last thing in a bed to plant in cannot go, and three places say so.**
+`archive_container` refuses it by name, the row on the container's own settings screen keeps its place and says the reason and the way out rather than disappearing, and `isTheOnlyContainer` in `apps/app/src/removal/gone.ts` is the same rule at the point the season is written, in the shape `isTheOnlySpace` beside it already takes.
+`garden/containers.ts` reads that one judgement rather than counting the bed again, because three counts of one bed is three places for them to disagree about it.
+`apps/app/src/season/a-container-changes-mid-season.test.ts` walks the whole of it over the real fold and the real rebuild, and `garden/comes-back-after-a-reinstall.test.ts` walks the account half against the real migrations.
+
 **Nothing left behind is measured, because a probe that names fourteen tables proves nothing about the fifteenth.**
 `packages/db/src/left-behind.ts` names no table at all.
 It reads every foreign key the migrations declared, walks out from the gardener's own `profiles` row following every edge except the ones the schema writes `ON DELETE SET NULL`, collects each reached row's own identifier, and after the purge asks every uuid column in `public` whether it still holds one.
