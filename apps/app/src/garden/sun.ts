@@ -19,7 +19,8 @@ import { THINGS_GROW_AND_FENCES_GO_UP } from './copy';
  *
  * `garden-space-settings.html`: "the screen behind it asks no new question: it
  * is questions three and four of the four questions, with the step counter
- * taken off and the standing answers marked". So nothing here writes a
+ * taken off and the standing answers marked" (its own ordinals, which the sun
+ * question has since moved). So nothing here writes a
  * question: `questionsFor` is the one place they are worded, and this takes
  * them out of it.
  *

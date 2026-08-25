@@ -280,18 +280,22 @@ export const IN_A_GREENHOUSE = 'In a greenhouse';
 export const INDOORS = 'Indoors';
 
 /* ---------------------------------------------------------------------------
- * Step 3: the four questions
+ * Step 3: the six questions
  * ------------------------------------------------------------------------ */
 
 /**
- * Which of the four is on the screen.
+ * Which of the six is on the screen.
  *
- * The count is the contract, in the card's own words: "Anything a fifth
- * question would gather is either computable, or belongs to a later step, or is
- * not needed to plan a first season."
+ * The count was the card's own contract: "Anything a fifth question would
+ * gather is either computable, or belongs to a later step, or is not needed to
+ * plan a first season." The captain has since overruled it twice, and both
+ * answers turned on the same test the sentence itself sets: what is in the
+ * container is neither computable nor deferrable, and how much sun the bed gets
+ * was being computed by assuming it. The count is still a contract; it is six
+ * now, and `questions.ts` is the one place that knows so.
  *
- * @param question - Which question, one to four.
- * @param total - How many there are, which is always four outdoors.
+ * @param question - Which question, one to six.
+ * @param total - How many there are, which is six outdoors and five under cover.
  * @returns The kicker over the question.
  */
 export function questionCount(question: number, total: number): string {
@@ -346,22 +350,23 @@ export const QUESTION_LABEL = [
 ] as const;
 
 /**
- * Question five, which is what is in the container before anything is sown.
+ * Question six, which is what is in the container before anything is sown.
  *
  * The captain settled it on 24 August 2026, and it supersedes the four-question
- * contract `scenario-four-questions.html` used to state: setting up a space asks
- * five questions, not four. `containers.already_filled` is what the answer
- * writes, and `fillVolume` in the engine reads it, so a bed that says it is
- * ready gets no filling job and a bed that says it is not gets one before
- * anything is sown.
+ * contract `scenario-four-questions.html` used to state.
+ * `containers.already_filled` is what the answer writes, and `fillVolume` in the
+ * engine reads it, so a bed that says it is ready gets no filling job and a bed
+ * that says it is not gets one before anything is sown.
  *
- * It is asked last, after the two questions about the light, which is where both
+ * It is asked last, after the questions about the light, which is where both
  * `scenario-four-questions.html` and `garden-containers.html` put it: the first
- * numbers its own five panels `1 of 5` through `5 of 5` with this one at the
- * end, and the second draws it as the last of the three questions adding a
- * container asks. The number a gardener reads is a rank among the questions
- * really being asked rather than this ordinal, so a place under cover, which is
- * never asked what is above it, reads this one as four of four.
+ * numbers its own panels with this one at the end, and the second draws it as
+ * the last of the three questions adding a container asks. Its ordinal moved
+ * from five to six on 25 August 2026, when the sun question took its place among
+ * the light questions; what it is last of is what has not changed. The number a
+ * gardener reads is a rank among the questions really being asked rather than
+ * this ordinal, so a place under cover, which is never asked what is above it,
+ * reads this one as five of five.
  */
 export const IS_THERE_SOIL_IN_IT_ALREADY = 'Is there soil in it already?';
 
@@ -1408,7 +1413,7 @@ export const ABOVE_LABEL = {
   one_end: 'Partly, at one end',
 } as const;
 
-/** How the read-back states the answer to question four. */
+/** How the read-back states the answer to question four, what is beside it. */
 export const SHADED_FROM_VALUE = {
   open: 'nothing',
   one_side: 'one side',
@@ -1416,7 +1421,7 @@ export const SHADED_FROM_VALUE = {
   not_sure: 'nothing you could see',
 } as const;
 
-/** How it states the answer to question five. */
+/** How it states the answer to question five, what is above it. */
 export const OVERHEAD_VALUE = {
   open_sky: 'open sky',
   tree: 'a tree',
@@ -1518,8 +1523,9 @@ export const BEARING_MEANING = {
  * profile with no value meaning "nothing".
  *
  * So it is asked at step 2, where the gardener is already saying where they
- * will grow, and what kind of greenhouse it is is part of that answer. Step 3
- * still asks four. The other four profile fields are not asked at all and take
+ * will grow, and what kind of greenhouse it is is part of that answer. It is
+ * still not one of step 3's own questions, whatever their count has since
+ * become. The other four profile fields are not asked at all and take
  * the value that claims nothing: see `space.ts`, which says what each one is
  * and why claiming nothing is the safe direction.
  *

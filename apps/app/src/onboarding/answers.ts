@@ -31,11 +31,11 @@ export interface FoundPlace {
   readonly climate: ClimateCell;
 }
 
-/** What is beside the space, which is question three of the four. */
+/** What is beside the space, which is question four. */
 export const BESIDE_ANSWERS = ['open', 'one_side', 'two_or_more', 'not_sure'] as const;
 export type BesideAnswer = (typeof BESIDE_ANSWERS)[number];
 
-/** What is above it, which is question four. */
+/** What is above it, which is question five. */
 export const ABOVE_ANSWERS = ['open_sky', 'tree', 'roof', 'one_end'] as const;
 export type AboveAnswer = (typeof ABOVE_ANSWERS)[number];
 
@@ -83,7 +83,7 @@ export interface OnboardingAnswers {
   readonly widthBandId: string | null;
   readonly depthBandId: string | null;
   /**
-   * Whether the container already holds its fill, which is question three.
+   * Whether the container already holds its fill, which is question six.
    *
    * Null where nobody has answered, which is what a container written before the
    * question existed carries: the engine reads that as nobody having said and

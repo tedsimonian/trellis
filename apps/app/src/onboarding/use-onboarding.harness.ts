@@ -115,7 +115,7 @@ const SEEDED_UNITS = defaultUnitPreferences(SEEDED_PLACE.location.country);
  * table offers is 12 in. Until 18 August 2026 this caption claimed a metric
  * bed "deep enough for everything the shortlist offers", which was the bed the
  * prototype draws rather than the bed this fixture shows, and was a depth no
- * answer to these four questions can reach.
+ * answer to the size questions can reach.
  */
 const SEEDED_BANDS = { length: 1, width: 0, depth: 2 } as const;
 

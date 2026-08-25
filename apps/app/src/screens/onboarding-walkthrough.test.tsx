@@ -30,6 +30,7 @@ import {
   WHICH_WAY_DOES_IT_FACE,
   plantLabel,
 } from '../onboarding/copy';
+import { sunHoursFrom } from '../onboarding/answers';
 import { COUNT_OPENS_AT } from '../onboarding/questions';
 import type * as SeasonForModule from '../onboarding/season-for';
 import { ThemeProvider } from '../theme';
@@ -354,6 +355,13 @@ describe('a gardener who will not hand over their location', () => {
     expect(space?.location.label).toBe(MINNEAPOLIS.label);
     expect(space?.location.source).toBe('manual');
     expect(space?.plantings).toHaveLength(1);
+    // The sun question's last answer is the vague one, so this walk is also the
+    // proof that a gardener who has never watched their bed reaches a planted
+    // garden rather than an empty shortlist. The figure the space carries is
+    // that band's own, which is what `ASSUMED_SUN_HOURS` stopped being on
+    // 25 August 2026: a constant written onto every space, and now the meaning
+    // of one answer out of five.
+    expect(space?.sun_hours_estimate).toBe(sunHoursFrom('not_sure'));
   });
 
   it('plants the count the gardener pressed, and not the one a list could hold', async () => {
