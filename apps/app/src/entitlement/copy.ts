@@ -106,6 +106,22 @@ export const ADDING_A_SPACE_IS_PAID =
   'Adding a space comes with the paid plan. Everything you already have carries on as it is.';
 
 /**
+ * The same, when what the gardener asked for is one more container in a bed they
+ * already have.
+ *
+ * **An extension to the design system, marked as one.** `garden-containers.html`
+ * draws the flow this stands in front of and writes no sentence for a plan that
+ * holds no more, so this is built the way the two beside it were: only the
+ * subject moves, because a screen reached by pressing *Add a container* cannot
+ * open by saying what adding a space costs, and the second sentence is the
+ * published one unchanged, because what is still true is the same fact whichever
+ * of the three was asked for. Staged in
+ * `docs/design-requests/2026-08-25-a-container-a-plan-does-not-hold.md`.
+ */
+export const ADDING_A_CONTAINER_IS_PAID =
+  'Adding a container comes with the paid plan. Everything you already have carries on as it is.';
+
+/**
  * The same, when what the gardener asked for is one more plant in a space they
  * already have.
  *

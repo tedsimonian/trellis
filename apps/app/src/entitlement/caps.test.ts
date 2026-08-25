@@ -13,10 +13,12 @@ import { plantTally } from '../garden/planting';
 import { containerRung, spaceRung } from '../garden/scale';
 import {
   gardenCaps,
+  heldFromAddingAContainer,
   heldFromAddingAPlant,
   heldFromAddingASpace,
   plantingRoomIsSpent,
   refusesPick,
+  roomForAContainer,
   roomForAFirstGarden,
   roomForAPlant,
   roomForAnotherSpace,
@@ -309,6 +311,69 @@ describe('what stops a gardener adding a plant', () => {
     expect(roomForAPlant(gardenCaps([oneRowOf(1)], FREE))).toEqual({
       containers: 0,
       plantings: 9,
+    });
+  });
+});
+
+describe('what stops a gardener adding a container', () => {
+  /** A garden of one bed holding one group of that many grow bags. */
+  function bagsOf(bags: number) {
+    return gardenSpaceOf({
+      id: 'space-1',
+      containers: [{ id: 'bag', kind: 'grow_bag', quantity: bags }],
+    });
+  }
+
+  it('is the container ceiling, once a free garden holds every container it may', () => {
+    const ceiling = FREE.garden.containers ?? 0;
+    expect(heldFromAddingAContainer(gardenCaps([bagsOf(ceiling)], FREE))).toEqual({
+      cap: 'containers',
+      ceiling,
+    });
+  });
+
+  it('is nothing at all while the garden has room for one more', () => {
+    const ceiling = FREE.garden.containers ?? 0;
+    expect(heldFromAddingAContainer(gardenCaps([bagsOf(ceiling - 1)], FREE))).toBeNull();
+  });
+
+  it('is never the space count, because this flow describes no place', () => {
+    // A garden at the space ceiling with a container still to spare. Adding a
+    // space is refused and adding a container is not, which is the whole
+    // difference between those two doors.
+    const spread = Array.from({ length: FREE_GARDEN_SPACES }, (_, index) =>
+      gardenSpaceOf({ id: `space-${String(index)}`, containers: [{ id: `bed-${String(index)}` }] }),
+    );
+    expect(heldFromAddingASpace(gardenCaps(spread, FREE))).not.toBeNull();
+    expect(heldFromAddingAContainer(gardenCaps(spread.slice(0, 2), FREE))).toBeNull();
+  });
+
+  it('is never the planting count either, because a container is described empty', () => {
+    // Every planting the free plan holds, standing in one container of three.
+    // What grows in a bed is added from the bed's own control afterwards, so
+    // this flow spends none of that count.
+    const full = gardenSpaceOf({
+      id: 'space-1',
+      containers: [{ id: 'bed' }],
+      plantings: Array.from({ length: FREE.garden.plantings ?? 0 }, (_, index) => ({
+        id: `row-${String(index)}`,
+        container: 'bed',
+        crop: 'radish',
+        quantity: 1,
+      })),
+    });
+    expect(heldFromAddingAPlant(gardenCaps([full], FREE))).not.toBeNull();
+    expect(heldFromAddingAContainer(gardenCaps([full], FREE))).toBeNull();
+  });
+
+  it('is nothing at all on a plan that sets no ceiling, which is every plan today', () => {
+    expect(heldFromAddingAContainer(gardenCaps([bagsOf(40)], CURRENT_ALLOWANCES))).toBeNull();
+  });
+
+  it('offers a flow that adds no planting none, and the containers it has left', () => {
+    expect(roomForAContainer(gardenCaps([oneRowOf(1)], FREE))).toEqual({
+      containers: (FREE.garden.containers ?? 0) - 1,
+      plantings: 0,
     });
   });
 });

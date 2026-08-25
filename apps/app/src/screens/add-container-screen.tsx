@@ -8,10 +8,12 @@ import {
   type ContainerAskScreen,
 } from '../garden/add-container';
 import { ADD_A_CONTAINER, BACK_FROM_CONTAINERS } from '../garden/copy';
+import type { FlowRoom } from '../entitlement/caps';
 import { bandChoicesFor } from '../onboarding/band-choices';
 import { QUESTION_LABEL, questionCount } from '../onboarding/copy';
-import { askedNumber } from '../onboarding/questions';
+import { askedNumber, offeredWithin } from '../onboarding/questions';
 import { textStyle, useThemed } from '../theme';
+import { ContainerRoom } from '../ui/container-room';
 import { ChoiceButton } from '../ui/controls';
 import { Question as QuestionHeading } from '../ui/onboarding';
 import { PushedScreen } from '../ui/pushed-screen';
@@ -56,6 +58,8 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * @param props.question - The question being asked.
  * @param props.questions - Every screen this run will show, which is what the
  *        counter ranks the question being asked against.
+ * @param props.room - What the plan has left, which narrows how many may be
+ *        answered. Null on a count means no ceiling and offer everything.
  * @param props.units - The gardener's two settings, which pick the band table.
  * @param props.onAnswer - What pressing an answer does.
  * @param props.onBack - The way back, which is the last question or the list.
@@ -64,6 +68,7 @@ export function AddContainerScreen({
   answers,
   question,
   questions,
+  room,
   units,
   onAnswer,
   onBack,
@@ -72,6 +77,7 @@ export function AddContainerScreen({
   readonly question: ContainerAskScreen;
   /** Every screen this run will show, which is what the counter ranks against. */
   readonly questions: readonly ContainerAskScreen[];
+  readonly room: FlowRoom;
   readonly units: UnitPreferences;
   readonly onAnswer: (value: string) => void;
   readonly onBack: () => void;
@@ -79,6 +85,7 @@ export function AddContainerScreen({
   const styles = useThemed(THEMES);
   const answered = answers[question.id];
   const choices = bandChoicesFor(question, units);
+  const left = room.containers;
   return (
     <PushedScreen backLabel={BACK_FROM_CONTAINERS} onBack={onBack} title={ADD_A_CONTAINER}>
       <View>
@@ -86,8 +93,9 @@ export function AddContainerScreen({
           {`${questionCount(askedNumber(questions, question.question), CONTAINERS_ASK)} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
         </Text>
         <QuestionHeading above="label" body={question.body} title={question.title} />
+        <ContainerRoom choices={choices} question={question} room={left} />
         <View style={styles.answers}>
-          {choices.map((option) => (
+          {offeredWithin(question, choices, left).map((option) => (
             <ChoiceButton
               key={option.value}
               label={option.label}
