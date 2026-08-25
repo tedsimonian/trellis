@@ -1359,8 +1359,18 @@ function SunRoute({
   const store = useSeasonStore();
   const { spaceId, ask, ...held } = route.params;
   const space = useHeldSpace(spaceId);
+  // One step back and never a jump to the garden's root, for the reason the
+  // naming route gives: this run is opened from the bed's own settings and from
+  // nowhere else, so `popTo('Garden')` threw that screen away and put a gardener
+  // who had just answered the sun back at the top of the garden.
+  //
+  // One step is the whole run, rather than one question of it. `navigate('Sun')`
+  // from a screen that is already `Sun` reuses that route and rewrites its
+  // parameters, so the run is one screen answering three questions in turn and
+  // never three screens on the stack. The screen under it is the settings the
+  // run was opened from, whichever question it is standing on.
   const back = (): void => {
-    navigation.popTo('Garden');
+    navigation.goBack();
   };
   const screen = space === undefined ? null : sunScreen(space, ask);
 
