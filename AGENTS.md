@@ -79,7 +79,9 @@ pnpm simulate --space fixtures/minneapolis-raised-bed.yaml --date 2027-04-15
 That is the milestone for slices 1 to 4.
 `--space` resolves against `data/`, `--date` is the day being simulated, and `--now` overrides the wall clock for a reproducible run.
 **`--space` repeats**, on both simulators, because a gardener has one week and not one week per space: give it twice and the two beds share the one weekly cap.
-Over the whole 2027 season under `hour_plus`, the raised bed alone releases 347 jobs and the greenhouse alone 350, and the two together release 350 rather than 697.
+Over the whole 2027 season under `hour_plus`, with the realistic gardener the bare command runs, the raised bed alone releases 307 jobs and the greenhouse alone 313, and the two together release 365 rather than 620.
+That reading is 25 August 2026 and supersedes 347, 350 and 350, which no profile now produces; the older figure named none, which is why the profile is stated here.
+What moved it is not established, and it is not the ledger change of the same day: that one was measured against `origin/develop` over every fixture, profile and budget and moved no figure at all.
 `data/fixtures/minneapolis-greenhouse.yaml` is the same garden's unheated greenhouse and exercises the greenhouse field group.
 `data/fixtures/flagstaff-raised-bed.yaml` is the mountain garden: run it on the same date to see the terrain guard warn the gardener and move the sowing windows.
 `data/fixtures/minneapolis-succession-bed.yaml` is a bed holding one radish sowing with nothing chosen to follow it, which is the garden succession sowing exists for.
@@ -94,6 +96,12 @@ Over the whole 2027 season under `hour_plus`, the raised bed alone releases 347 
 `pnpm simulate:season` is the other half of it, and answers the question one day cannot: whether this is the right amount of work across a spring.
 It walks the real engine forward over a committed season recording with a scripted gardener in it, and counts what came out.
 `tools/simulate-season/README.md` is the whole story; the two things to know before running it are that every profile is seeded so two runs agree, and that the report names each block it could not measure instead of printing a zero for it.
+
+**A card the pass retired is a third outcome in the ledger, and never an answer or an expiry.**
+`supersededFrostTasks` is the judgement and every caller does its own half: the scheduled pass files a cancellation, the device replay retracts the card from the plan it draws, and this ledger records `superseded`, dated the day the replacement landed.
+Not a completion, because nobody did the work and every answer-rate share is built on that count; not an expiry either, because an engine expiry is section 5.10's window that closed with nothing said and a supersession is the opposite of silence.
+The row stays where the replay drops it, because the replay emits a plan the phone draws and this emits a record of what a season did: the card went out, it was on the screen and it spent a slot of that week, so the released counts and the trailing week keep it, which is what `countReleasedThisWeek` does on the account too.
+**Every committed recording measures nought supersessions**, on all thirteen space fixtures, all five profiles and all four budgets, so no figure in this file moved when the ledger learned to hear them; the README says why that is a property of a recording rather than an absence of evidence, and which two facts it rests on.
 
 ```
 pnpm simulate:season --space fixtures/minneapolis-raised-bed.yaml \
@@ -2320,7 +2328,9 @@ So the card goes to the least frost-tolerant plant in the container that needs c
 **The container and not the structure over it**, because a greenhouse is not a cover: plan section 6.6 says a greenhouse never suppresses a frost warning and `frost.protect.cover_greenhouse` tells the gardener the glass counts for very little on the night it matters.
 A polytunnel over three beds is three sheets and three cards, and it is also the only boundary `container_label` can be filled from honestly.
 Measured over the 2027 Minneapolis season with a diligent gardener on 21 August 2026: `minneapolis-greenhouse` went from 82 frost cards to 41, `minneapolis-nine-crop-greenhouse` from 120 to 40 and `minneapolis-direct-sown` from 108 to 41, all uncapped, and `minneapolis-raised-bed` did not move at all.
+Every one of those four still reads the same on 25 August 2026, re-taken when the ledger learned to hear a retired card.
 `WITHHOLDING_COST_BY_FAMILY` still says `the_plant_but_the_week_costs_more` for both interrupts, and the third answer in that type holds the re-measurement that kept it there.
+Its capped arm was re-taken on 25 August 2026 and is unchanged at every figure: at thirty minutes `minneapolis-greenhouse` still reads 19 frost cards and 8 waterings, and `minneapolis-direct-sown` still reads 15 and 130.
 
 **Frost needs no durable fact, and that is a property of its window rather than an oversight.**
 `shade_up_until` exists because a heat card stands for a whole spell and the rule fires again inside it, so something has to outlive the answer on the two replay paths where an answered card stops suppressing at once.
@@ -2346,6 +2356,7 @@ Shade cloth goes up before a hot run and stays up until the heat breaks, so one 
 `plantings.shade_up_until` is an until rather than an on, taken from the answered card's own last usable day, so nothing has to guess how long a cloth stays out.
 The app keeps a released card open until its window shuts whether or not it was answered, but `tools/simulate-season` counts a card open only while it is unanswered and `apps/engine` reads tasks still at `released`, so on both of those an answered card stops suppressing the moment it is answered.
 Measured on `minneapolis-raised-bed` on 21 August 2026: a diligent season asked for cover 78 times without the fact and 14 with it, the grouping and the window alone accounting for none of that difference.
+The 14 still reads 14 on 25 August 2026; the 78 is the arm with the fact taken out and cannot be re-taken without removing it again, and the ledger change of that day moved no reading anywhere, so the difference stands.
 `packages/task-engine/src/shade.ts` is the fact and `apps/app/src/season/shaded.ts` is the phone's bridge to it.
 Its database home is `plantings.shade_up_until`, written only through `set_planting_shade_up`; see "The database".
 
