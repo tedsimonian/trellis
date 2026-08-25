@@ -5,6 +5,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BACK } from '../day/copy';
+import { ONE_MORE } from '../garden/copy';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import {
   BEARING_MEANING,
@@ -13,6 +14,7 @@ import {
   COULD_NOT_PLACE_YOU,
   FIND_THIS_PLACE,
   FOUND_YOU,
+  HOW_MANY_OF_THEM,
   LOCATION_REFUSED,
   NEXT,
   OUTDOORS,
@@ -28,6 +30,7 @@ import {
   WHICH_WAY_DOES_IT_FACE,
   plantLabel,
 } from '../onboarding/copy';
+import { COUNT_OPENS_AT } from '../onboarding/questions';
 import type * as SeasonForModule from '../onboarding/season-for';
 import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
@@ -260,6 +263,25 @@ async function answerTheQuestion(): Promise<void> {
   await userEvent.press(last);
 }
 
+/**
+ * A count no list of four answers could ever have been given.
+ *
+ * Seven is the captain's own example of the ruling of 25 August 2026: the
+ * question offered one, two, three and `Four or more`, and the open answer was
+ * stored as the four it opened at, so a gardener with seven pots was planned
+ * for as having four.
+ */
+const SEVEN_OF_THEM = 7;
+
+/** Answers whatever is asked until the question about how many is the one in front. */
+async function answerUntilTheCount(): Promise<void> {
+  for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
+    if (screen.queryByText(HOW_MANY_OF_THEM) !== null) return;
+    await answerTheQuestion();
+  }
+  throw new Error('The flow never asked how many of them there are.');
+}
+
 /** Answers whatever is asked until the read-back offers to confirm it all. */
 async function answerUntilTheReadBack(): Promise<void> {
   for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
@@ -332,6 +354,41 @@ describe('a gardener who will not hand over their location', () => {
     expect(space?.location.label).toBe(MINNEAPOLIS.label);
     expect(space?.location.source).toBe('manual');
     expect(space?.plantings).toHaveLength(1);
+  });
+
+  it('plants the count the gardener pressed, and not the one a list could hold', async () => {
+    await firstLaunch();
+    await press(USE_MY_LOCATION);
+    await waitFor(() => {
+      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+    });
+    await press(TYPE_A_POSTCODE);
+    await findTheTown();
+    await press(NEXT);
+    await press(OUTDOORS);
+
+    // The panel opens on one and every press above it is a press a gardener can
+    // make, so seven is reached by pressing rather than by seeding an answer.
+    await answerUntilTheCount();
+    for (let standing = COUNT_OPENS_AT; standing < SEVEN_OF_THEM; standing += 1) {
+      await press(ONE_MORE);
+    }
+
+    await answerUntilTheReadBack();
+    await press(THAT_IS_RIGHT);
+    await press(NEXT);
+    await answerTheQuestion();
+    await answerTheQuestion();
+
+    const [firstCrop] = screen.getAllByRole('checkbox');
+    if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
+    await userEvent.press(firstCrop);
+    await press(plantLabel(1));
+
+    await waitFor(() => {
+      expect(planted).not.toBeNull();
+    });
+    expect(planted?.spaces[0]?.containers[0]?.quantity).toBe(SEVEN_OF_THEM);
   });
 });
 
