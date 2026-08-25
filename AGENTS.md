@@ -101,7 +101,7 @@ pnpm simulate:season --space fixtures/minneapolis-raised-bed.yaml \
 ```
 
 **The garden grows as the run walks it, and every one of the gardener's answers reaches it.**
-Each move is the engine's own, so the scripted gardener and the real one mean the same thing by an answer: `plantingAfterObservation`, `plantingAfterCompletedTask`, `plantingAfterHardeningDay`, `plantingAfterSowing` and `spaceAfterSuccessionSowing`, with `advancedSpace` for what time alone settles.
+Each move is the engine's own, so the scripted gardener and the real one mean the same thing by an answer: `plantingAfterObservation`, `plantingAfterCompletedTask`, `plantingAfterHardeningDay`, `plantingAfterSowing` and `spaceAfterSuccessionSowing`, with `settledSpace` for what time alone settles, which is a plant crossing a stage and a tender plant reaching the end of its season.
 So a family on the silent list is a family the fixture never asks for rather than one an unread answer held shut, which is the first thing to check when one shows up there.
 
 Leave `--now` off unless the simulated date is inside the live forecast horizon.
@@ -2460,6 +2460,24 @@ Every ending guards on `status === 'active'`, so replaying a whole answer log en
 Taking the year from the day asked about instead brought a dead plant back to life every 1 January, measured on 22 August 2026: a basil harvested on 2027-11-05 was `active` again on 2028-06-15, so a gardener coming back in the spring met a plant the app believed was standing at its harvest stage and was asked to water it, pick it and pinch it out.
 The dead zone ran from 1 January to that year's first autumn frost, which is the whole of the spring anybody comes back in, and it was invisible in daily use because a plant ended in October is only ever asked about later in the same year.
 Frost dates are a day of the year in the northern hemisphere, which `packages/climate` states outright, so a season and a calendar year are one span here.
+
+**An ending is a fact about a day, so it is read at the frost day and never at the day being asked about.**
+A plant killed by the first autumn frost died at the stage it had reached that night, and walking it on past its own death to decide what it died as is incoherent.
+`plantingAfterAutumn` therefore walks the plant to the frost day and reads everything the ending turns on there: the frost tolerance at that stage, whether it was still under cover, and which of the two terminal statuses is written.
+`settledSpace` asks the ending first and grows only what survived it, because `standingOn` walks forward alone and a plant already walked to the day being asked about can never be walked back; that is also why the per-space fold `advancedSpace` is gone, since walking every plant in a space to one day is the assumption an ending removes.
+Until 25 August 2026 the two halves were wrong in opposite directions and each showed on a different plant: `settledSpace` walked the plant to the day being asked about and read the ending off a stage it reached after it was dead, and `plantingAfterAutumn` on its own walked it nowhere at all and read the ending off whatever stage the caller was storing.
+So on 14 November 2027 one basil was `failed` at `vegetative` to the rule and `harvested` at `harvest` to the fold around it, and a second basil was the same pair the other way about.
+`endingsOf` in `apps/app/src/diary/book.ts` files its "nothing came of it" entry off that status and nothing stores an ending, so an entry a gardener read in October was silently gone by the spring, and a record that appears and disappears depending on when it is opened is not a record.
+
+**Basil is the only curated record whose picking stage is entered by time alone**, so it is the only crop whose ending can change status after the plant is dead: every other harvest stage waits on somebody looking or on a job being answered, and nobody answers anything for a plant the frost has taken.
+The stage such a plant is recorded at moves on 25 of the 35 records, which is the wider half and is what the Garden tab draws.
+Two records do vary their frost tolerance by stage, `broccoli.yaml` and `cabbage.yaml`, and both go from `half_hardy` to `hardy`, so no record in the catalogue crosses the boundary `KILLED_BY_THE_FIRST_AUTUMN_FROST` is drawn at.
+Reading the tolerance at the frost day therefore cannot yet change whether a plant ends at all, only what it ends as and where it is left standing; the day a record is curated that crosses that boundary, it will.
+
+**The season simulator never had that fault, and which walker jumps is what decides.**
+It folds its garden forward a day at a time from before the frost, so it always met that day in its proper place; the phone opened after a winter away and the plan rebuilt on the morning the gardener came back are the two readings that jump.
+A plan is the second of those rather than the first: `replaySeason` walks to the end of its own growing season, so an ordinary season stops on the frost day itself, and it meets a plant whose season has already stopped only on a rebuild.
+Nothing a plan emits distinguishes the two endings, because both are terminal and no rule reads a terminal planting, so what the walkers are held to is the garden they reach rather than the days they release; `tools/simulate-season/src/an-ending-is-a-fact-about-a-day.test.ts` measures the walk against the jump over a whole recorded season.
 
 **A fourth author asks, because a crop picked again and again has no ending anything can work out.**
 `packages/task-engine/src/finished.ts` is that judgement, `voice-is-it-finished.html` is the card and the captain settled it on 24 August 2026.

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ClimateCell, GardenSpace, GreenhouseProfile, Planting } from '@trellis/domain';
+import {
+  formatIsoDate,
+  type ClimateCell,
+  type GardenSpace,
+  type GreenhouseProfile,
+  type Planting,
+} from '@trellis/domain';
 
 import { generateCandidates } from './generate.js';
 import {
@@ -447,6 +453,215 @@ describe('a plant the frost ended, asked about in a later year', () => {
     const settled = settledSpace(space, crops, MINNEAPOLIS, '2028-06-15');
 
     expect(settled.plantings.map((one) => one.status)).toStrictEqual(['harvested']);
+  });
+});
+
+/**
+ * A basil that reached its picking stage well before the frost.
+ *
+ * Vegetative on 1 August, and the record enters `harvest` 42 days later on 12
+ * September, which is a month inside the season. So on the frost night the plant
+ * really was standing at the stage its own record marks with the `harvest`
+ * action.
+ */
+function basilPickingBeforeTheFrost(): Planting {
+  return planting({
+    id: 'basil-early',
+    crop_slug: 'basil',
+    status: 'active',
+    current_stage_key: 'vegetative',
+    stage_entered_on: '2027-08-01',
+    started_on: '2027-06-15',
+    raised_under_cover: false,
+  });
+}
+
+/**
+ * The same crop, put out late enough that the frost caught it first.
+ *
+ * Vegetative on 15 September, so its `harvest` stage opens on 27 October, which
+ * is thirteen days after the 14 October frost that ends it. It is the plant the
+ * whole of this block is about: on the frost night it had never been picked from,
+ * and a fortnight later the calendar alone would have carried it into a stage it
+ * did not live to reach.
+ */
+function basilShortOfHarvest(): Planting {
+  return planting({
+    id: 'basil-late',
+    crop_slug: 'basil',
+    status: 'active',
+    current_stage_key: 'vegetative',
+    stage_entered_on: '2027-09-15',
+    started_on: '2027-08-01',
+    raised_under_cover: false,
+  });
+}
+
+/**
+ * Every day from one to another, so a walk can be compared against a jump.
+ *
+ * Whole UTC days, which is the grain every window in this product is placed on.
+ */
+function everyDayFrom(first: string, last: string): readonly string[] {
+  const days: string[] = [];
+  for (let at = new Date(`${first}T00:00:00.000Z`); formatIsoDate(at) <= last;) {
+    days.push(formatIsoDate(at));
+    at = new Date(at.getTime() + 24 * 60 * 60 * 1000);
+  }
+  return days;
+}
+
+/** A month after the frost, and the following spring, which is when a gardener comes back. */
+const A_MONTH_LATER = '2027-11-14';
+const THE_FOLLOWING_SPRING = '2028-04-20';
+
+describe('an ending is a fact about a day', () => {
+  it('still rests on a record that enters its picking stage by time alone', async () => {
+    const crops = await realCrops();
+    const gate = crops.get('basil')!.stages.find((stage) => stage.stage_key === 'harvest');
+
+    // The two fixture dates above are 42 days after their own `vegetative` day,
+    // and they are written out rather than derived so a reader can check the
+    // arithmetic without running it. This is what stops them rotting quietly:
+    // re-curate the gate and this fails rather than the cases below going vague.
+    expect(gate?.entry_condition).toStrictEqual({ kind: 'elapsed_days', days: 42 });
+
+    // Basil is the only record in the catalogue whose picking stage is entered by
+    // time alone, so it is the only crop on which the status of an ending can
+    // move after the plant is dead. Every other harvest stage waits on somebody
+    // looking or on a job being answered, and nobody answers anything to a plant
+    // the frost has taken. The stage such a plant is recorded at is the wider
+    // half and moves on 25 of the 35 records, measured on 25 August 2026, which
+    // is the count of records carrying any `elapsed_days` gate at all.
+    const byTimeAlone = [...crops.values()].filter((crop) =>
+      crop.stages.some(
+        (stage) =>
+          stage.actions.includes('harvest') && stage.entry_condition.kind === 'elapsed_days',
+      ),
+    );
+    expect(byTimeAlone.map((crop) => crop.slug)).toStrictEqual(['basil']);
+  });
+
+  it('records a plant that was already being picked as harvested', async () => {
+    const crops = await realCrops();
+    const early = basilPickingBeforeTheFrost();
+    const space = await spaceHolding([early]);
+
+    const after = plantingAfterAutumn(
+      space,
+      crops.get('basil')!,
+      early,
+      MINNEAPOLIS,
+      A_MONTH_LATER,
+    );
+
+    // Standing at `harvest` since 12 September, so the night took a plant that
+    // had been picked from: "finished and taken", which is the catalogue's own
+    // reading of that value.
+    expect(after.status).toBe('harvested');
+    expect(after.current_stage_key).toBe('harvest');
+  });
+
+  it('records a plant the frost caught first as failed, however late it is asked about', async () => {
+    const crops = await realCrops();
+    const space = await spaceHolding([basilShortOfHarvest()]);
+
+    const settled = settledSpace(space, crops, MINNEAPOLIS, A_MONTH_LATER);
+
+    // "died or never produced", which is exactly what happened: its picking
+    // stage opened on 27 October and the plant was already gone.
+    expect(settled.plantings[0]?.status).toBe('failed');
+  });
+
+  it('leaves a dead plant standing at the stage it died at', async () => {
+    const crops = await realCrops();
+    const space = await spaceHolding([basilShortOfHarvest()]);
+
+    const settled = settledSpace(space, crops, MINNEAPOLIS, THE_FOLLOWING_SPRING);
+
+    // Not `harvest`, which is where 42 days of calendar would have carried it.
+    // The stage is what the status is read off and it is also what the Garden tab
+    // draws, so a plant recorded at a stage it never reached is wrong twice.
+    expect(settled.plantings[0]?.current_stage_key).toBe('vegetative');
+    expect(settled.plantings[0]?.stage_entered_on).toBe('2027-09-15');
+  });
+
+  it('gives one answer whenever it is asked', async () => {
+    const crops = await realCrops();
+    const space = await spaceHolding([basilShortOfHarvest()]);
+
+    const asked = [FIRST_AUTUMN_FROST, A_MONTH_LATER, THE_FOLLOWING_SPRING].map((on) => {
+      const plant = settledSpace(space, crops, MINNEAPOLIS, on).plantings[0];
+      return `${plant?.status} at ${plant?.current_stage_key}`;
+    });
+
+    // The whole of the claim. `endingsOf` in `apps/app/src/diary/book.ts` files
+    // its "nothing came of it" entry off this status and recomputes it on every
+    // device day, so a run that is not all one answer is an entry that appears in
+    // October and is gone by the spring.
+    expect(new Set(asked)).toStrictEqual(new Set(['failed at vegetative']));
+  });
+
+  it('answers the same whether the rule is asked on its own or through the fold', async () => {
+    const crops = await realCrops();
+    const record = crops.get('basil')!;
+
+    // Two faults rather than one, in opposite directions, and each showed on a
+    // different plant. `settledSpace` walked the plant to the day being asked
+    // about and read the ending off a stage it reached after it was dead;
+    // `plantingAfterAutumn` on its own walked it nowhere at all and read the
+    // ending off the stage the caller happened to be storing, which for a garden
+    // read back months later is the stage it held when the phone last looked. So
+    // on 14 November 2027 one plant was `failed at vegetative` to the rule and
+    // `harvested at harvest` to the fold around it, and the other was the same
+    // pair the other way about. Both read the frost day now, which is the only
+    // day either of them was ever describing.
+    for (const plant of [basilPickingBeforeTheFrost(), basilShortOfHarvest()]) {
+      const space = await spaceHolding([plant]);
+      const rule = plantingAfterAutumn(space, record, plant, MINNEAPOLIS, A_MONTH_LATER);
+      const fold = settledSpace(space, crops, MINNEAPOLIS, A_MONTH_LATER).plantings[0];
+
+      expect(`${fold?.status} at ${fold?.current_stage_key}`).toBe(
+        `${rule.status} at ${rule.current_stage_key}`,
+      );
+    }
+  });
+
+  it('goes on growing a plant the autumn did not end', async () => {
+    const crops = await realCrops();
+    const late = basilShortOfHarvest();
+    const house = await spaceHolding([late], {
+      exposure: 'greenhouse',
+      placement: 'greenhouse_interior',
+      greenhouse: HEATED,
+    });
+
+    // A heated house is the gardener's own answer to the first frost, so this
+    // plant is not ended and must keep walking its own spine. Reading the ending
+    // at the frost day must not stop a survivor at it.
+    const settled = settledSpace(house, crops, MINNEAPOLIS, THE_FOLLOWING_SPRING);
+
+    expect(settled.plantings[0]?.status).toBe('active');
+    expect(settled.plantings[0]?.current_stage_key).toBe('harvest');
+  });
+
+  it('reaches the same garden whether the days are walked or jumped', async () => {
+    const crops = await realCrops();
+    const space = await spaceHolding([basilShortOfHarvest(), basilPickingBeforeTheFrost()]);
+
+    // A phone closed in September and opened in the spring jumps; the season
+    // simulator walks every day. Both call this, so a garden that depends on
+    // which of the two happened is two gardens.
+    let walked = space;
+    for (const on of everyDayFrom('2027-10-01', THE_FOLLOWING_SPRING)) {
+      walked = settledSpace(walked, crops, MINNEAPOLIS, on);
+    }
+    const jumped = settledSpace(space, crops, MINNEAPOLIS, THE_FOLLOWING_SPRING);
+
+    expect(
+      walked.plantings.map((one) => `${one.status} at ${one.current_stage_key}`),
+    ).toStrictEqual(jumped.plantings.map((one) => `${one.status} at ${one.current_stage_key}`));
+    expect(jumped.plantings.map((one) => one.status)).toStrictEqual(['failed', 'harvested']);
   });
 });
 
