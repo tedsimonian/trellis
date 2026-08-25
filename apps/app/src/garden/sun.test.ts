@@ -2,8 +2,9 @@ import type { GardenSpace } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { shadeLevelFrom, sunHoursFrom } from '../onboarding/answers';
-import { questionsFor } from '../onboarding/questions';
+import { questionsFor, type ChoiceOption } from '../onboarding/questions';
 
+import { THINGS_GROW_AND_FENCES_GO_UP } from './copy';
 import { gardenSpaceOf } from './garden.test-helper';
 import {
   sunAnswer,
@@ -12,6 +13,7 @@ import {
   sunRunAfter,
   sunScreen,
   type SunRun,
+  type SunScreen,
 } from './sun';
 
 /**
@@ -35,6 +37,16 @@ function underGlass(): GardenSpace {
     exposure: 'greenhouse',
     containers: [{ id: 'glass-bed' }],
   });
+}
+
+/** What a screen offers, which is always a list on this run. */
+function answersOf(screen: SunScreen | null): readonly ChoiceOption[] {
+  return screen?.answered.kind === 'list' ? screen.answered.options : [];
+}
+
+/** Which of those answers is marked, if any. */
+function standingOn(screen: SunScreen | null): string | null {
+  return screen?.answered.kind === 'list' ? screen.answered.standing : 'said';
 }
 
 describe('sunQuestionsFor', () => {
@@ -72,7 +84,7 @@ describe('sunScreen', () => {
     const options = asked?.answered.kind === 'choice' ? asked.answered.options : [];
 
     expect(screen?.title).toBe(asked?.title);
-    expect(screen?.options).toStrictEqual(options);
+    expect(answersOf(screen)).toStrictEqual(options);
   });
 
   it('offers the same answers setting up offers, rather than a second list', () => {
@@ -83,11 +95,11 @@ describe('sunScreen', () => {
     );
     const options = asked?.answered.kind === 'choice' ? asked.answered.options : [];
 
-    expect(screen?.options).toStrictEqual(options);
+    expect(answersOf(screen)).toStrictEqual(options);
   });
 
   it('states the reason the screen exists under the answers', () => {
-    expect(sunScreen(outdoors(), 'beside')?.note.length).toBeGreaterThan(0);
+    expect(sunScreen(outdoors(), 'beside')?.note).toBe(THINGS_GROW_AND_FENCES_GO_UP);
   });
 
   it('draws no screen at all for the question a house does not ask', () => {
@@ -106,7 +118,7 @@ describe('sunScreen', () => {
       sunHours: sunHoursFrom('4h_to_6h'),
     });
 
-    expect(sunScreen(space, 'sunHours')?.standing).toBe('4h_to_6h');
+    expect(standingOn(sunScreen(space, 'sunHours'))).toBe('4h_to_6h');
   });
 
   it('marks nothing on the two answers that cannot be read back off what is stored', () => {
@@ -114,8 +126,8 @@ describe('sunScreen', () => {
     // both store `none`, and a stored `partial` could have come from either
     // screen. Marking a representative answer would be the product telling the
     // gardener what they said.
-    expect(sunScreen(outdoors(), 'beside')?.standing).toBeNull();
-    expect(sunScreen(outdoors(), 'above')?.standing).toBeNull();
+    expect(standingOn(sunScreen(outdoors(), 'beside'))).toBeNull();
+    expect(standingOn(sunScreen(outdoors(), 'above'))).toBeNull();
   });
 });
 

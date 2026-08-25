@@ -159,7 +159,11 @@ export function sunScreen(space: GardenSpace, ask: SunQuestion): SunScreen | nul
     // A list rather than the counting panel, because every one of the three is
     // a closed set of answers. Only the first can mark one; the module note
     // above says why the other two cannot.
-    answered: { kind: 'list', options: question.answered.options, standing: standingOn(space, ask) },
+    answered: {
+      kind: 'list',
+      options: question.answered.options,
+      standing: standingOn(space, ask),
+    },
     note: THINGS_GROW_AND_FENCES_GO_UP,
   };
 }
