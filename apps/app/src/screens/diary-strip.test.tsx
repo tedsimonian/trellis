@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { tokens } from '@trellis/design-tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
@@ -7,6 +8,7 @@ import { type Season } from '../day/season';
 import { candidateOf, METRIC, seasonOf } from '../day/season.test-helper';
 import { bookChrome } from '../diary/book';
 import type { DiaryHandle } from '../diary/use-diary';
+import { styleOf, type Drawn } from '../ui/drawn.test-helper';
 
 /**
  * The month strip, drawn.
@@ -119,6 +121,53 @@ describe('the month strip', () => {
     expect(screen.getByText('Jul')).toBeTruthy();
     expect(screen.getByText('Aug')).toBeTruthy();
     expect(screen.queryByText("'26")).toBeNull();
+  });
+
+  /**
+   * The chip a strip inside one year draws, which is nearly every strip there is.
+   *
+   * Splitting the chip into a box and a label moved four properties off the
+   * `Text` and onto a `View` around it, and the claim this branch makes is that
+   * a strip with no year in it is drawn exactly as it was. The visual harness is
+   * where that is settled in pixels, and it could not be run here: see the note
+   * in the pull request. What is asserted instead is the half a rendered tree
+   * can carry, which is that the box is the same box and that nothing is drawn
+   * inside it but the month.
+   */
+
+  /** Every box property the month's own `Text` carried before the chip existed. */
+  const BOX = {
+    borderRadius: tokens.radius.xs,
+    flexBasis: 0,
+    flexGrow: 1,
+    paddingVertical: tokens.space['2xs'],
+  };
+
+  /** The chip a month is drawn in, which is the parent of its label. */
+  function chipOf(label: string): Drawn {
+    const parent = screen.getByText(label).parent;
+    if (parent === null) throw new Error(`${label} was drawn outside a chip.`);
+    return parent;
+  }
+
+  it('gives the chip the same box the month itself used to carry', async () => {
+    await drawOn(seasonOfDays(['2026-07-30', '2026-08-11']), '2026-08-12');
+    expect(styleOf(chipOf('Jul'))).toMatchObject(BOX);
+    expect(styleOf(chipOf('Aug'))).toMatchObject(BOX);
+  });
+
+  it('draws nothing under the month where there is no year', async () => {
+    await drawOn(seasonOfDays(['2026-07-30', '2026-08-11']), '2026-08-12');
+    // One child, which is the month, so the chip gains no second line box on a
+    // strip that stays inside one year.
+    expect(chipOf('Jul').children).toHaveLength(1);
+    expect(chipOf('Aug').children).toHaveLength(1);
+  });
+
+  it('marks the month it is standing in on the chip, not on the words', async () => {
+    await drawOn(seasonOfDays(['2026-07-30', '2026-08-11']), '2026-08-12');
+    expect(styleOf(chipOf('Aug'))['backgroundColor']).toBeDefined();
+    expect(styleOf(chipOf('Jul'))['backgroundColor']).toBeUndefined();
   });
 
   it('says which week of the growing season it is, not how long the plan has run', async () => {
