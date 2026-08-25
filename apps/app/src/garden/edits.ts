@@ -1567,19 +1567,26 @@ function restingAnswerOf(space: GardenSpace): RestingAnswer {
 }
 
 /**
- * Whether the account already holds this answer about a bed at rest.
+ * What the account holds for a bed no send has said anything about.
  *
- * An entry the record does not hold is the account holding the bed as being
- * tended, which is what every flow that writes a bed writes, so a bed nobody has
- * rested is already agreed with and a bed somebody has is not.
+ * Every flow that writes a bed writes it being tended, so an entry the record
+ * does not hold is the account holding it that way rather than the account
+ * holding nothing. Stated as a value so the comparison below has two answers of
+ * one shape to put side by side, which is the same `?? null` this function
+ * replaced, one field wider.
+ */
+const ACCOUNT_HOLDS_IT_TENDED: RestingAnswer = { since: null, whileAway: null };
+
+/**
+ * Whether the account already holds this answer about a bed at rest.
  *
  * @param held - What the account is known to hold, or undefined for nothing.
  * @param answer - What the bed says now.
  * @returns Whether the two agree.
  */
 function restingIsPublished(held: RestingAnswer | undefined, answer: RestingAnswer): boolean {
-  if (held === undefined) return false;
-  return held.since === answer.since && held.whileAway === answer.whileAway;
+  const account = held ?? ACCOUNT_HOLDS_IT_TENDED;
+  return account.since === answer.since && account.whileAway === answer.whileAway;
 }
 
 /**

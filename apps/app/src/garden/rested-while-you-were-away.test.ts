@@ -192,6 +192,15 @@ describe('what the account is told about a rest', () => {
     ).toStrictEqual([{ kind: 'resting', spaceId: 'space-back', since: RESTED_BY_HAND_ON }]);
   });
 
+  it('sends nothing at all about a bed nobody has rested', () => {
+    // An account that has been told nothing holds this bed as being tended,
+    // because that is what every flow that writes a bed writes. Reading the
+    // absent entry as the account holding nothing instead put one send behind
+    // every bed in every garden, on every launch, saying only that a bed nobody
+    // had touched was not resting.
+    expect(editsOwed([backBeds()], NOTHING_PUBLISHED)).toStrictEqual([]);
+  });
+
   /** The account, once the product's own rest has landed on it. */
   function accountHoldsTheProductsRest(bed: GardenSpace): PublishedAnswers {
     return knownAfter([bed], NOTHING_PUBLISHED, [
