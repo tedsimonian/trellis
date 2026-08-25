@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { accountWrites, type AccountSetting } from './account-writes';
 
@@ -25,7 +25,7 @@ import { accountWrites, type AccountSetting } from './account-writes';
 interface Pending {
   readonly value: string;
   readonly land: () => void;
-  readonly refuse: (reason: unknown) => void;
+  readonly refuse: (reason: Error) => void;
 }
 
 /** The calls a test makes, and the outcomes it hands back one at a time. */
@@ -74,15 +74,21 @@ async function settle(): Promise<void> {
   await Promise.resolve();
 }
 
-/** What the log is watched through. `log.ts` writes one warn line and nothing else. */
-let warned: ReturnType<typeof vi.spyOn>;
-
-beforeEach(() => {
-  warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-});
+/**
+ * Silences the one line `log.ts` writes, and hands it back to the test.
+ *
+ * Taken per test rather than once for the file, which is the idiom `log.test.ts`
+ * and `garden/catch-up.test.ts` already keep: a test that never refuses a write
+ * never touches the log, so it says nothing about one.
+ *
+ * @returns The spy standing in for `console.warn`.
+ */
+function watchTheLog(): MockInstance<typeof console.warn> {
+  return vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+}
 
 afterEach(() => {
-  warned.mockRestore();
+  vi.restoreAllMocks();
 });
 
 describe('a setting with nothing in the air', () => {
@@ -154,6 +160,7 @@ describe('a setting with a write already in the air', () => {
     // A refusal frees the boundary too. Whether anything is offered after one is
     // the store's own rule, which is that the failed state writes nothing until
     // the gardener answers again.
+    watchTheLog();
     const bench = stand();
     const writes = accountWrites<string>('units');
 
@@ -200,6 +207,7 @@ describe('a refused write', () => {
     // reason survives at all. Without it nobody, maintainer included, can tell a
     // refused connection from a refused session from a schema with no write
     // path, and the two `you/` stores said nothing anywhere until this boundary.
+    const warned = watchTheLog();
     const bench = stand();
     const writes = accountWrites<string>(setting);
 
@@ -212,15 +220,27 @@ describe('a refused write', () => {
   });
 
   it('carries whatever was thrown, even where it was not an error', async () => {
-    const bench = stand();
+    // A write is a Supabase call rather than one of ours, and what a client
+    // rejects with is its own business, so the reason is read off whatever came
+    // back rather than off a shape this boundary assumed.
+    const warned = watchTheLog();
     const writes = accountWrites<string>('units');
+    const refused: string[] = [];
 
-    bench.offer(writes, 'answered');
-    bench.pending[0]?.refuse('the schema has no such function');
+    writes.offer({
+      value: 'answered',
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a client really can reject with a bare value, and that is the case under test
+      write: () => Promise.reject('the schema has no such function'),
+      landed: () => undefined,
+      refused: (sent) => {
+        refused.push(sent);
+      },
+    });
     await settle();
 
     expect(warned).toHaveBeenCalledWith(
       'trellis: a change to the units did not reach the account: the schema has no such function',
     );
+    expect(refused).toEqual(['answered']);
   });
 });
