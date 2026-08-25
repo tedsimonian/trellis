@@ -385,10 +385,12 @@ function betweenTheSeedRoutes(
 
 /** The day the last sowing of this crop shut, or null where none is dated. */
 function lastSowingDay(offers: readonly RouteOffer[]): Date | null {
-  const shut = offers.filter(
-    (offer) => offer.blocked === 'window_has_shut' && offer.closes !== null,
+  // Mapped and filtered in one pass, so the day is narrowed rather than cast.
+  return latest(
+    offers.flatMap((offer) =>
+      offer.blocked === 'window_has_shut' && offer.closes !== null ? [offer.closes] : [],
+    ),
   );
-  return latest(shut.map((offer) => offer.closes as Date));
 }
 
 /** Which route the product would take, out of the ones it can plan. */

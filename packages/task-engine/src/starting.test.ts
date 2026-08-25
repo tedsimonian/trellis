@@ -43,7 +43,11 @@ function record(slug: string): CropRecord {
 }
 
 /** What the product could do about starting this crop in an open bed on this day. */
-function routesOn(slug: string, day: string, soilTemperatureC: number | null = null): StartingRoutes {
+function routesOn(
+  slug: string,
+  day: string,
+  soilTemperatureC: number | null = null,
+): StartingRoutes {
   return startingRoutesFor({
     crop: record(slug),
     climate: MINNEAPOLIS,
@@ -68,7 +72,10 @@ describe('all three routes are always named', () => {
         exposure: 'outdoor',
         soilTemperatureC: null,
       });
-      expect(routes.offers.map((offer) => offer.route), slug).toEqual(STARTING_ROUTES);
+      expect(
+        routes.offers.map((offer) => offer.route),
+        slug,
+      ).toEqual(STARTING_ROUTES);
     }
   });
 
@@ -193,9 +200,9 @@ describe('the climate cell moves the answer', () => {
     });
     expect(offerFor(here, 'under_cover').opens).not.toBeNull();
     expect(offerFor(warmer, 'under_cover').opens).not.toBeNull();
-    expect(
-      (offerFor(warmer, 'under_cover').opens as Date).getTime(),
-    ).toBeLessThan((offerFor(here, 'under_cover').opens as Date).getTime());
+    expect(offerFor(warmer, 'under_cover').opens!.getTime()).toBeLessThan(
+      offerFor(here, 'under_cover').opens!.getTime(),
+    );
   });
 
   it('recommends a different route on the same day in a different place', () => {
@@ -230,8 +237,8 @@ describe('the climate cell moves the answer', () => {
     expect(shutHere?.kind).toBe('no_sowing_left');
     const on = shutHere?.kind === 'no_sowing_left' ? shutHere.on : null;
     expect(on).not.toBeNull();
-    expect(formatIsoDate(on as Date)).toBe(
-      formatIsoDate(offerFor(routesOn('broccoli', '2027-06-01'), 'where_it_grows').closes as Date),
+    expect(formatIsoDate(on!)).toBe(
+      formatIsoDate(offerFor(routesOn('broccoli', '2027-06-01'), 'where_it_grows').closes!),
     );
   });
 
@@ -273,15 +280,17 @@ describe('the forecast moves the answer', () => {
   });
 
   it('stands aside on a day the forecast does not cover', () => {
-    expect(offerFor(routesOn('cantaloupe', IN_THE_MELON_WINDOW, null), 'where_it_grows')
-      .warmEnoughToday).toBeNull();
+    expect(
+      offerFor(routesOn('cantaloupe', IN_THE_MELON_WINDOW, null), 'where_it_grows').warmEnoughToday,
+    ).toBeNull();
   });
 
   it('stands aside where the record publishes no germination minimum', () => {
     // Kohlrabi states none, so a soil reading has nothing to be under.
     expect(record('kohlrabi').sowing.soil_temp_germination_min_c).toBeUndefined();
-    expect(offerFor(routesOn('kohlrabi', '2027-04-15', 2), 'where_it_grows').warmEnoughToday)
-      .toBeNull();
+    expect(
+      offerFor(routesOn('kohlrabi', '2027-04-15', 2), 'where_it_grows').warmEnoughToday,
+    ).toBeNull();
   });
 
   it('reads the ground for the bed alone', () => {
@@ -324,7 +333,10 @@ describe('which of two sowings the calendar picks', () => {
         const cover = offerFor(routes, 'under_cover');
         const bed = offerFor(routes, 'where_it_grows');
         const bothOpenToday =
-          cover.blocked === null && cover.opens === null && bed.blocked === null && bed.opens === null;
+          cover.blocked === null &&
+          cover.opens === null &&
+          bed.blocked === null &&
+          bed.opens === null;
         expect(bothOpenToday, `${slug} on day ${String(step + 1)} of 2027`).toBe(false);
       }
     }

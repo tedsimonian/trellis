@@ -85,8 +85,8 @@ describe('the card exists at all', () => {
     const card = generateCandidates(context).candidates.find(
       (candidate) => candidate.family === 'pot_on',
     );
-    expect(card?.slot_values.container_label).toBe('test bed');
-    expect(card?.slot_values.plant_name).toBe('cherry tomato');
+    expect(card?.slot_values['container_label']).toBe('test bed');
+    expect(card?.slot_values['plant_name']).toBe('cherry tomato');
   });
 
   it('cites the stage actions it read and no figure it did not', async () => {
@@ -163,12 +163,15 @@ describe('it stops once the gardener has answered it', () => {
     // `seedling` stage runs 21 to 35 days by its own record, and the card is
     // raised on every one of them until something settles it.
     const stage = record('cherry-tomato').stages.find((each) => each.stage_key === 'seedling');
-    expect(stage?.typical_duration_days.min).toBeGreaterThan(14);
+    expect(stage?.typical_duration_days?.min).toBeGreaterThan(14);
     const mornings = ['2027-04-15', '2027-04-16', '2027-04-17'];
     for (const morning of mornings) {
       const context = await contextAt(morning, [raisedSeedling()]);
       const outcome = validateCandidates(context, generateCandidates(context).candidates, []);
-      expect(outcome.validated.map((candidate) => candidate.family), morning).toContain('pot_on');
+      expect(
+        outcome.validated.map((candidate) => candidate.family),
+        morning,
+      ).toContain('pot_on');
     }
   });
 });

@@ -288,9 +288,8 @@ function outdoorWays(crop: CropRecord, climate: ClimateCell, year: number): read
   return outdoorSowWindows(crop, climate, year, weeks).map((window) => ({
     opens: window.opens,
     closes: window.closes,
-    blocked: silencingField(crop, sowDirectFields(crop, window)) === null
-      ? null
-      : 'figures_are_missing',
+    blocked:
+      silencingField(crop, sowDirectFields(crop, window)) === null ? null : 'figures_are_missing',
     underCover: false,
   }));
 }
@@ -375,7 +374,10 @@ export function sowingWaysFor(
 ): readonly SowingWay[] {
   const year = at.getUTCFullYear();
   const indoor = indoorWay(crop, climate, year);
-  const stated = indoor === null ? outdoorWays(crop, climate, year) : [...outdoorWays(crop, climate, year), indoor];
+  const stated =
+    indoor === null
+      ? outdoorWays(crop, climate, year)
+      : [...outdoorWays(crop, climate, year), indoor];
   return stated.map((way) => {
     const here = blockedHere(crop, way, exposure);
     return here === null ? way : { ...way, blocked: here };
