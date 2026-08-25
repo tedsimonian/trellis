@@ -14,7 +14,7 @@ import { loadSeason, type Season } from '../day/season';
 import { dayScreen } from '../day/state';
 import { REFERENCE_TRACK } from '../layout/widths.test-helper';
 import type { AnswerLog } from '../record/answers';
-import { RESTING, START_PLANNING_AGAIN } from './copy';
+import { FIND_A_SPACE, NOTHING_BY_THAT_NAME, RESTING, START_PLANNING_AGAIN } from './copy';
 import type { Garden } from './garden';
 import { SEEDED_CROPS, SEEDED_SPACE, cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { gardenScreen, type GardenInput } from './screen';
@@ -90,11 +90,38 @@ function crowded(containers: number): GardenSpace {
   });
 }
 
+/**
+ * A space whose containers the drawing cannot fit at a readable plant size.
+ *
+ * The same garden `plot.test.ts` measures the plant-size floor against: enough
+ * beds to fill the box and enough plants in each that packing them denser puts
+ * a plant under `renderRule.plotGlyphMinSize`. Each bed holds a planting of its
+ * own, because it is the plants that crowd the picture.
+ *
+ * @param containers - How many beds the space holds.
+ * @param plants - How many plants stand in each of them.
+ * @returns The space.
+ */
+function packed(containers: number, plants: number): GardenSpace {
+  return gardenSpaceOf({
+    id: 'allotment',
+    containers: Array.from({ length: containers }, (_unused, index) => ({
+      id: `allotment-bed-${String(index)}`,
+    })),
+    plantings: Array.from({ length: containers }, (_unused, index) => ({
+      id: `allotment-planting-${String(index)}`,
+      container: `allotment-bed-${String(index)}`,
+      crop: 'radish',
+      quantity: plants,
+    })),
+  });
+}
+
 /** The screen, for a given garden and whatever the gardener has open. */
 function screenOf(
   spaces: readonly GardenSpace[],
   crops: ReadonlyMap<string, CropRecord>,
-  open: Partial<Pick<GardenInput, 'openSpaceId' | 'atIndex' | 'log' | 'season'>> = {},
+  open: Partial<Pick<GardenInput, 'openSpaceId' | 'atIndex' | 'log' | 'season' | 'finding'>> = {},
 ) {
   const garden: Garden = { spaces, crops, climate: SEASON.climate };
   return gardenScreen({
@@ -110,6 +137,7 @@ function screenOf(
     // which is where the stack itself is decided, and the block at the foot of
     // this file walks a whole day of it through this tab.
     log: open.log ?? [],
+    finding: open.finding ?? '',
     trackWidth: REFERENCE_TRACK,
   });
 }
@@ -184,7 +212,7 @@ describe('gardenScreen', () => {
     expect(screen.index?.quiet).toHaveLength(4);
   });
 
-  it.each([0, 1, 2, 3, 4, 5, 11, 12, 13])(
+  it.each([0, 1, 2, 3, 4, 5, 11, 12, 13, 40])(
     'always opens on a shape that carries the way in to adding a space, at %i spaces',
     (count) => {
       // The defect this guards is what a garden of four spaces did until 22
@@ -255,16 +283,91 @@ describe('gardenScreen', () => {
     ]);
   });
 
-  it('drops the roll call where the picture has become a shortlist', () => {
-    // The captain's decision of 18 August 2026. Above this count the picture is
-    // already only what is asking, and `garden-scale.html` draws that rung with
-    // no chip row under it: the drawing, its captions, the jobs, then the panel
-    // naming the containers the drawing left out.
+  it('folds the roll call where the picture has become a shortlist, and keeps it', () => {
+    // The captain's decision of 18 August 2026 dropped the chip row on this rung
+    // and the ruling of 25 August 2026 folds it instead. The first decision is
+    // about how much of the screen the open row spends; dropping it spent the
+    // gardener's reach to buy that, because the counted field is opened from a
+    // chip and from nowhere else.
     const FIRST_COUNT_SHORTLISTED = 13;
     const screen = screenOf([crowded(FIRST_COUNT_SHORTLISTED)], CROPS);
 
     expect(screen.space?.shortlist).not.toBeNull();
-    expect(screen.space?.groups).toStrictEqual([]);
+    expect(screen.space?.folded).toBe(true);
+    expect(screen.space?.groups.map((group) => group.plantingId)).toStrictEqual([
+      'allotment-planting',
+    ]);
+    expect(screen.space?.foldedHeading).not.toBeNull();
+    expect(screen.space?.foldedSentence).not.toBeNull();
+  });
+
+  it('leaves the roll call open on every rung whose picture is the whole space', () => {
+    const LAST_COUNT_DRAWN_WHOLE = 12;
+    const screen = screenOf([crowded(LAST_COUNT_DRAWN_WHOLE)], CROPS);
+
+    expect(screen.space?.folded).toBe(false);
+    expect(screen.space?.foldedHeading).toBeNull();
+  });
+
+  it('reaches every group in a space of forty containers', () => {
+    // The acceptance the ruling of 25 August 2026 is held to: changing a plant
+    // count is reachable in a space of forty. Reachable means the chip is on the
+    // screen, because the chip is the one way to the counted field.
+    const FORTY_CONTAINERS = 40;
+    const screen = screenOf([crowded(FORTY_CONTAINERS)], CROPS);
+
+    expect(screen.space?.groups.map((group) => group.plantingId)).toStrictEqual([
+      'allotment-planting',
+    ]);
+  });
+
+  it('names every container the picture ran out of room for', () => {
+    // Twelve beds of a dozen plants each is the last count the scaled rung
+    // covers and it no longer fits at a size a gardener can read, which
+    // `plot.test.ts` measures from both sides. `notDrawn` counted what the box
+    // dropped and nothing named them, so those beds were on no surface at all.
+    const BEDS_THE_BOX_CANNOT_HOLD = 12;
+    const PLANTS_EACH = 12;
+    const screen = screenOf([packed(BEDS_THE_BOX_CANNOT_HOLD, PLANTS_EACH)], CROPS);
+    const space = screen.space;
+    if (space === null) throw new Error('The tab drew no space.');
+
+    expect(space.scene.notDrawn).toBeGreaterThan(0);
+    expect(space.crowded.length).toBeGreaterThan(0);
+    expect(space.crowdedHeading).not.toBeNull();
+    // Nothing is named twice: the quiet panel and this one are two reasons a
+    // container is not in the picture and one container has one of them.
+    const quiet = new Set(space.quiet.map((container) => container.containerId));
+    expect(space.crowded.every((container) => !quiet.has(container.containerId))).toBe(true);
+  });
+
+  it('accounts for every container in a space of forty, drawn or named', () => {
+    // The acceptance the ruling of 25 August 2026 states in full: a garden of
+    // forty containers draws every container it holds, or draws a stated,
+    // openable summary of what it set aside. Between the picture, the panel of
+    // quiet containers and the panel of the ones it could not fit, every
+    // container the gardener has is on the screen exactly once.
+    const FORTY_CONTAINERS = 40;
+    const PLANTS_EACH = 12;
+    const space = screenOf([packed(FORTY_CONTAINERS, PLANTS_EACH)], CROPS).space;
+    if (space === null) throw new Error('The tab drew no space.');
+
+    const drawn = new Set(space.scene.containers.map((one) => one.containerId));
+    const named = [
+      ...drawn,
+      ...space.quiet.map((one) => one.containerId),
+      ...space.crowded.map((one) => one.containerId),
+    ];
+
+    expect(new Set(named).size).toBe(FORTY_CONTAINERS);
+    expect(named).toHaveLength(FORTY_CONTAINERS);
+  });
+
+  it('says nothing about a crowded picture where the box held everything', () => {
+    const screen = screenOf([SEEDED_SPACE], SEEDED_CROPS);
+    expect(screen.space?.scene.notDrawn).toBe(0);
+    expect(screen.space?.crowded).toStrictEqual([]);
+    expect(screen.space?.crowdedHeading).toBeNull();
   });
 
   it('says when a chosen crop will be sown, from what the day held back', () => {
@@ -289,10 +392,9 @@ describe('gardenScreen', () => {
     ]);
   });
 
-  it('draws no waiting line where the picture has become a shortlist', () => {
-    // The same rung that drops the roll call drops this with it: a list of
-    // sentences where the chips were told is the same wall of rows by another
-    // name.
+  it('folds the waiting line with the chips where the picture is a shortlist', () => {
+    // The same rung that folds the roll call folds this with it: every sentence
+    // in it is about a chip in the row above, so the two are one block.
     const FIRST_COUNT_SHORTLISTED = 13;
     const screen = screenOf([crowded(FIRST_COUNT_SHORTLISTED)], CROPS, {
       season: seasonHolding([
@@ -303,7 +405,8 @@ describe('gardenScreen', () => {
       ]),
     });
 
-    expect(screen.space?.waiting).toStrictEqual([]);
+    expect(screen.space?.folded).toBe(true);
+    expect(screen.space?.waiting).toHaveLength(1);
   });
 });
 
@@ -509,5 +612,74 @@ describe('a bed the gardener has rested', () => {
     const screen = screenOf([planted('one'), planted('two')], CROPS, { openSpaceId: 'one' });
 
     expect(screen.space?.resting).toBeNull();
+  });
+});
+
+describe('finding one bed in a garden too big to read', () => {
+  /** How many spaces the ruling of 25 August 2026 asks the tab to carry. */
+  const FORTY_SPACES = 40;
+
+  /** A garden of that many beds, each named for where it is. */
+  function allotment(count: number): readonly GardenSpace[] {
+    return Array.from({ length: count }, (_unused, at) => planted(`Bed ${String(at + 1)}`));
+  }
+
+  it('carries a field on the largest rung and none below it', () => {
+    // The field is what `garden-scale.html` asks for at this count. Below it
+    // every row is a screenful or two, and a field there would cost a press to
+    // answer a question the gardener can already see.
+    expect(screenOf(allotment(FORTY_SPACES), CROPS).search?.label).toBe(FIND_A_SPACE);
+    expect(screenOf(allotment(4), CROPS).search).toBeNull();
+  });
+
+  it('finds one bed among forty, and still says the garden has forty', () => {
+    const screen = screenOf(allotment(FORTY_SPACES), CROPS, { finding: 'bed 7' });
+    const rows = [...screen.index!.asking, ...screen.index!.quiet, ...screen.index!.resting];
+
+    expect(rows.map((row) => row.name)).toStrictEqual(['Bed 7']);
+    // The bar over the rows states what the gardener has, and typing four
+    // letters has not taken thirty-nine beds out of their garden.
+    expect(screen.index?.spaces).toBe(FORTY_SPACES);
+  });
+
+  it('matches part of a name, in any case, and leaves the row order alone', () => {
+    const screen = screenOf(allotment(FORTY_SPACES), CROPS, { finding: 'BED 1' });
+    const rows = [...screen.index!.asking, ...screen.index!.quiet, ...screen.index!.resting];
+
+    // Bed 1 and the teens, because it is the name that is matched and not a
+    // number. Nothing is re-sorted: the groups are what the index publishes.
+    expect(rows.length).toBeGreaterThan(1);
+    expect(rows.every((row) => row.name.toLowerCase().includes('bed 1'))).toBe(true);
+  });
+
+  it('draws every row while nothing is typed, and the published sentence with them', () => {
+    const whole = screenOf(allotment(FORTY_SPACES), CROPS);
+    const rows = [...whole.index!.asking, ...whole.index!.quiet, ...whole.index!.resting];
+
+    expect(rows).toHaveLength(FORTY_SPACES);
+    expect(whole.search?.typed).toBe('');
+    expect(whole.search?.missingHeading).toBeNull();
+  });
+
+  it('says so where nothing answers, and takes nothing out of the garden', () => {
+    const screen = screenOf(allotment(FORTY_SPACES), CROPS, { finding: 'greenhouse' });
+
+    expect(screen.index?.asking).toHaveLength(0);
+    expect(screen.index?.quiet).toHaveLength(0);
+    expect(screen.search?.missingHeading).toBe(NOTHING_BY_THAT_NAME);
+    // No count of none under no rows: the two lines above already say it.
+    expect(screen.index?.summary).toBeNull();
+    expect(screen.index?.spaces).toBe(FORTY_SPACES);
+  });
+
+  it('opens the bed it found, which is the whole point of finding it', () => {
+    const screen = screenOf(allotment(FORTY_SPACES), CROPS, {
+      finding: 'bed 33',
+      openSpaceId: 'Bed 33',
+    });
+
+    expect(screen.space?.name).toBe('Bed 33');
+    // The field belongs to the index, so an open space carries none of it.
+    expect(screen.search).toBeNull();
   });
 });

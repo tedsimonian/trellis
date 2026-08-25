@@ -1,9 +1,8 @@
-picture sha256:38c0bfe4ce2141a0272a688cf7bc0b002491f5773533e60ad64f84450588fc86
+picture sha256:3508d07de7343f112520d5301c7fc4a11a6b4196f34024c239cf6b5fb48af7a0
 
 3 of 7
 1 of 5 · what and how many
 How many of them?
-One
-Two
-Three
-Four or more
+2
+raised beds
+Next

@@ -241,8 +241,10 @@ export function GardenScreen({
       <SpaceIndex
         index={screen.index}
         onAdd={waysOut.onAddSpace}
+        onFind={garden.find}
         onOpen={garden.open}
         plantings={garden.plantings}
+        search={screen.search}
       />
     );
   }

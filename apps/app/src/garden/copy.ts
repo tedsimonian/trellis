@@ -182,6 +182,17 @@ export function changeWhatYouCall(noun: string): string {
 export const CALL_IT_THAT = 'Call it that';
 
 /**
+ * The control that closes the count screen.
+ *
+ * The counting panel records nothing per press, so a screen that asks a count
+ * again needs a verb to close on, and this is `CALL_IT_THAT`'s own rule applied
+ * to a number: a verb the gardener would say. Not Save, and not Change the
+ * count, which tells a gardener they may change a thing while they are changing
+ * it.
+ */
+export const THAT_IS_HOW_MANY = 'That is how many';
+
+/**
  * The line under that control while the field holds nothing.
  *
  * The controls card asks for a line beneath every shut control saying why it is
@@ -567,6 +578,38 @@ export function quietContainersHeading(count: number): string {
   return `${countWord(count)} ${containers} fine`;
 }
 
+/**
+ * The heading on the panel a shortlisted space folds its chips into.
+ *
+ * An extension, marked as one: `garden-scale.html` draws no chip row at all on
+ * this rung and so publishes no words for one folded. The heading names what
+ * opening it gives rather than counting anything, because the sentence under it
+ * is the space's own summary and already carries every count there is.
+ *
+ * Staged in `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`.
+ */
+export const WHAT_IS_GROWING_HERE = 'What is growing here';
+
+/**
+ * The heading on the panel holding the containers the picture could not fit.
+ *
+ * An extension, marked as one, and staged with the one above. The picture's own
+ * caption already counts them, so this names them instead of counting them
+ * again.
+ */
+export const THE_ONES_NOT_IN_THE_PICTURE = 'The ones not in the picture';
+
+/**
+ * What that panel says under its heading.
+ *
+ * It says whose limit it was. A gardener who reads that three containers are
+ * not in the picture has been told something about their bed unless the screen
+ * says otherwise, and it is the frame that ran out of room rather than the
+ * garden that ran out of sense.
+ */
+export const THE_BOX_RAN_OUT_OF_ROOM =
+  'The picture ran out of room for them, not the bed. Every one of them is here.';
+
 /** What the panel says under that heading, when nothing in it has a date. */
 export const NOTHING_TO_DO_IN_ANY = 'Nothing to do in any of them.';
 
@@ -592,6 +635,49 @@ export function indexSummary(asking: number, quiet: number): string | null {
   const spaces = asking === 1 ? 'space wants' : 'spaces want';
   const rest = quiet === 1 ? 'other one is fine' : `other ${countWord(quiet)} are fine`;
   return `${countWordCapitalised(asking)} ${spaces} something this week. The ${rest} and I will move them up when they are not.`;
+}
+
+/**
+ * What the field over a large index asks for.
+ *
+ * An extension, marked as one: `garden-scale.html` asks for a search at this
+ * count and publishes no words for it. It names the act rather than the field,
+ * which is what every other control in this product does.
+ *
+ * Staged in `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`.
+ */
+export const FIND_A_SPACE = 'Find a space';
+
+/**
+ * What the index says where nothing the gardener has answers to their typing.
+ *
+ * An extension, staged with the one above, and it is a statement rather than a
+ * failure: nothing went wrong, and the garden is exactly as it was. It carries
+ * no control, because the field the gardener is standing in is the way out of
+ * it and a second offer of that would be two.
+ *
+ * The typing itself is deliberately not quoted back. It is free text of any
+ * length, and a sentence built around it would be a sentence this product
+ * cannot hold to a cap or to its own voice.
+ */
+export const NOTHING_BY_THAT_NAME = 'Nothing here is called that';
+export const NOTHING_BY_THAT_NAME_SENTENCE =
+  'Every space you have is still here. Clear the field and they are all back.';
+
+/**
+ * What the index says under its rows while the field is narrowing them.
+ *
+ * An extension, staged with the two above. It replaces the published sentence
+ * rather than standing beside it: that one counts the whole garden, and a list
+ * showing three of forty spaces cannot close with a sentence about the other
+ * thirty-seven.
+ *
+ * @param shown - How many rows are on the screen.
+ * @param all - How many spaces the gardener has.
+ * @returns The sentence.
+ */
+export function foundSummary(shown: number, all: number): string {
+  return `Showing ${countWord(shown)} of your ${countWord(all)} spaces.`;
 }
 
 /**

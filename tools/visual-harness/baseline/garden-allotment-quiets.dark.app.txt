@@ -1,4 +1,4 @@
-picture sha256:8623bc6f2f3f50b647f601848581befed30126b755b47fa3cb59d3d6a14d2f64
+picture sha256:bd302f914e4d972ccc81063aef11f3509861ab10db5b51361b495fa738ea6e77
 
 Garden
 Allotment
@@ -28,6 +28,8 @@ Wed 14
 Sun 18
 3 days left
 Support window
+What is growing here
+52 plants in 14 containers.
 Add a plant
 11 containers are fine
 Nothing to do in any of them. The soonest is on 20 April.

@@ -37,11 +37,13 @@ const CARDS_PER_CAROUSEL_ROW = tokens.layout.spaceCarouselVisible;
 /**
  * Spaces above which the index needs finding as well as reading.
  *
- * The design system asks for three things at this count that the app does not
- * draw: a search field, an outdoor and indoor split, and a list of the asking
- * spaces alone with a count for the rest. So the rung above this figure is a
- * recorded threshold rather than a second drawing, and it is named for the
- * index it draws rather than for the search it is waiting on.
+ * `garden-scale.html` asks for three things at this count. The field that finds
+ * one bed by name is built, in `find.ts`, which is what the rung above this
+ * figure now draws that the one below it does not. The outdoor and indoor split
+ * and the list of the asking spaces alone are still an open request on that
+ * card, because both regroup the three groups the index publishes and neither
+ * has words of its own yet; both are staged in
+ * `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`.
  */
 const SPACES_MAKING_A_LARGE_INDEX = 12;
 
@@ -72,14 +74,19 @@ const CONTAINERS_BEFORE_SHORTLIST = 12;
  * is a scrolling row of drawn cards under the plot. `index` is a screen of its
  * own, grouped into what is asking and what is quiet. `largeIndex` is that same
  * screen for a garden big enough that the index has to be found as well as
- * read, and it draws exactly what `index` draws.
+ * read, and it draws the same three groups with a field over them.
  *
  * The fourth rung was called `searchableIndex` until 22 August 2026 and was
- * named for a search no surface in this product draws. A name is a promise, and
+ * named for a search no surface in this product drew. A name is a promise, and
  * a rung named for a feature it does not have reads as built to everything that
- * asks it a question. It is named for the index it draws instead, and the
- * search, the outdoor and indoor split and the asking-only list that
- * `garden-scale.html` states for this count stay an open request on that card.
+ * asks it a question. It is still named for the index it draws rather than for
+ * the field, because the field is one of the three things the card asks for at
+ * this count and the other two are open; see `SPACES_MAKING_A_LARGE_INDEX`.
+ *
+ * **No rung is a ceiling.** Every one of them draws every space the gardener
+ * has, and the largest is the arrangement a garden of forty is read in rather
+ * than the point one stops being drawn. The ruling of 25 August 2026 is that
+ * the only thing that may cap what a gardener builds is the plan they are on.
  */
 export type SpaceRung = 'single' | 'carousel' | 'index' | 'largeIndex';
 

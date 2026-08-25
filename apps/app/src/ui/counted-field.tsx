@@ -150,6 +150,10 @@ function StepTarget({
  * @param props.fewerLabel - What pressing the decrement does, for a screen reader.
  * @param props.moreLabel - What pressing the increment does.
  * @param props.fewerDisabled - True where the count is already at its floor.
+ * @param props.moreDisabled - True where the count is already at a ceiling.
+ *        False unless a caller says otherwise, because a count a gardener owns
+ *        has no ceiling of its own: the group on the garden deliberately has
+ *        none, and the only thing that has ever bounded one here is a plan.
  * @param props.onFewer - One fewer.
  * @param props.onMore - One more.
  */
@@ -159,6 +163,7 @@ export function CountedField({
   fewerLabel,
   moreLabel,
   fewerDisabled,
+  moreDisabled = false,
   onFewer,
   onMore,
 }: {
@@ -167,6 +172,7 @@ export function CountedField({
   readonly fewerLabel: string;
   readonly moreLabel: string;
   readonly fewerDisabled: boolean;
+  readonly moreDisabled?: boolean;
   readonly onFewer: () => void;
   readonly onMore: () => void;
 }): React.JSX.Element {
@@ -183,7 +189,7 @@ export function CountedField({
         <Text style={styles.valueNumber}>{String(value)}</Text>
         <Text style={styles.noun}>{noun}</Text>
       </View>
-      <StepTarget disabled={false} glyph={PlusIcon} label={moreLabel} onPress={onMore} />
+      <StepTarget disabled={moreDisabled} glyph={PlusIcon} label={moreLabel} onPress={onMore} />
     </View>
   );
 }

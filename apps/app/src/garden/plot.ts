@@ -270,6 +270,27 @@ export interface PlotScene {
    * one fact nothing else on the screen knows.
    */
   readonly notDrawn: number;
+  /**
+   * Which containers those are, in the order the gardener added them.
+   *
+   * The count alone is what this carried until 25 August 2026, and a count is
+   * all a gardener could ever get: the picture said three more containers were
+   * not in it and there was nowhere at all to find out which three, so a bed of
+   * forty had containers on it that no surface in the app could reach. Nothing
+   * a gardener builds is out of reach because there is a lot of it, so the
+   * screen folds these into a panel of their own and every one of them is one
+   * tap away.
+   *
+   * The picture's own set, on the same reading `notDrawn` takes: a container the
+   * shortlist rung deliberately set aside is not in here, because that rung
+   * never meant to draw it and the panel of quiet containers already names it.
+   *
+   * A container is in here where any of its units went undrawn, so a group of
+   * three grow bags the box could fit two of is named once rather than counted
+   * as a third of a row. `notDrawn` counts the units, because that is what the
+   * picture ran out of room for.
+   */
+  readonly undrawn: readonly string[];
 }
 
 /**
@@ -1185,5 +1206,28 @@ export function plotScene(input: PlotInput): PlotScene {
     ground,
     containers,
     notDrawn: drawn.length - containers.length,
+    undrawn: undrawnOf(drawn, containers),
   };
+}
+
+/**
+ * Which containers the picture meant to draw and did not finish drawing.
+ *
+ * Counted per container rather than per unit, because the panel that names them
+ * lists containers: a group of three grow bags is one row of that panel whether
+ * the box fitted none of them or two.
+ *
+ * @param meant - The units the picture set out to draw, in the gardener's order.
+ * @param placed - The units it fitted.
+ * @returns The identifiers, in that same order.
+ */
+function undrawnOf(
+  meant: readonly ContainerUnit[],
+  placed: readonly PlacedContainer[],
+): readonly string[] {
+  const wanted = new Map<string, number>();
+  for (const unit of meant) wanted.set(unit.container.id, (wanted.get(unit.container.id) ?? 0) + 1);
+  const drawn = new Map<string, number>();
+  for (const one of placed) drawn.set(one.containerId, (drawn.get(one.containerId) ?? 0) + 1);
+  return [...wanted].filter(([id, units]) => (drawn.get(id) ?? 0) < units).map(([id]) => id);
 }
