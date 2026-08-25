@@ -369,7 +369,8 @@ What it is holds the kind, which is stated with its reason for the same argument
 `heldFromAddingASpace`, `heldFromAddingAContainer` and `heldFromAddingAPlant` in `apps/app/src/entitlement/caps.ts`, each read by its own route before the flow is built, because a refusal at the door is honest and a refusal after the questions have been answered is not.
 Each asks about exactly what its flow spends: adding a space asks all three, because a space is described with containers and plants in it; adding a container asks the containers ceiling alone, because the bed already exists and the container is described empty; adding a plant asks the plantings ceiling alone.
 Adding a container asked nothing at all until 25 August 2026, so a gardener whose plan held no more was walked through three questions and had the container written anyway.
-`ui/container-room.tsx` is the one drawing of the note over a narrowed count question, read by setting up and by that flow, so the two cannot narrow it differently.
+`ui/container-room.tsx` is the one drawing of the note over a bounded count question, and since the question became the counting panel on the same day it is drawn inside `ui/count-answer.tsx` rather than by either screen, so a surface earns the note by drawing the question rather than by remembering to draw it alongside.
+It reads `countIsCapped` rather than counting how many answers a list lost, because a panel has no list to shorten and what a ceiling does to it is shut the increment.
 **The count row on a container's own settings is deliberately not narrowed**, because a cap in this product stops a garden growing and never takes anything away, so the standing count has to stay answerable and the note over it would have to say something the design system does not publish; `docs/design-requests/2026-08-25-a-container-a-plan-does-not-hold.md` is that question.
 None of it fires today, because `MVP_ALLOWANCES` meters none of the three counts.
 
@@ -1896,7 +1897,7 @@ The captain's direction of 18 August 2026: everything is on `develop`, every fea
 `MVP_ALLOWANCES` in `packages/domain/src/entitlements.ts` is what a garden is measured against, and nothing in it meters anything: the three counts, both feature meters and both figures of the photo diagnosis grant are null, and it borrows no figure from the free tier.
 `PLANS_ARE_IN_FORCE` in `apps/app/src/entitlement/plan.ts` is the one word that puts the captain's own table back.
 **The absence of a limit is written as an absence and never as a large number.** `Ceiling` already publishes null as "this plan does not meter this" and every reader already treats it as offer everything, so nothing had to learn a new state; a big number would leave a gardener counted against a total and one step from a paywall with no store behind it.
-So no ceiling is stated, the count question offers `Four or more` for the first time, and `PlanHeldScreen` is unreachable but still built, still wired and still walked.
+So no ceiling is stated, the counting panel's own increment is never shut, and `PlanHeldScreen` is unreachable but still built, still wired and still walked.
 Nothing about the entitlement was deleted for this: read the two blocks below as the shape that comes back, not as behaviour a gardener meets today.
 **Null means the opposite thing on a count and on a meter, so never carry one convention onto the other.**
 A null `Ceiling` is no ceiling and every reader offers everything; a null `MeteredAllowance` is "this plan pays for none", which `payerForDiagnosis` answers by falling through to the photo diagnosis grant.

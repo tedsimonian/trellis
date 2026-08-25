@@ -427,9 +427,9 @@ describe('adding a container to a bed that already has some', () => {
     expect(screen.getByText(HOW_MANY_OF_THEM)).toBeTruthy();
     // Nothing is in force, so the increment is open and there is no number this
     // question cannot be given.
-    expect(screen.getByRole('button', { name: ONE_MORE }).props['accessibilityState']).toMatchObject(
-      { disabled: false },
-    );
+    expect(
+      screen.getByRole('button', { name: ONE_MORE }).props['accessibilityState'],
+    ).toMatchObject({ disabled: false });
   });
 
   it('shuts the increment and says what is left once a plan is in force', async () => {
@@ -447,9 +447,9 @@ describe('adding a container to a bed that already has some', () => {
     // Room for one, which is where the panel opens, so the plus is drawn shut
     // and the note over it says what the plan has left. The panel is never
     // taken away and the count it already states is still an answer.
-    expect(screen.getByRole('button', { name: ONE_MORE }).props['accessibilityState']).toMatchObject(
-      { disabled: true },
-    );
+    expect(
+      screen.getByRole('button', { name: ONE_MORE }).props['accessibilityState'],
+    ).toMatchObject({ disabled: true });
     expect(screen.getByText(roomHeading('containers', CONTAINERS_LEFT))).toBeTruthy();
     expect(screen.getByRole('button', { name: ONE_FEWER })).toBeTruthy();
   });
