@@ -1,4 +1,4 @@
-picture sha256:c5cb7445ceacece8ee1a46956bfc3873f951203fad5329cac5abc39fb4763423
+picture sha256:6267e335871c2cc488ee7651de46e6e40daba21b25d2ef2bdec21a20bc31d5c5
 
 4 of 7
 This one stays as you set it.
@@ -8,6 +8,6 @@ E
 S
 W
 South facing
-The best one there is. I will assume six hours of sun and correct it as things grow.
+The best one there is. It gets whatever sun the day has, from morning to evening.
 Next
 I am not sure which way it faces

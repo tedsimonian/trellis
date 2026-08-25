@@ -1,10 +1,11 @@
-picture sha256:1834c6a5c2d8c20e8f38479fef0f684e83e2d0392846a8ac98b061fa63fde4f9
+picture sha256:02e7730922e52cad5edd31df46c0ffc18e9de0d9000b59eb943d71b7e71f46f7
 
 3 of 7
-3 of 5 · what is beside it
-Is anything tall right next to it?
-A fence, a wall or a hedge on the sunny side takes hours off the day.
-Nothing, it is open on all sides
-Something on one side
-Something on two or more sides
-I am not sure
+3 of 6 · how much sun
+How much sun does it get?
+Near enough on a bright day. If you have not watched it, say so and I will plan for the middle.
+Less than 4 hours
+4 to 6 hours
+6 to 8 hours
+8 hours or more
+I have not watched it

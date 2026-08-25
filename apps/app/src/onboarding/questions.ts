@@ -14,17 +14,21 @@ import {
   HOW_DEEP_IS_THE_SOIL,
   HOW_LONG_IS_EACH,
   HOW_MANY_OF_THEM,
+  HOW_MUCH_SUN_DOES_IT_GET,
   HOW_WIDE_IS_EACH,
   NEAR_ENOUGH_IS_FINE,
+  NEAR_ENOUGH_ON_A_BRIGHT_DAY,
   PICK_THE_ONE_THAT_FITS,
   SHADED_FROM_OUTSIDE,
   SHADED_FROM_OUTSIDE_BODY,
+  SUN_HOURS_LABEL,
   WHAT_WILL_YOU_PLANT_IN,
 } from './copy';
 import {
   ABOVE_ANSWERS,
   ALREADY_FILLED_ANSWERS,
   BESIDE_ANSWERS,
+  SUN_HOURS_ANSWERS,
   type OnboardingAnswers,
 } from './answers';
 
@@ -32,27 +36,39 @@ import {
  * Step 3, as a table rather than as sixteen screens.
  *
  * `scenario-four-questions.html` drew four and stated the count as a contract:
- * "Four questions, and never a fifth." **The captain overruled it on 24 August
- * 2026**: setting up a space asks five questions, because whether the container
- * already holds its fill is neither computable nor deferrable, and the engine
- * reads it to decide whether the gardener is told to fill the bed before
- * anything is sown. It is question three rather than a fifth appended at the
- * end, so the numbering never gaps under cover, where question four is still the
- * one dropped. One of the five takes more than one screen, and the kicker holds
- * still across them, so a question and a screen are different things and this
- * file names both.
+ * "Four questions, and never a fifth." It has been overruled twice, and both
+ * times for the same reason, which is that the product was holding a figure it
+ * had never asked anybody for.
+ *
+ * **The captain overruled it on 24 August 2026** for question six, because
+ * whether the container already holds its fill is neither computable nor
+ * deferrable, and the engine reads it to decide whether the gardener is told to
+ * fill the bed before anything is sown.
+ *
+ * **The captain overruled it again on 25 August 2026** for question three, how
+ * much sun the bed gets. Every space was written `ASSUMED_SUN_HOURS` and the
+ * facing screen printed a promise to correct that as things grew; nothing
+ * anywhere could, and the shortlist narrowed every garden in the product
+ * against the same six hours. So setting up a space asks six questions, and a
+ * gardener under cover is asked five of them.
+ *
+ * One of the six takes more than one screen, and the kicker holds still across
+ * them, so a question and a screen are different things and this file names
+ * both.
  *
  * Which screens step 3 has depends on two earlier answers, which is why it is a
- * function rather than a constant. A greenhouse drops question four, because
+ * function rather than a constant. A greenhouse drops question five, because
  * the card says a greenhouse is by definition covered. A container that is not
  * a bed drops length and width, because the card says "a container asks only
  * for its depth". A navigator cannot hold a route list that changes shape, so
  * the flow holds one route and an index into this list.
  *
- * **The total is what will actually be asked.** A greenhouse reads "1 of 4",
- * not "1 of 5". The card numbers the questions by identity so its own prose can
- * name them, and a count that promised four and stopped at three would break
- * the same promise the seven-step bar exists to keep.
+ * **The total is what will actually be asked.** A greenhouse reads "1 of 5",
+ * not "1 of 6". The card numbers the questions by identity so its own prose can
+ * name them, and a count that promised six and stopped at five would break the
+ * same promise the seven-step bar exists to keep. The ordinals a place under
+ * cover carries are therefore one, two, three, four and six, and `askedNumber`
+ * is what turns that into a rank of one through five.
  *
  * Nothing here draws anything, and nothing here writes a sentence. Every title
  * and every label comes out of `copy.ts`.
@@ -66,6 +82,7 @@ export type QuestionId =
   | 'widthBandId'
   | 'depthBandId'
   | 'alreadyFilled'
+  | 'sunHours'
   | 'beside'
   | 'above';
 
@@ -98,7 +115,7 @@ export type Answered =
 /** One screen of step 3. */
 export interface Question {
   readonly id: QuestionId;
-  /** Which of the four it belongs to, counting from one. */
+  /** Which of the six it belongs to, counting from one. */
   readonly question: number;
   readonly title: string;
   /** The line under the title, or null where the card draws none. */
@@ -145,9 +162,11 @@ export const isBed = isBedKind;
  * Whether the question about what is above it is asked at all.
  *
  * "Question four is not asked at all, because a greenhouse is by definition
- * covered." The same sentence is true of indoors for the same reason, so the
- * rule is written once against being under cover rather than twice against two
- * values.
+ * covered." That was the card's own ordinal for it, and the sun question now
+ * stands where it did, so what is above the bed is question five and is still
+ * the one question a place under cover is never asked. The same sentence is
+ * true of indoors for the same reason, so the rule is written once against
+ * being under cover rather than twice against two values.
  */
 function isUnderCover(exposure: Exposure): boolean {
   return exposure !== 'outdoor';
@@ -179,7 +198,7 @@ const ALREADY_FILLED_OPTIONS: readonly ChoiceOption[] = ALREADY_FILLED_ANSWERS.m
 }));
 
 /**
- * Question three: whether there is anything in the container to plant into.
+ * Question six: whether there is anything in the container to plant into.
  *
  * The captain settled it on 24 August 2026 and it supersedes the card's own
  * four-question contract. It is asked of every place and every container,
@@ -188,10 +207,51 @@ const ALREADY_FILLED_OPTIONS: readonly ChoiceOption[] = ALREADY_FILLED_ANSWERS.m
  */
 const FILLED_QUESTION: Question = {
   id: 'alreadyFilled',
-  question: 5,
+  question: 6,
   title: IS_THERE_SOIL_IN_IT_ALREADY,
   body: IF_IT_NEEDS_FILLING,
   answered: { kind: 'choice', options: ALREADY_FILLED_OPTIONS },
+};
+
+/** The five answers to how much sun it gets, in the band table's own order. */
+const SUN_OPTIONS: readonly ChoiceOption[] = SUN_HOURS_ANSWERS.map((value) => ({
+  value,
+  label: SUN_HOURS_LABEL[value],
+}));
+
+/**
+ * Question three: how much sun the bed gets.
+ *
+ * The captain settled it on 25 August 2026. Until then the product assumed six
+ * hours on every route, printed a promise to correct that as things grew, and
+ * had nothing anywhere that could: `ASSUMED_SUN_HOURS` was written onto every
+ * space and read back by nobody.
+ *
+ * It is asked of every place and every container, for the reason question six
+ * is: a windowsill gets a share of the day exactly as a bed does, and
+ * `struggleFor` reads the answer whatever the container is.
+ *
+ * **It leads the three questions about the light**, which are this, what is
+ * beside the bed and what is over it. The gardener's own observation is the
+ * headline and the other two describe the surroundings the figure sits in, so
+ * the observation is asked first and `garden/sun.ts` reopens the three in this
+ * same order behind a row that says how much sun the bed gets. Asking the
+ * fences first would land that row on a question about fences.
+ *
+ * The two are not two readings of one fact and neither replaces the other. The
+ * hours are `garden_spaces.sun_hours_estimate`, which is what the shortlist
+ * narrows on; the pair are `garden_spaces.shade_level`, which
+ * `data/enums/shade_level.yaml` defines as "how much the space is shaded by
+ * things the sun-hours estimate does not already capture". That definition was
+ * aspirational while the hours were a constant and is true now that they are an
+ * answer.
+ */
+const SUN_QUESTION: Question = {
+  id: 'sunHours',
+  question: 3,
+  title: HOW_MUCH_SUN_DOES_IT_GET,
+  body: NEAR_ENOUGH_ON_A_BRIGHT_DAY,
+  answered: { kind: 'choice', options: SUN_OPTIONS },
 };
 
 /** The four answers to what is beside it, in the card's order. */
@@ -252,12 +312,12 @@ function sizeQuestions(kind: ContainerKind): readonly Question[] {
   ];
 }
 
-/** Question three, which asks the same fact in two ways depending on the place. */
+/** Question four, which asks the same fact in two ways depending on the place. */
 function besideQuestion(exposure: Exposure): Question {
   const underCover = isUnderCover(exposure);
   return {
     id: 'beside',
-    question: 3,
+    question: 4,
     title: underCover ? SHADED_FROM_OUTSIDE : ANYTHING_TALL_BESIDE_IT,
     body: underCover ? SHADED_FROM_OUTSIDE_BODY : ANYTHING_TALL_BODY,
     answered: { kind: 'choice', options: BESIDE_OPTIONS },
@@ -297,13 +357,13 @@ export function questionsFor(
         besideQuestion(exposure),
         {
           id: 'above',
-          question: 4,
+          question: 5,
           title: ANYTHING_OVER_THE_TOP,
           body: ANYTHING_OVER_BODY,
           answered: { kind: 'choice', options: ABOVE_OPTIONS },
         },
       ];
-  return [...opening, ...sizeQuestions(containerKind), ...closing, FILLED_QUESTION];
+  return [...opening, ...sizeQuestions(containerKind), SUN_QUESTION, ...closing, FILLED_QUESTION];
 }
 
 /**
@@ -372,14 +432,20 @@ export function countIsCapped(count: number, containersLeft: number | null): boo
   return containersLeft !== null && count >= containersLeft;
 }
 
+/** How many questions a place in the open sky is asked. */
+const QUESTIONS_OUTDOORS = 6;
+
+/** How many a place under cover is asked, which is one fewer. */
+const QUESTIONS_UNDER_COVER = QUESTIONS_OUTDOORS - 1;
+
 /**
  * How many questions this branch asks, which is what the kicker counts to.
  *
  * @param exposure - Where the gardener said they would grow.
- * @returns Five outdoors, four under cover.
+ * @returns Six outdoors, five under cover.
  */
 export function totalQuestions(exposure: Exposure): number {
-  return isUnderCover(exposure) ? 4 : 5;
+  return isUnderCover(exposure) ? QUESTIONS_UNDER_COVER : QUESTIONS_OUTDOORS;
 }
 
 /**
@@ -388,8 +454,8 @@ export function totalQuestions(exposure: Exposure): number {
  * The ordinal on a question is its identity, so the two cards can name it in
  * their own prose and `QUESTION_LABEL` can hold one word for it wherever it is
  * asked. What the kicker prints is a rank, because a place under cover is never
- * asked what is above it: there its four questions carry the ordinals one, two,
- * three and five, and printing the ordinal would read "5 of 4".
+ * asked what is above it: there its five questions carry the ordinals one, two,
+ * three, four and six, and printing the ordinal would read "6 of 5".
  *
  * A question spans more than one screen and the kicker holds still across them,
  * which is why the rank is taken over the distinct ordinals rather than over the

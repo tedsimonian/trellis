@@ -1,4 +1,4 @@
-picture sha256:48d0e9814a46948d7bb816c09ac3b199eba45ec34c40f99699b8f12034bbda4f
+picture sha256:9c79b611576bbb53a4c41adc4852e5c5845b0ec1daa87e443e94c14e4b0abae0
 
 3 of 7
 Here is what I have
@@ -11,6 +11,8 @@ Soil depth
 Growing area
 1.5 yd²
 each
+Sun a day
+7 hours
 Shaded from
 one side
 Overhead

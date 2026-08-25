@@ -178,7 +178,9 @@ export interface AppSurface {
    * Which screen of onboarding to open on, where this is an onboarding surface.
    *
    * The route's own name, and a question index after a colon for step three:
-   * `Question:2` is the third of the four questions. `use-onboarding.harness.ts`
+   * `Question:2` is the third **screen** of that step rather than its third
+   * question, because two of the questions take more than one screen and the
+   * count the gardener reads holds still across them. `use-onboarding.harness.ts`
    * reads it and states the format.
    *
    * A surface that names one is drawn with no season on the device, because
@@ -463,7 +465,7 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
   },
   {
     name: 'onboarding-3-read-back',
-    summary: 'Onboarding, the read-back the four questions end on.',
+    summary: 'Onboarding, the read-back the questions end on.',
     state: { flow: 'onboarding', step: 3.8 },
   },
   {
@@ -1435,23 +1437,36 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'onboarding-question-3',
-    summary: 'Onboarding, step three, question three: what is beside it.',
+    summary: 'Onboarding, step three, question three: how much sun it gets.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'How much sun does it get?',
+    steps: [],
+    gardenReadAt: 'no-garden',
+    // The only question here whose answers are figures rather than
+    // descriptions, and the one place the vague answer is drawn, so it is
+    // photographed for the labels as much as for the layout.
+    onboardingAt: 'Question:5',
+  },
+  {
+    name: 'onboarding-question-4',
+    summary: 'Onboarding, step three, question four: what is beside it.',
     signedIn: true,
     titledWhen: 'Trellis',
     drawnWhen: 'Is anything tall right next to it?',
     steps: [],
     gardenReadAt: 'no-garden',
-    onboardingAt: 'Question:5',
+    onboardingAt: 'Question:6',
   },
   {
-    name: 'onboarding-question-4',
-    summary: 'Onboarding, step three, question four: what is over the top of it.',
+    name: 'onboarding-question-5',
+    summary: 'Onboarding, step three, question five: what is over the top of it.',
     signedIn: true,
     titledWhen: 'Trellis',
     drawnWhen: 'Is anything over the top of it?',
     steps: [],
     gardenReadAt: 'no-garden',
-    onboardingAt: 'Question:6',
+    onboardingAt: 'Question:7',
   },
   {
     name: 'onboarding-read-back',

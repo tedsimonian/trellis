@@ -1,7 +1,7 @@
-picture sha256:82962242412dfd6d9c67f9c612750b1bc560cbbb5f7e0dca389f20a817fcc3dd
+picture sha256:3386e35007dbe71d49a82e8541cdbf4df61d72dbefc89e514a99622ac8a45ef3
 
 3 of 7
-1 of 5 · what and how many
+1 of 6 · what and how many
 What will you plant in?
 Pick the one that fits best. You can add more later.
 A bed in the ground

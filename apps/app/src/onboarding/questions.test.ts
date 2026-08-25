@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { roomForAFirstGarden } from '../entitlement/caps';
 import { CURRENT_ALLOWANCES } from '../entitlement/plan';
+import { SUN_HOURS_ANSWERS } from './answers';
 import {
   askedNumber,
   COUNT_OPENS_AT,
@@ -22,46 +23,67 @@ const FORTY_CONTAINERS = 40;
 /**
  * Step 3, and the count that is a contract.
  *
- * "Five questions, and never a sixth" is the card's own line, and the thing
- * that makes it hard to keep is that two of the five take several screens. So
- * every test here separates the two: how many screens there are, and how many
- * questions those screens belong to.
+ * "Four questions, and never a fifth" is the card's own line, and the captain
+ * has overruled it twice: for what is in the container on 24 August 2026 and for
+ * how much sun the bed gets on 25 August. Six is what the gardener is promised
+ * now, and the thing that makes the promise hard to keep is that one of the six
+ * takes several screens. So every test here separates the two: how many screens
+ * there are, and how many questions those screens belong to.
  */
 
 const EVERYWHERE: readonly Exposure[] = ['outdoor', 'greenhouse', 'indoor'];
 
 describe('the count, which is the contract', () => {
-  it('never asks a sixth, wherever the gardener is growing', () => {
+  it('never asks a seventh, wherever the gardener is growing', () => {
     for (const exposure of EVERYWHERE) {
       const asked = new Set(questionsFor(exposure, 'raised_bed').map((one) => one.question));
-      expect(asked.size).toBeLessThanOrEqual(5);
-      expect(Math.max(...asked)).toBeLessThanOrEqual(5);
+      expect(asked.size).toBeLessThanOrEqual(6);
+      expect(Math.max(...asked)).toBeLessThanOrEqual(6);
     }
   });
 
-  it('promises four under cover and five outdoors, not five everywhere', () => {
-    expect(totalQuestions('outdoor')).toBe(5);
-    expect(totalQuestions('greenhouse')).toBe(4);
-    expect(totalQuestions('indoor')).toBe(4);
+  it('promises five under cover and six outdoors, not six everywhere', () => {
+    expect(totalQuestions('outdoor')).toBe(6);
+    expect(totalQuestions('greenhouse')).toBe(5);
+    expect(totalQuestions('indoor')).toBe(5);
   });
 
-  it('asks the five in the order both cards draw them, fill last', () => {
-    // `scenario-four-questions.html` numbers its own five panels and puts what
-    // is in it at the end, after the two about the light, and
-    // `garden-containers.html` draws the same question as the last of the three
-    // adding a container asks. So the ordinals run in that order and the one a
-    // covered place drops is the fourth rather than the last.
+  it('asks the six in order, the light in the middle and the fill last', () => {
+    // `scenario-four-questions.html` puts what is in it at the end, after the
+    // questions about the light, and `garden-containers.html` draws the same
+    // question as the last of the three adding a container asks. The sun leads
+    // the three about the light, because it is the gardener's own observation
+    // and the other two describe what stands around it. So the one a covered
+    // place drops is the fifth rather than the last.
     expect([...new Set(questionsFor('outdoor', 'raised_bed').map((one) => one.question))]).toEqual([
-      1, 2, 3, 4, 5,
+      1, 2, 3, 4, 5, 6,
     ]);
     expect([
       ...new Set(questionsFor('greenhouse', 'raised_bed').map((one) => one.question)),
-    ]).toEqual([1, 2, 3, 5]);
+    ]).toEqual([1, 2, 3, 4, 6]);
+  });
+
+  it('asks how much sun it gets, of every place', () => {
+    // The captain settled it on 25 August 2026. A windowsill gets a share of
+    // the day exactly as a bed does, and `struggleFor` reads the answer
+    // whatever the container is.
+    for (const exposure of EVERYWHERE) {
+      expect(questionsFor(exposure, 'pot').map((one) => one.id)).toContain('sunHours');
+    }
+  });
+
+  it('offers a real answer to a gardener who has not watched the bed', () => {
+    // Every band set in this flow carries one, and it is an answer rather than
+    // a skip: `sunHoursFrom` turns it into the figure the plan is built on.
+    const sun = questionsFor('outdoor', 'raised_bed').find((one) => one.id === 'sunHours');
+    const offered = sun?.answered.kind === 'choice' ? sun.answered.options : [];
+    expect(offered.map((option) => option.value)).toEqual([...SUN_HOURS_ANSWERS]);
+    expect(offered.at(-1)?.value).toBe('not_sure');
   });
 
   it('counts what it asks without a gap, however the ordinals fall', () => {
-    // A covered place is never asked what is above it, so its four questions
-    // carry the ordinals one, two, three and five. What the kicker prints is a
+    // A covered place is never asked what is above it, so its five questions
+    // carry the ordinals one, two, three, four and six. What the kicker prints is a
     // rank among what is really asked, which is what stops it reading "5 of 4".
     for (const exposure of EVERYWHERE) {
       const questions = questionsFor(exposure, 'raised_bed');
@@ -74,7 +96,8 @@ describe('the count, which is the contract', () => {
 
   it('holds the kicker still across every screen of one question', () => {
     // Question one takes two screens and question two takes three in a bed, and
-    // all five count the same number, which is the whole reason the line exists.
+    // all of them count the same number, which is the whole reason the line
+    // exists.
     const questions = questionsFor('outdoor', 'raised_bed');
     const sizes = questions.filter((one) => one.question === 2);
     expect(sizes).toHaveLength(3);

@@ -57,7 +57,7 @@ describe('a garden space settings screen', () => {
     expect(captions).toEqual([
       'Where this bed is. The whole season is planned against the weather here.',
       'Frost reaches a bed and a greenhouse in different ways, so I plan them apart.',
-      'Which way it faces. I read it once to guess the sun, and you correct that guess on the row above.',
+      'Which way it faces. It tells me when the light arrives, and how much of it there is is the row above.',
     ]);
   });
 

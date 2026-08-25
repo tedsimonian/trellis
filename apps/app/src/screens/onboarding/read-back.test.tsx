@@ -89,6 +89,7 @@ const TWO_BEDS: OnboardingAnswers = {
   lengthBandId: lengthBands('metric')[1]?.id ?? '',
   widthBandId: lengthBands('metric')[0]?.id ?? '',
   depthBandId: depthBands('metric')[2]?.id ?? '',
+  sunHours: '6h_to_8h',
   beside: 'one_side',
   above: 'open_sky',
 };

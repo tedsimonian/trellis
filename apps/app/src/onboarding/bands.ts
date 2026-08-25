@@ -6,7 +6,7 @@ import {
 } from '@trellis/domain';
 
 /**
- * The banded answers the four questions offer, and the figure each band means.
+ * The banded answers the size questions offer, and the figure each band means.
  *
  * `scenario-four-questions.html` states the rule in three lines and every
  * decision here is one of them.

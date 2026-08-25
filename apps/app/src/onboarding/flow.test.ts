@@ -113,6 +113,7 @@ describe('the line, forward', () => {
       'Question',
       'Question',
       'Question',
+      'Question',
       'ReadBack',
       'Facing',
       'Purpose',
@@ -124,14 +125,14 @@ describe('the line, forward', () => {
   it('asks step 3 exactly as many times as there are questions to ask', () => {
     const asked = walk(OUTDOOR_BED).filter((at) => at.route === 'Question');
     expect(asked).toHaveLength(questionsFor('outdoor', 'raised_bed').length);
-    expect(asked.map((at) => at.question)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(asked.map((at) => at.question)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   it('asks a container fewer than a bed, because it has no length or width', () => {
     const pot = walk({ ...OUTDOOR_BED, containerKind: 'pot' }).filter(
       (at) => at.route === 'Question',
     );
-    expect(pot).toHaveLength(6);
+    expect(pot).toHaveLength(7);
   });
 
   it('takes the greenhouse detour at step 2, and only there', () => {

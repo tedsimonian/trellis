@@ -14,6 +14,7 @@ import {
   containerPhrase,
   CONTAINER_PLURAL,
   CONTAINER_SINGULAR,
+  hoursPhrase,
 } from '../onboarding/copy';
 import type { GroupState } from './group';
 import type { PlantTally } from './planting';
@@ -1129,8 +1130,15 @@ export function sentenceCase(text: string): string {
  */
 export const WHAT_I_PLAN_THIS_BED_AGAINST = 'What I plan this bed against';
 
-/** Under the sun row, which is the one fact in that group a gardener changes. */
-export const HOW_MUCH_SUN_I_THINK = 'How much sun I think it gets';
+/**
+ * Under the sun row, which is the one fact in that group a gardener changes.
+ *
+ * It read `How much sun I think it gets` until 25 August 2026, which was true
+ * while the figure was assumed and nobody was ever asked for it. Setting up asks
+ * now, so the row states the gardener's own answer back and the caption says
+ * what pressing it reopens.
+ */
+export const HOW_MUCH_SUN_I_THINK = 'How much sun you told me it gets';
 
 /**
  * How the sun row states the figure, spelled out.
@@ -1140,12 +1148,16 @@ export const HOW_MUCH_SUN_I_THINK = 'How much sun I think it gets';
  * control and a row does not. Hours are not a unit setting, because the word is
  * the same in both systems, so nothing here goes through `formatMeasurement`.
  *
- * @param hours - The estimate the gardener's two answers produced.
+ * The count and the noun that agrees with it are `hoursPhrase` in
+ * `onboarding/copy.ts`, which the read-back at setting up already writes the
+ * same figure through, so the two surfaces cannot come to count hours two
+ * different ways.
+ *
+ * @param hours - The figure the gardener's own answer was turned into.
  * @returns The row's own heading.
  */
 export function sunRowLabel(hours: number): string {
-  const noun = hours === 1 ? 'hour' : 'hours';
-  return `${String(hours)} ${noun} of sun`;
+  return `${hoursPhrase(hours)} of sun`;
 }
 
 /** Why whether it is under cover cannot change. */
@@ -1154,7 +1166,7 @@ export const FROST_REACHES_THEM_APART =
 
 /** Why which way it faces cannot change. */
 export const WHICH_WAY_IT_FACES =
-  'Which way it faces. I read it once to guess the sun, and you correct that guess on the row above.';
+  'Which way it faces. It tells me when the light arrives, and how much of it there is is the row above.';
 
 /**
  * The line under the three fixed rows.
