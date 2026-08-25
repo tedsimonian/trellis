@@ -8,9 +8,9 @@ import {
 } from '@trellis/domain';
 import { endOfTheGrowingSeason, seasonYearOf, synthesise } from '@trellis/task-engine';
 
-import { daysBetween, monthKey, monthName } from '../day/calendar';
+import { crossesAYear, monthKey, monthName, shortYear } from '../day/calendar';
 import { freezingFigures } from '../day/frost';
-import { candidatesById, placeOf, type Season } from '../day/season';
+import { candidatesById, placeOf, seasonPosition, type Season } from '../day/season';
 import { chosenAnyway } from '../garden/chosen-anyway';
 import { sowingClosedOn } from '../garden/sowing-closed';
 import { completions, type AnswerLog, type Completion } from '../record/answers';
@@ -73,9 +73,6 @@ import {
  * The whole book is a pure function of the season, the answer log and a day, so
  * every rule below is testable without a device or a renderer.
  */
-
-/** Days in a week, for saying how far into the season the gardener is. */
-const DAYS_PER_WEEK = 7;
 
 /**
  * The rule the product changed after a *job* went wrong, keyed by that job.
@@ -199,6 +196,27 @@ export type DiaryRow =
 export interface StripMonth {
   readonly key: string;
   readonly label: string;
+  /**
+   * Its year in the elided form, or null where the strip does not span more than
+   * one.
+   *
+   * A second line under the month rather than words beside it, and the room is
+   * what settles that: at the 360dp floor a strip of eight chips gives each one
+   * 29dp, a three-letter month is already 27.48dp of it and `Aug '26` is
+   * 49.65dp, so no inline form fits at any width the strip is drawn at. The
+   * elided year is 19.29dp against the narrowest month's 24.57dp, so the year
+   * line can never be what decides how wide a chip has to be. Measured through
+   * `layout/text-advance.ts` on the face the visual harness pins; `book.test.ts`
+   * holds both figures.
+   *
+   * The apostrophe carries the whole of the meaning. A bare `26` under a month
+   * reads as the twenty-sixth of it, and the diary draws exactly that stack in
+   * its own date margin one row below this strip.
+   *
+   * Null on every chip of a strip inside one year, so a book that has never
+   * crossed one is drawn exactly as it was.
+   */
+  readonly year: string | null;
   readonly current: boolean;
 }
 
@@ -211,8 +229,16 @@ export interface StripMonth {
  */
 export interface DiaryChrome {
   readonly strip: readonly StripMonth[];
-  /** Whole weeks since the season's first day, counting from one. */
-  readonly weeksIn: number;
+  /**
+   * Which week of the growing season today falls in, counting from one.
+   *
+   * `seasonPosition`'s answer and never a second count. It was whole weeks since
+   * `season.days[0].date` until 25 August 2026, which is the plan's own first day
+   * rather than the season's: on the committed seeded season at 2027-04-15 the
+   * book read `49 weeks in` on the same morning the season sheet read `week 1 of
+   * 26` off the frost bands, and both numbers were drawn from one stored season.
+   */
+  readonly week: number;
 }
 
 /**
@@ -631,28 +657,35 @@ function chapterRows(
   return rows;
 }
 
-/** The months the season spans, which is what the strip across the top states. */
+/** The first day of a month, which is what every form of its name is read off. */
+function firstOfMonth(key: string): string {
+  return `${key}-01`;
+}
+
+/**
+ * The months the season spans, which is what the strip across the top states.
+ *
+ * **A chip names its own year wherever the strip spans more than one.** The plan
+ * keeps the days behind the season the gardener is standing in, so a book opened
+ * a year on drew `May Jun Apr May` with two chips twelve months apart and
+ * nothing to tell them apart. Today's own month is part of the span as well as
+ * the plan's days, because the year a reader measures every chip against is the
+ * year they are standing in.
+ */
 function stripOf(season: Season, today: string): readonly StripMonth[] {
   const dates = season.days.map((day) => day.date);
   const spanned = new Set([...dates.map(monthKey), monthKey(today)]);
   const currentKey = monthKey(today);
-  return [...spanned]
-    .sort((left, right) => left.localeCompare(right))
-    .map((key) => ({
-      key,
-      // Three letters, which is what the strip has room for. The step's own case
-      // transform does the rest, so the label is never shouted here.
-      label: monthName(`${key}-01`).slice(0, 'MAR'.length),
-      current: key === currentKey,
-    }));
-}
-
-/** Whole weeks since the season's first day, counting the current one from one. */
-function weeksInto(season: Season, today: string): number {
-  const first = season.days[0]?.date;
-  if (first === undefined) return 1;
-  const days = daysBetween(first, today) ?? 0;
-  return Math.floor(Math.max(0, days) / DAYS_PER_WEEK) + 1;
+  const keys = [...spanned].sort((left, right) => left.localeCompare(right));
+  const named = crossesAYear(keys.map(firstOfMonth));
+  return keys.map((key) => ({
+    key,
+    // Three letters, which is what the strip has room for. The step's own case
+    // transform does the rest, so the label is never shouted here.
+    label: monthName(firstOfMonth(key)).slice(0, 'MAR'.length),
+    year: named ? shortYear(firstOfMonth(key)) : null,
+    current: key === currentKey,
+  }));
 }
 
 /**
@@ -660,10 +693,10 @@ function weeksInto(season: Season, today: string): number {
  *
  * @param season - The seeded season.
  * @param today - The day the book ends on, in `YYYY-MM-DD` form.
- * @returns The strip and how far into the season this is.
+ * @returns The strip and where in the season this is.
  */
 export function bookChrome(season: Season, today: string): DiaryChrome {
-  return { strip: stripOf(season, today), weeksIn: weeksInto(season, today) };
+  return { strip: stripOf(season, today), week: seasonPosition(season, today).week };
 }
 
 /**

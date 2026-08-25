@@ -38,11 +38,22 @@ const EVERYWHERE = 'Everything, everywhere.';
 /**
  * How far into the season the gardener is, and what the book covers.
  *
- * @param weeks - Whole weeks since the season's first day, counting from one.
+ * **The figure is `seasonPosition`'s and the sentence is unchanged.** The week it
+ * states is now the week of the growing season, counted off the climate cell's
+ * own frost bands, which is the same pair of numbers the season sheet's `week 17
+ * of 26` comes off. It was whole weeks since the plan's first day until 25 August
+ * 2026, so a gardener returning a year on read `49 weeks in` here on the morning
+ * the sheet told them they were in week 1 of 26.
+ *
+ * Only the number moved. `N weeks in` is the design system's own line and the
+ * ordinal idiom it uses matches the sheet's `week N`: the second week of a season
+ * has always read `2 weeks in` here.
+ *
+ * @param week - Which week of the growing season today falls in, counting from one.
  * @returns The line under the title.
  */
-export function seasonProgressLine(weeks: number): string {
-  return weeks <= 1 ? `Your first week. ${EVERYWHERE}` : `${weeks} weeks in. ${EVERYWHERE}`;
+export function seasonProgressLine(week: number): string {
+  return week <= 1 ? `Your first week. ${EVERYWHERE}` : `${week} weeks in. ${EVERYWHERE}`;
 }
 
 /**

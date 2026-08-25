@@ -2,7 +2,6 @@ import { tokens } from '@trellis/design-tokens';
 import {
   lastUsableDate,
   taskWindowState,
-  type ClimateCell,
   type Task,
   type UnitPreferences,
 } from '@trellis/domain';
@@ -10,20 +9,22 @@ import { synthesise } from '@trellis/task-engine';
 
 import { statusRole, type StatusRole } from '../day/card';
 import {
+  crossesAYear,
   dayOfMonth,
   dayOfMonthNumber,
-  dayOfYear,
   daysBetween,
   mondayOfWeek,
   monthKey,
   monthName,
+  monthNameWithYear,
   monthsApart,
   shortMonthName,
   shortWeekdayName,
+  yearOf,
 } from '../day/calendar';
 import { jobKey } from '../day/day';
 import { daysLeft } from '../day/window';
-import { placeOf, type Season } from '../day/season';
+import { placeOf, seasonPosition, type Season } from '../day/season';
 import { completions, type AnswerLog } from '../record/answers';
 import {
   SEASON_TITLE,
@@ -32,6 +33,7 @@ import {
   WHEN_ONGOING,
   WHEN_TODAY,
   monthRange,
+  monthRangeInYear,
   seasonMeta,
   whenByWeekday,
   whenInPartOfMonth,
@@ -105,9 +107,6 @@ const LATE_FROM_DAY_OF_MONTH = 16;
  * to August` heading over four rows. So three is where a month stands alone.
  */
 const MONTH_STANDS_ALONE_FROM = 3;
-
-/** Days in one week, for counting a growing season off its frost bands. */
-const DAYS_PER_WEEK = 7;
 
 /**
  * How many spaces a garden has to hold before a row says which one it is in.
@@ -197,35 +196,6 @@ export interface SeasonSheetInput {
   readonly units: UnitPreferences;
   /** The whole answer log, which is what says a job is behind the gardener. */
   readonly log: AnswerLog;
-}
-
-/** Where the day being shown sits in this garden's own growing season. */
-interface SeasonWeek {
-  readonly week: number;
-  readonly weeks: number;
-}
-
-/**
- * The season the sheet counts weeks against: frost to frost, at the median.
- *
- * The compiled season the app carries is a window onto a season rather than the
- * season itself, so counting weeks off its first and last day would say `week 1
- * of 1` about a garden in the middle of August. What a gardener means by their
- * season is the stretch between the last spring frost and the first autumn one,
- * and the climate cell states both, with `growing_season_days` already counting
- * the days between them. Both halves of the answer therefore come off the same
- * two numbers and cannot disagree.
- *
- * Clamped at both ends, because a day outside the growing season is still a day
- * the app can be opened on, and `week 0` says nothing to anybody.
- */
-function seasonWeek(climate: ClimateCell, date: string): SeasonWeek {
-  const weeks = Math.ceil(climate.growing_season_days / DAYS_PER_WEEK);
-  const today = dayOfYear(date);
-  if (today === null) return { week: 1, weeks };
-  const sinceFrost = today - climate.last_spring_frost.p50_day_of_year;
-  const week = Math.floor(sinceFrost / DAYS_PER_WEEK) + 1;
-  return { week: Math.min(Math.max(week, 1), weeks), weeks };
 }
 
 /**
@@ -400,37 +370,106 @@ interface DatedRow {
 
 /** One month of the sheet, before any of them are collapsed together. */
 interface MonthOfRows {
-  readonly name: string;
+  /** The month on its own, which is what a range names each end with. */
+  readonly month: string;
+  /**
+   * The month as a heading of its own states it, carrying a year where the sheet
+   * needs one.
+   */
+  readonly heading: string;
+  /** Its year, or null where the sheet does not span more than one. */
+  readonly year: string | null;
   readonly now: boolean;
   readonly rows: SeasonSheetRow[];
 }
 
-/** The rows split by the month each falls in, in order. */
+/**
+ * One month of the sheet, named as the sheet's own span requires.
+ *
+ * @param due - The first due date the month holds, in `YYYY-MM-DD` form.
+ * @param now - True for the month the day being shown falls in.
+ * @param named - True where the sheet spans more than one calendar year.
+ * @returns The month, with no rows in it yet.
+ */
+function monthOfRows(due: string, now: boolean, named: boolean): MonthOfRows {
+  return {
+    month: monthName(due),
+    heading: named ? monthNameWithYear(due) : monthName(due),
+    year: named ? yearOf(due) : null,
+    now,
+    rows: [],
+  };
+}
+
+/**
+ * The rows split by the month each falls in, in order.
+ *
+ * **A month names its own year wherever this sheet spans more than one.** A plan
+ * keeps the days behind the season the gardener is standing in, so a sheet
+ * opened a year on holds last spring's answered jobs beside this spring's, and
+ * it grouped them `May`, `June`, `April`, `May` with nothing to say why April
+ * came after June. The day being shown is part of the span as well as the rows,
+ * because the year a reader measures every heading against is the year they are
+ * standing in: a sheet of nothing but last autumn's work, read in April, is as
+ * misreadable as one holding both.
+ */
 function monthsOf(dated: readonly DatedRow[], date: string): readonly MonthOfRows[] {
   const shown = monthKey(date);
+  const named = crossesAYear([...dated.map((item) => item.due), date]);
   const months: MonthOfRows[] = [];
   let key: string | null = null;
   for (const item of dated) {
     const itemKey = monthKey(item.due);
     if (itemKey !== key) {
       key = itemKey;
-      months.push({ name: monthName(item.due), now: itemKey === shown, rows: [] });
+      months.push(monthOfRows(item.due, itemKey === shown, named));
     }
     months.at(-1)?.rows.push(item.row);
   }
   return months;
 }
 
+/** A run of months with at least one in it, which is what a heading covers. */
+type MonthRun = readonly [MonthOfRows, ...MonthOfRows[]];
+
+/**
+ * The year both ends of a run share, or null where they are in different ones.
+ *
+ * Null covers both of the cases a range writes its ends out in full for: a sheet
+ * that names no years at all, where each end is already the bare month, and a
+ * run that really does cross a year, where one year could not speak for both.
+ */
+function sharedYear(first: MonthOfRows, last: MonthOfRows): string | null {
+  return first.year === last.year ? first.year : null;
+}
+
+/**
+ * The heading over a run of two or more months.
+ *
+ * A run inside one year says that year once, `June to August 2026`, because the
+ * design system's own heading is `June to August` and one year appended is the
+ * smallest edit to it. A run that crosses one has to write both ends out,
+ * `December 2026 to January 2027`, which is the one shape where the year is not
+ * decoration.
+ */
+function rangeHeading(first: MonthOfRows, last: MonthOfRows): string {
+  const shared = sharedYear(first, last);
+  return shared === null
+    ? monthRange(first.heading, last.heading)
+    : monthRangeInYear(first.month, last.month, shared);
+}
+
 /** One heading over a run of months, which is one month wherever the run is one long. */
-function groupOf(run: readonly MonthOfRows[]): SeasonSheetGroup {
-  const first = run[0];
-  const last = run.at(-1);
+function groupOf(run: MonthRun): SeasonSheetGroup {
+  const [first] = run;
+  const last = run.at(-1) ?? first;
   const rows = run.flatMap((month) => month.rows);
-  const heading =
-    first === undefined || last === undefined || first === last
-      ? (first?.name ?? '')
-      : monthRange(first.name, last.name);
-  return { heading, count: rows.length, now: run.some((month) => month.now), rows };
+  return {
+    heading: last === first ? first.heading : rangeHeading(first, last),
+    count: rows.length,
+    now: run.some((month) => month.now),
+    rows,
+  };
 }
 
 /**
@@ -446,7 +485,8 @@ function collapseThinMonths(months: readonly MonthOfRows[]): readonly SeasonShee
   const groups: SeasonSheetGroup[] = [];
   let run: MonthOfRows[] = [];
   const flush = (): void => {
-    if (run.length > 0) groups.push(groupOf(run));
+    const [first, ...rest] = run;
+    if (first !== undefined) groups.push(groupOf([first, ...rest]));
     run = [];
   };
   for (const month of months) {
@@ -478,7 +518,7 @@ export function seasonSheet(input: SeasonSheetInput): SeasonSheet {
     due: job.due,
     row: rowOf(job, input.date, input.at, naming ? placeOf(input.season, job.governing) : null),
   }));
-  const { week, weeks } = seasonWeek(input.season.climate, input.date);
+  const { week, weeks } = seasonPosition(input.season, input.date);
   const left = jobs.filter((job) => !job.done).length;
   return {
     title: SEASON_TITLE,

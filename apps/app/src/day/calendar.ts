@@ -1,4 +1,4 @@
-import { dayAndShortMonth, MONTH_SHORT_NAMES, WEEKDAY_NAMES } from '@trellis/domain';
+import { dayAndShortMonth, MONTH_SHORT_NAMES, shortYear, WEEKDAY_NAMES, yearOf } from '@trellis/domain';
 
 /**
  * Calendar dates, as the gardener's own day rather than as an instant.
@@ -318,6 +318,64 @@ export function monthName(date: string): string {
   const parts = partsOf(date);
   return parts === null ? date : (MONTH_NAMES[parts.month - 1] ?? date);
 }
+
+/**
+ * The month a date falls in, spelled out and carrying its own year.
+ *
+ * `August 2026`. The form a month takes on a surface that can span more than one
+ * of them, which is the season sheet's heading: a plan keeps the days behind the
+ * season the gardener is standing in, so a sheet opened a year on grouped its
+ * rows `May`, `June`, `April`, `May` and the order was only explicable to a
+ * reader who already knew which May was which.
+ *
+ * The join is here because this is where every month form the app draws already
+ * lives, and the year it joins is `@trellis/domain`'s, for the reason
+ * `dayAndShortMonth` is read from there: a year stated on two sides of the
+ * product has to be one year.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The month and year, or the string unchanged when it is not a date.
+ */
+export function monthNameWithYear(date: string): string {
+  const year = yearOf(date);
+  return year === null ? date : `${monthName(date)} ${year}`;
+}
+
+/**
+ * Whether a run of days falls in more than one calendar year.
+ *
+ * The one question both timelines ask before they name a month. The rule is the
+ * one this module already keeps one level down in `nearDayName`, that a weekday
+ * names a date only where the surface it sits on is bounded to a week: a bare
+ * month names a month only where the surface cannot span a year.
+ *
+ * Asked of the whole run rather than of each label, so a surface is either all
+ * years or none of them. A strip that annotated only the chips whose year
+ * differed from today's would leave every other chip's year to be inferred,
+ * which is the same riddle in a quieter form.
+ *
+ * Anything that is not a date is ignored rather than counted as a year of its
+ * own, because every other function here hands a bad string back unchanged and a
+ * surface must not start naming years because one date failed to parse.
+ *
+ * @param dates - The days being drawn, each in `YYYY-MM-DD` form.
+ * @returns True where two of them fall in different years.
+ */
+export function crossesAYear(dates: readonly string[]): boolean {
+  const years = new Set(dates.map(yearOf).filter((year): year is string => year !== null));
+  return years.size > 1;
+}
+
+/**
+ * The year a date falls in, and the same year elided to the two digits a narrow
+ * surface has room for.
+ *
+ * `2026` and `'26`. Read off `@trellis/domain` rather than written again here,
+ * and re-exported for the reason `dayAndShortMonth` is: a screen reads every
+ * date form off this module, and the one definition lives beside the rest of
+ * the product's date vocabulary.
+ */
+export { shortYear, yearOf };
 
 /** Months in a year, for stepping off the end of one into the next. */
 const MONTHS_PER_YEAR = 12;

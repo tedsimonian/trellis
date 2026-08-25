@@ -225,6 +225,60 @@ export function dayAndShortMonth(date: string): string {
   return `${String(parts.day)} ${MONTH_SHORT_NAMES[parts.month - 1] ?? ''}`;
 }
 
+/** How many characters a calendar year takes at the front of an ISO date. */
+const YEAR_WIDTH = 4;
+
+/** How many of them a year keeps once it is elided down to its last two. */
+const ELIDED_YEAR_WIDTH = 2;
+
+/**
+ * The calendar year a date falls in.
+ *
+ * **An addition to this module's date vocabulary, and marked as one.** The forms
+ * above are what the product states a date in and not one of them names a year,
+ * because until now no surface could span one: a card, a window bar and a garden
+ * row are all bounded to less than a year, so `19 Apr` could only ever be one
+ * April.
+ *
+ * Two surfaces are not bounded that way. The season sheet groups a whole plan by
+ * month and the diary's strip names every month the book holds, and both keep
+ * days behind the current season, so both can draw `April` twice twelve months
+ * apart with nothing to tell the two apart. The rule this settles is the one the
+ * app already keeps one level down, that a weekday names a date only where the
+ * surface is bounded to a week: a bare month names a month only where the
+ * surface cannot span a year.
+ *
+ * It is here rather than in the app for the reason `MONTH_SHORT_NAMES` is: this
+ * is where the product's date forms live, so the day a card has to name a year
+ * it names the same one. The design system publishes no year form at all; see
+ * `docs/design-requests/2026-08-25-a-month-that-crosses-a-year.md`.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The year, or null when the string is not a date.
+ */
+export function yearOf(date: string): string | null {
+  return shortDateParts(date) === null ? null : date.slice(0, YEAR_WIDTH);
+}
+
+/**
+ * The same year in its shortest honest form: `'26`.
+ *
+ * The abbreviated form beside `MONTH_SHORT_NAMES`, for a surface with room for a
+ * year and not for four digits of one. The apostrophe is what carries the whole
+ * of the meaning: a bare `26` under a month reads as the twenty-sixth of it, and
+ * the diary draws exactly that stack in its own date margin one row below the
+ * strip this form was written for.
+ *
+ * An addition to the vocabulary like `yearOf`, and staged in the same request.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The elided year, or null when the string is not a date.
+ */
+export function shortYear(date: string): string | null {
+  const year = yearOf(date);
+  return year === null ? null : `'${year.slice(YEAR_WIDTH - ELIDED_YEAR_WIDTH)}`;
+}
+
 /**
  * Returns the day of the year, counting 1 January as day 1.
  *
