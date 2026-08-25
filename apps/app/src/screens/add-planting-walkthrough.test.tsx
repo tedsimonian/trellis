@@ -1,5 +1,6 @@
 import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import type { CropRecord } from '@trellis/crop-schema/pure';
+import { plannableRouteCount } from '@trellis/task-engine';
 import {
   defaultUnitPreferences,
   type Forecast,
@@ -9,13 +10,21 @@ import {
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { describe, expect, it, vi } from 'vitest';
 
-import { loadSeason, type Season, type Spaces } from '../day/season';
+import { loadSeason, weatherOf, type Season, type Spaces } from '../day/season';
 import { shortlistForSpace } from '../garden/add-planting';
 import { ADD_A_PLANT } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { plantGroups } from '../garden/group';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { plantLabel, shortlistTitle } from '../onboarding/copy';
+import {
+  howShouldIStartIt,
+  plantLabel,
+  shortlistTitle,
+  STARTING_ROUTE_LABEL,
+  WHICHEVER_YOU_PICK,
+} from '../onboarding/copy';
+import { routesFor } from '../onboarding/route';
+import { BACK } from '../day/copy';
 import type * as SeasonFor from '../onboarding/season-for';
 import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
@@ -327,6 +336,110 @@ function openedOn(plantings: number) {
     units: UNITS,
     roomLeft: null,
     groups: plantGroups(space, season.crops, season.climate, TODAY_DATE),
+    // Read off the season the screen is pushed over, exactly as the navigator
+    // reads it, so the route recommendation is judged on the real forecast.
+    soilTemperatureC: weatherOf(season, TODAY_DATE)?.soil_temperature_c ?? null,
     onLeave: () => undefined,
   };
 }
+
+describe('how a crop that can be started more than one way is started', () => {
+  /**
+   * A crop the product can plan two routes for on the day this walk runs.
+   *
+   * Found rather than named, so the day the catalogue or the calendar moves this
+   * fails with a sentence rather than silently walking a crop that has only one
+   * route and proving nothing. On 9 August 2026 it is the calendula: the tray
+   * has shut behind the gardener, the bed is still open and the plants can be
+   * dated, so the question really is theirs.
+   */
+  function twoRoutesToday(): CropRecord {
+    const season = seasonOf(1);
+    const judgement = {
+      climate: season.climate,
+      exposure: 'outdoor' as const,
+      at: TODAY,
+      soilTemperatureC: null,
+    };
+    const found = offeredToday(1).find(
+      (crop) => plannableRouteCount(routesFor(crop, judgement)) > 1,
+    );
+    if (found === undefined) {
+      throw new Error('Nothing the narrowing offers this bed today has more than one route.');
+    }
+    return found;
+  }
+
+  it('asks it in place of the shortlist, with the recommendation said first', async () => {
+    const crop = twoRoutesToday();
+
+    await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
+    await userEvent.press(screen.getByText(crop.common_name));
+    await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
+
+    expect(screen.getByText(howShouldIStartIt(crop.common_name.toLowerCase()))).toBeTruthy();
+    // The recommendation and its reason stand over the answers rather than being
+    // worked out and never mentioned, which is the whole of the captain's
+    // decision of 25 August 2026.
+    expect(screen.getByText(WHICHEVER_YOU_PICK)).toBeTruthy();
+    expect(screen.getByRole('button', { name: STARTING_ROUTE_LABEL.where_it_grows })).toBeTruthy();
+  });
+
+  it('plants what the gardener pressed, and not what the product would have taken', async () => {
+    added.calls.length = 0;
+    const crop = twoRoutesToday();
+
+    await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
+    await userEvent.press(screen.getByText(crop.common_name));
+    await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
+    // Against the recommendation, which is the half that proves the answer is
+    // the gardener's rather than the product's.
+    await userEvent.press(screen.getByRole('button', { name: STARTING_ROUTE_LABEL.bought_plants }));
+
+    await waitFor(() => {
+      expect(added.calls).toHaveLength(1);
+    });
+    const [call] = added.calls;
+    expect(call?.plantings[0]?.crop_slug).toBe(crop.slug);
+    expect(call?.plantings[0]?.source).toBe('seedling');
+    expect(call?.plantings[0]?.raised_under_cover).toBe(true);
+  });
+
+  it('steps back off the question to the shortlist that made the pick', async () => {
+    const crop = twoRoutesToday();
+
+    await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
+    await userEvent.press(screen.getByText(crop.common_name));
+    await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
+    await userEvent.press(screen.getByRole('button', { name: BACK }));
+
+    expect(screen.queryByText(WHICHEVER_YOU_PICK)).toBeNull();
+    expect(screen.getByRole('button', { name: plantLabel(1) })).toBeTruthy();
+  });
+
+  it('asks nothing at all about a crop the product can start only one way', async () => {
+    added.calls.length = 0;
+    const season = seasonOf(1);
+    const judgement = {
+      climate: season.climate,
+      exposure: 'outdoor' as const,
+      at: TODAY,
+      soilTemperatureC: null,
+    };
+    const single = offeredToday(1).find(
+      (crop) => plannableRouteCount(routesFor(crop, judgement)) === 1,
+    );
+    if (single === undefined) throw new Error('Everything offered today has a choice behind it.');
+
+    await render(on(1, <AddPlantingScreen {...openedOn(1)} />));
+    await userEvent.press(screen.getByText(single.common_name));
+    await userEvent.press(screen.getByRole('button', { name: plantLabel(1) }));
+
+    // Straight to the plants, because putting a question in front of an answer
+    // the product has already given is not asking, it is padding.
+    await waitFor(() => {
+      expect(added.calls).toHaveLength(1);
+    });
+    expect(screen.queryByText(WHICHEVER_YOU_PICK)).toBeNull();
+  });
+});

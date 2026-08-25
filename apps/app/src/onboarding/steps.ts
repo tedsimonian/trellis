@@ -25,6 +25,13 @@
  * count is a contract that forbids a question nobody published, so `Greenhouse`
  * sits with the screen that asks where the gardener will grow. See `copy.ts`.
  *
+ * **`Route` sits inside the step the shortlist heads, for the same reason.** How
+ * a crop is started is asked once per picked crop the product could plan more
+ * than one route for, so it repeats like the space questions do and it is drawn
+ * as part of choosing what to grow rather than as a step of its own. Making it
+ * an eighth step would renumber every screen of the flow and break the promise
+ * the counter makes; see `route.ts` for what it asks and why.
+ *
  * **The photo route is not here.** `scenario-onboarding.html` draws a camera
  * control and a screen that reads three facts off the photograph, and this app
  * has no image understanding of any kind, so those three read-outs could only
@@ -50,6 +57,7 @@ export const ONBOARDING_ROUTES = [
   'Time',
   'Shortlist',
   'Plants',
+  'Route',
   'Name',
 ] as const;
 
@@ -135,14 +143,14 @@ const STEPS: Readonly<Record<FlowKind, readonly (readonly OnboardingRoute[])[]>>
     ['Facing'],
     ['Purpose'],
     ['Time'],
-    ['Shortlist', 'Plants'],
+    ['Shortlist', 'Plants', 'Route'],
   ],
   'another-space': [
     ['Grow', 'Greenhouse'],
     ['Question', 'ReadBack'],
     ['Facing'],
     ['Purpose'],
-    ['Shortlist', 'Plants'],
+    ['Shortlist', 'Plants', 'Route'],
     ['Name'],
   ],
 };

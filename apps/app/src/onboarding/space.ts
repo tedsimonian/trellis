@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { canBeBoughtAsPlants, plantCountFor } from '@trellis/task-engine';
+import { canBeBoughtAsPlants, plantCountFor, type StartingRoute } from '@trellis/task-engine';
 import {
   gardenSpaceSchema,
   parseIsoDate,
@@ -33,6 +33,7 @@ import {
 } from './copy';
 import { struggleFrom } from './facts';
 import { isBed } from './questions';
+import { beginningFor, routeFor } from './route';
 import type { Struggle, StruggleKind } from './shortlist';
 
 /**
@@ -317,18 +318,30 @@ export function sourceOf(crop: CropRecord | undefined): 'seed' | 'seedling' {
  * would put the answer in the column that `isUnderCover` trusts over the crop
  * record, which is worse than saying nothing.
  *
- * Nothing more is asked of the gardener for it. The product already asks: a
- * planting of one of those four is offered both sowing jobs, and the one they
- * press Done on is the answer; `apps/app/src/season/sown.ts` records it there.
+ * **The gardener settles it now, where they were asked.** The captain settled
+ * that on 25 August 2026, and `route.ts` is the question: a crop the product
+ * could plan more than one route for is asked about before the garden is
+ * written, so a settled route answers this outright and the record is read only
+ * where nothing asked. Sixteen curated records name both routes, not four, and
+ * before the question existed every one of them waited months to be settled by
+ * whichever sowing job the gardener happened to answer first.
+ *
+ * Where nothing asked, the fallback is untouched: the product already asks in
+ * the garden, because a planting of one of those sixteen is offered both sowing
+ * jobs and the one they press Done on is the answer; `apps/app/src/season/sown.ts`
+ * records it there.
  *
  * @param crop - The curated record, or undefined where the catalogue has none.
  * @param source - Where this planting begins.
+ * @param route - What the gardener settled on, or null where nothing asked.
  * @returns The answer, or undefined where nothing yet knows one.
  */
 export function raisedUnderCoverFor(
   crop: CropRecord | undefined,
   source: 'seed' | 'seedling',
+  route: StartingRoute | null = null,
 ): boolean | undefined {
+  if (route !== null) return beginningFor(route).raisedUnderCover;
   if (source === 'seedling') return true;
   const methods: readonly string[] = crop?.sowing.propagation_methods ?? [];
   const direct = methods.includes('direct_sow');
@@ -347,13 +360,15 @@ export function raisedUnderCoverFor(
  *
  * @param crop - The curated record, or undefined where the catalogue has none.
  * @param source - Where this planting begins.
+ * @param route - What the gardener settled on, or null where nothing asked.
  * @returns The field, or an empty object.
  */
 export function raisedUnderCoverField(
   crop: CropRecord | undefined,
   source: 'seed' | 'seedling',
+  route: StartingRoute | null = null,
 ): { readonly raised_under_cover?: boolean } {
-  const answer = raisedUnderCoverFor(crop, source);
+  const answer = raisedUnderCoverFor(crop, source, route);
   return answer === undefined ? {} : { raised_under_cover: answer };
 }
 
@@ -409,14 +424,25 @@ const SOWING_ROUTE_SHUT: readonly StruggleKind[] = [
  * whether the gardener was describing their first bed or adding to one they
  * already had.
  *
+ * **A settled route outranks all of it.** The captain settled on 25 August 2026
+ * that how a crop is started is recommended and then answered, so where the
+ * gardener was asked, their answer is what this reports and nothing is inferred:
+ * `route.ts` only ever offers a route the product could plan, so an answer of
+ * `bought_plants` has already passed `canBeBoughtAsPlants`. The reading below is
+ * what remains for a crop nobody was asked about, which is one the product could
+ * plan a single route for and one it could plan none for.
+ *
  * @param crop - The curated record, or undefined where the catalogue has none.
  * @param struggle - How the crop does not fit, or null where it does.
+ * @param route - What the gardener settled on, or null where nothing asked.
  * @returns Where this planting begins.
  */
 export function sourceForPick(
   crop: CropRecord | undefined,
   struggle: Struggle | null,
+  route: StartingRoute | null = null,
 ): Planting['source'] {
+  if (route !== null) return beginningFor(route).source;
   if (crop === undefined || sourceOf(crop) === 'seedling') return 'seedling';
   const shut = struggle !== null && SOWING_ROUTE_SHUT.includes(struggle.kind);
   return shut && canBeBoughtAsPlants(crop) ? 'seedling' : 'seed';
@@ -553,7 +579,11 @@ function chosenPlanting(chosen: ChosenPlantingInput): unknown {
     crop === undefined
       ? null
       : struggleFrom(input.answers, input.units, crop, parseIsoDate(input.plannedOn));
-  const source = sourceForPick(crop, struggle);
+  // What the gardener settled on where they were asked, and null where nothing
+  // did. `routeFor` reads the answers this flow already gathered, so setting up
+  // and adding a plant later write the same two columns from the same press.
+  const route = routeFor(input.answers.routes, slug);
+  const source = sourceForPick(crop, struggle, route);
   return {
     id: `${id}-${slug}`,
     container_id: containerId,
@@ -573,7 +603,7 @@ function chosenPlanting(chosen: ChosenPlantingInput): unknown {
     status: 'planned',
     current_stage_key: startingStageFor(source),
     stage_entered_on: input.plannedOn,
-    ...raisedUnderCoverField(crop, source),
+    ...raisedUnderCoverField(crop, source, route),
   };
 }
 

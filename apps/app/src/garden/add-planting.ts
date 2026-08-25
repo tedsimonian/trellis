@@ -1,5 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import { plantCountFor } from '@trellis/task-engine';
+import { plantCountFor, type StartingRoute } from '@trellis/task-engine';
 import {
   CONTAINER_KIND_NAMES,
   uniformContainerKind,
@@ -11,7 +11,7 @@ import {
   type WeeklyTimeBudget,
 } from '@trellis/domain';
 
-import { bearingFromDegrees, type AspectAnswer } from '../onboarding/answers';
+import { bearingFromDegrees, type AspectAnswer, type StartingAnswer } from '../onboarding/answers';
 import { lengthIn } from '../onboarding/read-back';
 import {
   containerSuitsCrop,
@@ -21,6 +21,7 @@ import {
   type SpaceFacts,
   type Struggle,
 } from '../onboarding/shortlist';
+import { routeFor } from '../onboarding/route';
 import { raisedUnderCoverField, sourceForPick, startingStageFor } from '../onboarding/space';
 
 /**
@@ -236,6 +237,14 @@ export interface NewPlantingInput {
    * the space itself.
    */
   readonly othersArriving?: number;
+  /**
+   * How the gardener said this crop is started, or nothing where nothing asked.
+   *
+   * `route.ts` only ever offers a route the product could plan, so an answer of
+   * `bought_plants` has already passed `canBeBoughtAsPlants` and needs no second
+   * guard here.
+   */
+  readonly route?: StartingRoute | null;
 }
 
 /**
@@ -248,13 +257,19 @@ export interface NewPlantingInput {
  * that container and whatever else is arriving with it. The count is still
  * corrected afterwards on the space, with the stepper under the plot.
  *
+ * How it is started is the gardener's own answer where they were asked one, and
+ * the reading `sourceForPick` has always made where nothing asked. Both flows
+ * that create a planting go through that one function, so setting up and adding
+ * a plant later write the same two columns from the same press.
+ *
  * @param input - The space, the crop, how it struggles, today and what else is arriving.
  * @returns The planting, or null where nothing in the space could hold it.
  */
 export function plantingFor(input: NewPlantingInput): Planting | null {
   const container = containerForCrop(input.space, input.crop);
   if (container === null) return null;
-  const source = sourceForPick(input.crop, input.struggle);
+  const route = input.route ?? null;
+  const source = sourceForPick(input.crop, input.struggle, route);
   const standing = input.space.plantings.filter(
     (planting) => planting.container_id === container.id,
   ).length;
@@ -281,7 +296,7 @@ export function plantingFor(input: NewPlantingInput): Planting | null {
     // `empty_handed_pickings` in the domain: nought is what a plant nobody has
     // picked from carries, and it is not the same as a plant that has stopped.
     empty_handed_pickings: 0,
-    ...raisedUnderCoverField(input.crop, source),
+    ...raisedUnderCoverField(input.crop, source, route),
   };
 }
 
@@ -326,6 +341,7 @@ export interface ChosenPlants {
  * @param picks - The slugs the gardener ticked, in the order they ticked them.
  * @param shortlist - The narrowing, which says how each crop struggles.
  * @param today - Today, as the phone's own calendar states it.
+ * @param routes - How the gardener said each crop is started, where they were asked.
  * @returns The plantings and the records behind them.
  */
 export function plantingsFor(
@@ -333,6 +349,7 @@ export function plantingsFor(
   picks: readonly string[],
   shortlist: Shortlist,
   today: string,
+  routes: readonly StartingAnswer[] = [],
 ): ChosenPlants {
   const rows = new Map(
     [...shortlist.offered, ...shortlist.fits, ...shortlist.struggles].map((row) => [
@@ -364,6 +381,7 @@ export function plantingsFor(
       struggle: row.struggle,
       today,
       othersArriving: (arriving.get(containerId) ?? 1) - 1,
+      route: routeFor(routes, row.crop.slug),
     });
     if (planting === null) continue;
     plantings.push(planting);

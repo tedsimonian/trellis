@@ -294,6 +294,34 @@ async function answerUntilTheReadBack(): Promise<void> {
   throw new Error('The flow never reached the read-back.');
 }
 
+/**
+ * Ends the shortlist, answering how each crop is started on the way.
+ *
+ * The last screen of setting up used to be the shortlist, so its own control
+ * planted the garden. A crop the product can start more than one way now has a
+ * screen of its own after it, and how many of those there are depends on what
+ * the gardener ticked and on the day the walk runs, so the walk looks for the
+ * control that ends the flow rather than counting screens.
+ *
+ * Each route question is answered by taking whatever it offers last, which is
+ * the same rule `answerTheQuestion` keeps and is deliberately not the
+ * recommendation: a walk that only ever pressed the marked answer would never
+ * prove that a gardener may take another one.
+ *
+ * @param picks - How many crops were ticked, which the ending control counts.
+ */
+async function finishTheShortlist(picks: number): Promise<void> {
+  if (screen.queryByRole('button', { name: plantLabel(picks) }) === null) await press(NEXT);
+  for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
+    if (screen.queryByRole('button', { name: plantLabel(picks) }) !== null) {
+      await press(plantLabel(picks));
+      return;
+    }
+    await answerTheQuestion();
+  }
+  throw new Error('The flow never offered the control that plants the garden.');
+}
+
 /** Types a town into the one field this flow has, and asks it to be looked up. */
 async function findTheTown(): Promise<void> {
   await userEvent.type(screen.getByLabelText(TOWN_FIELD_LABEL), 'Minneapolis');
@@ -348,7 +376,7 @@ describe('a gardener who will not hand over their location', () => {
     const [firstCrop] = screen.getAllByRole('checkbox');
     if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
     await userEvent.press(firstCrop);
-    await press(plantLabel(1));
+    await finishTheShortlist(1);
 
     await waitFor(() => {
       expect(planted).not.toBeNull();
@@ -364,6 +392,14 @@ describe('a gardener who will not hand over their location', () => {
     // 25 August 2026: a constant written onto every space, and now the meaning
     // of one answer out of five.
     expect(space?.sun_hours_estimate).toBe(sunHoursFrom('not_sure'));
+    // Every crop the narrowing offers has at least one route the product can
+    // plan, so every planting setting up writes now says where its seed went.
+    // Sixteen curated records could not say it for themselves, and before
+    // 25 August 2026 those were left for whichever sowing job the gardener
+    // happened to answer first, months later.
+    for (const planting of space?.plantings ?? []) {
+      expect(planting.raised_under_cover, planting.crop_slug).not.toBeUndefined();
+    }
   });
 
   it('plants the count the gardener pressed, and not the one a list could hold', async () => {
@@ -393,7 +429,7 @@ describe('a gardener who will not hand over their location', () => {
     const [firstCrop] = screen.getAllByRole('checkbox');
     if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
     await userEvent.press(firstCrop);
-    await press(plantLabel(1));
+    await finishTheShortlist(1);
 
     await waitFor(() => {
       expect(planted).not.toBeNull();
