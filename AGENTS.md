@@ -356,6 +356,7 @@ Setting up now says which three those are before it asks any of them, on a prefa
 A place under cover is never asked what is above it, so its four questions carry the ordinals one, two, three and five, and `askedNumber` in `apps/app/src/onboarding/questions.ts` is what keeps the kicker counting one through four.
 The ordinal is the question's identity, so `QUESTION_LABEL` holds one word for it wherever it is asked and the two cards can name it in their own prose.
 `garden/add-container.ts` reuses the same three of those questions with the counter counting to three, so a container joining a bed is described in the words setting up describes the first one in.
+**One of the five is answered by a panel rather than by a list**, which is how many of them; see "The count question is the counting panel".
 **The second half of that fifth question is not built**, which is `Is anything growing in it?` and the plant list behind it; `docs/design-requests/2026-08-24-what-a-space-lets-you-change.md` says why and what it costs.
 
 **A container has its own settings too, one level under the bed's, and `garden-containers.html` draws both screens.**
@@ -1002,8 +1003,9 @@ Both are the captain's to settle, and until then neither the row nor that scene 
 `ui/garden/planting-site.test.tsx` is the drawn half, and it earns its place the way `mark-appearance.test.ts` does: no pure module can prove that a chosen crop and a sown one are two drawings.
 
 **The garden ladder is a set of counts, and each one is a named constant with its reason.**
-`apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the drawn carousel, 4 to 11 open on the garden index, and 12 upward is `largeIndex`, which draws exactly what `index` draws.
-That fourth rung was called `searchableIndex` until 22 August 2026 and was named for a search no surface draws; the search, the outdoor and indoor split and the asking-only list `garden-scale.html` asks for at that count are recorded on the card as an open request, so the rung is named for the index it draws instead.
+`apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the drawn carousel, 4 to 11 open on the garden index, and 12 upward is `largeIndex`, which draws the same three groups with the field that finds one bed over them.
+That fourth rung was called `searchableIndex` until 22 August 2026 and was named for a search no surface drew; the field is built now, in `apps/app/src/garden/find.ts`, and the rung keeps the name of the index it draws because the search is one of the three things `garden-scale.html` asks for at that count and the other two are open.
+**No rung is a ceiling**, per the captain's ruling of 25 August 2026: every one of them draws every space the gardener has, and the largest is the arrangement a garden of forty is read in rather than the point one stops being drawn.
 Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a shortlist of what is asking, because that is where a plant glyph falls under the size its growth stages can be told apart at.
 **That third rung is the plot's alone: a thumbnail has no third rung**, per `garden-scale.html` of 18 August 2026, because the floor the rung is derived from is a size on glass and every thumbnail is already under it at one container.
 `rungDrawnAt` in `apps/app/src/garden/plot.ts` is the cap, and reading the rung on a thumbnail instead drew every space of thirteen containers as a picture of soil, counted nowhere because `notDrawn` counts what the box could not fit rather than what a rung set aside.
@@ -1035,6 +1037,10 @@ Before this the picture went on shrinking past every readable size and past zero
 **`notDrawn` counts what the picture meant to draw and could not fit, never what the shortlist rung set aside.**
 A space past 12 containers has already decided to draw only what is asking, and the heading over the drawing and the panel of quiet containers state that twice over, so the picture counting it again would be arguing with the screen it sits on.
 `sceneCaptions` in `garden/copy.ts` puts the whole caption block together, the leftover line last, and `ui/garden/plot-scene.tsx` renders what it is given.
+**What it counts is also named, because a count is not a way to reach anything.**
+`PlotScene.undrawn` is the picture's own set of the containers it meant to draw and could not, per container rather than per unit, and `crowdedContainers` in `garden/screen.ts` turns it into the folded panel the quiet containers already use, under `The ones not in the picture`.
+The two panels never overlap, because the crowded one is built by handing `quietContainers` everything already accounted for.
+The sentence under it says whose limit it was: a gardener who reads that three containers are missing has been told something about their bed unless the screen says it was the frame that ran out of room.
 
 **The row under the plot is drawn from one space up, and `apps/app/src/garden/add-entry.ts` is where that is decided.**
 The captain settled it on 13 August 2026, after the two cards were found to disagree, and both now say the same thing: `garden-plot.html` draws the row at one space holding the add card by itself, and `garden-scale.html`'s ladder answers for one space with "the add card alone in the row under it" while keeping "There is no switcher" beside it.
@@ -1083,14 +1089,16 @@ The whole chip is not held to that cap and never was: a batch suffix already tak
 `apps/app/src/garden/sowing-opens.ts` decides it, one line per crop and never one per planting, and `WaitingView` in `ui/garden/space-view.tsx` draws it as the shortlist row's own pair without the box that makes that row a choice.
 It is a statement rather than a control, so it carries no mark and opens nothing.
 The two ends reach their dates differently on purpose: a shut window is a judgement about a crop and a cell, so the phone derives it, while the day a sowing opens is the sowing rule's own window counted back from a frost-guarded planting-out date through the crop's lead weeks, so it arrives on the wire as a held reason and a second reading of it on the device would be a second copy of the rule.
-A shortlisted space draws none of these, for the same reason it draws no chips.
+A shortlisted space folds these away with the chips and for the same reason, in the one panel that holds the whole roll call.
 
 **Two tables in `group.ts` and `copy.ts` are keyed on `GroupState`, and `GROUP_STATES` is the list behind the type.**
 `Record<GroupState, ...>` is what makes an eighth state fail to compile; the run-time list is what makes it fail a test even if somebody widens one of those annotations to get past the compiler.
 `MARK_BY_STATE` is the second of them and it moved a decision out of the drawing: `GroupGlyph` chose its icon with a run of `if`s on the state, so a new state took the container's leaf by falling through.
-**A shortlisted space draws no chip row at all**, per the captain's decision of 18 August 2026 and the rung `garden-scale.html` draws with nothing under the picture but the jobs and the panel of quiet containers: fifteen chips over five rows was most of a screen of scrolling on a fourteen container garden, and the picture above them had already stopped claiming to be the whole space.
+**A shortlisted space draws no chip row of its own**, per the captain's decision of 18 August 2026 and the rung `garden-scale.html` draws with nothing under the picture but the jobs and the panel of quiet containers: fifteen chips over five rows was most of a screen of scrolling on a fourteen container garden, and the picture above them had already stopped claiming to be the whole space.
 `garden/screen.ts` is where that is decided, so it is all of them or none of them and never a cap.
-The counted field is reached from a chip and from nowhere else, so it is out of reach on that rung until the design system draws a way to a group on a large space.
+**They are folded rather than dropped**, since 25 August 2026, because the counted field is reached from a chip and from nowhere else and a rung that dropped them was a rung on which a gardener could not change how many plants stood in their own bed.
+`SpaceView.folded` is that decision and `RollCall` in `ui/garden/space-view.tsx` is the drawing: the same disclosure panel this screen already uses twice, under `What is growing here`, with the space's own summary as its line because that sentence already carries every count there is.
+The rung is as quiet as the card asks and every group in a space of forty containers is one press away.
 
 **A count is changed through the season store, and the store is handed a function rather than a total.**
 `setCount` on `useSeasonStore` folds `withPlantingCount` into whatever React holds, so two presses in one tick are two plants; working the total out in the render would work both out from the number that render was drawn with and keep only the second.
@@ -1905,13 +1913,15 @@ Every check takes the allowance table as an argument rather than looking it up, 
 Adding one would be the moment to decide whether an entitlement has become a fact about a person.
 
 **Taking the space ceiling out exposed the wall it was chosen to sit under.**
-`FREE_GARDEN_SPACES` is three because that is the last count at which the app draws a way in to adding one: `garden/add-entry.ts` draws the "Add a space" card on the ladder's first two rungs and nowhere else, so from four spaces the tab opens on the index and there is no add control at all.
-With no ceiling under that rung a gardener with four spaces cannot describe a fifth, which is a `garden-scale.html` gap rather than a plan, and it is staged as item 5 of `docs/design-requests/2026-08-13-add-a-space.md`.
-`entitlement/caps.test.ts` holds the count the way in ends at, and `screens/add-space-walkthrough.test.tsx` presses the real card on the same garden twice: once with nothing in force, which reaches the flow, and once with the free table mocked behind the route, which reaches the refusal.
+`FREE_GARDEN_SPACES` is three because that was the last count at which the app drew a way in to adding one: `garden/add-entry.ts` draws the "Add a space" card on the ladder's first two rungs alone, and from four spaces the tab opens on the index, which had no add control at all until 22 August 2026.
+It has one now, at the foot of its own list, so the two shapes of the tab each carry their own way in and neither leans on the other; `garden/screen.test.ts` asserts at 0, 1, 2, 3, 4, 5, 11, 12, 13 and 40 spaces that the tab opens on one of the two, and `screens/add-space-walkthrough.test.tsx` presses the real control on a garden of 1, 4, 12 and 40.
+`entitlement/caps.test.ts` holds the count the way in ends at, and that walkthrough presses the card twice on one garden: once with nothing in force, which reaches the flow, and once with the free table mocked behind the route, which reaches the refusal.
 
-**The count question still cannot express a finite ceiling above three, and that no longer costs anything.**
-`offeredWithin` in `onboarding/questions.ts` drops "Four or more" the moment a plan sets any ceiling, because an open-ended answer claims more than any finite one holds, which left three as the largest exact answer.
-With no ceiling the answer stands, and it is stored as the number it opens at, so a gardener with seven pots still describes four; asking for a real number is the design system's and is tracked as `trellis-ds-container-count-answers`.
+**The count question is the counting panel, and it can express any number a gardener owns.**
+It was four choice controls until 25 August 2026, one, two, three and `Four or more`, and the open-ended one was stored as the number it opens at, so a gardener with seven pots was planned for as having four.
+`component-inputs.html` publishes the panel and calls it "the product's answer to every count a gardener owns", so `apps/app/src/ui/count-answer.tsx` is that one drawing and both surfaces read it: setting up's fifth question and the count row on a container joining a bed.
+`countWithin` and `countIsCapped` in `onboarding/questions.ts` are the whole of the arithmetic, and the ceiling they read is the plan's `FlowRoom` and nothing else, so the plus target is shut only where a plan says so and no plan says so today.
+**The Next is what records it**, because a panel records without moving the flow on: a gardener who reads _1 container_ and presses on has answered, and recording only what the two targets moved left that gardener with no bed to describe.
 
 **The entitlement and the drawing count different things, and they must not be collapsed.**
 `gardenScale` counts plantings as records, because one sowing, one bed of radishes or one row is one planting whether it holds three seedlings or thirty; `plantCount` in `apps/app/src/garden/planting.ts` counts the plants, because drawing asks how crowded the picture is.
