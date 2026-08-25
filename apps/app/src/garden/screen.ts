@@ -18,6 +18,9 @@ import { needsByContainer, quietContainers, type Need, type QuietContainer } fro
 import {
   NOTHING_TO_DO_IN_ANY,
   RESTING,
+  THE_BOX_RAN_OUT_OF_ROOM,
+  THE_ONES_NOT_IN_THE_PICTURE,
+  WHAT_IS_GROWING_HERE,
   askingOfAll,
   quietContainersHeading,
   shortlistMeta,
@@ -33,7 +36,7 @@ import { purposeRow, type PurposeRow } from './purpose';
 import type { Garden } from './garden';
 import { spaceOf } from './garden';
 import { plantGroups, type PlantGroup } from './group';
-import { plantTally, plantsByContainer } from './planting';
+import { plantTally, plantsByContainer, type GlyphPlant } from './planting';
 import { plotScene, type PlotScene } from './plot';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { containerRung, spaceRung, type SpaceRung } from './scale';
@@ -121,21 +124,29 @@ export interface SpaceView {
    * neighbour kept one, which is what the captain's decision of 9 August 2026
    * rules out. See `group.ts`.
    *
-   * None on a shortlisted space, which is the captain's decision of 18 August
-   * 2026 and the one rung `garden-scale.html` draws with no chip row under the
-   * picture. The row states what is growing, and above the shortlist threshold
-   * the picture above it has already stopped claiming to be the whole space: on
-   * a fourteen container garden the row was fifteen chips over five rows, which
-   * is most of a screen of scrolling before the panel naming the containers the
-   * drawing left out is reached. It is all of them or none of them here for the
-   * same reason it is never a cap, and none is what this rung draws.
-   *
-   * The counted field is reached from a chip and from nowhere else, so it is out
-   * of reach on this rung as well. Named here so the gap is a known one rather
-   * than something a build discovers: reaching a group on a large space needs a
-   * surface the design system has not drawn.
+   * On a shortlisted space they are folded rather than absent, which `folded`
+   * below says. They were absent until 25 August 2026, on the captain's decision
+   * of 18 August: on a fourteen container garden the open row was fifteen chips
+   * over five rows, which is most of a screen of scrolling before the panel
+   * naming the containers the drawing left out is reached. That decision is
+   * about how much of the screen the row spends, and dropping the row spent the
+   * gardener's own reach to buy it: the counted field is opened from a chip and
+   * from nowhere else, so a gardener with thirteen containers could not change
+   * how many plants stood in any of them. A fold costs one row and keeps every
+   * group one tap away, which is what the captain's ruling of 25 August 2026
+   * asks for: nothing a gardener builds is out of reach because there is a lot
+   * of it.
    */
   readonly groups: readonly PlantGroup[];
+  /**
+   * True where the chips and the sentences under them are folded into a panel.
+   *
+   * The shortlist rung and nowhere else. It is a fact about the screen rather
+   * than about the garden, and it lives here for the reason every count on this
+   * tab does: which shape a surface takes at which count is the whole behaviour
+   * of this screen, and a count is what a rendering test is worst at proving.
+   */
+  readonly folded: boolean;
   /** The jobs open in this space today, in the order the day would hand them over. */
   readonly tasks: readonly Task[];
   /** The containers the scene is not drawing, or empty where it draws them all. */
@@ -147,15 +158,33 @@ export interface SpaceView {
   /**
    * The crops here that are waiting on a sowing window, each with its two dates.
    *
-   * Empty on a space whose drawing has become a shortlist, for the same reason
-   * `groups` is: the rung `garden-scale.html` draws with no chip row under the
-   * picture draws no roll call of any kind, and a list of sentences where the
-   * chips were told is the same wall of rows by another name.
+   * Folded with the chips on a shortlisted space, for the same reason: every
+   * sentence in it is about a chip in the row above, so the two are one block
+   * and are opened together.
    *
    * See `sowing-opens.ts`. It is the only thing on this screen that reads what
    * the engine held back.
    */
   readonly waiting: readonly WaitingToSow[];
+  /** What the folded panel of chips is called, or null where nothing is folded. */
+  readonly foldedHeading: string | null;
+  /** What that panel says under its heading, or null where nothing is folded. */
+  readonly foldedSentence: string | null;
+  /**
+   * The containers the picture ran out of room for, or empty where it drew them
+   * all.
+   *
+   * Not the same set as `quiet` and never overlapping it: those are the ones a
+   * shortlisted drawing deliberately set aside, and these are the ones the box
+   * could not fit at a readable plant size, which is a fact about the frame
+   * rather than about the garden. A bed of forty containers had them counted
+   * under the picture and reachable from nowhere until 25 August 2026.
+   */
+  readonly crowded: readonly QuietContainer[];
+  /** What the panel holding them is called, or null where there is no panel. */
+  readonly crowdedHeading: string | null;
+  /** What that panel says under its heading, or null where there is no panel. */
+  readonly crowdedSentence: string | null;
   /** One card per planting: what it needs to grow in, and whether they have it. */
   readonly specs: readonly ContainerSpec[];
   /** How many of those marks are not "have it". */
@@ -300,6 +329,43 @@ function quietSentenceOf(quiet: readonly QuietContainer[]): string | null {
     : soonestLine(dayAndMonth(soonest));
 }
 
+/**
+ * The containers the picture ran out of room for, as rows of their own panel.
+ *
+ * `plotScene` says which they are and this turns them into the same row the
+ * quiet panel already draws, because they are the same kind of thing: a
+ * container the drawing above is not showing, one tap away. The two sets never
+ * overlap, so a container a shortlisted drawing set aside is named once.
+ *
+ * `quietContainers` is asked for the containers outside a set, so the set it is
+ * given here is everything already accounted for: what the picture drew, and
+ * what the quiet panel already holds.
+ *
+ * @param space - The space.
+ * @param scene - The geometry, which knows what it could not fit.
+ * @param quiet - The containers the quiet panel already names.
+ * @param nextByPlanting - When each planting will next want something.
+ * @param plants - What is growing in each container.
+ * @returns The rows, in the order that panel lists them.
+ */
+function crowdedContainers(
+  space: GardenSpace,
+  scene: PlotScene,
+  quiet: readonly QuietContainer[],
+  nextByPlanting: ReadonlyMap<string, string>,
+  plants: ReadonlyMap<string, readonly GlyphPlant[]>,
+): readonly QuietContainer[] {
+  if (scene.undrawn.length === 0) return [];
+  const undrawn = new Set(scene.undrawn);
+  const spokenFor = new Set(quiet.map((container) => container.containerId));
+  const accounted = new Set(
+    space.containers
+      .map((container) => container.id)
+      .filter((id) => !undrawn.has(id) || spokenFor.has(id)),
+  );
+  return quietContainers(space, accounted, nextByPlanting, plants);
+}
+
 /** Everything open in one space today. */
 function tasksIn(tasks: readonly Task[], space: GardenSpace): readonly Task[] {
   return tasks.filter((task) => task.garden_space_id === space.id);
@@ -350,6 +416,8 @@ function spaceView(
   const shortlisted = containerRung(containers) === 'asking';
   const specs = containerSpecs(space, garden.crops, context.units);
   const quiet = shortlisted ? quietContainers(space, asking, context.nextByPlanting, plants) : [];
+  const scene = plotScene({ space, plants, asking });
+  const crowded = crowdedContainers(space, scene, quiet, context.nextByPlanting, plants);
 
   return {
     spaceId: space.id,
@@ -362,14 +430,22 @@ function spaceView(
     containers: held,
     shortlist: shortlisted ? shortlistMeta(held, asking.size) : null,
     askingCount: shortlisted ? askingOfAll(asking.size, containers) : null,
-    scene: plotScene({ space, plants, asking }),
+    scene,
     needs,
-    groups: shortlisted ? [] : plantGroups(space, garden.crops, garden.climate, context.shown),
-    waiting: shortlisted ? [] : waitingToSow(space, garden.crops, context.held),
+    // Every group, at every count. A shortlisted space folds them rather than
+    // dropping them; see `SpaceView.groups`.
+    groups: plantGroups(space, garden.crops, garden.climate, context.shown),
+    folded: shortlisted,
+    waiting: waitingToSow(space, garden.crops, context.held),
+    foldedHeading: shortlisted ? WHAT_IS_GROWING_HERE : null,
+    foldedSentence: shortlisted ? spaceSummary(tally, containers) : null,
     tasks,
     quiet,
     quietHeading: quiet.length === 0 ? null : quietContainersHeading(quiet.length),
     quietSentence: quietSentenceOf(quiet),
+    crowded,
+    crowdedHeading: crowded.length === 0 ? null : THE_ONES_NOT_IN_THE_PICTURE,
+    crowdedSentence: crowded.length === 0 ? null : THE_BOX_RAN_OUT_OF_ROOM,
     specs,
     outstanding: outstandingCount(specs),
     // Not "nothing is growing". A space holding three chosen plantings is a

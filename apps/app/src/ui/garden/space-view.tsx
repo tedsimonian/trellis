@@ -462,20 +462,30 @@ function WaitingView({ space }: { readonly space: SpaceView }): React.JSX.Elemen
 }
 
 /**
- * The containers the drawing stopped drawing, folded into one panel.
+ * A heading, a sentence and whatever the two of them fold away.
  *
- * Folded and never hidden. The heading says how many there are and the sentence
- * says when the soonest of them will want something, which is what turns a
- * shortlist from a truncation into a statement; opening it lists every one.
+ * Folded and never hidden, which is the whole of what this shape is for: the
+ * heading says what is in it and the sentence says why it is worth opening, so
+ * a fold is a statement rather than a truncation.
+ *
+ * One component and three callers, because they are one shape: the containers a
+ * shortlisted drawing set aside, the containers the box ran out of room for, and
+ * the chips on a space too large to draw the row open. Three copies is how three
+ * surfaces come to disagree about the same drawing, which is the argument
+ * `ui/purpose-choices.tsx` already makes.
+ *
+ * @param props.heading - What is in it.
+ * @param props.sentence - The line under the heading, drawn open or shut.
+ * @param props.children - What opening it shows.
  */
-function QuietPanel({
+function FoldedPanel({
   heading,
   sentence,
-  containers,
+  children,
 }: {
   readonly heading: string;
   readonly sentence: string;
-  readonly containers: readonly QuietContainer[];
+  readonly children: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const [open, setOpen] = useState(false);
@@ -493,21 +503,43 @@ function QuietPanel({
         <Text style={styles.panelHeading}>{heading}</Text>
       </Pressable>
       <Text style={styles.meta}>{sentence}</Text>
-      {open
-        ? containers.map((container) => (
-            <View key={container.containerId} style={styles.panelRow}>
-              <SpaceThumbnail
-                height={MINI_HEIGHT}
-                scene={container.scene}
-                style={styles.mini}
-                width={MINI_WIDTH}
-              />
-              <Text style={styles.panelRowLabel}>{container.label}</Text>
-              <Text style={styles.meta}>{container.next ?? NOTHING_DATED}</Text>
-            </View>
-          ))
-        : null}
+      {open ? children : null}
     </View>
+  );
+}
+
+/**
+ * The containers the drawing is not showing, folded into one panel.
+ *
+ * The heading says how many there are and the sentence says when the soonest of
+ * them will want something, which is what turns a shortlist from a truncation
+ * into a statement; opening it lists every one.
+ */
+function QuietPanel({
+  heading,
+  sentence,
+  containers,
+}: {
+  readonly heading: string;
+  readonly sentence: string;
+  readonly containers: readonly QuietContainer[];
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <FoldedPanel heading={heading} sentence={sentence}>
+      {containers.map((container) => (
+        <View key={container.containerId} style={styles.panelRow}>
+          <SpaceThumbnail
+            height={MINI_HEIGHT}
+            scene={container.scene}
+            style={styles.mini}
+            width={MINI_WIDTH}
+          />
+          <Text style={styles.panelRowLabel}>{container.label}</Text>
+          <Text style={styles.meta}>{container.next ?? NOTHING_DATED}</Text>
+        </View>
+      ))}
+    </FoldedPanel>
   );
 }
 
@@ -607,6 +639,72 @@ function QuietView({ space }: { readonly space: SpaceView }): React.JSX.Element 
       heading={space.quietHeading}
       sentence={space.quietSentence}
     />
+  );
+}
+
+/**
+ * The panel of containers the picture ran out of room for.
+ *
+ * The same panel as the quiet one and never a second drawing of it, because they
+ * are the same thing to a gardener: a container the drawing above is not
+ * showing, one tap from here. What differs is why, and the two headings say so.
+ *
+ * Nothing at all on a picture that drew everything, which is every garden until
+ * one is big enough for the frame to run out at a readable plant size.
+ */
+function CrowdedView({ space }: { readonly space: SpaceView }): React.JSX.Element | null {
+  if (space.crowdedHeading === null || space.crowdedSentence === null) return null;
+  return (
+    <QuietPanel
+      containers={space.crowded}
+      heading={space.crowdedHeading}
+      sentence={space.crowdedSentence}
+    />
+  );
+}
+
+/**
+ * The chips and the sentences under them, open on most beds and folded on a
+ * large one.
+ *
+ * **Folded, and never dropped.** The row was dropped outright on the shortlist
+ * rung until 25 August 2026, on the reading that fifteen chips over five rows is
+ * most of a screen of scrolling. That is true of the row drawn open and says
+ * nothing about the row drawn shut, and dropping it took the only way there is
+ * to reach a group with it: a gardener with thirteen containers could not change
+ * how many plants stood in any of them. The captain's ruling of that day is that
+ * where a very large garden is genuinely hard to draw, the drawing changes, and
+ * nothing becomes unreachable because there is a lot of it.
+ *
+ * @param props.space - The space being drawn.
+ * @param props.onOpenGroup - What tapping a chip does, or null where nothing is
+ *        wired behind it.
+ */
+function RollCall({
+  space,
+  onOpenGroup,
+}: {
+  readonly space: SpaceView;
+  readonly onOpenGroup: ((plantingId: string) => void) | null;
+}): React.JSX.Element | null {
+  const inFull = (
+    <>
+      <GroupsView groups={space.groups} onOpenGroup={onOpenGroup} />
+      {/*
+        Straight under the chips, because every sentence in it is about a chip in
+        the row above: the chip names the crop and says it is still to plant, and
+        the line under the row says when. Anything between the two would be an
+        answer separated from its question.
+      */}
+      <WaitingView space={space} />
+    </>
+  );
+  if (!space.folded) return inFull;
+  if (space.foldedHeading === null || space.foldedSentence === null) return inFull;
+  return (
+    <FoldedPanel heading={space.foldedHeading} sentence={space.foldedSentence}>
+      {inFull}
+    </FoldedPanel>
   );
 }
 
@@ -849,14 +947,7 @@ export function SpaceViewBody({
           screen drew the chips first until 2026-08-14.
         */}
         <TaskList at={at} tasks={space.tasks} units={units} />
-        <GroupsView groups={space.groups} onOpenGroup={onOpenGroup} />
-        {/*
-          Straight under the chips, because every sentence in it is about a chip
-          in the row above: the chip names the crop and says it is still to
-          plant, and the line under the row says when. Anything between the two
-          would be an answer separated from its question.
-        */}
-        <WaitingView space={space} />
+        <RollCall onOpenGroup={onOpenGroup} space={space} />
         <HoldingView space={space} />
         {/*
           The way in to adding a plant, under the roll call of what is growing
@@ -869,6 +960,7 @@ export function SpaceViewBody({
         */}
         <AddPlantingControl onAddPlanting={onAddPlanting} />
         <QuietView space={space} />
+        <CrowdedView space={space} />
         <ContainerSpecList onMark={onMark} outstanding={space.outstanding} specs={space.specs} />
         <SpaceBlockView
           onOpenName={onOpenName}

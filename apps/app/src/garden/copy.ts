@@ -182,6 +182,17 @@ export function changeWhatYouCall(noun: string): string {
 export const CALL_IT_THAT = 'Call it that';
 
 /**
+ * The control that closes the count screen.
+ *
+ * The counting panel records nothing per press, so a screen that asks a count
+ * again needs a verb to close on, and this is `CALL_IT_THAT`'s own rule applied
+ * to a number: a verb the gardener would say. Not Save, and not Change the
+ * count, which tells a gardener they may change a thing while they are changing
+ * it.
+ */
+export const THAT_IS_HOW_MANY = 'That is how many';
+
+/**
  * The line under that control while the field holds nothing.
  *
  * The controls card asks for a line beneath every shut control saying why it is
@@ -566,6 +577,38 @@ export function quietContainersHeading(count: number): string {
   const containers = count === 1 ? 'container is' : 'containers are';
   return `${countWord(count)} ${containers} fine`;
 }
+
+/**
+ * The heading on the panel a shortlisted space folds its chips into.
+ *
+ * An extension, marked as one: `garden-scale.html` draws no chip row at all on
+ * this rung and so publishes no words for one folded. The heading names what
+ * opening it gives rather than counting anything, because the sentence under it
+ * is the space's own summary and already carries every count there is.
+ *
+ * Staged in `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`.
+ */
+export const WHAT_IS_GROWING_HERE = 'What is growing here';
+
+/**
+ * The heading on the panel holding the containers the picture could not fit.
+ *
+ * An extension, marked as one, and staged with the one above. The picture's own
+ * caption already counts them, so this names them instead of counting them
+ * again.
+ */
+export const THE_ONES_NOT_IN_THE_PICTURE = 'The ones not in the picture';
+
+/**
+ * What that panel says under its heading.
+ *
+ * It says whose limit it was. A gardener who reads that three containers are
+ * not in the picture has been told something about their bed unless the screen
+ * says otherwise, and it is the frame that ran out of room rather than the
+ * garden that ran out of sense.
+ */
+export const THE_BOX_RAN_OUT_OF_ROOM =
+  'The picture ran out of room for them, not the bed. Every one of them is here.';
 
 /** What the panel says under that heading, when nothing in it has a date. */
 export const NOTHING_TO_DO_IN_ANY = 'Nothing to do in any of them.';

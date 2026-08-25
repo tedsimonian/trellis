@@ -10,6 +10,7 @@ import {
   HERE_IS_WHAT_I_HAVE,
   INDOORS,
   IN_A_GREENHOUSE,
+  NEXT,
   OUTDOORS,
   START_WITH_ONE,
   THAT_IS_RIGHT,
@@ -21,7 +22,8 @@ import { dayStartOf, deviceDateOf } from '../../day/calendar';
 import { bandChoicesFor } from '../../onboarding/band-choices';
 import {
   askedNumber,
-  offeredWithin,
+  COUNT_OPENS_AT,
+  countWithin,
   questionsFor,
   totalQuestions,
   type Question as Step3Question,
@@ -31,9 +33,9 @@ import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { useClock } from '../../use-clock';
 import { CHOICE_GLYPH_SIZE, ChoiceButton, OutlineButton, PrimaryButton } from '../../ui/controls';
+import { CountAnswer } from '../../ui/count-answer';
 import { FiguresTable } from '../../ui/figures-table';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
-import { ContainerRoom } from '../../ui/container-room';
 import { Card, Question } from '../../ui/onboarding';
 import type { UnitPreferences } from '@trellis/domain';
 
@@ -168,29 +170,99 @@ export function QuestionScreen({
   const questions = questionsFor(answers.exposure, answers.containerKind);
   const question = questions[cursor.question];
   if (question === undefined) return <></>;
-  const answered = answers[question.id];
-  const room = flow.room.containers;
-  const choices = bandChoicesFor(question, units);
   return (
     <>
       <Text style={styles.kicker}>
         {`${questionCount(askedNumber(questions, question.question), totalQuestions(answers.exposure))} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
       </Text>
       <Question above="label" body={question.body} title={question.title} />
-      <ContainerRoom choices={choices} question={question} room={room} />
-      <View style={styles.answers}>
-        {offeredWithin(question, choices, room).map((option) => (
-          <ChoiceButton
-            key={option.value}
-            label={option.label}
-            onPress={() => {
-              flow.choose({ [question.id]: valueOf(question, option.value) });
-            }}
-            selected={String(answered) === option.value}
-          />
-        ))}
-      </View>
+      <QuestionAnswers flow={flow} question={question} units={units} />
     </>
+  );
+}
+
+/**
+ * The answers to one question, which are a list on four of the five and a
+ * counting panel on the other.
+ *
+ * The panel is the count's, and it is the one answer on this screen that does
+ * not move the flow on: a press records how many there are and the gardener
+ * presses on when the number is right. Every other question is answered by
+ * choosing, and choosing is the whole act, which is why those carry no Next.
+ * See `QuestionFoot`.
+ *
+ * @param props.flow - The flow.
+ * @param props.question - The question being drawn.
+ * @param props.units - The gardener's own units, which pick the band table.
+ */
+function QuestionAnswers({
+  flow,
+  question,
+  units,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly question: Step3Question;
+  readonly units: UnitPreferences;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const { answers } = flow.state;
+  if (question.answered.kind === 'count') {
+    return (
+      <CountAnswer
+        count={answers.count}
+        kind={answers.containerKind}
+        onCount={(count) => {
+          flow.answer({ count });
+        }}
+        room={flow.room.containers}
+      />
+    );
+  }
+  const answered = answers[question.id];
+  return (
+    <View style={styles.answers}>
+      {bandChoicesFor(question, units).map((option) => (
+        <ChoiceButton
+          key={option.value}
+          label={option.label}
+          onPress={() => {
+            flow.choose({ [question.id]: valueOf(question, option.value) });
+          }}
+          selected={String(answered) === option.value}
+        />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * The one control under step 3, and it is drawn on one of the five questions.
+ *
+ * A choice is its own way forward, so four of the five need nothing here. The
+ * count is answered by a panel that records without moving, so it is the one
+ * that does. Returning nothing rather than a disabled control is deliberate:
+ * the frame draws no foot at all where a route has none, and a control that is
+ * always shut is furniture.
+ *
+ * **The press is what records the count, whether or not the panel was touched.**
+ * The panel opens on a number and that number is on the screen, so a gardener
+ * with one bed reads *1 container* and presses on; recording only what the two
+ * targets moved would leave that gardener's answer unsaid, and the whole flow
+ * then has no bed to describe. It records what the panel is showing, which is
+ * `countWithin` over the same two figures the panel draws it from, so the
+ * answer and the number are one reading rather than two.
+ *
+ * @param props.flow - The flow.
+ */
+export function QuestionFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  const { count } = flow.state.answers;
+  return (
+    <PrimaryButton
+      label={NEXT}
+      onPress={() => {
+        flow.choose({ count: countWithin(count ?? COUNT_OPENS_AT, flow.room.containers) });
+      }}
+    />
   );
 }
 

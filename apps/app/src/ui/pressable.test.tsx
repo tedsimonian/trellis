@@ -365,6 +365,12 @@ const QUIET_HEADING = '2 more containers';
 
 const VIEW: SpaceView = {
   settings: settingsRowLine(),
+  folded: false,
+  foldedHeading: null,
+  foldedSentence: null,
+  crowded: [],
+  crowdedHeading: null,
+  crowdedSentence: null,
   resting: null,
   spaceId: 'back-beds',
   name: SPACE_NAME,

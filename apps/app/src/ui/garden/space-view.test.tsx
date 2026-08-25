@@ -148,6 +148,12 @@ const META = spaceMeta(OUTDOORS, spaceAspect(SPACE.aspect_degrees), SPACE.sun_ho
 /** One opened space, carrying the two surfaces this file is about and nothing else. */
 const VIEW: SpaceView = {
   settings: settingsRowLine(),
+  folded: false,
+  foldedHeading: null,
+  foldedSentence: null,
+  crowded: [],
+  crowdedHeading: null,
+  crowdedSentence: null,
   resting: null,
   spaceId: 'back-beds',
   name: 'Back beds',

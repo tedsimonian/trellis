@@ -90,6 +90,33 @@ function crowded(containers: number): GardenSpace {
   });
 }
 
+/**
+ * A space whose containers the drawing cannot fit at a readable plant size.
+ *
+ * The same garden `plot.test.ts` measures the plant-size floor against: enough
+ * beds to fill the box and enough plants in each that packing them denser puts
+ * a plant under `renderRule.plotGlyphMinSize`. Each bed holds a planting of its
+ * own, because it is the plants that crowd the picture.
+ *
+ * @param containers - How many beds the space holds.
+ * @param plants - How many plants stand in each of them.
+ * @returns The space.
+ */
+function packed(containers: number, plants: number): GardenSpace {
+  return gardenSpaceOf({
+    id: 'allotment',
+    containers: Array.from({ length: containers }, (_unused, index) => ({
+      id: `allotment-bed-${String(index)}`,
+    })),
+    plantings: Array.from({ length: containers }, (_unused, index) => ({
+      id: `allotment-planting-${String(index)}`,
+      container: `allotment-bed-${String(index)}`,
+      crop: 'radish',
+      quantity: plants,
+    })),
+  });
+}
+
 /** The screen, for a given garden and whatever the gardener has open. */
 function screenOf(
   spaces: readonly GardenSpace[],
@@ -255,16 +282,69 @@ describe('gardenScreen', () => {
     ]);
   });
 
-  it('drops the roll call where the picture has become a shortlist', () => {
-    // The captain's decision of 18 August 2026. Above this count the picture is
-    // already only what is asking, and `garden-scale.html` draws that rung with
-    // no chip row under it: the drawing, its captions, the jobs, then the panel
-    // naming the containers the drawing left out.
+  it('folds the roll call where the picture has become a shortlist, and keeps it', () => {
+    // The captain's decision of 18 August 2026 dropped the chip row on this rung
+    // and the ruling of 25 August 2026 folds it instead. The first decision is
+    // about how much of the screen the open row spends; dropping it spent the
+    // gardener's reach to buy that, because the counted field is opened from a
+    // chip and from nowhere else.
     const FIRST_COUNT_SHORTLISTED = 13;
     const screen = screenOf([crowded(FIRST_COUNT_SHORTLISTED)], CROPS);
 
     expect(screen.space?.shortlist).not.toBeNull();
-    expect(screen.space?.groups).toStrictEqual([]);
+    expect(screen.space?.folded).toBe(true);
+    expect(screen.space?.groups.map((group) => group.plantingId)).toStrictEqual([
+      'allotment-planting',
+    ]);
+    expect(screen.space?.foldedHeading).not.toBeNull();
+    expect(screen.space?.foldedSentence).not.toBeNull();
+  });
+
+  it('leaves the roll call open on every rung whose picture is the whole space', () => {
+    const LAST_COUNT_DRAWN_WHOLE = 12;
+    const screen = screenOf([crowded(LAST_COUNT_DRAWN_WHOLE)], CROPS);
+
+    expect(screen.space?.folded).toBe(false);
+    expect(screen.space?.foldedHeading).toBeNull();
+  });
+
+  it('reaches every group in a space of forty containers', () => {
+    // The acceptance the ruling of 25 August 2026 is held to: changing a plant
+    // count is reachable in a space of forty. Reachable means the chip is on the
+    // screen, because the chip is the one way to the counted field.
+    const FORTY_CONTAINERS = 40;
+    const screen = screenOf([crowded(FORTY_CONTAINERS)], CROPS);
+
+    expect(screen.space?.groups.map((group) => group.plantingId)).toStrictEqual([
+      'allotment-planting',
+    ]);
+  });
+
+  it('names every container the picture ran out of room for', () => {
+    // Twelve beds of a dozen plants each is the last count the scaled rung
+    // covers and it no longer fits at a size a gardener can read, which
+    // `plot.test.ts` measures from both sides. `notDrawn` counted what the box
+    // dropped and nothing named them, so those beds were on no surface at all.
+    const BEDS_THE_BOX_CANNOT_HOLD = 12;
+    const PLANTS_EACH = 12;
+    const screen = screenOf([packed(BEDS_THE_BOX_CANNOT_HOLD, PLANTS_EACH)], CROPS);
+    const space = screen.space;
+    if (space === null) throw new Error('The tab drew no space.');
+
+    expect(space.scene.notDrawn).toBeGreaterThan(0);
+    expect(space.crowded.length).toBeGreaterThan(0);
+    expect(space.crowdedHeading).not.toBeNull();
+    // Nothing is named twice: the quiet panel and this one are two reasons a
+    // container is not in the picture and one container has one of them.
+    const quiet = new Set(space.quiet.map((container) => container.containerId));
+    expect(space.crowded.every((container) => !quiet.has(container.containerId))).toBe(true);
+  });
+
+  it('says nothing about a crowded picture where the box held everything', () => {
+    const screen = screenOf([SEEDED_SPACE], SEEDED_CROPS);
+    expect(screen.space?.scene.notDrawn).toBe(0);
+    expect(screen.space?.crowded).toStrictEqual([]);
+    expect(screen.space?.crowdedHeading).toBeNull();
   });
 
   it('says when a chosen crop will be sown, from what the day held back', () => {
@@ -289,10 +369,9 @@ describe('gardenScreen', () => {
     ]);
   });
 
-  it('draws no waiting line where the picture has become a shortlist', () => {
-    // The same rung that drops the roll call drops this with it: a list of
-    // sentences where the chips were told is the same wall of rows by another
-    // name.
+  it('folds the waiting line with the chips where the picture is a shortlist', () => {
+    // The same rung that folds the roll call folds this with it: every sentence
+    // in it is about a chip in the row above, so the two are one block.
     const FIRST_COUNT_SHORTLISTED = 13;
     const screen = screenOf([crowded(FIRST_COUNT_SHORTLISTED)], CROPS, {
       season: seasonHolding([
@@ -303,7 +382,8 @@ describe('gardenScreen', () => {
       ]),
     });
 
-    expect(screen.space?.waiting).toStrictEqual([]);
+    expect(screen.space?.folded).toBe(true);
+    expect(screen.space?.waiting).toHaveLength(1);
   });
 });
 

@@ -13,6 +13,7 @@ import {
   totalSteps,
   type OnboardingRoute,
 } from '../onboarding/steps';
+import { questionAt } from '../onboarding/questions';
 import { fixedQuestionLine } from '../onboarding/what-is-fixed';
 import { useOnboarding, type OnboardingHandle } from '../onboarding/use-onboarding';
 import { Band } from '../ui/band';
@@ -33,6 +34,7 @@ import { FacingFoot, FacingScreen, PurposeScreen, TimeScreen } from './onboardin
 import {
   GreenhouseScreen,
   GrowScreen,
+  QuestionFoot,
   QuestionScreen,
   ReadBackFoot,
   ReadBackScreen,
@@ -70,6 +72,23 @@ interface Stage {
 type Draw = (flow: OnboardingHandle, units: UnitPreferences) => Stage;
 
 /**
+ * Whether step 3's current question is answered by counting rather than by
+ * choosing.
+ *
+ * The one question of the five that is: how many of them, which the design
+ * system's counting panel answers. A press on that panel records the count and
+ * leaves the flow where it is, so it is the only question on this route that
+ * needs a control under it.
+ *
+ * @param flow - The flow.
+ * @returns True where the panel is what is on the display.
+ */
+function askedByCounting(flow: OnboardingHandle): boolean {
+  const { answers, cursor } = flow.state;
+  return questionAt(answers, cursor.question)?.answered.kind === 'count';
+}
+
+/**
  * Which screen each route draws.
  *
  * A table rather than a switch, and a `Record` over the route list rather than
@@ -101,7 +120,11 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   Greenhouse: (flow) => ({ body: <GreenhouseScreen flow={flow} />, foot: null, listed: false }),
   Question: (flow, units) => ({
     body: <QuestionScreen flow={flow} units={units} />,
-    foot: null,
+    // Four of the five questions are answered by choosing, and choosing is the
+    // whole act, so those carry no foot at all. The count is answered by the
+    // design system's counting panel, which records without moving on, so it is
+    // the one that needs a way forward under it.
+    foot: askedByCounting(flow) ? <QuestionFoot flow={flow} /> : null,
     listed: false,
   }),
   ReadBack: (flow, units) => ({

@@ -11,7 +11,6 @@ import {
   IF_IT_NEEDS_FILLING,
   IS_THERE_SOIL_IN_IT_ALREADY,
   CONTAINER_CHOICE_LABEL,
-  COUNT_LABEL,
   HOW_DEEP_IS_THE_SOIL,
   HOW_LONG_IS_EACH,
   HOW_MANY_OF_THEM,
@@ -22,7 +21,12 @@ import {
   SHADED_FROM_OUTSIDE_BODY,
   WHAT_WILL_YOU_PLANT_IN,
 } from './copy';
-import { ABOVE_ANSWERS, ALREADY_FILLED_ANSWERS, BESIDE_ANSWERS } from './answers';
+import {
+  ABOVE_ANSWERS,
+  ALREADY_FILLED_ANSWERS,
+  BESIDE_ANSWERS,
+  type OnboardingAnswers,
+} from './answers';
 
 /**
  * Step 3, as a table rather than as sixteen screens.
@@ -76,10 +80,20 @@ export interface ChoiceOption {
 /** Which band table a size screen draws, which decides its boundaries and its unit. */
 export type Dimension = 'length' | 'width' | 'depth';
 
-/** How a screen is answered: from a fixed list, or from the band table for a dimension. */
+/**
+ * How a screen is answered: from a fixed list, from the band table for a
+ * dimension, or by counting.
+ *
+ * A count is its own kind rather than a list of numbers, because a list of
+ * numbers has to stop somewhere and the number of beds a gardener owns does
+ * not. `component-inputs.html` draws the counting panel once and says what it
+ * is for in as many words: "the product's answer to every count a gardener
+ * owns". How many containers there are is one of those counts.
+ */
 export type Answered =
   | { readonly kind: 'choice'; readonly options: readonly ChoiceOption[] }
-  | { readonly kind: 'band'; readonly dimension: Dimension };
+  | { readonly kind: 'band'; readonly dimension: Dimension }
+  | { readonly kind: 'count' };
 
 /** One screen of step 3. */
 export interface Question {
@@ -139,21 +153,24 @@ function isUnderCover(exposure: Exposure): boolean {
   return exposure !== 'outdoor';
 }
 
-/** The count answers, as options over the numbers they set. */
-const COUNT_OPTIONS: readonly ChoiceOption[] = COUNT_LABEL.map((label, index) => ({
-  value: String(index + 1),
-  label,
-}));
+/**
+ * The fewest of a thing a gardener can describe, which is one.
+ *
+ * A container nobody has is not described at all, so this is the floor the
+ * counting panel's own decrement is shut at, exactly as the counted field on
+ * the garden is shut at one plant.
+ */
+const FEWEST_CONTAINERS = 1;
 
 /**
- * How many of the count answers name an exact number.
+ * What the count stands at before anybody has touched it.
  *
- * The last one does not: `Four or more` is open ended, and it is stored as the
- * number it opens at. That matters to the ceiling below, because an open ended
- * answer claims more than any finite ceiling can hold, so it is the first one
- * to go the moment a plan sets one.
+ * The floor. A stepper states the count it is on, so it has to open on a real
+ * number, and one is both the commonest answer and the smallest thing that can
+ * be described. Pressing on without touching it therefore records one, which is
+ * exactly what the answer `One` recorded before the panel replaced the list.
  */
-const EXACT_COUNT_ANSWERS = COUNT_LABEL.length - 1;
+export const COUNT_OPENS_AT = FEWEST_CONTAINERS;
 
 /** The two answers to whether it already holds its fill, in the card's order. */
 const ALREADY_FILLED_OPTIONS: readonly ChoiceOption[] = ALREADY_FILLED_ANSWERS.map((value) => ({
@@ -270,7 +287,7 @@ export function questionsFor(
       question: 1,
       title: HOW_MANY_OF_THEM,
       body: null,
-      answered: { kind: 'choice', options: COUNT_OPTIONS },
+      answered: { kind: 'count' },
     },
   ];
   if (containerKind === null) return opening;
@@ -290,36 +307,69 @@ export function questionsFor(
 }
 
 /**
- * The answers one question offers, once the plan's own ceiling has had its say.
+ * The question a flow standing at this cursor is asking, or null where the
+ * answers cannot say yet.
  *
- * Only the count question is ever narrowed, because it is the only one that
- * asks for a quantity: every other answer here describes the place rather than
- * how much of it there is, and a plan has nothing to say about which way a bed
- * faces. It is applied where the answers are drawn rather than inside
- * `questionsFor`, so the number of questions the gardener was promised does not
- * move when a ceiling does.
+ * The one lookup, so the screen that draws a question and the frame that
+ * decides what goes under it cannot come to disagree about which question is on
+ * the display. Null before the gardener has said where they will grow, because
+ * which screens step 3 has depends on that answer.
  *
- * An answer is offered when the plan holds what it claims. `Four or more`
- * claims an unbounded number, so it stands only where the plan sets no ceiling
- * at all. That leaves three as the largest exact answer this question can give,
- * which is exactly what the free tier holds today; a ceiling above three would
- * need the question itself to offer more answers, and that is the design
- * system's to write rather than this file's to invent.
+ * @param answers - Everything the gardener has said so far.
+ * @param index - Which of step 3's screens the flow stands on, counting from nought.
+ * @returns The question, or null.
+ */
+export function questionAt(answers: OnboardingAnswers, index: number): Question | null {
+  if (answers.exposure === null) return null;
+  return questionsFor(answers.exposure, answers.containerKind)[index] ?? null;
+}
+
+/**
+ * The count a press lands on, once the plan's own ceiling has had its say.
  *
- * @param question - The question being drawn.
- * @param options - The answers it would offer with no ceiling on it.
+ * Only the count is ever bounded, because it is the only answer here that is a
+ * quantity: every other one describes the place rather than how much of it
+ * there is, and a plan has nothing to say about which way a bed faces. It is
+ * applied where the answer is drawn rather than inside `questionsFor`, so the
+ * number of questions the gardener was promised does not move when a ceiling
+ * does.
+ *
+ * **A ceiling narrows a count and never stops one being expressed.** The
+ * question used to offer four answers, of which the top one was open ended, and
+ * `Four or more` was stored as the four it opened at: a gardener with seven
+ * pots described four, and any ceiling at all took the open answer away and
+ * left three as the largest number this question could say. The counting panel
+ * has no such end, so what a plan holds is now a bound on the panel rather than
+ * the shape of the question, and no plan sets one today.
+ *
+ * The floor wins over a ceiling of nought, because a flow that could describe
+ * no container at all is refused before it is opened rather than here; see
+ * `heldFromAddingASpace` in `entitlement/caps.ts`.
+ *
+ * @param count - The count the press would land on.
  * @param containersLeft - How many more containers the plan holds, or null
  *        where it sets no ceiling.
- * @returns The answers to draw.
+ * @returns The count to record.
  */
-export function offeredWithin(
-  question: Question,
-  options: readonly ChoiceOption[],
-  containersLeft: number | null,
-): readonly ChoiceOption[] {
-  if (question.id !== 'count' || containersLeft === null) return options;
-  const highest = Math.min(containersLeft, EXACT_COUNT_ANSWERS);
-  return options.filter((option) => Number(option.value) <= highest);
+export function countWithin(count: number, containersLeft: number | null): number {
+  const capped = containersLeft === null ? count : Math.min(count, containersLeft);
+  return Math.max(capped, FEWEST_CONTAINERS);
+}
+
+/**
+ * Whether the plan holds nothing above the count the panel already states.
+ *
+ * What the increment reads, so a ceiling shuts that one target rather than
+ * taking an answer off a list, and what the note over the panel is drawn from,
+ * so the reason is stated at the moment the target goes quiet rather than
+ * standing over a question no ceiling has touched.
+ *
+ * @param count - The count the panel is on.
+ * @param containersLeft - How many more containers the plan holds, or null.
+ * @returns True where one more is more than the plan holds.
+ */
+export function countIsCapped(count: number, containersLeft: number | null): boolean {
+  return containersLeft !== null && count >= containersLeft;
 }
 
 /**
