@@ -18,6 +18,7 @@ import {
   planting,
   realCrops,
 } from './fixtures.test-helper.js';
+import { settledSpace } from './end.js';
 import { replaySeason, type SeededDay, type SeasonInput } from './replay.js';
 
 /**
@@ -442,5 +443,77 @@ describe('a plan whose plants grow while it is being made', () => {
     // Nothing is generated from a stage at all, because `stageWanting` refuses a
     // planting that is not `active`, and the whole plan is the sowing job.
     expect(stagesCited(replay({ spaces: [chosen] }))).toStrictEqual([]);
+  });
+});
+
+describe('a plan that outlives one of its own plants', () => {
+  /**
+   * The 2027 median first autumn frost in the fixture cell, which is day 287.
+   *
+   * The same day `planningDays` walks the plan to and the same day `end.ts` reads
+   * to finish a tender plant.
+   */
+  const FIRST_AUTUMN_FROST = '2027-10-14';
+
+  /**
+   * A bed holding one basil the frost catches before its picking stage opens.
+   *
+   * Vegetative on 15 September, and the record enters `harvest` 42 days later on
+   * 27 October, so the calendar alone would carry a plant that died on 14 October
+   * into a stage it never reached.
+   */
+  function bedOfOneLateBasil(): GardenSpace {
+    return outdoorSpaceNamed(FIRST_BED, [
+      planting({
+        id: 'basil-late',
+        crop_slug: 'basil',
+        status: 'active',
+        current_stage_key: 'vegetative',
+        stage_entered_on: '2027-09-15',
+        started_on: '2027-08-01',
+        raised_under_cover: false,
+      }),
+    ]);
+  }
+
+  /**
+   * Which garden the plan hands `runDay` on a given day.
+   *
+   * This is the call the loop in `replaySeason` makes, and it makes it from
+   * `input.spaces` rather than from the space the day before left, because
+   * `settledSpace` is derived rather than accumulated. So every day of a plan
+   * asks the stored garden the same question about a different day, and each
+   * answer has to be the same one about a plant whose season has already stopped.
+   */
+  function gardenThePlanUses(on: string): string {
+    const settled = settledSpace(bedOfOneLateBasil(), crops, MINNEAPOLIS, on);
+    const plant = settled.plantings[0];
+    return `${plant?.status} at ${plant?.current_stage_key}`;
+  }
+
+  it('reaches one garden on every day after the plant stopped', () => {
+    const asked = [FIRST_AUTUMN_FROST, '2027-10-15', '2027-10-28', '2027-11-14'].map(
+      gardenThePlanUses,
+    );
+
+    // 27 October is the day the record would have carried it into `harvest`, so
+    // the two days either side of it are the whole of the claim.
+    expect(new Set(asked)).toStrictEqual(new Set(['failed at vegetative']));
+  });
+
+  it('plans no work at all for it when it is rebuilt the following spring', () => {
+    // A plan walks to the end of its own growing season, so an ordinary season
+    // stops on the frost day itself and never asks about a day beyond it. Where
+    // the plan does meet a plant whose season has already stopped is the rebuild:
+    // the restore path and `season/refresh.ts` both replay from a fresh forecast
+    // on the day the gardener came back, and every day of that plan is after the
+    // frost that ended last year's plants.
+    const season = replay({
+      spaces: [bedOfOneLateBasil()],
+      forecast: forecastFrom(['2028-04-20', '2028-04-21', '2028-04-22']),
+    });
+
+    expect(season.days.every((day) => day.date > FIRST_AUTUMN_FROST)).toBe(true);
+    expect(season.days.flatMap((day) => day.released)).toStrictEqual([]);
   });
 });
