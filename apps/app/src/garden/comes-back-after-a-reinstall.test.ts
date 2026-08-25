@@ -2738,6 +2738,53 @@ describe('what the gardener takes out', () => {
     expect(restored.plantings).toHaveLength(1);
   });
 
+  it('brings back a garden whose archived container held a plant that had finished', async () => {
+    // `archive_container` writes out the plants that had not already finished,
+    // which is what its own `status NOT IN ('harvested','failed','removed')`
+    // says: a plant that was picked keeps the record of having been picked. So a
+    // container that goes can leave a `harvested` plant behind still naming it,
+    // and the read has to drop that plant against the container rather than
+    // against its status alone. Reading the status alone answered `out-of-reach`
+    // for the whole garden, because `gardenSpaceSchema` refuses a planting whose
+    // container is not in the space: the gardener met the bed-out-of-reach
+    // screen with a garden standing perfectly well behind it.
+    await signIn(db, gardenerA);
+    const space = gardenSpaceOf({
+      id: 'space-a-picked-plant-left',
+      name: 'The bed a picked plant left',
+      purpose: FIRST_PURPOSE,
+      containers: [
+        { id: 'picked-bed', label: 'The long bed' },
+        { id: 'picked-pot', kind: 'pot', label: 'The pot that was picked' },
+      ],
+      plantings: [
+        { id: 'picked-in-the-bed', container: 'picked-bed', crop: RADISH.slug, status: 'planned' },
+        {
+          id: 'picked-in-the-pot',
+          container: 'picked-pot',
+          crop: RADISH.slug,
+          status: 'harvested',
+        },
+      ],
+    });
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const pot = await containerIn(space.name, 'The pot that was picked');
+
+    await db.query(`SELECT archive_container($1::uuid, $2::timestamptz);`, [
+      pot,
+      NOW.toISOString(),
+    ]);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(space.name);
+    expect(restored.containers.map((held) => held.label)).toStrictEqual(['The long bed']);
+    // The picked plant goes with the container it stood in, exactly as the plant
+    // that was still growing beside it did.
+    expect(restored.plantings).toHaveLength(1);
+  });
+
   it('refuses the last thing in a space there is to plant in', async () => {
     // A space with nothing to plant in is a space the flow that adds a plant
     // cannot use, so the account refuses it rather than the app talking the

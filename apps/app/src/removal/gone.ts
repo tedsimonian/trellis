@@ -60,10 +60,7 @@ export function isTheOnlySpace(wire: WireSeededSeason): boolean {
  * @param containerId - The container being taken out.
  * @returns True where taking it out would leave the bed with nothing.
  */
-export function isTheOnlyContainer(
-  space: GardenSpace | undefined,
-  containerId: string,
-): boolean {
+export function isTheOnlyContainer(space: GardenSpace | undefined, containerId: string): boolean {
   if (space === undefined) return false;
   return space.containers.length <= 1 && space.containers.some((one) => one.id === containerId);
 }
