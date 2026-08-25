@@ -254,6 +254,8 @@ function storeOf(count: number): SeasonHandle {
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
     rest: () => undefined,
+    restContainer: () => undefined,
+    restWhileAway: () => undefined,
     sayRestOffered: () => undefined,
     sayStillTending: () => undefined,
     setSun: () => undefined,

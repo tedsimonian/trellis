@@ -403,6 +403,37 @@ export type GardenEdit =
       readonly since: string | null;
     }
   | {
+      readonly kind: 'containerResting';
+      /** The bed it stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The container it is about, by the identifier the device knows it by. */
+      readonly containerId: string;
+      /**
+       * The day it was rested, as `YYYY-MM-DD`, or null where it is being
+       * tended again.
+       *
+       * Both directions on one edit, for the reason the bed's own answer takes
+       * one: they are one answer to one question and the row on the container's
+       * settings is one press either way.
+       */
+      readonly since: string | null;
+    }
+  | {
+      readonly kind: 'restedWhileAway';
+      /** The bed it is about, by the identifier the device knows it by. */
+      readonly spaceId: string;
+      /**
+       * The day the product rested it, as `YYYY-MM-DD`.
+       *
+       * One direction only, which is where this parts from `resting` beside it:
+       * this edit is the product saying it rested a bed itself, and the way back
+       * out of that is the gardener answering, which is a `resting` edit. So
+       * there is no "not rested by the product" to send, and the account clears
+       * its own mark when `set_space_resting` runs.
+       */
+      readonly on: string;
+    }
+  | {
       readonly kind: 'restOffered';
       /** The bed it is about, by the identifier the device knows it by. */
       readonly spaceId: string;
@@ -586,18 +617,44 @@ function sameSize(one: ContainerSize, other: ContainerSize): boolean {
   );
 }
 
+/**
+ * What the account is known to hold about one bed being at rest.
+ *
+ * A pair rather than one day, because two fields on `garden_spaces` carry it and
+ * the two really do come apart. `since` is the day it has been resting from, and
+ * `whileAway` is the day the product rested it itself and has not been told what
+ * the gardener came back to. A gardener answering "leave it resting" moves the
+ * second and not the first, so a single day would leave that answer owing
+ * nothing and the account marked as the product's for good; see the migration.
+ */
+export interface RestingAnswer {
+  /** The day the account holds it as resting since, or null where it is tended. */
+  readonly since: string | null;
+  /** The day the product rested it, or null where the rest is the gardener's. */
+  readonly whileAway: string | null;
+}
+
 /** What the account is known to hold, by the device's own identifiers. */
 export interface PublishedAnswers extends GardenAnswers {
   /**
-   * The day each bed is known to be resting since in the account, where one is.
+   * What each bed's rest is known to be in the account, where anything is known.
    *
    * Never taken from the garden, only from a send that landed, and an entry that
    * is absent means the account holds the bed as being tended: every bed is
    * written into the account tended, whichever flow wrote it, so nothing but a
-   * send can put one down. Null is stored rather than absent once a bed has been
-   * started again, because that too is something a send established.
+   * send can put one down. A pair holding two nulls is stored rather than
+   * absent once a bed has been started again, because that too is something a
+   * send established.
    */
-  readonly resting: Readonly<Record<string, string | null>>;
+  readonly resting: Readonly<Record<string, RestingAnswer>>;
+  /**
+   * The same, for each thing in a bed rather than for the bed.
+   *
+   * Never taken from the garden, for the reason above: a container is written
+   * into the account being tended whichever flow wrote it, so nothing but a send
+   * can put one down.
+   */
+  readonly containerResting: Readonly<Record<string, string | null>>;
   /**
    * The day the offer to rest was last known to have been recorded on, for each
    * bed it was made about.
@@ -768,6 +825,7 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   containerSizes: {},
   containerCounts: {},
   resting: {},
+  containerResting: {},
   restOffered: {},
   stillTending: {},
   sown: {},
@@ -1492,21 +1550,89 @@ function containerOwes(
 }
 
 /**
+ * The pair of dates on a bed, as the record states them.
+ *
+ * Both are stated as null rather than left absent, because that is what the
+ * record holds for a bed nobody has rested, and the two answers have to be
+ * comparable before either can be said to be owed.
+ *
+ * @param space - The space.
+ * @returns The pair.
+ */
+function restingAnswerOf(space: GardenSpace): RestingAnswer {
+  return {
+    since: space.resting_since ?? null,
+    whileAway: space.rested_while_away_on ?? null,
+  };
+}
+
+/**
+ * What the account holds for a bed no send has said anything about.
+ *
+ * Every flow that writes a bed writes it being tended, so an entry the record
+ * does not hold is the account holding it that way rather than the account
+ * holding nothing. Stated as a value so the comparison below has two answers of
+ * one shape to put side by side, which is the same `?? null` this function
+ * replaced, one field wider.
+ */
+const ACCOUNT_HOLDS_IT_TENDED: RestingAnswer = { since: null, whileAway: null };
+
+/**
+ * Whether the account already holds this answer about a bed at rest.
+ *
+ * @param held - What the account is known to hold, or undefined for nothing.
+ * @param answer - What the bed says now.
+ * @returns Whether the two agree.
+ */
+function restingIsPublished(held: RestingAnswer | undefined, answer: RestingAnswer): boolean {
+  const account = held ?? ACCOUNT_HOLDS_IT_TENDED;
+  return account.since === answer.since && account.whileAway === answer.whileAway;
+}
+
+/**
  * Whether this bed is resting, where the account has that wrong.
  *
- * An entry the record does not hold is the account holding the bed as being
- * tended, which is what every flow that writes a bed writes, so a bed nobody has
- * rested owes nothing and a bed somebody has owes one send.
+ * **Which of two calls it owes is read off the bed rather than passed in**,
+ * which is the device's half of the rule the migration keeps with two write
+ * doors: who rested a bed is a property of the write path, so a bed carrying the
+ * product's own mark is sent through `record_rest_while_away` and one carrying
+ * none through `set_space_resting`, which clears that mark as it writes. There
+ * is no way for the device to claim the product rested a bed the gardener
+ * rested, or the reverse.
  *
  * @param space - The space.
  * @param known - What the account is known to hold.
  * @returns The edit, or null.
  */
 function restingOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
-  const since = space.resting_since ?? null;
-  const held = known.resting[space.id] ?? null;
+  const answer = restingAnswerOf(space);
+  if (restingIsPublished(known.resting[space.id], answer)) return null;
+  return answer.whileAway === null
+    ? { kind: 'resting', spaceId: space.id, since: answer.since }
+    : { kind: 'restedWhileAway', spaceId: space.id, on: answer.whileAway };
+}
+
+/**
+ * Whether this thing in a bed is resting, where the account has that wrong.
+ *
+ * The same rule `restingOwed` keeps one level up, and for the same reason: every
+ * flow that writes a container writes it being tended, so an entry the record
+ * does not hold is the account holding it that way.
+ *
+ * @param space - The space that holds it.
+ * @param container - The container.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function containerRestingOwed(
+  space: GardenSpace,
+  container: Container,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const since = container.resting_since ?? null;
+  const held = known.containerResting[container.id] ?? null;
   if (held === since) return null;
-  return { kind: 'resting', spaceId: space.id, since };
+  return { kind: 'containerResting', spaceId: space.id, containerId: container.id, since };
 }
 
 /**
@@ -1554,6 +1680,10 @@ function owedBy(space: GardenSpace, known: PublishedAnswers): readonly (GardenEd
       labelOwed(space, one, known),
       filledOwed(space, one, known),
       ...containerOwes(space, one, known),
+      // Last of the four a container owes, because resting it is an answer about
+      // the whole of it and the three above are answers about what it is. It is
+      // the same order the bed's own answers are read in one level up.
+      containerRestingOwed(space, one, known),
     ]),
     purposeOwed(space, known),
     sunOwed(space, known),
@@ -1664,9 +1794,21 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
     ...known,
     endings: { ...known.endings, [edit.plantingId]: edit.status },
   }),
+  // Both of these record the pair, because each names one of the two write doors
+  // and each door writes both columns: `set_space_resting` takes the day and
+  // clears the product's mark, and `record_rest_while_away` sets both to the day
+  // it is given. So what the account holds after either is known exactly.
   resting: (known, edit) => ({
     ...known,
-    resting: { ...known.resting, [edit.spaceId]: edit.since },
+    resting: { ...known.resting, [edit.spaceId]: { since: edit.since, whileAway: null } },
+  }),
+  restedWhileAway: (known, edit) => ({
+    ...known,
+    resting: { ...known.resting, [edit.spaceId]: { since: edit.on, whileAway: edit.on } },
+  }),
+  containerResting: (known, edit) => ({
+    ...known,
+    containerResting: { ...known.containerResting, [edit.containerId]: edit.since },
   }),
   restOffered: (known, edit) => ({
     ...known,
@@ -1783,6 +1925,7 @@ export function knownAfter(
     // holding either of the two dates the offer keeps, is something only a send
     // says.
     resting: known.resting,
+    containerResting: known.containerResting,
     restOffered: known.restOffered,
     stillTending: known.stillTending,
     // Never seeded from the garden, only from a send that landed. A plant is

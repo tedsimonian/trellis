@@ -164,6 +164,8 @@ function handleFor(season: Season): SeasonHandle {
     setSpaceName: refuse,
     setContainerLabel: refuse,
     rest: refuse,
+    restContainer: refuse,
+    restWhileAway: refuse,
     sayRestOffered: refuse,
     sayStillTending: refuse,
     setSun: refuse,
@@ -231,6 +233,7 @@ describe('the primary that answers a job', () => {
         <SeasonContextForTests.Provider value={handleFor(job.season)}>
           <RecordProvider>
             <TasksScreen
+              onComingBack={() => undefined}
               onOfferRest={() => undefined}
               onMovePlant={() => undefined}
               onOpenGarden={() => undefined}

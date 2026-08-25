@@ -1,11 +1,12 @@
 import type { Away } from './day/away';
+import type { ComingBack } from './garden/coming-back';
 import type { RestOffer } from './garden/offer-to-rest';
 import type { WireReplan, WireReplanAdded } from './generated/seeded-season';
 
 /**
  * The quiet strip at the top of the day, and everything it can say.
  *
- * Six states, and none of them is an error. Each one states what is true, says
+ * Eight states, and none of them is an error. Each one states what is true, says
  * when it was true, and gets out of the way. The word error never appears and
  * neither does a code: the agent is the one that knows what it is doing, so a
  * failure is its problem to report and to fix.
@@ -16,7 +17,7 @@ import type { WireReplan, WireReplanAdded } from './generated/seeded-season';
  * this rule would eventually disagree about which.
  */
 
-/** Which of the six applies. */
+/** Which of the eight applies. */
 export type Notice =
   | { readonly kind: 'offline'; readonly lastKnown: string }
   | { readonly kind: 'stale'; readonly lastKnown: string }
@@ -83,7 +84,27 @@ export type Notice =
    * push about a bed somebody has been ignoring for a month is the product
    * interrupting a person to point out something they did not do.
    */
-  | { readonly kind: 'offer'; readonly offer: RestOffer };
+  | { readonly kind: 'offer'; readonly offer: RestOffer }
+  /**
+   * The product asking what a gardener came back to, before it plans anything.
+   *
+   * The eighth, and the second band on this strip that opens a screen. The
+   * captain asked for it on 25 August 2026: an unpause is its own moment with its
+   * own questions, and the plan is rebuilt from the answers rather than from
+   * where it was when the gardener left.
+   *
+   * It is the other end of `rested_while_away_on`. That one date says the product
+   * rested the bed and says the question is still owed, so this band is drawn
+   * from the garden itself and needs nothing stored beside it: every answer clears
+   * the mark, and a gardener who never answers is asked again rather than having
+   * the product decide a second time.
+   *
+   * An extension, like every word on it. `garden-paused-space.html` draws a bed at
+   * rest and `scenario-offer-to-pause.html` draws the product asking to rest one,
+   * and neither draws it being picked back up;
+   * `docs/design-requests/2026-08-25-resting-one-thing-in-a-bed.md` stages the lot.
+   */
+  | { readonly kind: 'comingBack'; readonly comingBack: ComingBack };
 
 /** Whether the app could reach anything the last time it tried. */
 export type Reachability = 'reachable' | 'unreachable' | 'unknown';
@@ -135,6 +156,14 @@ export interface NoticeInput {
    * reason the absence is: this module holds no garden.
    */
   readonly offer: RestOffer | null;
+  /**
+   * The bed the product rested while the gardener was away, or null where it
+   * rested none it has not since been answered about.
+   *
+   * Decided in `garden/coming-back.ts` off one date on each space, and passed in
+   * for the reason the offer is: this module holds no garden.
+   */
+  readonly comingBack: ComingBack | null;
 }
 
 /**
@@ -147,7 +176,11 @@ export interface NoticeInput {
  * is what somebody who has been away is actually worried about; the two under
  * it are said again tomorrow and this one is not, and a gardener back from a
  * fortnight away always has a stale forecast, so ranking it under one would
- * mean it was never drawn at all. Then the offer to rest a bed, on the same
+ * mean it was never drawn at all. Then the question about a bed the product
+ * rested while they were away, because it is the one band that stands until it
+ * is answered rather than expiring: it can afford to wait a morning for the
+ * welcome above it, and everything under it cannot, since each of those is said
+ * on one morning and then spent. Then the offer to rest a bed, on the same
  * argument one rung further down: it is said on one morning and, if it is
  * ignored, not again for another four whole weeks, so a band that is said again
  * tomorrow must not be able to take the one morning it has. Then a rebuilt plan,
@@ -167,6 +200,8 @@ export function noticeFor(input: NoticeInput): Notice | null {
   if (input.saveFailed) return { kind: 'failed' };
   const away = input.away;
   if (away !== null) return { kind: 'away', away };
+  const comingBack = input.comingBack;
+  if (comingBack !== null) return { kind: 'comingBack', comingBack };
   const offer = input.offer;
   if (offer !== null) return { kind: 'offer', offer };
   return replanNotice(input) ?? freshnessNotice(input);

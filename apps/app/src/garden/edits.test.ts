@@ -843,6 +843,7 @@ describe('knownAfter', () => {
       stillPicking: {},
       endings: {},
       resting: {},
+      containerResting: {},
       restOffered: {},
       stillTending: {},
     });

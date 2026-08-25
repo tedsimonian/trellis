@@ -9,6 +9,7 @@ import { BundledFontGate } from './bundled-fonts';
 import { useGardenCatchUp } from './garden/use-catch-up';
 import { useGardenEdits } from './garden/use-edits';
 import { useGardenRestore } from './garden/use-restore';
+import { useRestWhileAway } from './garden/use-rest-while-away';
 import { useHandsetSettled } from './garden/use-claim';
 import { hasSignedInBefore, signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
@@ -395,6 +396,26 @@ function GrowingPlants(): null {
 }
 
 /**
+ * The product putting a garden down that nobody has answered for a whole
+ * growing season.
+ *
+ * A component that draws nothing, for the reason `ForecastRefresh` is one: the
+ * question is about the app rather than about a screen, and a garden nobody
+ * plans for any more must not depend on which tab was opened first.
+ *
+ * It sits after `ForecastRefresh` because both follow the app's one clock and
+ * the fresher forecast is what any bed still being tended is replanned against.
+ *
+ * See `garden/use-rest-while-away.ts`, which is the wiring, and
+ * `garden/rest-while-away.ts`, which is the rule and where the threshold comes
+ * from.
+ */
+function RestWhileAway(): null {
+  useRestWhileAway();
+  return null;
+}
+
+/**
  * A garden that never reached the account being handed over, wherever the
  * gardener is.
  *
@@ -484,6 +505,7 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <ShadedBeds />
           <GrowingPlants />
           <ForecastRefresh />
+          <RestWhileAway />
           <GardenCatchUp />
           <GardenEdits />
           <Garden />

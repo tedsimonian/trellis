@@ -257,7 +257,9 @@ function runOver(answers: Answers): Run {
       setVents: () => Promise.resolve({ error: null }),
       setContainerSize: () => Promise.resolve({ error: null }),
       setContainerCount: () => Promise.resolve({ error: null }),
+      setContainerResting: () => Promise.resolve({ error: null }),
       setResting: () => Promise.resolve({ error: null }),
+      recordRestWhileAway: () => Promise.resolve({ error: null }),
       recordRestOffer: () => Promise.resolve({ error: null }),
       setStillTending: () => Promise.resolve({ error: null }),
       setName: (spaceId, name) => {

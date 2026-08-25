@@ -1,19 +1,32 @@
-import { isResting, withResting, type GardenSpace } from '@trellis/domain';
+import {
+  isContainerResting,
+  isResting,
+  wasRestedWhileAway,
+  withContainerResting,
+  withResting,
+  type Container,
+  type GardenSpace,
+} from '@trellis/domain';
 
 import {
+  AM_I_PLANNING_FOR_THESE,
   AM_I_PLANNING_FOR_THIS_BED,
   BEING_TENDED,
   jobsHandedOverLine,
   NO_I_AM_STILL_TENDING,
   NO_LET_IT_REST,
+  NO_LET_THESE_REST,
   ONLY_YOU_KNOW_WHICH,
   REST_IT_AND_I_WILL_STOP,
+  REST_THESE_AND_I_WILL_STOP,
   RESTING,
+  restedWhileAwayLine,
   RESTING_CHANGES_NOTHING,
   restingSinceLine,
   START_PLANNING_AGAIN,
   shallIRestLine,
   YES_KEEP_IT_ON_MY_LIST,
+  YES_KEEP_THESE_ON_MY_LIST,
   YES_LET_IT_REST,
   YOU_CAN_START_AGAIN,
 } from './copy';
@@ -66,13 +79,21 @@ export interface RestingBand {
 /**
  * The band at the top of a resting bed, or null while it is being tended.
  *
+ * **Which of the two sentences it draws is read off who rested the bed**, which
+ * is the captain's condition of 25 August 2026: a rest the product chose is not
+ * the same as a rest the gardener chose, and the gardener has to be able to
+ * tell. `wasRestedWhileAway` is the one reading of that, and the control is the
+ * same either way, because starting a bed again is the same act whoever put it
+ * down.
+ *
  * @param space - The space.
  * @returns The band, or null.
  */
 export function restingBand(space: GardenSpace): RestingBand | null {
   const since = space.resting_since;
   if (since === undefined) return null;
-  return { line: restingSinceLine(since), control: START_PLANNING_AGAIN };
+  const line = wasRestedWhileAway(space) ? restedWhileAwayLine(since) : restingSinceLine(since);
+  return { line, control: START_PLANNING_AGAIN };
 }
 
 /** What one answer on the resting screen means. */
@@ -182,4 +203,83 @@ export function spaceAfterRestAnswer(
   today: string,
 ): GardenSpace {
   return withResting(space, answer === 'rest' ? today : null);
+}
+
+/* ---------------------------------------------------------------------------
+ * One thing in a bed at rest
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The same act one level down, on one thing in a bed rather than on the bed.
+ *
+ * The captain settled it on 25 August 2026: a gardener with one bed of eight
+ * containers who has finished with two of them had no way to say so at all, so
+ * resting reaches a container as well as a space. It is the same one-way date on
+ * the same kind of row answered by the same two choices, and `resolvePlantings`
+ * in the engine is the one seam behind it: a plant standing in a resting
+ * container proposes nothing, so it releases no work and spends none of the
+ * week.
+ *
+ * **A bed whose every container is resting is not a resting bed.** Resting is
+ * what somebody said, which is what lets a band name a day and what makes one
+ * press undo it. Deriving the bed's own answer from its containers would leave a
+ * band naming a day nobody chose, and it would break the one press that undoes a
+ * rest: starting the bed again would leave every container in it still resting
+ * and the bed still silent. The two fields stay apart and neither is read off
+ * the other; see `0044_resting_one_container_and_coming_back.sql`.
+ */
+
+/**
+ * What the container's settings row states about whether the product is
+ * planning for a group.
+ *
+ * The bed's own two words, because neither of them says anything about a bed.
+ *
+ * @param container - The container.
+ * @returns The row's own heading.
+ */
+export function containerRestingRowLabel(container: Container): string {
+  return isContainerResting(container) ? RESTING : BEING_TENDED;
+}
+
+/**
+ * The screen that row opens.
+ *
+ * The same shape as the bed's, in the same drawing, with the standing answer
+ * marked: this is the gardener opening a settings row rather than the product
+ * raising a question, so there is always an answer standing.
+ *
+ * @param container - The container being asked about.
+ * @returns The screen.
+ */
+export function containerRestingScreen(container: Container): RestingScreen {
+  return {
+    question: AM_I_PLANNING_FOR_THESE,
+    body: REST_THESE_AND_I_WILL_STOP,
+    reason: null,
+    choices: [
+      { answer: 'tend', label: YES_KEEP_THESE_ON_MY_LIST },
+      { answer: 'rest', label: NO_LET_THESE_REST },
+    ],
+    promise: YOU_CAN_START_AGAIN,
+    standing: isContainerResting(container) ? 'rest' : 'tend',
+  };
+}
+
+/**
+ * The same container with one answer folded into it.
+ *
+ * The day travels rather than the press, exactly as it does for a bed.
+ *
+ * @param container - The container.
+ * @param answer - What the gardener said.
+ * @param today - The day they said it, as `YYYY-MM-DD`.
+ * @returns The container.
+ */
+export function containerAfterRestAnswer(
+  container: Container,
+  answer: RestAnswer,
+  today: string,
+): Container {
+  return withContainerResting(container, answer === 'rest' ? today : null);
 }

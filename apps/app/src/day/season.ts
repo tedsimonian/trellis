@@ -1,6 +1,13 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   withContainer,
+  // Aliased, because the fold below states the same answer on the season and the
+  // two would otherwise be one name for a container and one for the season that
+  // holds it.
+  withContainerResting as restedContainer,
+  // Aliased for the same reason: this one is the answer on one bed and the fold
+  // below is the same answer on the season that holds it.
+  withRestedWhileAway as restedWhileAway,
   withResting,
   withSupplyMark,
   type ClimateCell,
@@ -480,6 +487,48 @@ export function withContainerFilled(
 }
 
 /**
+ * The stored season with one thing in a bed rested, or tended again.
+ *
+ * The same answer `withSpaceResting` folds one level down, and the same two
+ * directions on one writer. `withContainerResting` in the domain is what states
+ * the field, so nothing here compares `resting_since` itself.
+ *
+ * Nothing else moves, exactly as nothing else moves when a bed rests: the plants
+ * are still in it, the diary still holds everything that happened in it, and the
+ * plan is what the caller rebuilds. The bed's own `resting_since` is untouched
+ * and is never derived from its containers; see `garden/resting.ts`.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceId - The space the container stands in.
+ * @param containerId - Which container the gardener answered about.
+ * @param since - The day it was rested, or null where it is being tended again.
+ * @returns The season, with that answer on that container.
+ */
+export function withContainerResting(
+  wire: WireSeededSeason,
+  spaceId: string,
+  containerId: string,
+  since: string | null,
+): WireSeededSeason {
+  const held = wire.spaces.find((one) => one.id === spaceId);
+  const container = held?.containers.find((one) => one.id === containerId);
+  if (container === undefined) return wire;
+  const rested = restedContainer(container, since);
+  if (rested === container) return wire;
+  return {
+    ...wire,
+    spaces: wire.spaces.map((one) =>
+      one.id === spaceId
+        ? {
+            ...one,
+            containers: one.containers.map((each) => (each.id === containerId ? rested : each)),
+          }
+        : one,
+    ),
+  };
+}
+
+/**
  * The stored season with one more thing to plant in, in one space.
  *
  * Appended rather than sorted in, because the order of a space's containers is
@@ -529,6 +578,39 @@ export function withSpaceResting(
   return rested === held
     ? wire
     : { ...wire, spaces: wire.spaces.map((one) => (one.id === spaceId ? rested : one)) };
+}
+
+/**
+ * The stored season with every bed the product rested itself, on the morning
+ * back.
+ *
+ * One fold over the whole garden rather than one per bed, because the answer is
+ * one answer about the garden: `bedsRestedWhileAway` decides which beds it
+ * reaches and it reaches all of the tended ones or none. Folding them one at a
+ * time would rebuild the plan once per bed.
+ *
+ * `withRestedWhileAway` in the domain is what states the two fields, so nothing
+ * here compares either of them, and a bed the gardener already rested is handed
+ * back untouched by that same function. A garden where no bed moved is handed
+ * back as it stands, so nothing rebuilds.
+ *
+ * @param wire - The season as it is stored.
+ * @param spaceIds - The beds to rest.
+ * @param on - The morning back, as `YYYY-MM-DD`.
+ * @returns The season, with those beds resting.
+ */
+export function withRestedWhileAway(
+  wire: WireSeededSeason,
+  spaceIds: readonly string[],
+  on: string,
+): WireSeededSeason {
+  const resting = new Set(spaceIds);
+  const spaces = wire.spaces.map((one) => (resting.has(one.id) ? restedWhileAway(one, on) : one));
+  // Compared rather than flagged as the map runs, because the identity is the
+  // whole point of the answer: a season handed back unchanged is what stops the
+  // store rebuilding the plan on a morning where no bed moved.
+  const moved = spaces.some((one, index) => one !== wire.spaces[index]);
+  return moved ? { ...wire, spaces } : wire;
 }
 
 /**

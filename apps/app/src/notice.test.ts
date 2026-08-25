@@ -12,6 +12,7 @@ const FRESH: NoticeInput = {
   replan: null,
   away: null,
   offer: null,
+  comingBack: null,
 };
 
 /** What the gardener had just added, which is the sentence's second slot. */
@@ -210,5 +211,50 @@ describe('what the app says when it is offering to rest a bed', () => {
       'refused',
     );
     expect(noticeFor({ ...FRESH, offer: BACK_BEDS, saveFailed: true })?.kind).toBe('failed');
+  });
+});
+
+describe('what the app says about a bed it rested while the gardener was away', () => {
+  /** The bed the product put down on the morning the gardener came back. */
+  const BACK_BEDS = {
+    spaceId: 'space-back',
+    spaceName: 'Back beds',
+    since: '2026-08-12',
+  } as const;
+
+  /** The offer, which sits one rung under this question. */
+  const OFFERED = {
+    spaceId: 'space-porch',
+    spaceName: 'Porch pots',
+    jobs: 11,
+    since: '2026-05-02',
+  } as const;
+
+  it('asks it as soon as there is a bed to ask about', () => {
+    expect(noticeFor({ ...FRESH, comingBack: BACK_BEDS })).toStrictEqual({
+      kind: 'comingBack',
+      comingBack: BACK_BEDS,
+    });
+  });
+
+  it('outranks the offer, the plan-moved line and both freshness bands', () => {
+    // This one stands until it is answered rather than expiring, so it can
+    // afford to give up a morning to the welcome above it. Every band under it
+    // is said on one morning and then spent, so none of them may take it.
+    const stale = { ...FRESH, lastKnown: '2026-07-30', comingBack: BACK_BEDS };
+    expect(noticeFor({ ...stale, offer: OFFERED })?.kind).toBe('comingBack');
+    expect(noticeFor({ ...stale, reachability: 'unreachable' })?.kind).toBe('comingBack');
+    expect(noticeFor({ ...stale, replan: REPLANNED_UNSAID })?.kind).toBe('comingBack');
+  });
+
+  it('is outranked by the morning back, by a refusal and by a failed save', () => {
+    // The welcome is what that one morning is for, and it is gone by tomorrow;
+    // this question is still there when it goes.
+    const away = { kind: 'nothing_ended', place: { kind: 'garden' }, days: 11 } as const;
+    expect(noticeFor({ ...FRESH, comingBack: BACK_BEDS, away })?.kind).toBe('away');
+    expect(
+      noticeFor({ ...FRESH, comingBack: BACK_BEDS, refusedJob: 'Water the tomato' })?.kind,
+    ).toBe('refused');
+    expect(noticeFor({ ...FRESH, comingBack: BACK_BEDS, saveFailed: true })?.kind).toBe('failed');
   });
 });

@@ -17,6 +17,7 @@ import type {
   EndPlantingCall,
   RecordRestOfferCall,
   SetContainerFilledCall,
+  SetContainerRestingCall,
   SetEmptyHandedPickingsCall,
   SetContainerQuantityCall,
   SetContainerSizeCall,
@@ -34,6 +35,7 @@ import type {
   SetGreenhouseVentilationCall,
   SetSpaceNameCall,
   SetSpacePurposeCall,
+  RecordRestWhileAwayCall,
   SetSpaceRestingCall,
   SetSpaceSunCall,
   SetStillTendingCall,
@@ -578,6 +580,26 @@ export const postContainerQuantity: SetContainerQuantityCall = async (
 };
 
 /**
+ * Tells the account that one thing in a bed is resting, or is being tended again.
+ *
+ * One call for both directions, for the reason the bed's own takes one. Null is
+ * the group being tended, which is exactly what the column means.
+ *
+ * @param containerId - The `containers` row, by the identity the database minted.
+ * @param since - The day it was rested, or null.
+ * @returns Whatever Supabase said about it.
+ */
+export const postContainerResting: SetContainerRestingCall = async (
+  containerId: string,
+  since: string | null,
+) => {
+  const { error } = await supabase
+    .rpc('set_container_resting', { p_container: containerId, p_since: since })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
  * Tells the account that a bed is resting, or that it is being tended again.
  *
  * One call for both directions, because they are one answer to one question and
@@ -594,6 +616,27 @@ export const postSpaceResting: SetSpaceRestingCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_space_resting', { p_space: spaceId, p_since: since })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account that the product rested a bed itself, on a day the gardener
+ * was not there.
+ *
+ * A different call from `postSpaceResting` rather than a flag on it, because who
+ * rested a bed is a property of the write path: this one leaves the product's
+ * own mark on the row and that one clears it. The account refuses a bed that is
+ * already resting, and refuses it silently, so a gardener's own rest is never
+ * re-dated and never re-attributed by a run that raced it.
+ *
+ * @param spaceId - The `garden_spaces` row, by the identity the database minted.
+ * @param on - The day it was rested, as `YYYY-MM-DD`.
+ * @returns Whatever Supabase said about it.
+ */
+export const postRestWhileAway: RecordRestWhileAwayCall = async (spaceId: string, on: string) => {
+  const { error } = await supabase
+    .rpc('record_rest_while_away', { p_space: spaceId, p_on: on })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

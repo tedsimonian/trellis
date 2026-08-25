@@ -10,7 +10,7 @@ import {
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { GardenSpace } from '@trellis/domain';
+import type { Container, GardenSpace } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -42,6 +42,7 @@ import {
   BACK_FROM_CONTAINERS,
   BACK_FROM_NAME,
   BACK_FROM_PURPOSE,
+  BACK_FROM_CONTAINER_RESTING,
   BACK_FROM_RESTING,
   BACK_FROM_SETTINGS,
   BACK_FROM_SUN,
@@ -51,6 +52,7 @@ import {
   WHAT_I_PLAN_THIS_BED_AGAINST,
   WHAT_THIS_BED_IS_FOR,
   WHETHER_I_PLAN_ANYTHING,
+  WHETHER_I_PLAN_ANYTHING_FOR_THESE,
 } from './garden/copy';
 import {
   addContainerQuestions,
@@ -65,9 +67,16 @@ import {
   containerSizeAfter,
   type ContainerQuestion,
 } from './garden/containers';
+import { comingBackScreen, restingAfterComingBack, type ComingBack } from './garden/coming-back';
 import type { RestOffer } from './garden/offer-to-rest';
 import { moveScreen } from './garden/move';
-import { restingScreen, restOfferScreen, spaceAfterRestAnswer } from './garden/resting';
+import {
+  containerAfterRestAnswer,
+  containerRestingScreen,
+  restingScreen,
+  restOfferScreen,
+  spaceAfterRestAnswer,
+} from './garden/resting';
 import { fittingAfterPress, spaceSettings } from './garden/space-settings';
 import {
   sunAnswer,
@@ -225,6 +234,18 @@ interface TasksStackParamList extends Record<string, object | undefined> {
    * count a different number of jobs than the sentence they pressed.
    */
   Rest: { offer: RestOffer };
+  /**
+   * The bed the product rested while the gardener was away, which the band on
+   * the day opens.
+   *
+   * It carries the question whole, for the reason the offer above it does: three
+   * scalars, deliberately a snapshot, so the screen opens naming the same bed the
+   * band just named. Unlike the offer it could be read again safely, because the
+   * two fields behind it move only when this screen is answered; carrying it is
+   * still the right reading, because one shape for the two bands is one thing to
+   * understand rather than two.
+   */
+  ComingBack: { question: ComingBack };
   /**
    * Where a plant one job moved is standing now, which that job's card opens.
    *
@@ -566,6 +587,9 @@ function DayScreenRoute({
       onMovePlant={(taskId) => {
         navigation.navigate('Move', { taskId });
       }}
+      onComingBack={(question) => {
+        navigation.navigate('ComingBack', { question });
+      }}
       onOfferRest={(offer) => {
         navigation.navigate('Rest', { offer });
       }}
@@ -643,6 +667,48 @@ function RestOfferRoute({
 }
 
 /**
+ * The screen the coming-back band opens, which asks whether to pick a bed back
+ * up.
+ *
+ * The third door onto the resting screen, and the same argument as the second:
+ * one implementation of the two answers, with the block above them saying why
+ * the product is asking. The captain asked for it on 25 August 2026, so that an
+ * unpause is its own moment with its own questions rather than the plan carrying
+ * on from where it stood a season ago.
+ *
+ * Both answers go through `rest`, which folds through `withResting` and clears
+ * the product's own mark whichever way it was answered. So the question ends
+ * when it is answered, and the plan is rebuilt from the answer against this
+ * week's weather rather than resumed.
+ *
+ * **Nothing here says anything about a plant.** Leaving the screen writes
+ * nothing at all, which leaves the bed resting and the question owed, and it is
+ * asked again tomorrow rather than the product deciding a second time.
+ */
+function ComingBackRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<TasksStackParamList, 'ComingBack'>): React.JSX.Element {
+  const store = useSeasonStore();
+  const today = deviceDateOf(useClock());
+  const { question } = route.params;
+  const back = (): void => {
+    navigation.goBack();
+  };
+  return (
+    <RestingScreen
+      onAnswer={(answer) => {
+        store.rest(question.spaceId, restingAfterComingBack(question, answer), today);
+        back();
+      }}
+      onBack={back}
+      state={comingBackScreen(question)}
+      title={question.spaceName}
+    />
+  );
+}
+
+/**
  * The screen a card that moves a plant opens, which asks where it went.
  *
  * The captain's instruction of 24 August 2026: a card that calls for a move
@@ -702,6 +768,7 @@ function TasksTab(): React.JSX.Element {
       <TasksStack.Screen component={DayScreenRoute} name="Tasks" />
       <TasksStack.Screen component={TaskDetailRoute} name="Task" />
       <TasksStack.Screen component={RestOfferRoute} name="Rest" />
+      <TasksStack.Screen component={ComingBackRoute} name="ComingBack" />
       <TasksStack.Screen component={MovePlantRoute} name="Move" />
     </TasksStack.Navigator>
   );
@@ -751,6 +818,8 @@ interface GardenStackParamList extends Record<string, object | undefined> {
   Containers: { spaceId: string };
   /** One of those things. */
   Container: { spaceId: string; containerId: string };
+  /** Whether the product is planning for that one thing. */
+  ContainerResting: { spaceId: string; containerId: string };
   /**
    * One of that container's four answers, asked again on its own screen.
    *
@@ -959,6 +1028,34 @@ function AddPlantingRoute({
 function useHeldSpace(spaceId: string): GardenSpace | undefined {
   const season = useSeason();
   return gardenOf(season).spaces.find((held) => held.id === spaceId);
+}
+
+/** One thing to plant in, and the bed the identifier says holds it. */
+interface HeldContainer {
+  /** The bed, or undefined where the identifier names none. */
+  readonly space: GardenSpace | undefined;
+  /** The thing in it, or undefined where either identifier names none. */
+  readonly container: Container | undefined;
+}
+
+/**
+ * The container two identifiers name, with the bed that holds it.
+ *
+ * Three routes reach a container by a pair of identifiers and every one of them
+ * has to say which half of the pair went missing, so the pair is read once here
+ * rather than three times: `missing` on the card is `space` where the bed itself
+ * has gone and `named` where the bed is there and the group in it is not.
+ *
+ * Both halves can be undefined at once and that is a race rather than a fault:
+ * the bed or the group went while the screen was opening. See `useHeldSpace`.
+ *
+ * @param spaceId - The bed.
+ * @param containerId - The thing in it.
+ * @returns Both, either of which may be undefined.
+ */
+function useHeldContainer(spaceId: string, containerId: string): HeldContainer {
+  const space = useHeldSpace(spaceId);
+  return { space, container: space?.containers.find((held) => held.id === containerId) };
 }
 
 /**
@@ -1364,8 +1461,7 @@ function ContainerRoute({
   const { units } = useAccount();
   const openRemoval = useOpenRemoval();
   const { spaceId, containerId } = route.params;
-  const space = useHeldSpace(spaceId);
-  const container = space?.containers.find((held) => held.id === containerId);
+  const { space, container } = useHeldContainer(spaceId, containerId);
   const back = (): void => {
     navigation.goBack();
   };
@@ -1396,12 +1492,65 @@ function ContainerRoute({
         onFilled: () => {
           openAnswer('alreadyFilled');
         },
+        onResting: () => {
+          navigation.navigate('ContainerResting', { spaceId, containerId });
+        },
         onRemove: () => {
           openRemoval({ kind: 'container', spaceId, containerId });
         },
       }}
       groups={containerScreen(space, container, units.preferences)}
       onBack={back}
+      title={container.label}
+    />
+  );
+}
+
+/**
+ * Whether the product is planning for one thing in a bed, asked as two answers.
+ *
+ * The bed's own resting screen one level down, in the same drawing and with the
+ * same two answers, because it is the same act on a smaller subject. Resting is
+ * reversible, so it takes no confirmation here either.
+ *
+ * The bed is left exactly as it is. A bed whose every container is resting is
+ * not a resting bed; see `garden/resting.ts`.
+ */
+function ContainerRestingRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'ContainerResting'>): React.JSX.Element {
+  const store = useSeasonStore();
+  const today = deviceDateOf(useClock());
+  const { spaceId, containerId } = route.params;
+  const { space, container } = useHeldContainer(spaceId, containerId);
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  if (container === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_CONTAINER_RESTING}
+        missing={space === undefined ? 'space' : 'named'}
+        onBack={back}
+        title={WHETHER_I_PLAN_ANYTHING_FOR_THESE}
+      />
+    );
+  }
+  return (
+    <RestingScreen
+      onAnswer={(answer) => {
+        store.restContainer(
+          spaceId,
+          containerId,
+          containerAfterRestAnswer(container, answer, today).resting_since ?? null,
+          today,
+        );
+        back();
+      }}
+      onBack={back}
+      state={containerRestingScreen(container)}
       title={container.label}
     />
   );
@@ -1422,8 +1571,7 @@ function ContainerAnswerRoute({
   const store = useSeasonStore();
   const today = deviceDateOf(useClock());
   const { spaceId, containerId, ask } = route.params;
-  const space = useHeldSpace(spaceId);
-  const container = space?.containers.find((held) => held.id === containerId);
+  const { space, container } = useHeldContainer(spaceId, containerId);
   const asked = container === undefined ? null : containerAsk(container, ask, units.preferences);
   const back = (): void => {
     navigation.goBack();
@@ -1433,7 +1581,11 @@ function ContainerAnswerRoute({
     return (
       <MissingAnswerScreen
         backLabel={BACK_FROM_CONTAINER_ANSWER}
-        missing="named"
+        // Which half went is read the way the other two container routes read
+        // it. This said `named` whatever had gone, so a gardener whose bed went
+        // while the screen was opening was told the group in it could not be
+        // found, about a bed that was no longer there either.
+        missing={space === undefined ? 'space' : 'named'}
         onBack={back}
         title={WHAT_IS_IN_THIS_BED}
       />
@@ -1590,6 +1742,7 @@ export const GARDEN_ROUTES_FOR_TESTS = {
   SpacePurposeRoute,
   NamingRoute,
   SpaceSettingsRoute,
+  ContainerRestingRoute,
   RestingRoute,
   SunRoute,
   ContainerListRoute,
@@ -1616,6 +1769,7 @@ export function GardenTab(): React.JSX.Element {
       <GardenStack.Screen component={AddPlantingRoute} name="AddPlanting" />
       <GardenStack.Screen component={SpaceSettingsRoute} name="Settings" />
       <GardenStack.Screen component={RestingRoute} name="Resting" />
+      <GardenStack.Screen component={ContainerRestingRoute} name="ContainerResting" />
       <GardenStack.Screen component={SunRoute} name="Sun" />
       <GardenStack.Screen component={ContainerListRoute} name="Containers" />
       <GardenStack.Screen component={ContainerRoute} name="Container" />

@@ -199,6 +199,7 @@ function BehindTheGate(): React.JSX.Element {
           pressed.taskId = taskId;
           setMoving(taskId);
         }}
+        onComingBack={() => undefined}
         onOfferRest={() => undefined}
         onOpenGarden={() => undefined}
         onOpenTask={() => undefined}

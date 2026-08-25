@@ -85,6 +85,10 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
     // and never answered for, and it opens a screen; the book is the record of
     // what did happen, and nothing on it is a way in to changing the garden.
     offer: null,
+    // Null here too, and for the same reason as the offer: it opens a screen
+    // that changes the garden, and the book changes nothing. It is also a
+    // question about what to plan next, and the book holds no plan.
+    comingBack: null,
   });
 
   return { chrome, rows, notice, today, retry: record.retry };

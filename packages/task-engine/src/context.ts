@@ -1,3 +1,4 @@
+import { isContainerResting } from '@trellis/domain';
 import type {
   ClimateCell,
   Forecast,
@@ -105,20 +106,42 @@ export interface ResolvedPlanting {
 }
 
 /**
- * Pairs each planting with its crop record.
+ * Pairs each planting with its crop record, and leaves out the ones no rule may
+ * speak for.
  *
- * A planting whose crop is missing is dropped here rather than being carried
- * into generation and rejected later, because a generator that cannot see the
- * crop cannot produce a candidate about it in the first place. The validator's
- * entity-existence check still runs, and covers the case where a candidate
- * names a planting or container that is not in the space at all.
+ * Two reasons a planting is dropped here rather than being carried into
+ * generation and rejected later.
+ *
+ * A planting whose crop is missing, because a generator that cannot see the crop
+ * cannot produce a candidate about it in the first place. The validator's
+ * entity-existence check still runs, and covers the case where a candidate names
+ * a planting or container that is not in the space at all.
+ *
+ * And a planting standing in a container the gardener has rested. This is the
+ * one seam resting a container needs and it is the same argument
+ * `generateCandidates` makes for a resting bed one line further up: the plants
+ * in it propose nothing rather than proposing work that is filtered somewhere
+ * downstream, which is what keeps them out of the weekly count without the count
+ * having to know anything about resting. Every rule reads what this returns,
+ * including the two that reason over a container rather than over one planting
+ * and the acquisition that raises a fill job, so there is nothing for any of
+ * them to be told.
+ *
+ * Nothing is held for either, for the reason a resting bed holds nothing: a held
+ * reason is the day accounting for a job it considered and declined, and neither
+ * of these was ever considered.
  *
  * @param context - The assembled context.
- * @returns Only the plantings whose crop record is present.
+ * @returns Only the plantings whose crop record is present and whose container
+ *          the gardener is still tending.
  */
 export function resolvePlantings(context: GenerationContext): readonly ResolvedPlanting[] {
+  const resting = new Set(
+    context.space.containers.filter(isContainerResting).map((container) => container.id),
+  );
   const resolved: ResolvedPlanting[] = [];
   for (const planting of context.space.plantings) {
+    if (resting.has(planting.container_id)) continue;
     const crop = context.crops.get(planting.crop_slug);
     if (crop !== undefined) resolved.push({ planting, crop });
   }
