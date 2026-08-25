@@ -181,8 +181,17 @@ vi.mock('../account', () => ({
 /** Every line the app wrote for a maintainer while one case ran. */
 let logged: string[] = [];
 
-/** Every screen a route asked to be taken back to, in the order it asked. */
+/**
+ * Every screen a route asked to be taken back to, in the order it asked.
+ *
+ * A route that jumps records the destination it named. A route that takes one
+ * step records `ONE_STEP_BACK`, because the stack it would pop is what decides
+ * where that lands and there is no stack in this runner.
+ */
 let leftFor: string[] = [];
+
+/** What a route that steps back rather than jumping records. */
+const ONE_STEP_BACK = 'back';
 
 beforeEach(() => {
   logged = [];
@@ -284,9 +293,16 @@ function storeOf(season: Season): SeasonHandle {
  *
  * Untyped here and given its route's own type by the three below, because a
  * stack navigation object is dozens of methods and every route in this file
- * calls exactly one of them. What is asserted is that `popTo` was reached with
- * the garden's own name: that, and a drawn control to reach it with, is the
- * whole of what "the gardener can get off this screen" means.
+ * calls one of two. What is asserted is which one, and where: that, and a drawn
+ * control to reach it with, is the whole of what "the gardener can get off this
+ * screen" means.
+ *
+ * Four of the five routes jump to the garden's own name, because each is opened
+ * from the garden and from nowhere else. The naming route takes one step
+ * instead, because it is the one screen in this stack opened from two depths: a
+ * bed's own row opens it from the Garden and a container's row opens it from
+ * Garden, Settings, Containers, Container. It jumped until 25 August 2026, and
+ * from the deeper of those two callers that threw three screens away.
  *
  * @param name - The route's own name.
  * @param params - What it was opened with, or nothing for a route that takes
@@ -301,6 +317,9 @@ function stackProps(
     navigation: {
       popTo: (destination: string) => {
         leftFor.push(destination);
+      },
+      goBack: () => {
+        leftFor.push(ONE_STEP_BACK);
       },
     },
     route: { key: name, name, params },
@@ -570,7 +589,9 @@ describe('what the gardener calls something', () => {
 
     await pressTheWayBack(BACK_FROM_NAME);
 
-    expect(leftFor).toStrictEqual([THE_GARDEN]);
+    // One step rather than the jump the four routes above make, because this
+    // screen is reached from two depths and only one of them is the garden.
+    expect(leftFor).toStrictEqual([ONE_STEP_BACK]);
     expect(logged).toContain(loggedLine(NO_SPACE_REASON));
   });
 
@@ -593,7 +614,7 @@ describe('what the gardener calls something', () => {
 
     await pressTheWayBack(BACK_FROM_NAME);
 
-    expect(leftFor).toStrictEqual([THE_GARDEN]);
+    expect(leftFor).toStrictEqual([ONE_STEP_BACK]);
     expect(logged).toContain(loggedLine(NO_NAME_REASON));
   });
 

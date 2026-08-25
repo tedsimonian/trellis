@@ -412,13 +412,16 @@ describe('adding a container to a bed that already has some', () => {
     await render(
       on(
         seasonOf(bed([1])),
-        <GARDEN_ROUTES_FOR_TESTS.AddContainerRoute {...addingAContainer(AT_HOW_MANY, A_RAISED_BED)} />,
+        <GARDEN_ROUTES_FOR_TESTS.AddContainerRoute
+          {...addingAContainer(AT_HOW_MANY, A_RAISED_BED)}
+        />,
       ),
     );
 
     expect(screen.getByText(HOW_MANY_OF_THEM)).toBeTruthy();
     // Nothing is in force, so every answer stands, the open-ended one included.
-    for (const label of COUNT_LABEL) expect(screen.getByRole('button', { name: label })).toBeTruthy();
+    for (const label of COUNT_LABEL)
+      expect(screen.getByRole('button', { name: label })).toBeTruthy();
   });
 
   it('offers only the counts the plan has room for once one is in force', async () => {
@@ -427,7 +430,9 @@ describe('adding a container to a bed that already has some', () => {
     await render(
       on(
         seasonOf(bed([FREE_CONTAINERS - 1])),
-        <GARDEN_ROUTES_FOR_TESTS.AddContainerRoute {...addingAContainer(AT_HOW_MANY, A_RAISED_BED)} />,
+        <GARDEN_ROUTES_FOR_TESTS.AddContainerRoute
+          {...addingAContainer(AT_HOW_MANY, A_RAISED_BED)}
+        />,
       ),
     );
 
