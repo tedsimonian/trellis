@@ -22,11 +22,17 @@ import { useDay } from './day/use-day';
 import { BACK, TAB_LABELS } from './day/copy';
 import {
   gardenCaps,
+  heldFromAddingAContainer,
   heldFromAddingAPlant,
   heldFromAddingASpace,
+  roomForAContainer,
   roomForAnotherSpace,
 } from './entitlement/caps';
-import { ADDING_A_SPACE_IS_PAID, GROWING_MORE_IS_PAID } from './entitlement/copy';
+import {
+  ADDING_A_CONTAINER_IS_PAID,
+  ADDING_A_SPACE_IS_PAID,
+  GROWING_MORE_IS_PAID,
+} from './entitlement/copy';
 import { CURRENT_ALLOWANCES } from './entitlement/plan';
 import {
   whatYouCall,
@@ -1055,8 +1061,14 @@ function NamingRoute({
   // reason the purpose route gives: a screen that names one thing must not write
   // to another.
   const space = useHeldSpace(spaceId);
+  // One step back and never a jump to the garden's root, because this is the one
+  // screen in the stack that is reached from two depths: a bed's own row opens it
+  // from the Garden itself, and a container's row opens it from
+  // Garden, Settings, Containers, Container. `popTo` threw the three screens
+  // between those away, so a gardener who renamed a container was put back at the
+  // top of the garden rather than on the container they had just named.
   const back = (): void => {
-    navigation.popTo('Garden');
+    navigation.goBack();
   };
 
   if (space === undefined) {
@@ -1456,12 +1468,30 @@ function AddContainerRoute({
   const today = deviceDateOf(useClock());
   const { spaceId, at = 0, said = NOTHING_SAID } = route.params;
   const space = useHeldSpace(spaceId);
+  const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
+  const held = heldFromAddingAContainer(caps);
   const questions = space === undefined ? [] : addContainerQuestions(space, said);
   const question = questions[at];
   const back = (): void => {
     navigation.goBack();
   };
 
+  // Before the flow rather than inside it, exactly as adding a space and adding
+  // a plant each ask it. This route had no gate at all until 25 August 2026,
+  // which is the third of the three doors into a bigger garden and the one that
+  // was left open: a gardener whose plan held no more container was walked
+  // through three questions and had the container written anyway.
+  if (held !== null) {
+    return (
+      <PlanHeldScreen
+        body={ADDING_A_CONTAINER_IS_PAID}
+        cap={held.cap}
+        ceiling={held.ceiling}
+        onBack={back}
+        title={ADD_A_CONTAINER}
+      />
+    );
+  }
   if (space === undefined || question === undefined) {
     return (
       <MissingAnswerScreen
@@ -1476,6 +1506,7 @@ function AddContainerRoute({
     <AddContainerScreen
       answers={said}
       questions={questions}
+      room={roomForAContainer(caps)}
       onAnswer={(value) => {
         const answered = { ...said, [question.id]: valueForContainer(question, value) };
         const container = containerFrom(space, answered, units.preferences);

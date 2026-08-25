@@ -358,6 +358,20 @@ The ordinal is the question's identity, so `QUESTION_LABEL` holds one word for i
 `garden/add-container.ts` reuses the same three of those questions with the counter counting to three, so a container joining a bed is described in the words setting up describes the first one in.
 **The second half of that fifth question is not built**, which is `Is anything growing in it?` and the plant list behind it; `docs/design-requests/2026-08-24-what-a-space-lets-you-change.md` says why and what it costs.
 
+**A container has its own settings too, one level under the bed's, and `garden-containers.html` draws both screens.**
+`apps/app/src/garden/containers.ts` decides them: `containerList` is what a bed holds, one row per group with the outlined control at its foot, and `containerScreen` is one group in four blocks.
+What it is holds the kind, which is stated with its reason for the same argument the bed's three fixed rows make, then how many there are and what the gardener calls them; how big each one is holds one row per dimension the container was really asked for, so a pot has one and a bed has three; what is in them holds whether it already holds its fill and a statement of what is growing, because adding and taking out a plant is the bed's own control and a second way in would be the third; and removing holds one row.
+`containerAsk` reopens any of those five answers as the step-3 question it came from with the counter off and the standing band marked, which is the shape the sun row and the purpose row already take, and `ContainerAnswerRoute` is the one writer of all five.
+**The last group in a bed cannot be taken out and the row says so rather than disappearing**, because a garden space with nothing to plant in is not a space and deleting the bed is what a gardener who wants that wants; `archive_container` refuses it on the account as well, so the device and the database agree.
+
+**There are three doors into a bigger garden and every one of them asks the plan before it opens.**
+`heldFromAddingASpace`, `heldFromAddingAContainer` and `heldFromAddingAPlant` in `apps/app/src/entitlement/caps.ts`, each read by its own route before the flow is built, because a refusal at the door is honest and a refusal after the questions have been answered is not.
+Each asks about exactly what its flow spends: adding a space asks all three, because a space is described with containers and plants in it; adding a container asks the containers ceiling alone, because the bed already exists and the container is described empty; adding a plant asks the plantings ceiling alone.
+Adding a container asked nothing at all until 25 August 2026, so a gardener whose plan held no more was walked through three questions and had the container written anyway.
+`ui/container-room.tsx` is the one drawing of the note over a narrowed count question, read by setting up and by that flow, so the two cannot narrow it differently.
+**The count row on a container's own settings is deliberately not narrowed**, because a cap in this product stops a garden growing and never takes anything away, so the standing count has to stay answerable and the note over it would have to say something the design system does not publish; `docs/design-requests/2026-08-25-a-container-a-plan-does-not-hold.md` is that question.
+None of it fires today, because `MVP_ALLOWANCES` meters none of the three counts.
+
 **Taking something out is `0037_before_something_is_gone.sql`, and only the account is really deleted.**
 A garden space and a container are archived, a planting is written `removed`, and the row stays where it was, because that mark is the account's memory of what went: `garden/read-garden.ts` asks for live spaces and live containers, `garden/restore.ts` drops a `removed` planting, and `apps/engine/src/read/space.ts` skips an archived container, so a bed does not come back on the next handset.
 `containers.archived_at` is the column that migration adds; the other three questions were already answerable.
@@ -837,7 +851,8 @@ The captain's ruling of 24 August 2026, section 5 of `data/trellis-captain-decis
 `apps/app/src/removal/` is the decisions half and `screens/removal-screen.tsx` draws it: the ask, a ruled block in the `status.due` hue saying what goes with it, the act, and the way back, with both answers as choice controls because no screen in this product carries two filled buttons.
 A caller fills in the thing being named, the counted rows, the closing sentence and the two labels, and nothing else on the screen is a caller's to set.
 It is registered on a root stack above the tabs, in `navigation.tsx`, because the card gives it the whole screen and a route on a tab's own stack would keep the bar or the rail beside it.
-Deleting an account and deleting a space are wired; taking out a container and taking out a plant are built and have no door, because the two screens `garden-containers.html` and `voice-is-it-finished.html` hang them off do not exist yet.
+All four callers have a door: deleting an account is the last row of the account screen, deleting a space is the last row of the bed's own settings, taking a container out is the last row of the container's own screen, and taking a plant out is what follows the gardener answering that a crop is finished.
+The last two were built and unreachable until 24 August 2026, when the two screens `garden-containers.html` and `voice-is-it-finished.html` hang them off were built.
 **The write is awaited and never queued**, which is the one place in the app an answer does not reach the device first: a deletion that stands on the phone and never reached the account is a garden that comes back on the next handset, so the season is folded only after the account says yes and a failure leaves both copies exactly where they were.
 The last garden space is refused rather than deleted, because a season names at least one and `spacesOf` states that as a type; `docs/design-requests/2026-08-24-taking-something-out.md` holds that and the four sentences the design system has not published.
 
@@ -960,7 +975,9 @@ Captain's decision, 2026-08-12: `containers.label` is user-owned text rather tha
 The count is the half that waits, because a count beside four visible plants is the picture arguing with itself, and `plotMaxGlyphsPerContainer` is where it starts.
 `containerCaption` in `apps/app/src/garden/copy.ts` holds both halves and is the only thing that decides whether a container has a caption at all.
 Captions belong to `PlotSceneView` and never to `SceneDrawing`, which is what keeps them off a thumbnail: the row a thumbnail heads is already named.
-**There is nowhere in the app to change a container's label**, so onboarding's derived name is the only one a gardener ever gets; a rename surface needs its own design card.
+**A container is renamed from two places and both open one screen.**
+That was nowhere at all until `component-naming.html` landed: onboarding's derived name was the only one a gardener ever got, and this line said so.
+The naming block on the bed's own view carries a row for the bed and a row for every container in it, and the container's own settings carry `What you call them`; both open `NamingRoute`, which is why that screen is the one screen in the Garden stack reached from two depths and why its way back is one step rather than a jump to the garden's root.
 
 **There is one drawing of a garden scene, and a thumbnail is it at a smaller size.**
 `SceneDrawing` in `apps/app/src/ui/garden/plot-scene.tsx` is that drawing, and `space-thumbnail.tsx` is the same thing in a fixed box.
