@@ -11,6 +11,8 @@ import { WHERE_THIS_BED_IS } from '../garden/copy';
 import { restingRowLabel } from '../garden/resting';
 import { cityRow } from '../garden/space-city';
 import { removalRow } from '../garden/removal-row';
+import { sunAnswer, sunQuestionsFor, sunScreen, type SunQuestion } from '../garden/sun';
+import { BACK_FROM_SUN, sunRowLabel } from '../garden/copy';
 import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
 import { NO_LET_IT_REST, YES_KEEP_IT_ON_MY_LIST } from '../garden/copy';
 import { ThemeProvider } from '../theme';
@@ -157,10 +159,18 @@ let wentAlong: { readonly name: string; readonly params: unknown }[] = [];
 /** Every bed the store was asked to rest, and what it was asked to write. */
 let rested: { readonly spaceId: string; readonly since: string | null }[] = [];
 
+/** Every way off a screen the stack was asked for, in the order it was asked. */
+let left: string[] = [];
+
+/** Every bed the store was asked to write the sun onto, and what it was asked to write. */
+let sunned: { readonly spaceId: string; readonly hours: number; readonly shade: string }[] = [];
+
 beforeEach(() => {
   wentUp = [];
   wentAlong = [];
   rested = [];
+  left = [];
+  sunned = [];
 });
 
 afterEach(() => {
@@ -211,7 +221,9 @@ function storeOf(season: Season): SeasonHandle {
     },
     sayRestOffered: () => undefined,
     sayStillTending: () => undefined,
-    setSun: () => undefined,
+    setSun: (spaceId: string, hours: number, shade: string) => {
+      sunned.push({ spaceId, hours, shade });
+    },
     setFitting: () => undefined,
     setContainerSize: () => undefined,
     setContainerCount: () => undefined,
@@ -251,11 +263,58 @@ function stackProps(name: string, spaceId: string): unknown {
       navigate: (destination: string, params: unknown) => {
         wentAlong.push({ name: destination, params });
       },
-      popTo: () => undefined,
-      goBack: () => undefined,
+      popTo: (destination: string) => {
+        left.push(`popTo ${destination}`);
+      },
+      goBack: () => {
+        left.push('goBack');
+      },
     },
     route: { key: name, name, params: { spaceId } },
   };
+}
+
+/**
+ * What the stack hands the sun run, standing on one of its questions.
+ *
+ * The run carries what it has been told so far in the route's own parameters,
+ * so a case that is about the last question has to open on it with the earlier
+ * answers already in hand.
+ *
+ * @param ask - Which of the questions the run is standing on.
+ * @param held - What the run has gathered before it.
+ * @returns The props.
+ */
+function sunOn(
+  ask: SunQuestion,
+  held: Record<string, string> = {},
+): React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.SunRoute> {
+  const props = stackProps('Sun', SPACE_ID) as {
+    readonly navigation: unknown;
+    readonly route: { readonly params: Record<string, unknown> };
+  };
+  return {
+    ...props,
+    route: { ...props.route, params: { ...props.route.params, ...held, ask } },
+  } as React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.SunRoute>;
+}
+
+/**
+ * The first answer one of the run's questions offers, so a case presses a real one.
+ *
+ * Read off `sunScreen` rather than written again here, because the words and
+ * the identities behind them are the six questions' own and this file is a
+ * claim about the wiring rather than about what is asked.
+ *
+ * @param ask - Which question.
+ * @returns The identity the press records and the words on the control.
+ */
+function firstSunAnswer(ask: SunQuestion): { readonly value: string; readonly label: string } {
+  const drawn = sunScreen(bed(SPACE_ID, SPACE_NAME), ask);
+  if (drawn?.answered.kind !== 'list') throw new Error(`The sun run does not ask ${ask}.`);
+  const option = drawn.answered.options[0];
+  if (option === undefined) throw new Error(`The ${ask} question offers nothing.`);
+  return option;
 }
 
 /**
@@ -441,5 +500,66 @@ describe('the screen the resting row opens', () => {
 
     expect(rested).toEqual([{ spaceId: SPACE_ID, since: '2026-08-09' }]);
     expect(wentUp).toEqual([]);
+  });
+});
+
+describe('the screen the sun row opens', () => {
+  /** The questions this bed is asked, which is the run the cases below walk. */
+  const ASKED = sunQuestionsFor(bed(SPACE_ID, SPACE_NAME));
+
+  /** The last of them, which is the one that writes and then leaves. */
+  const LAST = ASKED[ASKED.length - 1];
+
+  it('is opened from the bed own settings, which is the one depth it is reached from', async () => {
+    // The claim the two cases below rest on. `navigate('Sun')` is written in one
+    // place in `navigation.tsx` and this row is what presses it, so the screen
+    // under the run is always the settings it was opened from.
+    const space = bed(SPACE_ID, SPACE_NAME);
+    await render(
+      on(
+        seasonOf([space, bed(OTHER_SPACE_ID, 'Front bed')]),
+        <GARDEN_ROUTES_FOR_TESTS.SpaceSettingsRoute {...settingsOn(SPACE_ID)} />,
+      ),
+    );
+
+    await userEvent.press(
+      screen.getByRole('button', { name: rowNamed(sunRowLabel(space.sun_hours_estimate)) }),
+    );
+
+    expect(wentAlong).toEqual([{ name: 'Sun', params: { spaceId: SPACE_ID, ask: 'sunHours' } }]);
+  });
+
+  it('goes back to those settings once the run is answered, rather than to the top of the garden', async () => {
+    if (LAST === undefined) throw new Error('The bed asks nothing about the sun.');
+    // Opened on the last question with the earlier answers in hand, because the
+    // press that writes is the one that used to jump to the garden's root.
+    const before = ASKED.slice(0, -1);
+    const held = Object.fromEntries(
+      before.map((ask) => [ask === 'sunHours' ? 'hours' : ask, firstSunAnswer(ask).value]),
+    );
+    const settled = sunAnswer({ ...held, [LAST]: firstSunAnswer(LAST).value });
+    if (settled === null) throw new Error('The run gathered no answer.');
+    await render(
+      on(seasonOf(twoBeds()), <GARDEN_ROUTES_FOR_TESTS.SunRoute {...sunOn(LAST, held)} />),
+    );
+
+    await userEvent.press(screen.getByRole('button', { name: firstSunAnswer(LAST).label }));
+
+    expect(sunned).toEqual([{ spaceId: SPACE_ID, hours: settled.hours, shade: settled.shade }]);
+    // One step, which is the whole run: `navigate('Sun')` from the run's own
+    // screen rewrites that route rather than pushing a second one, so the screen
+    // under it is the settings whichever question was standing.
+    expect(left).toEqual(['goBack']);
+  });
+
+  it('leaves the same way from the first question, which is where the run opens', async () => {
+    await render(
+      on(seasonOf(twoBeds()), <GARDEN_ROUTES_FOR_TESTS.SunRoute {...sunOn('sunHours')} />),
+    );
+
+    await userEvent.press(screen.getByRole('button', { name: BACK_FROM_SUN }));
+
+    expect(sunned).toEqual([]);
+    expect(left).toEqual(['goBack']);
   });
 });
