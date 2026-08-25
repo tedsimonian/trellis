@@ -440,9 +440,66 @@ export const containerSchema = z.strictObject({
    * filled, and a container that says it is filled is one too.
    */
   already_filled: z.boolean().optional(),
+  /**
+   * The day the gardener rested this container, or absent while they are
+   * tending it.
+   *
+   * The same field `garden_spaces.resting_since` is, one level down, and it
+   * means exactly the same thing: nothing standing in it is planned for, and
+   * none of the gardener's week is spent on it. The captain settled it on 25
+   * August 2026, because a gardener with one bed of eight containers who has
+   * finished with two of them had no way at all to say so.
+   *
+   * `resolvePlantings` in the task engine is the one reader that matters. It
+   * drops every planting standing here before a single rule runs, so a resting
+   * container proposes nothing rather than proposing work that is filtered
+   * somewhere downstream, which is what keeps it out of the weekly count without
+   * the count having to know about resting. That is the same argument
+   * `isResting` makes for the bed.
+   *
+   * It is not archiving. `archived_at` writes the plants out as `removed` and
+   * cannot take the last container in a bed; this moves nothing and refuses
+   * nothing, and one press starts it again.
+   */
+  resting_since: z.string().min(1).optional(),
   quantity: z.number().int().positive(),
 });
 export type Container = z.infer<typeof containerSchema>;
+
+/**
+ * Whether the product is planning anything for this container.
+ *
+ * One reading of the container's own `resting_since`, so nothing anywhere else
+ * compares that field against `undefined` for itself. It is deliberately not the
+ * same function as `isResting`: the two fields sit on different rows, a bed can
+ * rest while its containers do not, and reading one through the other is how two
+ * surfaces come to disagree about which of them the gardener rested.
+ *
+ * @param container - The container.
+ * @returns True where the gardener has rested it.
+ */
+export function isContainerResting(container: Pick<Container, 'resting_since'>): boolean {
+  return container.resting_since !== undefined;
+}
+
+/**
+ * The container, rested from a day, or being tended again.
+ *
+ * Takes the day rather than only ever moving forward, for the reason
+ * `withResting` does: a gardener rests a container in May, starts it again in
+ * June and may rest it again in August, and each of those is the true answer at
+ * the time.
+ *
+ * @param container - The container.
+ * @param on - The day it was rested, as `YYYY-MM-DD`, or null to tend it again.
+ * @returns The container, or the same one where nothing moved.
+ */
+export function withContainerResting(container: Container, on: string | null): Container {
+  const next = on ?? undefined;
+  if (container.resting_since === next) return container;
+  if (next === undefined) return withoutTheKey(container, 'resting_since');
+  return { ...container, resting_since: next };
+}
 
 /**
  * What the user told us about their greenhouse.
@@ -1023,6 +1080,26 @@ const spaceShapeSchema = z.strictObject({
    * days later has been told the product was not listening."
    */
   still_tending_said_on: z.string().min(1).optional(),
+  /**
+   * The day the product rested this bed itself, or absent where the rest is the
+   * gardener's own.
+   *
+   * The captain asked for it on 25 August 2026: after a long enough absence the
+   * product may rest a bed rather than go on planning against a garden nobody
+   * has looked at, "and then you will need follow up questions after an unpause,
+   * to make sure we leave off where the current state of the garden is".
+   *
+   * A rest the product chose and a rest the gardener chose are the same silence
+   * and not the same answer, so this is what tells them apart on every surface
+   * that draws one. It carries the second half too: while it is here the gardener
+   * has not yet said what they came back to, so the day still owes them the
+   * question. Answering it either way clears this and leaves `resting_since`
+   * saying whatever the answer made true.
+   *
+   * `rest-while-away.ts` in the app is the whole of the rule, and
+   * `0044_resting_one_container_and_coming_back.sql` is the column.
+   */
+  rested_while_away_on: z.string().min(1).optional(),
   containers: z.array(containerSchema).min(1),
   plantings: z.array(plantingSchema).default([]),
 });
@@ -1124,9 +1201,47 @@ export function isResting(space: Pick<GardenSpace, 'resting_since'>): boolean {
  */
 export function withResting<T extends GardenSpace>(space: T, on: string | null): T {
   const next = on ?? undefined;
-  if (space.resting_since === next) return space;
-  if (next === undefined) return withoutTheKey(space, 'resting_since');
-  return { ...space, resting_since: next };
+  // The gardener has answered, so the rest is theirs whichever way they answered
+  // it and the product's own mark goes. This is the device's half of what
+  // `set_space_resting` does in one statement; see the migration.
+  const answered = withoutTheKey(space, 'rested_while_away_on');
+  if (answered.resting_since === next) return answered;
+  if (next === undefined) return withoutTheKey(answered, 'resting_since');
+  return { ...answered, resting_since: next };
+}
+
+/**
+ * Whether the product rested this bed itself and has not been told what the
+ * gardener came back to.
+ *
+ * One reading of `rested_while_away_on`, and the only question any surface asks
+ * of that field. It says two things at once and both of them are the same fact:
+ * the rest was the product's rather than the gardener's, and the coming-back
+ * question is still owed.
+ *
+ * @param space - The garden space.
+ * @returns True where the product rested it and nobody has answered since.
+ */
+export function wasRestedWhileAway(space: Pick<GardenSpace, 'rested_while_away_on'>): boolean {
+  return space.rested_while_away_on !== undefined;
+}
+
+/**
+ * The bed, rested by the product on a day the gardener was not there.
+ *
+ * **A bed that is already resting is handed straight back**, which is the guard
+ * that makes this safe to run on every launch and is the same guard
+ * `record_rest_while_away` keeps: a bed the gardener rested in May keeps their
+ * day and stays theirs, and a bed the product has already rested is not
+ * re-dated by a second run.
+ *
+ * @param space - The garden space.
+ * @param on - The day the product rested it, as `YYYY-MM-DD`.
+ * @returns The bed, or the same one where it was already resting.
+ */
+export function withRestedWhileAway<T extends GardenSpace>(space: T, on: string): T {
+  if (isResting(space)) return space;
+  return { ...space, resting_since: on, rested_while_away_on: on };
 }
 
 /**

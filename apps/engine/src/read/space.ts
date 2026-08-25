@@ -56,6 +56,7 @@ function containerFrom(row: ContainerRow): Record<string, unknown> {
     ...optional('volume_l', row.volume_l),
     ...optional('growing_medium', row.growing_medium),
     ...optional('already_filled', row.already_filled),
+    ...optional('resting_since', row.resting_since),
   };
 }
 
@@ -244,7 +245,7 @@ export async function readSpaceState(
     () =>
       client
         .from('containers')
-        .select('id,kind,label,depth_cm,volume_l,growing_medium,already_filled,quantity')
+        .select('id,kind,label,depth_cm,volume_l,growing_medium,already_filled,resting_since,quantity')
         .eq('garden_space_id', spaceId)
         // A container the gardener has taken out, the way an archived space is
         // already left out of the pass above. Its plants were written `removed`

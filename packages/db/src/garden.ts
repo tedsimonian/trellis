@@ -663,6 +663,15 @@ export const heldContainerSchema = z.object({
   growing_medium: z.string().nullable(),
   /** Null on every container written before the column existed, which is an answer. */
   already_filled: z.boolean().nullable(),
+  /**
+   * The day the gardener rested this container, or null while they tend it.
+   *
+   * Read back for the reason the bed's own day is: nothing standing in a resting
+   * container is planned for, so a garden that came back without it would start
+   * handing out work for a container the gardener put down. See
+   * `0044_resting_one_container_and_coming_back.sql`.
+   */
+  resting_since: z.string().nullable(),
   quantity: z.number().int(),
   /**
    * When the gardener took this container out, or null while they still have it.
@@ -824,6 +833,15 @@ export const heldSpaceSchema = heldSpaceIdentitySchema.extend({
   rest_offered_on: z.string().nullable(),
   /** The day the gardener last said they are still tending it, or null. */
   still_tending_said_on: z.string().nullable(),
+  /**
+   * The day the product rested this bed itself, or null.
+   *
+   * Read back because it is what makes the coming-back question survive a
+   * reinstall: a gardener who was rested for and then signed in on another
+   * handset would otherwise be handed a bed that is resting with nothing
+   * anywhere to say why or to start it again.
+   */
+  rested_while_away_on: z.string().nullable(),
   /** The embedded `locations` row, which PostgREST hands over as an object. */
   locations: heldLocationSchema,
   containers: z.array(heldContainerSchema),
@@ -921,6 +939,7 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
     ...optional('volume_l', row.volume_l),
     ...optional('growing_medium', row.growing_medium),
     ...optional('already_filled', row.already_filled),
+    ...optional('resting_since', row.resting_since),
   };
 }
 
@@ -1046,6 +1065,7 @@ export function gardenSpaceFrom(space: HeldSpace, greenhouse: HeldGreenhouse | n
     ...optional('resting_since', space.resting_since),
     ...optional('rest_offered_on', space.rest_offered_on),
     ...optional('still_tending_said_on', space.still_tending_said_on),
+    ...optional('rested_while_away_on', space.rested_while_away_on),
     ...(greenhouse === null ? {} : { greenhouse: greenhouseFrom(greenhouse) }),
   });
 }

@@ -109,6 +109,15 @@ export const containerRowSchema = z.object({
   growing_medium: growingMediumSchema.nullable(),
   /** Null on every container written before the column existed, which is an answer. */
   already_filled: z.boolean().nullable(),
+  /**
+   * The day the gardener rested this container, or null while they tend it.
+   *
+   * Read for the reason the bed's own day is read: `resolvePlantings` drops
+   * every planting standing in a resting container before a rule runs, so a pass
+   * that did not carry it would hand out a morning's work for a container the
+   * gardener put down. See `0044_resting_one_container_and_coming_back.sql`.
+   */
+  resting_since: z.string().nullable(),
   quantity: z.number().int(),
 });
 export type ContainerRow = z.infer<typeof containerRowSchema>;
