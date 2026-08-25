@@ -346,7 +346,7 @@ describe('the field that finds one bed', () => {
     expect(screen.getByText(QUIET.name)).toBeTruthy();
     expect(screen.queryByText(ASKING.name)).toBeNull();
 
-    fireEvent.changeText(screen.getByLabelText(FIND_A_SPACE), 'back');
+    await fireEvent.changeText(screen.getByLabelText(FIND_A_SPACE), 'back');
     expect(typed).toHaveBeenCalledWith('back');
   });
 

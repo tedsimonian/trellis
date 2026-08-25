@@ -1,10 +1,9 @@
-import { tokens, type ColorScheme } from '@trellis/design-tokens';
+import { tokens } from '@trellis/design-tokens';
 import type { UnitPreferences } from '@trellis/domain';
 import { StyleSheet, View } from 'react-native';
 
 import { bandChoicesFor } from '../onboarding/band-choices';
 import type { Question } from '../onboarding/questions';
-import { useThemed } from '../theme';
 import { ChoiceButton } from './controls';
 
 /**
@@ -22,19 +21,14 @@ import { ChoiceButton } from './controls';
  * units, and this draws them.
  */
 
-function createStyles(_scheme: ColorScheme) {
-  return StyleSheet.create({
-    // The answers, at the gap step 3 puts between two of them, held off the
-    // question by the step both callers already held them off it by.
-    answers: {
-      gap: tokens.space.xs,
-      marginTop: tokens.space.md,
-    },
-  });
-}
-
-/** Both palettes, built once at module load. */
-const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+const styles = StyleSheet.create({
+  // The answers, at the gap step 3 puts between two of them, held off the
+  // question by the step both callers already held them off it by.
+  answers: {
+    gap: tokens.space.xs,
+    marginTop: tokens.space.md,
+  },
+});
 
 /**
  * Those answers, drawn.
@@ -59,7 +53,6 @@ export function BandAnswers({
   readonly standing: string;
   readonly onAnswer: (value: string) => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   return (
     <View style={styles.answers}>
       {bandChoicesFor(question, units).map((option) => (
