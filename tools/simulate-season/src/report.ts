@@ -126,6 +126,36 @@ function expiryLines(expired: readonly Resolution[]): readonly string[] {
 }
 
 /**
+ * The line for the cards the pass replaced rather than repeated.
+ *
+ * Its own row, under the two the plan asks for and never added to either. See
+ * `Resolution.outcome`: a superseded card was not answered and was not left
+ * unanswered, so counting it as a completion would credit work nobody did and
+ * counting it as an engine expiry would report the product talking to itself on
+ * the one occasion it was doing the opposite.
+ *
+ * It is drawn only where the season produced one, because a nought here is not
+ * the same claim as a nought beside `completed`. Every committed recording
+ * produces nought, and that is a property of a recording rather than of the
+ * product: a frost supersession fires when the forecast moves between two
+ * passes, and a recording is one fixed series of rows that never does.
+ *
+ * @param superseded - Every superseded resolution in the run.
+ * @param total - Every task the season released, for the share.
+ * @returns The one counted line, or nothing.
+ */
+function supersededLines(superseded: readonly Resolution[], total: number): readonly string[] {
+  if (superseded.length === 0) return [];
+  return [
+    row(
+      'superseded',
+      withShare(superseded.length, total),
+      'a fresher card replaced it; actor=engine',
+    ),
+  ];
+}
+
+/**
  * The blocks this slice cannot fill, named rather than printed as zeros.
  *
  * Each one is a real part of section 12.4's output and each is waiting on work
@@ -137,7 +167,9 @@ function whatIsNotMeasuredYet(): readonly string[] {
     '',
     'not measured by this run:',
     '  notifications        the sweep, the budget and the digest are not built, so a count here would be invented.',
-    '  engine cancellations revalidation is what cancels a released task when the forecast turns, and it needs the scheduler.',
+    '  engine cancellations revalidation is what cancels a released task that stopped being needed, and it needs the',
+    '                       scheduler. The other half of that block is counted: a frost card a fresher one replaced is',
+    '                       the superseded row above, because `runDay` makes that judgement and this walk hears it.',
     "  the garden itself    every one of the gardener's answers reaches it. A question answered about a plant moves",
     '                       that plant on, a job asking them to get something marks the supply off, a finished job',
     '                       the plant was waiting on moves it or counts a day of its hardening-off run, a sowing',
@@ -158,6 +190,7 @@ export function reportLines(
   const total = resolutions.length;
   const completed = of(resolutions, 'completed');
   const expired = of(resolutions, 'expired');
+  const superseded = of(resolutions, 'superseded');
   const open = of(resolutions, null);
 
   return [
@@ -171,6 +204,7 @@ export function reportLines(
     row('completed', withShare(completed.length, total), 'actor=user'),
     row('expired', withShare(expired.length, total)),
     ...expiryLines(expired),
+    ...supersededLines(superseded, total),
     row('still open at the end', String(open.length), 'window open, or a question still standing'),
     '',
     row('candidates judged', String(result.candidates)),
