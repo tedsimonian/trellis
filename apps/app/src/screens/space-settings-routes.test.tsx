@@ -540,10 +540,7 @@ describe('the screen the sun row opens', () => {
     const settled = sunAnswer({ ...held, [LAST]: firstSunAnswer(LAST).value });
     if (settled === null) throw new Error('The run gathered no answer.');
     await render(
-      on(
-        seasonOf(twoBeds()),
-        <GARDEN_ROUTES_FOR_TESTS.SunRoute {...sunOn(LAST, held)} />,
-      ),
+      on(seasonOf(twoBeds()), <GARDEN_ROUTES_FOR_TESTS.SunRoute {...sunOn(LAST, held)} />),
     );
 
     await userEvent.press(screen.getByRole('button', { name: firstSunAnswer(LAST).label }));
