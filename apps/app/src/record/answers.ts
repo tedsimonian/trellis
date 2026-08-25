@@ -46,8 +46,20 @@ import { z } from 'zod';
  * a device. `record/provider` is the storage and the hook.
  */
 
+/**
+ * Every answer a gardener can give one job.
+ *
+ * A list rather than a bare union, for the reason `FLOW_KINDS` in
+ * `onboarding/steps.ts` is one: something outside this module has to be able to
+ * walk them, and a second list written out where it walks is a second list to
+ * keep in step. `analytics/events.ts` is that reader, and what it needs is the
+ * closed set of words an answer can be, so that the measurement of whether the
+ * day gets answered carries a word off this list and can carry nothing else.
+ */
+export const ANSWERS = ['done', 'declined', 'not-today', 'not-yet'] as const;
+
 /** How the gardener answered one job. Every answer advances the stack. */
-export type Answer = 'done' | 'declined' | 'not-today' | 'not-yet';
+export type Answer = (typeof ANSWERS)[number];
 
 /** A calendar date, which is the only form the day the work happened is kept in. */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AccountProvider } from './account';
+import { useAnalyticsFlags, useAppOpened } from './analytics/use-analytics';
 import { BundledFontGate } from './bundled-fonts';
 import { useGardenCatchUp } from './garden/use-catch-up';
 import { useGardenEdits } from './garden/use-edits';
@@ -493,6 +494,26 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
 }
 
 /**
+ * The product measuring itself, which draws nothing and says nothing.
+ *
+ * A component that draws nothing, for the reason `PushRegistration` is one: the
+ * question is about the app rather than about a screen. It is above the session
+ * rather than inside it because an open is an open whether or not anybody signs
+ * in afterwards, and because a flag has to be readable by a screen drawn before
+ * there is an account.
+ *
+ * On every build there has ever been this is inert: no key has been recorded, so
+ * nothing is queued, nothing is asked and every flag is off. See
+ * `analytics/analytics.ts`, which is the rule, and `analytics/use-analytics.ts`,
+ * which is the wiring.
+ */
+function Measurement(): null {
+  useAnalyticsFlags();
+  useAppOpened();
+  return null;
+}
+
+/**
  * Everything that has to be inside the theme, which is everything drawn.
  *
  * The system bars are here rather than at the root because the status bar's
@@ -517,6 +538,7 @@ function Shell(): React.JSX.Element {
   const scheme = useScheme();
   return (
     <>
+      <Measurement />
       <SystemBars scheme={scheme} />
       {/* The glass, edge to edge. Neither edge is kept clear here: each surface
           keeps its own, which is what lets the navigation rail run the whole

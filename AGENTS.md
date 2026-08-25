@@ -1365,6 +1365,61 @@ It is the only thing that writes them: `.env` fills `development` and `preview`,
 Every value goes up as `plaintext` in every environment, because each one ships inside the installed app, and hiding it from the maintainer would not hide it from anybody holding the app.
 Run it after changing any of them, and run it before the first `develop` or `production` build, because `app.config.ts` refuses to return a config when a required value is missing.
 
+## Measuring the product
+
+`apps/app/src/analytics` is the whole of it, and the captain asked for it on 25 August 2026: analytics, feature flags and A/B testing, through PostHog.
+It is one boundary in the shape every other boundary in this app is drawn in: `events.ts`, `installation.ts`, `flags.ts`, `payload.ts` and `analytics.ts` are pure and take the platform as an argument, and `configuration.ts`, `installation-store.ts`, `posthog.ts` and `use-analytics.ts` are the wiring.
+**Nothing is drawn.** No surface anywhere tells a gardener the product measures itself and none offers a way to decline, because both are the captain's decision and a design system question.
+
+**Nothing personal can travel, and that is a property of the design rather than a rule somebody keeps.**
+Four things hold it up and each closes a different door.
+The event vocabulary is closed in the type system, in the shape `REPEAT_BY_FAMILY` and its neighbours already use, so a measurement added to the union fails to typecheck until somebody has said what it carries.
+**There is deliberately no shape for free text at all**: a property is a word off a named list, a whole number inside a stated range, or yes and no, so a container label, a town, a crop name and a diary line cannot be expressed rather than being filtered out.
+`payload.ts` builds the wire payload by walking `PROPERTIES_BY_EVENT` rather than by reading the event object, so a key nobody declared is never looked at even where a caller got past the compiler.
+And every word list is read off the module that owns it, so `flow` is `FLOW_KINDS` and `answer` is `ANSWERS` rather than a second copy of either.
+`events.test.ts` and `payload.test.ts` are the gates, and the second serialises a whole batch and refuses a town, a crop, a bed name and an address anywhere in it.
+
+**The name a measurement is recorded under belongs to an installation and to nobody.**
+`installation.ts` mints it from a drawn string and the instant the app was first opened on this handset, and it is derived from nothing: not the auth user, not the profile, not an email, not a platform device identifier, not an answer.
+It is a **handset** key, `ANALYTICS_INSTALLATION_KEY` in `device-keys.ts`, and that classification is load bearing rather than tidy.
+`purge_profile` is the one act in this product that deletes anything, and the measurements have to survive it carrying nobody, so the name must not be reachable from anything that deletion removes and must not be cleared with it; a gardener key would fail both halves, because `forgetGardenerState` would clear it and the next launch would count one installation as two.
+Two gardeners signing in on one handset are measured as one installation, which is what the word means.
+
+**No software development kit, and no native module.**
+`posthog-react-native` composes the handset make, model, name, locale, timezone, screen size, operating system and version onto every event, which is several of the things this boundary exists to refuse, and a client that builds its own property bag defeats a vocabulary closed in the type system however carefully the call sites are written.
+So `posthog.ts` is two calls, `POST {host}/batch/` and `POST {host}/flags/?v=2`, and nothing is added to the build at all, which means the EAS runtime version is untouched and the first build after this lands is an ordinary over-the-air update rather than a rebuild.
+What it costs is session replay, autocapture, surveys and the client's own flag caching, and autocapture is the opposite of what was asked for since it records every press including what was typed into the field being pressed.
+
+**The request's own address is not something the app can withhold, and it is the captain's to settle.**
+Every event carries `$geoip_disable: true`, which stops the service working a place out of the request, and `$process_person_profile: false`, which stops it building a person out of these events at all.
+Neither stops the address itself being recorded: that is **Discard client IP data** under the project's own settings, and it has to be turned on in the dashboard.
+
+**A build with no key configured is every build there has ever been, and it is the case the whole boundary is written around.**
+`EXPO_PUBLIC_POSTHOG_KEY` and `EXPO_PUBLIC_POSTHOG_HOST` are both optional in `apps/app/src/env-contract.ts`, and both have to be recorded before anything is sent, because the service runs a United States cloud and a European Union one and a default would decide which side of that line a gardener's measurements land on.
+With no configuration the store queues nothing, asks nothing, arms no timer and holds every flag off, which is exactly how the product behaved before any of this existed.
+The key is checked for the `phc_` prefix a project key carries, which is the same guard the Supabase publishable key gets: a personal key and a project secret key carry different prefixes and neither belongs anywhere near the app bundle.
+`configuration.ts` reads the manifest itself rather than `env.ts` and never throws, because measuring the product may never be the reason the product does not start.
+
+**A flag is read at launch and on the two events the app's own clock already reads on, and there is no third trigger.**
+`use-analytics.ts` follows the clock exactly as `season/use-forecast-refresh.ts` does, so the day turning over and the app coming back to the gardener's hand are the whole of it.
+**A flag that cannot be read is off and that is not a failure**: the reason goes to `apps/app/src/log.ts` and no further, and the product behaves as it does with the flag off.
+It does not replace `PLANS_ARE_IN_FORCE` or `DAILY_MESSAGE_SCREEN`, which are decisions on the record with a date and a reason on them; a flag is for a switch somebody has to be able to throw between builds, and the one declared today is `analytics.paused`, which stops the product measuring itself.
+No surface reads a flag, so there is deliberately no hook for one: the store reads `analytics.paused` itself, and `use-analytics.ts` records in place what the three-line edge would be and why it arrives with the first surface that needs it rather than ahead of it.
+
+**Which arm of an experiment an installation is on is settled by the first reading and never moved.**
+So a screen cannot change under somebody halfway through a flow, and the arm travels as a `$feature/<key>` property on every measurement rather than as an identity of its own.
+`EXPERIMENTS` is empty, which is the honest state rather than a gap: starting one is a decision about the product.
+The flags themselves do move on every reading, which is what makes the switch above a switch.
+
+**Four measurements, chosen rather than swept up**, and each is raised from exactly one place.
+`app.opened` follows the platform's own foreground signal rather than the clock, because a phone left on the kitchen table turns its calendar over without anybody opening anything.
+`setting.up.reached` and `setting.up.finished` answer the question nothing else can, which is which of the seven steps a gardener stops at; the step is recorded once per flow rather than once per screen, because step 3 takes several screens and seven is what the gardener was promised.
+`job.answered` sits in `RecordProvider.append`, which every answer the gardener gives already passes through, so nothing is instrumented twice.
+A measurement is held in memory, survives a walk to the bottom of the garden and does not survive the app being closed, which is where this parts from `record/outbox.ts`: losing an answer loses the gardener's work and losing a measurement improves a count slightly less.
+
+**The visual harness sends nothing**, and that is a property of the bundle: `configuration.harness.ts` answers null on both routes, so the whole boundary is cold under the flag.
+`analytics/harness-sends-nothing.test.ts` is that half and `apps/app/harness-inertness.test.ts` is the other, which is that no real module names a stand-in.
+
 ## Third-party notices
 
 **The app carries a notices screen, and `docs/licensing.md` is why.**

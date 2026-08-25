@@ -20,12 +20,33 @@ const GOOGLE_CLIENT_ID_SUFFIX = '.apps.googleusercontent.com';
 const SUPABASE_PUBLISHABLE_KEY_PREFIX = 'sb_publishable_';
 
 /**
+ * The prefix a PostHog project key carries.
+ *
+ * PostHog issues three kinds of key and they are told apart by prefix. A project
+ * key is `phc_`, it is designed to ship inside a client, and it can write events
+ * and read flags for one project and nothing else. A personal key and a project
+ * secret key each carry a different prefix, and both can read and change things
+ * a client has no business touching. So this check is the same guard the
+ * Supabase one above is: it is what stops a key that must never leave a server
+ * being pasted into a value that reaches the app bundle.
+ */
+const POSTHOG_PROJECT_KEY_PREFIX = 'phc_';
+
+/**
  * Everything the app bundle is allowed to carry, and nothing else.
  *
  * Plan section 11.4: the app holds only the Supabase address and its
  * publishable key. Provider keys, the gateway key and the Supabase secret key
  * live in `apps/engine`, because anything that costs money is called from
  * where the money is spent.
+ *
+ * The PostHog pair is a deliberate extension of that, taken on 25 August 2026
+ * when the captain asked for the product to measure itself. It holds because it
+ * is the same kind of value the Supabase pair is: an address, and a key whose
+ * whole design is to ship inside a client. Both are checked for the prefix that
+ * tells them apart from the keys of the same service that must not, so the rule
+ * being extended is "only what is public may travel" rather than "only these
+ * two names may travel".
  *
  * The schema is the allow list. Zod strips unknown keys, so handing this the
  * whole of `process.env` yields exactly these fields and no secret can travel
@@ -60,6 +81,30 @@ const publicEnvSchema = z.object({
    * this file.
    */
   EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: z.string().endsWith(GOOGLE_CLIENT_ID_SUFFIX).optional(),
+
+  /**
+   * The PostHog project key, which is what the measurements are recorded
+   * against.
+   *
+   * Optional, and absent is the state every build there has ever been is in.
+   * The app treats no key as "this build does not measure itself": nothing is
+   * queued, nothing is asked and no flag is ever on, which is exactly how the
+   * product behaved before any of it existed. So this is not a value that has
+   * to be filled in for a build to work, and a build without it is a supported
+   * build rather than a broken one. See `apps/app/src/analytics/`.
+   */
+  EXPO_PUBLIC_POSTHOG_KEY: z.string().startsWith(POSTHOG_PROJECT_KEY_PREFIX).optional(),
+
+  /**
+   * Which PostHog to talk to.
+   *
+   * Stated rather than defaulted, and optional beside the key: the service runs
+   * a United States cloud and a European Union one at different addresses, and a
+   * default here would decide which side of that line a gardener's measurements
+   * land on without anybody choosing. Both halves have to be recorded before
+   * anything is sent, which is what makes that a choice rather than an omission.
+   */
+  EXPO_PUBLIC_POSTHOG_HOST: z.url().optional(),
 });
 
 /**

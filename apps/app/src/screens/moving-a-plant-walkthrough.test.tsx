@@ -9,7 +9,6 @@ import { PUT_IT_SOMEWHERE_ELSE } from '../day/copy';
 import { moveOfferedBy } from '../day/moving';
 import { useDay } from '../day/use-day';
 import { SEASON_KEY } from '../device-keys';
-import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { BACK_FROM_MOVE } from '../garden/copy';
 import { moveScreen } from '../garden/move';
 import { plantsByContainer } from '../garden/planting';
@@ -87,20 +86,34 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
-/** The Expo manifest, which is what a build publishes its environment into. */
-vi.mock('expo-constants', () => ({
-  default: {
-    expoConfig: {
-      extra: {
-        [PUBLIC_ENV_EXTRA_KEY]: {
-          EXPO_PUBLIC_SUPABASE_URL: 'https://project.supabase.co',
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_moving_a_plant',
-          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'moving-a-plant.apps.googleusercontent.com',
+/**
+ * The Expo manifest, which is what a build publishes its environment into.
+ *
+ * The factory names the manifest key by importing it rather than by closing
+ * over the import at the top of this file, which is what Vitest asks for: the
+ * `vi.mock` call is hoisted above every import, so a factory that reads a
+ * top-level binding only works while nothing pulls the mocked module in before
+ * that binding is assigned. Something does here, because the answer log reaches
+ * the analytics edge and that reads the manifest. Importing it inside the
+ * factory keeps the key derived from `env-contract` rather than retyped, and
+ * cannot be tripped by an import order this file does not control.
+ */
+vi.mock('expo-constants', async () => {
+  const { PUBLIC_ENV_EXTRA_KEY } = await import('../env-contract');
+  return {
+    default: {
+      expoConfig: {
+        extra: {
+          [PUBLIC_ENV_EXTRA_KEY]: {
+            EXPO_PUBLIC_SUPABASE_URL: 'https://project.supabase.co',
+            EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_moving_a_plant',
+            EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 'moving-a-plant.apps.googleusercontent.com',
+          },
         },
       },
     },
-  },
-}));
+  };
+});
 
 /** The database, which this walk never reaches. See `task-detail-primary.test.tsx`. */
 vi.mock('../supabase', () => ({ supabase: null }));
