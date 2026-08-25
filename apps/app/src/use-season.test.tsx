@@ -216,6 +216,7 @@ describe('the gardener adding a second space', () => {
         replan: lastWritten().replan,
         away: null,
         offer: null,
+        comingBack: null,
       }),
     ).toStrictEqual({
       kind: 'replanned',

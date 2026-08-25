@@ -19,6 +19,7 @@ import { BAND_JOINER, DEEPER_THAN, LONGER_THAN, UNDER, WIDER_THAN } from '../onb
 import {
   ADD_A_CONTAINER,
   ANOTHER_KIND_IS_ANOTHER,
+  containerRestingClause,
   containerSizeClause,
   HOW_BIG_EACH_ONE_IS,
   HOW_DEEP_THE_SOIL_IS,
@@ -31,18 +32,20 @@ import {
   plantsGoTooLine,
   plantsInThemLabel,
   READY_TO_PLANT,
-  REMOVING,
+  RESTING_AND_REMOVING,
   TAKE_THESE_OUT,
   THE_ONLY_THING_TO_PLANT_IN,
   WHAT_IS_IN_THEM,
   WHAT_IS_IN_THIS_BED,
   WHAT_IT_IS,
   WHAT_YOU_CALL_THEM,
+  WHETHER_I_PLAN_ANYTHING_FOR_THESE,
   WHETHER_THERE_IS_SOIL,
   YOU_ADD_PLANTS_ON_THE_BED,
 } from './copy';
 import { sentenceCase } from './copy';
 import { sizeOfContainer, type ContainerSize } from './edits';
+import { containerRestingRowLabel } from './resting';
 
 /**
  * What there is in a bed to plant in, and what one of those things is.
@@ -86,6 +89,8 @@ export type ContainerRow =
       /** What the gardener said, or null where nobody has asked. */
       readonly filled: boolean | null;
     }
+  /** Whether the product is planning for the group at all, which opens the resting screen. */
+  | { readonly kind: 'resting'; readonly label: string; readonly caption: string }
   /** Taking the group out, which opens the confirmation, or states why it cannot. */
   | {
       readonly kind: 'remove';
@@ -178,10 +183,12 @@ export function containerList(space: GardenSpace, units: UnitPreferences): Conta
 /**
  * The second line of one row of that list.
  *
- * The size always, and then a clause saying nothing is growing in it where
- * nothing is. A container that already holds plants says nothing about them
- * here, because the picture above the list already draws them and the row is
- * about the container.
+ * The size always, and then one clause after it. Resting comes first where a
+ * group is resting, because it is what the product is doing about the container
+ * and it is true whether or not anything is growing in it; a group being tended
+ * says nothing is growing in it where nothing is. A container that already holds
+ * plants and is being tended says nothing about them here, because the picture
+ * above the list already draws them and the row is about the container.
  *
  * @param space - The space that holds it.
  * @param container - The container.
@@ -190,6 +197,8 @@ export function containerList(space: GardenSpace, units: UnitPreferences): Conta
  */
 function listCaptionFor(space: GardenSpace, container: Container, units: UnitPreferences): string {
   const size = containerSizeClause(sizeFiguresOf(container, units), units);
+  const since = container.resting_since;
+  if (since !== undefined) return `${size}, ${containerRestingClause(since)}`;
   return plantsIn(space, container) === 0 ? `${size}, ${NOTHING_IN_THEM_YET}` : size;
 }
 
@@ -302,22 +311,38 @@ function whatIsInThem(space: GardenSpace, container: Container): ContainerGroup 
 }
 
 /**
- * The last group, which is the one row that ends a container.
+ * The last group, which is the two acts that stop a group being planned for.
  *
- * On a bed holding one group it is a statement rather than a control, and it
- * keeps its place and says where to go instead, which is the shape every
- * read-only row in this system takes. A garden space with nothing to plant in is
- * not a space, so deleting the bed is what a gardener who wants that wants.
+ * The same heading and the same order the bed's own settings use one level up,
+ * for the same reason: two acts that both stop work being handed over, with the
+ * reversible one first and the one that cannot be undone last.
+ *
+ * Resting is deliberately not gated on the bed holding more than one group. A
+ * bed with nothing to plant in is not a bed, which is why taking the last group
+ * out is refused; a bed whose only group is resting is a bed being tended with
+ * nothing in it to ask about, which is a thing a gardener is allowed to say and
+ * is undone by one press on the same row.
+ *
+ * On a bed holding one group the removal row is a statement rather than a
+ * control, and it keeps its place and says where to go instead, which is the
+ * shape every read-only row in this system takes. A garden space with nothing to
+ * plant in is not a space, so deleting the bed is what a gardener who wants that
+ * wants.
  *
  * @param space - The space that holds it.
  * @param container - The container.
  * @returns The group.
  */
-function removing(space: GardenSpace, container: Container): ContainerGroup {
+function restingAndRemoving(space: GardenSpace, container: Container): ContainerGroup {
   const canGo = space.containers.length > 1;
   return {
-    heading: REMOVING,
+    heading: RESTING_AND_REMOVING,
     rows: [
+      {
+        kind: 'resting',
+        label: containerRestingRowLabel(container),
+        caption: WHETHER_I_PLAN_ANYTHING_FOR_THESE,
+      },
       {
         kind: 'remove',
         label: TAKE_THESE_OUT,
@@ -345,7 +370,7 @@ export function containerScreen(
     whatItIs(container),
     howBigItIs(container, units),
     whatIsInThem(space, container),
-    removing(space, container),
+    restingAndRemoving(space, container),
   ];
 }
 

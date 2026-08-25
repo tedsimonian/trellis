@@ -54,6 +54,8 @@ export interface ContainerActs {
   readonly onSize: (dimension: 'length' | 'width' | 'depth') => void;
   /** Turns the fill answer over, which is one press and no screen. */
   readonly onFilled: () => void;
+  /** Opens whether the product is planning for this group at all. */
+  readonly onResting: () => void;
   /** Opens the confirmation that takes the group out. */
   readonly onRemove: () => void;
 }
@@ -90,6 +92,8 @@ function rowFor(row: ContainerRow, acts: ContainerActs): PickRowProps {
       };
     case 'filled':
       return { label, caption, onPress: acts.onFilled };
+    case 'resting':
+      return { label, caption, onPress: acts.onResting };
     case 'remove':
       return row.canGo ? { label, caption, onPress: acts.onRemove } : { label, caption };
   }

@@ -1,5 +1,6 @@
 import type { ForecastDay, Task, UnitPreferences } from '@trellis/domain';
 
+import { comingBackQuestion } from '../garden/coming-back';
 import { gardenRestOffer } from '../garden/offer-to-rest';
 import { noticeFor, type Notice, type Reachability } from '../notice';
 import { answersOn, type AnswerLog, type Answers } from '../record/answers';
@@ -262,6 +263,12 @@ export function dayScreen(input: DayInput): DayScreen {
         log: input.log,
         today,
       }),
+      // Read off the garden and nothing else: one date on a space says both
+      // that the product rested it and that the question is still owed, so
+      // there is nothing to compare against today and nothing to store beside
+      // it. The band stands until it is answered rather than expiring, which is
+      // what it is ranked above the offer for.
+      comingBack: comingBackQuestion(input.season.spaces),
     }),
   };
 }

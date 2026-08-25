@@ -1,4 +1,10 @@
-import { formatIsoDate, type GardenSpace, type Planting } from '@trellis/domain';
+import {
+  formatIsoDate,
+  isResting,
+  wasRestedWhileAway,
+  type GardenSpace,
+  type Planting,
+} from '@trellis/domain';
 import { endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
 import { z } from 'zod';
 
@@ -149,16 +155,34 @@ export type AwayPlace =
   { readonly kind: 'space'; readonly name: string } | { readonly kind: 'garden' };
 
 /**
+ * Whether a bed counts towards the sentence, which is whether it was being
+ * tended over the absence rather than whether it is being tended now.
+ *
+ * A bed the gardener rested is out, because a resting bed was never on its own
+ * and naming it would put the absence on something that was already put down on
+ * purpose.
+ *
+ * A bed the **product** rested is in, and that is the departure worth knowing.
+ * It was being tended when the gardener left, and it is resting now only because
+ * this same absence rested it; see `garden/rest-while-away.ts`. Reading
+ * `isResting` alone would make the sentence depend on whether that rest landed
+ * before or after the band was drawn, which is two answers to one question.
+ */
+function tendedOverTheAbsence(space: GardenSpace): boolean {
+  return !isResting(space) || wasRestedWhileAway(space);
+}
+
+/**
  * Which of the two the garden is, counted off the spaces that were being tended.
  *
- * Every space is being tended today. The card holds a bed the gardener rested
- * out of the count, because a resting bed was never on its own, and nothing in
- * this app rests one yet: `garden-paused-space.html` is drawn and unbuilt, and
- * `garden_spaces.archived_at` is a different question the naming card refuses.
- * The day it is built, this is the one place that count is taken.
+ * The card names one bed where the absence is about one bed, and the garden
+ * where it is about more than one or about none: a garden every bed of which was
+ * already resting is still a garden somebody has been away from, and there is no
+ * one bed to name.
  */
 function placeOfGarden(spaces: readonly GardenSpace[]): AwayPlace {
-  const only = spaces.length === 1 ? spaces[0] : undefined;
+  const tended = spaces.filter(tendedOverTheAbsence);
+  const only = tended.length === 1 ? tended[0] : undefined;
   return only === undefined ? { kind: 'garden' } : { kind: 'space', name: only.name };
 }
 

@@ -245,7 +245,9 @@ export async function readSpaceState(
     () =>
       client
         .from('containers')
-        .select('id,kind,label,depth_cm,volume_l,growing_medium,already_filled,resting_since,quantity')
+        .select(
+          'id,kind,label,depth_cm,volume_l,growing_medium,already_filled,resting_since,quantity',
+        )
         .eq('garden_space_id', spaceId)
         // A container the gardener has taken out, the way an archived space is
         // already left out of the pass above. Its plants were written `removed`

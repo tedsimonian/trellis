@@ -2,6 +2,7 @@ import { gardenSpaceSchema, type UnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { containerList, containerScreen, type ContainerGroup } from './containers';
+import { RESTING_AND_REMOVING } from './copy';
 import { gardenSpaceOf } from './garden.test-helper';
 
 /**
@@ -145,8 +146,13 @@ describe('what is in a bed', () => {
 
   it('counts what goes with a container on the removing row', () => {
     const space = backBeds();
-    const row = group(containerScreen(space, containerOf(space, 'beds'), METRIC), 'Removing')
-      .rows[0];
+    // The removal row is second, under the resting row: resting is the answer
+    // that can be taken back and removing is the one that cannot, so the group
+    // reads in that order. See `restingAndRemoving`.
+    const row = group(
+      containerScreen(space, containerOf(space, 'beds'), METRIC),
+      RESTING_AND_REMOVING,
+    ).rows[1];
     expect(row).toEqual({
       kind: 'remove',
       label: 'Take these out',
@@ -159,7 +165,7 @@ describe('what is in a bed', () => {
     const alone = gardenSpaceOf({ id: 'space-2', containers: [{ id: 'only' }] });
     const container = alone.containers[0];
     if (container === undefined) throw new Error('A space with no containers.');
-    const row = group(containerScreen(alone, container, METRIC), 'Removing').rows[0];
+    const row = group(containerScreen(alone, container, METRIC), RESTING_AND_REMOVING).rows[1];
     expect(row?.kind === 'remove' ? row.canGo : true).toBe(false);
     expect(row?.caption).toBe(
       'This is the only thing in this bed to plant in. Deleting the bed is how it goes.',

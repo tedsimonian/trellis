@@ -65,6 +65,7 @@ import {
   type EditWriteSteps,
   type EndPlantingCall,
   type SetContainerFilledCall,
+  type SetContainerRestingCall,
   type SetContainerLabelCall,
   type SetHardeningProgressCall,
   type SetEmptyHandedPickingsCall,
@@ -79,6 +80,7 @@ import {
   type SetPlantingSownCall,
   type SetSpaceNameCall,
   type SetSpacePurposeCall,
+  type RecordRestWhileAwayCall,
   type SetSpaceRestingCall,
   type SetSpaceSunCall,
   type SetStillTendingCall,
@@ -365,6 +367,22 @@ function setRestingOver(db: ProbeDatabase): SetSpaceRestingCall {
   };
 }
 
+/** `record_rest_while_away`, called the way the phone calls it. */
+function recordRestWhileAwayOver(db: ProbeDatabase): RecordRestWhileAwayCall {
+  return async (spaceId, on) => {
+    await db.query(`SELECT record_rest_while_away($1::uuid, $2::date);`, [spaceId, on]);
+    return { error: null };
+  };
+}
+
+/** `set_container_resting`, called the way the phone calls it. */
+function setContainerRestingOver(db: ProbeDatabase): SetContainerRestingCall {
+  return async (containerId, since) => {
+    await db.query(`SELECT set_container_resting($1::uuid, $2::date);`, [containerId, since]);
+    return { error: null };
+  };
+}
+
 /** `record_rest_offer`, called the way the phone calls it. */
 function recordRestOfferOver(db: ProbeDatabase): RecordRestOfferCall {
   return async (spaceId, on) => {
@@ -599,6 +617,7 @@ const SPACES_SQL = `
          to_jsonb(s.resting_since) #>> '{}' AS resting_since,
          to_jsonb(s.rest_offered_on) #>> '{}' AS rest_offered_on,
          to_jsonb(s.still_tending_said_on) #>> '{}' AS still_tending_said_on,
+         to_jsonb(s.rested_while_away_on) #>> '{}' AS rested_while_away_on,
          jsonb_build_object(
            'id', l.id::text,
            'label', l.label, 'latitude', l.latitude, 'longitude', l.longitude,
@@ -610,6 +629,7 @@ const SPACES_SQL = `
                      'length_cm', c.length_cm, 'width_cm', c.width_cm,
                      'growing_medium', c.growing_medium::text,
                      'already_filled', c.already_filled,
+                     'resting_since', to_jsonb(c.resting_since) #>> '{}',
                      'archived_at', to_jsonb(c.archived_at) #>> '{}',
                      'quantity', c.quantity))
                    FROM containers c WHERE c.garden_space_id = s.id), '[]'::jsonb) AS containers,
@@ -986,6 +1006,7 @@ function unreachable(device: Device): EditWriteSteps {
     setName: refused,
     setLabel: refused,
     setFilled: refused,
+    setContainerResting: refused,
     setPurpose: refused,
     setCount: refused,
     setContainer: refused,
@@ -1000,6 +1021,7 @@ function unreachable(device: Device): EditWriteSteps {
     setContainerSize: refused,
     setContainerCount: refused,
     setResting: refused,
+    recordRestWhileAway: refused,
     recordRestOffer: refused,
     setStillTending: refused,
     setWatered: refused,
@@ -1059,6 +1081,7 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setName: setSpaceNameOver(db),
     setLabel: setContainerLabelOver(db),
     setFilled: setContainerFilledOver(db),
+    setContainerResting: setContainerRestingOver(db),
     setPurpose: setPurposeOver(db),
     setCount: setCountOver(db),
     setContainer: setContainerOver(db),
@@ -1079,6 +1102,7 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setContainerSize: setContainerSizeOver(db),
     setContainerCount: setContainerCountOver(db),
     setResting: setRestingOver(db),
+    recordRestWhileAway: recordRestWhileAwayOver(db),
     recordRestOffer: recordRestOfferOver(db),
     setStillTending: setStillTendingOver(db),
   };

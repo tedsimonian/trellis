@@ -209,6 +209,8 @@ function storeOf(season: Season): SeasonHandle {
     rest: (spaceId: string, since: string | null) => {
       rested.push({ spaceId, since });
     },
+    restContainer: () => undefined,
+    restWhileAway: () => undefined,
     sayRestOffered: () => undefined,
     sayStillTending: () => undefined,
     setSun: () => undefined,

@@ -18,7 +18,7 @@ import {
 import type { NextThing } from '../day/day';
 import type { FailureHue } from '../missing-answer';
 import type { Notice } from '../notice';
-import { nothingHasHappenedLine } from '../garden/copy';
+import { nothingHasHappenedLine, restedWhileYouWereAwayLine } from '../garden/copy';
 import { planMovedLine } from '../onboarding/copy';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { Band } from './band';
@@ -302,7 +302,7 @@ export function RuledSentence({ children }: { readonly children: string }): Reac
 /**
  * The quiet strip at the top of the day, and the two cards that replace it.
  *
- * @param props.notice - Which of the six applies.
+ * @param props.notice - Which of the eight applies.
  * @param props.today - Today, which the two freshness bands name their day
  *        against. Neither is bounded to a week: a forecast last reached ten
  *        months ago used to read "since Monday". See `nearDayName`.
@@ -311,17 +311,21 @@ export function RuledSentence({ children }: { readonly children: string }): Reac
  *        wired behind it. The same rule every other mark in this app keeps: a
  *        band that promises a screen is drawn as a control only where the screen
  *        exists, and without one it is still an honest statement.
+ * @param props.onComingBack - What the band asking about a bed the product
+ *        rested opens, under the same rule.
  */
 export function NoticeStrip({
   notice,
   today,
   onRetry,
   onOffer = null,
+  onComingBack = null,
 }: {
   readonly notice: Notice;
   readonly today: string;
   readonly onRetry: () => void;
   readonly onOffer?: (() => void) | null;
+  readonly onComingBack?: (() => void) | null;
 }): React.JSX.Element {
   // The ruled late card carries at most one action, and a refusal has none: the
   // lattice has spoken and pressing anything would ask it the same question
@@ -338,37 +342,81 @@ export function NoticeStrip({
     );
   }
 
-  // The three remaining states are the one band component, which carries the
+  // The remaining states are the one band component, which carries the
   // boundary and the mark the strip used to be drawn without. Which hue and which
   // mark is `band.ts`'s table rather than a choice made here.
   const { hue, mark } = bandAppearance(notice);
   const band = <Band hue={hue} mark={mark} sentence={quietLine(notice, today)} />;
-  // The one band on this strip that is a way through rather than a statement.
-  // `scenario-offer-to-pause.html` draws it as "a band on the day, in the
-  // resting hue, which opens a screen", so the press is on the band rather than
-  // on a control beside it: a second control would put an answer on the strip,
-  // and the two answers belong on the screen behind it where the reasoning is.
-  if (notice.kind !== 'offer' || onOffer === null) return band;
+  const press = pressFor(notice, onOffer, onComingBack);
+  if (press === null) return band;
   return (
-    <Pressable accessibilityRole="button" onPress={onOffer}>
+    <Pressable accessibilityRole="button" onPress={press}>
       {band}
     </Pressable>
   );
 }
 
 /**
- * What the quiet strip says, for the four states that are a statement rather
- * than a card.
+ * What pressing a band does, for the two bands that are a way through rather
+ * than a statement.
+ *
+ * `scenario-offer-to-pause.html` draws the offer as "a band on the day, in the
+ * resting hue, which opens a screen", so the press is on the band rather than on
+ * a control beside it: a second control would put an answer on the strip, and the
+ * answers belong on the screen behind it where the reasoning is. The question
+ * about a bed the product rested is the same shape and takes the same drawing.
+ *
+ * @param notice - Which band is being drawn.
+ * @param onOffer - What the offer opens, or null.
+ * @param onComingBack - What the coming-back question opens, or null.
+ * @returns The press, or null where the band is a statement.
+ */
+function pressFor(
+  notice: QuietNotice,
+  onOffer: (() => void) | null,
+  onComingBack: (() => void) | null,
+): (() => void) | null {
+  if (notice.kind === 'offer') return onOffer;
+  if (notice.kind === 'comingBack') return onComingBack;
+  return null;
+}
+
+/** What one band's own sentence is written from. */
+type QuietWording<K extends QuietNotice['kind']> = (
+  notice: Extract<QuietNotice, { kind: K }>,
+  today: string,
+) => string;
+
+/**
+ * Which sentence each band draws.
+ *
+ * A table rather than a chain, which is the shape `CARRIED_BY_BED_KIND` already
+ * takes and for the same two reasons: a band added to the strip fails to compile
+ * until somebody has said what it says, and a chain of six tests is one function
+ * over the complexity ceiling.
+ *
+ * Not one of the six writes its own words. Each one names the module that owns
+ * the sentence, so the strip states what the day, the garden and setting up
+ * already say rather than a second spelling of any of them.
+ */
+const QUIET_WORDING: { readonly [K in QuietNotice['kind']]: QuietWording<K> } = {
+  away: (notice) => awayLine(notice.away),
+  comingBack: (notice) => restedWhileYouWereAwayLine(notice.comingBack.spaceName),
+  offer: (notice) => nothingHasHappenedLine(notice.offer.spaceName),
+  offline: (notice, today) => offlineLine(nearDayName(notice.lastKnown, today)),
+  replanned: (notice) => planMovedLine(notice.movedJobs, notice.added),
+  stale: (notice, today) => staleWeatherLine(nearDayName(notice.lastKnown, today)),
+};
+
+/**
+ * What the quiet strip says, for the six states that are a band rather than a
+ * card.
  *
  * @param notice - Which one applies.
  * @param today - Today, which the two freshness bands name their day against.
  * @returns The line.
  */
 function quietLine(notice: QuietNotice, today: string): string {
-  if (notice.kind === 'replanned') return planMovedLine(notice.movedJobs, notice.added);
-  if (notice.kind === 'away') return awayLine(notice.away);
-  if (notice.kind === 'offer') return nothingHasHappenedLine(notice.offer.spaceName);
-  return notice.kind === 'offline'
-    ? offlineLine(nearDayName(notice.lastKnown, today))
-    : staleWeatherLine(nearDayName(notice.lastKnown, today));
+  const wording = QUIET_WORDING[notice.kind] as QuietWording<QuietNotice['kind']>;
+  return wording(notice, today);
 }

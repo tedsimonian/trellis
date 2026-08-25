@@ -1202,9 +1202,13 @@ export function isResting(space: Pick<GardenSpace, 'resting_since'>): boolean {
 export function withResting<T extends GardenSpace>(space: T, on: string | null): T {
   const next = on ?? undefined;
   // The gardener has answered, so the rest is theirs whichever way they answered
-  // it and the product's own mark goes. This is the device's half of what
-  // `set_space_resting` does in one statement; see the migration.
-  const answered = withoutTheKey(space, 'rested_while_away_on');
+  // it and the product's own mark goes with the answer. This is the device's
+  // half of what `set_space_resting` does in one statement; see the migration.
+  // Asked first rather than stripped unconditionally, because a bed with no mark
+  // on it and no day to move has to be handed straight back: the same answer
+  // arriving twice must change nothing at all, which is what stops a second send
+  // rebuilding the whole season.
+  const answered = wasRestedWhileAway(space) ? withoutTheKey(space, 'rested_while_away_on') : space;
   if (answered.resting_since === next) return answered;
   if (next === undefined) return withoutTheKey(answered, 'resting_since');
   return { ...answered, resting_since: next };

@@ -1169,6 +1169,13 @@ export const NOT_FITTED = 'Not fitted';
  * Two acts that both stop a bed generating work, in the order of how much they
  * take. `Danger zone` is a phrase from another kind of product and this system
  * has no voice for it.
+ *
+ * A container's own settings read it too, since 25 August 2026, because a group
+ * can now rest on its own and the group under that heading holds exactly the
+ * same two acts one level down. `garden-containers.html` draws that heading as
+ * `Removing`, from the day the row under it was the only one there;
+ * `docs/design-requests/2026-08-25-resting-one-thing-in-a-bed.md` stages the
+ * change rather than keeping two headings for one pair of acts.
  */
 export const RESTING_AND_REMOVING = 'Resting and removing';
 
@@ -1213,6 +1220,31 @@ export const BEING_TENDED = 'Being tended';
  */
 export function restingSinceLine(since: string): string {
   return `Resting since ${dayAndShortMonth(since)}. Nothing here is on your list.`;
+}
+
+/**
+ * The same band on a bed the product rested itself, which names who rested it.
+ *
+ * **A rest the product chose is not the same as a rest the gardener chose, and
+ * the gardener has to be able to tell**, which is the captain's own condition of
+ * 25 August 2026. The day alone cannot say it: a gardener who has been away a
+ * season does not remember what they did or did not press before they left, and
+ * the band would read as a claim that they rested the bed themselves.
+ *
+ * The subject is the agent, so it accounts for itself rather than reporting what
+ * the gardener failed to do, which is the same rule `jobsHandedOverLine` keeps.
+ * It says why in the same breath as the day, because a gardener who reads only
+ * the first clause has been told the wrong thing.
+ *
+ * An extension. `garden-paused-space.html` publishes one band and it is the one
+ * above, from the day the gardener was the only thing that could rest a bed.
+ * `docs/design-requests/2026-08-25-resting-one-thing-in-a-bed.md` stages it.
+ *
+ * @param since - The day the product rested it, as `YYYY-MM-DD`.
+ * @returns The band's own sentence.
+ */
+export function restedWhileAwayLine(since: string): string {
+  return `I rested this bed on ${dayAndShortMonth(since)}, while you were away. Nothing here is on your list.`;
 }
 
 /**
@@ -1305,6 +1337,156 @@ export const RESTING_CHANGES_NOTHING =
   'Resting it changes nothing in the bed. Everything in it stays where it is, and you can start again whenever you like.';
 
 /* ---------------------------------------------------------------------------
+ * One thing in a bed at rest
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Every word a resting container adds, one level under the resting bed.
+ *
+ * **An extension to the design system, and marked as one.**
+ * `garden-paused-space.html` draws a bed at rest and `garden-containers.html`
+ * draws the rows a container carries, and neither says anything about one thing
+ * in a bed resting on its own. So the sentences below are written locally, in
+ * the register the resting bed already publishes, and are staged for hand-back
+ * in `docs/design-requests/2026-08-25-resting-one-thing-in-a-bed.md`.
+ *
+ * Three of the resting bed's own words are reused rather than rewritten:
+ * `RESTING` and `BEING_TENDED` are the state on a row and say nothing about a
+ * bed, and `YOU_CAN_START_AGAIN` is the promise under the answers and says
+ * nothing about one either. Rewriting any of the three would be two spellings of
+ * one sentence for two surfaces that mean exactly the same thing by it.
+ */
+
+/** The way back off the screen the container's own resting row opens. */
+export const BACK_FROM_CONTAINER_RESTING = 'Back';
+
+/** Under the container's resting row, which is what the answer decides. */
+export const WHETHER_I_PLAN_ANYTHING_FOR_THESE = 'Whether I plan anything for these';
+
+/**
+ * The question the screen behind that row asks.
+ *
+ * Plural, because a container row speaks for the whole group: a gardener who
+ * answered three grow bags has one record with a count on it, and resting it
+ * rests all three.
+ */
+export const AM_I_PLANNING_FOR_THESE = 'Am I planning for these?';
+
+/** What resting them does, in the order a gardener worries about it. */
+export const REST_THESE_AND_I_WILL_STOP =
+  'Rest them and I will stop handing you work for what is in them. Everything in them stays where it is, and the week goes to the rest of your garden.';
+
+/** Keeping them on the list, which says what it means rather than restating the question. */
+export const YES_KEEP_THESE_ON_MY_LIST = 'Yes, keep them on my list';
+
+/** The other answer, in the same shape. */
+export const NO_LET_THESE_REST = 'No, let them rest';
+
+/**
+ * What one row of the list of what a bed holds says about a group at rest.
+ *
+ * A clause rather than the bed's own whole sentence, because it stands after the
+ * size on a row that is already two facts long. It names the day for the reason
+ * the bed's band names one: a gardener who does not remember doing it can see
+ * when.
+ *
+ * @param since - The day they were rested, as `YYYY-MM-DD`.
+ * @returns The clause, with no capital and no full stop.
+ */
+export function containerRestingClause(since: string): string {
+  return `resting since ${dayAndShortMonth(since)}`;
+}
+
+/* ---------------------------------------------------------------------------
+ * Coming back to a bed the product put down
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Every word the coming-back question uses.
+ *
+ * **An extension to the design system, and marked as one.** Nothing in the
+ * bundle draws it: `garden-paused-space.html` draws a bed at rest and
+ * `scenario-offer-to-pause.html` draws the product asking to rest one, and
+ * neither says anything about picking one back up. So the sentences below are
+ * written locally, in the register those two cards already publish, and are
+ * staged for hand-back in
+ * `docs/design-requests/2026-08-25-resting-one-thing-in-a-bed.md`.
+ *
+ * Two rules run through all of them and both are the captain's.
+ *
+ * The agent is the subject of every sentence that accounts for the rest, because
+ * the product rested this bed and saying so plainly is the whole of how a
+ * gardener tells its rest from their own. It is the same rule
+ * `jobsHandedOverLine` and `restedWhileAwayLine` already keep.
+ *
+ * And nothing anywhere promises anything about a plant. The product has not seen
+ * the bed for a season and has changed nothing in it, so the only honest thing it
+ * can say about what is out there is that it does not know.
+ */
+
+/**
+ * The band on the day, which is the whole of the question on that surface.
+ *
+ * It names the bed and says who rested it, because a gardener coming back to a
+ * bed that stopped being planned for has to be told the product did that before
+ * they are asked anything about it.
+ *
+ * @param spaceName - What the gardener calls the bed.
+ * @returns The band's own sentence.
+ */
+export function restedWhileYouWereAwayLine(spaceName: string): string {
+  return `I rested the ${spaceName} while you were away. Shall I pick it back up?`;
+}
+
+/**
+ * The question the screen behind that band opens with.
+ *
+ * @param spaceName - What the gardener calls the bed.
+ * @returns The question.
+ */
+export function pickItUpLine(spaceName: string): string {
+  return `Shall I pick the ${spaceName} back up?`;
+}
+
+/**
+ * What the product has to show for itself, which is the evidence under the
+ * question.
+ *
+ * It says what it did and why in one clause each, because a gardener who reads
+ * only the first half has been told the product stopped and not told that time
+ * passing is the whole of the reason.
+ */
+export const I_STOPPED_WHILE_YOU_WERE_AWAY =
+  'You were away a whole growing season, so I stopped planning for this bed rather than carrying on against weather that had already happened.';
+
+/**
+ * Why the product asks rather than deciding, which is the whole of the rule.
+ *
+ * The same shape as `ONLY_YOU_KNOW_WHICH` and for the same reason: the product
+ * is at the end of what it can honestly work out, and the sentence says so
+ * instead of guessing.
+ */
+export const ONLY_YOU_KNOW_WHAT_IS_OUT_THERE =
+  'I have not seen this bed since. Only you know what is out there now.';
+
+/** Picking the bed back up, which says what it means rather than restating the question. */
+export const YES_PICK_IT_UP = 'Yes, pick it back up';
+
+/** The other answer, which leaves the bed exactly where the product left it. */
+export const NO_LEAVE_IT_RESTING = 'No, leave it resting';
+
+/**
+ * What the question promises under its two answers.
+ *
+ * It is the captain's own limit said out loud: nothing may guess a plant forward
+ * or end one on the strength of time having passed. A gardener has to be able to
+ * answer this without wondering what answering it does to the plants, and the
+ * answer is nothing at all.
+ */
+export const WHATEVER_YOU_SAY_NOTHING_MOVES =
+  'Whichever you say, nothing in the bed moves. I have not changed a single plant while you were away, and I will not decide for you what came through.';
+
+/* ---------------------------------------------------------------------------
  * What is in a bed to plant in
  * ------------------------------------------------------------------------ */
 
@@ -1363,9 +1545,6 @@ export const NOT_SAID_YET = 'Not said yet';
 /** Why what is growing in a container is stated here and changed on the bed. */
 export const YOU_ADD_PLANTS_ON_THE_BED =
   'What is growing in them. You add and take out plants on the bed itself.';
-
-/** The heading over the one row that ends a container. */
-export const REMOVING = 'Removing';
 
 /** The row itself, in the gardener's own word for it. */
 export const TAKE_THESE_OUT = 'Take these out';

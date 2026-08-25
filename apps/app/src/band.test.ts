@@ -77,4 +77,13 @@ describe('a band carries a mark and not only a hue', () => {
 
     expect(ending).toStrictEqual({ hue: 'rest', mark: 'leaf' });
   });
+
+  it('draws the two questions about a bed at rest as one drawing', () => {
+    // Asking to rest a bed and asking to pick one back up are one conversation
+    // about one bed, and the mark names what a band is about rather than what it
+    // does. Only one of the two can be on the strip at a time, and the sentence
+    // is what tells them apart.
+    expect(BAND_APPEARANCE.comingBack).toStrictEqual(BAND_APPEARANCE.offer);
+    expect(BAND_APPEARANCE.comingBack).toStrictEqual({ hue: 'rest', mark: 'leaf' });
+  });
 });

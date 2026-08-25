@@ -645,7 +645,15 @@ export function removedSeason(input: ReplanInput): WireSeededSeason {
 }
 
 /**
- * The plan rebuilt around a bed the gardener has just rested, or started again.
+ * The plan rebuilt around a bed the gardener has just rested, or started again,
+ * or one thing in a bed.
+ *
+ * One rebuild for both, because they are one act on two grains and the engine
+ * answers each the same way: a resting bed is refused outright by
+ * `generateCandidates` and a plant standing in a resting container is left out
+ * by `resolvePlantings`, so in both cases the work stops being proposed rather
+ * than being filtered somewhere downstream. Splitting them would be two exports
+ * differing in nothing but their prose.
  *
  * The tenth rebuild, and the one that changes what the product is willing to
  * ask for at all. `generateCandidates` refuses a resting space outright, so the

@@ -112,7 +112,7 @@ describe('a container at rest', () => {
     const tended = generateCandidates(await contextWith(null));
     const resting = generateCandidates(await contextWith('bed'));
     const heldAbout = (result: typeof tended): readonly string[] =>
-      result.held.flatMap((note) => (note.planting_id === 'p-here' ? [note.rule_id] : []));
+      result.held.flatMap((note) => (note.planting_id === 'p-here' ? [note.family] : []));
     expect(heldAbout(tended).length).toBeGreaterThan(0);
     expect(heldAbout(resting)).toEqual([]);
   });

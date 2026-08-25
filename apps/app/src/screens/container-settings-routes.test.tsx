@@ -10,12 +10,18 @@ import type * as ReactNavigation from '@react-navigation/native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { deviceDateOf } from '../day/calendar';
 import { loadSeason, type Season, type Spaces } from '../day/season';
 import { capHeading } from '../entitlement/copy';
 import type * as PlanModule from '../entitlement/plan';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { NOTHING_SAID } from '../garden/add-container';
-import { CALL_IT_THAT } from '../garden/copy';
+import {
+  BEING_TENDED,
+  CALL_IT_THAT,
+  NO_LET_THESE_REST,
+  YES_KEEP_THESE_ON_MY_LIST,
+} from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
 import { COUNT_LABEL, HOW_MANY_OF_THEM } from '../onboarding/copy';
@@ -197,11 +203,15 @@ let renamed: { readonly containerId: string; readonly name: string }[] = [];
 /** Every name the store was asked to give the bed itself. */
 let namedSpaces: string[] = [];
 
+/** Every group the store was asked to rest or to start planning for again. */
+let restedContainers: { readonly containerId: string; readonly since: string | null }[] = [];
+
 beforeEach(() => {
   left = [];
   wentAlong = [];
   renamed = [];
   namedSpaces = [];
+  restedContainers = [];
 });
 
 afterEach(() => {
@@ -256,6 +266,10 @@ function storeOf(season: Season): SeasonHandle {
       renamed.push({ containerId, name });
     },
     rest: () => undefined,
+    restContainer: (_spaceId: string, containerId: string, since: string | null) => {
+      restedContainers.push({ containerId, since });
+    },
+    restWhileAway: () => undefined,
     sayRestOffered: () => undefined,
     sayStillTending: () => undefined,
     setSun: () => undefined,
@@ -352,6 +366,46 @@ function addingAContainer(
   return stackProps('AddContainer', { spaceId: SPACE_ID, at, said }) as React.ComponentProps<
     typeof GARDEN_ROUTES_FOR_TESTS.AddContainerRoute
   >;
+}
+
+/**
+ * One row of a settings screen, by its own heading.
+ *
+ * A `PickRow` announces its heading and its caption together, so the name is
+ * matched from the start rather than in full: the same shape
+ * `space-settings-routes.test.tsx` uses one level up.
+ *
+ * @param label - The row's own heading.
+ * @returns The matcher.
+ */
+function rowNamed(label: string): RegExp {
+  return new RegExp(`^${label.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`)}`, 'u');
+}
+
+/**
+ * What the stack hands the container's own settings screen.
+ *
+ * @returns The props.
+ */
+function oneContainer(): React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.ContainerRoute> {
+  return stackProps('Container', {
+    spaceId: SPACE_ID,
+    containerId: CONTAINER_ID,
+  }) as React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.ContainerRoute>;
+}
+
+/**
+ * The same for the screen its resting row opens.
+ *
+ * @returns The props.
+ */
+function restingAContainer(): React.ComponentProps<
+  typeof GARDEN_ROUTES_FOR_TESTS.ContainerRestingRoute
+> {
+  return stackProps('ContainerResting', {
+    spaceId: SPACE_ID,
+    containerId: CONTAINER_ID,
+  }) as React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.ContainerRestingRoute>;
 }
 
 /** The run stood at its second question, which is the one a ceiling narrows. */
@@ -456,5 +510,69 @@ describe('adding a container to a bed that already has some', () => {
     expect(screen.getByText(capHeading('containers', FREE_CONTAINERS))).toBeTruthy();
     // And the run never starts, which is the whole of what asking at the door means.
     expect(screen.queryByText(HOW_MANY_OF_THEM)).toBeNull();
+  });
+});
+
+/**
+ * Resting one thing in a bed, which is the fourth door the container's own
+ * screen opens.
+ *
+ * `garden/containers.ts` and `garden/resting.ts` each prove their own half as a
+ * decision: that the row is there, and that answering it states the day. What
+ * neither can say is that the row opens the screen for the group the gardener
+ * was looking at, and that answering it tells the store about that group rather
+ * than about the bed holding it. Both are the wiring, which is what this file
+ * is for.
+ */
+describe('resting one thing in a bed', () => {
+  it('opens the resting screen for the group the gardener is looking at', async () => {
+    await render(
+      on(seasonOf(bed([2])), <GARDEN_ROUTES_FOR_TESTS.ContainerRoute {...oneContainer()} />),
+    );
+
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(BEING_TENDED) }));
+
+    expect(wentAlong).toEqual([
+      { name: 'ContainerResting', params: { spaceId: SPACE_ID, containerId: CONTAINER_ID } },
+    ]);
+  });
+
+  it('rests that group and never the bed holding it', async () => {
+    await render(
+      on(
+        seasonOf(bed([2])),
+        <GARDEN_ROUTES_FOR_TESTS.ContainerRestingRoute {...restingAContainer()} />,
+      ),
+    );
+
+    await userEvent.press(screen.getByRole('button', { name: NO_LET_THESE_REST }));
+
+    // The day the gardener answered on, which is the device's own clock read as
+    // a calendar day. Stated from the pinned clock rather than typed, so a
+    // change to either reads as one change.
+    expect(restedContainers).toEqual([{ containerId: CONTAINER_ID, since: deviceDateOf(TODAY) }]);
+    expect(left).toEqual(['goBack']);
+  });
+
+  it('starts planning for it again on the other answer', async () => {
+    const resting = bed([2]);
+    const stood: GardenSpace = {
+      ...resting,
+      containers: resting.containers.map((container) => ({
+        ...container,
+        resting_since: '2026-08-01',
+      })),
+    };
+
+    await render(
+      on(
+        seasonOf(stood),
+        <GARDEN_ROUTES_FOR_TESTS.ContainerRestingRoute {...restingAContainer()} />,
+      ),
+    );
+
+    await userEvent.press(screen.getByRole('button', { name: YES_KEEP_THESE_ON_MY_LIST }));
+
+    expect(restedContainers).toEqual([{ containerId: CONTAINER_ID, since: null }]);
   });
 });

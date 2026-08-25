@@ -21,11 +21,13 @@ import {
   withContainerFilled,
   withContainerLabel,
   withContainerQuantity,
+  withContainerResting,
   withContainerSize,
   withGreenhouseFitting,
   withPlanMovedSaid,
   withPlantingCount,
   withPlantingMoved,
+  withRestedWhileAway,
   withRestOffered,
   withSpaceName,
   withSpacePurpose,
@@ -378,6 +380,49 @@ export interface SeasonHandle {
    * The stored forecast rather than a fresh one, for the reason `sow` takes one.
    */
   readonly rest: (spaceId: string, since: string | null, today: string) => void;
+  /**
+   * Rests one thing in one of the gardener's beds, or starts planning for it
+   * again.
+   *
+   * The captain settled it on 25 August 2026: resting reaches a container as
+   * well as a bed, because a gardener who has finished with two of eight
+   * containers had no way to say so at all. `resolvePlantings` in the engine is
+   * the one seam behind it, so both halves the bed already has hold one level
+   * down: a plant in a resting container proposes nothing, and the weekly cap
+   * counts what was released, so none of the week is spent on it.
+   *
+   * The whole garden is rebuilt, for the reason resting a bed rebuilds it: the
+   * hour a week is the gardener's rather than the bed's, so work the container
+   * stops asking for is work the rest of the garden can now be offered.
+   *
+   * The bed's own answer is untouched. A bed whose every container is resting is
+   * not a resting bed; see `garden/resting.ts`.
+   */
+  readonly restContainer: (
+    spaceId: string,
+    containerId: string,
+    since: string | null,
+    today: string,
+  ) => void;
+  /**
+   * Rests every bed the gardener was still tending, because they have been away
+   * a whole growing season.
+   *
+   * The captain asked for it on 25 August 2026: the product can put a garden
+   * down itself where nobody has answered for a long time. `rest-while-away.ts`
+   * is the whole of the judgement, including where the threshold comes from, and
+   * it is deliberately not the same act as `rest` above: this rest is the
+   * product's rather than the gardener's, it leaves the product's own mark on
+   * each bed, and the same morning asks the gardener what they came back to.
+   *
+   * The whole garden in one call rather than one bed at a time, because that is
+   * one answer about the garden and one rebuild rather than one per bed.
+   *
+   * A garden where no bed moved leaves the season exactly as it stands and
+   * nothing is rebuilt, which is what makes this safe to run on the morning the
+   * gardener opens the app twice.
+   */
+  readonly restWhileAway: (spaceIds: readonly string[], today: string) => void;
   /**
    * Records that the product offered to rest a bed, on the day it offered.
    *
@@ -741,6 +786,38 @@ export function SeasonProvider({
     );
   };
 
+  // Folded and rebuilt exactly as `rest` is, and through the same rebuild: what
+  // stops a container being planned for is a field on the container, and this is
+  // the plan being drawn on the garden as it now stands.
+  const restContainer = (
+    spaceId: string,
+    containerId: string,
+    since: string | null,
+    today: string,
+  ): void => {
+    setWire((current) =>
+      current === null
+        ? current
+        : rebuiltAround(
+            current,
+            withContainerResting(current, spaceId, containerId, since),
+            today,
+            restedSeason,
+          ),
+    );
+  };
+
+  // Folded and rebuilt exactly as `rest` is. `withRestedWhileAway` hands the
+  // same season back where no bed moved, which is what stops the morning back
+  // rebuilding the plan a second time when the app is opened again before lunch.
+  const restWhileAway = (spaceIds: readonly string[], today: string): void => {
+    setWire((current) => {
+      if (current === null) return current;
+      const rested = withRestedWhileAway(current, spaceIds, today);
+      return rested === current ? current : rebuiltAround(current, rested, today, restedSeason);
+    });
+  };
+
   // No rebuild: the offer is the product accounting for itself and the garden
   // did not move. Folded the same way so a second bed offered in the same tick
   // keeps its own day too.
@@ -980,6 +1057,8 @@ export function SeasonProvider({
         setSpaceName,
         setContainerLabel,
         rest,
+        restContainer,
+        restWhileAway,
         sayRestOffered,
         sayStillTending,
         setSun,

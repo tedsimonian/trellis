@@ -29,6 +29,7 @@ import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
 import { usePlanMoved } from '../day/use-plan-moved';
 import { useRestOffered } from '../day/use-rest-offered';
+import type { ComingBack } from '../garden/coming-back';
 import type { RestOffer } from '../garden/offer-to-rest';
 import type { Notice } from '../notice';
 import { textStyle, useThemed } from '../theme';
@@ -470,6 +471,8 @@ interface DayViewProps {
   readonly onTakeOut: (removal: Removal) => void;
   /** Pushes the screen the offer band opens, which asks about one bed. */
   readonly onOfferRest: (offer: RestOffer) => void;
+  /** Pushes the screen the coming-back band opens, which asks about one bed. */
+  readonly onComingBack: (question: ComingBack) => void;
   /** Pushes the screen that asks where a plant the job moved is standing now. */
   readonly onMovePlant: (taskId: string) => void;
 }
@@ -497,9 +500,9 @@ function confirmationOn(stage: Stage, season: Season, units: UnitPreferences): C
 }
 
 /**
- * What pressing the strip does, which is nothing on six of the seven bands.
+ * What pressing the strip does, which is nothing on six of the eight bands.
  *
- * The offer is the one band that opens a screen, and the bed it opens it about
+ * The offer is one of the two that open a screen, and the bed it opens it about
  * is named on the notice itself rather than looked up again: the band and the
  * screen behind it have to be about one bed, and a second reading of which bed
  * is owed an offer could answer differently on the frame after it was drawn.
@@ -513,6 +516,28 @@ function offerPress(notice: Notice, onOfferRest: (offer: RestOffer) => void): ((
   const offer = notice.offer;
   return () => {
     onOfferRest(offer);
+  };
+}
+
+/**
+ * The same again for the band that asks about a bed the product rested.
+ *
+ * The question travels on the notice for the reason the offer does: the band and
+ * the screen behind it have to name one bed, and the words the gardener pressed
+ * are the words they should arrive at.
+ *
+ * @param notice - What the strip is saying.
+ * @param onComingBack - What the coming-back band opens.
+ * @returns The press, or null.
+ */
+function comingBackPress(
+  notice: Notice,
+  onComingBack: (question: ComingBack) => void,
+): (() => void) | null {
+  if (notice.kind !== 'comingBack') return null;
+  const question = notice.comingBack;
+  return () => {
+    onComingBack(question);
   };
 }
 
@@ -532,6 +557,7 @@ function DayView({
   onOpenTask,
   onTakeOut,
   onOfferRest,
+  onComingBack,
   onMovePlant,
 }: DayViewProps): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -562,6 +588,7 @@ function DayView({
           {screen.notice === null ? null : (
             <NoticeStrip
               notice={screen.notice}
+              onComingBack={comingBackPress(screen.notice, onComingBack)}
               onOffer={offerPress(screen.notice, onOfferRest)}
               onRetry={day.retry}
               today={day.today}
@@ -641,6 +668,7 @@ export function TasksScreen({
   onOpenTask,
   onTakeOut,
   onOfferRest,
+  onComingBack,
   onMovePlant,
   showing,
 }: {
@@ -649,6 +677,13 @@ export function TasksScreen({
   readonly onOpenTask: (taskId: string) => void;
   /** Pushes the screen the offer band opens, which asks about one bed. */
   readonly onOfferRest: (offer: RestOffer) => void;
+  /**
+   * Pushes the screen the coming-back band opens, which asks about one bed.
+   *
+   * A second door of the same shape rather than a widening of the one above,
+   * because the two bands carry different things and open different screens.
+   */
+  readonly onComingBack: (question: ComingBack) => void;
   /**
    * Pushes the screen that asks where a plant the job moved is standing now.
    *
@@ -695,6 +730,7 @@ export function TasksScreen({
   return (
     <DayView
       day={day}
+      onComingBack={onComingBack}
       onMovePlant={onMovePlant}
       onOfferRest={onOfferRest}
       onOpenGarden={onOpenGarden}

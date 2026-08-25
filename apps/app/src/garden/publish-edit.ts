@@ -102,6 +102,35 @@ export type SetSpaceRestingCall = (
   since: string | null,
 ) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
 
+/**
+ * Tells `set_container_resting` that one thing in a bed is resting, or is being
+ * tended again.
+ *
+ * One call for both directions, and a day rather than an instant, for the two
+ * reasons `SetSpaceRestingCall` above takes both: they are one answer to one
+ * question, and `containers.resting_since` is a `date` column. Null is the group
+ * being tended, which is exactly what the column means.
+ */
+export type SetContainerRestingCall = (
+  containerId: string,
+  since: string | null,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
+/**
+ * Tells `record_rest_while_away` that the product rested a bed of the caller's
+ * itself, on a day the gardener was not there.
+ *
+ * A second door rather than a third argument to `SetSpaceRestingCall`, which is
+ * how who rested a bed stays a property of the write path: a caller cannot claim
+ * the product rested a bed the gardener rested, or the reverse. The account's
+ * own guard is the other half of it and refuses a bed that is already resting,
+ * silently, so the gardener's own day always stands.
+ */
+export type RecordRestWhileAwayCall = (
+  spaceId: string,
+  on: string,
+) => PromiseLike<{ readonly error: { readonly message: string } | null }>;
+
 /** Tells `record_rest_offer` the day the offer to rest a bed was drawn. */
 export type RecordRestOfferCall = (
   spaceId: string,
@@ -337,7 +366,9 @@ export interface EditWriteSteps extends SpaceIdentitySteps {
   readonly setVents: SetGreenhouseVentilationCall;
   readonly setContainerSize: SetContainerSizeCall;
   readonly setContainerCount: SetContainerQuantityCall;
+  readonly setContainerResting: SetContainerRestingCall;
   readonly setResting: SetSpaceRestingCall;
+  readonly recordRestWhileAway: RecordRestWhileAwayCall;
   readonly recordRestOffer: RecordRestOfferCall;
   readonly setStillTending: SetStillTendingCall;
   /**
@@ -563,10 +594,10 @@ async function sendAboutAPlant(
   return landed(await callFor(steps, planting, edit));
 }
 
-/** The four answers that are about one thing in a bed rather than about the bed. */
+/** The five answers that are about one thing in a bed rather than about the bed. */
 type ContainerEdit = Extract<
   GardenEdit,
-  { kind: 'label' | 'filled' | 'containerSize' | 'containerCount' }
+  { kind: 'label' | 'filled' | 'containerSize' | 'containerCount' | 'containerResting' }
 >;
 
 /** How one kind of answer about a container is carried. */
@@ -587,6 +618,7 @@ const CARRIED_BY_CONTAINER_KIND: { readonly [K in ContainerEdit['kind']]: Carrie
   filled: (steps, container, edit) => steps.setFilled(container, edit.filled),
   containerSize: (steps, container, edit) => steps.setContainerSize(container, edit.size),
   containerCount: (steps, container, edit) => steps.setContainerCount(container, edit.quantity),
+  containerResting: (steps, container, edit) => steps.setContainerResting(container, edit.since),
 };
 
 /** Whether this answer is about one thing in a bed. */
@@ -597,7 +629,7 @@ function isAboutAContainer(edit: GardenEdit): edit is ContainerEdit {
 /**
  * Sends whichever answer one container owes, once the account can name it.
  *
- * The identity is looked up once for all four, exactly as it is for a plant. A
+ * The identity is looked up once for all five, exactly as it is for a plant. A
  * name is the one of them that leaves something behind: the record of the older
  * name is what recognises the thing while the two copies are apart, so it goes
  * as soon as they meet again and only once the send has landed.
@@ -620,11 +652,19 @@ async function sendAboutAContainer(
   return outcome;
 }
 
-/** The seven answers that are about the bed itself rather than anything in it. */
+/** The eight answers that are about the bed itself rather than anything in it. */
 type BedEdit = Extract<
   GardenEdit,
   {
-    kind: 'purpose' | 'sun' | 'thermometer' | 'vents' | 'resting' | 'restOffered' | 'stillTending';
+    kind:
+      | 'purpose'
+      | 'sun'
+      | 'thermometer'
+      | 'vents'
+      | 'resting'
+      | 'restedWhileAway'
+      | 'restOffered'
+      | 'stillTending';
   }
 >;
 
@@ -647,6 +687,7 @@ const CARRIED_BY_BED_KIND: { readonly [K in BedEdit['kind']]: CarriedBed<K> } = 
   thermometer: (steps, space, edit) => steps.setThermometer(space, edit.thermometer),
   vents: (steps, space, edit) => steps.setVents(space, edit.ventilation),
   resting: (steps, space, edit) => steps.setResting(space, edit.since),
+  restedWhileAway: (steps, space, edit) => steps.recordRestWhileAway(space, edit.on),
   restOffered: (steps, space, edit) => steps.recordRestOffer(space, edit.on),
   stillTending: (steps, space, edit) => steps.setStillTending(space, edit.on),
 };

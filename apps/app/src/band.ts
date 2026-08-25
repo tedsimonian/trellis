@@ -51,7 +51,7 @@ export interface BandAppearance {
 }
 
 /**
- * What each of the quiet strip's four bands is drawn as.
+ * What each of the quiet strip's six bands is drawn as.
  *
  * `scenario-add-space.html`'s own table, transcribed: the plan moved is rest and
  * a clock, offline is rest and a cloud, and the stale forecast is due and the
@@ -82,6 +82,12 @@ export const RESTING_BAND: BandAppearance = { hue: 'rest', mark: 'leaf' };
 
 export const BAND_APPEARANCE = {
   away: { hue: 'rest', mark: 'leaf' },
+  // Asking to rest a bed and asking to pick one back up are one conversation
+  // about one bed at rest, so they are one drawing. The mark names what a band
+  // is about rather than what it does, which is why `question` stays unspent:
+  // this band is about the garden, and the offer above it already asks a
+  // question under the leaf.
+  comingBack: RESTING_BAND,
   offer: RESTING_BAND,
   offline: { hue: 'rest', mark: 'cloud' },
   replanned: { hue: 'rest', mark: 'clock' },
@@ -91,7 +97,7 @@ export const BAND_APPEARANCE = {
 /**
  * The hue and the mark for one band of the quiet strip.
  *
- * @param notice - Whichever of the four states the strip is saying.
+ * @param notice - Whichever of the six states the strip is saying.
  * @returns Its hue and its mark.
  */
 export function bandAppearance(notice: QuietNotice): BandAppearance {

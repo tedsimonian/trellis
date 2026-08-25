@@ -262,6 +262,8 @@ function handleFor(season: Season): SeasonHandle {
     setSpaceName: refuse,
     setContainerLabel: refuse,
     rest: refuse,
+    restContainer: refuse,
+    restWhileAway: refuse,
     sayRestOffered: refuse,
     sayStillTending: refuse,
     setSun: refuse,

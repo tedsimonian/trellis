@@ -94,6 +94,12 @@ const HARNESS_HANDLE: SeasonHandle = {
   rest: () => {
     // Nothing: the harness draws a fixture and answers nothing.
   },
+  restContainer: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  restWhileAway: () => {
+    // Nothing: the harness pins its own clock, so no absence is ever measured.
+  },
   sayRestOffered: () => {
     // Nothing: the harness draws a fixture and answers nothing.
   },

@@ -133,6 +133,8 @@ function handle(): SeasonHandle {
     setSpaceName: refused,
     setContainerLabel: refused,
     rest: refused,
+    restContainer: refused,
+    restWhileAway: refused,
     sayRestOffered: refused,
     sayStillTending: refused,
     setSun: refused,
