@@ -1417,8 +1417,10 @@ export const APP_SURFACES: readonly AppSurface[] = [
     steps: [],
     gardenReadAt: 'no-garden',
     // The second screen of question one, and the one surface a plan's own
-    // ceiling changes: the free tier holds three containers, so this screen
-    // offers three answers and says why rather than offering four.
+    // ceiling changes. It is the counting panel since 25 August 2026, so what
+    // a ceiling changes here is the plus target and the card over it rather
+    // than how many answers are offered; no plan sets one today, so this
+    // picture is the panel with both targets open.
     onboardingAt: 'Question:1',
   },
   {

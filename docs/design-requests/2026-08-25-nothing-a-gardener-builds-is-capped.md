@@ -12,7 +12,7 @@ They are proposals rather than settled copy.
 
 ## 1. The count question could not express a real number
 
-`scenario-four-questions.html` draws the fifth question, *how many of them*, as four choice controls: one, two, three, and `Four or more`.
+`scenario-four-questions.html` draws the fifth question, _how many of them_, as four choice controls: one, two, three, and `Four or more`.
 `garden-containers.html` reuses the same three questions when a container joins a bed that already has one.
 
 So a gardener with seven pots pressed `Four or more`, and four is the number that was stored and planned against.
@@ -81,6 +81,20 @@ The published sentence under the rows counts the whole garden, so while the fiel
 - **A list of the asking spaces alone with a count for the rest.** The same question, and one more: whether a resting bed is in the count for the rest or outside it, which `garden-paused-space.html` answers in the other direction for the summary sentence.
 
 Both are a decision about what the index states before they are a drawing, so nothing here guesses at them.
+
+## One the sweep found and this branch did not fix
+
+The two size questions have the same shape the count question had, one step further out.
+
+A length is answered from bands, and the top band is open: `Longer than 4 m`, `Deeper than 24 in`.
+An open band is planned at its boundary, deliberately, because a bed reported shallower than it is costs a crop off the shortlist while one reported deeper costs a crop that does not fit.
+So a gardener with a ten metre bed is planned for as having four.
+
+It is not a ceiling in the sense the ruling is about: nothing becomes unreachable, every crop is still offered, and the read-back says `Longer than 4 m` rather than a flat figure, so the gardener is not told something false.
+It is an understatement rather than a cap, and the fix is a question about how a measurement is asked for rather than about how many of something there are.
+The counting panel cannot answer it: `component-inputs.html` publishes it as a count, the free-text field is for a name and a city, and nothing in the system asks for a number with a unit.
+
+So the request is what a size question looks like when the band it lands in is open at the top, and whether the product should ask for the real figure there or keep planning at the boundary and say so.
 
 ## What did not change
 

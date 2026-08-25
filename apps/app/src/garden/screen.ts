@@ -348,6 +348,60 @@ function quietSentenceOf(quiet: readonly QuietContainer[]): string | null {
 }
 
 /**
+ * The three fields the folded roll call is drawn from.
+ *
+ * A group rather than three expressions inside `spaceView`, because they are one
+ * decision: either this rung folds the chips and the waiting lines away or it
+ * draws them open, and a heading standing without its own sentence would be a
+ * panel that says nothing about what opening it gives.
+ *
+ * @param shortlisted - Whether the picture has become a shortlist.
+ * @param summary - The space's own summary, which is the panel's line.
+ * @returns The three fields.
+ */
+function foldedPanel(
+  shortlisted: boolean,
+  summary: string,
+): Pick<SpaceView, 'folded' | 'foldedHeading' | 'foldedSentence'> {
+  if (!shortlisted) return { folded: false, foldedHeading: null, foldedSentence: null };
+  return { folded: true, foldedHeading: WHAT_IS_GROWING_HERE, foldedSentence: summary };
+}
+
+/**
+ * The three fields the panel of quiet containers is drawn from.
+ *
+ * @param quiet - The containers with nothing to do in them.
+ * @returns The three fields.
+ */
+function quietPanel(
+  quiet: readonly QuietContainer[],
+): Pick<SpaceView, 'quiet' | 'quietHeading' | 'quietSentence'> {
+  if (quiet.length === 0) return { quiet, quietHeading: null, quietSentence: null };
+  return {
+    quiet,
+    quietHeading: quietContainersHeading(quiet.length),
+    quietSentence: quietSentenceOf(quiet),
+  };
+}
+
+/**
+ * The three fields the panel of containers the picture could not fit is drawn from.
+ *
+ * @param crowded - Those containers.
+ * @returns The three fields.
+ */
+function crowdedPanel(
+  crowded: readonly QuietContainer[],
+): Pick<SpaceView, 'crowded' | 'crowdedHeading' | 'crowdedSentence'> {
+  if (crowded.length === 0) return { crowded, crowdedHeading: null, crowdedSentence: null };
+  return {
+    crowded,
+    crowdedHeading: THE_ONES_NOT_IN_THE_PICTURE,
+    crowdedSentence: THE_BOX_RAN_OUT_OF_ROOM,
+  };
+}
+
+/**
  * The containers the picture ran out of room for, as rows of their own panel.
  *
  * `plotScene` says which they are and this turns them into the same row the
@@ -435,7 +489,6 @@ function spaceView(
   const specs = containerSpecs(space, garden.crops, context.units);
   const quiet = shortlisted ? quietContainers(space, asking, context.nextByPlanting, plants) : [];
   const scene = plotScene({ space, plants, asking });
-  const crowded = crowdedContainers(space, scene, quiet, context.nextByPlanting, plants);
 
   return {
     spaceId: space.id,
@@ -453,17 +506,11 @@ function spaceView(
     // Every group, at every count. A shortlisted space folds them rather than
     // dropping them; see `SpaceView.groups`.
     groups: plantGroups(space, garden.crops, garden.climate, context.shown),
-    folded: shortlisted,
     waiting: waitingToSow(space, garden.crops, context.held),
-    foldedHeading: shortlisted ? WHAT_IS_GROWING_HERE : null,
-    foldedSentence: shortlisted ? spaceSummary(tally, containers) : null,
+    ...foldedPanel(shortlisted, spaceSummary(tally, containers)),
     tasks,
-    quiet,
-    quietHeading: quiet.length === 0 ? null : quietContainersHeading(quiet.length),
-    quietSentence: quietSentenceOf(quiet),
-    crowded,
-    crowdedHeading: crowded.length === 0 ? null : THE_ONES_NOT_IN_THE_PICTURE,
-    crowdedSentence: crowded.length === 0 ? null : THE_BOX_RAN_OUT_OF_ROOM,
+    ...quietPanel(quiet),
+    ...crowdedPanel(crowdedContainers(space, scene, quiet, context.nextByPlanting, plants)),
     specs,
     outstanding: outstandingCount(specs),
     // Not "nothing is growing". A space holding three chosen plantings is a

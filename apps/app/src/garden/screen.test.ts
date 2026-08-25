@@ -341,6 +341,28 @@ describe('gardenScreen', () => {
     expect(space.crowded.every((container) => !quiet.has(container.containerId))).toBe(true);
   });
 
+  it('accounts for every container in a space of forty, drawn or named', () => {
+    // The acceptance the ruling of 25 August 2026 states in full: a garden of
+    // forty containers draws every container it holds, or draws a stated,
+    // openable summary of what it set aside. Between the picture, the panel of
+    // quiet containers and the panel of the ones it could not fit, every
+    // container the gardener has is on the screen exactly once.
+    const FORTY_CONTAINERS = 40;
+    const PLANTS_EACH = 12;
+    const space = screenOf([packed(FORTY_CONTAINERS, PLANTS_EACH)], CROPS).space;
+    if (space === null) throw new Error('The tab drew no space.');
+
+    const drawn = new Set(space.scene.containers.map((one) => one.containerId));
+    const named = [
+      ...drawn,
+      ...space.quiet.map((one) => one.containerId),
+      ...space.crowded.map((one) => one.containerId),
+    ];
+
+    expect(new Set(named).size).toBe(FORTY_CONTAINERS);
+    expect(named).toHaveLength(FORTY_CONTAINERS);
+  });
+
   it('says nothing about a crowded picture where the box held everything', () => {
     const screen = screenOf([SEEDED_SPACE], SEEDED_CROPS);
     expect(screen.space?.scene.notDrawn).toBe(0);

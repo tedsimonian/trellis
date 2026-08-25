@@ -67,7 +67,7 @@ export interface FoundIndex {
  * @param rung - Which rung the garden sits on.
  * @returns True where the index draws the field.
  */
-export function drawsSearch(rung: SpaceRung): boolean {
+function drawsSearch(rung: SpaceRung): boolean {
   return rung === 'largeIndex';
 }
 

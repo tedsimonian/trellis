@@ -10,11 +10,11 @@ import {
 } from '../garden/add-container';
 import { ADD_A_CONTAINER, BACK_FROM_CONTAINERS } from '../garden/copy';
 import type { FlowRoom } from '../entitlement/caps';
-import { bandChoicesFor } from '../onboarding/band-choices';
 import { NEXT, QUESTION_LABEL, questionCount } from '../onboarding/copy';
 import { askedNumber, COUNT_OPENS_AT } from '../onboarding/questions';
 import { textStyle, useThemed } from '../theme';
-import { ChoiceButton, PrimaryButton } from '../ui/controls';
+import { BandAnswers } from '../ui/band-answers';
+import { PrimaryButton } from '../ui/controls';
 import { CountAnswer } from '../ui/count-answer';
 import { Question as QuestionHeading } from '../ui/onboarding';
 import { PushedScreen } from '../ui/pushed-screen';
@@ -131,7 +131,6 @@ function Answers({
   readonly units: UnitPreferences;
   readonly onAnswer: (value: string) => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   if (question.answered.kind === 'count') {
     return (
       <CountAnswers
@@ -142,20 +141,13 @@ function Answers({
       />
     );
   }
-  const answered = answers[question.id];
   return (
-    <View style={styles.answers}>
-      {bandChoicesFor(question, units).map((option) => (
-        <ChoiceButton
-          key={option.value}
-          label={option.label}
-          onPress={() => {
-            onAnswer(option.value);
-          }}
-          selected={String(answered) === option.value}
-        />
-      ))}
-    </View>
+    <BandAnswers
+      onAnswer={onAnswer}
+      question={question}
+      standing={String(answers[question.id] ?? '')}
+      units={units}
+    />
   );
 }
 

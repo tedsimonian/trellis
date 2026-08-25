@@ -19,7 +19,6 @@ import {
   QUESTION_LABEL,
 } from '../../onboarding/copy';
 import { dayStartOf, deviceDateOf } from '../../day/calendar';
-import { bandChoicesFor } from '../../onboarding/band-choices';
 import {
   askedNumber,
   COUNT_OPENS_AT,
@@ -33,6 +32,7 @@ import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { useClock } from '../../use-clock';
 import { CHOICE_GLYPH_SIZE, ChoiceButton, OutlineButton, PrimaryButton } from '../../ui/controls';
+import { BandAnswers } from '../../ui/band-answers';
 import { CountAnswer } from '../../ui/count-answer';
 import { FiguresTable } from '../../ui/figures-table';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
@@ -204,7 +204,6 @@ function QuestionAnswers({
   readonly question: Step3Question;
   readonly units: UnitPreferences;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const { answers } = flow.state;
   if (question.answered.kind === 'count') {
     return (
@@ -218,20 +217,15 @@ function QuestionAnswers({
       />
     );
   }
-  const answered = answers[question.id];
   return (
-    <View style={styles.answers}>
-      {bandChoicesFor(question, units).map((option) => (
-        <ChoiceButton
-          key={option.value}
-          label={option.label}
-          onPress={() => {
-            flow.choose({ [question.id]: valueOf(question, option.value) });
-          }}
-          selected={String(answered) === option.value}
-        />
-      ))}
-    </View>
+    <BandAnswers
+      onAnswer={(value) => {
+        flow.choose({ [question.id]: valueOf(question, value) });
+      }}
+      question={question}
+      standing={String(answers[question.id] ?? '')}
+      units={units}
+    />
   );
 }
 
