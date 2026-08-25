@@ -38,6 +38,15 @@ export interface GardenHandle {
   /** Steps back up to the index, where the ladder has one. */
   readonly openIndex: () => void;
   /**
+   * Types into the field that finds one bed in a large index.
+   *
+   * It is this tab's own state rather than the season's, for the reason the
+   * open space is: what a gardener is looking for right now is not a fact about
+   * their garden, and a phone that remembered it would open the tab on a
+   * narrowed list nobody asked for.
+   */
+  readonly find: (typed: string) => void;
+  /**
    * Moves one plant's have-or-need mark on to the gardener's other answer.
    *
    * The space as well as the plant, because the mark is written onto the
@@ -98,6 +107,7 @@ export function useGarden(units: UnitPreferences): GardenHandle {
   const [openSpaceId, setOpenSpaceId] = useState<string | null>(null);
   const [counting, setCounting] = useState<string | null>(null);
   const [atIndex, setAtIndex] = useState(false);
+  const [finding, setFinding] = useState('');
 
   // The answer log has to have landed first. It is the provider's read, and a
   // screen drawn before it lands would draw a garden still asking for work the
@@ -116,6 +126,7 @@ export function useGarden(units: UnitPreferences): GardenHandle {
           atIndex,
           log,
           trackWidth,
+          finding,
         });
 
   return {
@@ -127,6 +138,9 @@ export function useGarden(units: UnitPreferences): GardenHandle {
     },
     openIndex: () => {
       setAtIndex(true);
+    },
+    find: (typed: string) => {
+      setFinding(typed);
     },
     // The card knows the mark it is moving on from, which is what `current` is,
     // and the garden it belongs to is the store's. `setSupplyMark` folds it into

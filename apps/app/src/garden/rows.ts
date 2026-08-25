@@ -83,6 +83,15 @@ export interface GardenIndex {
   readonly resting: readonly SpaceRow[];
   /** The sentence under the rows, or null where nothing is asking. */
   readonly summary: string | null;
+  /**
+   * How many spaces the gardener has, which is what the bar over the rows states.
+   *
+   * It is carried rather than counted off the three groups, because the field
+   * that finds one bed takes rows out of them and the bar is a fact about the
+   * garden rather than about the list: a gardener who has typed four letters has
+   * not stopped having forty spaces. `find.ts` keeps it as it was.
+   */
+  readonly spaces: number;
 }
 
 /** One space and the jobs open in it today. */
@@ -424,5 +433,11 @@ export function gardenIndex(
   const awake = rows.filter((row) => !row.resting);
   const asking = awake.filter((row) => row.need !== null).sort(compareAsking);
   const quiet = awake.filter((row) => row.need === null).sort(compareQuiet);
-  return { asking, quiet, resting, summary: indexSummary(asking.length, quiet.length) };
+  return {
+    asking,
+    quiet,
+    resting,
+    summary: indexSummary(asking.length, quiet.length),
+    spaces: rows.length,
+  };
 }

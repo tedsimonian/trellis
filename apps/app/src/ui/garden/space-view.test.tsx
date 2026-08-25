@@ -9,6 +9,7 @@ import {
   ASKING_TODAY,
   START_PLANNING_AGAIN,
   THIS_SPACE,
+  WHAT_IS_GROWING_HERE,
   WHAT_THIS_BED_IS_FOR,
   restingSinceLine,
   spaceAspect,
@@ -208,18 +209,23 @@ const QUIET: readonly QuietContainer[] = [
   },
 ];
 
+/** What the panel a shortlisted space folds its chips into is called here. */
+const FOLDED_HEADING = WHAT_IS_GROWING_HERE;
+
 /**
  * The same space at the rung where the drawing has become a shortlist.
  *
- * It carries no groups, because a shortlisted space has none to carry: the
- * captain dropped the chip row on this rung on 18 August 2026, `screen.ts` is
- * where that is decided and `screen.test.ts` holds it from both sides. Built the
- * way the screen builds one, so a view of a shape the product cannot produce is
- * never drawn here.
+ * It carries every group and folds them, which is `screen.ts`'s decision and is
+ * held from both sides in `screen.test.ts`. The chip row was dropped outright on
+ * this rung between 18 and 25 August 2026, which took the only way there is to
+ * reach a group with it. Built the way the screen builds one, so a view of a
+ * shape the product cannot produce is never drawn here.
  */
 const SHORTLISTED: SpaceView = {
   ...VIEW,
-  groups: [],
+  folded: true,
+  foldedHeading: FOLDED_HEADING,
+  foldedSentence: 'Four plants in two containers.',
   shortlist: '14 containers · 2 asking',
   askingCount: ASKING_COUNT,
   quiet: QUIET,
@@ -418,15 +424,40 @@ describe('the space whose drawing has become a shortlist', () => {
     expect(screen.queryByText(ASKING_TODAY)).toBeNull();
   });
 
-  it('draws no roll call of what is growing, in a word or in a pill', async () => {
-    // Which groups this rung carries is the screen's to decide and this proves
-    // the other half: nothing here builds a chip out of anything but the groups
-    // it was handed, so the row cannot come back from the drawing's own side.
+  it('folds the roll call away rather than dropping it, and opens it on a press', async () => {
+    // The whole of the fix of 25 August 2026. Shut, the row costs one line,
+    // which is what the captain's decision of 18 August asked for; open, every
+    // group is a chip and every chip opens the counted field, which is what
+    // that decision cost until this one. A garden of any size keeps both.
     await drawTheSpace('light', SHORTLISTED);
 
     for (const group of GROUPS) {
       expect(screen.queryByText(group.label)).toBeNull();
     }
+
+    await userEvent.press(screen.getByRole('button', { name: FOLDED_HEADING }));
+
+    for (const group of GROUPS) {
+      expect(screen.getByText(group.label)).toBeTruthy();
+    }
+  });
+
+  it('opens the counted field from a chip inside that fold', async () => {
+    // Reachable means pressed, not present. The counted field is opened from a
+    // chip and from nowhere else, so this is the acceptance the ruling of 25
+    // August 2026 is held to on a space of thirteen containers and above.
+    const opened: string[] = [];
+    await drawTheSpace('light', SHORTLISTED, (plantingId) => {
+      opened.push(plantingId);
+    });
+    await userEvent.press(screen.getByRole('button', { name: FOLDED_HEADING }));
+
+    const chip = GROUPS[0];
+    if (chip === undefined)
+      throw new Error('the shortlisted space states groups, so it states one.');
+    await userEvent.press(screen.getByText(chip.label));
+
+    expect(opened).toStrictEqual([chip.plantingId]);
   });
 
   it('draws each folded container at the head of its own row', async () => {

@@ -358,6 +358,7 @@ const INDEX: GardenIndex = {
   quiet: [],
   resting: [],
   summary: null,
+  spaces: 1,
 };
 
 /** What the panel of folded containers on an opened space is called here. */
@@ -532,7 +533,14 @@ const CONTROLS: readonly ControlCase[] = [
   {
     what: 'a space row in the garden index',
     surface: (
-      <SpaceIndex index={INDEX} onAdd={() => undefined} onOpen={() => undefined} plantings={4} />
+      <SpaceIndex
+        index={INDEX}
+        onAdd={() => undefined}
+        onFind={() => undefined}
+        onOpen={() => undefined}
+        plantings={4}
+        search={null}
+      />
     ),
     find: () => screen.getByRole('button', { name: new RegExp(SPACE_NAME, 'u') }),
   },

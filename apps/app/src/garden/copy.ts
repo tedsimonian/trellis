@@ -638,6 +638,49 @@ export function indexSummary(asking: number, quiet: number): string | null {
 }
 
 /**
+ * What the field over a large index asks for.
+ *
+ * An extension, marked as one: `garden-scale.html` asks for a search at this
+ * count and publishes no words for it. It names the act rather than the field,
+ * which is what every other control in this product does.
+ *
+ * Staged in `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`.
+ */
+export const FIND_A_SPACE = 'Find a space';
+
+/**
+ * What the index says where nothing the gardener has answers to their typing.
+ *
+ * An extension, staged with the one above, and it is a statement rather than a
+ * failure: nothing went wrong, and the garden is exactly as it was. It carries
+ * no control, because the field the gardener is standing in is the way out of
+ * it and a second offer of that would be two.
+ *
+ * The typing itself is deliberately not quoted back. It is free text of any
+ * length, and a sentence built around it would be a sentence this product
+ * cannot hold to a cap or to its own voice.
+ */
+export const NOTHING_BY_THAT_NAME = 'Nothing here is called that';
+export const NOTHING_BY_THAT_NAME_SENTENCE =
+  'Every space you have is still here. Clear the field and they are all back.';
+
+/**
+ * What the index says under its rows while the field is narrowing them.
+ *
+ * An extension, staged with the two above. It replaces the published sentence
+ * rather than standing beside it: that one counts the whole garden, and a list
+ * showing three of forty spaces cannot close with a sentence about the other
+ * thirty-seven.
+ *
+ * @param shown - How many rows are on the screen.
+ * @param all - How many spaces the gardener has.
+ * @returns The sentence.
+ */
+export function foundSummary(shown: number, all: number): string {
+  return `Showing ${countWord(shown)} of your ${countWord(all)} spaces.`;
+}
+
+/**
  * What a row says when its work is already past its own deadline.
  *
  * One word, and it never blames anybody: the job is still open and the row says

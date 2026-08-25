@@ -38,6 +38,7 @@ import { spaceOf } from './garden';
 import { plantGroups, type PlantGroup } from './group';
 import { plantTally, plantsByContainer, type GlyphPlant } from './planting';
 import { plotScene, type PlotScene } from './plot';
+import { indexFound, type IndexSearch } from './find';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { containerRung, spaceRung, type SpaceRung } from './scale';
 import { waitingToSow, type WaitingToSow } from './sowing-opens';
@@ -252,6 +253,14 @@ export interface GardenScreen {
   readonly rung: SpaceRung;
   /** The garden index, where the ladder says the tab opens on it. */
   readonly index: GardenIndex | null;
+  /**
+   * The field that finds one bed in that index, or null where there is none.
+   *
+   * Null on every rung below the largest and on every screen that opens on a
+   * space, because a field over three rows is a control that costs a press to
+   * answer a question the gardener can already see. See `find.ts`.
+   */
+  readonly search: IndexSearch | null;
   /** The space being looked at, or null while the index is open. */
   readonly space: SpaceView | null;
   /**
@@ -301,6 +310,15 @@ export interface GardenInput {
    * how wide the row is.
    */
   readonly trackWidth: number;
+  /**
+   * What the gardener has typed into the field over a large index.
+   *
+   * Empty on every other screen and on every rung that draws no field, which is
+   * what an untouched field holds and is why it is a string rather than a
+   * nullable one: there is no difference between a field nobody has typed in
+   * and one they have cleared.
+   */
+  readonly finding: string;
 }
 
 /** Where a space sits on the ground: outdoors, under glass, or inside. */
@@ -537,20 +555,22 @@ export function gardenScreen(input: GardenInput): GardenScreen {
   const open = spaceOf(input.garden, input.openSpaceId);
 
   if (opensOnIndex(rung, input) || open === null) {
-    const index = gardenIndex(
+    const whole = gardenIndex(
       spaceTasks(input.garden, jobs),
       input.garden.crops,
       at,
       nextDayBySpace(input.season, shown),
       input.trackWidth,
     );
-    return { at, rung, index, space: null, carousel: null };
+    const { index, search } = indexFound(rung, whole, input.finding);
+    return { at, rung, index, search, space: null, carousel: null };
   }
 
   return {
     at,
     rung,
     index: null,
+    search: null,
     space: spaceView(open, input.garden, tasksIn(jobs, open), {
       at,
       shown,

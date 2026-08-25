@@ -5,11 +5,15 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   ADD_A_SPACE,
   AT_THE_INDEX,
+  FIND_A_SPACE,
   GARDEN_HEADING,
   GROWING_QUIETLY,
   NEEDS_YOU_TODAY,
+  NOTHING_BY_THAT_NAME,
+  NOTHING_BY_THAT_NAME_SENTENCE,
   RESTING,
 } from '../../garden/copy';
+import { indexFound, type IndexSearch } from '../../garden/find';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import { plotScene } from '../../garden/plot';
 import type { GardenIndex, SpaceRow } from '../../garden/rows';
@@ -77,7 +81,13 @@ function rowOf(id: string, name: string, need: SpaceRow['need'], next: string | 
 const ASKING = rowOf('asking', 'Back beds', { role: 'late', word: ASKING_WORD }, null);
 const QUIET = rowOf('quiet', 'Greenhouse', null, QUIET_WORD);
 
-const INDEX: GardenIndex = { asking: [ASKING], quiet: [QUIET], resting: [], summary: null };
+const INDEX: GardenIndex = {
+  asking: [ASKING],
+  quiet: [QUIET],
+  resting: [],
+  summary: null,
+  spaces: 2,
+};
 
 /**
  * Draws the whole index in one palette.
@@ -88,11 +98,20 @@ async function drawTheIndex(
   scheme: ColorScheme,
   onAdd: () => void = () => undefined,
   index: GardenIndex = INDEX,
+  search: IndexSearch | null = null,
+  onFind: (typed: string) => void = () => undefined,
 ): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
-      <SpaceIndex index={index} onAdd={onAdd} onOpen={() => undefined} plantings={0} />
+      <SpaceIndex
+        index={index}
+        onAdd={onAdd}
+        onFind={onFind}
+        onOpen={() => undefined}
+        plantings={0}
+        search={search}
+      />
     </ThemeProvider>,
   );
 }
@@ -293,5 +312,53 @@ describe.each(SCHEMES)('the beds at rest on the index, in %s', (scheme) => {
     await drawTheIndex(scheme, () => undefined, WITH_A_RESTED_BED);
 
     expect(styleOf(thumbnailOf(QUIET))['borderStyle']).toBeUndefined();
+  });
+});
+
+describe('the field that finds one bed', () => {
+  /** The field, built by the module that decides it rather than typed out here. */
+  function fieldFor(typed: string): { index: GardenIndex; search: IndexSearch | null } {
+    return indexFound('largeIndex', INDEX, typed);
+  }
+
+  it('is drawn where the rung has one', async () => {
+    const { index, search } = fieldFor('');
+    await drawTheIndex('light', () => undefined, index, search);
+
+    expect(screen.getByLabelText(FIND_A_SPACE)).toBeTruthy();
+    // Every row, because nothing has been typed yet.
+    expect(screen.getByText(ASKING.name)).toBeTruthy();
+    expect(screen.getByText(QUIET.name)).toBeTruthy();
+  });
+
+  it('is not drawn on a rung that has none', async () => {
+    await drawTheIndex('light');
+
+    expect(screen.queryByLabelText(FIND_A_SPACE)).toBeNull();
+  });
+
+  it('hands what is typed straight back out, and draws the rows it left', async () => {
+    const typed = vi.fn();
+    const { index, search } = fieldFor('green');
+    await drawTheIndex('light', () => undefined, index, search, typed);
+
+    // The one row that answers, and not the one that does not.
+    expect(screen.getByText(QUIET.name)).toBeTruthy();
+    expect(screen.queryByText(ASKING.name)).toBeNull();
+
+    fireEvent.changeText(screen.getByLabelText(FIND_A_SPACE), 'back');
+    expect(typed).toHaveBeenCalledWith('back');
+  });
+
+  it('says nothing is called that, and keeps the field to type again in', async () => {
+    const { index, search } = fieldFor('orchard');
+    await drawTheIndex('light', () => undefined, index, search);
+
+    expect(screen.getByText(NOTHING_BY_THAT_NAME)).toBeTruthy();
+    expect(screen.getByText(NOTHING_BY_THAT_NAME_SENTENCE)).toBeTruthy();
+    // The way out is the field itself, so the state carries no control of its
+    // own, and the one control this screen always has is still under it.
+    expect(screen.getByLabelText(FIND_A_SPACE)).toBeTruthy();
+    expect(screen.getByText(ADD_A_SPACE)).toBeTruthy();
   });
 });

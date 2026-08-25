@@ -1,7 +1,7 @@
 import { gardenSpaceSchema, type UnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { containerList, containerScreen, type ContainerGroup } from './containers';
+import { containerAsk, containerList, containerScreen, type ContainerGroup } from './containers';
 import { gardenSpaceOf } from './garden.test-helper';
 
 /**
@@ -153,6 +153,51 @@ describe('what is in a bed', () => {
       caption: 'The three plants in them go too',
       canGo: true,
     });
+  });
+
+  it('asks a container how many there are by counting, at any number at all', () => {
+    // The count row opened a list of four answers until 25 August 2026, so a bed
+    // holding seven pots could be corrected to three and no further. The
+    // captain's ruling of that day is that only a plan may cap what a gardener
+    // has, and no plan caps anything today.
+    const space = backBeds();
+    const asked = containerAsk(containerOf(space, 'bags'), 'count', METRIC);
+    if (asked === null) throw new Error('A container is always asked how many there are.');
+
+    expect(asked.answered.kind).toBe('count');
+    expect(asked.answered.kind === 'count' ? asked.answered.standing : null).toBe(4);
+    expect(asked.answered.kind === 'count' ? asked.answered.counting : null).toBe('grow_bag');
+  });
+
+  it('asks whether it is filled from its own two answers, with neither marked', () => {
+    // The one question on a container still answered from a list, and the one
+    // place a stored value can honestly be absent.
+    const space = backBeds();
+    const asked = containerAsk(containerOf(space, 'beds'), 'alreadyFilled', METRIC);
+    if (asked === null) throw new Error('A bed is always asked whether it is filled.');
+
+    expect(asked.answered.kind).toBe('list');
+    expect(asked.answered.kind === 'list' ? asked.answered.standing : 'said').toBeNull();
+  });
+
+  it('spells a count past the four the list stopped at, in one voice', () => {
+    // `countWord` spells one to nine and states the digits from ten, so a bed of
+    // seven reads the way a bed of three does rather than falling to a numeral
+    // at the old list's own ceiling.
+    const SEVEN_BAGS = 7;
+    const space = backBeds();
+    const seven = {
+      ...space,
+      containers: space.containers.map((container) =>
+        container.id === 'bags' ? { ...container, quantity: SEVEN_BAGS } : container,
+      ),
+    };
+    const rows = group(
+      containerScreen(seven, containerOf(seven, 'bags'), METRIC),
+      'What it is',
+    ).rows;
+
+    expect(rows.find((row) => row.kind === 'count')?.label).toBe('Seven of them');
   });
 
   it('refuses the last group in a bed, and says where to go instead', () => {

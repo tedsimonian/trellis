@@ -14,7 +14,7 @@ import { loadSeason, type Season } from '../day/season';
 import { dayScreen } from '../day/state';
 import { REFERENCE_TRACK } from '../layout/widths.test-helper';
 import type { AnswerLog } from '../record/answers';
-import { RESTING, START_PLANNING_AGAIN } from './copy';
+import { FIND_A_SPACE, NOTHING_BY_THAT_NAME, RESTING, START_PLANNING_AGAIN } from './copy';
 import type { Garden } from './garden';
 import { SEEDED_CROPS, SEEDED_SPACE, cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { gardenScreen, type GardenInput } from './screen';
@@ -121,7 +121,7 @@ function packed(containers: number, plants: number): GardenSpace {
 function screenOf(
   spaces: readonly GardenSpace[],
   crops: ReadonlyMap<string, CropRecord>,
-  open: Partial<Pick<GardenInput, 'openSpaceId' | 'atIndex' | 'log' | 'season'>> = {},
+  open: Partial<Pick<GardenInput, 'openSpaceId' | 'atIndex' | 'log' | 'season' | 'finding'>> = {},
 ) {
   const garden: Garden = { spaces, crops, climate: SEASON.climate };
   return gardenScreen({
@@ -137,6 +137,7 @@ function screenOf(
     // which is where the stack itself is decided, and the block at the foot of
     // this file walks a whole day of it through this tab.
     log: open.log ?? [],
+    finding: open.finding ?? '',
     trackWidth: REFERENCE_TRACK,
   });
 }
@@ -211,7 +212,7 @@ describe('gardenScreen', () => {
     expect(screen.index?.quiet).toHaveLength(4);
   });
 
-  it.each([0, 1, 2, 3, 4, 5, 11, 12, 13])(
+  it.each([0, 1, 2, 3, 4, 5, 11, 12, 13, 40])(
     'always opens on a shape that carries the way in to adding a space, at %i spaces',
     (count) => {
       // The defect this guards is what a garden of four spaces did until 22
@@ -589,5 +590,74 @@ describe('a bed the gardener has rested', () => {
     const screen = screenOf([planted('one'), planted('two')], CROPS, { openSpaceId: 'one' });
 
     expect(screen.space?.resting).toBeNull();
+  });
+});
+
+describe('finding one bed in a garden too big to read', () => {
+  /** How many spaces the ruling of 25 August 2026 asks the tab to carry. */
+  const FORTY_SPACES = 40;
+
+  /** A garden of that many beds, each named for where it is. */
+  function allotment(count: number): readonly GardenSpace[] {
+    return Array.from({ length: count }, (_unused, at) => planted(`Bed ${String(at + 1)}`));
+  }
+
+  it('carries a field on the largest rung and none below it', () => {
+    // The field is what `garden-scale.html` asks for at this count. Below it
+    // every row is a screenful or two, and a field there would cost a press to
+    // answer a question the gardener can already see.
+    expect(screenOf(allotment(FORTY_SPACES), CROPS).search?.label).toBe(FIND_A_SPACE);
+    expect(screenOf(allotment(4), CROPS).search).toBeNull();
+  });
+
+  it('finds one bed among forty, and still says the garden has forty', () => {
+    const screen = screenOf(allotment(FORTY_SPACES), CROPS, { finding: 'bed 7' });
+    const rows = [...screen.index!.asking, ...screen.index!.quiet, ...screen.index!.resting];
+
+    expect(rows.map((row) => row.name)).toStrictEqual(['Bed 7']);
+    // The bar over the rows states what the gardener has, and typing four
+    // letters has not taken thirty-nine beds out of their garden.
+    expect(screen.index?.spaces).toBe(FORTY_SPACES);
+  });
+
+  it('matches part of a name, in any case, and leaves the row order alone', () => {
+    const screen = screenOf(allotment(FORTY_SPACES), CROPS, { finding: 'BED 1' });
+    const rows = [...screen.index!.asking, ...screen.index!.quiet, ...screen.index!.resting];
+
+    // Bed 1 and the teens, because it is the name that is matched and not a
+    // number. Nothing is re-sorted: the groups are what the index publishes.
+    expect(rows.length).toBeGreaterThan(1);
+    expect(rows.every((row) => row.name.toLowerCase().includes('bed 1'))).toBe(true);
+  });
+
+  it('draws every row while nothing is typed, and the published sentence with them', () => {
+    const whole = screenOf(allotment(FORTY_SPACES), CROPS);
+    const rows = [...whole.index!.asking, ...whole.index!.quiet, ...whole.index!.resting];
+
+    expect(rows).toHaveLength(FORTY_SPACES);
+    expect(whole.search?.typed).toBe('');
+    expect(whole.search?.missingHeading).toBeNull();
+  });
+
+  it('says so where nothing answers, and takes nothing out of the garden', () => {
+    const screen = screenOf(allotment(FORTY_SPACES), CROPS, { finding: 'greenhouse' });
+
+    expect(screen.index?.asking).toHaveLength(0);
+    expect(screen.index?.quiet).toHaveLength(0);
+    expect(screen.search?.missingHeading).toBe(NOTHING_BY_THAT_NAME);
+    // No count of none under no rows: the two lines above already say it.
+    expect(screen.index?.summary).toBeNull();
+    expect(screen.index?.spaces).toBe(FORTY_SPACES);
+  });
+
+  it('opens the bed it found, which is the whole point of finding it', () => {
+    const screen = screenOf(allotment(FORTY_SPACES), CROPS, {
+      finding: 'bed 33',
+      openSpaceId: 'Bed 33',
+    });
+
+    expect(screen.space?.name).toBe('Bed 33');
+    // The field belongs to the index, so an open space carries none of it.
+    expect(screen.search).toBeNull();
   });
 });
