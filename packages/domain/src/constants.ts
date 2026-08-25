@@ -790,10 +790,11 @@ export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, Withholding
   pollinate: 'a_day',
   'light.adjust': 'a_day',
   // Planting out and potting on are both a move the plant is ready for rather
-  // than a day it cannot miss. The window runs from the frost-anchored date to
+  // than a day it cannot miss. Planting out runs from the frost-anchored date to
   // the end of the season, the card comes back tomorrow carrying the same job,
-  // and the frost anchor is what stops the move happening too early. A week of
-  // them costs a week of the growing season, which is days.
+  // and the frost anchor is what stops the move happening too early. Potting on
+  // runs for as long as the stage that asks for it, and a plant left in a small
+  // pot a week longer is a plant with a week less root. Both cost days.
   transplant: 'a_day',
   pot_on: 'a_day',
   graft: 'a_day',
@@ -1056,14 +1057,26 @@ export const REPEAT_BY_FAMILY: Readonly<Record<TaskFamily, JobRepeat>> = {
   // what the two sowing rules read.
   'sow.indoor': 'once_and_already_settled',
   'sow.direct': 'once_and_already_settled',
-  // The move into a final position, and the move into a bigger pot before it.
-  // Each one enters the stage the record gates on it.
+  // The move into a final position, which enters the stage the record gates on
+  // it: twenty-one of the thirty-five records carry
+  // `{ kind: task_completed, family: transplant }` on a stage, so answering the
+  // card is what moves the plant past it and the rule stops firing.
   transplant: 'once_and_already_settled',
   // Grafting settles itself the same way planting out does, and by the same
   // reading: the answer moves the plant into the container the rootstock stands
   // in, and `MOVES_THE_PLANT_BY_FAMILY` is what makes that a fact a rule reads.
   graft: 'once_and_already_settled',
-  pot_on: 'once_and_already_settled',
+  // Potting on is one-time and settles nothing by itself, which is where it
+  // parts from the two above it. It read `once_and_already_settled` until
+  // 25 August 2026, under the same comment `transplant` carries, and the claim
+  // was false: swept over the catalogue on that day, not one record gates any
+  // stage on `{ kind: task_completed, family: pot_on }`, so answering the card
+  // moved the plant nowhere and nothing anywhere read the answer. Aubergine's
+  // `seedling` stage runs 21 to 35 days and its `germinated` stage another 14
+  // to 21, and the card would have come back on every morning of both. So it
+  // goes on the `planting_jobs_done` road the staking job already takes, which
+  // needs no code of its own: `rejectForSettled` reads this table.
+  pot_on: 'once_per_planting',
   // Getting hold of something, settled per kind of supply by `supply_marks`.
   acquire: 'once_and_already_settled',
   // Everything below is a new job every time its rule fires.

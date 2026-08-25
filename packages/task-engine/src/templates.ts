@@ -852,6 +852,54 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     fallback_clauses: {},
   },
   {
+    id: 'pot_on.into_a_bigger_pot',
+    family: 'pot_on',
+    // The one step of a plant's route the product could not carry. `pot_on` has
+    // been a declared family since the catalogue was written, it is `true` in
+    // `MOVES_THE_PLANT_BY_FAMILY`, `apps/app/src/day/copy.ts` has had a window
+    // label and both completion verbs for it, and there was no template
+    // anywhere, so `generateCandidates` could not produce a single card. A
+    // gardener raising a cherry tomato under cover was told to sow it, asked
+    // what it looked like, told to harden it off and told to plant it out, and
+    // was never once told to move it out of the seed tray it had outgrown.
+    //
+    // Thirteen curated records ask for it, on a stage's own `actions`, which is
+    // the same curated signal `thin` and `support` are dated from. So nothing
+    // here is dated from an invented lead time: the stage says when, and the
+    // stage's own duration is how long the window may run.
+    required_slots: ['plant_name', 'container_label'],
+    measurement_slots: {},
+    // No size, deliberately, and this is the figure the family is missing. The
+    // only container figure a record publishes is
+    // `suitability.container_volume_min_l`, which is the smallest container the
+    // crop is grown to harvest in rather than the pot a seedling steps through
+    // on the way there, and no consulted extension source publishes the
+    // intermediate one. So the card says which plant and where it stands now,
+    // the gardener chooses the container from their own space through the move
+    // control every `MOVES_THE_PLANT_BY_FAMILY` job draws, and the instruction
+    // states the test a gardener can actually apply, which is the root ball.
+    headline: 'Pot on the {plant_name}',
+    card_body:
+      'Move each one from the {container_label} into a bigger pot, at the same depth it was growing, and water it in.',
+    instructions: [
+      'The roots have filled what they are in. Left there they circle the pot and the plant stops putting on growth.',
+      'Water them an hour beforehand, then tip each one out rather than pulling it up by the stem, so the root ball comes away whole.',
+      'Set it in the new pot at the same depth it was growing and fill around it, then water it in so the compost settles against the roots.',
+      'These stay under cover after this. Hardening off and planting out come later, and both are jobs of their own.',
+    ].join('\n'),
+    diary_headline: 'Potted on the {plant_name}',
+    diary_note:
+      'Out of the {container_label} and into a bigger pot, at the same depth they were growing.',
+    success_criterion:
+      'The plants carry on growing without a check, and new leaves come faster than they did in the old pot. Roots showing at the drainage holes again means it is time for the next size up.',
+    // No technique. `timeline-task-detail.html` names the six actions that carry
+    // one and potting on is not among them, so this states no closed disclosure
+    // rather than the product inventing a seventh; see the note over the six.
+    model_writable_slots: [],
+    safety_critical: false,
+    fallback_clauses: {},
+  },
+  {
     id: 'support.stake',
     family: 'support',
     required_slots: ['plant_name', 'support_kind'],
