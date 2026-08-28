@@ -16,15 +16,19 @@ import {
   millisecondsUntilNextDeviceDay,
   mondayOfWeek,
   nearDayName,
+  crossesAYear,
   monthAfter,
   monthKey,
   monthName,
+  monthNameWithYear,
   monthsApart,
   ordinalDay,
   shortMonthName,
   shortDate,
   shortWeekdayName,
+  shortYear,
   weekdayName,
+  yearOf,
   windowDateOf,
 } from './calendar';
 
@@ -223,6 +227,49 @@ describe('a date as the diary sets it', () => {
     expect(monthName('2026-08-09')).toBe('August');
     expect(monthKey('2026-08-09')).toBe('2026-08');
     expect(monthKey('2027-01-02')).not.toBe(monthKey('2026-01-02'));
+  });
+});
+
+describe('a month that could be two different months', () => {
+  /**
+   * A bare month names a month only where the surface cannot span a year.
+   *
+   * The same rule the weekday keeps one level down, and the two surfaces that
+   * break it are the only two in the product that are not bounded to a year: the
+   * season sheet groups a whole plan by month, and the diary strip names every
+   * month the book holds. Both keep days behind the current season, so both could
+   * draw `April` twice twelve months apart with nothing to tell the two apart.
+   */
+
+  it('names the year beside a month', () => {
+    expect(monthNameWithYear('2026-08-09')).toBe('August 2026');
+    expect(monthNameWithYear('2027-04-06')).toBe('April 2027');
+  });
+
+  it('reads a year off a date, in full and elided', () => {
+    expect(yearOf('2026-08-09')).toBe('2026');
+    expect(shortYear('2026-08-09')).toBe("'26");
+    expect(shortYear('2000-01-01')).toBe("'00");
+  });
+
+  it('keeps the apostrophe, because a bare 26 under a month is a date', () => {
+    // The diary's own date margin one row under the strip draws a numeral over a
+    // `labelSmall` line, which is exactly the stack the elided year sits in.
+    expect(shortYear('2026-08-09')?.startsWith("'")).toBe(true);
+  });
+
+  it('says whether a run of dates spans more than one year', () => {
+    expect(crossesAYear(['2026-04-01', '2026-12-31'])).toBe(false);
+    expect(crossesAYear(['2026-12-31', '2027-01-01'])).toBe(true);
+    expect(crossesAYear(['2026-04-01'])).toBe(false);
+    expect(crossesAYear([])).toBe(false);
+  });
+
+  it('ignores anything that is not a date rather than counting it as a year', () => {
+    expect(yearOf('soon')).toBeNull();
+    expect(shortYear('soon')).toBeNull();
+    expect(monthNameWithYear('soon')).toBe('soon');
+    expect(crossesAYear(['2026-04-01', 'soon'])).toBe(false);
   });
 });
 

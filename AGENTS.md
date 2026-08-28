@@ -1021,9 +1021,19 @@ The gardener's own name for it, never the container's label: onboarding writes t
 `garden-plot.html` says the space name is "how tasks say where to go", and the design system's own diary draws the same three names its carousel does.
 Both timelines read that one function, because `timeline-diary-entry.html` states they are one lane drawn in two directions and two resolutions would let the book and the plan disagree about the same job.
 
-**The week of the season is counted off the climate cell, never off the compiled season.**
+**The week of the season is counted off the climate cell, never off the compiled season, and `seasonPosition` is the one place it is counted.**
 The artefact the app carries is a window onto a season rather than the season itself, so counting its own first and last day would say `week 1 of 1` about a garden in the middle of August.
 `Zone 5a · week 17 of 26` comes from the median last spring frost and `growing_season_days`, which are the same two numbers, so the position and the length cannot disagree.
+`apps/app/src/day/season.ts` holds it, beside `placeOf` and for the reason `placeOf` is there: the sheet and the book are one lane drawn in two directions, so two readings of one morning is two surfaces free to disagree about it.
+The diary counted whole weeks from `season.days[0]` until 25 August 2026, which is whenever this device last rebuilt a plan rather than when the growing season opened, so a gardener opening both on one morning a year after their plan opened read `week 26 of 26` on the sheet and `54 weeks in` in the book.
+The book's own sentence keeps its published shape and only the number moved; that gardener reads `17 weeks in.` now.
+The figure is clamped into the season it is counting inside, so it can never walk past the length stated beside it, which is what an unbounded count of weeks did.
+`apps/app/src/season/where-the-season-is.test.ts` holds the agreement itself over the real fold both surfaces run, and each surface's own wording stays in its own file.
+
+**How far the weather reaches is the forecast's reach and never the plan's.**
+`lastForecastDateBy` is the one reading and both the day and the book take it.
+The book read `lastDate`, which is the last day the plan holds, until 25 August 2026: the plan runs to the autumn frost and the forecast runs about a week, so on the committed seeded season the day said the weather was last known on 24 August and the book, drawing the same band off the same season, said 14 October.
+The band's own sentence is "I have not been able to check your weather since", so one of the two was stating the plan's reach as the weather's.
 
 **The Garden tab is drawn from three primitives and holds no text inside the drawing.**
 `apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
@@ -1130,6 +1140,16 @@ Open ground is never counted, because it has no units anybody owns.
 **A weekday names a date only where the surface it sits on is bounded to a week.**
 `shortDate` writes `Tue 20` for the window bar, which is at most a fortnight long.
 Anything that says when something will next want attention reaches as far ahead as the season does, so it takes `dayAndShortMonth`: the garden index writes `Next 20 Apr`, and a quiet container's row inside a space writes a bare `20 Apr`, because the panel's own sentence above the list has already said these are the next dates.
+
+**A bare month names a month only where the surface cannot span a year, which is the same rule one level up.**
+Two surfaces in the product are not bounded to a year, because the plan keeps every day behind the current season that carries an answer: the season sheet groups a whole plan by month, and the diary's strip names every month the book holds.
+Measured on 25 August 2026, the sheet read `May to June`, then `April` marked as now, then `May`, and the strip drew two chips both labelled `Apr` twelve months apart.
+`yearOf` and `shortYear` in `packages/domain/src/clock.ts` are the two forms, marked there as extensions to the date vocabulary because the design system publishes no year form at all; `crossesAYear` in `apps/app/src/day/calendar.ts` is the condition, and today's own date is part of the span it measures, because a book whose entries are all in one year read in the next crosses a year for the person reading it.
+**The year goes on every label of a surface that spans one, including the labels inside the reader's own year**, since naming only the years that are not this one is a convention a gardener has to learn from a surface that never explains it.
+**The strip's year is a second line and that is measured rather than judged**: a chip is 29dp at the 360dp floor once the strip holds eight months, `Aug '26` is 49.65dp of that and `Aug 2026` is 61.94dp, while `'26` alone is 19.29dp against the narrowest month at 24.57dp, so the year line can never be what decides how wide a chip has to be.
+The apostrophe is load bearing: a bare `26` under a month reads as the twenty-sixth of it, which is exactly the stack the lane's own date margin one row below draws.
+A range whose two ends share a year says it once, `June to August 2026`, and one that crosses a year writes both ends out.
+Nothing on a surface inside one year moves at all, which is what makes the addition safe; `docs/design-requests/2026-08-25-a-month-that-crosses-a-year.md` stages every sentence and figure the design system has not published.
 
 **A group is one planting, and it is what every tap on the garden acts on.**
 The captain settled it on 2026-08-09: "Make groups interactive, so if you have 12 tomatoes, then the whole tomato group is interactive, and same with other groups."

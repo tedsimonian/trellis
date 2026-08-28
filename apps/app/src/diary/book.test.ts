@@ -1,8 +1,12 @@
+import { tokens } from '@trellis/design-tokens';
+import { MONTH_SHORT_NAMES } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import type { Season } from '../day/season';
+import { shortYear } from '../day/calendar';
+import { seasonPosition, type Season } from '../day/season';
 import { METRIC, candidateOf, seasonOf } from '../day/season.test-helper';
 import { SEEDED_SPACE, curatedCrop, gardenSpaceOf } from '../garden/garden.test-helper';
+import { drawnTextWidth } from '../layout/text-advance';
 import { SECOND_BED, secondBed } from '../season/season.test-helper';
 import { stamp, type AnswerLog } from '../record/answers';
 import {
@@ -466,14 +470,71 @@ describe('a plant whose sowing time ran out', () => {
 describe('what the book draws before it has read anything', () => {
   it('spans the months the season covers, marking the one today falls in', () => {
     expect(bookChrome(SEASON, '2026-08-12').strip).toEqual([
-      { key: '2026-07', label: 'Jul', current: false },
-      { key: '2026-08', label: 'Aug', current: true },
+      { key: '2026-07', label: 'Jul', year: null, current: false },
+      { key: '2026-08', label: 'Aug', year: null, current: true },
     ]);
   });
 
-  it('counts whole weeks from the season’s first day, from one', () => {
-    expect(bookChrome(SEASON, '2026-07-30').weeksIn).toBe(1);
-    expect(bookChrome(SEASON, '2026-08-05').weeksIn).toBe(1);
-    expect(bookChrome(SEASON, '2026-08-06').weeksIn).toBe(2);
+  it('says which week of the growing season today falls in', () => {
+    // The seeded climate cell puts the median last spring frost on day 111,
+    // which is 21 April, and holds a 176-day season. So 30 July is the 101st day
+    // past that frost and lands in its fifteenth week.
+    expect(bookChrome(SEASON, '2026-07-30').week).toBe(15);
+    expect(bookChrome(SEASON, '2026-08-06').week).toBe(16);
+  });
+
+  it('clamps a day before the season starts to its first week', () => {
+    expect(bookChrome(SEASON, '2026-01-04').week).toBe(1);
+  });
+
+  it('counts the season and never the plan, so a year on is not a year in', () => {
+    // The plan's own first day is what this counted until 25 August 2026, so a
+    // gardener returning a spring later read a number that had walked past the
+    // length of their own season.
+    const chrome = bookChrome(SEASON, '2027-08-06');
+    expect(chrome.week).toBe(16);
+    expect(chrome.week).toBeLessThanOrEqual(seasonPosition(SEASON, '2027-08-06').weeks);
+  });
+});
+
+describe('a month chip that could be two different months', () => {
+  /** The same two-day season, read on a morning a whole year after it opened. */
+  const A_YEAR_ON = '2027-08-12';
+
+  it('names its year on every chip once the strip spans more than one', () => {
+    expect(bookChrome(SEASON, A_YEAR_ON).strip).toEqual([
+      { key: '2026-07', label: 'Jul', year: "'26", current: false },
+      { key: '2026-08', label: 'Aug', year: "'26", current: false },
+      { key: '2027-08', label: 'Aug', year: "'27", current: true },
+    ]);
+  });
+
+  it('leaves a strip inside one year exactly as it was', () => {
+    expect(bookChrome(SEASON, '2026-08-12').strip.every((month) => month.year === null)).toBe(true);
+  });
+
+  /**
+   * The year goes on a line of its own because no inline form fits, and it can
+   * never be what decides how wide a chip has to be.
+   *
+   * At the 360dp floor a container is `layout.containerMin` and the strip spends
+   * a gutter each side and `space.2xs` between chips, so eight months leave 29dp
+   * a chip. Measured on the face the visual harness pins rather than counted,
+   * because a character count cannot tell `Aug` from `Ill`.
+   */
+  it('draws a year narrower than the narrowest month it can sit under', () => {
+    const months = MONTH_SHORT_NAMES.map((month) => drawnTextWidth(month, 'labelSmall'));
+    // Every digit in Roboto is one width, so every year the product can draw is
+    // this width. 2000 is as good a witness as any of them.
+    const year = drawnTextWidth(shortYear('2000-01-01') ?? '', 'labelSmall');
+    expect(year).toBeLessThan(Math.min(...months));
+  });
+
+  it('has no inline form that would fit the chip a strip of eight months gives', () => {
+    const inner = tokens.layout.containerMin - 2 * tokens.layout.screenGutter;
+    const chips = 8;
+    const chip = (inner - (chips - 1) * tokens.space['2xs']) / chips;
+    expect(drawnTextWidth('Aug', 'labelSmall')).toBeLessThan(chip);
+    expect(drawnTextWidth("Aug '26", 'labelSmall')).toBeGreaterThan(chip);
   });
 });

@@ -1,7 +1,7 @@
 import type { UnitPreferences } from '@trellis/domain';
 
 import { deviceDateOf } from '../day/calendar';
-import { lastDate } from '../day/season';
+import { lastForecastDateBy } from '../day/season';
 import { noticeFor, type Notice } from '../notice';
 import { useReachability } from '../use-reachability';
 import { useRecord } from '../record/provider';
@@ -60,12 +60,17 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
   const chrome = bookChrome(SEASON, today);
   const rows = log === null ? null : bookRows(SEASON, log, today, units);
 
-  // A season that runs past today is not stale; one that stops short of today
-  // is, and the book's last chapter is then older than the day it ends on.
-  const reach = lastDate(SEASON) ?? today;
   const notice = noticeFor({
     today,
-    lastKnown: reach < today ? reach : today,
+    // How far the weather reaches, measured against the forecast, which is the
+    // same reading the day takes through the same function. This measured the
+    // plan instead until 25 August 2026, and the plan runs to the autumn frost
+    // while the forecast runs about a week: on the committed seeded season the
+    // day said the weather was last known on 24 August and the book, drawing the
+    // same band off the same season, said 14 October. The band's own sentence is
+    // "I have not been able to check your weather since", so one of those two was
+    // stating the plan's reach as the weather's.
+    lastKnown: lastForecastDateBy(SEASON, today),
     reachability,
     saveFailed: record.saveFailed,
     // Null here and read on the day, which is where every answer is given and

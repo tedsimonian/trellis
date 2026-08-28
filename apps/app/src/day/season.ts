@@ -28,6 +28,7 @@ import {
 } from '@trellis/domain';
 
 import type { ContainerSize } from '../garden/edits';
+import { dayOfYear } from './calendar';
 import {
   SEEDED_SEASON,
   type WireCandidate,
@@ -1091,4 +1092,54 @@ export function placeOf(season: Season, job: JobPlace): string | null {
  */
 export function lastForecastDateBy(season: Season, date: string): string | null {
   return season.forecast.days.findLast((day) => day.date <= date)?.date ?? null;
+}
+
+/** Days in one week, for counting a growing season off its own frost bands. */
+const DAYS_PER_WEEK = 7;
+
+/** Where a day sits in the growing season it falls in. */
+export interface SeasonPosition {
+  /** Which week of the growing season the day falls in, counting from one. */
+  readonly week: number;
+  /** How many weeks that growing season holds. */
+  readonly weeks: number;
+}
+
+/**
+ * Where the day being shown sits in this garden's own growing season.
+ *
+ * **The one answer to where the season is, and every surface that states a
+ * position reads it.** It is here beside `placeOf` and for the same reason: the
+ * season sheet and the diary are one lane drawn in two directions, so a second
+ * derivation is two surfaces free to disagree about the same morning. They did.
+ * On the committed seeded season at 2027-04-15 the sheet read `week 1 of 26` off
+ * the frost bands while the diary counted whole weeks from `season.days[0].date`
+ * and read `49 weeks in`, which is a different question answered in the same
+ * breath on two screens of one product.
+ *
+ * **Counted off the climate cell and never off the compiled plan.** The artefact
+ * the app carries is a window onto a season rather than the season itself, so
+ * counting its own first and last day would say `week 1 of 1` about a garden in
+ * the middle of August, and counting forward from its first day says `49 weeks
+ * in` about a gardener standing in the first week of their second spring. What a
+ * gardener means by their season is the stretch between the last spring frost
+ * and the first autumn one, and the climate cell states both, with
+ * `growing_season_days` already counting the days between them. Both halves of
+ * the answer therefore come off the same two numbers and cannot disagree.
+ *
+ * **Clamped at both ends**, because a day outside the growing season is still a
+ * day the app can be opened on, and `week 0` says nothing to anybody.
+ *
+ * @param season - The season, for the climate cell it was planned against.
+ * @param date - The day being asked about, in `YYYY-MM-DD` form.
+ * @returns The week and how many weeks the growing season holds.
+ */
+export function seasonPosition(season: Season, date: string): SeasonPosition {
+  const climate = season.climate;
+  const weeks = Math.ceil(climate.growing_season_days / DAYS_PER_WEEK);
+  const today = dayOfYear(date);
+  if (today === null) return { week: 1, weeks };
+  const sinceFrost = today - climate.last_spring_frost.p50_day_of_year;
+  const week = Math.floor(sinceFrost / DAYS_PER_WEEK) + 1;
+  return { week: Math.min(Math.max(week, 1), weeks), weeks };
 }
