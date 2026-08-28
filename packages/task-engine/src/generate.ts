@@ -2390,7 +2390,40 @@ export function frostToleranceAtStage(crop: CropRecord, planting: Planting): Fro
  * @returns Whole calendar days from the pass to that night.
  */
 function nightsUntil(context: GenerationContext, day: ForecastDay): number {
-  return differenceInDays(parseIsoDate(context.today), parseIsoDate(day.date));
+  return daysAhead(context, day.date);
+}
+
+/**
+ * How many whole days ahead of the pass a forecast date falls.
+ *
+ * The same reading `nightsUntil` takes about a frost night, said about a heat
+ * run's own two dates, and it is one function rather than three because three
+ * copies of one calendar reading is three places for them to disagree about the
+ * same morning.
+ *
+ * Counted from `context.today`, which is the garden's own calendar day, and
+ * never from `context.at`. A forecast day is keyed on the date where the bed is
+ * standing, so the UTC date of the pass instant is a different date for half the
+ * world at five in the morning. The three heat readers counted off the instant
+ * until 29 August 2026: on a Chicago pass at five, `context.at` is 10:00 UTC, so
+ * every forecast date west of UTC measured fourteen hours short and
+ * `differenceInDays` truncated the reading down a whole day. A run two days out
+ * then read as one, which is inside `HEAT_INTERRUPT_LEAD_DAYS`, so the card took
+ * the imminent band that wakes a gardener where the approaching one is right; a
+ * run four days out read as three and went out rather than being held; and
+ * `shadeDays` lost the closing day of the spell.
+ *
+ * A replay is unaffected either way, because it steps at UTC midnight and hands
+ * over the same day it built its instant from, so `context.at` and
+ * `parseIsoDate(context.today)` are one instant there. Only a pass run at a real
+ * time of day, which is `apps/engine`, could ever read the two apart.
+ *
+ * @param context - The generation context, which carries the pass's own day.
+ * @param date - A forecast date, in the garden's own calendar.
+ * @returns Whole calendar days from the pass to that date.
+ */
+function daysAhead(context: GenerationContext, date: string): number {
+  return differenceInDays(parseIsoDate(context.today), parseIsoDate(date));
 }
 
 /**
@@ -2610,7 +2643,7 @@ function heatRunOver(
 function offerHeatProtect(builder: Builder, speaker: HeatSpeaker, run: HeatRun): void {
   const { context } = builder;
   const { heat } = speaker;
-  const daysAway = differenceInDays(context.at, parseIsoDate(run.startsOn));
+  const daysAway = daysAhead(context, run.startsOn);
   if (daysAway > HEAT_RUN_LOOKAHEAD_DAYS) {
     hold(
       builder,
@@ -2624,7 +2657,7 @@ function offerHeatProtect(builder: Builder, speaker: HeatSpeaker, run: HeatRun):
 }
 
 /**
- * How many days the shade has to stay up for, counted from this pass's instant.
+ * How many days the shade has to stay up for, counted from the pass's own day.
  *
  * To the end of the spell's last hot day rather than to the start of the run, so
  * one card stands for the whole spell instead of one being raised each morning
@@ -2633,9 +2666,13 @@ function offerHeatProtect(builder: Builder, speaker: HeatSpeaker, run: HeatRun):
  *
  * `WINDOW_BOUNDS_BY_FAMILY` clamps the result, and its ceiling is the forecast
  * horizon, so the window can never outlive the forecast behind it.
+ *
+ * Counted through `daysAhead`, so the garden's own calendar decides it. Read off
+ * the instant instead, a pass west of UTC lost the closing day and the cloth was
+ * asked to stand for one day fewer than the spell it covers.
  */
 function shadeDays(context: GenerationContext, run: HeatRun): number {
-  return Math.max(1, differenceInDays(context.at, parseIsoDate(run.lastHotDay)) + 1);
+  return Math.max(1, daysAhead(context, run.lastHotDay) + 1);
 }
 
 /** Emits the heat protection task for a run that is close enough to act on. */
@@ -2647,7 +2684,7 @@ function pushHeatProtect(
 ): void {
   const { context } = builder;
   const { crop, planting } = item;
-  const daysAway = differenceInDays(context.at, parseIsoDate(run.startsOn));
+  const daysAway = daysAhead(context, run.startsOn);
   const bounds = windowFor('heat.protect', context.at, shadeDays(context, run));
 
   push(builder, {

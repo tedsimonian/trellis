@@ -736,6 +736,16 @@ export type WithholdingCost =
    * - `minneapolis-direct-sown`: frost 15 to 44, picking 130 to 113.
    * - Uncapped: nothing moves anywhere, on any fixture.
    *
+   * **Two of those baseline figures have moved since, and the pair each belongs
+   * to has not been re-taken with them**, because the exempt arm cannot be
+   * measured without flipping this table again. Re-taken on 29 August 2026 over
+   * the same recording and profile: `minneapolis-greenhouse` reads 18 frost
+   * cards rather than 19, which is the slot the `pot_on` family spent on the day
+   * it arrived, and `minneapolis-nine-crop-greenhouse` reads 16 waterings
+   * rather than 30, which nothing here has attributed. Neither touches the
+   * argument below, which turns on a season of covering with no watering in it
+   * rather than on any one figure.
+   *
    * Uncapped moving nothing is the point: the whole of the effect is the cap
    * handing a week to one family, and a season of covering with no watering in
    * it is not a season. So the name is not a condition waiting to arrive. The
