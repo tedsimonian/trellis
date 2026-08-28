@@ -1745,3 +1745,172 @@ export const FIXED_ANSWERS = [
     why: 'It is my first guess at the sun, and you correct that guess whenever you like.',
   },
 ] as const;
+
+/* ---------------------------------------------------------------------------
+ * How a crop is started, which is asked once per crop that has a choice
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Every word the route question says.
+ *
+ * **An extension to the design system, marked as one.** No card draws this
+ * question at all: `scenario-plant-list.html` ends at the tick and
+ * `scenario-add-planting.html` says only the crop is asked, both of them written
+ * when how a crop is started was worked out rather than asked. The captain
+ * settled on 25 August 2026 that it is recommended and then answered, so the
+ * screen exists and every string on it is written here and staged in
+ * `docs/design-requests/2026-08-25-how-a-crop-is-started.md`.
+ *
+ * **The voice picks the pronoun**, exactly as `notSownUntilLine` does.
+ * `voice-rules.html` gives "I" to what the agent decided, and the recommendation
+ * is the agent's own judgement about this crop in this place on this day. What
+ * follows it is the gardener's, so the controls are imperative.
+ */
+
+/**
+ * The question itself, which names the crop it is about.
+ *
+ * A builder rather than a constant, in the shape `askWhatYouCall` already takes,
+ * because the screen is drawn once per crop and the crop is the whole of what
+ * distinguishes one of them from the next.
+ *
+ * @param crop - The crop's common name, as the catalogue writes it.
+ * @returns The question.
+ */
+export function howShouldIStartIt(crop: string): string {
+  return `How should I start the ${crop}?`;
+}
+
+/**
+ * What each route is called on the control that takes it.
+ *
+ * The plainest true words for each, and deliberately not the enumeration's:
+ * `sow_indoor_transplant` and `direct_sow` are what a curator writes, and a tray
+ * and the bed itself are what a gardener sees. Where it will grow rather than
+ * the bed, because the container may be a pot or a bag and the phrase has to be
+ * true of all three.
+ */
+export const STARTING_ROUTE_LABEL = {
+  under_cover: 'Start it in a tray',
+  where_it_grows: 'Sow it where it will grow',
+  bought_plants: 'Buy it as a young plant',
+} as const;
+
+/** The same three as a clause, so the recommendation can say what it would do. */
+const STARTING_ROUTE_CLAUSE = {
+  under_cover: 'start it in a tray',
+  where_it_grows: 'sow it where it will grow',
+  bought_plants: 'buy it as a young plant',
+} as const;
+
+/** What each route is, in one line, for a route the product could not plan. */
+export const STARTING_ROUTE_MEANING = {
+  under_cover:
+    'Sown in a tray somewhere sheltered, hardened off over a fortnight, then planted out.',
+  where_it_grows: 'Sown straight into the bed, pot or bag it will grow in.',
+  bought_plants: 'A young plant somebody else raised, brought home and planted out.',
+} as const;
+
+/**
+ * The first sentence of the recommendation, which says what the product would do.
+ *
+ * @param clause - The route's own clause, out of the table above.
+ * @returns The sentence.
+ */
+function iWould(clause: string): string {
+  return `I would ${clause}.`;
+}
+
+/**
+ * What the product would do about this crop.
+ *
+ * @param route - The route it recommends.
+ * @returns The sentence.
+ */
+export function iWouldStartIt(route: keyof typeof STARTING_ROUTE_CLAUSE): string {
+  return iWould(STARTING_ROUTE_CLAUSE[route]);
+}
+
+/**
+ * Why the recommended route starts the crop sooner than the other sowing.
+ *
+ * Both days rather than one, for the reason `notSownUntilLine` names both ends
+ * of a window: the gap is the whole of the argument, and a gardener told only
+ * the near day cannot see how big it is.
+ *
+ * @param on - The day the recommended route starts, written as the day and month.
+ * @param instead - The day the other one would, written the same way.
+ * @returns The sentence.
+ */
+export function thatStartsItSooner(on: string, instead: string): string {
+  return `That gets it going on ${on} rather than ${instead}.`;
+}
+
+/** Why the shorter road wins where the calendar says nothing. */
+export const BOTH_START_ON_THE_SAME_DAY =
+  'Both start on the same day, and this way is one job rather than three.';
+
+/** Why there is a recommendation at all where one sowing can be planned. */
+export const THE_ONLY_SOWING_IT_TAKES = 'It is the only sowing this crop takes here.';
+
+/**
+ * Why plants are the way in, where the last sowing of the year has a date on it.
+ *
+ * @param on - The day the last sowing closed, written as the day and month.
+ * @returns The sentence.
+ */
+export function noSowingLeftAfter(on: string): string {
+  return `There is no sowing of it left here this year; the last one closed on ${on}.`;
+}
+
+/** The same, where every sowing was out of reach for a reason with no date on it. */
+export const NO_SOWING_LEFT_AT_ALL = 'There is no sowing of it left here this year.';
+
+/**
+ * The one thing today's forecast says about starting a crop.
+ *
+ * Drawn wherever the crop could be sown where it will grow and the ground is not
+ * warm enough for it today, whichever route the product recommends, because it
+ * is a fact about that route rather than about the recommendation.
+ * `sowDirectHold` is what really holds the seed and this is what it would say,
+ * so a gardener choosing that route is told before they choose rather than
+ * finding a card that never arrives.
+ */
+export const THE_GROUND_IS_NOT_WARM_ENOUGH_YET =
+  'The ground is not warm enough for it today, so I would hold the seed until it is.';
+
+/** Why each route the product could not plan is not on offer. */
+export const STARTING_ROUTE_REFUSED = {
+  not_a_way_this_crop_starts: 'This is not how this crop is grown.',
+  figures_are_missing: 'I do not know enough about this crop to plan it that way.',
+  window_has_shut: 'The last day for it here this year has gone.',
+  no_final_position_here: 'Nothing here is somewhere it could grow to full size.',
+  never_reaches_the_ground: 'I have no way to get it from a tray into the ground here.',
+  no_plants_to_buy: 'I cannot work out when the plants would need to be home.',
+} as const;
+
+/**
+ * The line under the answers.
+ *
+ * The captain's section 8 said in the gardener's own words: the product suggests
+ * and never gates, so a route the gardener takes against the recommendation is
+ * planned the whole way through rather than tolerated.
+ */
+export const WHICHEVER_YOU_PICK =
+  'This is my suggestion. Whichever you pick, I will plan the whole way through it.';
+
+/**
+ * What the route question says when it has no crop to ask about.
+ *
+ * Reachable only through a garden carrying a slug no curated record answers to,
+ * which nothing a gardener can do produces: the ticks come off the catalogue.
+ * It is written all the same, because the rule setting up already keeps is that
+ * a screen with nothing to draw states the absence rather than rendering
+ * nothing under a working progress bar and a working way forward.
+ *
+ * The way out is a step back to the shortlist, where the crop can be unticked,
+ * so the control is `CHANGE_SOMETHING` rather than a fourth verb.
+ */
+export const NO_RECORD_FOR_THAT_CROP_HEADING = 'I have lost track of that crop';
+export const NO_RECORD_FOR_THAT_CROP_SENTENCE =
+  'I do not have a record for one of the crops on your list, so I cannot say how to start it.';

@@ -1,4 +1,5 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
+import type { StartingRoute } from '@trellis/task-engine';
 import type {
   ClimateCell,
   GardenSpace,
@@ -20,6 +21,14 @@ import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 import { wireOf } from '../season/wire';
 import { NO_ANSWERS, answersAfter, togglePick, withPick, type OnboardingAnswers } from './answers';
+import {
+  routeChosen,
+  routesAfterPicks,
+  routesToAsk,
+  routeAsk,
+  type RouteJudgement,
+  type RouteAsk,
+} from './route';
 import { COULD_NOT_FINISH } from './copy';
 import type { CarriedAnswers } from './carry-over';
 import { backFrom, firstCursor, nextAfter, TOWN_CURSOR, type Cursor } from './flow';
@@ -125,8 +134,18 @@ type Action =
   | { readonly type: 'failed'; readonly message: string }
   | { readonly type: 'matches'; readonly matches: readonly GardenLocation[] }
   | { readonly type: 'town'; readonly town: string }
-  | { readonly type: 'toggle'; readonly slug: string }
-  | { readonly type: 'grow'; readonly slug: string }
+  /**
+   * Ticks or unticks a crop, on the day it was pressed.
+   *
+   * The day rides on the press because the reducer has no clock and the
+   * recommendation about how a crop is started is a judgement about a day. The
+   * day the crop was picked is the honest one to make it on: it is the day the
+   * gardener was standing in and the day the sowing windows were read against.
+   */
+  | { readonly type: 'toggle'; readonly slug: string; readonly at: Date }
+  | { readonly type: 'grow'; readonly slug: string; readonly at: Date }
+  /** Settles how one picked crop is started, and steps to the next one. */
+  | { readonly type: 'route'; readonly slug: string; readonly route: StartingRoute }
   | { readonly type: 'plants'; readonly open: boolean };
 
 /**
@@ -155,21 +174,73 @@ function reduce(state: OnboardingState, action: Action): OnboardingState {
     case 'toggle':
       return {
         ...state,
-        answers: { ...state.answers, picks: togglePick(state.answers.picks, action.slug) },
+        answers: picked(state.answers, togglePick(state.answers.picks, action.slug), action.at),
       };
     case 'grow':
       return {
         ...state,
-        answers: { ...state.answers, picks: withPick(state.answers.picks, action.slug) },
+        answers: picked(state.answers, withPick(state.answers.picks, action.slug), action.at),
         plantsOpen: false,
+      };
+    case 'route':
+      return {
+        ...state,
+        answers: {
+          ...state.answers,
+          routes: routeChosen(state.answers.routes, action.slug, action.route),
+        },
       };
     default:
       return reduceMoving(state, action);
   }
 }
 
+/**
+ * The answers after a tick moved, with the route recommendations kept in step.
+ *
+ * The recommendation is worked out here rather than on the screen that asks,
+ * because a screen that recomputed it would recompute it on a later day than the
+ * one the gardener ticked on and could quietly change its mind between the tick
+ * and the question.
+ *
+ * @param answers - Everything said so far.
+ * @param picks - What is ticked now.
+ * @param at - The day the tick was pressed.
+ * @returns The answers.
+ */
+function picked(answers: OnboardingAnswers, picks: readonly string[], at: Date): OnboardingAnswers {
+  return {
+    ...answers,
+    picks,
+    routes: routesAfterPicks({
+      held: answers.routes,
+      picks,
+      catalogue: CATALOGUE,
+      judgement: judgementFrom(answers, at),
+    }),
+  };
+}
+
+/**
+ * What the route question is judged against, or null before there is a place.
+ *
+ * Null is unreachable through either flow, because both answer where the
+ * gardener is and where they will grow long before a crop can be ticked. It is
+ * null rather than thrown because a missing answer is a routing question and not
+ * a crash, which is the same reading `questionCount` takes of the same absence.
+ *
+ * No soil temperature, and that is the honest answer rather than a gap: neither
+ * flow holds a forecast until the garden is planted. Adding a plant to a garden
+ * that already exists reads the season's own; see `garden/add-planting.ts`.
+ */
+function judgementFrom(answers: OnboardingAnswers, at: Date): RouteJudgement | null {
+  const { place, exposure } = answers;
+  if (place === null || exposure === null) return null;
+  return { climate: place.climate, exposure, at, soilTemperatureC: null };
+}
+
 /** What the gardener said, as opposed to where the flow is or what it is doing. */
-type Answering = Extract<Action, { type: 'answer' | 'toggle' | 'grow' }>;
+type Answering = Extract<Action, { type: 'answer' | 'toggle' | 'grow' | 'route' }>;
 
 /**
  * The state a step lands on, which is this one where there is nowhere to step.
@@ -300,6 +371,29 @@ export interface OnboardingHandle {
    * is not invented here.
    */
   readonly grow: (row: ShortlistRow) => GrowOutcome;
+  /**
+   * The route question the flow is standing on, or null where there is none.
+   *
+   * Null on every screen but `Route`, and null on `Route` itself where the crop
+   * the cursor names is not in the catalogue, which is what
+   * `screens/missing-answer-screen.tsx` is for. It is built here rather than in
+   * the screen because it reads the clock and the catalogue, which is the same
+   * division every other screen in this flow keeps.
+   */
+  readonly routeAsked: RouteAsk | null;
+  /**
+   * Whether the route question on screen is the last screen of the flow.
+   *
+   * True on the last of them under setting up, where the shortlist used to be
+   * the flow's last screen and now hands on to these. The screen that carries
+   * the control ending a flow is the one screen whose choices mark without
+   * moving on, which is `QuestionFoot`'s own rule about the counting panel said
+   * about a different screen for the same reason: a choice cannot be the way
+   * forward on a screen whose way forward plants the garden.
+   */
+  readonly routeEndsTheFlow: boolean;
+  /** Settles how one picked crop is started, and steps to the next question. */
+  readonly chooseRoute: (route: StartingRoute) => void;
   /** Writes the garden and its first season, which ends the flow. */
   readonly finish: () => void;
 }
@@ -682,7 +776,7 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     room,
     toggle: (slug) => {
       if (refusesPick(state.answers.picks, slug, room.plantings)) return;
-      dispatch({ type: 'toggle', slug });
+      dispatch({ type: 'toggle', slug, at: clock });
     },
     openPlants: (open) => {
       dispatch({ type: 'plants', open });
@@ -691,11 +785,57 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       if (refusesGrowAnyway(row.struggle)) return 'no_route';
       const slug = row.crop.slug;
       if (refusesPick(state.answers.picks, slug, room.plantings)) return 'no_room';
-      dispatch({ type: 'grow', slug });
+      dispatch({ type: 'grow', slug, at: clock });
       return 'picked';
+    },
+    routeAsked: askedNow(state, clock),
+    routeEndsTheFlow: endsTheFlow(state),
+    chooseRoute: (route) => {
+      const asked = routesToAsk(state.answers.routes)[state.cursor.question];
+      if (asked === undefined) return;
+      dispatch({ type: 'route', slug: asked.slug, route });
+      // A choice is its own way forward, except where there is nowhere forward
+      // to go: on the flow's last screen the mark is the whole of the press and
+      // the control at the foot is what ends it.
+      if (!endsTheFlow(state)) dispatch({ type: 'next' });
     },
     finish: () => {
       void finish();
     },
   };
+}
+
+/**
+ * Whether the screen the cursor is on has nothing after it.
+ *
+ * Read off `nextAfter` rather than by naming a route, so it stays true of
+ * whichever screen the line ends on rather than of the one it ends on today.
+ *
+ * @param state - Where the gardener is and everything they have said.
+ * @returns True on the flow's last screen.
+ */
+function endsTheFlow(state: OnboardingState): boolean {
+  return nextAfter(state.cursor, state.answers, state.kind) === null;
+}
+
+/**
+ * The route question the cursor is standing on, or null where it is on any other
+ * screen.
+ *
+ * The judgement is made again here rather than stored with the answer, because
+ * the words on the screen state what the product would do and re-reading them is
+ * how they stay true if the day turns over while the flow is open. What is
+ * stored is the answer alone, so nothing the gardener pressed can move under
+ * them.
+ *
+ * @param state - Where the flow is and what it has been told.
+ * @param at - The instant the app is working from.
+ * @returns The screen, or null.
+ */
+function askedNow(state: OnboardingState, at: Date): RouteAsk | null {
+  if (state.cursor.route !== 'Route') return null;
+  const asked = routesToAsk(state.answers.routes)[state.cursor.question];
+  const judgement = judgementFrom(state.answers, at);
+  if (asked === undefined || judgement === null) return null;
+  return routeAsk(asked, CATALOGUE, judgement);
 }

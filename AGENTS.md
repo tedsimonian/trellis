@@ -88,7 +88,7 @@ What moved it is not established, and it is not the ledger change of the same da
 `data/fixtures/minneapolis-nine-crop-bed.yaml` and `data/fixtures/minneapolis-nine-crop-greenhouse.yaml` are nine chosen crops in one space, outdoors and under glass, which is the garden the volume cap used to starve; walk them with `pnpm simulate:season --behaviour diligent --time-budget hour_plus`.
 `data/fixtures/minneapolis-cherry-tomato-alone.yaml` and `data/fixtures/minneapolis-aubergine-alone.yaml` are one plant in one bed, which is how a rule is counted with the volume cap out of the way: walked with the same two flags, staking was asked for twenty-six and forty-nine times over one season before `REPEAT_BY_FAMILY` and once after.
 `data/fixtures/minneapolis-bought-plants.yaml` is the gardener who started at a garden centre: run it on `--date 2027-04-27` to see the hardening-off run, and the three days one tray lost moving its planting-out date by exactly three days.
-`data/fixtures/minneapolis-direct-sown.yaml` holds the four crops that name both routes, sown where they will grow, and `data/fixtures/flagstaff-direct-sown.yaml` is the same four in the mountain garden; both are for `pnpm simulate:season` rather than for a single day, and they are what a change to the direct-sown spine is measured over.
+`data/fixtures/minneapolis-direct-sown.yaml` holds four of the sixteen crops that name both routes, sown where they will grow, and `data/fixtures/flagstaff-direct-sown.yaml` is the same four in the mountain garden; both are for `pnpm simulate:season` rather than for a single day, and they are what a change to the direct-sown spine is measured over.
 `data/fixtures/minneapolis-melon-bed.yaml` is a bed deep enough for a melon holding nothing but the two of them, which is the garden a crop with a three-day sowing window is measured in: two acquisition cards in 245 days and `sow.direct` held on all 490 candidate days, correctly.
 `--length metric|imperial` and `--temperature celsius|fahrenheit` state the gardener's two unit settings; both default from the space's country, so a Minneapolis garden reads imperial and Fahrenheit unless told otherwise.
 `--time-budget ten_minutes|thirty_minutes|hour_plus` is onboarding step 6 on the command line and is the only flag that changes how many tasks are released; leaving it off means nobody was asked, which leaves the per-day and per-space caps to do the work on their own.
@@ -2443,6 +2443,47 @@ A rule cites the fields it used, so the two habits cite different paths in `pack
 `wasRaisedUnderCover` is the half without the spine in it, and it lives in `stage.ts` because three rules ask it: `isUnderCover` asks it second, `ruleHardenOff` asks it alone, because a run of daily cards is for a plant that has been raised somewhere sheltered whatever its record says about planting out, and `standingOn` asks it to choose which of a stage's two entry conditions this plant is waiting on.
 `transplant` is what moves a planting into the ground, and it waits for the hardening-off run as well as for the frost date.
 
+**How a crop is started is a recommendation the product makes and the gardener settles.**
+The captain settled it on 25 August 2026, section 11 of `data/trellis-captain-decisions/2026-08-24-mvp-scope-and-garden-spaces.md`.
+Three routes and there is no fourth: `under_cover` is a tray on a bench, `where_it_grows` is the seed going straight into its final position, and `bought_plants` is a young plant somebody else raised.
+`packages/task-engine/src/starting.ts` is the judgement and it holds no words: `startingRoutesFor` answers an offer per route carrying the day it opens, the day it shuts and whether the ground is warm enough today, then names one of them and says why.
+It reads the crop's own curated record, the guarded climate cell and the day, and nothing else.
+Both sowing routes are dated by `sowingWaysFor`, which is what the shortlist and the sowing rules already read, and the bought plant is dated by the two figures `canBeBoughtAsPlants` already requires, so no window is derived twice.
+A route the product cannot date is refused by name rather than offered with a guess, and `plannableRouteCount` is what decides whether there is a question worth asking at all.
+
+**Before it, the product decided the route and never said so.**
+`sourceForPick` read how the crop was reached on the plant list, so a crop taken off the shortlist was a seed and one taken through "Grow it anyway" behind a closed window was a bought plant.
+`raisedUnderCoverFor` then read the crop record, which settles it for nineteen of the thirty-five records and cannot for the other sixteen, and those sixteen were written with `plantings.raised_under_cover` absent and settled months later by whichever of the two sowing jobs the gardener happened to answer first.
+
+**It needed no migration and no new column, because the three routes are exactly two columns that already exist.**
+`BEGINNING_BY_ROUTE` in `apps/app/src/onboarding/route.ts` is a total `Record<StartingRoute, PlantingBeginning>` over `plantings.source` and `plantings.raised_under_cover`, so a fourth route fails to compile rather than falling through.
+`sourceForPick` and `raisedUnderCoverFor` each take the answer and fall back to exactly what they did before where none was given, which is what keeps a garden written before this readable.
+The answer travels by the paths those two columns already take: `create_garden` and `add_planting` for a garden being described, and `set_planting_raised_under_cover` for a correction.
+
+**The reason is four kinds, and the forecast is deliberately not one of them.**
+`it_starts_sooner` names both days, `fewer_steps` settles a tie, `it_is_how_this_crop_is_sown` is a crop with one sowing, and `no_sowing_left` names the day the last one shut.
+Measured over all thirty-five records and every day of 2027 in Minneapolis: the two seed routes are never both open on one day, because the window under cover is counted back from the last spring frost and the window outdoors is counted forward from it, so a recommendation that turned on today's soil could never fire.
+The forecast is read all the same and states itself as `RouteOffer.warmEnoughToday`, which the screen says out loud over the answers, because a gardener choosing the bed on a cold morning has to hear that the seed will wait before they choose rather than finding a card that never arrives.
+That is why the soil sentence is drawn whichever route is recommended, and why setting up never draws it: there is no forecast until the garden exists.
+
+**The question is asked inside step 7 and never as a step of its own.**
+`'Route'` sits in the shortlist's own row of `STEPS`, so `totalSteps` is still seven and six and no kicker on any screen renumbers; adding a step instead would change the number a gardener was promised on the first screen according to what they later ticked.
+It is drawn once per crop the product could plan more than one way, and a garden of radish and lettuce skips it whole.
+`routesAfterPicks` in `apps/app/src/onboarding/route.ts` recomputes the set on every tick and carries a standing answer across, so unticking a crop takes its question away and re-ticking it asks again.
+`flow.ts` stays pure over the answers: the routes live in `OnboardingAnswers`, the reducer computes them with the day riding on the action, and the flow reads only how many there are.
+Adding a plant to a bed that already exists asks the same question through the same module, after the shortlist and before the write.
+
+**The last route question is the one screen in either flow whose choices mark without moving on.**
+A choice is its own way forward everywhere else in setting up, and on the flow's last screen there is nowhere forward to go, so the mark is the whole of the press and `RouteFoot` in `apps/app/src/screens/onboarding-screen.tsx` carries the control that plants the garden.
+That is the rule `QuestionFoot` already states about the counting panel, said about a different screen for the same reason.
+`docs/design-requests/2026-08-25-how-a-crop-is-started.md` stages every string and both shape decisions, because the design system draws none of this.
+
+**Potting on is carried now, and it names no container size because no curated field publishes one.**
+`pot_on` had been a declared task family with no template at all, so `generateCandidates` could never produce one card for it: a gardener raising a cherry tomato under cover was told to sow it, asked what it looked like, told to harden it off and told to plant it out, and never once told to move it out of the tray it had outgrown.
+`pot_on.into_a_bigger_pot` is that template and `rulePotOn` in `packages/task-engine/src/generate.ts` raises it, dated from the stage's own `actions`, which is the same curated signal `thin` and `support` are dated from; thirteen records ask for it.
+The one container figure a record publishes is `suitability.container_volume_min_l`, which is the smallest container the crop is grown to harvest in rather than the pot a seedling steps through on the way there, so the card states no size and the instruction states the test a gardener can apply instead, which is the root ball.
+It is `once_per_planting` in `REPEAT_BY_FAMILY`, so answering it stops it coming back, and it is `true` in `MOVES_THE_PLANT_BY_FAMILY`, so the gardener chooses the destination from their own containers through the control that family already draws.
+
 **Two answers make a planting `active`, one per beginning, and both happen on the device.**
 `planting_status` has two halves: `planned` is a crop chosen with nothing in the ground, which is the state a `sow.direct` or `sow.indoor` job is generated for, and `active` is growing, which is the state the other fourteen rules are generated for.
 `apps/app/src/season/sown.ts` is the join, `season/use-sown.ts` is the wiring, and `SownPlantings` in `app.tsx` is where it is mounted, inside the season and below the answer log because it reads both.
@@ -2568,10 +2609,11 @@ The table is still unreadable by `authenticated`, because the reader that would 
 The waiting stage was exempt from that until 20 August 2026 and answered true whatever the planting said, which was this function's whole definition before the field existed.
 That is what offered hardening off and planting out to a basil that had been growing where it stood since May, and what stopped the rain landing on it and the frost reaching it.
 Absent is a genuine third answer and means nobody has said: every row written before `0024_how_a_planting_was_started.sql` carries it, and the fallback is exactly the reading each of them had.
-Both flows that create a planting fill it in where the crop record settles the route, which is `raisedUnderCoverFor` in `apps/app/src/onboarding/space.ts`.
-Basil, broccoli, cabbage and cauliflower name both routes and are left unanswered at creation, because nothing about the crop or the space can tell which one the gardener will take; `space.test.ts` derives that list from the catalogue rather than restating it, so a curated record that gains or loses a method fails there.
-Answering one of the two sowing jobs is what settles those four, in `apps/app/src/season/sown.ts`, and the app asks no new question for it.
-Those same four are the reason `entry_condition_direct_sown` exists: until 20 August 2026 their spines described the raised route only, so a plant sown in place stood at `seedling` all season, watered at the seedling rate, never protected and never picked.
+Both flows that create a planting fill it in from the gardener's own answer, and fall back to `raisedUnderCoverFor` in `apps/app/src/onboarding/space.ts` where none was given; see "How a crop is started" above.
+**Sixteen records name both routes and the record settles none of them**, which is four more than the four this line named until 25 August 2026: twelve joined on 21 August 2026, when finding 1 of MVP walkthrough 7 gave every record that raises a plant under cover a stage entered by a completed planting-out job, and each of those twelve publishes a direct sowing beside the tray.
+`space.test.ts` derives that list from the catalogue rather than restating it, so a curated record that gains or loses a method fails there.
+Until 25 August 2026 the sixteen were left unanswered at creation and settled months later by whichever of the two sowing jobs was answered first, in `apps/app/src/season/sown.ts`; that fold is still there and still settles a garden written before the question existed.
+Basil, broccoli, cabbage and cauliflower are the reason `entry_condition_direct_sown` exists: until 20 August 2026 their spines described the raised route only, so a plant sown in place stood at `seedling` all season, watered at the seedling rate, never protected and never picked.
 It reaches the account through `set_planting_raised_under_cover` and the garden edits outbox, so a reinstall does not put the tray back out in the frost.
 
 **The seeded fixture is a bad witness for anything about the planting lifecycle.**

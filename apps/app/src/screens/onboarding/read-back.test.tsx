@@ -130,6 +130,10 @@ function flowOnTheReadBack(): OnboardingHandle {
     toggle: vi.fn(),
     openPlants: vi.fn(),
     grow: vi.fn(),
+    // Neither screen draws the route question, so it has nothing to ask.
+    routeAsked: null,
+    routeEndsTheFlow: false,
+    chooseRoute: vi.fn(),
     finish: vi.fn(),
   };
 }

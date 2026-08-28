@@ -283,6 +283,7 @@ describe('the design system copy-length caps', () => {
       'Read',
       'Got',
       'Picked',
+      'Potted',
       // `cut` is its own past tense, so the flower harvest's diary line opens on
       // the same word the instruction does. It is the one opener in this list
       // that a reader could take either way, and English offers no other form.

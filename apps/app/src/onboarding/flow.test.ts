@@ -72,6 +72,28 @@ const OUTDOOR_BED: OnboardingAnswers = {
 /** The same gardener, under glass. */
 const GREENHOUSE_BED: OnboardingAnswers = { ...OUTDOOR_BED, exposure: 'greenhouse' };
 
+/**
+ * The same gardener, with two crops the product could start more than one way.
+ *
+ * The flow reads how many of those there are and nothing else about them, so
+ * these are written out rather than narrowed from the catalogue: what is under
+ * test here is the repeat, and `route.test.ts` is where the judgement behind it
+ * is tied to the curated records.
+ */
+const TWO_ROUTES_TO_SETTLE: OnboardingAnswers = {
+  ...OUTDOOR_BED,
+  routes: [
+    { slug: 'basil', route: 'under_cover', asked: true },
+    { slug: 'cabbage', route: 'where_it_grows', asked: true },
+  ],
+};
+
+/** A gardener every one of whose picks the product can only start one way. */
+const NOTHING_TO_SETTLE: OnboardingAnswers = {
+  ...OUTDOOR_BED,
+  routes: [{ slug: 'radish', route: 'where_it_grows', asked: false }],
+};
+
 /** A gardener who typed their town rather than letting the phone answer. */
 const TYPED_TOWN: OnboardingAnswers = {
   ...OUTDOOR_BED,
@@ -216,6 +238,8 @@ describe('the way back', () => {
       OUTDOOR_BED,
       GREENHOUSE_BED,
       { ...OUTDOOR_BED, containerKind: 'pot' },
+      TWO_ROUTES_TO_SETTLE,
+      NOTHING_TO_SETTLE,
     ];
     for (const kind of [FIRST_GARDEN, ANOTHER_SPACE]) {
       for (const answers of branches) {
@@ -277,5 +301,49 @@ describe('adding a space, which is six of the same screens and a name', () => {
       route: 'Shortlist',
       question: 0,
     });
+  });
+});
+
+describe('how each crop is started, which repeats once per crop that has a say', () => {
+  it('asks it after the shortlist, once per crop the product could plan two ways', () => {
+    const walked = walk(TWO_ROUTES_TO_SETTLE).map((at) => at.route);
+    expect(walked.filter((route) => route === 'Route')).toHaveLength(2);
+    expect(walked.indexOf('Route')).toBe(walked.indexOf('Shortlist') + 1);
+  });
+
+  it('counts the questions from nought, as every repeated screen does', () => {
+    expect(
+      walk(TWO_ROUTES_TO_SETTLE)
+        .filter((at) => at.route === 'Route')
+        .map((at) => at.question),
+    ).toEqual([0, 1]);
+  });
+
+  it('skips it whole where every pick has one route, which is a bed of radishes', () => {
+    expect(walk(NOTHING_TO_SETTLE).map((at) => at.route)).not.toContain('Route');
+    expect(
+      nextAfter({ route: 'Shortlist', question: 0 }, NOTHING_TO_SETTLE, FIRST_GARDEN),
+    ).toBeNull();
+  });
+
+  it('steps back off the first of them to the shortlist that made the picks', () => {
+    expect(backFrom({ route: 'Route', question: 0 }, TWO_ROUTES_TO_SETTLE, FIRST_GARDEN)).toEqual({
+      route: 'Shortlist',
+      question: 0,
+    });
+  });
+
+  it('steps back onto the last of them rather than the first, from the screen after', () => {
+    expect(backFrom({ route: 'Name', question: 0 }, TWO_ROUTES_TO_SETTLE, ANOTHER_SPACE)).toEqual({
+      route: 'Route',
+      question: 1,
+    });
+  });
+
+  it('leaves the count of steps alone, because it sits inside the shortlist step', () => {
+    // The whole reason it is not a step of its own: a screen added to the line
+    // renumbers the kicker on every screen of the flow, and the number a
+    // gardener was promised at step one would change with what they ticked.
+    expect(walk(TWO_ROUTES_TO_SETTLE, ANOTHER_SPACE).at(-1)?.route).toBe('Name');
   });
 });

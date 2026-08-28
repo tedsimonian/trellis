@@ -27,11 +27,18 @@ import {
 
 describe('nothing said yet', () => {
   it('holds every answer at null, so no default is standing in for one', () => {
+    // Two of them are lists rather than answers, and empty is the absence for
+    // both: `picks` is what the gardener has ticked, and `routes` is how each of
+    // those is started, which is one entry per pick and none before there are
+    // any. Neither can be null, so neither can hold a default standing in for
+    // an answer, which is what the sweep below is guarding.
+    const lists = new Set(['picks', 'routes']);
     for (const [name, value] of Object.entries(NO_ANSWERS)) {
-      if (name === 'picks') continue;
-      expect(value).toBeNull();
+      if (lists.has(name)) continue;
+      expect(value, name).toBeNull();
     }
     expect(NO_ANSWERS.picks).toEqual([]);
+    expect(NO_ANSWERS.routes).toEqual([]);
   });
 });
 

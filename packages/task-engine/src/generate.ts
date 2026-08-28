@@ -1963,6 +1963,74 @@ function ruleThin(builder: Builder, item: ResolvedPlanting): void {
 }
 
 /**
+ * Potting on, which is the step of a plant's route the product could not carry.
+ *
+ * `pot_on` has been a declared family since the catalogue was written and there
+ * was no template for it anywhere, so `generateCandidates` could not produce one
+ * card. A gardener raising a cherry tomato under cover was told to sow it, asked
+ * what it looked like, told to harden it off and told to plant it out, and was
+ * never once told to move it out of the seed tray it had outgrown. That is the
+ * gap the captain's decision of 25 August 2026 names when it says the whole
+ * process has to be taken account of: "they may need to start from trays to sow
+ * seedlings and then transplant them into pots".
+ *
+ * **It is dated from a curated figure and never from a lead time.** Thirteen
+ * records ask for it on a stage's own `actions`, which is the same signal
+ * `ruleThin` and `ruleSupport` are dated from and the only one that could
+ * honestly date this: no consulted extension source publishes how many days
+ * after germination a seedling wants a bigger pot, and inventing one would be
+ * inventing the number this repository refuses to invent.
+ *
+ * **Two gates, and the second is the whole of what makes it a potting on.** The
+ * stage says the plant is ready, and `wasRaisedUnderCover` says the plant is in
+ * something it can outgrow rather than in the ground. Four records name both
+ * routes and carry `pot_on` on a stage all the same, so without the second gate
+ * a basil sown straight into a bed in May would be told to lift it into a pot.
+ * It is `wasRaisedUnderCover` rather than `isUnderCover`, for the reason
+ * `ruleHardenOff` reads the same one: `isUnderCover` asks a second time whether
+ * the plant is standing at the stage a raised plant waits at, and a plant is
+ * potted on well before it gets there.
+ *
+ * Nothing stops it being offered again except the answer, through
+ * `REPEAT_BY_FAMILY` and the validator's own `rejectForSettled`, which is the
+ * road `ruleSupport` already takes. The table said `once_and_already_settled`
+ * until this landed and no record gates any stage on the family, so the card
+ * would have come back on every morning of a stage that runs up to 35 days.
+ */
+function rulePotOn(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  if (stageWanting(crop, planting, 'pot_on') === null) return;
+  if (!wasRaisedUnderCover(crop, planting)) return;
+
+  const bounds = windowFor('pot_on', context.at, DAYS_PER_WEEK);
+  push(builder, {
+    planting_id: planting.id,
+    family: 'pot_on',
+    rule_id: 'pot_on.into_a_bigger_pot',
+    template_id: 'pot_on.into_a_bigger_pot',
+    slot_values: {
+      plant_name: crop.common_name.toLowerCase(),
+      container_label: containerLabel(context, planting.container_id),
+    },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      // The stage's own `actions` and nothing else, because nothing else was
+      // read. There is no size on this card, so no size is cited: the only
+      // container figure a record publishes is the final one, and the pot a
+      // seedling steps through on the way there is not curated anywhere.
+      crop_fields: ['stages.actions'],
+      crop_version: crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: 'the roots have filled the container the plant was raised in',
+    },
+  });
+}
+
+/**
  * Support, which is one physical act however long the plant stands.
  *
  * The rule is a stage gate and nothing else, which is what it always was: the
@@ -3307,6 +3375,11 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleWaterOutdoor,
   ruleWaterGreenhouse,
   ruleThin,
+  // Above hardening off and planting out, which is the order the plant's own
+  // route runs in: a seedling moves into a bigger pot, then meets the weather,
+  // then goes into the ground. Rule order is what breaks a tie when the cap
+  // binds, and all three sit at urgency 2.
+  rulePotOn,
   ruleSupport,
   rulePinch,
   rulePollinate,

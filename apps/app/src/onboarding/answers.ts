@@ -10,6 +10,7 @@ import {
   type UnitPreferences,
   type WeeklyTimeBudget,
 } from '@trellis/domain';
+import type { StartingRoute } from '@trellis/task-engine';
 
 /**
  * Everything the gardener has said so far, in one record.
@@ -59,6 +60,33 @@ export type AlreadyFilledAnswer = (typeof ALREADY_FILLED_ANSWERS)[number];
  * literal one of them can get wrong.
  */
 export const IT_IS_ALREADY_FILLED: AlreadyFilledAnswer = 'yes';
+
+/**
+ * How one picked crop is started, and whether the gardener was given a say.
+ *
+ * The answer half of the route question. `route.ts` is the judgement that makes
+ * one and every rule about it; this is only the shape, and it lives here so that
+ * `flow.ts` can count the screens step 7 has without reaching a crop record, a
+ * climate cell or the clock.
+ */
+export interface StartingAnswer {
+  /** Which crop, by the slug the pick is held under. */
+  readonly slug: string;
+  /**
+   * The route it will be started by.
+   *
+   * The product's own recommendation until the gardener moves it, which is why
+   * a screen draws it as the answer that stands: `FacingScreen` lands with south
+   * already marked for the same reason, because a screen naming one answer in
+   * words and marking none is one screen stating two answers.
+   */
+  readonly route: StartingRoute;
+  /**
+   * Whether more than one route could be planned, which is what makes this a
+   * question rather than a statement.
+   */
+  readonly asked: boolean;
+}
 
 /** Which way it faces, which is step four. `not_sure` is a first-class answer. */
 export const ASPECT_ANSWERS = ['east', 'south', 'west', 'not_sure'] as const;
@@ -118,6 +146,21 @@ export interface OnboardingAnswers {
   readonly timeBudget: WeeklyTimeBudget | null;
   /** The slugs the gardener ticked on the shortlist. Nothing is pre-ticked. */
   readonly picks: readonly string[];
+  /**
+   * How each of those crops is started, and which of them the gardener is asked
+   * about.
+   *
+   * Written where a crop is ticked rather than where it is asked, because the
+   * recommendation is a judgement about a day and the day a crop was picked is
+   * the honest one to make it on. `route.ts` owns the whole of it; this record
+   * carries what it decided, so `flow.ts` can count the screens step 7 has
+   * without reaching a crop record, a climate cell or the clock.
+   *
+   * Empty is a garden nobody has ticked anything for, and also a crop the
+   * product can recommend no route for at all: both leave `sourceForPick` on the
+   * reading it made before the question existed.
+   */
+  readonly routes: readonly StartingAnswer[];
 }
 
 /** Nothing said yet, which is where every run of the flow starts. */
@@ -139,6 +182,7 @@ export const NO_ANSWERS: OnboardingAnswers = {
   name: null,
   timeBudget: null,
   picks: [],
+  routes: [],
 };
 
 /** The named answers, with their nulls taken off. */

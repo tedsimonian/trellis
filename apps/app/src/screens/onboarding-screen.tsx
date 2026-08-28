@@ -5,7 +5,8 @@ import { roomForAFirstGarden } from '../entitlement/caps';
 import { CURRENT_ALLOWANCES } from '../entitlement/plan';
 import type { CarriedAnswers } from '../onboarding/carry-over';
 import type { EndingState } from '../onboarding/ending';
-import { stepCount } from '../onboarding/copy';
+import { NEXT, stepCount } from '../onboarding/copy';
+import { routesToAsk } from '../onboarding/route';
 import {
   countsAsAStep,
   progressOf,
@@ -17,6 +18,7 @@ import { questionAt } from '../onboarding/questions';
 import { fixedQuestionLine } from '../onboarding/what-is-fixed';
 import { useOnboarding, type OnboardingHandle } from '../onboarding/use-onboarding';
 import { Band } from '../ui/band';
+import { PrimaryButton } from '../ui/controls';
 import { OnboardingFrame } from '../ui/onboarding';
 import {
   FoundFoot,
@@ -30,6 +32,7 @@ import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
 import { FixedFoot, FixedScreen } from './onboarding/fixed';
 import { FlowFoot } from './onboarding/flow-foot';
 import { NameScreen } from './onboarding/name';
+import { RouteScreen } from './onboarding/route';
 import { FacingFoot, FacingScreen, PurposeScreen, TimeScreen } from './onboarding/plan';
 import {
   GreenhouseScreen,
@@ -141,7 +144,7 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
   Time: (flow) => ({ body: <TimeScreen flow={flow} />, foot: null, listed: false }),
   Shortlist: (flow, units) => ({
     body: <ShortlistScreen flow={flow} units={units} />,
-    foot: <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />,
+    foot: <ShortlistFoot flow={flow} />,
     listed: true,
   }),
   Plants: (flow, units) => ({
@@ -149,12 +152,57 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
     foot: null,
     listed: true,
   }),
+  Route: (flow) => ({
+    body: <RouteScreen flow={flow} />,
+    foot: <RouteFoot flow={flow} />,
+    listed: false,
+  }),
   Name: (flow) => ({
     body: <NameScreen flow={flow} />,
     foot: <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />,
     listed: false,
   }),
 };
+
+/**
+ * What sits under the shortlist, which is not always the control that ends the
+ * flow.
+ *
+ * It was, until how a crop is started became a question: on setting up the
+ * shortlist was the last screen, so its own control planted the garden. A crop
+ * the product could plan more than one route for now has a screen of its own
+ * after it, so on those gardens the shortlist steps forward instead and the last
+ * route question hands on to whatever ends the flow.
+ *
+ * Where nothing is left to ask this is exactly what it was, which is the common
+ * case: a bed of radishes and lettuce has one route each.
+ *
+ * @param props.flow - The flow.
+ */
+function ShortlistFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  if (routesToAsk(flow.state.answers.routes).length === 0) {
+    return <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />;
+  }
+  return <PrimaryButton label={NEXT} onPress={flow.next} />;
+}
+
+/**
+ * What sits under a route question, which is a control on the last of them only.
+ *
+ * Setting up ends on these, so the last one carries the control that ends every
+ * flow; every other route question is answered by choosing, and choosing is the
+ * whole act. Adding a bed ends on the name it asks for, so none of its route
+ * questions carries one.
+ *
+ * Returning nothing rather than a shut control is the frame's own rule: it draws
+ * no foot at all where a screen has none.
+ *
+ * @param props.flow - The flow.
+ */
+function RouteFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element | null {
+  if (!flow.routeEndsTheFlow) return null;
+  return <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />;
+}
 
 /** Where a flow stands, as the one control that ends it sees it. */
 function endingStateOf(flow: OnboardingHandle): EndingState {

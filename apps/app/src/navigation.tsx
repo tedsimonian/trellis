@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAccount } from './account';
 import { deviceDateOf } from './day/calendar';
 import { moveOfferedBy } from './day/moving';
+import { weatherOf } from './day/season';
 import { theDayStillCarries } from './day/still-carries';
 import { useDay } from './day/use-day';
 import { BACK, TAB_LABELS } from './day/copy';
@@ -1003,6 +1004,10 @@ function AddPlantingRoute({
       groups={plantGroups(space, season.crops, season.climate, today)}
       onLeave={back}
       roomLeft={caps.plantings.left}
+      // The season's own reading for today rather than a fresh one, because the
+      // question asked here is about the day the gardener is standing in and the
+      // plan behind this screen was built against that same forecast.
+      soilTemperatureC={weatherOf(season, today)?.soil_temperature_c ?? null}
       space={space}
       timeBudget={season.timeBudget}
       units={units.preferences}

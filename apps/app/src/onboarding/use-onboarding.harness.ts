@@ -7,6 +7,7 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { depthBands, lengthBands } from './bands';
 import { shortlistFrom } from './facts';
+import { routesAfterPicks } from './route';
 import {
   FLOW_KINDS,
   ONBOARDING_ROUTES,
@@ -181,8 +182,53 @@ function pickedFrom(answers: OnboardingAnswers): readonly string[] {
  */
 const TODAY = new Date(`${deviceDateOf(now())}T00:00:00.000Z`);
 
-/** Everything a gardener would have said by the last screen. */
-const SEEDED_ANSWERS: OnboardingAnswers = { ...ANSWERED, picks: pickedFrom(ANSWERED) };
+/** Which crops the shutter opens with ticked. */
+const SEEDED_PICKED = pickedFrom(ANSWERED);
+
+/**
+ * Everything a gardener would have said by the last screen.
+ *
+ * **The routes are seeded off the picks rather than left empty**, because a
+ * gardener holding three ticks holds one route answer per tick: the reducer
+ * writes them the moment a crop is ticked, so an empty list beside three picks
+ * is a state the flow cannot reach and the shortlist's own foot would be drawn
+ * from it. They are built by the same `routesAfterPicks` the reducer calls,
+ * against the same day the ticks were chosen against, so the recommendation in
+ * the picture is the one the product really makes for that bed on that day.
+ *
+ * The judgement carries no soil reading, which is what setting up carries: the
+ * forecast arrives with the garden, so there is none to read until the garden
+ * exists and `judgementFrom` says so where the real flow builds one.
+ *
+ * **Whether there is a route question at all moves with the day**, as the ticks
+ * themselves already do: measured over the 2027 Minneapolis year, the shortlist
+ * offers something on 242 days and one of its crops carries a route question on
+ * 227 of them, the fifteen exceptions running 16 to 30 August. So the shortlist
+ * is photographed with its stepping-forward control on most of the year and with
+ * the control that plants the garden inside that fortnight, which is what a
+ * gardener really meets on each of those days. That is the same day-dependence
+ * this fixture already has rather than a new one: the frozen reading beside it
+ * says "starting in August" and ticks one crop, because August is when it was
+ * taken.
+ */
+const SEEDED_ANSWERS: OnboardingAnswers = {
+  ...ANSWERED,
+  picks: SEEDED_PICKED,
+  routes: routesAfterPicks({
+    held: [],
+    picks: SEEDED_PICKED,
+    catalogue: Object.values(CROP_CATALOGUE),
+    judgement:
+      ANSWERED.place === null || ANSWERED.exposure === null
+        ? null
+        : {
+            climate: ANSWERED.place.climate,
+            exposure: ANSWERED.exposure,
+            at: TODAY,
+            soilTemperatureC: null,
+          },
+  }),
+};
 
 /** Whether this is a route the flow has, so a mistyped flag draws nothing odd. */
 function isRoute(name: string | undefined): name is OnboardingRoute {

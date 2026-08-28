@@ -208,14 +208,52 @@ export type SowingOutlook =
    */
   | { readonly kind: 'never_reaches_the_ground' };
 
+/**
+ * Why one way of starting a crop here is not one the product could plan.
+ *
+ * Named rather than left as a filter, because two readers want two different
+ * things from the same judgement. `sowingOutlookFor` wants to know whether
+ * anything is left, and drops a blocked way exactly as it always did; the route
+ * question in `starting.ts` wants to say out loud that a gardener cannot raise
+ * this crop under cover here and why, because a route missing from a list of
+ * three says nothing at all.
+ *
+ * **The order they are applied in is the order `sowingOutlookFor` used to
+ * filter in**, and moving it changes that function's answer. The space is asked
+ * first, then whether the plants could reach the ground, and a curated figure
+ * marked low is read last: a way the space cannot take is `needs_outdoors`
+ * whether or not a figure behind it was also marked low.
+ */
+export type WayBlocked =
+  /**
+   * The seed would go straight into a place that holds no final position.
+   *
+   * A dwelling, which has no ground in it. `canHoldAFinalPosition` is the one
+   * definition and both this and `ruleSowDirect` read it.
+   */
+  | 'no_final_position_here'
+  /**
+   * The plants would be raised under cover and the product has no curated route
+   * from the tray into the ground here.
+   *
+   * `reachesTheGround` is that judgement, and it moves with the roof: a record
+   * marking its hardening-off period low can still be planted out under glass.
+   */
+  | 'never_reaches_the_ground'
+  /**
+   * A curated figure this way rests on is marked low, so the record has asked
+   * the product to stay silent about it.
+   */
+  | 'figures_are_missing';
+
 /** One way of starting this crop here this year, and what became of it. */
-interface SowingWay {
+export interface SowingWay {
   /** The first day it is open. */
   readonly opens: Date;
   /** The last day it is open. */
   readonly closes: Date;
-  /** True when the record has asked the product to stay silent about this way. */
-  readonly silenced: boolean;
+  /** Why the product could not plan it, or null where it could. */
+  readonly blocked: WayBlocked | null;
   /**
    * True where the seed starts in a tray rather than in its final position.
    *
@@ -250,7 +288,8 @@ function outdoorWays(crop: CropRecord, climate: ClimateCell, year: number): read
   return outdoorSowWindows(crop, climate, year, weeks).map((window) => ({
     opens: window.opens,
     closes: window.closes,
-    silenced: silencingField(crop, sowDirectFields(crop, window)) !== null,
+    blocked:
+      silencingField(crop, sowDirectFields(crop, window)) === null ? null : 'figures_are_missing',
     underCover: false,
   }));
 }
@@ -275,26 +314,20 @@ function indoorWay(crop: CropRecord, climate: ClimateCell, year: number): Sowing
   return {
     opens: window.opens,
     closes: window.closes,
-    silenced: silencingField(crop, SOW_INDOOR_FIELDS) !== null,
+    blocked: silencingField(crop, SOW_INDOOR_FIELDS) === null ? null : 'figures_are_missing',
     underCover: true,
   };
 }
 
-/** Every way this crop's record states of starting it here this year. */
-function waysFor(crop: CropRecord, climate: ClimateCell, year: number): readonly SowingWay[] {
-  const indoor = indoorWay(crop, climate, year);
-  const outdoor = outdoorWays(crop, climate, year);
-  return indoor === null ? outdoor : [...outdoor, indoor];
-}
-
 /**
- * The ways this space can take, out of the ways the record states.
+ * What this space does to one way the record states, or null where nothing.
  *
  * The whole of what an exposure decides, and it decides it in one place. A tray
  * under cover is a tray wherever the space is, so `ruleSowIndoor` gates on
  * nothing about the space at all; seed into its final position needs a place to
  * be final, which an open bed and a bed under glass both are and a dwelling is
- * not.
+ * not. A tray is then only worth raising where the plants could reach the
+ * ground afterwards, because sowing under cover is a promise to plant out.
  *
  * **The exposure is the whole of what this can ask.** `ruleSowDirect` asks a
  * second question about the container the seed would go into, because a
@@ -303,12 +336,52 @@ function waysFor(crop: CropRecord, climate: ClimateCell, year: number): readonly
  * windowsill tray to an indoor space alone, so no space a gardener can build
  * through the flow can make the two answers differ.
  *
- * @param ways - Every way the record states, dated.
+ * @param crop - The curated record.
+ * @param way - One way the record states.
  * @param exposure - What the space is exposed to.
- * @returns The ways that space could really be offered.
+ * @returns The way's block, or null where the space takes it.
  */
-function waysHere(ways: readonly SowingWay[], exposure: Exposure): readonly SowingWay[] {
-  return canHoldAFinalPosition(exposure) ? ways : ways.filter((way) => way.underCover);
+function blockedHere(crop: CropRecord, way: SowingWay, exposure: Exposure): WayBlocked | null {
+  if (!way.underCover) return canHoldAFinalPosition(exposure) ? null : 'no_final_position_here';
+  return reachesTheGround(crop, exposure) ? null : 'never_reaches_the_ground';
+}
+
+/**
+ * Every way this crop's record states of starting it here this year, with what
+ * became of each.
+ *
+ * **The space is read before the record's own confidence**, which is the order
+ * `sowingOutlookFor` filtered in before a way carried its reason, and moving it
+ * would move that function's answer: a direct sowing into a dwelling is
+ * `needs_outdoors` whether or not a figure behind it was also marked low.
+ *
+ * Exported because the route question in `starting.ts` names the ways a
+ * gardener cannot take as well as the ones they can, and a second derivation of
+ * which ways exist is exactly how the shortlist and the rules that release a
+ * sowing job came to disagree about one crop three times running.
+ *
+ * @param crop - The curated record.
+ * @param climate - The cell being planned against, guard already applied.
+ * @param at - The day being asked about, whose year the windows are dated in.
+ * @param exposure - What the space the crop would go into is exposed to.
+ * @returns One entry per way the record states, in no particular order.
+ */
+export function sowingWaysFor(
+  crop: CropRecord,
+  climate: ClimateCell,
+  at: Date,
+  exposure: Exposure,
+): readonly SowingWay[] {
+  const year = at.getUTCFullYear();
+  const indoor = indoorWay(crop, climate, year);
+  const stated =
+    indoor === null
+      ? outdoorWays(crop, climate, year)
+      : [...outdoorWays(crop, climate, year), indoor];
+  return stated.map((way) => {
+    const here = blockedHere(crop, way, exposure);
+    return here === null ? way : { ...way, blocked: here };
+  });
 }
 
 /** The last of these ways to close, or null where there are none. */
@@ -366,7 +439,7 @@ function lastDayTaken(ways: readonly SowingWay[]): Date | null {
  * @returns Available where one of them is real, silent where none is.
  */
 function whileSomethingIsAhead(ahead: readonly SowingWay[], at: Date): SowingOutlook {
-  const real = ahead.filter((way) => !way.silenced);
+  const real = ahead.filter((way) => way.blocked === null);
   const opens = earliestOpening(real);
   if (opens === null) return { kind: 'silenced' };
   return {
@@ -374,29 +447,6 @@ function whileSomethingIsAhead(ahead: readonly SowingWay[], at: Date): SowingOut
     opens: opens.getTime() > at.getTime() ? opens : null,
     closes: lastDayTaken(real),
   };
-}
-
-/**
- * The ways whose plants could really reach the ground here.
- *
- * A seed sown where it will grow is already in the ground, so only the tray is
- * ever in question, and the answer is the same for every crop the record raises
- * that way. Cantaloupe and watermelon are the case: both mark their
- * hardening-off period low and both publish a direct sowing, so dropping the
- * tray leaves a real route into the season rather than nothing.
- *
- * @param crop - The curated record.
- * @param ways - The ways this space could take.
- * @param exposure - What the space is exposed to.
- * @returns The ways left, which is all of them wherever the move can be made.
- */
-function waysReachingTheGround(
-  crop: CropRecord,
-  ways: readonly SowingWay[],
-  exposure: Exposure,
-): readonly SowingWay[] {
-  if (reachesTheGround(crop, exposure)) return ways;
-  return ways.filter((way) => !way.underCover);
 }
 
 /**
@@ -434,18 +484,18 @@ export function sowingOutlookFor(
   at: Date,
   exposure: Exposure,
 ): SowingOutlook {
-  const stated = waysFor(crop, climate, at.getUTCFullYear());
+  const stated = sowingWaysFor(crop, climate, at, exposure);
   if (stated.length === 0) return { kind: 'available', opens: null, closes: null };
 
-  const here = waysHere(stated, exposure);
+  const here = stated.filter((way) => way.blocked !== 'no_final_position_here');
   if (here.length === 0) return { kind: 'needs_outdoors' };
 
-  const ways = waysReachingTheGround(crop, here, exposure);
+  const ways = here.filter((way) => way.blocked !== 'never_reaches_the_ground');
   if (ways.length === 0) return { kind: 'never_reaches_the_ground' };
 
   const ahead = ways.filter((way) => !lastDayHasPassed(way.closes, at));
   if (ahead.length > 0) return whileSomethingIsAhead(ahead, at);
 
-  const last = latestOf(ways.filter((way) => !way.silenced));
+  const last = latestOf(ways.filter((way) => way.blocked === null));
   return last === null ? { kind: 'silenced' } : { kind: 'shut', on: last.closes };
 }

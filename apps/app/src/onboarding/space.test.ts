@@ -1,3 +1,4 @@
+import type { StartingRoute } from '@trellis/task-engine';
 import { defaultUnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
@@ -326,11 +327,79 @@ describe('where a planting of each crop was raised', () => {
     expect(space.plantings.map((planting) => planting.raised_under_cover)).toStrictEqual([false]);
   });
 
-  it('is absent on a planting onboarding writes for a crop the record does not settle', () => {
+  it('is absent on a planting onboarding writes for a crop nothing has answered', () => {
+    // Which is a garden written before the question existed, and is what every
+    // planting in the account still carries. The reading below is what settles
+    // one now.
     const space = build({ ...OUTDOOR, picks: ['broccoli'] });
 
     expect(space.plantings.map((planting) => planting.raised_under_cover)).toStrictEqual([
       undefined,
     ]);
+  });
+});
+
+describe('the sixteen the gardener now answers for themselves', () => {
+  /** The crops whose own record cannot settle where the seed went. */
+  const BOTH_ROUTES: readonly string[] = Object.values(CROP_CATALOGUE)
+    .filter((crop) => raisedUnderCoverFor(crop, 'seed') === undefined)
+    .map((crop) => crop.slug);
+
+  /** The answers, with one crop picked and one route settled for it. */
+  function answered(slug: string, route: StartingRoute): CompletedAnswers {
+    return {
+      ...OUTDOOR,
+      picks: [slug],
+      routes: [{ slug, route, asked: true }],
+    };
+  }
+
+  it('writes the tray onto every one of them when that is what was pressed', () => {
+    for (const slug of BOTH_ROUTES) {
+      const space = build(answered(slug, 'under_cover'));
+      expect(space.plantings[0]?.raised_under_cover, slug).toBe(true);
+      expect(space.plantings[0]?.source, slug).toBe('seed');
+    }
+  });
+
+  it('writes the bed onto every one of them when that is what was pressed', () => {
+    for (const slug of BOTH_ROUTES) {
+      const space = build(answered(slug, 'where_it_grows'));
+      expect(space.plantings[0]?.raised_under_cover, slug).toBe(false);
+      expect(space.plantings[0]?.source, slug).toBe('seed');
+    }
+  });
+
+  it('writes a bought plant where that is what was pressed, whatever the record sows', () => {
+    for (const slug of BOTH_ROUTES) {
+      const space = build(answered(slug, 'bought_plants'));
+      expect(space.plantings[0]?.source, slug).toBe('seedling');
+      expect(space.plantings[0]?.raised_under_cover, slug).toBe(true);
+    }
+  });
+
+  it('leaves none of them for a sowing job to settle months later', () => {
+    // The defect this closes: every one of these was written with the column
+    // absent, and whichever of the two sowing jobs the gardener answered first
+    // decided it, with nothing on any screen having asked.
+    for (const slug of BOTH_ROUTES) {
+      const space = build(answered(slug, 'under_cover'));
+      expect(space.plantings[0]?.raised_under_cover, slug).not.toBeUndefined();
+    }
+  });
+
+  it('answers a crop the record could already settle, without contradicting it', () => {
+    // A radish is only ever sown where it grows, so it is never asked about and
+    // the answer the flow carries agrees with the record.
+    const space = build(answered('radish', 'where_it_grows'));
+    expect(space.plantings[0]?.raised_under_cover).toBe(false);
+  });
+
+  it('honours a route the gardener chose against the record own reading', () => {
+    // The product suggests and never gates: a gardener who says they will buy
+    // radish plants gets a planting that says so, and the acquisition job that
+    // follows from it, rather than the sowing the record would have offered.
+    const space = build(answered('radish', 'bought_plants'));
+    expect(space.plantings[0]?.source).toBe('seedling');
   });
 });
