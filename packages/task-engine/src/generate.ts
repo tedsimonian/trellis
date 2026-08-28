@@ -822,10 +822,15 @@ function sowDirectCopy(
     plant_name: crop.common_name.toLowerCase(),
     container_label: containerLabel(context, planting.container_id),
     sow_depth: crop.sowing.sow_depth_mm.max,
-    // Left out where the record states no standing spacing, which every curated
-    // record does state today. `spacing` is a required slot on both templates
-    // and the card body writes it, so the validator refuses the candidate rather
-    // than telling a gardener to thin the row to nothing.
+    // Unreachable by construction, and `propagation-completeness` in
+    // `packages/crop-schema/src/lint.ts` is what makes it so: a record that
+    // publishes `direct_sow` and states no standing spacing is refused rather
+    // than curated. That rule holds the whole argument, including why the
+    // spacing is refused where the germination minimum below is given a template
+    // of its own instead. The branch stays because the schema marks the field
+    // optional, and leaving the slot out is still the right answer for a record
+    // that never passed `pnpm crops:validate`: the validator drops the candidate
+    // rather than the card telling a gardener to thin the row to nothing.
     ...(spacing === undefined ? {} : { spacing: spacing.max }),
   };
 

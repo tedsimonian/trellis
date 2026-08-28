@@ -2240,6 +2240,15 @@ The frost date is unchanged under glass, per plan sections 6.1 and 6.6.
 For radish the second is four times the first, so reusing one for the other loses most of the row.
 Many extension sources publish a seeding rate rather than a distance, such as four to five seeds per foot; a rate is not this field, and the sowing figure is absent on the two records no source gives a distance for.
 
+**A record that publishes `direct_sow` has to publish `spacing_in_row_cm`, and `propagation-completeness` in `packages/crop-schema/src/lint.ts` refuses one that does not.**
+`spacing` is a required slot on both direct sowing templates and both state it twice, in the card body and again in the instruction, so a record omitting the figure produced a candidate `rejectForMissingSlots` dropped: the crop was chosen, no sowing card was ever offered for it, and there was no Done to press.
+Nothing surfaces a validator rejection to a gardener, so it was silent in both directions.
+**This is the case where the record is refused rather than given a template of its own, and the germination minimum beside it is the case where it is not.**
+A crop publishing no `soil_temp_germination_min_c` takes `sow.direct.open_window_unread`, which is the same job with the figure and the half-sentence stating it removed, because that absence is real: eight of the thirty-five records publish no minimum, no consulted source states one for those crops, and a sowing still stands honestly on the calendar without it.
+A standing spacing is not that. All thirty-five records publish it, it is the one spacing figure this product ever states to anybody, and it is what `plantCountFor` derives a container's plant count from and what `ruleThin` has nothing to ask for without.
+A direct sowing with no standing spacing is a row of seed the product cannot say what to thin to, so the honest answer is that the record may not exist rather than that the card goes quiet about it.
+`packages/task-engine/src/spacing-a-direct-sowing-rests-on.test.ts` measures the silence against what the engine really releases and ties it to the linter that now makes it unreachable.
+
 **A citation is a claim, and one low-confidence field silences the whole task.**
 `packages/task-engine/src/validate.ts` rejects a candidate outright when any field it cites is marked `low`, so a rule cites the fields it actually used rather than a bibliography.
 `ruleHarvest` cited `harvest.harvest_window_days`, which every record marks `low` because no consulted extension source publishes a picking period in days for a home garden, and the product therefore told nobody to pick anything.
