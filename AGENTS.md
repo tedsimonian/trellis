@@ -1442,15 +1442,26 @@ Reconnecting automatic building is the captain's decision and nobody else's, rat
 `--ref <branch>` asks EAS to run the pipeline from a branch in the project's own connected git repository, and with no connection there is no repository for it to resolve against, so every `--ref` form this repository used to give is now a command somebody will try and watch fail.
 The flag is gone from both commands below, and what replaces it is a discipline rather than a flag.
 
-**Whoever builds makes the local copy exactly what is on `develop` first, because the upload is the working copy.**
+**Whoever builds proves the local copy is exactly what is on `develop` first, because the upload is the working copy.**
 `eas workflow:run` packages the entire local project directory and sends it to EAS unless `--ref` is used, so an uncommitted experiment, a half-finished branch or a stale checkout is what gets built and what reaches the `develop` channel.
-Nothing in the tooling checks this and nothing can, so it is the person's own step:
+Nothing in the tooling checks this and nothing can, so it is the person's own step.
+Every command below either reports or refuses, and none of them writes over anything:
 
 ```
 git fetch origin develop
-git checkout develop && git reset --hard origin/develop
-git status --short    # this must print nothing at all
+git checkout develop            # refuses on a dirty tree rather than discarding it
+git merge --ff-only origin/develop
+git status --short              # this must print nothing at all
+git rev-parse HEAD origin/develop   # these two must print the same hash
 ```
+
+**Never reach for `git reset --hard` to make one of those pass.**
+The build is run from the captain's own checkout rather than from a disposable worktree, so a hard reset throws away work that lives nowhere else, and it makes the `git status` check after it vacuous: it is the one command that can turn a real answer into a clean one without anything being fixed.
+Each refusal is telling you something instead.
+A checkout that refuses means there is uncommitted work to commit, or to set aside on a branch of its own.
+A `--ff-only` merge that refuses means this branch has diverged from the remote, so the right answer is to find out how before shipping it.
+And `git status --short` printing anything at all means the upload would carry it, which is the whole reason the line is there; it prints an untracked file as readily as a modified one, and the upload carries both, so a clean tree is the thing being proved rather than the thing being arranged.
+The two hashes are the same proof "Before you branch" already asks for at the other end of a change, said here about the copy that is about to be uploaded rather than about the copy a branch is cut from.
 
 Then run the development pipeline:
 
@@ -1458,12 +1469,14 @@ Then run the development pipeline:
 pnpm eas workflow:run .eas/workflows/develop-android.yml
 ```
 
-The production one is the same discipline against `main`, after the release procedure has put the work there:
+The production one is the same five checks against `main`, after the release procedure has put the work there:
 
 ```
 git fetch origin main
-git checkout main && git reset --hard origin/main
-git status --short    # this must print nothing at all
+git checkout main
+git merge --ff-only origin/main
+git status --short              # this must print nothing at all
+git rev-parse HEAD origin/main  # these two must print the same hash
 pnpm eas workflow:run .eas/workflows/production-android.yml
 ```
 
