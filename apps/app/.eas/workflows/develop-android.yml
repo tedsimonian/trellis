@@ -16,10 +16,17 @@
 #
 # Run it from a terminal:
 #
-#   pnpm eas workflow:run .eas/workflows/develop-android.yml --ref develop
+#   pnpm eas workflow:run .eas/workflows/develop-android.yml
 #
-# `--ref` runs the pipeline from exactly what that branch holds, rather than
-# uploading this working copy. What to weigh before spending a build is written
+# The Expo GitHub connection was removed on 22 August 2026, so `--ref develop`
+# no longer resolves against anything and the command it used to appear in
+# fails. Without it, `eas workflow:run` packages the entire local project
+# directory and uploads that, so what gets built is this working copy and
+# nobody but the person running it can check that. Make the local copy exactly
+# what is on `develop` first, with a clean `git status`. This file is kept
+# rather than deleted while the connection is off: it is the record of the
+# pipeline's shape and it becomes runnable from a branch again the day a
+# connection is restored. What to weigh before spending a build is written
 # once, in AGENTS.md under "Shipping a build is a deliberate act".
 #
 # The shape inside the run is unchanged, because the cost control the captain
