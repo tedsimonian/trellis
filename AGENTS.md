@@ -3384,8 +3384,15 @@ That took all eighteen onboarding pairs off the comparison for a day on 18 Augus
 `readsTheRealDatabase` in `tools/visual-harness/src/surfaces.ts` is the rule and `surfaces.test.ts` runs it over the catalogue, so the next omission is a failed test rather than a lost day; `GARDEN_OUT_OF_REACH_SCREEN` in `ready.ts` is the second half, which ends such a wait in seconds and names the two files to fix.
 `apps/app/src/garden/restore.harness.ts` is keyed on the read's own three answers so a fourth cannot be added without covering it.
 
-**Neither command belongs in CI.**
-They start servers and a browser, and the workflow below is deliberately one that needs no service and no credential.
+**Neither command belongs in `ci.yml`.**
+They start servers and a browser, and that workflow is deliberately one that needs no service and no credential.
+`.github/workflows/visual-comparison.yml` is where the comparison runs instead, on the pull request alone, and it reports rather than gates; see "Continuous integration".
+
+**Two versions stand between a commit and a picture, and the workflow pins both.**
+`chrome-devtools-axi` is the wrapper the harness spawns by name and `chrome-devtools-mcp` is the browser server that wrapper talks to, and the wrapper resolves its server per spawn: the `CHROME_DEVTOOLS_AXI_MCP_PATH` variable, then a global install, then `npx -y chrome-devtools-mcp@latest`.
+A clean runner has neither of the first two, so pinning the wrapper alone protected nothing that draws a picture and every run pulled whatever was newest that morning.
+`chrome-devtools-mcp@1.8.0` published on 25 August 2026 and made `pageId` required on every tool call, which the wrapper does not send: `snapshot` answers `MCP error -32602` and **`screenshot` prints its destination path, exits 0 and writes no file at all**, so the failure reads as a picture rather than as an error.
+Both are pinned in the workflow's `env` block, the server is installed globally where the wrapper's own auto-detection finds it, and a step ahead of the capture asks `resolveTransportSpec` what the wrapper would really spawn and fails the run on an answer naming `npx`.
 
 **Pass `--port` when another session in this pool may be capturing.**
 Both worktrees serve the same app on the same default port, and a neighbour freeing that port ends your run part way through a capture.
@@ -3408,6 +3415,8 @@ That workflow checks the code, and the EAS workflows build and ship the app.
 The split is deliberate and there is no Expo token in GitHub: EAS runs its own workflows on its own infrastructure, and since 18 August 2026 a person starts each one from a terminal rather than the Expo GitHub App starting it on a push.
 See "Shipping a build is a deliberate act" for why, and for the two commands.
 Anything that builds, tests on a device or publishes an update belongs in `apps/app/.eas/workflows/`, never in `.github/workflows/`.
+
+`.github/workflows/visual-comparison.yml` is the one workflow that starts a service, because it drives a dev server and a browser; it runs on the pull request alone, it reports rather than gates, and it pins both the browser wrapper and the browser server underneath it. See "The visual harness".
 
 `scripts/dev-setup.sh` is the prerequisites walkthrough for a new machine, and `--check` reports what is in place without changing anything.
 Everything above its `STAGES` marker is a shared library that is identical across every script of its kind, so never hand-edit that part.
