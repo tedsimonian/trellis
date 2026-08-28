@@ -292,6 +292,15 @@ Over three hours the project answered 1,360 HTTP 500s across 51 branches and 29 
 The two readings before it, on 2026-08-19, found the opposite: nothing had synced since 2026-08-13 in any environment, which is why the production stand-down deployed that morning and left both crons firing.
 So the Inngest half of the integration was repaired between those two dates, and the condition it then started publishing was the wrong one.
 
+**A deployment still reaches the route, and whether Inngest accepted the sync is not knowable from here.**
+Read on 29 August 2026 off the project's own runtime log, read-only, over the seven days to that date.
+`/api/inngest` answered 164 times on `develop` and between three and six times each on four pull request branches, and the same window filtered to error, fatal and warning level returned no rows at all.
+Three calls in a burst is the shape of the `GET`, `PUT` and `POST` the 2026-08-22 reading measured, so deployments are still calling the route and the 1,360-an-hour failure above has stopped, which is what "Preview is stood down" and `refuseUnrunnableSchedules` were merged for.
+Those are grouped counts and not the log lines behind them: individual lines fall outside the plan's runtime-log retention within a day or so, so a later reader gets the counts and not the methods, and the burst shape is read off the counts rather than off a `PUT` seen again.
+**That reading cannot say whether Inngest holds an app for any of those branches**, because a sync is Inngest accepting the `PUT` rather than this route answering it, and the list of apps and enabled environments is on the Inngest dashboard.
+Nothing in this repository reaches that dashboard and no credential here can, so only whoever holds that account can settle it, and archiving an app that already holds a cron is settled there too.
+The Vercel half was read from a machine already logged in to the Vercel account, which is not a credential this repository carries either.
+
 **Which is why the function list is the only thing standing between a deployment and an hourly cron.**
 It is read at the `PUT` and never again, and a wrong list is not a failed deploy: it is a green sync followed by a failure every hour in an environment nobody opens.
 "Where the hourly crons run" above says what refuses that at the sync itself.
