@@ -743,6 +743,11 @@ A cold bridge did not help and neither did a fresh session name, because the ver
 The wrapper resolves `CHROME_DEVTOOLS_AXI_MCP_PATH` first, then a global install, then `npx chrome-devtools-mcp@latest`, so installing a known-good `chrome-devtools-mcp` globally settles it for every session with no variable to remember, and the variable is the way to pin one copy for one run.
 So a harness run that fails at the very first command is worth one check of the browser on its own before it is read as anything about this repository.
 
+**`.github/workflows/visual-comparison.yml` pins both of them, and pinning the wrapper alone protected nothing.**
+It had pinned the wrapper since the workflow was written, and a clean runner has neither the variable nor a global install, so every run took the third route and pulled whatever was newest that morning.
+The workflow installs the pinned `chrome-devtools-mcp` globally as well, where the wrapper's own auto-detection finds it, and then proves the wrapper really would spawn that copy before it takes a picture: it asks `resolveTransportSpec` rather than restating the resolution rules, and a resolution naming `npx` fails the run.
+That check is there because this failure does not read as one: `screenshot` under a server the wrapper cannot talk to prints the destination path, exits 0 and writes no file.
+
 **One checkout at a time on the app port.**
 A dev server that is already answering is reused, and the harness first asks it which checkout it is serving.
 A neighbouring worktree's server is refused by name rather than photographed, since the two serve the same app under the same address and nothing else would tell them apart.
