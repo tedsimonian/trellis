@@ -148,7 +148,7 @@ Other commands:
 | `pnpm app:build:android`       | An installable Android APK on EAS, on the `development` profile. See "The phone app".                                                                                                                       |
 | `pnpm app:build:develop`       | The same, on the `develop` profile.                                                                                                                                                                         |
 | `pnpm app:update`              | Publishes a JavaScript-only update to the `develop` branch.                                                                                                                                                 |
-| `pnpm eas workflow:run <file>` | Runs one EAS pipeline by hand, which is the only way either shipping pipeline starts. See "Shipping a build is a deliberate act".                                                                           |
+| `pnpm eas workflow:run <file>` | Runs one EAS pipeline by hand, uploading this working copy, which is the only way either shipping pipeline starts. See "Shipping a build is a deliberate act".                                              |
 | `pnpm app:env:push`            | Copies the public half of `.env` and `.env.production` up to the three EAS environments.                                                                                                                    |
 | `pnpm eas <command>`           | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                                                                                                                             |
 | `pnpm shots:app`               | Photographs every app surface the app has, light and dark. `pnpm shots compare` judges them against the frozen pictures. See "The visual harness".                                                          |
@@ -1438,21 +1438,50 @@ The captain's direction of 18 August 2026: automatic building was disconnected o
 So neither shipping pipeline declares a trigger of any kind, and neither can start itself.
 Reconnecting automatic building is the captain's decision and nobody else's, rather than a convenience to be restored while tidying.
 
-Run the development pipeline against what is on `develop`:
+**The Expo GitHub connection was removed on 22 August 2026, so every run uploads this working copy.**
+`--ref <branch>` asks EAS to run the pipeline from a branch in the project's own connected git repository, and with no connection there is no repository for it to resolve against, so every `--ref` form this repository used to give is now a command somebody will try and watch fail.
+The flag is gone from both commands below, and what replaces it is a discipline rather than a flag.
+
+**Whoever builds proves the local copy is exactly what is on `develop` first, because the upload is the working copy.**
+`eas workflow:run` packages the entire local project directory and sends it to EAS unless `--ref` is used, so an uncommitted experiment, a half-finished branch or a stale checkout is what gets built and what reaches the `develop` channel.
+Nothing in the tooling checks this and nothing can, so it is the person's own step.
+Every command below either reports or refuses, and none of them writes over anything:
 
 ```
-pnpm eas workflow:run .eas/workflows/develop-android.yml --ref develop
+git fetch origin develop
+git checkout develop            # refuses on a dirty tree rather than discarding it
+git merge --ff-only origin/develop
+git status --short              # this must print nothing at all
+git rev-parse HEAD origin/develop   # these two must print the same hash
 ```
 
-and the production one against a release that is already on `main`:
+**Never reach for `git reset --hard` to make one of those pass.**
+The build is run from the captain's own checkout rather than from a disposable worktree, so a hard reset throws away work that lives nowhere else, and it makes the `git status` check after it vacuous: it is the one command that can turn a real answer into a clean one without anything being fixed.
+Each refusal is telling you something instead.
+A checkout that refuses means there is uncommitted work to commit, or to set aside on a branch of its own.
+A `--ff-only` merge that refuses means this branch has diverged from the remote, so the right answer is to find out how before shipping it.
+And `git status --short` printing anything at all means the upload would carry it, which is the whole reason the line is there; it prints an untracked file as readily as a modified one, and the upload carries both, so a clean tree is the thing being proved rather than the thing being arranged.
+The two hashes are the same proof "Before you branch" already asks for at the other end of a change, said here about the copy that is about to be uploaded rather than about the copy a branch is cut from.
+
+Then run the development pipeline:
 
 ```
-pnpm eas workflow:run .eas/workflows/production-android.yml --ref main
+pnpm eas workflow:run .eas/workflows/develop-android.yml
 ```
 
-`--ref` runs the pipeline from exactly what that branch holds rather than uploading this working copy, so an uncommitted experiment cannot reach the `develop` channel by accident.
-EAS resolves the ref through the project's own GitHub connection, so where that connection is off, check the branch out clean and run the same command without the flag.
+The production one is the same five checks against `main`, after the release procedure has put the work there:
+
+```
+git fetch origin main
+git checkout main
+git merge --ff-only origin/main
+git status --short              # this must print nothing at all
+git rev-parse HEAD origin/main  # these two must print the same hash
+pnpm eas workflow:run .eas/workflows/production-android.yml
+```
+
 `pnpm app:build:develop` is the other route and is not the same one: it builds an APK unconditionally, with no fingerprint comparison in front of it, so it always spends a build.
+It uploads the working copy too, so the same discipline is owed before it.
 
 **Batch the work, then spend one run.**
 Three things are worth knowing before starting either pipeline, and none of them costs anything to check.
@@ -1462,16 +1491,17 @@ And whether `pnpm app:env:push` has run since any value changed, because the fin
 
 **The pipeline lives on EAS, not in GitHub Actions.**
 `apps/app/.eas/workflows/` holds the workflow files, beside `eas.json` as Expo requires.
-Because the app is not at the repository root, the project's GitHub settings on expo.dev need `Base directory` set to `apps/app`, otherwise nothing is found.
 `develop-android.yml` and `production-android.yml` are one pipeline written twice: each fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
-They differ only in the environment, the profile and the update branch, and in the git branch a person runs them against, so change one and change the other.
+They differ only in the environment, the profile and the update branch, and in the git branch a person checks out before running them, so change one and change the other.
+Neither file is deleted while the connection is off, because the file is the record of the pipeline's shape and both become runnable from a branch again the day a connection is restored; only the way a person starts one has changed.
+Where a connection does come back, `Base directory` in the project's GitHub settings on expo.dev has to be `apps/app`, because the app is not at the repository root and otherwise nothing is found.
 
 **The fingerprint stops a build from inside a run; the absent trigger stops the run.**
 They are two different jobs and neither replaces the other, which is why the captain's cost control is on the trigger and the pipeline's shape is untouched.
 A paths filter was the outside control once and was wrong twice over: it let the pipeline skip itself in silence, because a merge commit whose tip changes no file matches no path, and it was wrong about the app as well, since the bundle carries the workspace packages and the generated season.
 It is gone along with the push trigger it filtered.
 `apps/app/eas-workflows.test.ts` reads the shipped YAML and proves the absence rather than tolerating it: the two files must declare no `on` key at all, and no workflow in the directory may declare a trigger kind that fires without somebody asking.
-`e2e-test-android.yml` builds an APK and runs the flows in `apps/app/.maestro/`, and it is manual for a reason of its own, which is that a `maestro` job needs a paid Expo plan.
+`e2e-test-android.yml` builds an APK and runs the flows in `apps/app/.maestro/`, and it is manual for two reasons now: a `maestro` job needs a paid Expo plan, and the trigger it keeps commented out is a `pull_request` one, which fires through the GitHub connection that was removed on 22 August 2026 and so would do nothing if it were uncommented today.
 Validate any of them with `pnpm eas workflow:validate .eas/workflows/<file>`.
 
 **The signing key and the OAuth client are a pair.**
@@ -3413,6 +3443,7 @@ Keep it that way: a step that needs a secret does not belong in this workflow.
 
 That workflow checks the code, and the EAS workflows build and ship the app.
 The split is deliberate and there is no Expo token in GitHub: EAS runs its own workflows on its own infrastructure, and since 18 August 2026 a person starts each one from a terminal rather than the Expo GitHub App starting it on a push.
+The Expo GitHub connection itself was removed on 22 August 2026, so a run uploads the working copy rather than reading a branch; see "Shipping a build is a deliberate act".
 See "Shipping a build is a deliberate act" for why, and for the two commands.
 Anything that builds, tests on a device or publishes an update belongs in `apps/app/.eas/workflows/`, never in `.github/workflows/`.
 

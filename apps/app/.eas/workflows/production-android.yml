@@ -13,11 +13,17 @@
 # Run it from a terminal, after the release procedure in AGENTS.md has put the
 # work on `main`:
 #
-#   pnpm eas workflow:run .eas/workflows/production-android.yml --ref main
+#   pnpm eas workflow:run .eas/workflows/production-android.yml
 #
-# `--ref` runs the pipeline from exactly what that branch holds, rather than
-# uploading this working copy. What to weigh before spending a build is written
-# once, in AGENTS.md under "Shipping a build is a deliberate act".
+# The Expo GitHub connection was removed on 22 August 2026, so `--ref main` no
+# longer resolves against anything and the command it used to appear in fails.
+# Without it, `eas workflow:run` packages the entire local project directory and
+# uploads that, so what ships to production is this working copy: check `main`
+# out clean and prove `git status` is empty before running this. This file is
+# kept rather than deleted while the connection is off, because it is the record
+# of the pipeline's shape and it becomes runnable from a branch again the day a
+# connection is restored. What to weigh before spending a build is written once,
+# in AGENTS.md under "Shipping a build is a deliberate act".
 #
 # Deliberately the same shape as develop-android.yml, so there is one thing to
 # understand rather than two: fingerprint the native project, look for a build
