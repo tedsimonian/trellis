@@ -1,7 +1,7 @@
-picture sha256:a67bc276aaa0cc4679ee7e2d2147c90d7a57a764e56fd1635d2b385130de0716
+picture sha256:f782327e60d0645c666fa017d309e657f5b76a5105c03cad9a42e62ec08deda5
 
 The diary
-Your first week. Everything, everywhere.
+18 weeks in. Everything, everywhere.
 Aug
 Sep
 Oct
