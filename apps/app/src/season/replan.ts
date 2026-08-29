@@ -178,6 +178,30 @@ function fromToday(forecast: Forecast, today: string): Forecast {
 }
 
 /**
+ * Whether a forecast has anything left in it for a rebuild to plan against.
+ *
+ * The exact question `fromToday` above answers by slicing, asked before the
+ * slice rather than after it, because a slice that comes back empty is not a
+ * shorter plan: `planningDays` in `packages/task-engine/src/replay.ts` starts
+ * from the first row of the forecast it is handed and returns nothing at all
+ * when there is none, so a rebuild carried out on weather entirely behind today
+ * replaces the gardener's whole season with a plan that reaches nothing.
+ * Measured on the committed season: 58 planned days become 9, none of them at
+ * or after the day of the rebuild.
+ *
+ * Two calendar days compared as the labels they are, so this reads no clock and
+ * answers the same on a phone standing anywhere. See
+ * `rebuild-past-the-forecast.test.ts`, which asks it from both ends of the day.
+ *
+ * @param forecast - Whatever the caller fetched or the season already held.
+ * @param today - The first day being planned, as `YYYY-MM-DD`.
+ * @returns True when the rebuild can be carried.
+ */
+export function forecastCarriesARebuild(forecast: Forecast, today: string): boolean {
+  return forecast.days.some((day) => day.date >= today);
+}
+
+/**
  * The forecast the rebuilt season carries, which is both halves spliced at today.
  *
  * The fresh one reaches forward and the stored one holds the days behind it, and
@@ -351,6 +375,29 @@ interface Rebuilt {
 }
 
 /**
+ * The season a refused rebuild hands back, which is the garden and the standing
+ * plan.
+ *
+ * The garden the caller was given, because that half is a fact the gardener
+ * stated: a bed they described, a plant they chose, a crop record the garden now
+ * names. It survives whatever else is true. The plan is the half that cannot be
+ * rebuilt, so it stays exactly as it stood and the next fresh forecast rebuilds
+ * around it, which is the sentence `withStocked`, `withRemoved` and
+ * `rebuiltAround` in `use-season.tsx` each already say in their own words.
+ *
+ * The forecast is not touched either. A forecast that cannot carry a rebuild is
+ * not one worth storing over the one the season already has: the stored one is
+ * what dates the stale-weather band, and replacing it with something further
+ * behind would make that band say something less true.
+ *
+ * @param input - The rebuild that was refused.
+ * @returns The season to store.
+ */
+function withoutRebuilding(input: ReplanInput): WireSeededSeason {
+  return { ...input.wire, spaces: input.spaces, crops: Object.fromEntries(input.crops) };
+}
+
+/**
  * The plan rebuilt from today, and what it moved.
  *
  * Everything before today is kept exactly as it was. A day that has already
@@ -363,11 +410,27 @@ interface Rebuilt {
  * It says nothing about itself. What the day is told is the caller's answer,
  * because the two callers have two different answers to give.
  *
+ * **A rebuild the weather cannot carry is refused rather than carried out.**
+ * The engine plans the days of the forecast it is handed, so weather that is
+ * entirely behind today plans no days at all and the gardener is left holding a
+ * season that reaches nothing while the day screen goes on drawing cards carried
+ * forward from earlier days. Ten of the callers already asked
+ * `forecastStillReaches` before reaching this function, which is a rule kept by
+ * convention at every door rather than by the room; this is the same rule made
+ * total, on the argument `fromToday` above already makes about the slice it
+ * takes for itself. Refusing here says nothing to the gardener on purpose: the
+ * season keeps the weather it had, so the day's own quiet strip already writes
+ * "I have not been able to check your weather since {day}", and a second
+ * sentence would be the product explaining itself twice. See
+ * `useForecastRefresh`, which says the same about a fetch that failed.
+ *
  * @param input - The stored season, every space, the crops, the weather and today.
- * @returns The season, carrying whatever account of a rebuild it already had.
+ * @returns The season, carrying whatever account of a rebuild it already had, or
+ *          null where the weather could not carry the rebuild.
  */
-function rebuiltSeason(input: ReplanInput): Rebuilt {
+function rebuiltSeason(input: ReplanInput): Rebuilt | null {
   const { wire, today } = input;
+  if (!forecastCarriesARebuild(input.forecast, today)) return null;
   const ahead = fromToday(input.forecast, today);
   // Settled before either reading of the past is taken, because both of them
   // carry a stale card forward: `before` puts it back on the gardener's screen
@@ -436,6 +499,9 @@ function rebuiltSeason(input: ReplanInput): Rebuilt {
  */
 export function replannedSeason(input: GrownGardenInput): WireSeededSeason {
   const rebuilt = rebuiltSeason(input);
+  // A refused rebuild moved nothing, so it has nothing to say and must not
+  // overwrite the account of the last rebuild that did move something.
+  if (rebuilt === null) return withoutRebuilding(input);
   return {
     ...rebuilt.wire,
     replan: { saidOn: null, movedJobs: rebuilt.movedJobs, added: input.added },
@@ -460,7 +526,10 @@ export function replannedSeason(input: GrownGardenInput): WireSeededSeason {
  * @returns The season to store, carrying whatever account of a rebuild it had.
  */
 function quietlyRebuilt(input: ReplanInput): WireSeededSeason {
-  return { ...rebuiltSeason(input).wire, replan: input.wire.replan };
+  const rebuilt = rebuiltSeason(input);
+  return rebuilt === null
+    ? withoutRebuilding(input)
+    : { ...rebuilt.wire, replan: input.wire.replan };
 }
 
 /**

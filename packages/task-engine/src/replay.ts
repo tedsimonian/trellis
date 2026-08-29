@@ -272,6 +272,15 @@ function forecastFrom(forecast: Forecast, date: string): Forecast {
  * and this date, so the sheet's own "week 17 of 26" and the last day this plan
  * reaches are two readings of one pair of numbers and cannot disagree.
  *
+ * **Nothing at all where the forecast holds no days**, which is the honest
+ * answer and not a plan for a garden: a season starts from the first row of the
+ * weather it was handed, so with no row there is no first day and nothing to
+ * count from. A caller replacing a standing plan with what this returns has to
+ * ask before it walks, because an empty plan drawn over a real one is a season
+ * that reaches nothing. `forecastCarriesARebuild` in
+ * `apps/app/src/season/replan.ts` is the phone's own asking, and refusing the
+ * rebuild there is what keeps the gardener's plan.
+ *
  * @param climate - The cell being planned against, guard already applied.
  * @param forecast - The forecast this plan starts from.
  * @returns The dates, in order, or nothing when the forecast holds no days.
