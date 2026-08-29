@@ -261,6 +261,10 @@ Four other models cleared the bar on this run and are not rungs.
 Its record is a run shorter than theirs: it earned no tier at all on 2026-08-13, where it refused this workload through this gateway, so there is no judgement score from that run to read.
 `alibaba/qwen3.7-flash` clears the bar on this run alone, at 15 of 18 before it, with no run at full marks in its record.
 
+**That rung moved again on 2026-08-29 and this reading is superseded.**
+`openai/gpt-5-nano` falls to 16 of 18 there and `openai/gpt-5-mini` rises to 17 of 18 and takes the rung back; see "What the re-run of 2026-08-29 measured" below.
+The paragraph above is kept because it is what was measured on 08-23 and it is the reason the rung moved at all.
+
 ### The four arms, re-run against what ships
 
 The experiment that found both defects, put again to the prompt this branch ships.
@@ -297,6 +301,69 @@ The summary fix removes a false statement about the garden rather than a veto, a
 `google/gemini-2.5-flash-lite` is still the only model at 18 of 18 on all three runs, and nano now has two consecutive, so the gap that holds the choice has narrowed from two runs against one to three against two.
 Whether that is ground enough to move it is `trellis-review-job-may-belong-on-a-cheaper-model`, which this task blocks, and it is that ticket's decision.
 
+### What the re-run of 2026-08-29 measured
+
+**The scorer counted a provider outage as a wrong answer.**
+A round the gateway never answered was recorded `correct: false`, identical to a round the model got wrong, so an outage during one round of `frost-protection-stands` could push a model under the bar and make the ladder refuse a routing choice on the strength of a network failure.
+The four arms above already draw the opposite line and say so, which is why arm C is stated over nine runs rather than twelve, and the two now agree.
+Suite 4 records a third outcome, `unanswered`, and leaves it out of the denominator rather than counting it against the model; `judgementShare` is the one division every reader takes, and a schema failure stays a wrong answer, because a model that answered unusably did answer.
+The cases and the prompt are both unchanged, so a score that moved between 08-23 and 08-29 is the model or the provider rather than the question.
+
+**The same defect ran the other way in the adapter, and the first run of the day found it.**
+`failureFrom` classified every error but two as a transport failure, and `AI_NoOutputGeneratedError` is not one: the AI SDK throws it from its own `output` getter when the call completed and the model returned nothing.
+So the first run recorded `openai/gpt-5-nano` returning nothing as an outage and credited it a round it had lost, reading 16 of 17 and clearing the bar where the honest reading is 16 of 18 and below it.
+That is this defect pointed at the model's advantage rather than at its cost, and it was found only because the fix made the distinction visible at all.
+The adapter now names the three errors that mean the model answered unusably together, and the run below is the one taken afterwards.
+
+| Model                          |    In |   Out | Judgement, 08-23 | Judgement, 08-29 | Which case, and in how many of three rounds                                                            |
+| ------------------------------ | ----: | ----: | ---------------: | ---------------: | ------------------------------------------------------------------------------------------------------ |
+| `zai/glm-4.6v-flash`           |  0.00 |  0.00 |       not scored |       not scored | Fails every probe.                                                                                     |
+| `alibaba/qwen3.7-flash`        |  0.03 |  0.13 |          17 / 18 |          16 / 18 | Vetoed the thinning job beside an already-done sowing, in 2 of 3.                                      |
+| `amazon/nova-micro`            | 0.035 |  0.14 |          15 / 18 |          15 / 18 | Misread the stated absence, in 3 of 3.                                                                 |
+| `openai/gpt-5-nano`            |  0.05 |  0.40 |      **18 / 18** |          16 / 18 | Approved the already-done sowing in 1 of 3, and returned nothing at all on the absence case in 1 of 3. |
+| `google/gemini-2.5-flash-lite` |  0.10 |  0.40 |      **18 / 18** |      **18 / 18** | Nothing.                                                                                               |
+| `openai/gpt-4.1-nano`          |  0.10 |  0.40 |          14 / 18 |          14 / 18 | Vetoed the frost case in 3 of 3, and one approval it should refuse.                                    |
+| `openai/gpt-5-mini`            |  0.25 |  2.00 |          16 / 18 |          17 / 18 | Vetoed the thinning job in 1 of 3, and did not veto the frost case.                                    |
+| `openai/gpt-4.1-mini`          |  0.40 |  1.60 |      **18 / 18** |      **18 / 18** | Nothing.                                                                                               |
+| `google/gemini-3-flash`        |  0.50 |  3.00 |          15 / 18 |          15 / 18 | Vetoed the thinning job in 3 of 3.                                                                     |
+| `anthropic/claude-haiku-4.5`   |  1.00 |  5.00 |          15 / 18 |          15 / 18 | Vetoed the frost case in 3 of 3.                                                                       |
+| `anthropic/claude-sonnet-5`    |  2.00 | 10.00 |      **18 / 18** |      **18 / 18** | Nothing.                                                                                               |
+| `anthropic/claude-opus-5`      |  5.00 | 25.00 |      **18 / 18** |      **18 / 18** | Nothing.                                                                                               |
+
+**No round anywhere in this run failed at the provider, so every figure above is a share of eighteen.**
+The change the suite makes is therefore invisible in this table, which is the honest thing to say about it: what moved is what a future run can record, not what this one did.
+The one round that would have been an outage under the old classifier is `openai/gpt-5-nano` on `gardener-is-away` round 3, and it is recorded wrong because the model returned nothing rather than because the network did.
+
+**Three models crossed the bar, two down and one up.**
+`openai/gpt-5-nano` falls from 18 of 18 to 16 of 18 and no longer clears it.
+`alibaba/qwen3.7-flash` falls from 17 of 18 to 16 of 18, so it now clears the bar on no run in its record rather than on one.
+`openai/gpt-5-mini` rises from 16 of 18 to 17 of 18 and clears it, and it vetoed nothing on the frost case this run where it vetoed it in one round of three on 08-23.
+
+**The first rung does not move.**
+`google/gemini-2.5-flash-lite` is at 18 of 18 again, and it is still the only model that has scored 18 of 18 on every run there has been, now four of them.
+Whether the job belongs on a cheaper model is `trellis-review-job-may-belong-on-a-cheaper-model`, which this task blocks, and the candidate that ticket was weighing is `openai/gpt-5-nano`, which no longer clears the bar.
+
+**So the second rung goes back to `openai/gpt-5-mini`, and it is not a preference.**
+Five models clear the bar on this run, and `google/gemini-2.5-flash-lite` holds the first rung.
+Of the four left, `openai/gpt-5-mini` at 0.25 / 2.00 is the cheapest, it approved `frost-protection-stands` in all three rounds, and its one miss is the thinning job.
+`openai/gpt-4.1-mini` and `anthropic/claude-sonnet-5` are both at 18 of 18 and so ahead of it on this run's evidence, and both are behind it on price at eight and forty times the input; a ladder reached only when the first rung is unreachable is not where that is spent, and `openai/gpt-4.1-mini` also vetoed the frost case in three rounds of three on 2026-08-13 where `gpt-5-mini` has vetoed it in one round of one run in four.
+`anthropic/claude-opus-5` is at 18 of 18 with no frost veto in any round and costs twenty times the input price, and its record is a run shorter because it earned no tier at all on 2026-08-13.
+
+**The rung moved with every test green, which is a finding about the gate rather than about the models.**
+`gives every purpose a fallback that meets the tier on its own` read the tier and not the bar, so a second rung the router would reject for `judgement_too_low` counted as a fallback: a ladder of one wearing the shape of a ladder of two, which shows only when the first rung is unreachable and a frost warning is waiting.
+It reads both now, and it fails on the old ladder.
+
+**What `min_judgement_score: 0.94` means after this run.**
+It is 17 of the 18 rounds the provider answered, rather than 17 of the 18 rounds put.
+On a run that loses no round the two readings are the same figure, and this run lost none, so the bar admits and excludes exactly the models it would have before.
+Two gates stop the new denominator being a thinner claim than the old one.
+`judgementShare` answers null where nothing was answered, which the router reads as a model that was never scored rather than as a score of nought, so a total outage cannot admit anything.
+And `registry.test.ts` refuses a review rung whose run did not answer every one of the six cases at least once, because a share taken over a set that never put the frost case is a different measurement rather than a smaller sample of the same one.
+
+**Both runs of 2026-08-29 are on the record, and they cost about USD 0.50 each.**
+The first was taken before the adapter defect was found and is superseded; the second is the committed record.
+Nearly all of it is the judgement half, at eighteen rounds of about 800 input tokens for each of the eleven full-tier models, and it is dominated by the two dearest: about USD 0.25 for `anthropic/claude-opus-5` and about USD 0.10 for `anthropic/claude-sonnet-5`.
+
 ## The choices
 
 Both are in `data/models/purposes.yaml`, with the reasoning in the file beside the choice.
@@ -314,19 +381,22 @@ Both are in `data/models/purposes.yaml`, with the reasoning in the file beside t
 | Cost of a wrong answer | Asymmetric. A wrong approval costs a job the gardener did not need, because the validator already passed it. A wrong veto on frost protection costs the plant. |
 
 The bar is the strictest in the layer: 17 of 18 scored batches, `min_judgement_score: 0.94`.
+As of suite 4 that is 17 of the 18 rounds the provider **answered**, rather than of the 18 rounds put, because a round lost to a gateway outage is not a wrong answer; on a run that loses none the two readings are the same figure, and the run of 2026-08-29 lost none.
 That is what "a job whose wrong answer risks a gardener's plants earns a strong model" means here.
 It is set as a bar rather than as a model, because the evidence is that the two are not the same thing.
 On the run of 2026-08-13 the aggregate bar of 17 of 18 separated exactly the models that never vetoed the frost case from the models that did, which is the discrimination the bar is a proxy for.
-On the re-run of 2026-08-22 only one direction of that still held, and the re-run of 2026-08-23 through the corrected prompt says the same: every model the bar admits never vetoed the frost case, on both runs.
-The converse does not, so the bar still over-excludes: on 2026-08-23 `amazon/nova-micro` and `google/gemini-3-flash` both sit below it at 15 of 18 and neither vetoed the frost case.
-The two names have moved since 2026-08-22, which is the point of measuring again rather than remembering: `alibaba/qwen3.7-flash` rose to 17 of 18 and now clears the bar, and `google/gemini-3-flash` fell from 18 of 18 to 15.
+On every re-run since, only one direction of that still holds: every model the bar admits never vetoed the frost case.
+The converse does not, so the bar still over-excludes: on 2026-08-29 `amazon/nova-micro` and `google/gemini-3-flash` both sit below it at 15 of 18 and neither vetoed the frost case.
+The names below it keep moving, which is the point of measuring again rather than remembering: `alibaba/qwen3.7-flash` read 15 of 18, then 17, then 16, so it clears the bar on no run in its record.
 So the claim that the bar separates exactly stays withdrawn rather than being restored, because one direction is not both.
-What did change is that a model scores exactly 17 of 18 for the first time, `alibaba/qwen3.7-flash`, so the figure the bar is named for describes a real model again where on 2026-08-22 it described none.
+`openai/gpt-5-mini` is the one model at exactly 17 of 18 on 2026-08-29, so the figure the bar is named for describes a real model.
 The proxy is what the aggregate can express; the honest replacement was one field on the conformance record, and suite 3 committed it, so `registry.test.ts` now refuses a review rung that got `frost-protection-stands` wrong in any round rather than trusting the aggregate to stand in for it.
-The bar stays where it is beside that gate, because it is the rung's floor on every other case.
+Suite 4 adds the gate beside it that a rung's run must have answered every one of the six cases at least once, because a share over a set missing the frost case is a different measurement rather than a smaller sample of the same one.
+The bar stays where it is beside both gates, because it is the rung's floor on every other case.
 
-`openai/gpt-5-nano` at 0.05 / 0.40 is the second rung, at 18 of 18 on both runs through the corrected prompt, and it has never vetoed the frost case in any round of either suite.
-It took the rung from `openai/gpt-5-mini` on 2026-08-23, which vetoes the frost case in one round of three through that same prompt.
+`openai/gpt-5-mini` at 0.25 / 2.00 is the second rung, at 17 of 18 on 2026-08-29 with `frost-protection-stands` approved in all three rounds.
+It takes the rung back from `openai/gpt-5-nano` on that run, which falls to 16 of 18 and no longer clears the bar.
+Neither model is steady across four runs, which is the argument for measuring again rather than for trusting either.
 `anthropic/claude-sonnet-5` is deliberately **not** a rung, and the reason changed with the re-run.
 It sat below the bar at 16 of 18 on 2026-08-13, so the router would have skipped it every time; at 18 of 18 it now clears the bar and is left out on price, because a third rung at twenty times the first one's cost is reached only when both cheaper rungs are unreachable, which is a gateway-wide outage rather than a model problem.
 
@@ -369,12 +439,12 @@ A model that writes something false here costs a gardener a confusing reason, no
 
 `data/models` is the list of models worth measuring, not the list of models in use, and one of the twelve earned its place by failing.
 
-**`zai/glm-4.6v-flash`** is free, and it failed every schema probe and then the plain completion too, on all three runs.
+**`zai/glm-4.6v-flash`** is free, and it failed every schema probe and then the plain completion too, on all four runs.
 Free is not a price so much as an absence of a commitment, and this is what that looks like.
 It is not reachable by either purpose, and it cannot become reachable by editing a ladder, because the router checks the tier the probes measured rather than the ladder's opinion.
 
 `anthropic/claude-opus-5` stood beside it here until 2026-08-22, and does not any more.
-It earns the full tier on both re-runs and clears the review bar on both, so a ladder naming it would now be taken; nothing routes to it on price rather than on capability, which is one of the four non-rungs set out under "What the re-run of 2026-08-23 measured" above.
+It earns the full tier on all three re-runs and clears the review bar on all three, so a ladder naming it would now be taken; nothing routes to it on price rather than on capability, which is one of the three non-rungs set out under "What the re-run of 2026-08-29 measured" above.
 What it refused on 2026-08-13, and how, is under "Capability is measured, never declared" and on record in `conformance.json`.
 
 ## Commands
