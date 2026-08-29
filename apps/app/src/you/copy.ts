@@ -443,8 +443,28 @@ const STILL_GET = 'You still get ';
 /** The half after it, which says nothing moved and offers the answers as the retry. */
 const NOTHING_HAS_CHANGED = ' and nothing has changed. Try again.';
 
-/** The same first half for the two unit rows, whose answer is what a gardener reads. */
-const STILL_READ = 'You still read ';
+/**
+ * The first half of the two unit rows' own sentence, whose answer is what a
+ * gardener reads.
+ *
+ * It says what the rows read rather than what the account still holds, which is
+ * where this parts from the two sentences beside it. A press against the units
+ * is kept on this phone and owed to the account rather than being put back, so
+ * the rows are showing the gardener's own answer and a sentence claiming nothing
+ * had changed would be arguing with the screen under it.
+ */
+const YOU_READ = 'You read ';
+
+/**
+ * The half after it, which says where that answer has got to.
+ *
+ * No *Try again*, because the two rows are not the retry here: the press is
+ * kept, and the app offers it again on its own when signal comes back and when
+ * the gardener next picks the phone up. Asking them to press it a second time
+ * would be asking for work the product has already taken on.
+ */
+const STILL_TO_REACH_THE_ACCOUNT =
+  ' here. Your account has not taken that yet, and I will keep offering it.';
 
 /** The same first half for the city, whose answer is what a new bed is planned against. */
 const STILL_PLAN_AGAINST = 'I still plan a new bed against ';
@@ -479,31 +499,33 @@ export function couldNotSaveSentence(stored: Reach): string {
  * change.
  *
  * The heading is `FAILED_HEADING`, which the card states word for word, and this
- * is the sentence under it. `component-surfaces.html` writes its own specimen as
- * *You still have 30 minutes a week and nothing has changed. Try again.*, and
- * this is that construction with this screen's answer in it, built from the
- * rows' own words so that the answer a gardener presses and the words they read
- * afterwards are the same.
+ * is the sentence under it. Both settings are named rather than the one that was
+ * pressed, because the pair goes to the account in one call and one of them
+ * would be true about one row and silent about the other.
  *
- * Both settings are named rather than the one that was pressed, because the pair
- * goes to the account in one call and a failure puts both rows back together.
- * Naming one would be true about one row and silent about the other.
+ * **It is the one failure sentence on this screen that does not say the answer
+ * went back**, and that is a change of 29 August 2026 rather than a departure
+ * from the card. The three sentences beside it belong to settings whose press is
+ * put back where the account still has it, so *and nothing has changed* is a
+ * fact the screen can see. A unit press is not put back: a garden is a place
+ * with no signal in it, so the press is kept on this phone and stays owed to the
+ * account until it can be sent. The rows therefore read what the gardener
+ * pressed, and this says where that answer has got to instead of claiming it was
+ * discarded.
  *
- * **It states the rows and the account together**, which is the specimen's own
- * construction and is true of this screen now that `account-writes.ts` keeps one
- * write in the air at a time. It said only what the rows read while two writes
- * could be out at once, because a later one could fail while an earlier one
- * landed and the rows would then go back past an answer the account really took,
- * so *and nothing has changed* would have been a claim this screen could not
- * see. Ordered writes make the roll-back exact: what the rows read after a
- * refusal is what the account holds, so both halves are one fact again.
+ * It is said once, for the one failure worth saying: the account itself refusing
+ * the press. A write that never reached the account says nothing about the
+ * units, so it draws no card at all. See `use-unit-preferences.ts`, and
+ * `docs/design-requests/2026-08-29-a-unit-press-waiting-for-signal.md` for what
+ * the design system is being asked to settle.
  *
- * @param stored - What both rows read, which is what the sentence names.
+ * @param owed - What both rows read, which is the press the account has not
+ *   taken and is what the sentence names.
  * @returns The sentence under the heading.
  */
-export function couldNotSaveUnitsSentence(stored: UnitPreferences): string {
-  const answer = `${settingValueLabel(stored.length)} and ${settingValueLabel(stored.temperature)}`;
-  return `${STILL_READ}${answer}${NOTHING_HAS_CHANGED}`;
+export function couldNotSaveUnitsSentence(owed: UnitPreferences): string {
+  const answer = `${settingValueLabel(owed.length)} and ${settingValueLabel(owed.temperature)}`;
+  return `${YOU_READ}${answer}${STILL_TO_REACH_THE_ACCOUNT}`;
 }
 
 /* ---------------------------------------------------------------------------

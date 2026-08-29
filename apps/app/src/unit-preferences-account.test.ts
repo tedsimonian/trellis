@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { accountCarriesUnits } from './unit-preferences-account';
+import { accountCarriesUnits, writeUnitPreferences } from './unit-preferences-account';
 
 /**
  * The asking call, over the shapes the Supabase client really answers with.
@@ -249,5 +249,65 @@ describe('accountCarriesUnits', () => {
     server.reply = WENT_THROUGH;
 
     await expect(accountCarriesUnits()).resolves.toBe(true);
+  });
+});
+
+describe('writeUnitPreferences', () => {
+  /** What the gardener pressed. */
+  const PRESSED = { length: 'metric', temperature: 'celsius' } as const;
+
+  it('says stored where the write went through', async () => {
+    server.reply = WENT_THROUGH;
+
+    await expect(writeUnitPreferences(PRESSED)).resolves.toEqual({ kind: 'stored' });
+  });
+
+  it('answers rather than raising, unlike the two calls beside it', async () => {
+    // The two reads ask a question, and a question that could not be put has one
+    // answer. This is a press on its way to the account, and what the store owes
+    // the gardener turns on whether the account judged it or never heard it, so
+    // the two failures arrive as two answers rather than as one rejection.
+    server.reply = NEVER_ANSWERED;
+
+    await expect(writeUnitPreferences(PRESSED)).resolves.toEqual({
+      kind: 'unreachable',
+      reason: NEVER_ANSWERED.error.message,
+    });
+  });
+
+  it('says refused where the function itself answered', async () => {
+    // Both shapes: a project the write path has never reached, which is every
+    // project the app can reach today, and one that has it and would not take
+    // this press. Each is the account's own judgement and is worth saying to the
+    // gardener once.
+    server.reply = NO_SUCH_FUNCTION;
+    await expect(writeUnitPreferences(PRESSED)).resolves.toEqual({
+      kind: 'refused',
+      reason: NO_SUCH_FUNCTION.error.message,
+    });
+
+    server.reply = REFUSED_THE_NULL_HALF;
+    await expect(writeUnitPreferences(PRESSED)).resolves.toEqual({
+      kind: 'refused',
+      reason: REFUSED_THE_NULL_HALF.error.message,
+    });
+  });
+
+  it('says unreachable for everything that replied in front of the function', async () => {
+    // The same replies the asking call refuses to read as an answer, read here
+    // as an account that never heard the press. A gardener told their units were
+    // refused because a connection pool was full would be told something untrue
+    // about their own account, and the press would be dropped for it.
+    for (const reply of [
+      A_GATEWAY_ANSWERED_INSTEAD,
+      SESSION_REFUSED,
+      SESSION_FORBIDDEN,
+      POOL_RAN_OUT,
+      SCHEMA_CACHE_NOT_LOADED,
+    ]) {
+      server.reply = reply;
+
+      await expect(writeUnitPreferences(PRESSED)).resolves.toMatchObject({ kind: 'unreachable' });
+    }
   });
 });

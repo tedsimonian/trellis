@@ -181,9 +181,17 @@ const REACHED_THE_FUNCTION_FROM = 400;
  */
 const REACHED_THE_FUNCTION_BEFORE = 500;
 
-/** Whatever the asking call answered with, which is a reply either way. */
-export interface AskingReply {
-  readonly error: { readonly code?: string } | null;
+/**
+ * Whatever a call against the write path answered with, which is a reply either
+ * way.
+ *
+ * One shape for both calls that make one. The asking call and the write itself
+ * ask the same question of their reply, which is whether the function answered
+ * at all, so a second shape here would be a second place for the two to disagree
+ * about the same wire.
+ */
+export interface AccountReply {
+  readonly error: { readonly code?: string; readonly message?: string } | null;
   readonly status: number;
 }
 
@@ -234,9 +242,91 @@ function reachedTheFunction(status: number): boolean {
  * @param reply - What the client answered with.
  * @returns True where the function itself answered.
  */
-export function askingWasAnswered(reply: AskingReply): boolean {
+export function askingWasAnswered(reply: AccountReply): boolean {
   if (reply.error === null) return true;
   return reachedTheFunction(reply.status) && (reply.error.code ?? '') !== '';
+}
+
+/**
+ * What became of one attempt to store the two units on the account.
+ *
+ * Three outcomes rather than two, and the third is the whole of this slice. A
+ * garden is a place with no signal in it, so a write that never reached the
+ * account is the ordinary case rather than a corner: it says nothing about what
+ * the account holds, so the press stays owed and the gardener is told nothing.
+ * A refusal is the account itself answering, which is a fact worth saying out
+ * loud once.
+ *
+ * It is the shape `record/send.ts` already gives the answer log's own sends, and
+ * for the same reason: the two failures are not degrees of one thing, and only
+ * one of them is worth reporting.
+ */
+export type UnitWriteOutcome =
+  | { readonly kind: 'stored' }
+  /** The account answered, and would not take it. */
+  | { readonly kind: 'refused'; readonly reason: string }
+  /** The request stopped in front of the account, so it said nothing at all. */
+  | { readonly kind: 'unreachable'; readonly reason: string };
+
+/** What a reply with no message of its own is reported as. */
+const UNIT_WRITE_SAID_NOTHING = 'The account did not say what it made of the units.';
+
+/**
+ * What a reply to the write path means.
+ *
+ * The question is `askingWasAnswered`'s own, put about a different call: did the
+ * function itself answer, or did the request stop in front of it. One rule and
+ * one reading, because a second list of statuses and codes here is a second
+ * place for them to disagree about the same reply. A dropped request, a
+ * gateway's own page, a refused session and a pool that has run out all reply
+ * without the function ever hearing the write, and each of them is a press this
+ * phone still owes rather than one the account has judged.
+ *
+ * @param reply - What the client answered with.
+ * @returns Stored, refused, or never delivered.
+ */
+export function unitWriteOutcomeFrom(reply: AccountReply): UnitWriteOutcome {
+  if (reply.error === null) return { kind: 'stored' };
+  const reason = reply.error.message ?? UNIT_WRITE_SAID_NOTHING;
+  return askingWasAnswered(reply) ? { kind: 'refused', reason } : { kind: 'unreachable', reason };
+}
+
+/**
+ * The press the account has not heard yet, or nothing.
+ *
+ * Held apart from the copy of the account's own answer, which is what
+ * `unitPreferencesFrom` reads: that one is a cache of what the account holds and
+ * this one is an answer on its way there. A press made in a garden with no
+ * signal is kept here until the account takes it, which is what stops it being
+ * lost between the gardener pressing a row and a bar of signal coming back.
+ *
+ * A malformed value is discarded rather than repaired, exactly as the copy
+ * beside it is. It costs one press, which is the same thing the store would have
+ * lost before this key existed.
+ *
+ * @param stored - Whatever came out of device storage, including null.
+ * @returns The press still owed, or null where none is.
+ */
+export function owedPressFrom(stored: string | null): UnitPreferences | null {
+  if (stored === null) return null;
+  try {
+    return unitPreferencesSchema.parse(JSON.parse(stored));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether two answers are the same answer.
+ *
+ * Both halves, because both are stored and the account takes them in one call.
+ *
+ * @param left - One answer.
+ * @param right - The other.
+ * @returns True where they say the same thing.
+ */
+export function sameUnits(left: UnitPreferences, right: UnitPreferences): boolean {
+  return left.length === right.length && left.temperature === right.temperature;
 }
 
 /**

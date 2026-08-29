@@ -266,6 +266,9 @@ It follows from two rules that are both correct on their own.
 A press is never dropped in silence, which is the captain's ruling above, and a value kept on the device while the account may hold another is the split brain this whole slice removes.
 Keeping the press locally is what the ticket has to weigh, and it is a decision about which of those two rules gives way rather than a defect to patch here.
 
+**Settled 23 August 2026 and built on 29 August: the press is queued.**
+Neither rule gives way. The press is kept under `trellis.unit-press.v1` and offered to the account again when signal comes back and when the app returns to the gardener's hand, so it is never dropped and it is never a second answer beside the account's. AGENTS.md carries the whole of it under "A press made with no signal is kept and sent when signal comes back".
+
 ## Siblings on the same screen
 
 I checked every setting the You tab holds against the same question: is it filed as device state when the server needs it?

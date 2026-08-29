@@ -437,16 +437,21 @@ function ReachGroup({
 }
 
 /**
- * What the two unit rows say when a change could not be saved.
+ * What the two unit rows say when the account would not take a change.
  *
- * Above the two rows and never under them, because those rows are the retry it
- * offers, and with no control of its own for the same reason. Both rows state
- * what the account still holds: a change that did not land does not move a
- * mark, which is what `screens-daily-message.html` requires of an account
- * setting.
+ * Above the two rows and never under them, and with no control of its own,
+ * which is where the card draws it. It offers no retry because it needs none:
+ * the press is kept on this phone and offered to the account again when signal
+ * comes back, so the rows read what the gardener pressed and the sentence says
+ * where that answer has got to.
+ *
+ * It is drawn for one failure and not for every one. A write the account never
+ * heard says nothing about the units, so it draws nothing at all; this is the
+ * account itself refusing, said once and standing while that press is still
+ * owed. See `use-unit-preferences.ts`.
  *
  * @param props.units - The account's two unit settings, and their setters.
- * @returns The card, or nothing while nothing has failed.
+ * @returns The card, or nothing while the account has refused nothing.
  */
 function UnitsSaveFailure({
   units,
