@@ -956,6 +956,11 @@ The tick replaced the glyph until 2026-08-12, under a firstmate call taken while
 Both drawings are an outline and a tick, which is the part colour alone can never satisfy.
 `ui/purpose-choices.test.tsx` reads the marks off the rendered tree in both palettes so the older drawing cannot come back quietly.
 
+**Trailing is a room question and not an ordering one, so the same file reads that half separately.**
+The tick is last in the body's own order whatever else is true, and what carries it to the far end is the words beside it growing into the room the body has left over.
+That grow belongs on the row the body lays out and never on the text inside it, because only a direct child of a flex container absorbs its leftover room: `e33a773` gave the words a wrapper to hold the working pips and left the grow one level down, and the tick stood against the words from 24 to 29 August 2026, 137 pixels in from where the card draws it.
+Nothing caught it, because the frozen picture of it scored 0.998 and the comparison called it a match; see "Every difference is accounted for before a refreeze" under "The visual harness".
+
 **The You tab sorts its rows by what an answer changes, in four groups.**
 `component-surfaces.html` states the question and the four tests: under `Your garden` the answer changes what the product plans, under `How I reach you` it changes what leaves the server, under `How I show it` it changes only how a stored figure is drawn and never what is stored or planned, and under `Your account` it is about the account rather than about the garden.
 There were three until 22 August 2026 and the third was called `The app`, which grouped by neither subject nor consequence: no question asked of a new setting would have kept a row out of it, and the notices had already landed there.
@@ -3483,12 +3488,38 @@ The switch is proved before the shutter opens, by asking the app's own frame wha
 The second picture of a visit was taken off tiles the browser had already composited for the first palette, so `garden-index-foot.dark` answered with one file when it was reached on its own and a different one when it was reached through a switch, at 47 pixels of 334 544 and every one of them on an antialiased rounded edge.
 It is the instrument rather than the app: the two pages agree on the words, the router's title, the geometry claim, the scroll offsets, every computed style to four decimals, the running animations and the cross fade overlay, and four screenshots of either one are byte identical.
 So the page is hidden and shown again in one task with a forced layout read either side, then two frames are waited for, once per picture between the scroll and the wait that follows it.
-Nothing was refrozen for it: the 23 frozen pictures holding the carried state all score 1.000 and 1.000 anyway, and `pnpm shots baseline` refreezes everything or nothing, so a refresh taken to settle them would have absorbed the one difference in the catalogue that is telling the truth about a change to the app.
+Nothing was refrozen for it: the 23 frozen pictures holding the carried state all score 1.000 and 1.000 anyway, and `pnpm shots baseline` refreezes everything or nothing, so a refresh taken to settle them would have absorbed whatever else the catalogue was holding.
+What it was holding is "Every difference is accounted for before a refreeze" below.
 
-**`diary-loading` is the one surface that still does not reproduce, and the app is why.**
-Three captures at one commit give six distinct files, differing by up to 27 756 pixels of 334 544 inside the skeleton block alone.
-`Skeleton` in `apps/app/src/ui/skeleton.tsx` is an endless opacity pulse driven by an `Animated.Value`, so it has no end state to settle at and is not a Web Animation anything can pause, which is why `movementAllowedOn` already declares it the one surface where the shutter may open on a page that is still moving.
-The doc above says what the harness would have to do about it and why that was written down rather than built.
+**`diary-loading` reproduces, and what pins it is the app being asked for no movement rather than anything done to the page.**
+`Skeleton` in `apps/app/src/ui/skeleton.tsx` is an endless opacity pulse driven by an `Animated.Value`, so it has no end state to settle at, `document.getAnimations()` cannot see it and nothing can pause it: three captures at one commit gave six distinct files, differing by up to 27 756 pixels of 334 544 inside the skeleton block alone.
+`apps/app/src/use-reduced-motion.harness.ts` is the answer and it is one line of judgement: a picture is a still frame, so the browser route says the phone is asking for less movement.
+The skeleton already draws a still state under that answer, at `PULSE_TO`, and every other animation in the app collapses to the same end state rather than a different one, which is what `motionDuration` is for, so nothing a picture draws moves because of it.
+On a phone it delegates, for the reason `read-build-identity.harness.ts` does: reduced motion is a real accessibility answer a handset gives truthfully.
+Measured on 29 August 2026: three captures before it gave six distinct files, and seven captures after it gave one file per palette, with the whole surface falling from 38 seconds to 9.
+
+**So no surface asks the shutter to open on a moving page, and the permission that let one is gone.**
+`movementAllowedOn` in `app-web.ts` declared `diary-loading` the exception and `AllowedMovement` in `chrome.ts` carried it; both are removed, along with `Stillness.animated`, which counted what the exemption let through.
+The measurement that argued for it is kept on `waitUntilStill`, because it is the reason the exemption existed: on 23 August 2026 that surface paid the whole twenty second ceiling twice over and reported `never went still` in both palettes.
+A permission nothing sets is one that cannot be relied on to still work, and the invariant it broke is worth more: a screen that has quietly started moving when it should not is a defect, and every surface is now held to a page that has stopped.
+
+**Every difference is accounted for before a refreeze, because a refreeze records whatever it is pointed at.**
+`pnpm shots baseline` makes every current rendering correct by definition, so a difference nobody read is a difference nobody will ever read.
+The pass of 29 August 2026 is the worked example, and it read two measures rather than one, because they answer different questions and on that day they barely overlapped.
+`pnpm shots compare` judged 142 pairs, called 136 of them matching and named 6: `season-sheet` in both palettes, and `garden` and `garden-foot` in both, where the words changed under a picture that is byte identical because the rows that moved are below the fold.
+A byte comparison of the pictures alone named 31, and `season-sheet` is the only surface on both lists.
+
+**The six the comparison named are one cause, and the app is right about every one of them.**
+The committed seeded season has moved four times since `ec62341` froze most of those pictures, and `season/sheet.ts` once, so a staking job's window is a day later and sorts after the pinching job, and one sheet row reads `Early Oct` where it read `Ongoing`.
+Two of the six carry that in the picture as well and four carry it in the words alone, which is the half a picture cannot answer for and the reason the reading is frozen beside it.
+
+**The 31 the comparison did not name are where the defect was.**
+23 are the carried raster `repaint.ts` closed, and each comes back at 1.000 and 1.000 the moment its picture is retaken; 2 are `diary-loading`, which is the two paragraphs above; 2 are `season-sheet` again; and 4 were a defect.
+`garden-purpose` and `onboarding-purpose` in both palettes drew the tick on a marked choice 137 pixels in from the far end, where `garden-plot.html` draws it and where the frozen picture had it.
+`e33a773` is the cause: it wrapped the choice's words in the row that holds the working pips and left the `flexGrow` on the text inside that row, and only a direct child of the body can absorb the room the body has left over, so nothing did.
+All four scored shape 0.998 and colour 1.000 with their words unchanged, so the run called every one of them a match, which is what a picture comparison is worst at: a mark that moves inside a row it fits in moves almost no pixels.
+So the pass produced a fix in `apps/app/src/ui/controls.tsx` and a case in `ui/purpose-choices.test.tsx` before it produced a refreeze, and three of those four pictures then came back byte identical to the baseline that had been calling them a difference.
+`pnpm shots compare` reports and does not gate, so none of that would have failed anything: reading every difference is the whole of what stands between a refreeze and a defect recorded as correct.
 
 **The comparison runs on the pull request and never again on the merge.**
 It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.

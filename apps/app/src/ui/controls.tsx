@@ -209,12 +209,20 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('titleMedium'),
       color: color('action.secondaryLabel', scheme),
     },
-    // The label of a marked row that keeps its glyph. It takes whatever is left
+    // The words of a marked row that keeps its glyph. They take whatever is left
     // over once the glyph and the words have had theirs, which puts the tick
-    // after it at the far end: the same geometry the card writes as
+    // after them at the far end: the same geometry the card writes as
     // `margin-left:auto` on the tick, expressed on the sibling that yields the
     // room rather than as a size this file would have to name.
-    choiceLabelWide: {
+    //
+    // **It goes on the row the body lays out and never on the text inside it.**
+    // The room is left over in `choiceBody`, so only a direct child of that row
+    // can absorb it. It sat on the `Text` from 24 August 2026, when the words
+    // gained the wrapper that holds the working pips, and a `flexGrow` one level
+    // down absorbs nothing: the wrapper sized itself to its words and the tick
+    // stood against them instead of at the far end, 137 pixels in from where the
+    // card draws it. `purpose-choices.test.tsx` is the guard.
+    choiceWordsWide: {
       flexGrow: 1,
     },
     // The label starting at the leading edge rather than in the middle of the
@@ -714,6 +722,10 @@ function ChoiceFace({
 /**
  * The choice's words, and the pips that stand after them while it works.
  *
+ * This row is what the body lays out beside the glyph and the tick, so it is
+ * also what takes the room left over on a marked choice that keeps its glyph:
+ * `choiceWordsWide` says why that has to be here rather than on the text inside.
+ *
  * @param props.drawing - Which of the drawings the control is on.
  * @param props.label - The words, which the caller has already made the state
  *        while the control is mid-act.
@@ -728,16 +740,8 @@ function ChoiceWords({
   const styles = useThemed(THEMES);
   const scheme = useScheme();
   return (
-    <View style={WORKING_LABEL_ROW}>
-      <Text
-        style={[
-          styles.choiceLabel,
-          drawing.wide && styles.choiceLabelWide,
-          drawing.shut && styles.choiceShutLabel,
-        ]}
-      >
-        {label}
-      </Text>
+    <View style={[WORKING_LABEL_ROW, drawing.wide && styles.choiceWordsWide]}>
+      <Text style={[styles.choiceLabel, drawing.shut && styles.choiceShutLabel]}>{label}</Text>
       {drawing.working ? <WorkingPips ink={color('action.secondaryLabel', scheme)} /> : null}
     </View>
   );

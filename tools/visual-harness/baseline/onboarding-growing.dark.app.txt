@@ -1,4 +1,4 @@
-picture sha256:76686bb3e1dca783d670499e7f7859ef8e8dace684a274048f4043ec32ec3388
+picture sha256:63e30391de149d61c7d5e5a6b801fe5dc12af129c72bcd5cebd9b2a504186fa6
 
 3 of 7
 What is growing in it

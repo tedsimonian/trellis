@@ -350,32 +350,7 @@ export interface Stillness {
   readonly commits: number;
   /** False where the page was still changing when the wait gave up on it. */
   readonly still: boolean;
-  /** How many changes an allowed animation made, which were not counted. */
-  readonly animated: number;
 }
-
-/**
- * What a page is allowed to go on doing and still count as having stopped.
- *
- * `nothing` is the ordinary answer and the default: a page that is still moving
- * is a page that has not finished arriving.
- *
- * `an animation` is for a surface whose whole subject is a screen that never
- * stops moving, which today is the diary lane's skeleton and nothing else. On
- * such a screen the wait can never be answered, so waiting it out is not a
- * check that is being made, it is a ceiling being spent: measured on 23 August
- * 2026 `diary-loading` paid the whole twenty seconds twice over, once a palette,
- * and reported 1203 changes light, 1201 dark and `never went still` both times. So the condition
- * the shutter actually needs is asked instead, which is that the page's own
- * structure and words have settled: a `style` attribute written over and over is
- * what a JavaScript-driven animation does, and it moves nothing this instrument
- * is waiting for.
- *
- * It is declared by the surface rather than inferred, because a screen that has
- * quietly started moving when it should not is a defect and this must not hide
- * one.
- */
-export type AllowedMovement = 'nothing' | 'an animation';
 
 /**
  * Waits until the page has stopped changing.
@@ -385,25 +360,27 @@ export type AllowedMovement = 'nothing' | 'an animation';
  * commands. That matters on a loaded machine, which is exactly where this was
  * getting it wrong.
  *
- * @param allowed - What the page may go on doing. See `AllowedMovement`.
+ * **Every surface is held to a page that has genuinely stopped, and there is no
+ * way to ask for less.** One surface used to be let through while it was still
+ * moving, because the diary lane's skeleton pulsed for as long as it was on
+ * screen and the wait could never be answered: measured on 23 August 2026,
+ * `diary-loading` paid the whole twenty seconds twice over, once a palette, and
+ * reported 1203 changes light, 1201 dark and `never went still` both times. The
+ * pulse is pinned at the source now, by `use-reduced-motion.harness.ts`, so no
+ * surface asks for the exemption and the exemption is gone with them: a screen
+ * that has quietly started moving when it should not is a defect, and a
+ * permission nothing sets is one that cannot be relied on to still work.
+ *
  * @returns How long it waited, and whether the page ever went quiet.
  */
-export async function waitUntilStill(allowed: AllowedMovement = 'nothing'): Promise<Stillness> {
-  const animation = allowed === 'an animation' ? 'true' : 'false';
+export async function waitUntilStill(): Promise<Stillness> {
   return await evaluate<Stillness>(`() => new Promise((settled) => {
     const startedAt = performance.now();
     const deadline = startedAt + ${String(STILL_TIMEOUT_MS)};
     let lastChange = startedAt;
     let commits = 0;
-    let animated = 0;
-    const allowingAnAnimation = ${animation};
-    const isAnimation = (record) =>
-      record.type === 'attributes' && record.attributeName === 'style';
     const observer = new MutationObserver((records) => {
-      const counted = allowingAnAnimation ? records.filter((record) => !isAnimation(record)) : records;
-      animated += records.length - counted.length;
-      if (counted.length === 0) return;
-      commits += counted.length;
+      commits += records.length;
       lastChange = performance.now();
     });
     observer.observe(document.body, {
@@ -420,7 +397,7 @@ export async function waitUntilStill(allowed: AllowedMovement = 'nothing'): Prom
         return;
       }
       observer.disconnect();
-      settled({ waited: Math.round(now - startedAt), commits, still: quiet, animated });
+      settled({ waited: Math.round(now - startedAt), commits, still: quiet });
     };
     look();
   })`);

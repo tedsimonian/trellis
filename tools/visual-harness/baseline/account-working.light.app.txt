@@ -1,4 +1,4 @@
-picture sha256:4483b016f1cb6ff69c0c66d36590b6e45ca80f7277c3d489ffde7b4c97120f84
+picture sha256:7393548fc4db1a7c84e9f2d20dd2ce9de22eae8289c86df75da2a33e86ad26ef
 
 Account
 Signed in as

@@ -297,6 +297,11 @@ export interface AppSurface {
    * standing-in rows the design system draws on `component-states.html` cannot
    * be photographed by being quick. `apps/app/src/diary/use-diary.harness.ts`
    * withholds the read instead.
+   *
+   * It used to say a second thing, which was that the shutter could open on this
+   * one page while it was still moving. `use-reduced-motion.harness.ts` pins the
+   * skeleton's pulse now, so this surface is held to a page that has stopped like
+   * every other and the field says only which read is withheld.
    */
   readonly diaryLoading?: boolean;
 

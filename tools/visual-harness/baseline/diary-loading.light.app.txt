@@ -1,4 +1,4 @@
-picture sha256:90e49a1a001aa856c88005eea936e9b8fe58a2d0787847c215540f028a2c6cff
+picture sha256:ee6dfa3d894917ac9d309d1711dbd41bb7d14bb2debc195753b4edd4c09592de
 
 The diary
 18 weeks in. Everything, everywhere.

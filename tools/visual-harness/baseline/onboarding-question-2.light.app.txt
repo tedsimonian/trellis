@@ -1,4 +1,4 @@
-picture sha256:db74e721fcf9f8af02552bc912cd9c2f7d7afe3fb10ff55bdb46ae4b5dca8736
+picture sha256:1dcfaca306d1c94bd80cf5339d426f1785a5ee3c42f1f1065424f29efa017cd8
 
 3 of 7
 2 of 6 · how big

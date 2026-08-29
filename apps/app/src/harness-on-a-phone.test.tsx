@@ -7,30 +7,31 @@ import type { BuildIdentity } from './build-identity';
 import { buildIdentityOn, readBuildIdentity } from './read-build-identity.harness';
 import { permissionAsked, useNotificationPermission } from './notify/use-permission.harness';
 import { pinnedSafeAreaOn, SafeArea } from './safe-area.harness';
+import { reducedMotionOn, useReducedMotion } from './use-reduced-motion.harness';
 import { reachAsked, readReach, writeReach } from './you/reach-account.harness';
 import type { Reach } from './you/reach';
 
 /**
- * The four stand-ins that must delegate on a phone, and the platform condition
- * that makes them.
+ * The stand-ins that must delegate on a phone, and the platform condition that
+ * makes them.
  *
- * The visual harness's flag turns eleven stand-ins on. Nine of them ask device
- * storage which state to draw and fall through to the real module where it says
- * nothing, which is right on either platform. **Four did not, and each one made
- * a device picture less true rather than more**: two carried no condition at
- * all, and two answered out of their own `catch`, which on Hermes is the only
- * branch that ever ran because there is no `globalThis.localStorage` for the
- * `try` to reach.
+ * Most of the visual harness's stand-ins ask device storage which state to draw
+ * and fall through to the real module where it says nothing, which is right on
+ * either platform. **The ones gathered here answer for a browser outright, and
+ * every one of them that carried no platform condition made a device picture
+ * less true rather than more**: two carried none at all, and two answered out of
+ * their own `catch`, which on Hermes is the only branch that ever ran because
+ * there is no `globalThis.localStorage` for the `try` to reach.
  *
- * So each of the four now reads the platform as well. This suite is that
- * condition, at both platforms, plus the claim that matters more than either:
- * on the platform it really runs on, which is Android, the real module is what
- * answers. Every real module is replaced here, so what is proved is which module
- * the question reaches rather than the reading behind it.
+ * So each of them reads the platform as well. This suite is that condition, at
+ * both platforms, plus the claim that matters more than either: on the platform
+ * it really runs on, which is Android, the real module is what answers. Every
+ * real module is replaced here, so what is proved is which module the question
+ * reaches rather than the reading behind it.
  *
- * It is a drawn test because all four files import React Native for `Platform`,
- * and the pure suite has none. Platform wiring is the case `AGENTS.md` names for
- * earning a place here.
+ * It is a drawn test because every one of these files imports React Native for
+ * `Platform`, and the pure suite has none. Platform wiring is the case
+ * `AGENTS.md` names for earning a place here.
  */
 
 /** The build a phone would answer with, which is neither of the harness's figures. */
@@ -42,6 +43,13 @@ const ACCOUNT_HOLDS: Reach = { enabled: false, hourLocal: 19 };
 /** What a phone would say about being allowed to reach it. */
 const PHONE_PERMISSION = 'denied';
 
+/** What a phone would say about movement, which is the opposite of the browser's answer. */
+const PHONE_WANTS_MOVEMENT = false;
+
+/** How the two answers about movement are told apart in a drawn tree. */
+const STILL = 'still';
+const MOVING = 'moving';
+
 /** How the app's own safe-area provider is found in a drawn tree. */
 const REAL_SAFE_AREA = 'real-safe-area';
 
@@ -49,7 +57,7 @@ const REAL_SAFE_AREA = 'real-safe-area';
 const written = vi.hoisted<{ reach: Reach | null }>(() => ({ reach: null }));
 
 /**
- * Every real module the four stand-ins delegate to, replaced.
+ * Every real module the stand-ins here delegate to, replaced.
  *
  * Replaced rather than run, for two reasons. Each of them reaches a platform
  * this runner does not have, and one reaches the Supabase client, which reads
@@ -78,6 +86,8 @@ vi.mock('./notify/use-permission.ts', () => ({
   useNotificationPermission: () => PHONE_PERMISSION,
   refreshNotificationPermission: () => undefined,
 }));
+
+vi.mock('./use-reduced-motion.ts', () => ({ useReducedMotion: () => PHONE_WANTS_MOVEMENT }));
 
 vi.mock('./you/reach-account.ts', () => ({
   readReach: () => Promise.resolve(ACCOUNT_HOLDS),
@@ -168,6 +178,28 @@ describe('the notification permission', () => {
     await render(<Row />);
 
     expect(screen.getByText(PHONE_PERMISSION)).toBeTruthy();
+  });
+});
+
+describe('the answer about movement', () => {
+  it('asks for none in a browser, because a picture is a still frame', () => {
+    // The browser is about to be photographed, so it wants the end state of
+    // every animation whatever the machine underneath it says.
+    expect(reducedMotionOn(BROWSER, false)).toBe(true);
+  });
+
+  it('takes a phone at its word, either way', () => {
+    // Reduced motion is a real accessibility answer, so overwriting it here
+    // would be a stand-in drawing a phone that nobody has.
+    expect(reducedMotionOn(RUNNING_ON, false)).toBe(false);
+    expect(reducedMotionOn(RUNNING_ON, true)).toBe(true);
+  });
+
+  it('is the platform that answers on the platform it is running on', async () => {
+    const Row = (): React.JSX.Element => <Text>{useReducedMotion() ? STILL : MOVING}</Text>;
+    await render(<Row />);
+
+    expect(screen.getByText(MOVING)).toBeTruthy();
   });
 });
 
