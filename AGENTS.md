@@ -79,9 +79,11 @@ pnpm simulate --space fixtures/minneapolis-raised-bed.yaml --date 2027-04-15
 That is the milestone for slices 1 to 4.
 `--space` resolves against `data/`, `--date` is the day being simulated, and `--now` overrides the wall clock for a reproducible run.
 **`--space` repeats**, on both simulators, because a gardener has one week and not one week per space: give it twice and the two beds share the one weekly cap.
-Over the whole 2027 season under `hour_plus`, with the realistic gardener the bare command runs, the raised bed alone releases 307 jobs and the greenhouse alone 313, and the two together release 365 rather than 620.
-That reading is 25 August 2026 and supersedes 347, 350 and 350, which no profile now produces; the older figure named none, which is why the profile is stated here.
-What moved it is not established, and it is not the ledger change of the same day: that one was measured against `origin/develop` over every fixture, profile and budget and moved no figure at all.
+Over the whole 2027 season under `hour_plus`, with the realistic gardener the bare command runs, the raised bed alone releases 308 jobs and the greenhouse alone 314, and the two together release 366 rather than 622.
+That reading is 29 August 2026.
+It supersedes 347, 350 and 350, which was a correct reading of the same command with the same flags on 13 August 2026, taken under this same realistic profile, and is what `4c2c6a8` measured.
+The engine moved under it: `0fccd69`, `6947a52`, `91d3f6f`, `5d00b69`, `1c70c52`, `6d578cd`, `8083c00` and `6a41582` each moved one or more of the three arms, and `5d00b69` is why the two together can now exceed the 350 the weekly cap alone would allow.
+The ledger change of 25 August 2026 is none of them: that one was measured against `origin/develop` over every fixture, profile and budget and moved no figure at all.
 `data/fixtures/minneapolis-greenhouse.yaml` is the same garden's unheated greenhouse and exercises the greenhouse field group.
 `data/fixtures/flagstaff-raised-bed.yaml` is the mountain garden: run it on the same date to see the terrain guard warn the gardener and move the sowing windows.
 `data/fixtures/minneapolis-succession-bed.yaml` is a bed holding one radish sowing with nothing chosen to follow it, which is the garden succession sowing exists for.
@@ -2439,7 +2441,10 @@ Every one of those four still reads the same on 25 August 2026, re-taken when th
 `WITHHOLDING_COST_BY_FAMILY` still says `the_plant_but_the_week_costs_more` for both interrupts, and the third answer in that type holds the re-measurement that kept it there.
 Its capped arm was re-taken on 25 August 2026 and again on 29 August: at thirty minutes `minneapolis-direct-sown` still reads 15 frost cards and 130 pickings, and `minneapolis-greenhouse` still reads 8 waterings and now reads 18 frost cards where it read 19.
 **That one figure moved and the heat readers are not what moved it**, because both arms of that change read 18 over the same recording: the run releases one `pot_on` card, which is the family that landed on 29 August, and taking potting on back out puts the nineteenth frost card back in its place at the same total of 165.
-`minneapolis-nine-crop-greenhouse` moved on the same arm from 30 waterings to 16 with its 11 frost cards unchanged, and what moved that one is not established.
+`minneapolis-nine-crop-greenhouse` moved on the same arm from 30 waterings to 16 with its 11 frost cards unchanged, and both steps are attributed.
+The 30 is the 21 August baseline rather than a 25 August reading, because that fixture was not in the 25 August re-take.
+`c86f16a` took it to 18, by giving the kale its insisted sowing: kale's window under cover shuts on 17 February and the fixture chooses it on 1 March, so before that commit its sowing was held on all 245 days of the run, and after it the plant grows and its 20 harvest cards displace 12 waterings under the five-a-week cap.
+`6a41582` took it to 16, which is the two `pot_on` cards the same commit put into `minneapolis-greenhouse`.
 Neither restates the paired measurement in `packages/domain/src/constants.ts`, because the exempt arm of it cannot be re-taken without flipping the table it settled.
 
 **Frost needs no durable fact, and that is a property of its window rather than an oversight.**

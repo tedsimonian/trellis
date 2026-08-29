@@ -742,7 +742,9 @@ export type WithholdingCost =
    * the same recording and profile: `minneapolis-greenhouse` reads 18 frost
    * cards rather than 19, which is the slot the `pot_on` family spent on the day
    * it arrived, and `minneapolis-nine-crop-greenhouse` reads 16 waterings
-   * rather than 30, which nothing here has attributed. Neither touches the
+   * rather than 30, which is `c86f16a` giving the kale its insisted sowing so
+   * that its harvests displace twelve waterings, and then the same `pot_on`
+   * arrival taking two more. Neither touches the
    * argument below, which turns on a season of covering with no watering in it
    * rather than on any one figure.
    *
