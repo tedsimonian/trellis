@@ -115,7 +115,7 @@ function bandBreaksThrough(night: ForecastDay): boolean {
  * **This is the one reading of that fact, and the card's own window is where it
  * is made.** `frostWindow` in the generator runs the window to the end of the
  * frosty day, so the window's final day is the night, and `lastUsableDate`
- * reads it back the same way. `frost-supersession.ts` already read exactly this
+ * reads it back the same way. `weather-supersession.ts` already read exactly this
  * to decide which card a fresher warning replaces, three times over; the push
  * reads the same fact from the same place, so the two halves of one warning
  * cannot name two nights.

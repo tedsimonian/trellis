@@ -89,18 +89,24 @@ function releasedIn(season: WireSeededSeason, spaceId: string): number {
 }
 
 /**
- * How many jobs the first week of a plan released, across every space.
+ * How many jobs the first week of a plan handed the gardener, across every space.
  *
- * Exactly `WEEKLY_RELEASE_WINDOW_DAYS`, because that is the trailing window the
- * cap is counted across, so one week of the plan is one whole spend of it.
+ * Exactly `WEEKLY_RELEASE_WINDOW_DAYS` days, because that is the trailing window
+ * the cap is counted across, so one week of the plan is one whole spend of it.
+ *
+ * Both halves of each day, because both spent the week. A card the same walk
+ * later took back went out, stood on the day screen and took its slot; the
+ * ledger the cap is counted against never loses it, so a count that read
+ * `released` alone would report the week as underspent and say the cap had not
+ * been reached.
  *
  * @param season - The plan.
  * @returns The count.
  */
-function releasedInFirstWeek(season: WireSeededSeason): number {
+function handedOverInFirstWeek(season: WireSeededSeason): number {
   return season.days
     .slice(0, WEEKLY_RELEASE_WINDOW_DAYS)
-    .reduce((total, day) => total + day.released.length, 0);
+    .reduce((total, day) => total + day.released.length + day.withdrawn.length, 0);
 }
 
 /** Every job a plan released from a day onward, keyed by the day it landed on. */
@@ -140,7 +146,7 @@ describe('adding a space to a plan already under way', () => {
     // captain settled on 13 August 2026, so counting the whole run would be
     // measuring every week at once. Two beds under one cap release no more than
     // one bed did.
-    expect(releasedInFirstWeek(after)).toBe(cap);
+    expect(handedOverInFirstWeek(after)).toBe(cap);
     expect(fromDay(after, ADDED_ON)).not.toStrictEqual(fromDay(before, ADDED_ON));
   });
 
@@ -287,7 +293,7 @@ describe('a plan rebuilt on a fresher forecast', () => {
 /**
  * A frost card a fresher forecast overtook, on the device.
  *
- * The retirement itself is `supersededFrostTasks` and is proved in the task
+ * The retirement itself is `supersededWeatherTasks` and is proved in the task
  * engine. What is proved here is the half only the caller can do: the day the
  * stale card was released on is behind today, so the replay never emits it and
  * the rebuild has to take the card out of it. That, and the one card it must

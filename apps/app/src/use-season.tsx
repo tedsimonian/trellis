@@ -681,7 +681,7 @@ export function SeasonProvider({
   // the function it captured when the fetch began. A fold reading the render's
   // own set would rebuild the plan as though that card were still open, and
   // both guards that keep an answered card on the day it was released on read
-  // this one value. See `withoutRetracted` in `season/replan.ts`.
+  // this one value. See `withoutTheCardsTakenBack` in `season/replan.ts`.
   const answered = useRef(settled);
   useEffect(() => {
     answered.current = settled;

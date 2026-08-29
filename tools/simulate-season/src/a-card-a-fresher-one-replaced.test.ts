@@ -1,25 +1,28 @@
 import type { Task } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { recordSupersessions, type Resolution } from './simulate.js';
+import { recordSupersessions, recordWithdrawals, type Resolution } from './simulate.js';
 
 /**
- * What the ledger says a card a fresher one replaced is.
+ * What the ledger says a card a fresher one replaced is, and a card the day no
+ * longer proposes.
  *
- * `supersededFrostTasks` in `packages/task-engine` is the judgement and this
- * proves none of it. What it proves is the half this tool owns: the run hears
- * the judgement, the retired card stops standing, and it is counted as neither
- * of the two outcomes it is not.
+ * `supersededWeatherTasks` and `unjustifiedWeatherTasks` in
+ * `packages/task-engine` are the two judgements and this proves neither. What it
+ * proves is the half this tool owns: the run hears each judgement, the card
+ * stops standing, and it is counted as neither of the two outcomes it is not.
  *
- * It does not go through `simulateSeason`, and that is a property of a
- * recording rather than a gap. A supersession fires when the night or the band
- * a frost card names moves between two passes; a recording holds one fixed row
- * per date, and the night the generator picks is the earliest protective one in
- * the slice, which can only move forward as nights are used up, by which day
+ * Neither goes through `simulateSeason`, and that is a property of a recording
+ * rather than a gap. A frost supersession fires when the night or the band a
+ * card names moves between two passes; a recording holds one fixed row per date,
+ * and the night the generator picks is the earliest protective one in the slice,
+ * which can only move forward as nights are used up, by which day
  * `frostNightHasGone` has already taken the card out of what may be replaced.
- * So the whole of it is unreachable from a walk over committed weather, which
- * is why every recording in this repository measures nought supersessions.
- * `tools/simulate-season/README.md` carries the reasoning in full.
+ * A withdrawal fires when the weather changes its mind, and observed weather
+ * replayed as a forecast never does: each day's slice is a suffix of the same
+ * fixed truth. The heat family is the one that does reach a walk, because its
+ * window runs to the last hot day the forecast can see and the horizon slides.
+ * `tools/simulate-season/README.md` carries all of it in full.
  */
 
 /** The day the pass ran, which is the day a retirement is dated. */
@@ -115,6 +118,41 @@ describe('the ledger, told that a card was replaced', () => {
     const ledger = [resolution('answered', 'completed')];
 
     recordSupersessions(ledger, [task('answered')], TODAY);
+
+    expect(ledger[0]?.outcome).toBe('completed');
+    expect(ledger[0]?.actor).toBe('user');
+  });
+});
+
+describe('the ledger, told that a card was taken back', () => {
+  it('marks it withdrawn, by the engine, on the day the pass took it back', () => {
+    const ledger = [resolution('lost')];
+
+    recordWithdrawals(ledger, [task('lost')], TODAY);
+
+    expect(ledger[0]?.outcome).toBe('withdrawn');
+    expect(ledger[0]?.actor).toBe('engine');
+    expect(ledger[0]?.on).toBe(TODAY);
+  });
+
+  it('counts it as neither of the outcomes it is not, and keeps the row', () => {
+    const ledger = [resolution('lost')];
+
+    recordWithdrawals(ledger, [task('lost')], TODAY);
+
+    // The card went out, it was on the gardener's screen and it spent a slot of
+    // that week, so every figure read off the rows keeps it. What it is not is a
+    // completion, because nobody did the work, or an expiry, because the pass
+    // spoke rather than going silent.
+    expect(ledger).toHaveLength(1);
+    expect(ledger.filter((entry) => entry.outcome === 'completed')).toHaveLength(0);
+    expect(ledger.filter((entry) => entry.outcome === 'expired')).toHaveLength(0);
+  });
+
+  it('never writes over an answer the gardener already gave', () => {
+    const ledger = [resolution('answered', 'completed')];
+
+    recordWithdrawals(ledger, [task('answered')], TODAY);
 
     expect(ledger[0]?.outcome).toBe('completed');
     expect(ledger[0]?.actor).toBe('user');

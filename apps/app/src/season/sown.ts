@@ -322,9 +322,9 @@ export function withSowings(wire: WireSeededSeason, sown: Sown): WireSeededSeaso
  * time: `rebuiltSeason` refuses a rebuild the weather cannot carry and hands the
  * season back with its plan standing, so this asks the same question one step
  * earlier and saves building a garden the rebuild would only hand straight back.
- * Two guards on one rule, the way `withoutRetracted` is the second guard on the
- * rule `replaySeason` already keeps, because the failure it stands against is
- * silent and takes the gardener's whole season with it.
+ * Two guards on one rule, the way `withoutTheCardsTakenBack` is the second
+ * guard on the rule `replaySeason` already keeps, because the failure it stands
+ * against is silent and takes the gardener's whole season with it.
  *
  * @param wire - The season as it is stored.
  * @param today - Today, as the phone's own calendar states it.

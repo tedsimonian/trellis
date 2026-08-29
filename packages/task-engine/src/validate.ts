@@ -15,7 +15,11 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
 import type { GenerationContext } from './context.js';
-import { frostNightHasGone, frostNightIsAfter, frostReplacements } from './frost-supersession.js';
+import {
+  frostNightHasGone,
+  frostNightIsAfter,
+  supersessionReplacements,
+} from './weather-supersession.js';
 import { oneTimeJobIsDone } from './once.js';
 import { fundsJob } from './supply.js';
 import { jobSubjectKey } from './subject.js';
@@ -351,7 +355,7 @@ function rejectForSettled(context: GenerationContext, candidate: TaskCandidate):
  * `frostNightIsAfter`. One frost card now spans every night of a warning, so an
  * open card for Friday overlaps a fresh candidate for tonight and refused it,
  * and a card the gardener has already answered is not retired by
- * `supersededFrostTasks` either, so nothing else got past it: the day carried no
+ * `supersededWeatherTasks` either, so nothing else got past it: the day carried no
  * warning at all about a frost that night. A nearer frost is new information
  * rather than a repeat, and the same reasoning about `openTasks` applies. It
  * reads two calendar dates and it is one-directional; `frostNightIsAfter` holds
@@ -605,7 +609,7 @@ export function validateCandidates(
   const unwithholdable = unwithholdableIn(
     context,
     candidates,
-    frostReplacements(context.space, superseded, candidates),
+    supersessionReplacements(context.space, superseded, candidates),
   );
   const validated: TaskCandidate[] = [];
   const judged: JudgedCandidate[] = [];

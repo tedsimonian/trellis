@@ -459,7 +459,7 @@ describe('where each job is', () => {
     const spaceJob = { ...candidateOf(inBed('job', SECOND_BED, 'unused')), planting_id: null };
     const season: Season = {
       ...twoBeds([]),
-      days: [{ date: MONDAY, released: [spaceJob], held: [] }],
+      days: [{ date: MONDAY, released: [spaceJob], held: [], withdrawn: [] }],
     };
 
     expect(allRows(sheetOf(season))[0]?.place).toBe('The second bed');

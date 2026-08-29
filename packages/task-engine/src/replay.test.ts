@@ -236,7 +236,7 @@ describe('a replay that starts part way through a season', () => {
  * A frost card the fresh forecast overtook, which is the one job a replay
  * replaces rather than repeats.
  *
- * `supersededFrostTasks` is where the judgement lives and where the argument for
+ * `supersededWeatherTasks` is where the judgement lives and where the argument for
  * it is written. What only the replay can say is that the card really does leave
  * the ledger, so the fresh one is no longer refused as a duplicate and the
  * caller is told which day of its own history to drop it from.
@@ -306,7 +306,7 @@ describe('a frost card the fresh forecast overtook', () => {
 
     // Retired rather than repeated: the band the card was minted at is the one
     // thing that decides whether the interrupt breaks through.
-    expect(rebuilt.retracted).toEqual([card?.id]);
+    expect(rebuilt.withdrawn).toEqual([card?.id]);
     expect(frostCardOn(rebuilt, REBUILT_FROM)?.urgency).toBe(5);
   });
 
@@ -329,7 +329,7 @@ describe('a frost card the fresh forecast overtook', () => {
       answered: card === undefined ? [] : [card.id],
     });
 
-    expect(rebuilt.retracted).toEqual([]);
+    expect(rebuilt.withdrawn).toEqual([]);
   });
 
   it('repeats nothing where the forecast says what it said before', () => {
@@ -341,7 +341,7 @@ describe('a frost card the fresh forecast overtook', () => {
       raisedOn === undefined ? [] : [raisedOn],
     );
 
-    expect(rebuilt.retracted).toEqual([]);
+    expect(rebuilt.withdrawn).toEqual([]);
     expect(frostCardOn(rebuilt, REBUILT_FROM)).toBeUndefined();
   });
 
@@ -362,7 +362,7 @@ describe('a frost card the fresh forecast overtook', () => {
     );
     const season = plan(twoNights);
 
-    expect(season.retracted).toEqual([]);
+    expect(season.withdrawn).toEqual([]);
     // Both nights still got their own card, so nothing was lost to the guard.
     expect(frostCardOn(season, '2027-04-15')).toBeDefined();
     expect(frostCardOn(season, '2027-04-18')).toBeDefined();

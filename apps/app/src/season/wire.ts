@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { GardenSpace } from '@trellis/domain';
+import type { GardenSpace, TaskCandidate } from '@trellis/domain';
 
-import type { WireSeededSeason } from '../generated/seeded-season';
+import type { WireCandidate, WireSeededSeason } from '../generated/seeded-season';
 import type { PlannedSeason } from '../onboarding/season-for';
 
 /**
@@ -54,15 +54,23 @@ export function wireOf(input: PlannedWire): WireSeededSeason {
     replan: null,
     days: planned.season.days.map((day) => ({
       date: day.date,
-      released: day.released.map((candidate) => ({
-        ...candidate,
-        window_start: candidate.window_start.toISOString(),
-        window_end: candidate.window_end.toISOString(),
-      })),
+      released: day.released.map(toWire),
       // Straight across. Every date a held reason carries is already a calendar
       // day, so there is nothing here for the wire to flatten or the reader to
       // revive.
       held: day.held,
+      // Empty on a season planned once, because nothing has rebuilt it and only
+      // a rebuild can take a card back.
+      withdrawn: day.withdrawn.map(toWire),
     })),
+  };
+}
+
+/** A candidate on its way into the shape the device stores. */
+function toWire(candidate: TaskCandidate): WireCandidate {
+  return {
+    ...candidate,
+    window_start: candidate.window_start.toISOString(),
+    window_end: candidate.window_end.toISOString(),
   };
 }

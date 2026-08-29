@@ -2,7 +2,7 @@ import { addDays, formatIsoDate, parseIsoDate, type Task } from '@trellis/domain
 import { describe, expect, it } from 'vitest';
 
 import { confirmationsDue } from './confirm.js';
-import { frostNightHasGone } from './frost-supersession.js';
+import { frostNightHasGone } from './weather-supersession.js';
 import { generateCandidates } from './generate.js';
 import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';

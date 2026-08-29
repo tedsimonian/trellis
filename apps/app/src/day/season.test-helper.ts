@@ -314,7 +314,7 @@ export function seasonOf(days: readonly DaySpec[]): Season {
   const season = loadSeason();
   return {
     ...season,
-    days: days.map((day) => ({ ...day, held: day.held ?? [] })),
+    days: days.map((day) => ({ ...day, held: day.held ?? [], withdrawn: [] })),
     forecast: forecastOver(
       season,
       days.map((day) => day.date),

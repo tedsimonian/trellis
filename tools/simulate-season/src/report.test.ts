@@ -13,7 +13,7 @@ import type { Resolution, SeasonResult } from './simulate.js';
  */
 
 /** The three blocks the current slice cannot fill, by the label the report prints. */
-const UNMEASURED_BLOCKS = ['notifications', 'engine cancellations', 'the garden itself'] as const;
+const UNMEASURED_BLOCKS = ['notifications', 'the garden itself'] as const;
 
 /** A task carrying only what the report reads off one. */
 function task(id: string, releasedOn: string): Task {

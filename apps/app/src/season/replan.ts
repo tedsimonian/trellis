@@ -222,16 +222,29 @@ function splicedForecast(stored: Forecast, ahead: Forecast, today: string): Fore
 }
 
 /**
- * A plan with every card the rebuild retired taken out of it.
+ * A plan with every card the rebuild took back moved off the days that drew it.
  *
- * A retired card is one a fresher candidate replaced rather than one that lost
- * its weather, which today is a frost warning whose night or band moved under
- * it. The days behind today are kept verbatim and the replay never emits them,
- * so nothing under `replaySeason` can drop one and the caller has to: left in,
- * the gardener would read a warning naming one night beside its replacement
- * naming another.
+ * Two judgements reach this, and both are the engine's rather than the app's. A
+ * superseded card is one a fresher candidate replaced, which is a warning whose
+ * event or band moved under it; a withdrawn card is one the fresh generator no
+ * longer proposes at all, because the frost walked back out of the forecast or
+ * the rain covered the watering. Either way the gardener must not go on reading
+ * it: left in, they would hold a warning naming one night beside its replacement
+ * naming another, or one naming a night the forecast no longer has.
  *
- * **A card the gardener has answered is never taken out**, wherever it sits.
+ * The days behind today are kept verbatim and the replay never emits them, so
+ * nothing under `replaySeason` can move one and the caller has to.
+ *
+ * **The card is moved rather than deleted, and that is the whole shape of this
+ * function.** It goes from `released`, which every screen reads, to `withdrawn`,
+ * which no screen reads and `carriedTasks` counts: the card really did go out,
+ * it was on the gardener's stage and it spent a slot of their week, so
+ * `releasedInTheWeekBefore` must go on counting it. Deleting it instead handed
+ * that slot back, which is the account's own answer through
+ * `countReleasedThisWeek` and the season simulator's through its ledger, and it
+ * made the device the odd one out.
+ *
+ * **A card the gardener has answered is never moved**, wherever it sits.
  * `replaySeason` already keeps an answered job out of its own open set, so it
  * cannot propose one for retirement; this is the second guard on the same rule,
  * at the point the plan is written rather than at the point it is read. The
@@ -240,21 +253,26 @@ function splicedForecast(stored: Forecast, ahead: Forecast, today: string): Fore
  * entry for work the gardener really did off the book for good.
  *
  * @param days - The whole plan, both halves already spliced at today.
- * @param retracted - The identities the rebuild retired.
+ * @param takenBack - The identities the rebuild retired or withdrew.
  * @param answered - The jobs the gardener has already settled.
- * @returns The same days, each less whatever it held of that list.
+ * @returns The same days, each with those cards moved across.
  */
-function withoutRetracted(
+function withoutTheCardsTakenBack(
   days: readonly WireSeededDay[],
-  retracted: readonly string[],
+  takenBack: readonly string[],
   answered: ReadonlySet<string>,
 ): readonly WireSeededDay[] {
-  const gone = new Set(retracted.filter((id) => !answered.has(id)));
+  const gone = new Set(takenBack.filter((id) => !answered.has(id)));
   if (gone.size === 0) return days;
-  return days.map((day) => ({
-    ...day,
-    released: day.released.filter((candidate) => !gone.has(candidate.id)),
-  }));
+  return days.map((day) => {
+    const moved = day.released.filter((candidate) => gone.has(candidate.id));
+    if (moved.length === 0) return day;
+    return {
+      ...day,
+      released: day.released.filter((candidate) => !gone.has(candidate.id)),
+      withdrawn: [...day.withdrawn, ...moved],
+    };
+  });
 }
 
 /** Everything a card can still be about, out of the garden as it now stands. */
@@ -313,7 +331,7 @@ function stillInTheGarden(candidate: WireCandidate, held: HeldSubjects): boolean
  * the gardener has, from beds that are still being tended.
  *
  * **A card the gardener has answered is never taken out**, wherever it sits, for
- * the reason `withoutRetracted` gives above: the diary is written from the cards
+ * the reason `withoutTheCardsTakenBack` gives above: the diary is written from the cards
  * on the days behind today, so dropping one takes an entry for work the gardener
  * really did off the book for good. A gardener who watered a bed on Tuesday
  * watered it, whatever they did with the bed on Wednesday.
@@ -338,10 +356,16 @@ function withoutWorkForWhatIsGone(
   const held = heldSubjects(spaces);
   const kept = days.map((day) => {
     if (day.date >= today) return day;
-    const released = day.released.filter(
-      (candidate) => answered.has(candidate.id) || stillInTheGarden(candidate, held),
-    );
-    return released.length === day.released.length ? day : { ...day, released };
+    const stands = (candidate: WireCandidate): boolean =>
+      answered.has(candidate.id) || stillInTheGarden(candidate, held);
+    const released = day.released.filter(stands);
+    // The withdrawn list is read for the count of the gardener's week, so a card
+    // for a bed that has gone has to leave it too or that bed goes on taking a
+    // share of the one hour there is.
+    const withdrawn = day.withdrawn.filter(stands);
+    return released.length === day.released.length && withdrawn.length === day.withdrawn.length
+      ? day
+      : { ...day, released, withdrawn };
   });
   return kept.every((day, at) => day === days[at]) ? days : kept;
 }
@@ -451,16 +475,17 @@ function rebuiltSeason(input: ReplanInput): Rebuilt | null {
     answered: [...input.answered],
   });
 
-  const days: readonly WireSeededDay[] = withoutRetracted(
+  const days: readonly WireSeededDay[] = withoutTheCardsTakenBack(
     [
       ...before,
       ...replayed.days.map((day) => ({
         date: day.date,
         released: day.released.map(toWire),
         held: day.held,
+        withdrawn: day.withdrawn.map(toWire),
       })),
     ],
-    replayed.retracted,
+    replayed.withdrawn,
     input.answered,
   );
 

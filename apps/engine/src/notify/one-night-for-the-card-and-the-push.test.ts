@@ -27,7 +27,7 @@ import { composeFrostInterrupt } from './interrupt.js';
  * from the window it wrote, and the interrupt walked the forecast for its first
  * protective row, which is not a statement about any card at all. Both sides
  * read `lastUsableDate` of the card now, which is the reading
- * `frost-supersession.ts` had already settled on.
+ * `weather-supersession.ts` had already settled on.
  *
  * The pass is an evening one, because `trellis/forecast.changed` fires at
  * whatever instant the forecast moves and that is where a reading taken off the

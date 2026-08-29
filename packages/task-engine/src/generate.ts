@@ -2473,7 +2473,7 @@ const NO_FROST_WINDOW_LEFT = null;
  *
  * **So this window is where the card states which night it is about**, and
  * `lastUsableDate` is the one reading of it. The card says no night in words,
- * `frost-supersession.ts` decides what a fresher warning replaces by reading
+ * `weather-supersession.ts` decides what a fresher warning replaces by reading
  * this, and since 29 August 2026 `apps/engine/src/notify/interrupt.ts` names
  * the night of its one push by reading it too. A second reading is what that
  * module used to make, walking the forecast for its first protective row, and

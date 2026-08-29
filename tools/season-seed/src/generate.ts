@@ -151,6 +151,20 @@ export interface WireSeededDay {
    * rather than carried. See \`SeededDay\` in \`packages/task-engine\`.
    */
   readonly held: readonly HeldNote[];
+  /**
+   * What this day released and a later rebuild took back.
+   *
+   * A weather card the fresh generator no longer proposes, or one a sharper
+   * candidate replaced. Nothing draws it, because every screen reads
+   * \`released\`; it is kept rather than deleted because the days behind today
+   * are handed back to the engine as the work the garden is already carrying,
+   * and a card that really did go out goes on spending the slot of the
+   * gardener's week that it spent. See \`SeededDay\` in \`packages/task-engine\`.
+   *
+   * Empty on every day the generator writes, because the generator walks a
+   * season once and never rebuilds it.
+   */
+  readonly withdrawn: readonly WireCandidate[];
 }
 
 /** The whole seeded season, as the generator wrote it down. */
