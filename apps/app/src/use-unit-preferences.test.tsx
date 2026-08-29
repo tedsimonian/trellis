@@ -44,8 +44,9 @@ import { useUnitPreferences } from './use-unit-preferences';
  * went on holding the value it opened with.
  *
  * **The account having nowhere to put the answer.** Migration 0035 is what
- * creates the write path and it is written and unapplied, so every project the
- * app can reach today refuses the write. Both branches of that one condition are
+ * creates the write path, and the two hosted projects disagree about holding it:
+ * development does and production is 25 migrations behind, measured with
+ * `pnpm db:drift` on 29 August 2026. Both branches of that one condition are
  * held here, and so is the line between them: a schema that says it has no write
  * path makes the device copy the answer, and a network failure that says nothing
  * about the schema does not.
@@ -864,10 +865,10 @@ describe('the gardener changing two rows inside one round trip', () => {
 
 describe('an account with nowhere to put the two units', () => {
   it('makes the device the answer, so the rows still work', async () => {
-    // Migration 0035 creates `set_unit_preferences` and is written and
-    // unapplied, so on every project the app can reach today PostgREST answers
-    // that the function is not in the schema. Writing anyway would put a failure
-    // card under two rows that worked perfectly well before this file changed.
+    // Migration 0035 creates `set_unit_preferences`, and against a project that
+    // has never run it, which today is production, PostgREST answers that the
+    // function is not in the schema. Writing anyway would put a failure card
+    // under two rows that worked perfectly well before this file changed.
     account.carriesUnits.mockResolvedValue(false);
 
     await open('imperial');

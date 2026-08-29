@@ -42,22 +42,25 @@ const COULD_NOT_ASK = 'The account could not be asked whether it holds the units
  * Whether the account has anywhere to put the two units.
  *
  * **This is the one condition the whole store turns on.** Migration 0035 is
- * what creates `set_unit_preferences`, and it is written and unapplied, so a
- * project without it has no write path at all and its two columns still carry
- * `0002`'s `metric` and `0009`'s `celsius` as NOT NULL defaults. The account
- * cannot be the answer until it has somewhere to keep one, so where this says no
- * the device copy is authoritative and nothing is read from or written to the
- * account. The day 0035 lands this answers yes and every branch below it goes
- * cold on its own, with no value guard to delete and no flag to unset.
+ * what creates `set_unit_preferences`, and it is applied to one of the two
+ * hosted projects and not to the other. Measured with `pnpm db:drift` on
+ * 29 August 2026: development holds it and is level at all 45 migrations, and
+ * production has never run it and is 25 behind. A project without it has no
+ * write path at all and its two columns still carry `0002`'s `metric` and
+ * `0009`'s `celsius` as NOT NULL defaults, so where this says no the device copy
+ * is authoritative and nothing is read from or written to the account. A project
+ * that takes 0035 answers yes and every branch below it goes cold on its own,
+ * with no value guard to delete and no flag to unset.
  *
  * **This call is the one thing that does not go cold, and it has to be
- * retired.** It runs on every mount, and on a migrated project the function
- * refuses the null half every time, so each launch costs a round trip ahead of
- * the read and writes one `P0001` into that project's logs. It cannot go until
- * 0035 is applied everywhere the app can reach, because until then it is the
- * only thing standing between an imperial gardener and the metric defaults
- * `0002` and `0009` left in the row. Retiring it is
- * `trellis-units-probe-outlives-its-purpose`.
+ * retired.** It runs on every mount, and against development the function
+ * refuses the null half every time, so each launch already costs a round trip
+ * ahead of the read and writes one `P0001` into that project's logs. It stays
+ * while production is behind, because it is the only thing standing between an
+ * imperial gardener on a production build and the metric defaults `0002` and
+ * `0009` left in that project's row. What is owed before it can go is
+ * `pnpm db:migrate --environment production`, which is the captain's own act.
+ * Retiring it is `trellis-units-probe-outlives-its-purpose`.
  *
  * Asked by calling the write path with a null half. The function raises on that
  * before it reaches its UPDATE, so the call cannot store anything, and the two

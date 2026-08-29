@@ -272,6 +272,8 @@ The hosted database is reached over PostgREST rather than over a Postgres connec
 It asks each project's own `supabase_migrations.schema_migrations` through `supabase migration list --linked`, names every migration that is missing, and exits non-zero.
 It covers both hosted projects, one per environment file, and it needs a secret so it is not in CI and must not be; `tools/db-drift/README.md` says why, and how it links in a throwaway directory rather than leaving the repository pointed at one of the two projects.
 Nothing reminds anybody to run it, which is the honest limit of it: it makes the question cost one command instead of an incident, and `pnpm db:migrate` is the answer when it says a project is behind.
+**The standing answer as of 29 August 2026 is that the two projects are not in the same state**: development is level, holding all 45 migrations up to `0044_resting_one_container_and_coming_back.sql`, and production is behind by 25, from `0021_add_space.sql` to that same last one.
+So a migration merged since 19 August 2026 is in front of a development build and behind a production one, and anything in the app that turns on a hosted project holding a function has to say which project it means.
 The development project fell four migrations behind on 14 August 2026 and made two merged pull requests inert for four days while every local check stayed green, because `pnpm db:verify` applies the migrations to an in-process PostgreSQL that always has them.
 
 **Two ledgers can agree while two schemas do not, so `pnpm db:drift` asks the schema as well.**
@@ -944,7 +946,9 @@ That is why nothing about an existing garden reads differently: the same three f
 
 **It is a device key and not an account column, and that is named rather than excused.**
 `ACCOUNT_CITY_KEY` in `apps/app/src/device-keys.ts`, owned by the gardener so a sign-out clears it, with `you/city-store.ts` around it.
-There is no write path to reach: `0033` fails against the development project and `0035` is written and unapplied, so a new function would fail on every project the app can reach today.
+There was no write path to reach when it was built: `0033` failed against the development project and `0035` was written and unapplied, so a new function would have failed on every project the app could reach.
+Half of that is gone, measured with `pnpm db:drift` on 29 August 2026: development is level and a migration adding a setter could be applied to it today, and production is 25 behind and would not receive one until somebody catches it up.
+So the key stays a device key because that is what is built rather than because nothing could hold it, and moving it onto the account is a migration plus the production catch-up behind it.
 The cost is stated: a gardener who changes their city and then reinstalls describes their next bed against the city their garden is in.
 It is the same shape `garden/measured-cells.ts` is in, and it goes onto the account with the migration that carries it.
 So the only thing that can refuse a change is device storage, and a refusal is said rather than swallowed: `useCity` puts the held city back and `screens/place-screen.tsx` draws the card `component-surfaces.html` already draws over the two unit rows, over the control that is the retry and with none of its own.
@@ -2020,9 +2024,11 @@ No country rule is restated in SQL, because that rule has one home.
 
 **All of that holds only where the account has somewhere to put the answer, and one condition decides it.**
 The rule: where the schema does not carry the unit columns' write path the device copy is authoritative, so reads come from the device, writes go to the device, nothing is written to the account and nothing is seeded from it; where it does, the account is authoritative exactly as above.
-`0035` is what creates `set_unit_preferences`, and it is written and unapplied and cannot simply be applied, because `0033` fails against development, where `0001` is rewritten in place and the project recorded it as applied before the type existed, filed as `trellis-development-schema-behind-invisibly`.
-So on every project the app can reach today the write would fail every time, which would put a failure card under two rows that worked perfectly well before, and the columns still carry `0002`'s `metric` and `0009`'s `celsius` as NOT NULL defaults, so reading them would draw metric over every gardener in the United States and Canada on their first launch with no press behind it.
-One condition answers both.
+`0035` is what creates `set_unit_preferences`, and it is applied to one of the two hosted projects and not to the other.
+Measured with `pnpm db:drift` on 29 August 2026: development holds it and is level at all 45 migrations, and production has never run it and is 25 behind.
+It could not be applied to development at all while `0033` failed there, which is `0001` being rewritten in place after the project had recorded it as applied; `00325_types_added_to_0001_after_it_was_applied.sql` is the catch-up that closed that, both it and `0033` are applied now, and `trellis-development-schema-behind-invisibly` is settled with the reading that `0035` cannot be applied.
+Production is where the old sentence is still true: it holds no `set_unit_preferences` at all, so a write there would fail every time and put a failure card under two rows that worked perfectly well before, and its two columns still carry `0002`'s `metric` and `0009`'s `celsius` as NOT NULL defaults, so reading them would draw metric over every gardener in the United States and Canada on their first launch with no press behind it.
+One condition answers both, and it now answers yes on one project and no on the other rather than no on every project there is.
 
 **It is asked once a launch, and asking writes nothing.**
 `accountCarriesUnits` in `apps/app/src/unit-preferences-account.ts` calls the write path with a null half: the function raises on that before it reaches its UPDATE, which `probeUnitPreferences` holds against the real migrations, so a schema that carries it refuses and a schema that does not answers `PGRST202`.
@@ -2036,13 +2042,15 @@ A refused session is the half of that a code comparison gets wrong rather than m
 **A 5xx is not the function answering either, and it is the reason the test had to be inverted rather than lengthened**: `PGRST003` is a pooled connection timing out and `PGRST002` is the schema cache not loaded, both at 503 and both carrying a real code, so PostgREST's own connection layer says "I cannot see the schema" in the same shape the function would say "the schema does not hold this".
 Taking any of them for the function's own answer would record a write path on the strength of something that never asked.
 `apps/app/src/unit-preferences-account.test.ts` holds the edge over the shapes the client really answers with.
-The condition is the schema itself, so the day `0035` lands every branch below it goes cold on its own, with no value guard to delete and no flag to unset.
+The condition is the schema itself, so a project that takes `0035` puts every branch below it cold on its own, with no value guard to delete and no flag to unset; development has taken it and production has not.
 **The asking call above them does not go cold, and it is the one thing that has to be retired.**
-It calls the write path with a null half on every mount, so on a migrated project every launch costs a round trip ahead of the read and writes one `P0001` into that project's logs; it cannot go until `0035` is applied everywhere the app can reach, because until then it is the only thing standing between an imperial gardener and the metric defaults `0002` and `0009` left in the row, and retiring it is `trellis-units-probe-outlives-its-purpose`.
+It calls the write path with a null half on every mount, so against development, which holds `0035`, every launch already costs a round trip ahead of the read and writes one `P0001` into that project's logs.
+It stays while production is behind, because it is the only thing standing between an imperial gardener on a production build and the metric defaults `0002` and `0009` left in that project's row, and what is owed before it can go is `pnpm db:migrate --environment production`, which is the captain's own act and nobody else's.
+Retiring it is `trellis-units-probe-outlives-its-purpose`, and it is open on that one measurement rather than on the reading it was filed under.
 
 **A press made with no signal is kept and sent when signal comes back, and that is the one thing on this road that is not put back.**
 The captain settled it on 23 August 2026, and what it answers is two rules that could not both be kept before it: a press is never dropped in silence, so the app refused rather than pretending, and the account is authoritative, so keeping a provisional value on the device was the split brain these settings exist to remove.
-Offline was the one place both could not hold, and a garden is a place with no signal in it, so it is the ordinary case rather than a corner: the press could not reach the account, the probe could not be put either, and the app rolled the press back for an account that on every project it can reach could not have held it anyway.
+Offline was the one place both could not hold, and a garden is a place with no signal in it, so it is the ordinary case rather than a corner: the press could not reach the account, the probe could not be put either, and the app rolled the press back for an account that on every project it could reach then could not have held it anyway.
 `apps/app/src/use-unit-preferences.ts` keeps it instead, under `UNIT_PRESS_KEY`, which is a gardener key of its own beside the copy of the account's answer.
 **The queue is one press and never a second source of truth**: `preferences` is `owed ?? shown`, so what the rows read is the press where there is one and what the account holds where there is not, the press is cleared the moment the account says it has it, and a press the account turns out to already hold is cleared without being sent.
 It is offered again on the two triggers the app's own clock and reachability watch already publish, which are signal coming back and the app returning to the gardener's hand, and on nothing else; one answer is one attempt, or a press the account keeps refusing would be a request every render for the rest of the session.
@@ -2050,7 +2058,8 @@ It is offered again on the two triggers the app's own clock and reachability wat
 A refusal draws the card and it stands while that press is still owed rather than being redrawn on every retry.
 So the card's sentence can no longer say the press went back: `couldNotSaveUnitsSentence` says where the answer has got to and asks for no second press, and `docs/design-requests/2026-08-29-a-unit-press-waiting-for-signal.md` stages both that sentence and the two-failures split for the design system.
 **A press on a project that positively answers "no write path" is settled onto the device rather than queued for ever**, which is the one place a press leaves the queue without the account hearing it, and the condition is the schema's own answer rather than a guess about it.
-That is what keeps the ordinary path today exactly what it was: with the probe answered, a press is stored on the device as before, and only a press made while the probe could not be put is queued, because there the app cannot tell an un-migrated project from a migrated one.
+Which of the two a press takes is the project's own answer rather than a state of the product: against development, which holds `0035`, the probe answers yes and the press goes to the account, and against a project without it the press is settled onto the device exactly as it was before any of this.
+A press made while the probe could not be put is queued either way, because there the app cannot tell an un-migrated project from a migrated one.
 The queue state is boxed rather than held bare, because a press read at launch and cleared by the account's answer in the same batch begins and ends at null, and React bails out of a render that ends where it started, which would leave the press on the phone for ever.
 A seed is not a press, so a refused seed says nothing and is queued against nothing: the gardener pressed no row, and the next launch asks again.
 And a write that lands is recorded even when a later press has superseded it, so one row changed and changed straight back inside one round trip is corrected rather than leaving the account holding the discarded value for the next launch to draw.

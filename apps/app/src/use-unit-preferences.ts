@@ -73,8 +73,8 @@ const NOTHING_SAID = 'nothing said';
 const OUT_OF_REACH = 'out of reach';
 
 /**
- * An account with nowhere to put the two units, which is every project until
- * migration 0035 lands.
+ * An account with nowhere to put the two units, which is a project that has not
+ * taken migration 0035.
  *
  * This is the one condition the store turns on, and it turns everything: where
  * the schema does not carry the write path the device copy is authoritative,
@@ -472,17 +472,19 @@ function useDeviceUnits(held: UnitPreferences | null, schemaless: boolean): Devi
  * synchronously.
  *
  * **All of that holds only where the account has somewhere to put the answer.**
- * Migration 0035 is what makes that so and it is written and unapplied, so the
- * store asks the schema once a launch and the answer turns everything: where the
- * write path is missing the device copy is authoritative, nothing is read from
- * the account and nothing is written to it, and a press waiting for an account
- * that can never take it is owed to nobody: it is drawn, it is stored, and the
- * queue is emptied under it instead of waiting for ever.
- * The condition is the schema itself, so the day 0035 lands every branch below
- * it goes cold on its own, with no value guard to delete and no flag to unset.
- * `accountCarriesUnits` is how it is asked, and why asking writes nothing; it is
- * also the one thing here that does not go cold, and retiring it once 0035 is
- * applied everywhere is `trellis-units-probe-outlives-its-purpose`.
+ * Migration 0035 is what makes that so, and the two hosted projects disagree
+ * about it: measured with `pnpm db:drift` on 29 August 2026, development holds
+ * it and production is 25 behind. So the store asks the schema once a launch and
+ * the answer turns everything: where the write path is missing the device copy
+ * is authoritative, nothing is read from the account and nothing is written to
+ * it, and a press waiting for an account that can never take it is owed to
+ * nobody: it is drawn, it is stored, and the queue is emptied under it instead
+ * of waiting for ever. The condition is the schema itself, so a project that
+ * takes 0035 puts every branch below it cold on its own, with no value guard to
+ * delete and no flag to unset. `accountCarriesUnits` is how it is asked, and why
+ * asking writes nothing; it is also the one thing here that does not go cold,
+ * and retiring it once production holds 0035 too is
+ * `trellis-units-probe-outlives-its-purpose`.
  *
  * **A missing function may be degraded on and a network failure may not.** The
  * first is deterministic, detectable and a statement about the schema; the
