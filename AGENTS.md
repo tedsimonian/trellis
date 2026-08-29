@@ -3460,6 +3460,13 @@ Both are pinned in the workflow's `env` block, the server is installed globally 
 Both worktrees serve the same app on the same default port, and a neighbour freeing that port ends your run part way through a capture.
 That happened twice on 2026-08-12.
 
+**A capture that needs a stand-in has to start its own dev server, and the server already on the port is usually your own.**
+`startAppServer` reuses a dev server it finds answering the port, and a server somebody else started does not carry the flag that links a stand-in into the bundle, so `refuseReusedServer` in `tools/visual-harness/src/app-web.ts` stops the whole run rather than photographing the app's own one-space garden under a fixture surface's name.
+It refuses on the four fields a stand-in of that kind is named by, which are a fixture garden, an onboarding screen, a notice and a garden read, and it prints `... need a stand-in that is linked in when this harness starts the dev server. The server on this port was started by somebody else. Stop it and run again.`
+The trap is that the other server is usually this worktree's own: the child is spawned `detached`, so a run that never reached its `finally` left it holding the port, and the natural next step after a comparison, which is re-photographing the handful of surfaces it could not reach, is exactly the set that needs a stand-in.
+Observed 2026-08-25: nine onboarding and add-space surfaces refused in one run, on a port the same worktree's own comparison had opened minutes earlier.
+So give a capture a port nothing is already serving, including one an earlier run of your own used, and stop the stray server rather than reusing it.
+
 **`--via device` photographs the build installed on the handset and never the working tree.**
 The phone carries a `develop` build, which has no development launcher and loads its own embedded bundle, so `pnpm app:start` reaches it only when the installed build is a `development` one.
 To photograph a commit, install the EAS artefact built from it.
