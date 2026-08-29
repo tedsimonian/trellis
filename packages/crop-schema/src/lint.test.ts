@@ -801,6 +801,40 @@ describe('the consistency linter', () => {
   });
 });
 
+describe('what a crop claiming it can be sown in place has to publish', () => {
+  it('refuses a direct sowing with no standing spacing', async () => {
+    // The silence this rule closes. `spacing` is a required slot on both direct
+    // sowing templates and both state it twice, so a record omitting the figure
+    // produced a candidate the validator dropped: the crop was chosen, no card
+    // was ever offered for it, and there was no Done to press.
+    const radish = (await records()).find((row) => row.slug === 'radish');
+    const broken = mutate(radish!, (draft) => {
+      (draft.sowing as { spacing_in_row_cm?: unknown }).spacing_in_row_cm = undefined;
+    });
+    const issues = lintCropSet([broken]).filter(
+      (issue) => issue.path === 'sowing.spacing_in_row_cm',
+    );
+
+    expect(issues).toHaveLength(1);
+    expect(issues[0]?.rule).toBe('propagation-completeness');
+    expect(issues[0]?.message).toContain('chosen and never sown');
+  });
+
+  it('leaves a crop that is only ever started under cover alone', async () => {
+    // The figure is asked for because the crop claims a row of seed in the
+    // ground. Sweet pepper claims none, so no direct sowing card could ever
+    // state a spacing for it.
+    const pepper = (await records()).find((row) => row.slug === 'sweet-pepper');
+    const broken = mutate(pepper!, (draft) => {
+      (draft.sowing as { spacing_in_row_cm?: unknown }).spacing_in_row_cm = undefined;
+    });
+
+    expect(
+      lintCropSet([broken]).filter((issue) => issue.rule === 'propagation-completeness'),
+    ).toHaveLength(0);
+  });
+});
+
 describe('the route a plant sown in place can walk', () => {
   it('catches a stage a plant sown in place could never leave', async () => {
     // The fault pull request 212 named. Broccoli publishes both routes and gates
