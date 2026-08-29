@@ -43,12 +43,11 @@ import { useUnitPreferences } from './use-unit-preferences';
  * skipped it on each of those, so the account settled correctly and this handset
  * went on holding the value it opened with.
  *
- * **The account having nowhere to put the answer.** Migration 0035 is what
- * creates the write path and it is written and unapplied, so every project the
- * app can reach today refuses the write. Both branches of that one condition are
- * held here, and so is the line between them: a schema that says it has no write
- * path makes the device copy the answer, and a network failure that says nothing
- * about the schema does not.
+ * **The launch probe being gone.** Migration 0035 creates the write path, and
+ * both hosted projects hold it: `pnpm db:drift` on 29 August 2026 reports each
+ * level at 45 migrations. So the store no longer asks whether the account can
+ * hold the answer before reading the row, and what a project without 0035 would
+ * now do is held here too, which is refuse the write out loud.
  *
  * **A press made with no signal.** A garden is a place with no signal in it, so
  * this is the ordinary case rather than a corner, and until 29 August 2026 it
@@ -164,12 +163,10 @@ vi.mock('./use-clock', async () => {
  * around a Supabase client, so standing one up here would need a project to talk
  * to. What each of those calls makes of a real reply is proved in
  * `unit-preferences-account.test.ts`, over the shapes the client itself answers
- * with, and the two rules under it in `unit-preferences.test.ts` where they
- * live: which PostgREST answer means the schema has no write path, and which
- * ones are not the server answering at all.
+ * with, and the rule under it in `unit-preferences.test.ts` where it lives,
+ * which is which replies are the server answering at all.
  */
 const account = {
-  carriesUnits: vi.fn<() => Promise<boolean>>(),
   read: vi.fn<() => Promise<UnitPreferences | null>>(),
   write: vi.fn<(preferences: UnitPreferences) => Promise<UnitWriteOutcome>>(),
 };
@@ -190,7 +187,6 @@ const REFUSED: UnitWriteOutcome = { kind: 'refused', reason: 'the account said n
 const NEVER_ARRIVED: UnitWriteOutcome = { kind: 'unreachable', reason: 'no signal' };
 
 vi.mock('./unit-preferences-account', () => ({
-  accountCarriesUnits: () => account.carriesUnits(),
   readUnitPreferences: () => account.read(),
   writeUnitPreferences: (preferences: UnitPreferences) => account.write(preferences),
 }));
@@ -252,12 +248,8 @@ beforeEach(() => {
   storage.getItem.mockReset();
   storage.setItem.mockReset();
   storage.removeItem.mockReset();
-  account.carriesUnits.mockReset();
   account.read.mockReset();
   account.write.mockReset();
-  // A project with migration 0035 applied, which is the shape everything below
-  // except the two schema tests is about.
-  account.carriesUnits.mockResolvedValue(true);
   // The copy of the account's answer, and no press waiting for one. A test that
   // wants a press kept from an earlier launch says so with `pressKeptFrom`.
   storage.getItem.mockImplementation((key) =>
@@ -862,87 +854,60 @@ describe('the gardener changing two rows inside one round trip', () => {
   });
 });
 
-describe('an account with nowhere to put the two units', () => {
-  it('makes the device the answer, so the rows still work', async () => {
-    // Migration 0035 creates `set_unit_preferences` and is written and
-    // unapplied, so on every project the app can reach today PostgREST answers
-    // that the function is not in the schema. Writing anyway would put a failure
-    // card under two rows that worked perfectly well before this file changed.
-    account.carriesUnits.mockResolvedValue(false);
+describe('the retired launch probe', () => {
+  it('opens on one account call, which is the read', async () => {
+    // `accountCarriesUnits` ran ahead of this read on every mount, asking
+    // whether the schema carried `set_unit_preferences` at all by calling it
+    // with a null half. It cost a round trip before anything could be drawn and
+    // wrote one `P0001` into the project's logs each launch. `pnpm db:drift` on
+    // 29 August 2026 reports both hosted projects level at 45 migrations, so
+    // both hold 0035 and the question has one answer.
+    account.read.mockResolvedValue(ANSWERED_ELSEWHERE);
 
     await open('imperial');
-    await fireEvent.press(screen.getByTestId(BOTH));
 
     await waitFor(() => {
-      expect(storage.setItem).toHaveBeenCalledWith(UNIT_PREFERENCES_KEY, JSON.stringify(PRESSED));
+      expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
     });
-    expect(screen.getByTestId(LENGTH)).toHaveTextContent('metric');
+    expect(account.read).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the row the probe used to hold it back from', async () => {
+    // The probe read no row at all where it answered no, because on a project
+    // without 0035 both columns still carry `0002`'s `metric` and `0009`'s
+    // `celsius` as NOT NULL defaults. Both projects have 0035 now, which drops
+    // both defaults, so metric and Celsius in that row is a gardener's own
+    // answer and is drawn as one.
+    account.read.mockResolvedValue(PRESSED);
+
+    // Opened on what the account answered rather than on the device copy, which
+    // is the whole of the change: the row is read, so it is what the rows draw.
+    await open('metric');
+
     expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
-    expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
-    expect(account.write).not.toHaveBeenCalled();
+    expect(account.read).toHaveBeenCalled();
   });
 
-  it('never draws the row that project still holds over the device copy', async () => {
-    // Those columns are still 0002's and 0009's NOT NULL defaults there, so
-    // every row reads metric and Celsius. Reading it at all would draw metric
-    // over every gardener in the United States and Canada on their first launch,
-    // so the row is not read.
-    account.carriesUnits.mockResolvedValue(false);
-    account.read.mockResolvedValue({ length: 'metric', temperature: 'celsius' });
-
-    await open('imperial');
-    await waitFor(() => {
-      expect(account.carriesUnits).toHaveBeenCalled();
-    });
-
-    expect(account.read).not.toHaveBeenCalled();
-    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
-    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
-    expect(storage.setItem).not.toHaveBeenCalled();
-  });
-
-  it('is not what a network failure means, so the press stays owed', async () => {
-    // The question could not be put at all, which says nothing about the schema.
-    // Settling the press onto the device on that would be the split brain this
-    // store exists to remove, so it is still the account's to take and it waits
-    // rather than being written off.
-    account.carriesUnits.mockRejectedValue(new Error('no signal'));
-    account.write.mockResolvedValue(NEVER_ARRIVED);
+  it('says a write path that is missing out loud, rather than settling onto the device', async () => {
+    // What a project without 0035 would now do. The write comes back
+    // `PGRST202`, which `unitWriteOutcomeFrom` reads as the account's own
+    // judgement, so the card is drawn and the press stays owed rather than being
+    // written off in silence. `set_time_budget` one row up the same screen has
+    // always behaved this way, and about thirty-five other functions such a
+    // project would be missing have never had a path around them either.
+    account.write.mockResolvedValue(REFUSED);
 
     await open('imperial');
     await fireEvent.press(screen.getByTestId(BOTH));
 
     await waitFor(() => {
-      expect(account.write).toHaveBeenCalledWith(PRESSED);
+      expect(screen.getByTestId(FAILED)).toHaveTextContent('yes');
     });
-    // The rows read the press, the gardener is told nothing, and the copy of
-    // what the account holds is untouched, because the account holds nothing
-    // this store has seen.
+    expect(account.write).toHaveBeenCalledWith(PRESSED);
     expect(screen.getByTestId(LENGTH)).toHaveTextContent('metric');
-    expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
     await waitFor(() => {
       expect(storage.setItem).toHaveBeenCalledWith(UNIT_PRESS_KEY, JSON.stringify(PRESSED));
     });
     expect(storage.setItem).not.toHaveBeenCalledWith(UNIT_PREFERENCES_KEY, expect.anything());
-  });
-
-  it('is not what a question the server never answered means either', async () => {
-    // The two are one launch apart on a flaky link, and the second is the one
-    // that used to convert the gardener: the asking call was dropped, the read
-    // that followed it landed, and what it answered was the un-migrated
-    // project's own column defaults rather than anybody's choice.
-    // `unit-preferences-account.test.ts` holds the edge that now raises here.
-    account.carriesUnits.mockRejectedValue(new Error('no signal'));
-    account.read.mockResolvedValue({ length: 'metric', temperature: 'celsius' });
-
-    await open('imperial');
-    await waitFor(() => {
-      expect(account.carriesUnits).toHaveBeenCalled();
-    });
-
-    expect(account.read).not.toHaveBeenCalled();
-    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
-    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
-    expect(storage.setItem).not.toHaveBeenCalled();
   });
 });

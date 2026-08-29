@@ -12,7 +12,7 @@ A press of either unit row used to be sent to the account and, where the send di
 The rows went back to what the account still held and the failure card said so.
 
 That was wrong in the one place it mattered most.
-A garden is a place with no signal in it, so the ordinary case for these two rows is a press that cannot reach the account at all, and putting it back threw away the gardener's own answer for nothing: on every project the app can reach today the account has no column to hold it either way.
+A garden is a place with no signal in it, so the ordinary case for these two rows is a press that cannot reach the account at all, and putting it back threw away the gardener's own answer for nothing.
 So the press is now kept on the phone and offered to the account again when signal comes back and when the app returns to the gardener's hand.
 
 Two things follow that the design system has not drawn.

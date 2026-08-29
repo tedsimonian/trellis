@@ -1,16 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { accountCarriesUnits, writeUnitPreferences } from './unit-preferences-account';
+import * as account from './unit-preferences-account';
+import { writeUnitPreferences } from './unit-preferences-account';
 
 /**
- * The asking call, over the shapes the Supabase client really answers with.
+ * The write, over the shapes the Supabase client really answers with.
  *
- * The store above this turns on one condition, whether the account has anywhere
- * to put the two units, and it is asked here. Reading the answer wrongly is not
- * a cosmetic fault: on a project without migration 0035 both columns still carry
- * their own NOT NULL defaults, so an asking call that reports a write path it
- * has not seen lets the row be read and draws metric and Celsius over a gardener
- * who has been reading imperial since their first screen.
+ * What the store owes the gardener turns on telling the account's own judgement
+ * of a press from a request that never reached it, and that reading is made
+ * here. Getting it wrong is not a cosmetic fault either way: a refusal reported
+ * for a dropped request draws a failure card about an account that said nothing,
+ * and a press reported as delivered when it was not would be lost.
+ *
+ * There was an asking call beside it until 29 August 2026, which is what most of
+ * these shapes were first collected for; see the last block in this file.
  *
  * The shapes are the client's own rather than invented. It is built without
  * `throwOnError`, so it does not reject on a dropped request: it catches the
@@ -186,72 +189,6 @@ beforeEach(() => {
   server.reply = null;
 });
 
-describe('accountCarriesUnits', () => {
-  it('raises for a question the server never answered, rather than reading it as a yes', async () => {
-    // The failure this file was written for. Answering true here would let the
-    // row be read on a project whose columns are still NOT NULL DEFAULT metric
-    // and celsius, and the gardener would be converted on one dropped request.
-    server.reply = NEVER_ANSWERED;
-
-    await expect(accountCarriesUnits()).rejects.toThrow('Network request failed');
-  });
-
-  it('raises for a reply that carries no code, because that is not PostgREST answering', async () => {
-    server.reply = A_GATEWAY_ANSWERED_INSTEAD;
-
-    await expect(accountCarriesUnits()).rejects.toThrow('502');
-  });
-
-  it('says the account has nowhere to put them for the one code that means that', async () => {
-    server.reply = NO_SUCH_FUNCTION;
-
-    await expect(accountCarriesUnits()).resolves.toBe(false);
-  });
-
-  it('says it does where the function is there and refuses the null half', async () => {
-    server.reply = REFUSED_THE_NULL_HALF;
-
-    await expect(accountCarriesUnits()).resolves.toBe(true);
-  });
-
-  it('raises for a refused session, which carries a code and never reached the function', async () => {
-    // The case a code comparison alone gets wrong rather than misses: `PGRST301`
-    // is real, so reading the code and not the status would record that the
-    // account carries the units on the strength of a door being shut.
-    server.reply = SESSION_REFUSED;
-
-    await expect(accountCarriesUnits()).rejects.toThrow('JWT expired');
-  });
-
-  it('raises for a forbidden session, for the same reason', async () => {
-    server.reply = SESSION_FORBIDDEN;
-
-    await expect(accountCarriesUnits()).rejects.toThrow('permission denied');
-  });
-
-  it('raises where the pool ran out, which is a code in front of the function', async () => {
-    // The case a deny-list of statuses lets through: `PGRST003` is a real code
-    // on a 503, so anything that refuses only status 0, 401 and 403 reads it as
-    // PostgREST answering for the function. On an un-migrated project that lets
-    // the row be read and converts the gardener on one exhausted pool.
-    server.reply = POOL_RAN_OUT;
-
-    await expect(accountCarriesUnits()).rejects.toThrow('timeout in the pool');
-  });
-
-  it('raises where the schema cache had not loaded, for the same reason', async () => {
-    server.reply = SCHEMA_CACHE_NOT_LOADED;
-
-    await expect(accountCarriesUnits()).rejects.toThrow('schema cache');
-  });
-
-  it('says it does for a call that went through', async () => {
-    server.reply = WENT_THROUGH;
-
-    await expect(accountCarriesUnits()).resolves.toBe(true);
-  });
-});
-
 describe('writeUnitPreferences', () => {
   /** What the gardener pressed. */
   const PRESSED = { length: 'metric', temperature: 'celsius' } as const;
@@ -262,8 +199,8 @@ describe('writeUnitPreferences', () => {
     await expect(writeUnitPreferences(PRESSED)).resolves.toEqual({ kind: 'stored' });
   });
 
-  it('answers rather than raising, unlike the two calls beside it', async () => {
-    // The two reads ask a question, and a question that could not be put has one
+  it('answers rather than raising, unlike the read beside it', async () => {
+    // The read asks a question, and a question that could not be put has one
     // answer. This is a press on its way to the account, and what the store owes
     // the gardener turns on whether the account judged it or never heard it, so
     // the two failures arrive as two answers rather than as one rejection.
@@ -276,8 +213,8 @@ describe('writeUnitPreferences', () => {
   });
 
   it('says refused where the function itself answered', async () => {
-    // Both shapes: a project the write path has never reached, which is every
-    // project the app can reach today, and one that has it and would not take
+    // Both shapes: a project the write path has never reached, which no hosted
+    // project is as of 29 August 2026, and one that has it and would not take
     // this press. Each is the account's own judgement and is worth saying to the
     // gardener once.
     server.reply = NO_SUCH_FUNCTION;
@@ -309,5 +246,21 @@ describe('writeUnitPreferences', () => {
 
       await expect(writeUnitPreferences(PRESSED)).resolves.toMatchObject({ kind: 'unreachable' });
     }
+  });
+});
+
+describe('the retired asking call', () => {
+  it('is gone, so nothing here asks the schema a question on every launch', () => {
+    // `accountCarriesUnits` called the write path with a null half on every
+    // mount to find out whether the schema carried `set_unit_preferences` at
+    // all. It is retired: `pnpm db:drift` on 29 August 2026 reports both hosted
+    // projects level at 45 migrations, so both hold 0035 and the question has
+    // one answer. Asserting the export rather than the absence of a call,
+    // because a launch round trip that costs a `P0001` in the project's logs
+    // comes back the moment somebody exports a way to make one again.
+    expect(Object.keys(account).toSorted()).toEqual([
+      'readUnitPreferences',
+      'writeUnitPreferences',
+    ]);
   });
 });

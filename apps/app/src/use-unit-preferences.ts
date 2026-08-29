@@ -5,11 +5,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { accountWrites } from './account-writes';
 import { UNIT_PREFERENCES_KEY, UNIT_PRESS_KEY } from './device-keys';
 import { logFailure } from './log';
-import {
-  accountCarriesUnits,
-  readUnitPreferences,
-  writeUnitPreferences,
-} from './unit-preferences-account';
+import { readUnitPreferences, writeUnitPreferences } from './unit-preferences-account';
 import {
   deviceUnitPreferences,
   owedPressFrom,
@@ -72,21 +68,8 @@ const NOTHING_SAID = 'nothing said';
  */
 const OUT_OF_REACH = 'out of reach';
 
-/**
- * An account with nowhere to put the two units, which is every project until
- * migration 0035 lands.
- *
- * This is the one condition the store turns on, and it turns everything: where
- * the schema does not carry the write path the device copy is authoritative,
- * reads come from the device, writes go to the device, and the account is
- * neither read from nor written to. `accountCarriesUnits` asks it once a launch
- * and says why the question can be put without writing anything.
- */
-const SCHEMA_WITHOUT_UNITS = 'schema without units';
-
-/** The account's answer, the three ways there is none, and not having asked yet. */
-type AccountAnswer =
-  UnitPreferences | typeof NOTHING_SAID | typeof OUT_OF_REACH | typeof SCHEMA_WITHOUT_UNITS | null;
+/** The account's answer, the two ways there is none, and not having asked yet. */
+type AccountAnswer = UnitPreferences | typeof NOTHING_SAID | typeof OUT_OF_REACH | null;
 
 /**
  * The device's copy, or the region default where there is nothing to believe.
@@ -108,26 +91,21 @@ async function readOwedPress(): Promise<UnitPreferences | null> {
 }
 
 /**
- * What the account says, asked in the order the answers depend on each other.
+ * What the account says.
  *
- * Whether the schema carries the units is asked first and the row is not read at
- * all where it does not, because on such a project both columns still hold their
- * own NOT NULL defaults and reading them would draw metric over a gardener who
- * has been reading imperial since their first screen.
+ * One call. It was two until 29 August 2026, the first of them asking whether
+ * the schema carried the write path at all; see the store below for why that
+ * question is retired and what answers it now.
  *
- * A refusal of either call is answered rather than raised, because not being
- * able to reach the account is an ordinary state of a phone in a garden and the
- * store's one response to it is to write nothing of its own accord. Only a
- * schema that positively says it has no write path degrades to the device; a
- * network failure and an expired session say nothing about the schema and must
- * not.
+ * A refusal is answered rather than raised, because not being able to reach the
+ * account is an ordinary state of a phone in a garden and the store's one
+ * response to it is to write nothing of its own accord.
  *
- * @returns The answer, `NOTHING_SAID` where nobody has given one,
- *   `SCHEMA_WITHOUT_UNITS`, or `OUT_OF_REACH`.
+ * @returns The answer, `NOTHING_SAID` where nobody has given one, or
+ *   `OUT_OF_REACH`.
  */
 async function askAccount(): Promise<AccountAnswer> {
   try {
-    if (!(await accountCarriesUnits())) return SCHEMA_WITHOUT_UNITS;
     return (await readUnitPreferences()) ?? NOTHING_SAID;
   } catch (thrown) {
     // The card the gardener reads carries no code, per `component-states.html`,
@@ -277,8 +255,6 @@ function hasMoved(
  *
  * An account that has not answered yet is owed nothing at all, because a press
  * made in that window is carried by the read landing rather than lost. Nor is an
- * account with nowhere to put the answer: there is no function to call, and the
- * effect that settles such a press onto the device is what it goes to instead.
  *
  * @param answer - What the account is known to say.
  * @param owed - The press the account has not taken, if there is one.
@@ -290,7 +266,7 @@ function accountIsOwed(
   owed: UnitPreferences | null,
   shown: UnitPreferences,
 ): UnitPreferences | null {
-  if (answer === null || answer === SCHEMA_WITHOUT_UNITS) return null;
+  if (answer === null) return null;
   if (owed !== null) return owed;
   return answer === NOTHING_SAID ? shown : null;
 }
@@ -315,27 +291,6 @@ const NOTHING_OWED: PressQueue = { press: null };
 interface OnThisPhone {
   readonly copy: UnitPreferences;
   readonly press: UnitPreferences | null;
-}
-
-/**
- * What the answer standing on this phone is, or null where nothing has said one.
- *
- * The account's own answer, and on a project with no write path the press that
- * is waiting for it, because there the device is the answer and there is nobody
- * to owe a press to. Read by both halves of the store, so the rows and the
- * device copy cannot come to disagree about the same handset.
- *
- * @param held - What the account is known to hold.
- * @param schemaless - Whether the account has nowhere to put the two units.
- * @param queue - The press the account has not taken.
- * @returns The answer standing, or null.
- */
-function standingAnswer(
-  held: UnitPreferences | null,
-  schemaless: boolean,
-  queue: PressQueue,
-): UnitPreferences | null {
-  return held ?? (schemaless ? queue.press : null);
 }
 
 /** What this phone remembers, and the queue it keeps for the account. */
@@ -368,10 +323,9 @@ interface DeviceUnits {
  * write above would then send that back up as a change nobody made.
  *
  * @param held - What the account is known to hold.
- * @param schemaless - Whether the account has nowhere to put the two units.
  * @returns What this handset opened holding, the queue, and how to move it.
  */
-function useDeviceUnits(held: UnitPreferences | null, schemaless: boolean): DeviceUnits {
+function useDeviceUnits(held: UnitPreferences | null): DeviceUnits {
   const [opened, setOpened] = useState<OnThisPhone | null>(null);
   const [queue, setQueue] = useState<PressQueue>(NOTHING_OWED);
   // What each key is believed to hold, so the value just read is not written
@@ -404,10 +358,8 @@ function useDeviceUnits(held: UnitPreferences | null, schemaless: boolean): Devi
     };
   }, []);
 
-  // What is owed to nobody is not kept: on a project with no write path there is
-  // no account to send a press to, so the key is emptied under it.
-  const owed = schemaless ? null : queue.press;
-  const settled = standingAnswer(held, schemaless, queue);
+  const owed = queue.press;
+  const settled = held;
 
   useEffect(() => {
     // The one owner of the device copy, which is a copy of what the account is
@@ -471,18 +423,29 @@ function useDeviceUnits(held: UnitPreferences | null, schemaless: boolean): Devi
  * is what would have needed an effect, and no effect here sets state
  * synchronously.
  *
- * **All of that holds only where the account has somewhere to put the answer.**
- * Migration 0035 is what makes that so and it is written and unapplied, so the
- * store asks the schema once a launch and the answer turns everything: where the
- * write path is missing the device copy is authoritative, nothing is read from
- * the account and nothing is written to it, and a press waiting for an account
- * that can never take it is owed to nobody: it is drawn, it is stored, and the
- * queue is emptied under it instead of waiting for ever.
- * The condition is the schema itself, so the day 0035 lands every branch below
- * it goes cold on its own, with no value guard to delete and no flag to unset.
- * `accountCarriesUnits` is how it is asked, and why asking writes nothing; it is
- * also the one thing here that does not go cold, and retiring it once 0035 is
- * applied everywhere is `trellis-units-probe-outlives-its-purpose`.
+ * **The store no longer asks whether the account can hold the answer, and that
+ * is the change of 29 August 2026.** Migration 0035 is what creates
+ * `set_unit_preferences`, and while one hosted project had it and the other did
+ * not, `accountCarriesUnits` ran on every mount to find out: it called the write
+ * path with a null half, which the function refuses, so every launch cost a
+ * round trip ahead of the read and wrote one `P0001` into that project's logs.
+ * `pnpm db:drift` now reports both projects level at 45 migrations, so both hold
+ * 0035, the question has one answer, and the whole schemaless branch it fed is
+ * gone with it: the third account answer, the flag, and the path that settled a
+ * press onto the device because there was nobody to owe it to.
+ *
+ * **What defends a project that has not taken 0035 is `pnpm db:drift`, not a
+ * question asked on every launch.** Such a project is missing about thirty-five
+ * of this schema's functions, and only this one ever had a path around it, so
+ * the probe never made the app safe on one: `set_time_budget` is 0034, one row
+ * up the same screen, and it has always simply been refused there. What is left
+ * where the write path is missing is honest and visible rather than silent: the
+ * write comes back `PGRST202`, which is the account answering, so the failure
+ * card is drawn and the press stays owed. The read is the residual, because a
+ * project without 0035 still carries `0002`'s `metric` and `0009`'s `celsius` as
+ * NOT NULL defaults and this would draw them as a choice. That is a reason to
+ * run `pnpm db:drift` before a project is put in front of a build, which is what
+ * the command is for, rather than a reason to ask every gardener's phone.
  *
  * **A missing function may be degraded on and a network failure may not.** The
  * first is deterministic, detectable and a statement about the schema; the
@@ -557,17 +520,12 @@ export function useUnitPreferences(): UnitPreferencesHandle {
   // later offer is refused by.
   const writes = useRef(accountWrites<UnitPreferences>('units'));
 
-  // On a project the account has no write path on the device is the answer, so
-  // a press there is not owed to anybody: it is drawn, it is stored, and the
-  // queue is emptied under it. That is what keeps this path exactly what it was
-  // before the store learned to keep a press at all.
-  const schemaless = answer === SCHEMA_WITHOUT_UNITS;
-  const { opened, queue, setQueue } = useDeviceUnits(held, schemaless);
-  const owed = schemaless ? null : queue.press;
+  const { opened, queue, setQueue } = useDeviceUnits(held);
+  const owed = queue.press;
   // Everything is derived from what has been said rather than copied into a
   // state of its own, because copying is what would need an effect: the answer
   // standing on this phone, then what it opened with, then the region default.
-  const stood = standingAnswer(held, schemaless, queue) ?? opened?.copy ?? defaultForThisRegion();
+  const stood = held ?? opened?.copy ?? defaultForThisRegion();
   // Nothing has been read yet until this handset has answered, so nothing is
   // drawn from and nothing is offered to the account before it.
   const ready = opened !== null;
@@ -650,24 +608,14 @@ export function useUnitPreferences(): UnitPreferencesHandle {
    * the fold starts from what the account holds, which is what the row is
    * showing.
    *
-   * A press on a project the account has no write path on is settled straight
-   * onto the device rather than being queued and taken back out again by the
-   * effect above, so that path is exactly what it was before this store learned
-   * to keep a press at all. The effect is still what settles a press queued
-   * before the schema answered, which is a press made at launch and a press kept
-   * from an earlier one.
+   * Every press is queued, which it was not until 29 August 2026: a press on a
+   * project with no write path used to be settled straight onto the device
+   * instead, and that branch went with the launch probe that answered for it.
    *
    * @param change - The half the gardener moved.
    */
   const press = (change: Partial<UnitPreferences>): void => {
-    if (schemaless) {
-      // Straight onto what this handset holds, and the queue emptied under it,
-      // because there is nobody to owe it to.
-      setHeld((current) => ({ ...(current ?? preferences), ...change }));
-      setQueue(NOTHING_OWED);
-    } else {
-      setQueue((current) => ({ press: { ...(current.press ?? stood), ...change } }));
-    }
+    setQueue((current) => ({ press: { ...(current.press ?? stood), ...change } }));
     // A new answer buys a new attempt, and takes down anything said about the
     // one it replaces: the rows are the retry this product offers.
     setSpentOn(null);

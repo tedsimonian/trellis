@@ -150,6 +150,13 @@ So each launch costs one extra round trip, serialised ahead of `readUnitPreferen
 It cannot be retired on this branch: until `0035` is applied in every environment the app can reach, the probe is the only thing standing between an imperial gardener and the metric defaults `0002` and `0009` left in the row.
 Retiring it is `trellis-units-probe-outlives-its-purpose`, which is filed, blocked by this task, and carries the whole mechanism.
 
+**That was redeemed on 29 August 2026 and the probe is gone.**
+Production took the 25 migrations it was behind by that day, so `pnpm db:drift` reports both hosted projects level at 45 and production holding every one of the 1518 facts the migrations state.
+`accountCarriesUnits` went with the round trip and the `P0001`, and so did `schemaHasNoUnitWritePath` and the branches under it.
+What answers a real failure is untouched: `askingWasAnswered` and its positive test still stand, so a refused session, a refused connection and a 5xx are the account being out of reach rather than a schema without the function, and `PGRST202` is still the account answering, which draws the card and leaves the press owed.
+The read is the one residual and it is stated rather than closed: a project that has never taken `0035` still carries `0002`'s `metric` and `0009`'s `celsius`, and `pnpm db:drift` is what says whether a project is behind.
+Every paragraph above this line is the state of 22 and 23 August 2026 and is kept as the record of it.
+
 The earlier value guard, which read a metric and Celsius row as nobody having answered, is gone with this.
 It was a second guard for the same problem, and it carried a cost this rule does not: after `0035` landed it would have made a second handset seed the region default over a genuine metric choice, and the first phone would then have read that back as an answer, so the choice would have been lost everywhere and the engine would have started sending Fahrenheit to a gardener who chose Celsius.
 Under the schema rule that cannot happen, because on an un-migrated project nothing seeds from the account at all, and on a migrated one a metric and Celsius row is an ordinary answer again.
