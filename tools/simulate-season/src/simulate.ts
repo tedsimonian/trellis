@@ -43,6 +43,11 @@ import {
 
 import { dayOffset, skipsForTheWeekend, willDo, type BehaviourName } from './behaviour.js';
 
+// `SeasonRun.behaviour` is a field of this package's own entry point, so the
+// type naming its values has to be reachable from here or no caller outside
+// this directory can state one.
+export type { BehaviourName };
+
 /**
  * A whole season, walked one day at a time with a scripted gardener in it.
  *

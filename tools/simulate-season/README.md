@@ -24,6 +24,15 @@ Every decision is seeded.
 Two runs with the same seed give the same answer, which is the only thing that makes the tool useful for judging a change to a rule.
 The seed is printed at the top of every report, so a surprising run can be reproduced exactly.
 
+## The figures other files quote
+
+Readings from this tool are quoted in `AGENTS.md`, in `packages/domain/src/constants.ts` and in this file, each with a date beside it, and a figure that goes stale is invisible until somebody re-runs the command by hand.
+
+`tools/simulator-figures` is what stops that.
+`tools/simulator-figures/src/arms.ts` declares the fifteen runs those figures rest on, with a citation per figure naming the file and quoting the sentence it appears in, and `pnpm figures:check` re-measures the lot in about four seconds and fails when one has moved, naming the sentence that has to change.
+It runs in `pnpm gate`, so a moved figure is a red branch on the commit that moved it.
+Quoting a new figure in prose means adding its citation there; see "The figures the simulator is quoted for" in `AGENTS.md`.
+
 ## The profiles
 
 | `--behaviour`      | What they do                                                          |
@@ -86,7 +95,7 @@ It leaves the open set, so it stops refusing its own replacement as a duplicate;
 
 **A committed recording can barely reach a withdrawal, and that is a property of a recording rather than an absence of evidence.**
 A withdrawal needs the weather to change its mind while the card is still replaceable, and a recording is observed weather replayed as a forecast: each day's slice is a suffix of the same fixed truth, so a job proposed yesterday is proposed again today unless the rule's own lookahead has slid past the thing that justified it.
-Measured on 29 August 2026 over fifteen runs across nine space fixtures, which is every run AGENTS.md's own figures rest on: one withdrawal, in `minneapolis-raised-bed` and `minneapolis-greenhouse` walked together under `realistic` and `hour_plus`, and nought in the other fourteen.
+Measured on 29 August 2026 over fifteen runs across eight space fixtures, which is every run AGENTS.md's own figures rest on: one withdrawal, in `minneapolis-raised-bed` and `minneapolis-greenhouse` walked together under `realistic` and `hour_plus`, and nought in the other fourteen.
 A live forecast is what breaks the assumption, which is exactly the case the judgement was written for.
 
 **The frost family measures nought supersessions on every committed recording**, on all thirteen space fixtures, all five profiles and all four weekly budgets, measured on 25 August 2026 and unchanged on 29 August.

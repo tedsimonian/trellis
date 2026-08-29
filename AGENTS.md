@@ -45,6 +45,8 @@ The checks, in this order so it fails fast:
 3. `pnpm lint` and `pnpm format`
 
 Add `pnpm enums:check`, `pnpm design:check`, `pnpm brand:check`, `pnpm seed:check` and `pnpm notices:check` to that list, because a hand-edited generated artefact has to fail the build rather than drift quietly.
+Add `pnpm figures:check` beside them, which is the same rule about a figure rather than an artefact: it re-measures the season-simulator runs this repository quotes and fails when one has moved.
+See "The figures the simulator is quoted for".
 
 **`pnpm gate` is all of it, in the order `.github/workflows/ci.yml` runs it**, so the local command and the CI job cannot drift apart.
 `pnpm check` is the same thing without the audit, which is why it is not the gate.
@@ -79,10 +81,11 @@ pnpm simulate --space fixtures/minneapolis-raised-bed.yaml --date 2027-04-15
 That is the milestone for slices 1 to 4.
 `--space` resolves against `data/`, `--date` is the day being simulated, and `--now` overrides the wall clock for a reproducible run.
 **`--space` repeats**, on both simulators, because a gardener has one week and not one week per space: give it twice and the two beds share the one weekly cap.
-Over the whole 2027 season under `hour_plus`, with the realistic gardener the bare command runs, the raised bed alone releases 308 jobs and the greenhouse alone 314, and the two together release 366 rather than 622.
-That reading is 29 August 2026.
+Over the whole 2027 season under `hour_plus`, with the realistic gardener the bare command runs, the raised bed alone releases 307 jobs and the greenhouse alone 314, and the two together release 366 rather than 621.
+That reading is 29 August 2026, and `pnpm figures:check` is what keeps it true from now on; see "The figures the simulator is quoted for".
 It supersedes 347, 350 and 350, which was a correct reading of the same command with the same flags on 13 August 2026, taken under this same realistic profile, and is what `4c2c6a8` measured.
-The engine moved under it: `0fccd69`, `6947a52`, `91d3f6f`, `5d00b69`, `1c70c52`, `6d578cd`, `8083c00` and `6a41582` each moved one or more of the three arms, and `5d00b69` is why the two together can now exceed the 350 the weekly cap alone would allow.
+The engine moved under it: `0fccd69`, `6947a52`, `91d3f6f`, `5d00b69`, `1c70c52`, `6d578cd`, `8083c00`, `6a41582` and `5ba4e30` each moved one or more of the three arms, and `5d00b69` is why the two together can now exceed the 350 the weekly cap alone would allow.
+`5ba4e30` is the last of them and it is why the line said 308 for a day: it took the raised bed to 307 and wrote that figure into "The cost of adding the heat family is measured and is a real one" below, while this line went on saying 308, and nothing anywhere failed while the two disagreed, which is the whole reason `pnpm figures:check` now exists.
 The ledger change of 25 August 2026 is none of them: that one was measured against `origin/develop` over every fixture, profile and budget and moved no figure at all.
 `data/fixtures/minneapolis-greenhouse.yaml` is the same garden's unheated greenhouse and exercises the greenhouse field group.
 `data/fixtures/flagstaff-raised-bed.yaml` is the mountain garden: run it on the same date to see the terrain guard warn the gardener and move the sowing windows.
@@ -104,7 +107,7 @@ It walks the real engine forward over a committed season recording with a script
 Neither is a completion, because nobody did the work and every answer-rate share is built on that count; neither is an expiry either, because an engine expiry is section 5.10's window that closed with nothing said and both of these are the opposite of silence.
 The row stays where the replay moves it, because the replay emits a plan the phone draws and this emits a record of what a season did: the card went out, it was on the screen and it spent a slot of that week, so the released counts and the trailing week keep it, which is what `countReleasedThisWeek` does on the account too, and since 29 August 2026 what the device replay does as well.
 **A committed recording can barely reach a withdrawal and the frost family can never reach a supersession**, which are two properties of a recording rather than an absence of evidence; the README says which facts each rests on.
-Measured on 29 August 2026 over fifteen runs across nine space fixtures, which is every run the figures in this file rest on: one withdrawal in the whole set, and nought frost supersessions.
+Measured on 29 August 2026 over fifteen runs across eight space fixtures, which is every run the figures in this file rest on: one withdrawal in the whole set, and nought frost supersessions.
 The heat family does reach a supersession on a fixed recording, because its window runs to the last hot day the forecast can see and the horizon slides a day every morning; see "A weather card a fresher candidate replaces" below for the figures.
 
 ```
@@ -132,6 +135,8 @@ Other commands:
 | `pnpm seed:check`              | Fails when that artefact and the curated data disagree.                                                                                                                                                     |
 | `pnpm notices:generate`        | Rewrites the third-party notices the app draws, from its own dependency tree and the bundled assets.                                                                                                        |
 | `pnpm notices:check`           | Fails when those notices and the dependency tree disagree.                                                                                                                                                  |
+| `pnpm figures:generate`        | Re-measures every season-simulator arm this repository quotes a figure from, into the committed reading.                                                                                                    |
+| `pnpm figures:check`           | Fails when a quoted simulator figure has moved, naming the sentence that has to change.                                                                                                                     |
 | `pnpm gate`                    | The whole branch gate, in CI's own order. See "Gate policy".                                                                                                                                                |
 | `pnpm crops:validate`          | Schema, bounds, citations and the cross-crop consistency linter.                                                                                                                                            |
 | `pnpm crops:publish`           | Publishes the curated crop records into the development Supabase project. See "The database".                                                                                                               |
@@ -158,6 +163,39 @@ Other commands:
 | `pnpm shots:app`               | Photographs every app surface the app has, light and dark. `pnpm shots compare` judges them against the frozen pictures. See "The visual harness".                                                          |
 | `pnpm shots:proto`             | Photographs every prototype surface. Needs a prototype pull no machine here has.                                                                                                                            |
 | `pnpm expo <command>`          | Any Expo command, run inside `apps/app`.                                                                                                                                                                    |
+
+## The figures the simulator is quoted for
+
+**A season-simulator reading quoted in this repository's prose is a claim a check can fail, and `pnpm figures:check` is what fails it.**
+`tools/simulator-figures` is the whole of it, in the shape every other generated artefact here takes: `pnpm figures:generate` re-measures the runs and writes the reading, `pnpm figures:check` fails when one has moved, and `tools/simulator-figures/src/generated/simulator-figures.ts` is that reading, generated and never hand-edited.
+It was built on 29 August 2026, because nothing anywhere failed when the tool and the prose disagreed: `5ba4e30` took the raised bed from 308 releases to 307 and wrote the 307 into one paragraph of this file while another paragraph of it went on saying 308, with a date beside it.
+
+**The set of runs is derived from the prose rather than chosen.**
+Fifteen arms over eight space fixtures, one committed recording and one seed, which is every run the figures in this file, in `packages/domain/src/constants.ts` and in `tools/simulate-season/README.md` rest on.
+`tools/simulator-figures/src/arms.ts` is that declaration and it is the only hand-written half: each arm carries the flags that reproduce it, one sentence saying what it is for, and a citation per figure naming the file and quoting the sentence the figure is stated in.
+So a report names the sentence that has to change and not only the number, which is `tools/design-sync/src/drift-report.ts`'s own rule said about a count instead of a token.
+
+**What is recorded is wider than what is quoted, and that is deliberate.**
+A run records its whole tally: the days walked, the released, candidate, rejected and held totals, each of those split by family, and the outcomes a card can settle to.
+A supersession and a withdrawal are split by family as well, because those are the two outcomes a fresher pass reaches and the two this repository makes a per-family claim about.
+A quoted figure is a cited row of that tally rather than a measurement of its own, so the day a sentence starts quoting something the reading already holds, adding the citation is the whole of the work.
+The report lists the cited rows first and the uncited ones under them, because a family that moved beside a figure that moved is usually the explanation for it.
+
+**A citation turns a silence into a claim.**
+A family that released nothing is absent from a tally rather than nought, and "`minneapolis-raised-bed` did not move at all" is a sentence resting on that bed releasing no frost card at all.
+So a cited figure whose run went silent is recorded as nought, and the check fires the day that fixture starts releasing one.
+
+**Every arm is seeded**, so two runs of it agree and a moved figure is the engine having moved rather than noise.
+
+**The whole set is one process and costs about four seconds**, measured between 3.8 and 4.1 seconds over four runs on 29 August 2026, which is why it sits in `pnpm gate` beside the artefact checks rather than somewhere a person has to remember.
+The arms share one read of the crop catalogue and one of the recording and then walk one at a time, because a season is walked a day at a time and the work is processor-bound.
+
+**Whether a citation still points at a real sentence is a test rather than a step of the generator.**
+`tools/simulator-figures/src/arms.test.ts` reads each cited file and fails where an anchor is missing or appears twice.
+It is deliberately not in the generator: a prose correction and a moved figure usually land in the same change, and a generator that threw on the anchor would refuse to print the report naming the figure that moved.
+
+**When a figure moves, the prose is what moves**, unless the disagreement is itself a defect, which is a finding to report rather than something to correct here.
+Change the sentence, date the reading, run `pnpm figures:generate`, and commit what it wrote.
 
 ## Where the data lives
 
@@ -2000,7 +2038,8 @@ Change the YAML and run `pnpm enums:generate`.
 `apps/app/src/generated/seeded-season.ts` comes from the curated data run through the engine; see "The season the app opens on".
 `apps/app/src/generated/notices.ts` comes from the app's own dependency tree and the licence files beside the bundled assets; run `pnpm notices:generate`, and see "Third-party notices".
 `apps/app/assets/brand/` and its README come from `packages/app-mark`; run `pnpm brand:generate`, and never retouch a raster.
-`tools/artefacts` is what all three generators write and check through, and `runArtefactCommand` is the command every one of them is: the same two words, the same formatting, and one implementation of the drift report.
+`tools/simulator-figures/src/generated/simulator-figures.ts` comes from the season simulator run over the arms this repository quotes; run `pnpm figures:generate`, and see "The figures the simulator is quoted for".
+`tools/artefacts` is what all six generators write and check through, and `runArtefactCommand` is the command every one of them is: the same two words, the same formatting, and one implementation of the drift report.
 
 **Reading the curated world is `@trellis/garden-loader`, and every tool reads through it.**
 `tools/simulate`, `tools/simulate-season` and `tools/season-seed` all open the same three things before they can do anything, and each had grown its own copy with its own wording for the same failures.
@@ -2106,8 +2145,10 @@ A hardening-off day is low urgency and unwithholdable at the same time, and both
 **`frost.protect` and `heat.protect` cost the plant and are capped anyway, and that is now a judgement rather than a blocker.**
 It was written on 20 August 2026 about a grouping defect: nine plants under one sheet of polythene produced nine frost cards for one job, and exempting that took frost cards from 58 to 281 over a season while a nine-plant polytunnel that had picked from six plants picked from none.
 `JOB_SUBJECT_BY_FAMILY` fixed the grouping on 21 August 2026, so one frosty night under one cover really is one card.
-The flip was then re-measured on the new grouping and declined: at thirty minutes a week `minneapolis-greenhouse` goes frost 19 to 41 and watering 8 to 0, and `minneapolis-direct-sown` goes frost 15 to 44 and picking 130 to 113, while uncapped nothing moves anywhere.
-They carry `the_plant_but_the_week_costs_more`, and its own note in `packages/domain/src/constants.ts` holds every figure.
+The flip was then re-measured on the new grouping and declined, on 21 August 2026: at thirty minutes a week `minneapolis-greenhouse` went frost 19 to 41 and watering 8 to 0, and `minneapolis-direct-sown` went frost 15 to 44 and picking 130 to 113, while uncapped nothing moved anywhere.
+**The two halves of that pair are eight days apart now and are no longer one reading.**
+The capped half was re-taken on 29 August 2026 and the greenhouse reads 18 frost cards rather than 19; the exempt half cannot be taken without flipping the table again, so it is still 21 August's, and the captain declined the re-stake on 29 August 2026 because the argument turns on a direction rather than on a figure.
+They carry `the_plant_but_the_week_costs_more`, and its own note in `packages/domain/src/constants.ts` holds every figure, both dates and the whole of that reasoning.
 
 **No feature is locked behind a plan while the MVP is being tested.**
 The captain's direction of 18 August 2026: everything is on `develop`, every feature has to be reachable to be tested, and paid plans arrive after the MVP settles.
