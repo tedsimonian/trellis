@@ -697,6 +697,30 @@ importers:
         specifier: workspace:*
         version: link:../../packages/weather
 
+  tools/simulator-figures:
+    dependencies:
+      '@trellis/artefacts':
+        specifier: workspace:*
+        version: link:../artefacts
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@trellis/crop-schema':
+        specifier: workspace:*
+        version: link:../../packages/crop-schema
+      '@trellis/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@trellis/garden-loader':
+        specifier: workspace:*
+        version: link:../garden-loader
+      '@trellis/simulate-season':
+        specifier: workspace:*
+        version: link:../simulate-season
+      '@trellis/weather':
+        specifier: workspace:*
+        version: link:../../packages/weather
+
   tools/visual-harness:
     dependencies:
       '@trellis/config':

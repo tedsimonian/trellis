@@ -728,7 +728,8 @@ export type WithholdingCost =
    * The old note promised the flip would follow the grouping and change nothing
    * else. It was re-measured on the new grouping rather than carried over on the
    * older figure, over a whole 2027 Minneapolis season with a diligent gardener
-   * at thirty minutes a week, and it changes plenty:
+   * at thirty minutes a week, and it changes plenty. Every figure in the four
+   * bullets is that day's reading, 21 August 2026:
    *
    * - `minneapolis-greenhouse`: frost 19 to 41, watering 8 to 0, venting 26 to
    *   20, condition 37 to 25.
@@ -736,17 +737,31 @@ export type WithholdingCost =
    * - `minneapolis-direct-sown`: frost 15 to 44, picking 130 to 113.
    * - Uncapped: nothing moves anywhere, on any fixture.
    *
-   * **Two of those baseline figures have moved since, and the pair each belongs
-   * to has not been re-taken with them**, because the exempt arm cannot be
-   * measured without flipping this table again. Re-taken on 29 August 2026 over
-   * the same recording and profile: `minneapolis-greenhouse` reads 18 frost
-   * cards rather than 19, which is the slot the `pot_on` family spent on the day
-   * it arrived, and `minneapolis-nine-crop-greenhouse` reads 16 waterings
-   * rather than 30, which is `c86f16a` giving the kale its insisted sowing so
-   * that its harvests displace twelve waterings, and then the same `pot_on`
-   * arrival taking two more. Neither touches the
-   * argument below, which turns on a season of covering with no watering in it
-   * rather than on any one figure.
+   * **Two of those baseline figures have moved since, so the bullets they sit in
+   * are no longer one reading and must not be quoted as a pair.** The capped
+   * half of each was re-taken on 29 August 2026 over the same recording and
+   * profile; the exempt half beside it is still the measurement of 21 August
+   * 2026, eight days behind it, because the exempt arm cannot be taken without
+   * flipping this table again. What the re-take found:
+   * `minneapolis-greenhouse` reads 18 frost cards rather than 19, which is the
+   * slot the `pot_on` family spent on the day it arrived, and
+   * `minneapolis-nine-crop-greenhouse` reads 16 waterings rather than 30, which
+   * is `c86f16a` giving the kale its insisted sowing so that its harvests
+   * displace twelve waterings, and then the same `pot_on` arrival taking two
+   * more.
+   *
+   * **The captain declined the re-stake on 29 August 2026**, so the two halves
+   * stay eight days apart and the decision stands as taken. It stands because
+   * the argument below turns on a direction rather than on a number: uncapped
+   * moving nothing is the point, and a season of covering with no watering in it
+   * is not a season whether the capped season handed over 19 frost cards or 18.
+   * Nothing since has moved that direction the other way. The frost gap on
+   * `minneapolis-greenhouse` is wider at 18 than it was at 19, and
+   * `heat.protect` supersession has raised heat releases substantially on two
+   * fixtures since, so exempting the two interrupts would displace more work now
+   * than it did in August rather than less. Re-open it only if the reasoning
+   * ever comes to rest on a figure, and re-stake the pair before relying on it
+   * if it does.
    *
    * Uncapped moving nothing is the point: the whole of the effect is the cap
    * handing a week to one family, and a season of covering with no watering in
