@@ -56,6 +56,44 @@ function build(answers: CompletedAnswers, units = METRIC) {
   });
 }
 
+describe('what is already growing in it', () => {
+  it('stands the named crops in the container as plants, not as picks', () => {
+    // The gardener is stating a fact about a bed they are looking at, so the
+    // plant is `active` and started today rather than `planned`. See
+    // `garden/already-growing.ts` for the whole of that reading.
+    const space = build({ ...OUTDOOR, picks: [], growing: ['radish', 'lettuce'] });
+
+    expect(space.plantings.map((planting) => planting.crop_slug)).toStrictEqual([
+      'radish',
+      'lettuce',
+    ]);
+    for (const planting of space.plantings) {
+      expect(planting.status).toBe('active');
+      expect(planting.source).toBe('seedling');
+      expect(planting.started_on).toBe(PLANNED_ON);
+      expect(planting.container_id).toBe(space.containers[0]?.id);
+    }
+  });
+
+  it('divides the container between what is standing and what is chosen alike', () => {
+    // Three crops in one bed are three thirds of it whether they are standing
+    // there or are still a packet of seed, so both counts read the whole set.
+    const alone = build({ ...OUTDOOR, picks: ['radish'], growing: [] });
+    const shared = build({ ...OUTDOOR, picks: ['radish'], growing: ['lettuce', 'spinach'] });
+    const radishAlone = alone.plantings.find((one) => one.crop_slug === 'radish');
+    const radishShared = shared.plantings.find((one) => one.crop_slug === 'radish');
+
+    expect(shared.plantings).toHaveLength(3);
+    expect(radishShared?.quantity).toBeLessThan(radishAlone?.quantity ?? 0);
+    const counts = new Set(shared.plantings.map((one) => one.quantity));
+    expect(counts.size).toBeLessThanOrEqual(shared.plantings.length);
+  });
+
+  it('leaves the space exactly as it was where nothing was named', () => {
+    expect(build({ ...OUTDOOR, growing: [] }).plantings).toStrictEqual(build(OUTDOOR).plantings);
+  });
+});
+
 describe('what the gardener said, in the shape the schema holds', () => {
   it('takes the purpose through, because the shortlist is its reader', () => {
     expect(build(OUTDOOR).purpose).toBe('food');

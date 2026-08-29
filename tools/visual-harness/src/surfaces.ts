@@ -1529,6 +1529,16 @@ export const APP_SURFACES: readonly AppSurface[] = [
     onboardingAt: 'Plants',
   },
   {
+    name: 'onboarding-growing',
+    summary: "What is already growing in it, the list behind question six's second screen.",
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'What is growing in it',
+    steps: [],
+    gardenReadAt: 'no-garden',
+    onboardingAt: 'Growing',
+  },
+  {
     name: 'add-space-grow',
     summary: 'Adding a space, step one of six: the same question, one line shorter.',
     signedIn: true,

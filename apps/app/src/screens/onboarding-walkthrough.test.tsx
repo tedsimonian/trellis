@@ -8,6 +8,7 @@ import { BACK } from '../day/copy';
 import { ONE_MORE } from '../garden/copy';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import {
+  ALREADY_GROWING_LABEL,
   BEARING_MEANING,
   BEARING_NAME,
   COULD_NOT_LOOK,
@@ -15,6 +16,8 @@ import {
   FIND_THIS_PLACE,
   FOUND_YOU,
   HOW_MANY_OF_THEM,
+  IS_ANYTHING_GROWING_IN_IT,
+  IT_IS_GROWING_HERE,
   LOCATION_REFUSED,
   NEXT,
   OUTDOORS,
@@ -285,6 +288,15 @@ async function answerUntilTheCount(): Promise<void> {
   throw new Error('The flow never asked how many of them there are.');
 }
 
+/** Answers whatever is asked until the question about what is in it is the one in front. */
+async function answerUntilTheGrowingQuestion(): Promise<void> {
+  for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
+    if (screen.queryByText(IS_ANYTHING_GROWING_IN_IT) !== null) return;
+    await answerTheQuestion();
+  }
+  throw new Error('The flow never asked whether anything is growing in it.');
+}
+
 /** Answers whatever is asked until the read-back offers to confirm it all. */
 async function answerUntilTheReadBack(): Promise<void> {
   for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
@@ -400,6 +412,57 @@ describe('a gardener who will not hand over their location', () => {
     for (const planting of space?.plantings ?? []) {
       expect(planting.raised_under_cover, planting.crop_slug).not.toBeUndefined();
     }
+  });
+
+  it('reaches the list of what is already in the bed, and stands what it names in it', async () => {
+    // The second half of question six. Nothing in the product asked it until
+    // 29 August 2026, so a gardener describing a bed that already had something
+    // in it had no way to say so and the product planned the bed as empty.
+    //
+    // This is a walk rather than a pure test because the claim is that the
+    // screen can be reached by pressing: the list itself, what it holds and what
+    // a name writes are all in `garden/already-growing.test.ts`.
+    await firstLaunch();
+    await press(USE_MY_LOCATION);
+    await waitFor(() => {
+      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+    });
+    await press(TYPE_A_POSTCODE);
+    await findTheTown();
+    await press(NEXT);
+    await press(OUTDOORS);
+    await answerUntilTheGrowingQuestion();
+    await press(ALREADY_GROWING_LABEL.yes);
+
+    // Saying yes opens the list in place, over the question rather than after
+    // it, which is the shape the escape route behind the shortlist already
+    // takes.
+    const [firstStanding] = screen.getAllByRole('button', { name: IT_IS_GROWING_HERE });
+    if (firstStanding === undefined) throw new Error('The list offered nothing to name.');
+    await userEvent.press(firstStanding);
+    await press(NEXT);
+
+    await answerUntilTheReadBack();
+    await press(THAT_IS_RIGHT);
+    await press(NEXT);
+    await answerTheQuestion();
+    await answerTheQuestion();
+    const [firstCrop] = screen.getAllByRole('checkbox');
+    if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
+    await userEvent.press(firstCrop);
+    await finishTheShortlist(1);
+
+    await waitFor(() => {
+      expect(planted).not.toBeNull();
+    });
+    const plantings = planted?.spaces[0]?.plantings ?? [];
+    // Two plants in one bed: the one that was already standing there and the
+    // one the gardener chose to sow. The gardener is stating a fact about a bed
+    // they are looking at, so the first is `active` and started today.
+    expect(plantings).toHaveLength(2);
+    expect(plantings[0]?.status).toBe('active');
+    expect(plantings[0]?.source).toBe('seedling');
+    expect(plantings[1]?.status).toBe('planned');
   });
 
   it('plants the count the gardener pressed, and not the one a list could hold', async () => {

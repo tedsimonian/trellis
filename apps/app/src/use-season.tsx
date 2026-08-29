@@ -517,8 +517,13 @@ export interface SeasonHandle {
    * what mints one and the device writes down what it turned out to be called.
    * The plan is rebuilt for the reason `setContainerSize` rebuilds it: there is
    * more growing here than there was. See `recontainedSeason`.
+   *
+   * The plants the gardener says are already in it arrive with it rather than
+   * through `addPlanting`, because they are one fact about one bed and two calls
+   * would rebuild the plan twice, the first of them for a bed the product had
+   * just been told is empty. See `withContainerAdded`.
    */
-  readonly addContainer: (spaceId: string, container: Container, today: string) => void;
+  readonly addContainer: (added: AddedContainer) => void;
   /**
    * Records that a plant now stands in a different container, and rebuilds.
    *
@@ -569,6 +574,26 @@ export interface AddedPlantings {
   readonly crops: ReadonlyMap<string, CropRecord>;
   /** A fresh forecast for the garden, reaching forward from today. */
   readonly forecast: Forecast;
+  /** Today, as the phone's own calendar states it. */
+  readonly today: string;
+}
+
+/** One more thing to plant in, and whatever the gardener says is already in it. */
+export interface AddedContainer {
+  /** Which of their spaces it is joining. */
+  readonly spaceId: string;
+  /** The container, already carrying the identity it was minted with. */
+  readonly container: Container;
+  /**
+   * What the gardener says is already growing in it, which is usually nothing.
+   *
+   * Already `active`, because a plant somebody can see is not a plant anybody is
+   * going to sow. `garden/already-growing.ts` holds that reading and what it
+   * costs.
+   */
+  readonly growing: readonly Planting[];
+  /** The curated record behind each of those crops, keyed by slug. */
+  readonly crops: ReadonlyMap<string, CropRecord>;
   /** Today, as the phone's own calendar states it. */
   readonly today: string;
 }
@@ -911,14 +936,14 @@ export function SeasonProvider({
     );
   };
 
-  const addContainer = (spaceId: string, container: Container, today: string): void => {
+  const addContainer = (added: AddedContainer): void => {
     setWire((current) =>
       current === null
         ? current
         : rebuiltAround(
             current,
-            withContainerAdded(current, spaceId, container),
-            today,
+            withContainerAdded(current, added.spaceId, added.container, added.growing, added.crops),
+            added.today,
             recontainedSeason,
           ),
     );

@@ -42,6 +42,7 @@ function described(overrides: Partial<AddContainerAnswers> = {}): AddContainerAn
     widthBandId: 'under-1m',
     depthBandId: '20cm-30cm',
     alreadyFilled: 'yes',
+    alreadyGrowing: 'no',
     ...overrides,
   };
 }
@@ -68,9 +69,12 @@ describe('addContainerQuestions', () => {
     // `garden-containers.html` numbers the three: what and how many, how big,
     // then what is in it already. The last of those is the only one this flow
     // does not share word for word with question one or question two of setting
-    // up, and it is the one the card draws.
+    // up, and it is the one the card draws, and the card draws it as two
+    // screens: whether it already holds its fill, then whether anything is
+    // growing in it. Both carry the same ordinal, which is why the counter still
+    // reads three of three.
     const asked = addContainerQuestions(space(), described()).map((question) => question.id);
-    expect(asked.at(-1)).toBe('alreadyFilled');
+    expect(asked.slice(-2)).toStrictEqual(['alreadyFilled', 'alreadyGrowing']);
   });
 
   it('counts that last question as the third, whatever ordinal it carries', () => {
@@ -98,6 +102,7 @@ describe('containerIsDescribed', () => {
 
   it('is not finished while one of them is still unanswered', () => {
     expect(containerIsDescribed(space(), described({ alreadyFilled: null }))).toBe(false);
+    expect(containerIsDescribed(space(), described({ alreadyGrowing: null }))).toBe(false);
     expect(containerIsDescribed(space(), NOTHING_SAID)).toBe(false);
   });
 });

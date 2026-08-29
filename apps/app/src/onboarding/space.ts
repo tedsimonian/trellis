@@ -31,6 +31,7 @@ import {
   CONTAINERS,
   containerPhrase,
 } from './copy';
+import { growingPlantings } from '../garden/already-growing';
 import { struggleFrom } from './facts';
 import { isBed } from './questions';
 import { beginningFor, routeFor } from './route';
@@ -517,6 +518,19 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     // already did.
     ...(answers.alreadyFilled === null ? {} : { already_filled: answers.alreadyFilled === 'yes' }),
   };
+  // What the gardener said is already standing in the container, worked out
+  // before the parse so the count below and this one are one number: a crop
+  // named that the catalogue does not hold is left out here, and a share of the
+  // bed reserved for it would be a share nothing stands in.
+  const growing = growingPlantings({
+    idPrefix: `${id}-growing`,
+    container,
+    exposure: answers.exposure,
+    catalogue: input.catalogue,
+    named: answers.growing,
+    today: input.plannedOn,
+    sharedWith: answers.picks.length,
+  });
   return gardenSpaceSchema.parse({
     id,
     name,
@@ -544,9 +558,26 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
         ? undefined
         : greenhouseProfileOf(answers.greenhouseStructure),
     containers: [container],
-    plantings: answers.picks.map((slug) =>
-      chosenPlanting({ id, containerId, container, slug, input, sharing: answers.picks.length }),
-    ),
+    // What the gardener said is already in it first, then what they chose to
+    // sow. The two are different plantings of the same container and the
+    // container is divided between all of them, which is why both counts read
+    // the whole set: three crops in one bed are three thirds of it whether they
+    // are standing there or are still a packet of seed. See
+    // `garden/already-growing.ts` for why one set is `active` and the other is
+    // `planned`.
+    plantings: [
+      ...growing,
+      ...answers.picks.map((slug) =>
+        chosenPlanting({
+          id,
+          containerId,
+          container,
+          slug,
+          input,
+          sharing: answers.picks.length + growing.length,
+        }),
+      ),
+    ],
   });
 }
 

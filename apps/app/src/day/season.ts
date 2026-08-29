@@ -536,19 +536,38 @@ export function withContainerResting(
  * the order they were described in and the drawing packs them in that order: a
  * container inserted in the middle would move every bed already in the picture.
  *
+ * **The plants arrive with it rather than after it.** A container the gardener
+ * says already has something growing in it is one fact rather than two, so one
+ * fold writes both and one rebuild draws the plan on the garden that fact made.
+ * Two writes would rebuild twice, and the first of those rebuilds would be a
+ * plan for a bed the product had just been told is empty. The list is empty on
+ * every container described as empty, which is the ordinary case.
+ *
+ * The curated records go in beside them, because the rebuild reads the season's
+ * own catalogue and a crop that entered the garden here may be one no other bed
+ * holds. A record already in the season is left as it stands.
+ *
  * @param wire - The season as it is stored.
  * @param spaceId - The space it goes in.
  * @param container - The container, already carrying the identity it was minted with.
- * @returns The season, with that container in that space.
+ * @param growing - The plants the gardener says are already in it, which may be none.
+ * @param crops - The curated record behind each of them, keyed by slug.
+ * @returns The season, with that container and its plants in that space.
  */
 export function withContainerAdded(
   wire: WireSeededSeason,
   spaceId: string,
   container: Container,
+  growing: readonly Planting[] = [],
+  crops: ReadonlyMap<string, CropRecord> = new Map(),
 ): WireSeededSeason {
   const held = wire.spaces.find((one) => one.id === spaceId);
   if (held === undefined) return wire;
-  return withSpaceAnswer(wire, spaceId, { containers: [...held.containers, container] });
+  const added = withSpaceAnswer(wire, spaceId, {
+    containers: [...held.containers, container],
+    plantings: [...held.plantings, ...growing],
+  });
+  return { ...added, crops: { ...Object.fromEntries(crops), ...added.crops } };
 }
 
 /**

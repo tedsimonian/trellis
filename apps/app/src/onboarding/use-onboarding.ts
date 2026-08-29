@@ -98,6 +98,15 @@ export interface OnboardingState {
   readonly town: string;
   /** Whether the escape route behind the shortlist is open. */
   readonly plantsOpen: boolean;
+  /**
+   * Whether the list of what is already growing is open over question six.
+   *
+   * A second overlay rather than a screen on the line, for the reason
+   * `plantsOpen` is one: it is opened over whichever question is up and closed
+   * again, and it carries the step number of the question it opened from. See
+   * `steps.ts`.
+   */
+  readonly growingOpen: boolean;
 }
 
 /**
@@ -121,6 +130,7 @@ export function startFor(kind: FlowKind, carried: CarriedAnswers | null): Onboar
     matches: [],
     town: '',
     plantsOpen: false,
+    growingOpen: false,
   };
 }
 
@@ -146,7 +156,11 @@ type Action =
   | { readonly type: 'grow'; readonly slug: string; readonly at: Date }
   /** Settles how one picked crop is started, and steps to the next one. */
   | { readonly type: 'route'; readonly slug: string; readonly route: StartingRoute }
-  | { readonly type: 'plants'; readonly open: boolean };
+  | { readonly type: 'plants'; readonly open: boolean }
+  /** Names or unnames one crop as already growing in the container. */
+  | { readonly type: 'growing'; readonly slug: string }
+  /** Opens or closes the list of what is already growing. */
+  | { readonly type: 'growing-open'; readonly open: boolean };
 
 /**
  * The next state.
@@ -181,6 +195,14 @@ function reduce(state: OnboardingState, action: Action): OnboardingState {
         ...state,
         answers: picked(state.answers, withPick(state.answers.picks, action.slug), action.at),
         plantsOpen: false,
+      };
+    case 'growing':
+      return {
+        ...state,
+        answers: {
+          ...state.answers,
+          growing: togglePick(state.answers.growing, action.slug),
+        },
       };
     case 'route':
       return {
@@ -240,7 +262,7 @@ function judgementFrom(answers: OnboardingAnswers, at: Date): RouteJudgement | n
 }
 
 /** What the gardener said, as opposed to where the flow is or what it is doing. */
-type Answering = Extract<Action, { type: 'answer' | 'toggle' | 'grow' | 'route' }>;
+type Answering = Extract<Action, { type: 'answer' | 'toggle' | 'grow' | 'route' | 'growing' }>;
 
 /**
  * The state a step lands on, which is this one where there is nowhere to step.
@@ -264,13 +286,15 @@ function reduceMoving(state: OnboardingState, action: Exclude<Action, Answering>
       return moved(state, TOWN_CURSOR);
     case 'plants':
       return { ...state, plantsOpen: action.open };
+    case 'growing-open':
+      return { ...state, growingOpen: action.open };
     default:
       return reducePhase(state, action);
   }
 }
 
 /** Moving from one screen to another, as opposed to waiting on a lookup. */
-type Moving = Extract<Action, { type: 'back' | 'next' | 'ask-town' | 'plants' }>;
+type Moving = Extract<Action, { type: 'back' | 'next' | 'ask-town' | 'plants' | 'growing-open' }>;
 
 /** The same, for what the flow is doing while the gardener waits on a lookup. */
 function reducePhase(
@@ -351,6 +375,37 @@ export interface OnboardingHandle {
   readonly toggle: (slug: string) => void;
   /** Opens or closes the escape route behind the shortlist. */
   readonly openPlants: (open: boolean) => void;
+  /**
+   * Opens or closes the list of what is already growing in the container.
+   *
+   * Opened by answering question six's second screen with a yes, and closed by
+   * the control at the foot of the list, which is also what moves the flow on to
+   * whatever follows question six.
+   */
+  readonly openGrowing: (open: boolean) => void;
+  /**
+   * Names or unnames one crop as already growing in the container.
+   *
+   * The slug and never the row, which is where this parts from `grow`: that one
+   * takes a row because one of the nine struggles is refused, and nothing on
+   * this list is refused. The product suggests and never gates, and a plant the
+   * gardener is looking at is not a suggestion at all.
+   *
+   * The plan's own ceiling is not read either, for the reason the row carries no
+   * refusal: a bed that already has plants in it has them whether or not a plan
+   * would have paid for them, and hiding one would leave the product planning a
+   * garden it knows is not the garden.
+   */
+  readonly nameGrowing: (slug: string) => void;
+  /**
+   * Closes the list of what is already growing, and moves on.
+   *
+   * Two acts in one press because they are one act to the gardener: the list is
+   * done with and the flow carries on to whatever follows question six. It is
+   * the flow's own so that neither the drawing nor the two surfaces that use it
+   * hold a second answer to what finishing the list means.
+   */
+  readonly doneGrowing: () => void;
   /**
    * Plants a crop taken off the plant list, and closes the list.
    *
@@ -780,6 +835,16 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     },
     openPlants: (open) => {
       dispatch({ type: 'plants', open });
+    },
+    openGrowing: (open) => {
+      dispatch({ type: 'growing-open', open });
+    },
+    nameGrowing: (slug) => {
+      dispatch({ type: 'growing', slug });
+    },
+    doneGrowing: () => {
+      dispatch({ type: 'growing-open', open: false });
+      dispatch({ type: 'next' });
     },
     grow: (row) => {
       if (refusesGrowAnyway(row.struggle)) return 'no_route';

@@ -10,12 +10,14 @@ import {
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { Container, GardenSpace } from '@trellis/domain';
+import type { CropRecord } from '@trellis/crop-schema/pure';
+import type { Container, GardenSpace, Planting } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CROP_CATALOGUE } from './generated/crop-catalogue';
 import { useAccount } from './account';
-import { deviceDateOf } from './day/calendar';
+import { dayStartOf, deviceDateOf } from './day/calendar';
 import { moveOfferedBy } from './day/moving';
 import { weatherOf } from './day/season';
 import { theDayStillCarries } from './day/still-carries';
@@ -58,9 +60,15 @@ import {
 import {
   addContainerQuestions,
   containerFrom,
+  containerIsDescribed,
   NOTHING_SAID,
   type AddContainerAnswers,
 } from './garden/add-container';
+import {
+  growingListForContainer,
+  growingPlantings,
+  opensTheGrowingList,
+} from './garden/already-growing';
 import {
   containerAsk,
   containerList,
@@ -95,8 +103,9 @@ import {
   rememberAccountName,
   rememberSpace,
 } from './garden/identity-store';
-import { postContainer, readOwnSpaces } from './garden/post-planting';
+import { postContainer, postPlanting, readOwnSpaces } from './garden/post-planting';
 import { publishContainer } from './garden/publish-container';
+import { publishPlantings } from './garden/publish-planting';
 import { nameRowFor, type NameTarget } from './garden/naming';
 import { SPACE_NOUN } from './onboarding/copy';
 import { gardenOf } from './garden/garden';
@@ -104,6 +113,7 @@ import { plantGroups } from './garden/group';
 import { signOut } from './google-auth';
 import { useNavigationRail } from './layout/use-width';
 import { carriedFrom } from './onboarding/carry-over';
+import { lengthIn } from './onboarding/read-back';
 import { readBuildIdentity } from './read-build-identity';
 import type { Removal } from './removal/ask';
 import { useRemoval } from './removal/use-removal';
@@ -121,7 +131,7 @@ import { PlaceScreen } from './screens/place-screen';
 import { PlanHeldScreen } from './screens/plan-held-screen';
 import { RemovalScreen } from './screens/removal-screen';
 import { NamingScreen } from './screens/naming-screen';
-import { AddContainerScreen } from './screens/add-container-screen';
+import { AddContainerGrowingScreen, AddContainerScreen } from './screens/add-container-screen';
 import { AskScreen } from './screens/ask-screen';
 import { ContainerListScreen, ContainerScreen } from './screens/containers-screen';
 import { RestingScreen } from './screens/resting-screen';
@@ -836,7 +846,19 @@ interface GardenStackParamList extends Record<string, object | undefined> {
    * answers: question two cannot be built until question one has said what the
    * container is. That is the same shape setting up's own step 3 route takes.
    */
-  AddContainer: { spaceId: string; at?: number; said?: AddContainerAnswers };
+  AddContainer: {
+    spaceId: string;
+    at?: number;
+    said?: AddContainerAnswers;
+    /**
+     * Whether this is the list behind question six's second screen.
+     *
+     * A parameter rather than a route of its own, for the reason setting up
+     * draws it over the question rather than as a step: it is the second screen
+     * of one question and it carries that question's own counter.
+     */
+    naming?: boolean;
+  };
   /**
    * How much sun the bed gets, which is asked as a run of three screens.
    *
@@ -1639,7 +1661,7 @@ function AddContainerRoute({
   const season = useSeason();
   const store = useSeasonStore();
   const today = deviceDateOf(useClock());
-  const { spaceId, at = 0, said = NOTHING_SAID } = route.params;
+  const { spaceId, at = 0, said = NOTHING_SAID, naming = false } = route.params;
   const space = useHeldSpace(spaceId);
   const caps = gardenCaps(season.spaces, CURRENT_ALLOWANCES);
   const held = heldFromAddingAContainer(caps);
@@ -1675,40 +1697,157 @@ function AddContainerRoute({
       />
     );
   }
+  // The last answer is what writes, and on a container the gardener says already
+  // holds something the last answer is the list rather than the question: the
+  // plants are part of the same description, so writing at the question would
+  // add an empty bed and then plant it.
+  const write = (answers: AddContainerAnswers): void => {
+    const container = containerFrom(space, answers, units.preferences);
+    if (container === null) return;
+    const growing = growingPlantings({
+      idPrefix: `${container.id}-growing`,
+      container,
+      exposure: space.exposure,
+      catalogue: CROP_CATALOGUE,
+      named: answers.growing,
+      today,
+    });
+    store.addContainer({
+      spaceId,
+      container,
+      growing,
+      crops: cropsNamed(answers.growing),
+      today,
+    });
+    navigation.popTo('Containers', { spaceId });
+    // After the device holds it, and never before. Nothing is said about a
+    // write that did not happen, because the bed is in the gardener's own
+    // garden either way and there is nothing they could do about the rest.
+    void writeContainer(space, season.climate.cell_key, container, growing, answers.growing);
+  };
+
+  if (naming) {
+    const container = containerFrom(space, said, units.preferences);
+    if (container === null) {
+      return (
+        <MissingAnswerScreen
+          backLabel={BACK_FROM_CONTAINERS}
+          missing="space"
+          onBack={back}
+          title={ADD_A_CONTAINER}
+        />
+      );
+    }
+    return (
+      <AddContainerGrowingScreen
+        list={growingListForContainer({
+          space,
+          container,
+          climate: season.climate,
+          catalogue: CATALOGUE,
+          depthOf: (centimetres) => lengthIn(centimetres, units.preferences),
+          today: dayStartOf(today),
+        })}
+        onBack={back}
+        onFinish={(named) => {
+          write({ ...said, growing: named });
+        }}
+        question={question}
+        questions={questions}
+      />
+    );
+  }
   return (
     <AddContainerScreen
       answers={said}
       questions={questions}
       room={roomForAContainer(caps)}
       onAnswer={(value) => {
-        const answered = { ...said, [question.id]: valueForContainer(question, value) };
-        const container = containerFrom(space, answered, units.preferences);
-        if (container === null) {
+        const stored = valueForContainer(question, value);
+        const answered = { ...said, [question.id]: stored };
+        if (opensTheGrowingList(question.id, String(stored))) {
+          navigation.push('AddContainer', { spaceId, at, said: answered, naming: true });
+          return;
+        }
+        if (!containerIsDescribed(space, answered)) {
           navigation.push('AddContainer', { spaceId, at: at + 1, said: answered });
           return;
         }
-        store.addContainer(spaceId, container, today);
-        navigation.popTo('Containers', { spaceId });
-        // After the device holds it, and never before. Nothing is said about a
-        // write that did not happen, because the bed is in the gardener's own
-        // garden either way and there is nothing they could do about the rest.
-        void publishContainer(
-          {
-            readIdentities,
-            readAccountNames,
-            readSpaces: readOwnSpaces,
-            addContainer: postContainer,
-            remember: rememberSpace,
-          },
-          space,
-          season.climate.cell_key,
-          container,
-        );
+        write(answered);
       }}
       onBack={back}
       question={question}
       units={units.preferences}
     />
+  );
+}
+
+/** Every curated crop, as the list the growing narrowing reads. */
+const CATALOGUE: readonly CropRecord[] = Object.values(CROP_CATALOGUE);
+
+/**
+ * Sends the container, and then whatever is already growing in it.
+ *
+ * Two calls in that order rather than one, because `add_container` is what mints
+ * the row a plant names as the container it stands in: `plantingTarget` reads
+ * that identity out of the ledger the first write records it in, so a plant sent
+ * before it would name a container the account has never heard of. A container
+ * that did not land therefore sends no plants at all, which is the honest
+ * outcome rather than half a bed.
+ *
+ * Neither call retries and neither says anything on any screen, for the reason
+ * both modules state: the bed and its plants are in the gardener's own garden
+ * whatever the network did.
+ *
+ * @param space - The space the container joined, as the device holds it.
+ * @param cellKey - The climate cell the garden's place sits in.
+ * @param container - The container.
+ * @param growing - The plants the gardener said are already in it.
+ * @param named - The slugs they named, which the records are read back from.
+ */
+async function writeContainer(
+  space: GardenSpace,
+  cellKey: string,
+  container: Container,
+  growing: readonly Planting[],
+  named: readonly string[],
+): Promise<void> {
+  const steps = {
+    readIdentities,
+    readAccountNames,
+    readSpaces: readOwnSpaces,
+    remember: rememberSpace,
+  };
+  const written = await publishContainer(
+    { ...steps, addContainer: postContainer },
+    space,
+    cellKey,
+    container,
+  );
+  if (written.kind !== 'written' || growing.length === 0) return;
+  await publishPlantings(
+    { ...steps, addPlanting: postPlanting },
+    { space, cellKey, plantings: growing, crops: cropsNamed(named) },
+  );
+}
+
+/**
+ * The curated record behind each crop the gardener named, keyed by slug.
+ *
+ * The season's own catalogue has to learn a crop that entered the garden here,
+ * because a rebuild reads it and a plant whose record it cannot find is a plant
+ * no rule can speak for. A slug no record answers to is left out, which is the
+ * same rule `growingPlantings` keeps about the same list.
+ *
+ * @param named - What the gardener named.
+ * @returns The records, keyed by slug.
+ */
+function cropsNamed(named: readonly string[]): ReadonlyMap<string, CropRecord> {
+  return new Map(
+    named.flatMap((slug) => {
+      const crop = CROP_CATALOGUE[slug];
+      return crop === undefined ? [] : [[slug, crop] as const];
+    }),
   );
 }
 

@@ -7,7 +7,7 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import type { AlreadyFilledAnswer } from '../onboarding/answers';
+import type { AlreadyFilledAnswer, AlreadyGrowingAnswer } from '../onboarding/answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from '../onboarding/bands';
 import { questionsFor, type Question } from '../onboarding/questions';
 import { spaceLabelFor } from '../onboarding/space';
@@ -41,6 +41,18 @@ export interface AddContainerAnswers {
   readonly depthBandId: string | null;
   /** Whether it already holds its fill. */
   readonly alreadyFilled: AlreadyFilledAnswer | null;
+  /** Whether anything is already growing in it. */
+  readonly alreadyGrowing: AlreadyGrowingAnswer | null;
+  /**
+   * Which crops the gardener said are already in it.
+   *
+   * Beside the answer rather than inside it, because they are two facts: one is
+   * a question the gardener was asked and the other is the list behind it, and a
+   * gardener who says yes and then names nothing has still answered the
+   * question. It is empty on every run that answers no, which is what makes the
+   * two agree without either being derived from the other.
+   */
+  readonly growing: readonly string[];
 }
 
 /** Nothing said yet, which is where every run of this flow starts. */
@@ -51,6 +63,8 @@ export const NOTHING_SAID: AddContainerAnswers = {
   widthBandId: null,
   depthBandId: null,
   alreadyFilled: null,
+  alreadyGrowing: null,
+  growing: [],
 };
 
 /**
@@ -58,6 +72,12 @@ export const NOTHING_SAID: AddContainerAnswers = {
  *
  * Three on every route, unlike setting up, because the two questions setting up
  * drops or keeps are both about the place and neither is asked here.
+ *
+ * It did not move when the second half of question six was built, and that is
+ * the ordinal doing its job rather than an oversight: `askedNumber` ranks the
+ * distinct ordinals a run asks, and both halves of question six carry ordinal
+ * six, so the two screens are one question on the counter exactly as they are on
+ * the card that draws them.
  */
 export const CONTAINERS_ASK = 3;
 
@@ -69,6 +89,7 @@ const ABOUT_THE_CONTAINER = [
   'widthBandId',
   'depthBandId',
   'alreadyFilled',
+  'alreadyGrowing',
 ] as const;
 
 /**

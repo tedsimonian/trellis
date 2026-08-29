@@ -51,6 +51,7 @@ export const ONBOARDING_ROUTES = [
   'Grow',
   'Greenhouse',
   'Question',
+  'Growing',
   'ReadBack',
   'Facing',
   'Purpose',
@@ -91,6 +92,25 @@ export type FlowKind = (typeof FLOW_KINDS)[number];
  * from, which is why it sits in that step's own row below.
  */
 export const OVERLAY_ROUTE: OnboardingRoute = 'Plants';
+
+/**
+ * Every screen that is drawn over a step rather than walked to.
+ *
+ * Two of them, and both are a list of crops opened from a question and closed
+ * again. `Plants` is the escape route behind every shortlist; `Growing` is what
+ * question six's second screen opens when the gardener says something is already
+ * in the container, and it carries that question's own step number for the same
+ * reason.
+ *
+ * A list rather than the one route, because `lineOf` has to leave both off the
+ * line the flow steps along: a step forward from question six has to reach the
+ * read-back, not a screen that was never walked to.
+ */
+
+/** The second of those two, named so the visual harness can stand the flow on it. */
+export const GROWING_ROUTE: OnboardingRoute = 'Growing';
+
+const OVERLAY_ROUTES: readonly OnboardingRoute[] = [OVERLAY_ROUTE, GROWING_ROUTE];
 
 /**
  * The screen that says what stays as the gardener sets it, which asks nothing.
@@ -139,7 +159,7 @@ const STEPS: Readonly<Record<FlowKind, readonly (readonly OnboardingRoute[])[]>>
   'first-garden': [
     ['Live', 'Town', 'Found'],
     ['Grow', 'Greenhouse'],
-    ['Question', 'ReadBack'],
+    ['Question', 'Growing', 'ReadBack'],
     ['Facing'],
     ['Purpose'],
     ['Time'],
@@ -147,7 +167,7 @@ const STEPS: Readonly<Record<FlowKind, readonly (readonly OnboardingRoute[])[]>>
   ],
   'another-space': [
     ['Grow', 'Greenhouse'],
-    ['Question', 'ReadBack'],
+    ['Question', 'Growing', 'ReadBack'],
     ['Facing'],
     ['Purpose'],
     ['Shortlist', 'Plants', 'Route'],
@@ -208,5 +228,5 @@ export function progressOf(kind: FlowKind, route: OnboardingRoute): number {
  * @returns Every screen on the line, in order.
  */
 export function lineOf(kind: FlowKind): readonly OnboardingRoute[] {
-  return [PREFACE_ROUTE, ...STEPS[kind].flat().filter((route) => route !== OVERLAY_ROUTE)];
+  return [PREFACE_ROUTE, ...STEPS[kind].flat().filter((route) => !OVERLAY_ROUTES.includes(route))];
 }

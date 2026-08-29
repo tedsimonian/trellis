@@ -22,6 +22,11 @@ import {
   GROW_IT,
   GROW_IT_ANYWAY,
   INCLUDING_THE_ONES_I_LEFT_OFF,
+  IT_IS_GROWING_HERE,
+  IT_IS_NOT_IN_HERE,
+  NAME_WHAT_IS_ALREADY_THERE,
+  WHAT_IS_GROWING_IN_IT,
+  ALREADY_NAMED,
   NOTHING_LEFT_TO_SOW,
   NOTHING_SUITS_BODY,
   NOTHING_SUITS_YET,
@@ -43,7 +48,7 @@ import {
 import type { AspectAnswer } from '../../onboarding/answers';
 import { carriedTicks, plantListGroups } from '../../onboarding/chosen';
 import type { GrowOutcome } from '../../onboarding/grow-anyway';
-import { shortlistFrom } from '../../onboarding/facts';
+import { growingListFrom, shortlistFrom } from '../../onboarding/facts';
 import type { Shortlist, ShortlistRow } from '../../onboarding/shortlist';
 import { seasonSpanFor, shortlistOpensOn } from '../../onboarding/span';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
@@ -633,21 +638,55 @@ export function PlantsScreen({
   return <PlantsBody {...narrowing} />;
 }
 
+/** One heading and the rows under it, which is how both lists are built. */
+interface PlantGroup {
+  readonly label: string;
+  readonly rows: readonly ShortlistRow[];
+  readonly rule: CardRule | null;
+  readonly choice: PlantChoice | null;
+}
+
+/**
+ * The groups of a plant list, drawn.
+ *
+ * One drawing for both lists, because the shortlist's escape route and the list
+ * of what is already growing are the same cards under the same headings: what
+ * separates them is which groups they build and what the control on a row says,
+ * and both of those are the caller's. A second copy would be two places for one
+ * list to come to look like two.
+ *
+ * A group with nothing in it draws nothing at all, heading included, because a
+ * heading over no rows is a claim about a garden that is not true.
+ *
+ * @param props.groups - The groups, in the order they are drawn.
+ */
+function PlantGroups({ groups }: { readonly groups: readonly PlantGroup[] }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      {groups.map((group) =>
+        group.rows.length === 0 ? null : (
+          <View key={group.label}>
+            <Text style={styles.group}>{groupHeading(group.label, group.rows.length)}</Text>
+            {group.rows.map((row) => (
+              <PlantCard choice={group.choice} key={row.crop.slug} row={row} rule={group.rule} />
+            ))}
+          </View>
+        ),
+      )}
+    </>
+  );
+}
+
 /**
  * Everything that grows here, drawn.
  *
  * @param props - The narrowing, the ticks, and what each control does.
  */
 export function PlantsBody(props: NarrowingProps): React.JSX.Element {
-  const styles = useThemed(THEMES);
   const { shortlist, climate } = props;
   const sorted = plantListGroups(shortlist, props.picks);
-  const groups: readonly {
-    readonly label: string;
-    readonly rows: readonly ShortlistRow[];
-    readonly rule: CardRule | null;
-    readonly choice: PlantChoice | null;
-  }[] = [
+  const groups: readonly PlantGroup[] = [
     // A crop leaves the group it came from when it is ticked, whichever group
     // that was. `chosen.ts` holds the rule and the card's own arithmetic behind
     // it; before 2026-08-14 this group was built out of the fitting crops alone,
@@ -683,16 +722,103 @@ export function PlantsBody(props: NarrowingProps): React.JSX.Element {
       />
       {props.growing}
       <PlantingRoom picks={props.picks} roomLeft={props.roomLeft} />
-      {groups.map((group) =>
-        group.rows.length === 0 ? null : (
-          <View key={group.label}>
-            <Text style={styles.group}>{groupHeading(group.label, group.rows.length)}</Text>
-            {group.rows.map((row) => (
-              <PlantCard choice={group.choice} key={row.crop.slug} row={row} rule={group.rule} />
-            ))}
-          </View>
-        ),
-      )}
+      <PlantGroups groups={groups} />
     </>
   );
+}
+
+/** Everything the list of what is already growing is drawn from. */
+export interface GrowingProps {
+  /**
+   * The narrowing, computed for this container on this day.
+   *
+   * `garden/already-growing.ts` builds it. It offers nothing, so `offered` is
+   * empty and `size` is nought: the product is not recommending a crop here, the
+   * gardener is naming one.
+   */
+  readonly list: Shortlist;
+  /** What the gardener has named, in the order they named it. */
+  readonly named: readonly string[];
+  /** Names or unnames one crop. */
+  readonly onName: (slug: string) => void;
+}
+
+/**
+ * The second screen of question six: what is already growing in the container.
+ *
+ * The plant list, drawn a second time from the same components, because
+ * `garden-containers.html` says that is what is behind the question, which is
+ * the plant list narrowed to this container. Three groups and one act, exactly
+ * as the escape route draws them, and the two things that differ are both said
+ * out loud rather than inferred.
+ *
+ * **The words differ because the act does.** On the plant list a press says the
+ * gardener wants to grow something; here it states a fact about a bed they are
+ * looking at. So the heading names what they are doing, the line under it says
+ * the product will plan for those plants as they stand, and both groups carry
+ * one word rather than the plant list's two: nothing here is being overruled,
+ * because the plant is in the ground whatever the product thinks of the bed.
+ *
+ * **The named group carries a control and the ticked group does not.** On the
+ * plant list a tick can be taken back on the shortlist behind it; there is no
+ * screen behind this one, so a crop named by a mis-press would be a planting the
+ * gardener could not reach until the garden had been written.
+ *
+ * Every string here is an extension to the design system, marked as one where it
+ * is written in `onboarding/copy.ts` and staged in
+ * `docs/design-requests/2026-08-29-what-is-already-growing-in-it.md`.
+ *
+ * @param props - The narrowing, what has been named, and what naming one does.
+ */
+export function GrowingBody(props: GrowingProps): React.JSX.Element {
+  const sorted = plantListGroups(props.list, props.named);
+  // One act for all three groups, because naming a crop and taking the name back
+  // are the same press on a list where nothing can be refused. `no_route` is
+  // unreachable here for the reason `growingList` gives: a plant already in the
+  // ground has no route in left to plan.
+  const name: PlantChoice = {
+    label: IT_IS_GROWING_HERE,
+    onChoose: (row) => {
+      props.onName(row.crop.slug);
+      return 'picked';
+    },
+  };
+  const groups: readonly PlantGroup[] = [
+    {
+      label: ALREADY_NAMED,
+      rows: sorted.ticked,
+      rule: 'growth',
+      choice: { ...name, label: IT_IS_NOT_IN_HERE },
+    },
+    { label: FITS_YOUR_SEASON, rows: sorted.fits, rule: null, choice: name },
+    { label: WILL_STRUGGLE_HERE, rows: sorted.struggles, rule: 'late', choice: name },
+  ];
+  return (
+    <>
+      <Question body={NAME_WHAT_IS_ALREADY_THERE} title={WHAT_IS_GROWING_IN_IT} />
+      <PlantGroups groups={groups} />
+    </>
+  );
+}
+
+/**
+ * That list, for the flow that is setting a garden up or adding a bed.
+ *
+ * A thin adapter, in the shape `ShortlistScreen` and `PlantsScreen` already
+ * take: the flow is named here and the drawing above names none.
+ *
+ * @param props.flow - The flow.
+ * @param props.units - The gardener's own units, which every figure is written in.
+ */
+export function GrowingScreen({
+  flow,
+  units,
+}: {
+  readonly flow: OnboardingHandle;
+  readonly units: UnitPreferences;
+}): React.JSX.Element {
+  const today = deviceDateOf(useClock());
+  const list = growingListFrom(flow.state.answers, units, flow.catalogue, dayStartOf(today));
+  if (list === null) return <NothingToNarrow flow={flow} />;
+  return <GrowingBody list={list} named={flow.state.answers.growing} onName={flow.nameGrowing} />;
 }

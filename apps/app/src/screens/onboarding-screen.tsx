@@ -28,7 +28,7 @@ import {
   TownFoot,
   TownScreen,
 } from './onboarding/place';
-import { PlantsScreen, ShortlistScreen } from './onboarding/crops';
+import { GrowingScreen, PlantsScreen, ShortlistScreen } from './onboarding/crops';
 import { FixedFoot, FixedScreen } from './onboarding/fixed';
 import { FlowFoot } from './onboarding/flow-foot';
 import { NameScreen } from './onboarding/name';
@@ -152,6 +152,17 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
     foot: null,
     listed: true,
   }),
+  Growing: (flow, units) => ({
+    body: <GrowingScreen flow={flow} units={units} />,
+    // The one overlay that needs a way forward under it. The escape route closes
+    // itself the moment a crop is taken, because taking one is the whole of what
+    // it is for; this list takes as many as the bed holds and a gardener who has
+    // named them all has nothing left to press. It is drawn from nought names
+    // too, so somebody who answered yes and then found the bed empty is not
+    // stuck on it.
+    foot: <PrimaryButton label={NEXT} onPress={flow.doneGrowing} />,
+    listed: true,
+  }),
   Route: (flow) => ({
     body: <RouteScreen flow={flow} />,
     foot: <RouteFoot flow={flow} />,
@@ -222,8 +233,25 @@ function endingStateOf(flow: OnboardingHandle): EndingState {
  * @returns The stage.
  */
 function stage(flow: OnboardingHandle, units: UnitPreferences): Stage {
-  const { cursor, plantsOpen } = flow.state;
-  return DRAWN[plantsOpen ? 'Plants' : cursor.route](flow, units);
+  return DRAWN[overlay(flow) ?? flow.state.cursor.route](flow, units);
+}
+
+/**
+ * The screen drawn over whichever step is up, or null where none is.
+ *
+ * Two screens are drawn this way and both are a list of crops opened from a
+ * question and closed again: the escape route behind every shortlist, and what
+ * is already growing in the container, which question six's second screen opens.
+ * `steps.ts` holds the same pair, because neither is on the line the flow steps
+ * along.
+ *
+ * @param flow - The flow.
+ * @returns The overlay, or null.
+ */
+function overlay(flow: OnboardingHandle): OnboardingRoute | null {
+  if (flow.state.plantsOpen) return 'Plants';
+  if (flow.state.growingOpen) return 'Growing';
+  return null;
 }
 
 /**
@@ -246,6 +274,15 @@ function backControl(flow: OnboardingHandle): (() => void) | null {
   if (flow.state.plantsOpen) {
     return () => {
       flow.openPlants(false);
+    };
+  }
+  // Back off the growing list is back to the question that opened it, with the
+  // yes still marked, rather than on to the read-back: the way forward is the
+  // control at its own foot. Nothing named is lost by it, for the reason a tick
+  // survives the escape route closing.
+  if (flow.state.growingOpen) {
+    return () => {
+      flow.openGrowing(false);
     };
   }
   return flow.hasWayBack ? flow.back : null;
@@ -280,7 +317,7 @@ function FlowScreen({
       onBack={backControl(flow)}
       progress={counted ? progressOf(kind, cursor.route) : null}
     >
-      {stays === null || flow.state.plantsOpen ? null : (
+      {stays === null || overlay(flow) !== null ? null : (
         <Band hue="rest" mark="question" sentence={stays} />
       )}
       {body}

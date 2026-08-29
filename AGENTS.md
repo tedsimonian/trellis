@@ -406,7 +406,21 @@ A place under cover is never asked what is above it, so its five questions carry
 The ordinal is the question's identity, so `QUESTION_LABEL` holds one word for it wherever it is asked and the two cards can name it in their own prose.
 `garden/add-container.ts` reuses the same three of those questions with the counter counting to three, so a container joining a bed is described in the words setting up describes the first one in.
 **One of the six is answered by a panel rather than by a list**, which is how many of them; see "The count question is the counting panel".
-**The second half of the last question is not built**, which is `Is anything growing in it?` and the plant list behind it; `docs/design-requests/2026-08-24-what-a-space-lets-you-change.md` says why and what it costs.
+**The last question takes two screens, and the second of them is a list.**
+`Is anything growing in it?` is the second, built on 29 August 2026, and both screens carry ordinal six, which is what keeps the counter reading six of six across the pair and three of three on the flow that adds a container.
+
+**A list of what is already growing is not the shortlist, and the reason the 24 August request gave for not building it does not hold.**
+That request raised setting up as the hard half, on the reading that the container is described at step 3 and the list is drawn from a shortlist that reads what the bed is for, which is step 5.
+That is true of the shortlist and false of this list: purpose narrows what the product **offers**, which is `eligibleFor` and `offered` in `apps/app/src/onboarding/shortlist.ts` and nothing else, and `struggleFor` takes `SpaceFacts`, which carries no purpose by design.
+Nothing is offered here at all, because the gardener is stating a fact about their own bed rather than being recommended a crop, and a bed answered as being for food can perfectly well have a marigold standing in it: narrowing by purpose would make that fact unstateable.
+So every fact the list reads is answered by the time the question is asked, and no step is renumbered.
+`apps/app/src/garden/already-growing.ts` is the one module both surfaces read, and it departs from the plant list in two places, both because the plant is already in the ground.
+It reads the whole curated catalogue, where `speakableIn` drops a crop the product could build no sowing job for, because a plant already growing needs no sowing job and refusing to let a gardener name a plant they are looking at would be the product hiding something it can see.
+And `SETTLED_BY_BEING_IN_THE_GROUND` sets four of the nine struggles aside, as a total record so a struggle added to `StruggleKind` fails to compile until somebody has said which side it falls on: the four are about a route in rather than about the place.
+**What the gardener names is written `active`, `seedling` and started today**, because they are describing a plant standing in front of them rather than choosing one to sow, and the engine's own `observe.confirm` job is what learns the real stage.
+The container is divided between what is standing and what was chosen alike, so three crops in one bed are three thirds of it whether they are growing or are still a packet of seed.
+It is an ordinary planting on the paths that already exist: `create_garden` writes it whole at setting up, and adding a container writes the container and then its plants through `add_container` and `add_planting`, in that order, because `plantingTarget` reads the container identity out of the ledger the container write records it in.
+Every string it says is an extension, marked as one where it is written and staged in `docs/design-requests/2026-08-29-what-is-already-growing-in-it.md`.
 
 **Every onboarding answer is a band, and the vague answer is a real one.**
 The captain settled it on 25 August 2026: a gardener is never asked for a figure they cannot know, so every question offers a small set of ranges and every set carries an honest answer for somebody who does not know, which plans a real garden rather than skipping the question.
