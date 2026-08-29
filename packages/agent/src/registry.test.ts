@@ -163,7 +163,7 @@ describe('the committed model registry', () => {
   it('scores a review rung over every case, so no outage is hidden by a thin denominator', async () => {
     // The denominator is the rounds the provider answered, which is what stops
     // an outage reading as a wrong answer. The cost of that is a score over
-    // fewer rounds, and the six cases are not interchangeable: a share taken
+    // fewer rounds, and the cases are not interchangeable: a share taken
     // over a set that never put `frost-protection-stands` is not a smaller
     // sample of the same measurement, it is a different one. So a ladder the
     // bar gates is held to having answered every case at least once, and a run

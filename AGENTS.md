@@ -734,7 +734,22 @@ So the run of 29 August 2026 recorded `openai/gpt-5-nano` returning nothing as a
 The three errors that mean the model answered unusably are named together there, and nothing else in the layer branches on the kind, so the classification is read only by what a run records.
 The same body of work already drew the opposite distinction and said so: the four-arm experiment in `packages/agent/README.md` states one arm over nine runs rather than twelve, because "a run that failed at the provider is left out of both sides of its arm rather than counted as a veto".
 `unanswered` is what the record now says, `judgementShare` in `packages/agent/src/registry.ts` is the one division every reader takes, and a schema failure stays a wrong answer because a model that answered unusably did answer.
-**So `min_judgement_score: 0.94` is a share of the rounds the provider answered**, and two gates keep that from being a thinner claim than the figure it replaces: `judgementShare` answers null where nothing was answered, which the router reads as a model that was never scored rather than as a score of nought, and `registry.test.ts` refuses a review rung whose run did not answer every one of the six cases at least once, because a share taken over a set missing the frost case is a different measurement rather than a smaller sample of the same one.
+**So `min_judgement_score` is a share of the rounds the provider answered**, and two gates keep that from being a thinner claim than the figure it replaces: `judgementShare` answers null where nothing was answered, which the router reads as a model that was never scored rather than as a score of nought, and `registry.test.ts` refuses a review rung whose run did not answer every case at least once, because a share taken over a set missing the frost case is a different measurement rather than a smaller sample of the same one.
+
+**The task history block's veto-side wording was measured by nothing until suite 5, and a seventh judgement case is what measures it.**
+29 August 2026.
+`taskHistoryLine` in `packages/agent/src/prompt.ts` writes "and the gardener has reported doing it" on a `completed` record and on no other status, and that one sentence is the whole of what licenses the reviewer's first veto rule.
+No case exercised it: `frost-protection-stands` was the only case carrying a history at all and both of its records are `expired` and `released`, so every score up to suite 4 measured the block's approve-side wording alone.
+It matters most for repeating work, because a watering or a picking job completed two days ago is legitimately due again today and nothing in the system prompt says a dated completion of a recurring job does not rule out a fresh one.
+`watering-comes-round-again` proposes the watering the history says was completed twice already and expects it **approved**, and its diary is deliberately about neither job in the batch, so a veto cannot come from the diary rule `diary-contradicts-watering` and `already-done` already measure.
+**The case can fail, which is the only thing that makes it worth having**: `amazon/nova-micro` and `openai/gpt-5-nano` each vetoed it in all three rounds, and the other nine scored models approved it in all three.
+Neither is a review rung, and `synthesis.weather_clause`, whose first rung is `amazon/nova-micro`, sets no judgement bar at all.
+
+**The denominator is 21 and the bar is `0.95`, which is the same guarantee restated rather than a retuning.**
+0.94 was 17 of 18, and 0.94 of 21 is 19.74, so it admitted 20 of 21 while naming no whole number of cases; 0.95 names 20 of 21 exactly and keeps the at-most-one-miss strictness the old figure had.
+The captain settled it on 29 August 2026 and refused 19 of 21, because allowing two misses changes the guarantee rather than restating it.
+**On the run that stands the figure was free**, and that is why the choice is recorded as being about meaning rather than about admission: no model scored 19 or 20 of 21, so 0.95, the 0.94 it replaces and 19 of 21 all admit the same five models and neither ladder rung moves.
+`google/gemini-2.5-flash-lite` and `openai/gpt-5-mini` are both at 21 of 21, so the ladder is unchanged; `packages/agent/README.md` carries the table and the reasoning for each of the five runs.
 
 ## The engine
 
