@@ -4,10 +4,13 @@ import {
   accountUnitPreferencesFrom,
   askingWasAnswered,
   deviceUnitPreferences,
+  owedPressFrom,
   regionFromLocale,
+  sameUnits,
   schemaHasNoUnitWritePath,
   unitPreferencesFrom,
   unitPreferencesSchema,
+  unitWriteOutcomeFrom,
 } from './unit-preferences';
 
 /** What the amendment gives the United States and Canada. */
@@ -181,5 +184,73 @@ describe('askingWasAnswered', () => {
     expect(askingWasAnswered({ error: { code: 'PGRST202' }, status: 404 })).toBe(true);
     expect(askingWasAnswered({ error: { code: 'P0001' }, status: 400 })).toBe(true);
     expect(askingWasAnswered({ error: null, status: 204 })).toBe(true);
+  });
+});
+
+describe('unitWriteOutcomeFrom', () => {
+  it('says stored where the write went through', () => {
+    expect(unitWriteOutcomeFrom({ error: null, status: 204 })).toEqual({ kind: 'stored' });
+  });
+
+  it('says refused where the function itself judged the press', () => {
+    // The two shapes that are the function answering: a project without the
+    // write path at all, and one that has it and would not take this. Both are
+    // worth telling the gardener about, once.
+    expect(
+      unitWriteOutcomeFrom({ error: { code: 'PGRST202', message: 'no' }, status: 404 }),
+    ).toEqual({ kind: 'refused', reason: 'no' });
+    expect(unitWriteOutcomeFrom({ error: { code: 'P0001', message: 'no' }, status: 400 })).toEqual({
+      kind: 'refused',
+      reason: 'no',
+    });
+  });
+
+  it('says unreachable for everything that replied in front of the function', () => {
+    // A phone in a garden, a session that has expired, and PostgREST's own
+    // connection layer. None of them is a judgement about the press, so none of
+    // them is said to the gardener and the press simply stays owed.
+    for (const reply of [
+      { error: { code: '', message: 'no signal' }, status: 0 },
+      { error: { code: 'PGRST301', message: 'no signal' }, status: 401 },
+      { error: { code: '42501', message: 'no signal' }, status: 403 },
+      { error: { code: 'PGRST003', message: 'no signal' }, status: 503 },
+      { error: { message: 'no signal' }, status: 502 },
+    ]) {
+      expect(unitWriteOutcomeFrom(reply)).toEqual({ kind: 'unreachable', reason: 'no signal' });
+    }
+  });
+
+  it('carries a reason even where the reply left no message', () => {
+    // The reason goes to the log and nowhere else, and a line saying nothing is
+    // worse than a line saying the account did not explain itself.
+    const outcome = unitWriteOutcomeFrom({ error: { code: 'P0001' }, status: 400 });
+    expect(outcome.kind).toBe('refused');
+    expect(outcome.kind === 'stored' ? '' : outcome.reason).not.toBe('');
+  });
+});
+
+describe('owedPressFrom', () => {
+  it('reads back a press this phone kept', () => {
+    expect(owedPressFrom(JSON.stringify(METRIC))).toEqual(METRIC);
+  });
+
+  it('says nothing is owed where nothing was kept', () => {
+    expect(owedPressFrom(null)).toBeNull();
+  });
+
+  it('says nothing is owed rather than raising over a value it cannot read', () => {
+    // The gardener cannot press anything about this and there is nothing to
+    // draw, so a value that will not parse is treated as no press at all rather
+    // than as a reason to fail the launch.
+    expect(owedPressFrom('{')).toBeNull();
+    expect(owedPressFrom('{"length":"furlongs"}')).toBeNull();
+  });
+});
+
+describe('sameUnits', () => {
+  it('is what decides whether a press is still owed', () => {
+    expect(sameUnits(METRIC, { ...METRIC })).toBe(true);
+    expect(sameUnits(METRIC, IMPERIAL)).toBe(false);
+    expect(sameUnits(METRIC, { ...METRIC, temperature: 'fahrenheit' })).toBe(false);
   });
 });

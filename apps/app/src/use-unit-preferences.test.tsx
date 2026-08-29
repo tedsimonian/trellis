@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from './theme';
 import { Pressable } from './ui/pressable';
-import { UNIT_PREFERENCES_KEY } from './device-keys';
+import { UNIT_PREFERENCES_KEY, UNIT_PRESS_KEY } from './device-keys';
+import type { UnitWriteOutcome } from './unit-preferences';
 import { useUnitPreferences } from './use-unit-preferences';
 
 /**
@@ -48,6 +49,16 @@ import { useUnitPreferences } from './use-unit-preferences';
  * held here, and so is the line between them: a schema that says it has no write
  * path makes the device copy the answer, and a network failure that says nothing
  * about the schema does not.
+ *
+ * **A press made with no signal.** A garden is a place with no signal in it, so
+ * this is the ordinary case rather than a corner, and until 29 August 2026 it
+ * was the one press the store threw away: the write was attempted against an
+ * account that could not be reached, it failed, and the row was put back under a
+ * card. It is queued now, and what is held here is the whole of that queue: a
+ * press kept and said nothing about, the same press sent when signal comes back,
+ * a press the account itself refuses being said once rather than on every retry,
+ * a press surviving the app being closed, and a press settled onto the device
+ * where the account turns out to have nowhere to put it.
  */
 
 /** How the probe presses both settings at once, and what the assertions read back. */
@@ -90,14 +101,61 @@ vi.mock('./use-theme', () => ({
 const storage = {
   getItem: vi.fn<(key: string) => Promise<string | null>>(),
   setItem: vi.fn<(key: string, value: string) => Promise<void>>(),
+  removeItem: vi.fn<(key: string) => Promise<void>>(),
 };
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
     getItem: (key: string) => storage.getItem(key),
     setItem: (key: string, value: string) => storage.setItem(key, value),
+    removeItem: (key: string) => storage.removeItem(key),
   },
 }));
+
+/**
+ * The two watches that buy a spent attempt another one, driven by the test.
+ *
+ * They are the real app's own: one module-scope reachability watch and one
+ * module-scope clock, both subscribed to through `useSyncExternalStore`. Their
+ * real halves reach the manifest, a network probe and a timer, none of which
+ * belongs in a test about a store, so what is replaced is the platform and what
+ * is kept is the shape: a value the store subscribes to, which the test moves.
+ */
+const watches = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  const held = { reachability: 'reachable', clock: new Date('2026-08-29T09:00:00.000Z') };
+  return {
+    held,
+    subscribe: (onChange: () => void): (() => void) => {
+      listeners.add(onChange);
+      return () => {
+        listeners.delete(onChange);
+      };
+    },
+    /** Signal comes back, which is the transition the queue exists for. */
+    signalReturns(): void {
+      held.reachability = held.reachability === 'reachable' ? 'unreachable' : 'reachable';
+      for (const onChange of [...listeners]) onChange();
+    },
+    /** The app comes back to the gardener's hand, which reads the clock again. */
+    pickedUpAgain(): void {
+      held.clock = new Date(held.clock.getTime() + 60_000);
+      for (const onChange of [...listeners]) onChange();
+    },
+  };
+});
+
+vi.mock('./use-reachability', async () => {
+  const { useSyncExternalStore } = await import('react');
+  return {
+    useReachability: () => useSyncExternalStore(watches.subscribe, () => watches.held.reachability),
+  };
+});
+
+vi.mock('./use-clock', async () => {
+  const { useSyncExternalStore } = await import('react');
+  return { useClock: () => useSyncExternalStore(watches.subscribe, () => watches.held.clock) };
+});
 
 /**
  * The account, replaced per test the way device storage is.
@@ -113,8 +171,23 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 const account = {
   carriesUnits: vi.fn<() => Promise<boolean>>(),
   read: vi.fn<() => Promise<UnitPreferences | null>>(),
-  write: vi.fn<(preferences: UnitPreferences) => Promise<void>>(),
+  write: vi.fn<(preferences: UnitPreferences) => Promise<UnitWriteOutcome>>(),
 };
+
+/** The account took it. */
+const STORED: UnitWriteOutcome = { kind: 'stored' };
+
+/**
+ * The account itself would not take it, which is the one failure a gardener is
+ * told about.
+ */
+const REFUSED: UnitWriteOutcome = { kind: 'refused', reason: 'the account said no' };
+
+/**
+ * The request stopped in front of the account, which is the ordinary state of a
+ * phone in a garden and is said to nobody.
+ */
+const NEVER_ARRIVED: UnitWriteOutcome = { kind: 'unreachable', reason: 'no signal' };
 
 vi.mock('./unit-preferences-account', () => ({
   accountCarriesUnits: () => account.carriesUnits(),
@@ -178,19 +251,35 @@ function Probe(): React.JSX.Element {
 beforeEach(() => {
   storage.getItem.mockReset();
   storage.setItem.mockReset();
+  storage.removeItem.mockReset();
   account.carriesUnits.mockReset();
   account.read.mockReset();
   account.write.mockReset();
   // A project with migration 0035 applied, which is the shape everything below
   // except the two schema tests is about.
   account.carriesUnits.mockResolvedValue(true);
-  storage.getItem.mockResolvedValue(JSON.stringify(ON_THE_DEVICE));
+  // The copy of the account's answer, and no press waiting for one. A test that
+  // wants a press kept from an earlier launch says so with `pressKeptFrom`.
+  storage.getItem.mockImplementation((key) =>
+    Promise.resolve(key === UNIT_PREFERENCES_KEY ? JSON.stringify(ON_THE_DEVICE) : null),
+  );
   storage.setItem.mockResolvedValue(undefined);
+  storage.removeItem.mockResolvedValue(undefined);
   // The ordinary case: the account holds what this handset last saw, so nothing
   // is owed either way until the gardener presses something.
   account.read.mockResolvedValue(ON_THE_DEVICE);
-  account.write.mockResolvedValue(undefined);
+  account.write.mockResolvedValue(STORED);
+  watches.held.reachability = 'reachable';
 });
+
+/** A handset opening on a press an earlier launch could not send. */
+function pressKeptFrom(press: UnitPreferences): void {
+  storage.getItem.mockImplementation((key) =>
+    Promise.resolve(
+      key === UNIT_PREFERENCES_KEY ? JSON.stringify(ON_THE_DEVICE) : JSON.stringify(press),
+    ),
+  );
+}
 
 /** Draws the probe and waits for the store to settle on what it opened with. */
 async function open(shows: string): Promise<void> {
@@ -326,9 +415,14 @@ describe('the gardener answering before the account has', () => {
   });
 });
 
-describe('a change that did not reach the account', () => {
-  it('goes back to what the account still holds, and says so', async () => {
-    account.write.mockRejectedValue(new Error('refused'));
+describe('a change the account itself refused', () => {
+  it('keeps the press on the rows and says the account would not take it', async () => {
+    // The press is not put back any more. It is the gardener's own latest
+    // answer, it is kept on this phone, and it is still owed to the account, so
+    // putting the rows back would be the product discarding an answer it has
+    // undertaken to send. What the card says moved with it: it names what the
+    // rows read and where that answer has got to.
+    account.write.mockResolvedValue(REFUSED);
 
     await open('imperial');
     await fireEvent.press(screen.getByTestId(BOTH));
@@ -336,18 +430,19 @@ describe('a change that did not reach the account', () => {
     await waitFor(() => {
       expect(screen.getByTestId(FAILED)).toHaveTextContent('yes');
     });
-    // The mark goes back where the account has it, which is the design system's
-    // rule for an account setting: moving it and then moving it back would tell
-    // the gardener the change happened.
-    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
-    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
-    // And the copy on the device is untouched, because it is a copy of what the
-    // account holds and the account holds the old answer.
-    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('metric');
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
+    // The press is kept, so a phone closed here opens on it and still owes it.
+    await waitFor(() => {
+      expect(storage.setItem).toHaveBeenCalledWith(UNIT_PRESS_KEY, JSON.stringify(PRESSED));
+    });
+    // The copy of the account's own answer is untouched, because the account
+    // still holds the old one.
+    expect(storage.setItem).not.toHaveBeenCalledWith(UNIT_PREFERENCES_KEY, JSON.stringify(PRESSED));
   });
 
   it('is one attempt per answer, so the failed state does not write again', async () => {
-    account.write.mockRejectedValue(new Error('refused'));
+    account.write.mockResolvedValue(REFUSED);
 
     await open('imperial');
     await fireEvent.press(screen.getByTestId(BOTH));
@@ -358,55 +453,205 @@ describe('a change that did not reach the account', () => {
     expect(account.write).toHaveBeenCalledTimes(1);
   });
 
-  it('says so even where the account had said nothing to go back to', async () => {
+  it('is said once rather than on every retry', async () => {
+    // The queue offers what is owed again whenever something buys an attempt,
+    // and a project without migration 0035 refuses every one of them. Each of
+    // those is one request rather than a request per render, and the gardener is
+    // told once: the card is already up and nothing about it moves.
+    account.write.mockResolvedValue(REFUSED);
+
+    await open('imperial');
+    await fireEvent.press(screen.getByTestId(BOTH));
+    await waitFor(() => {
+      expect(screen.getByTestId(FAILED)).toHaveTextContent('yes');
+    });
+
+    await act(async () => {
+      watches.signalReturns();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(account.write).toHaveBeenCalledTimes(2);
+    });
+    await act(async () => {
+      watches.pickedUpAgain();
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(account.write).toHaveBeenCalledTimes(3);
+    });
+
+    // One request per attempt bought, the press still owed, and the same card.
+    expect(screen.getByTestId(FAILED)).toHaveTextContent('yes');
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('metric');
+  });
+
+  it('says nothing where the account had said nothing and nobody pressed', async () => {
     // The seed is written and refused, silently, because nobody pressed
-    // anything. Then the gardener presses, that change is refused too, and the
-    // absence of a held answer is still true: taking it as "nobody asked for
-    // this" left a real change failing with no card and no roll-back, which is
-    // the defect this whole slice was filed for one layer down.
+    // anything: a seed is not a press, so it raises no card and queues against
+    // nothing. Then the gardener presses, that change is refused too, and this
+    // time the card says so and the press stands.
     account.read.mockResolvedValue(null);
-    account.write.mockRejectedValue(new Error('refused'));
+    account.write.mockResolvedValue(REFUSED);
 
     await open('imperial');
     await waitFor(() => {
       expect(account.write).toHaveBeenCalledWith(ON_THE_DEVICE);
     });
     expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
+    expect(storage.setItem).not.toHaveBeenCalledWith(UNIT_PRESS_KEY, expect.anything());
 
     await fireEvent.press(screen.getByTestId(BOTH));
 
     await waitFor(() => {
       expect(screen.getByTestId(FAILED)).toHaveTextContent('yes');
     });
-    // Back to this handset's copy, which is what the rows were showing before
-    // the press and the only thing there is to go back to.
-    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
-    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('metric');
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
   });
 });
 
 describe('a change made where the account could not be reached', () => {
-  it('says so rather than being dropped in silence', async () => {
-    // A garden is a place with no signal in it. The read never lands, so there
-    // is no answer to compare against, and a press is still unambiguously the
-    // gardener's own: it is sent, it fails, and the card says so. Keeping a
-    // provisional value on the device instead would put back the split brain
-    // this store exists to remove.
+  it('is kept rather than lost, and the gardener is told nothing', async () => {
+    // A garden is a place with no signal in it, so this is the ordinary case.
+    // The press was thrown away here until 29 August 2026: it was sent, it
+    // failed against a network that was not there, and the row was put back
+    // under a card. A write that stopped in front of the account says nothing
+    // about the units, so it says nothing to the gardener and the press waits.
     account.read.mockRejectedValue(new Error('no signal'));
-    account.write.mockRejectedValue(new Error('no signal'));
+    account.write.mockResolvedValue(NEVER_ARRIVED);
 
     await open('imperial');
     await fireEvent.press(screen.getByTestId(BOTH));
 
     await waitFor(() => {
-      expect(screen.getByTestId(FAILED)).toHaveTextContent('yes');
+      expect(account.write).toHaveBeenCalledWith(PRESSED);
     });
-    expect(account.write).toHaveBeenCalledWith(PRESSED);
-    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
-    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
-    // The copy is a copy of what the account holds, and the account holds
-    // nothing this phone has seen, so nothing is written to the device.
-    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('metric');
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
+    // Kept where a launch after the app was closed will find it.
+    await waitFor(() => {
+      expect(storage.setItem).toHaveBeenCalledWith(UNIT_PRESS_KEY, JSON.stringify(PRESSED));
+    });
+    // And the copy of the account's own answer is untouched, because the account
+    // has not taken anything.
+    expect(storage.setItem).not.toHaveBeenCalledWith(UNIT_PREFERENCES_KEY, JSON.stringify(PRESSED));
+  });
+
+  it('is sent when signal comes back, and stops being owed once it lands', async () => {
+    account.read.mockRejectedValue(new Error('no signal'));
+    account.write.mockResolvedValue(NEVER_ARRIVED);
+
+    await open('imperial');
+    await fireEvent.press(screen.getByTestId(BOTH));
+    await waitFor(() => {
+      expect(account.write).toHaveBeenCalledTimes(1);
+    });
+
+    // Nothing retries on its own: an attempt is spent until something buys
+    // another, or a press the account keeps refusing would be a request every
+    // render for the rest of the session.
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(account.write).toHaveBeenCalledTimes(1);
+
+    account.write.mockResolvedValue(STORED);
+    await act(async () => {
+      watches.signalReturns();
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(account.write).toHaveBeenCalledTimes(2);
+    });
+    expect(account.write).toHaveBeenLastCalledWith(PRESSED);
+    // The account holds it, so the queue is emptied and the copy follows.
+    await waitFor(() => {
+      expect(storage.removeItem).toHaveBeenCalledWith(UNIT_PRESS_KEY);
+    });
+    expect(storage.setItem).toHaveBeenCalledWith(UNIT_PREFERENCES_KEY, JSON.stringify(PRESSED));
+    expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('metric');
+  });
+
+  it("is offered again when the app comes back to the gardener's hand", async () => {
+    // The reachability watch only publishes a change, so a phone whose last look
+    // at the network said yes and was wrong never hears one. The app returning
+    // to the foreground is what covers that, and it is the same trigger every
+    // other bridge in this app buys a second attempt with.
+    account.read.mockRejectedValue(new Error('no signal'));
+    account.write.mockResolvedValue(NEVER_ARRIVED);
+
+    await open('imperial');
+    await fireEvent.press(screen.getByTestId(BOTH));
+    await waitFor(() => {
+      expect(account.write).toHaveBeenCalledTimes(1);
+    });
+
+    account.write.mockResolvedValue(STORED);
+    await act(async () => {
+      watches.pickedUpAgain();
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(account.write).toHaveBeenCalledTimes(2);
+    });
+    await waitFor(() => {
+      expect(storage.removeItem).toHaveBeenCalledWith(UNIT_PRESS_KEY);
+    });
+  });
+});
+
+describe('a press kept from an earlier launch', () => {
+  it('is what the rows read, and is offered to the account again', async () => {
+    // The whole reason the press is kept on the device rather than in memory: a
+    // gardener presses a row at the bottom of the garden and closes the app, and
+    // the answer has to still be theirs on the next launch.
+    pressKeptFrom(PRESSED);
+
+    await open('metric');
+
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
+    await waitFor(() => {
+      expect(account.write).toHaveBeenCalledWith(PRESSED);
+    });
+    await waitFor(() => {
+      expect(storage.removeItem).toHaveBeenCalledWith(UNIT_PRESS_KEY);
+    });
+  });
+
+  it('stops being owed where the account turns out to hold it already', async () => {
+    // A press that landed on a launch whose device write did not, which is what
+    // an outbox of one value has instead of a delivery receipt. Offering it
+    // again would cost a request to be told the account already agrees.
+    pressKeptFrom(ANSWERED_ELSEWHERE);
+    account.read.mockResolvedValue(ANSWERED_ELSEWHERE);
+
+    await open('imperial');
+
+    await waitFor(() => {
+      expect(storage.removeItem).toHaveBeenCalledWith(UNIT_PRESS_KEY);
+    });
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
+    expect(account.write).not.toHaveBeenCalled();
+  });
+
+  it('outranks what the account says, because it is the later answer', async () => {
+    // The account was answered on another handset and this one is holding a
+    // press nobody has heard. The press is the gardener's own latest word, so it
+    // is drawn and it is what goes up.
+    pressKeptFrom(PRESSED);
+    account.read.mockResolvedValue(ANSWERED_ELSEWHERE);
+
+    await open('metric');
+
+    await waitFor(() => {
+      expect(account.write).toHaveBeenCalledWith(PRESSED);
+    });
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
   });
 });
 
@@ -419,11 +664,11 @@ describe('the gardener changing one row twice inside one round trip', () => {
     const sent: { preferences: UnitPreferences; land: () => void }[] = [];
     account.write.mockImplementation(
       (preferences) =>
-        new Promise<void>((resolve) => {
+        new Promise<UnitWriteOutcome>((resolve) => {
           sent.push({
             preferences,
             land: () => {
-              resolve();
+              resolve(STORED);
             },
           });
         }),
@@ -487,11 +732,11 @@ describe('the gardener changing two rows inside one round trip', () => {
     const sent: { preferences: UnitPreferences; land: () => void }[] = [];
     account.write.mockImplementation(
       (preferences) =>
-        new Promise<void>((resolve) => {
+        new Promise<UnitWriteOutcome>((resolve) => {
           sent.push({
             preferences,
             land: () => {
-              resolve();
+              resolve(STORED);
             },
           });
         }),
@@ -557,21 +802,21 @@ describe('the gardener changing two rows inside one round trip', () => {
   it('says a refused write did not land, rather than losing it behind a later press', async () => {
     // The same two presses with the first write refused. Before the boundary the
     // second press started a write of its own, whose effect disarmed the first
-    // write's handlers, so the refusal was swallowed whole: no card, no
-    // roll-back, and the gardener left reading an answer nothing had stored.
+    // write's handlers, so the refusal was swallowed whole and the gardener was
+    // left reading an answer nothing had stored.
     //
     // With one write in the air the refusal is the only account write there is,
-    // so it is the one that speaks. The rows go back to what the account really
-    // holds rather than to what the screen was showing, which is both settings
-    // rather than the one the last press moved.
+    // so it is the one that speaks. What the rows read is what the gardener
+    // pressed last, because the press is kept and still owed rather than put
+    // back, and it is what the next attempt carries.
     const sent: { preferences: UnitPreferences; refuse: () => void }[] = [];
     account.write.mockImplementation(
       (preferences) =>
-        new Promise<void>((_resolve, reject) => {
+        new Promise<UnitWriteOutcome>((resolve) => {
           sent.push({
             preferences,
             refuse: () => {
-              reject(new Error('refused'));
+              resolve(REFUSED);
             },
           });
         }),
@@ -600,15 +845,20 @@ describe('the gardener changing two rows inside one round trip', () => {
     await waitFor(() => {
       expect(screen.getByTestId(FAILED)).toHaveTextContent('yes');
     });
-    // Back to what the account holds, which is what this store read at launch
-    // and what nothing has moved since. Not to what the screen assumed, which
-    // still had the temperature the first press moved.
+    // What the gardener settled on, which is the second press folded over the
+    // first, and it is still owed to the account.
     expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
-    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('fahrenheit');
-    // One attempt per answer, so the discarded press starts nothing of its own
-    // and the copy on the device is untouched.
+    expect(screen.getByTestId(TEMPERATURE)).toHaveTextContent('celsius');
+    // One attempt per answer, so the refusal starts nothing of its own and the
+    // copy of the account's answer is untouched.
     expect(account.write).toHaveBeenCalledTimes(1);
-    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(storage.setItem).not.toHaveBeenCalledWith(UNIT_PREFERENCES_KEY, expect.anything());
+    await waitFor(() => {
+      expect(storage.setItem).toHaveBeenCalledWith(
+        UNIT_PRESS_KEY,
+        JSON.stringify(ANSWERED_ELSEWHERE),
+      );
+    });
   });
 });
 
@@ -651,22 +901,29 @@ describe('an account with nowhere to put the two units', () => {
     expect(storage.setItem).not.toHaveBeenCalled();
   });
 
-  it('is not what a network failure means, so that one still says so', async () => {
+  it('is not what a network failure means, so the press stays owed', async () => {
     // The question could not be put at all, which says nothing about the schema.
-    // Holding a provisional value on that would be the split brain this store
-    // exists to remove, so the press is sent and the card says it did not land.
+    // Settling the press onto the device on that would be the split brain this
+    // store exists to remove, so it is still the account's to take and it waits
+    // rather than being written off.
     account.carriesUnits.mockRejectedValue(new Error('no signal'));
-    account.write.mockRejectedValue(new Error('no signal'));
+    account.write.mockResolvedValue(NEVER_ARRIVED);
 
     await open('imperial');
     await fireEvent.press(screen.getByTestId(BOTH));
 
     await waitFor(() => {
-      expect(screen.getByTestId(FAILED)).toHaveTextContent('yes');
+      expect(account.write).toHaveBeenCalledWith(PRESSED);
     });
-    expect(account.write).toHaveBeenCalledWith(PRESSED);
-    expect(screen.getByTestId(LENGTH)).toHaveTextContent('imperial');
-    expect(storage.setItem).not.toHaveBeenCalled();
+    // The rows read the press, the gardener is told nothing, and the copy of
+    // what the account holds is untouched, because the account holds nothing
+    // this store has seen.
+    expect(screen.getByTestId(LENGTH)).toHaveTextContent('metric');
+    expect(screen.getByTestId(FAILED)).toHaveTextContent('no');
+    await waitFor(() => {
+      expect(storage.setItem).toHaveBeenCalledWith(UNIT_PRESS_KEY, JSON.stringify(PRESSED));
+    });
+    expect(storage.setItem).not.toHaveBeenCalledWith(UNIT_PREFERENCES_KEY, expect.anything());
   });
 
   it('is not what a question the server never answered means either', async () => {

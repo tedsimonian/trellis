@@ -18,6 +18,7 @@ import {
   SEASON_KEY,
   THEME_CHOICE_KEY,
   UNIT_PREFERENCES_KEY,
+  UNIT_PRESS_KEY,
   forgetGardenerState,
 } from './device-keys';
 
@@ -216,6 +217,7 @@ describe('the registry against the app source', () => {
         SEASON_KEY,
         THEME_CHOICE_KEY,
         UNIT_PREFERENCES_KEY,
+        UNIT_PRESS_KEY,
       ]
         .slice()
         .sort(),

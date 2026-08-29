@@ -191,15 +191,16 @@ function namedIn(sentence: string): string[] {
 }
 
 describe('the card over the two unit rows', () => {
-  it('names what both rows read when a change did not land', () => {
+  it('names what both rows read when the account would not take the press', () => {
     // The same construction `component-surfaces.html` writes for its own
     // failure specimen, with this screen's answer in it. Both settings are
-    // named because both rows go back: the pair is written in one call.
+    // named because the pair goes to the account in one call, so naming the one
+    // that was pressed would be true about one row and silent about the other.
     expect(couldNotSaveUnitsSentence({ length: 'metric', temperature: 'celsius' })).toBe(
-      'You still read Metric and Celsius and nothing has changed. Try again.',
+      'You read Metric and Celsius here. Your account has not taken that yet, and I will keep offering it.',
     );
     expect(couldNotSaveUnitsSentence({ length: 'imperial', temperature: 'fahrenheit' })).toBe(
-      'You still read Imperial and Fahrenheit and nothing has changed. Try again.',
+      'You read Imperial and Fahrenheit here. Your account has not taken that yet, and I will keep offering it.',
     );
   });
 
@@ -211,22 +212,21 @@ describe('the card over the two unit rows', () => {
     expect(sentence).toContain(settingValueLabel(mixed.temperature));
   });
 
-  it('says what the rows read and that nothing moved, which are one fact again', () => {
-    // The sentence stated only the rows while two writes could be in the air at
-    // once: a later one could fail while an earlier one landed, so the rows went
-    // back past an answer the account really took and *and nothing has changed*
-    // would have been a claim this screen could not see. `account-writes.ts`
-    // keeps one write in the air at a time, so the roll-back is exact and the
-    // specimen's own construction is true here as it is on the two sibling
-    // sentences.
+  it('never says the press went back, because it did not', () => {
+    // The three sentences beside it belong to settings whose press is put back
+    // where the account still has it, so *and nothing has changed* is a fact
+    // those screens can see. A unit press is kept and stays owed, so the rows
+    // read what the gardener pressed and the same clause here would be false.
     //
-    // It still names exactly the two answers the rows read and no third value,
-    // because a second figure could only have come from somewhere this screen
-    // cannot see.
+    // It names exactly the two answers the rows read and no third value, because
+    // a second figure could only have come from somewhere this screen cannot
+    // see, and it asks for no second press, because the app offers the one it
+    // has again on its own.
     for (const stored of EVERY_UNIT_ANSWER) {
       const sentence = couldNotSaveUnitsSentence(stored);
 
-      expect(sentence.toLowerCase()).toContain('nothing has changed');
+      expect(sentence.toLowerCase()).not.toContain('nothing has changed');
+      expect(sentence.toLowerCase()).not.toContain('try again');
       expect(namedIn(sentence)).toStrictEqual([
         settingValueLabel(stored.length),
         settingValueLabel(stored.temperature),

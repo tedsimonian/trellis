@@ -5,7 +5,9 @@ import {
   accountUnitPreferencesFrom,
   askingWasAnswered,
   schemaHasNoUnitWritePath,
+  unitWriteOutcomeFrom,
   UNIT_COLUMNS,
+  type UnitWriteOutcome,
 } from './unit-preferences';
 
 /**
@@ -15,8 +17,10 @@ import {
  * module beside this one and this is the wiring, so the store above it never
  * has to import the Supabase client and a test never has to stand one up.
  *
- * All three raise rather than answering with a failure shape, because the
- * store's effects already take a rejection as the failure.
+ * The two reads raise rather than answering with a failure shape, because a
+ * question that could not be put has one answer and the store's own effect
+ * already takes a rejection as that answer. The write does not, because its two
+ * failures are not one thing: see `writeUnitPreferences`.
  */
 
 /**
@@ -113,13 +117,24 @@ export async function readUnitPreferences(): Promise<UnitPreferences | null> {
  * on `profiles` at all. Both columns go in one call, so an account that had said
  * nothing cannot end up half answered.
  *
+ * **It answers rather than raising, which is where it parts from the two calls
+ * above.** They ask a question, and a question that could not be put has one
+ * answer. This is a press on its way to the account, and what the store owes the
+ * gardener turns on whether the account judged it or never heard it: a refusal
+ * is worth saying out loud once, and a request that stopped in front of the
+ * function is the ordinary state of a phone in a garden and is worth saying
+ * nothing at all about. `unitWriteOutcomeFrom` is that reading, and it is
+ * `askingWasAnswered`'s own rule rather than a second one.
+ *
  * @param preferences - What the account should say.
- * @throws {Error} When the write did not land.
+ * @returns Whether it was stored, refused, or never delivered.
  */
-export async function writeUnitPreferences(preferences: UnitPreferences): Promise<void> {
-  const { error } = await supabase.rpc('set_unit_preferences', {
+export async function writeUnitPreferences(
+  preferences: UnitPreferences,
+): Promise<UnitWriteOutcome> {
+  const reply = await supabase.rpc('set_unit_preferences', {
     p_length: preferences.length,
     p_temperature: preferences.temperature,
   });
-  if (error !== null) throw new Error(error.message);
+  return unitWriteOutcomeFrom(reply);
 }

@@ -139,6 +139,28 @@ export const ACCOUNT_CITY_KEY = 'trellis.account-city.v1';
 export const UNIT_PREFERENCES_KEY = 'trellis.unit-preferences.v1';
 
 /**
+ * Where a press the account has not heard yet is kept.
+ *
+ * The gardener's, and it is deliberately not the key above it. That one is a
+ * copy of what the account holds, and this is an answer on its way there: a
+ * gardener presses a unit row standing over a bed with no signal, and the press
+ * has to be a fact on this phone until a bar of signal comes back. Holding it in
+ * the copy instead would make the copy claim the account had taken something it
+ * had never heard, which is the split brain the account settings exist to
+ * remove.
+ *
+ * It is the same split `ANSWER_LOG_KEY` and `OUTBOX_KEY` keep one level up,
+ * with the log's own half already covered by the row on the screen: what is
+ * here is the transport bookkeeping, and it is emptied the moment the account
+ * says it has the answer.
+ *
+ * Version 1, and a shape that changes gets a version 2 rather than a migration.
+ * Throwing this away costs one press, which is exactly what the store lost
+ * before this key existed.
+ */
+export const UNIT_PRESS_KEY = 'trellis.unit-press.v1';
+
+/**
  * Where the record of the gardener's last visit is kept.
  *
  * The last day the app was opened, and the absence the day is speaking for. The
@@ -224,6 +246,7 @@ export const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: MEASURED_CELLS_KEY, owner: 'gardener' },
   { key: ACCOUNT_CITY_KEY, owner: 'gardener' },
   { key: UNIT_PREFERENCES_KEY, owner: 'gardener' },
+  { key: UNIT_PRESS_KEY, owner: 'gardener' },
   { key: AWAY_KEY, owner: 'gardener' },
   { key: THEME_CHOICE_KEY, owner: 'handset' },
   { key: BRIGHT_LIGHT_KEY, owner: 'handset' },
