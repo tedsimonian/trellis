@@ -157,10 +157,17 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   // question the gardener is asked and the answer written onto the planting are
   // built from the same reading. The bed already answered where it is and what
   // is over it, so nothing here is asked twice.
+  //
+  // The day rather than the instant, which is the same frame the shortlist above
+  // is asked in and the frame every window bound in the engine sits on.
+  // `startingRoutesFor` asks whether each way of starting the crop has shut, and
+  // a raw device instant compared against a window placed at a UTC midnight
+  // calls the whole of the gardener's own closing day gone from the evening
+  // onward west of UTC.
   const judgement: RouteJudgement = {
     climate,
     exposure: space.exposure,
-    at: clock,
+    at: dayStartOf(today),
     soilTemperatureC: options.soilTemperatureC,
   };
 

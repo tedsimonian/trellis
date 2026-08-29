@@ -19,7 +19,7 @@ import { MINNEAPOLIS, realCrops } from './fixtures.test-helper.js';
  * It was invisible because the two callers that could see it held midnights of
  * their own. `replaySeason` steps at UTC midnight, so the plan agreed with
  * itself, and every test in this package built its context at midnight too. The
- * callers holding a real clock are the crop shortlist on the phone and the
+ * callers holding a real clock were the crop shortlist on the phone and the
  * scheduled pass, which runs at five in the gardener's own morning: MVP
  * walkthrough 11 caught the first of them, offering a Minneapolis gardener
  * nothing to sow on 30 August 2027 while a garden created that day was sown.
@@ -27,6 +27,14 @@ import { MINNEAPOLIS, realCrops } from './fixtures.test-helper.js';
  * So this asks at every hour of the boundary day rather than at one instant of
  * it, and it asks both the judgement the shortlist reads and the window selector
  * `ruleSowDirect` reads, because one answer is worth nothing without the other.
+ *
+ * **Both helpers still take a day and read it in UTC, and that is now a
+ * contract rather than a residual.** No caller hands either of them a wall
+ * clock any more: the generator reads `passDay` and every app caller reads
+ * `dayStartOf(deviceDateOf(clock))`, so the day being asked about is a label on
+ * the same boundary the window was placed on.
+ * `window-day-on-the-garden-calendar.test.ts` asks the generator the same
+ * question at six offsets, which is where a gardener meets the answer.
  */
 
 /** Hours in a day, which is how many instants of the boundary day are asked about. */

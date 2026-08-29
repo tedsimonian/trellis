@@ -2,6 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   BASE_URGENCY_BY_FAMILY,
   formatIsoDate,
+  parseIsoDate,
   type ForecastDay,
   type HeldNote,
   type StageKey,
@@ -1266,7 +1267,7 @@ const WAITING_CROPS = curatedCropsIn(WAITING_SPACES);
  */
 function waitingHold(): HeldNote {
   const crop = curatedCrop(CANTALOUPE);
-  const outlook = sowingOutlookFor(crop, HARNESS_CLIMATE, HARNESS_CLOCK, 'outdoor');
+  const outlook = sowingOutlookFor(crop, HARNESS_CLIMATE, parseIsoDate(HARNESS_TODAY), 'outdoor');
   if (outlook.kind !== 'available' || outlook.opens === null || outlook.closes === null) {
     throw new Error(
       `The ${CANTALOUPE} record no longer leaves a sowing ahead of ${HARNESS_TODAY}, so the waiting garden has nothing to say. Point the fixture at a crop that does.`,

@@ -1,4 +1,4 @@
-import { isContainerResting } from '@trellis/domain';
+import { isContainerResting, parseIsoDate } from '@trellis/domain';
 import type {
   ClimateCell,
   Forecast,
@@ -97,6 +97,42 @@ export interface GenerationContext {
    * `WEEKLY_RELEASE_WINDOW_DAYS` says how long the window is.
    */
   readonly releasedThisWeek: number;
+}
+
+/**
+ * The day the pass is standing on, at the midnight every window bound sits on.
+ *
+ * **This is the one reading of "now" the generator makes.** Every date this
+ * engine reasons about is a calendar day placed at its own UTC midnight: a
+ * forecast row, a frost band, a sowing window, a planting date and both ends of
+ * every task window. That placement is a label rather than an instant, and it
+ * is what makes a season replayable; `lastUsableDate` reads it back the same
+ * way. So the pass's own position has to be stated in the same frame, and the
+ * garden's own calendar day is the only thing that can state it.
+ *
+ * `context.at` is the other thing, and it is a real instant. The two agree in
+ * every replay, because a walk steps at UTC midnight and hands over the day it
+ * built that instant from, and they disagree in `apps/engine`, which runs at a
+ * real time of day. Every defect this closes is a comparison that mixed them.
+ * A Chicago pass at five in the morning is 10:00 UTC, so `windowFor` gave a
+ * one-day job a window ending at 10:00 UTC tomorrow and `lastUsableDate` named
+ * tomorrow for a job the replay names today; and a `trellis/forecast.changed`
+ * pass in a Minneapolis evening is already past the UTC end of the garden's own
+ * day, so the frost window for that same night closed before it opened and the
+ * card was held.
+ *
+ * Two things in the engine still read `context.at` and both are right to.
+ * `candidateId` keys a candidate's identity on the UTC date of the instant,
+ * which is an identity rather than a reading of the calendar; re-keying it
+ * would mint a fresh candidate for every job in every live garden, so it is
+ * deliberately left alone. And the greenhouse thermometer's own age is measured
+ * in hours between two real timestamps, which is not a calendar question at all.
+ *
+ * @param context - The generation context, which carries the pass's own day.
+ * @returns That day, at its own UTC midnight.
+ */
+export function passDay(context: GenerationContext): Date {
+  return parseIsoDate(context.today);
 }
 
 /** A planting paired with the crop record it points at, once existence is proved. */

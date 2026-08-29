@@ -8,7 +8,7 @@ import {
   type TaskFamily,
 } from '@trellis/domain';
 
-import type { GenerationContext, ResolvedPlanting } from './context.js';
+import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import {
   indoorSowWindow,
   lastOutdoorSowingWindow,
@@ -133,12 +133,17 @@ const DAYS_PER_WEEK = 7;
  * row that offered it cannot come to disagree about the same crop on the same
  * day.
  *
- * @param context - The generation context, which carries the clock, the cell and the space.
+ * @param context - The generation context, which carries the pass's own day, the cell and the space.
  * @param item - The planting and the curated record behind it.
  * @returns True where the calendar has shut every route.
  */
 function everyRouteIsShut(context: GenerationContext, item: ResolvedPlanting): boolean {
-  const outlook = sowingOutlookFor(item.crop, context.climate, context.at, context.space.exposure);
+  const outlook = sowingOutlookFor(
+    item.crop,
+    context.climate,
+    passDay(context),
+    context.space.exposure,
+  );
   return outlook.kind === 'shut';
 }
 
@@ -152,7 +157,7 @@ function everyRouteIsShut(context: GenerationContext, item: ResolvedPlanting): b
  * nothing about this date was moved by it, which is the same answer the late
  * window gives for the same reason.
  *
- * @param context - The generation context, which carries the clock, the cell and the space.
+ * @param context - The generation context, which carries the pass's own day, the cell and the space.
  * @param item - The planting and the curated record behind it.
  * @param weeks - The record's own offset from the last frost, in weeks.
  * @returns The window, or null where the gardener insisted on nothing.
@@ -166,10 +171,10 @@ export function insistedSowWindow(
   const last = lastOutdoorSowingWindow(
     item.crop,
     context.climate,
-    context.at.getUTCFullYear(),
+    passDay(context).getUTCFullYear(),
     weeks,
   );
-  const run = insistedSowing(item.planting, 'sow.direct', last.closes, context.at);
+  const run = insistedSowing(item.planting, 'sow.direct', last.closes, passDay(context));
   return run === null
     ? null
     : { ...run, lateAnchored: false, dating: 'chosen_after_the_window_shut' };
@@ -188,7 +193,7 @@ export function insistedSowWindow(
  * would read as a date already past. The lead time is the record's own, so the
  * card still states a curated figure and nothing here is invented.
  *
- * @param context - The generation context, which carries the clock, the cell and the space.
+ * @param context - The generation context, which carries the pass's own day, the cell and the space.
  * @param item - The planting and the curated record behind it.
  * @returns The window, or null where the gardener insisted on nothing.
  */
@@ -197,9 +202,9 @@ export function insistedIndoorSowWindow(
   item: ResolvedPlanting,
 ): IndoorSowWindow | null {
   if (!everyRouteIsShut(context, item)) return null;
-  const stated = indoorSowWindow(item.crop, context.climate, context.at.getUTCFullYear());
+  const stated = indoorSowWindow(item.crop, context.climate, passDay(context).getUTCFullYear());
   if (stated === null) return null;
-  const run = insistedSowing(item.planting, 'sow.indoor', stated.closes, context.at);
+  const run = insistedSowing(item.planting, 'sow.indoor', stated.closes, passDay(context));
   if (run === null) return null;
   return {
     ...run,

@@ -5,7 +5,7 @@ import {
   type Task,
 } from '@trellis/domain';
 
-import type { GenerationContext } from './context.js';
+import { passDay, type GenerationContext } from './context.js';
 import { familyOf } from './templates.js';
 import { COMPLETION_WORDS_BY_FAMILY } from './verbs.js';
 
@@ -113,7 +113,7 @@ export function confirmationsDue(context: GenerationContext): readonly Confirmat
     .filter(
       (task) =>
         task.planting_id !== null &&
-        askableNow(task, context.at) &&
+        askableNow(task, passDay(context)) &&
         !alreadyAsked(task, context.openTasks),
     )
     .sort(oldestFirst)
