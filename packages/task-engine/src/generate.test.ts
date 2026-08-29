@@ -459,12 +459,14 @@ describe('frost protection', () => {
     expect(frost?.window_end.toISOString()).toBe('2027-04-17T00:00:00.000Z');
   });
 
-  it('clamps to the frosty day for a pass that runs late in it', async () => {
+  it('gives a pass that runs late in the frosty day the whole of that day', async () => {
     // The `trellis/forecast.changed` pass runs at whatever instant the event
-    // fires, so a Minneapolis garden reaches this every afternoon. What is left
-    // of the frosty day is under the family's own six-hour floor, and the day
-    // wins: the card is kept, because a fleece still goes on late, and the
-    // waiver it carries is what the validator relaxes the floor for.
+    // fires, so a Minneapolis garden reaches this every afternoon. The window
+    // opens on the pass's own day rather than on the pass's own instant, so
+    // what is left of the frosty day is never what the card is measured by:
+    // the job is the whole of the day the frost falls on, and the gardener's
+    // own position inside it is what the window bar draws rather than what the
+    // window states.
     const lateInTheDay = new Date('2027-04-15T20:00:00.000Z');
     const context = await contextAt(
       '2027-04-15',
@@ -486,21 +488,23 @@ describe('frost protection', () => {
     const { candidates } = generateCandidates(context);
     const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
 
+    expect(frost?.window_start.toISOString()).toBe('2027-04-15T00:00:00.000Z');
     expect(frost?.window_end.toISOString()).toBe('2027-04-16T00:00:00.000Z');
     expect(lastUsableDate(frost!)).toBe('2027-04-15');
-    expect(frost?.window_clamped_to_band).toBe(true);
+    expect(frost?.window_clamped_to_band).toBe(false);
   });
 
-  it('holds the card where the frosty day has already ended in UTC', async () => {
-    // Reachable west of UTC and only there. The latest instant `calendarDayIn`
-    // still answers the fifteenth for a Minneapolis garden is five in the
-    // morning on the sixteenth in UTC terms, which is past the end of the day
-    // the window is measured against. A card named from there would end before
-    // it began, so the day is held instead and the reason says so.
+  it('draws the card for tonight in an evening pass west of UTC', async () => {
+    // This is the case the guard used to hold, and holding meant no card at
+    // all. The latest instant `calendarDayIn` still answers the fifteenth for a
+    // Minneapolis garden is five in the morning on the sixteenth in UTC terms,
+    // which is past the UTC end of the day the window used to be measured
+    // against, so an evening `trellis/forecast.changed` pass asked for a window
+    // that ended before it began and every garden west of UTC was told nothing
+    // about a frost it still had the evening to cover for.
     //
-    // What it costs is one card: a frost that first appears in an evening
-    // `trellis/forecast.changed` pass for that same night is not offered. See
-    // `NO_FROST_WINDOW_LEFT` in `generate.ts`.
+    // The window opens on `passDay` now, so the card is the whole of the
+    // garden's own fifteenth and it still names the fifteenth.
     const theGardensOwnEvening = new Date('2027-04-16T02:00:00.000Z');
     const context = await contextAt(
       '2027-04-15',
@@ -520,10 +524,41 @@ describe('frost protection', () => {
       },
     );
     const { candidates, held } = generateCandidates(context);
+    const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost?.window_end.toISOString()).toBe('2027-04-16T00:00:00.000Z');
+    expect(lastUsableDate(frost!)).toBe('2027-04-15');
+    expect(held.some((entry) => entry.family === 'frost.protect')).toBe(false);
+  });
+
+  it('holds a night already behind the day the pass is standing on', async () => {
+    // The guard the case above used to fall into, restated as the one thing it
+    // can still mean. A forecast that opens on today cannot hold such a row, so
+    // this is the generator being handed a slice its caller sliced; the card is
+    // held rather than written, because a window that ended before it opened is
+    // born overdue and the expiry sweep reaches it on the same pass.
+    const context = await contextAt(
+      '2027-04-16',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        at: new Date('2027-04-16T10:00:00.000Z'),
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates, held } = generateCandidates(context);
 
     expect(candidates.filter((candidate) => candidate.family === 'frost.protect')).toEqual([]);
     expect(held.find((entry) => entry.family === 'frost.protect')?.reason).toContain(
-      'has already ended',
+      'which is behind 2027-04-16, the day this pass is standing on',
     );
   });
 

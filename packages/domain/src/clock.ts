@@ -120,8 +120,17 @@ export function endOfLastDay(lastDay: Date): Date {
  * sowed a Minneapolis radish and the crop shortlist, asked at any time of day,
  * said there was nothing left to sow this year.
  *
+ * **So `at` is the day the caller is standing on, at its own midnight, and
+ * never a real instant.** Both sides of the comparison are labels: `lastDay`
+ * was placed at a UTC midnight and so must the day being asked about be, or the
+ * answer moves with the caller's own offset from UTC. `passDay` in
+ * `@trellis/task-engine` is what states it for the generator, and every app
+ * caller reads `dayStartOf(deviceDateOf(clock))` for the same reason. A caller
+ * that hands over the wall clock instead calls the whole of the gardener's own
+ * closing day gone from their evening onward, everywhere west of UTC.
+ *
  * @param lastDay - The last day the thing is still true, at UTC midnight.
- * @param at - The instant being asked about.
+ * @param at - The day being asked about, at its own UTC midnight.
  * @returns True once that day is over.
  */
 export function lastDayHasPassed(lastDay: Date, at: Date): boolean {

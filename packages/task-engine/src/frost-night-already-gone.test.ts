@@ -1,4 +1,4 @@
-import { type Task } from '@trellis/domain';
+import { addDays, formatIsoDate, parseIsoDate, type Task } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { confirmationsDue } from './confirm.js';
@@ -165,9 +165,10 @@ describe('the night a frost card is about, read on the garden calendar', () => {
  *
  * `CONFIRMATION_GRACE_DAYS_BY_FAMILY` opens the band and
  * `CONFIRMATION_WINDOW_DAYS` closes it, and the walk below covers the whole of
- * it rather than naming one morning. Which morning it lands on really does move
- * with the offset, because the grace is counted from an instant, and that is
- * `askableNow`'s own rule rather than anything this change touches. What must
+ * it rather than naming one morning. Which morning it lands on used to move
+ * with the offset, because `askableNow` counted the grace from the pass
+ * instant against a window end placed at a UTC midnight; it counts from the
+ * garden's own day now, so the same morning answers at every offset. What must
  * not move is whether the question is asked at all.
  */
 const MORNINGS_THE_QUESTION_CAN_BE_ASKED_ON = 5;
@@ -190,12 +191,17 @@ describe('the question about a night nobody answered', () => {
         window_end: LAST_NIGHT_ENDS,
       };
 
+      // Both readings of the morning move together, because that is what a
+      // real pass does: the cron fires a day later and the edge derives the
+      // garden's own day from that instant. Advancing the instant alone would
+      // be asking the engine about a day it was told it was not standing on.
       const asked = Array.from(
         { length: MORNINGS_THE_QUESTION_CAN_BE_ASKED_ON },
         (_unused, morning) =>
           confirmationsDue({
             ...context,
             at: new Date(at.getTime() + morning * MILLISECONDS_PER_DAY),
+            today: formatIsoDate(addDays(parseIsoDate(PASS_DAY), morning)),
             openTasks: [lastNight],
             unanswered: [lastNight],
           }),

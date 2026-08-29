@@ -6,7 +6,7 @@ import {
 } from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
-import type { GenerationContext } from './context.js';
+import { passDay, type GenerationContext } from './context.js';
 import { dateFromLastFrost, dateOfFirstAutumnFrost, usedLateFrostAnchor } from './frost-anchor.js';
 
 /** Days per week, for turning a week-shaped crop field into a date offset. */
@@ -452,12 +452,12 @@ export function lastOutdoorSowingWindow(
  * from it, so it is derived once. A tender crop is held to the late frost
  * percentile inside `dateFromLastFrost`, which is where that asymmetry lives.
  *
- * @param context - The generation context, which carries the clock and the climate.
+ * @param context - The generation context, which carries the pass's own day and the climate.
  * @param crop - The curated record.
  * @returns The planting-out date, or null when the record never transplants.
  */
 export function plantOutDate(context: GenerationContext, crop: CropRecord): Date | null {
-  return plantOutDay(crop, context.climate, context.at.getUTCFullYear());
+  return plantOutDay(crop, context.climate, passDay(context).getUTCFullYear());
 }
 
 /**
@@ -544,7 +544,7 @@ export function indoorSowWindow(
  * backwards from it. A bought plant is needed by the day the run starts and not
  * by the day it goes in the ground, which is a fortnight of season apart.
  *
- * @param context - The generation context, which carries the clock and the climate.
+ * @param context - The generation context, which carries the pass's own day and the climate.
  * @param crop - The curated record.
  * @returns The day the run opens, or null when the record does not publish a
  *          hardening period or a planting-out date.

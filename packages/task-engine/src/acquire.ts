@@ -13,7 +13,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
 import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
-import type { GenerationContext, ResolvedPlanting } from './context.js';
+import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { hardeningOffOpens, indoorSowWindow, nextSowWindow, plantOutDate } from './dates.js';
 import { endOfTheGrowingSeason } from './frost-anchor.js';
 import { supplyGroupKey, wantsSupply } from './supply.js';
@@ -188,7 +188,7 @@ function sowingStarts(context: GenerationContext, item: ResolvedPlanting): reado
  * its own window shut would otherwise be handed the sowing card and never the
  * trip that pays for it.
  *
- * @param context - The generation context, which carries the clock and the climate.
+ * @param context - The generation context, which carries the pass's own day and the climate.
  * @param item - The planting and the curated record behind it.
  * @returns The chance, or null where this crop is never sown where it grows.
  */
@@ -197,7 +197,7 @@ function outdoorStart(context: GenerationContext, item: ResolvedPlanting): Sowin
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined || !crop.sowing.propagation_methods.includes('direct_sow')) return null;
   const window =
-    nextSowWindow(crop, context.climate, context.at, weeks) ??
+    nextSowWindow(crop, context.climate, passDay(context), weeks) ??
     insistedSowWindow(context, item, weeks);
   if (window === null) return null;
   return {
@@ -214,7 +214,7 @@ function outdoorStart(context: GenerationContext, item: ResolvedPlanting): Sowin
  * `ruleSowIndoor` reads them: it answers only once the stated window has shut,
  * so a crop still inside its own window is untouched.
  *
- * @param context - The generation context, which carries the clock and the climate.
+ * @param context - The generation context, which carries the pass's own day and the climate.
  * @param item - The planting and the curated record behind it.
  * @returns The chance, or null where this crop is never raised under cover.
  */
@@ -223,7 +223,7 @@ function indoorStart(context: GenerationContext, item: ResolvedPlanting): Sowing
   if (!crop.sowing.propagation_methods.includes('sow_indoor_transplant')) return null;
   const window =
     insistedIndoorSowWindow(context, item) ??
-    indoorSowWindow(crop, context.climate, context.at.getUTCFullYear());
+    indoorSowWindow(crop, context.climate, passDay(context).getUTCFullYear());
   if (window === null) return null;
   return {
     on: window.opens,
@@ -262,7 +262,7 @@ function indoorStart(context: GenerationContext, item: ResolvedPlanting): Sowing
  * **Failing that, the latest chance there was**, so the sentence that holds the
  * task names the chance most recently missed rather than the first.
  *
- * @param context - The generation context, which carries the clock and the climate.
+ * @param context - The generation context, which carries the pass's own day and the climate.
  * @param item - The planting and the curated record behind it.
  * @returns The chance and the field it came from, or null when the record
  *          publishes no offset to count from.
@@ -273,7 +273,7 @@ function sowingOpensFor(context: GenerationContext, item: ResolvedPlanting): Sow
   // reading `nextSowWindow` takes of the window that dated it. Comparing the
   // instant against that day's opening midnight instead dropped the chance a day
   // early, and the seed job would then be dated against the chance behind it.
-  const open = starts.find((start) => !lastDayHasPassed(start.lastChance, context.at));
+  const open = starts.find((start) => !lastDayHasPassed(start.lastChance, passDay(context)));
   return open ?? starts[starts.length - 1] ?? null;
 }
 
@@ -293,7 +293,7 @@ interface CropWideNeed {
  * shape is written once here and each of them supplies only the question that
  * differs, which is what day its own job is needed on.
  *
- * @param context - The generation context, which carries the clock and the climate.
+ * @param context - The generation context, which carries the pass's own day and the climate.
  * @param group - Every planting of one crop that wants this supply.
  * @param startFor - The day this kind of supply is needed, for one crop.
  * @returns The one need, or null when no planting in the group has a date.
@@ -365,7 +365,7 @@ function seedNeedFor(
  * holding up: dating a stake against it would put the task on the list in
  * February for a job in May.
  *
- * @param context - The generation context, which carries the clock and the climate.
+ * @param context - The generation context, which carries the pass's own day and the climate.
  * @param item - The planting and the curated record behind it.
  * @returns The date and the field it came from, or null when the record
  *          publishes no offset to count from.
@@ -386,7 +386,7 @@ function finalPositionFor(context: GenerationContext, item: ResolvedPlanting): S
   }
   const outdoor = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (outdoor === undefined) return null;
-  const window = nextSowWindow(crop, context.climate, context.at, outdoor);
+  const window = nextSowWindow(crop, context.climate, passDay(context), outdoor);
   if (window === null) return null;
   return {
     on: window.opens,
@@ -554,7 +554,10 @@ function plantNeedFor(
     supply: 'plant',
     item: first,
     neededOn: opens,
-    usableUntil: addDays(endOfTheGrowingSeason(context.climate, context.at.getUTCFullYear()), -run),
+    usableUntil: addDays(
+      endOfTheGrowingSeason(context.climate, passDay(context).getUTCFullYear()),
+      -run,
+    ),
     citedField: 'sowing.hardening_off_days',
     plantCount: group.reduce((total, item) => total + item.planting.quantity, 0),
     hardeningDays: run,
