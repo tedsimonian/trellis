@@ -13,6 +13,7 @@ import { captureFileName, DRAWN_FRAME, wordsFileName, type Frame, type Theme } f
 import { canvasColour, frameColourSource } from './palette.js';
 import { pinTextFace, servePinnedFace } from './pinned-face.js';
 import { claimFor, computedClaimSource } from './proof.js';
+import { type Repainted } from './repaint.js';
 import {
   readySignalFor,
   sentenceSignal,
@@ -1032,6 +1033,20 @@ function describeStillness(stillness: chrome.Stillness): string {
 }
 
 /**
+ * A repaint of the whole page, in the words the breakdown prints.
+ *
+ * The wait rather than a count, because there is one frame to wait for and the
+ * only thing worth reading is whether the browser took an ordinary frame over it
+ * or something much longer.
+ *
+ * @param repainted - What it cost.
+ * @returns How long the fresh frame took.
+ */
+function describeRepaint(repainted: Repainted): string {
+  return `${String(repainted.waited)} ms to the frame`;
+}
+
+/**
  * Takes the focus ring off whatever was last pressed.
  *
  * The control keeps input focus after a click, and every control in this app
@@ -1421,6 +1436,12 @@ async function shutter(
   await trace.measure('scroll', async () => {
     await scrollForTheShutter(surface);
   });
+  // After the scroll, because what is painted is what the box is scrolled to,
+  // and before the wait below, because the wait is what covers anything the
+  // repaint sets off. `repaintEverything` says what it is for and what was
+  // measured: without it the second picture of a visit is taken off a raster the
+  // browser carried over from the palette the first one was drawn in.
+  await trace.measure('repaint', async () => await chrome.repaintEverything(), describeRepaint);
   await trace.measure(
     'still',
     async () => await chrome.waitUntilStill(movementAllowedOn(surface)),
