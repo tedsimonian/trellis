@@ -246,12 +246,22 @@ function cutFor(wire: WireSeededSeason, today: string): string {
  * a plan is work nobody was ever asked about twice. The held notes go whatever
  * is left, because a held reason explains a day to the screen that draws it and
  * no screen draws a day this far behind.
+ *
+ * The withdrawn cards go with them, and for the same reason twice over: a card
+ * the gardener answered is never withdrawn, so nothing here can be part of the
+ * record, and what a withdrawn card is kept for is the count of the gardener's
+ * week, which stops reaching a day this far behind long before the cut does.
  */
 function recordOf(day: WireSeededDay, answered: ReadonlySet<string>): WireSeededDay | null {
   const released = day.released.filter((candidate) => answered.has(candidate.id));
   if (released.length === 0) return null;
-  if (released.length === day.released.length && day.held.length === 0) return day;
-  return { date: day.date, released, held: [] };
+  if (
+    released.length === day.released.length &&
+    day.held.length === 0 &&
+    day.withdrawn.length === 0
+  )
+    return day;
+  return { date: day.date, released, held: [], withdrawn: [] };
 }
 
 /** The plan's days, with everything behind the cut reduced to what the diary reads. */

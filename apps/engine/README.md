@@ -165,14 +165,16 @@ So merging the condition does not by itself end the incident for the branches al
    The one send that is not on a timer.
    It runs after promotion, over the tasks the pass has just released together with the ones it left open, so a frost task written this minute can warn tonight.
 
-**Revalidation re-implements nothing.**
+**Revalidation re-implements nothing, and since 29 August 2026 it holds neither of its two judgements.**
+Both live in the task engine, because the device replays the same rules with no `tasks` table to cancel anything in, and two spellings of one question is how the two ends come apart.
 The generator is a pure function of the assembled context and reads nothing about which tasks are open, so running it against today's forecast asks exactly "would this job be proposed now".
-A weather-dependent open task that today's candidate list no longer holds has lost the weather that justified it, and it is cancelled with the generator's own words for why.
+A weather-dependent open task that today's candidate list no longer holds has lost the weather that justified it, and it is cancelled with the generator's own words for why; `unjustifiedWeatherTasks` is that judgement.
 Only weather-dependent families are tested, which is plan section 5.4's own table: every weather-independent family's "invalidated by" column reads "nothing weather-related".
+A card is never taken back on its own last day, whatever the pass now thinks of the weather, because there is no later pass to put it back before the window shuts.
 
-**A frost card is replaced rather than repeated, and the judgement is not this service's.**
-A frost window closes on the frosty night, so one card spans every night of a warning and cannot be reworded once it is written.
-`supersededFrostTasks` in the task engine decides which card a fresher candidate replaces, because the device replays the same rule with no `tasks` table to cancel anything in, and this service only files what it decides: the stale card is retired as `superseded_by_new_task` and the fresh one is promoted in the same pass.
+**A weather card is replaced rather than repeated, and the judgement is not this service's either.**
+A frost window closes on the frosty night and a heat window on the last hot day of the spell, so one card spans the whole event and cannot be reworded once it is written.
+`supersededWeatherTasks` in the task engine decides which card a fresher candidate replaces, because the device replays the same rule with no `tasks` table to cancel anything in, and this service only files what it decides: the stale card is retired as `superseded_by_new_task` and the fresh one is promoted in the same pass.
 
 **The review pass degrades rather than failing.**
 `@trellis/agent` resolves a provider outage, a capability shortfall and a schema violation alike into a stated failure, and this turns that into a policy.

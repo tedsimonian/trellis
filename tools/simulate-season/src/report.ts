@@ -137,9 +137,6 @@ function whatIsNotMeasuredYet(): readonly string[] {
     '',
     'not measured by this run:',
     '  notifications        the sweep, the budget and the digest are not built, so a count here would be invented.',
-    '  engine cancellations revalidation is what cancels a released task that stopped being needed, and it needs the',
-    '                       scheduler. The other half of that block is counted: a frost card a fresher one replaced is',
-    '                       the superseded row above, because `runDay` makes that judgement and this walk hears it.',
     "  the garden itself    every one of the gardener's answers reaches it. A question answered about a plant moves",
     '                       that plant on, a job asking them to get something marks the supply off, a finished job',
     '                       the plant was waiting on moves it or counts a day of its hardening-off run, a sowing',
@@ -161,6 +158,7 @@ export function reportLines(
   const completed = of(resolutions, 'completed');
   const expired = of(resolutions, 'expired');
   const superseded = of(resolutions, 'superseded');
+  const withdrawn = of(resolutions, 'withdrawn');
   const open = of(resolutions, null);
 
   return [
@@ -183,6 +181,15 @@ export function reportLines(
       'superseded',
       withShare(superseded.length, total),
       'a fresher card replaced it; actor=engine',
+    ),
+    // Its own row beside the supersession, and never folded into it. Both are
+    // the engine taking a card back and they are different events: one restates
+    // a job that is still needed and the other says the job is not needed at
+    // all. See `Resolution.outcome`.
+    row(
+      'withdrawn',
+      withShare(withdrawn.length, total),
+      'the weather that justified it changed; actor=engine',
     ),
     row('still open at the end', String(open.length), 'window open, or a question still standing'),
     '',

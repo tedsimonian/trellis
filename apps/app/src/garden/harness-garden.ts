@@ -580,6 +580,8 @@ function dayAhead(date: string, plantings: readonly string[]): SeededDay {
     date,
     // Nothing declined here: this day is written to hold exactly what it names.
     held: [],
+    // Nothing taken back either: no fixture garden is ever rebuilt.
+    withdrawn: [],
     released: plantings.map((planting) =>
       candidateOf({
         id: `${planting}-${date}`,
@@ -667,7 +669,12 @@ export const HARNESS_SEASON: Season = {
   spaces: GARDEN_SPACES,
   crops: GARDEN_CROPS,
   days: [
-    { date: HARNESS_TODAY, released: OPEN_TODAY.map((spec) => candidateOf(spec)), held: [] },
+    {
+      date: HARNESS_TODAY,
+      released: OPEN_TODAY.map((spec) => candidateOf(spec)),
+      held: [],
+      withdrawn: [],
+    },
     ...Object.entries(AHEAD).map(([date, plantings]) => dayAhead(date, plantings)),
   ],
 };
@@ -972,6 +979,7 @@ export function statusSeason(status: StatusFixture): Season {
           }),
         ],
         held: [],
+        withdrawn: [],
       },
     ],
   };
@@ -1210,7 +1218,7 @@ export const HARNESS_SOWING_SEASON: Season = {
   forecast: { ...loadSeason().forecast, days: [sowingWeather()] },
   spaces: SOWING_SPACES,
   crops: SOWING_CROPS,
-  days: [{ date: HARNESS_TODAY, released: [SOWING_JOB], held: [] }],
+  days: [{ date: HARNESS_TODAY, released: [SOWING_JOB], held: [], withdrawn: [] }],
 };
 
 /**
@@ -1301,7 +1309,7 @@ export const HARNESS_WAITING_SEASON: Season = {
   ...loadSeason(),
   spaces: WAITING_SPACES,
   crops: WAITING_CROPS,
-  days: [{ date: HARNESS_TODAY, released: [], held: [waitingHold()] }],
+  days: [{ date: HARNESS_TODAY, released: [], held: [waitingHold()], withdrawn: [] }],
 };
 /**
  * The stage the resting garden's one radish stands on.
@@ -1421,5 +1429,5 @@ export const HARNESS_RESTING_SEASON: Season = {
   forecast: { ...loadSeason().forecast, days: [restingWeather()] },
   spaces: RESTING_SPACES,
   crops: RESTING_CROPS,
-  days: [{ date: HARNESS_TODAY, released: [], held: [restingHold()] }],
+  days: [{ date: HARNESS_TODAY, released: [], held: [restingHold()], withdrawn: [] }],
 };

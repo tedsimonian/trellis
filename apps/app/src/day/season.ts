@@ -66,6 +66,23 @@ export interface SeededDay {
    * it, and `@trellis/domain`'s `held.ts` says why the set is closed.
    */
   readonly held: readonly HeldNote[];
+  /**
+   * What this day released and a later rebuild took back.
+   *
+   * A weather card the fresh generator no longer proposes, or one a sharper
+   * candidate replaced. Nothing on any screen draws it: `releasedBy` in
+   * `day/day.ts` reads `released` alone, so the card is off the plan the moment
+   * it lands here.
+   *
+   * **It is kept rather than deleted, and the difference is the gardener's
+   * week.** The days behind today are handed back to the engine as the work the
+   * garden is already carrying, and `releasedInTheWeekBefore` counts every one
+   * of them, so a card that really did go out goes on spending the slot it
+   * spent. That is what the account counts through `countReleasedThisWeek` and
+   * what the season simulator counts, and until 29 August 2026 the device was
+   * the odd one out. See `SeededDay.withdrawn` in `packages/task-engine`.
+   */
+  readonly withdrawn: readonly TaskCandidate[];
 }
 
 /**
@@ -156,7 +173,12 @@ function reviveCandidate(wire: WireCandidate): TaskCandidate {
 }
 
 function reviveDay(wire: WireSeededDay): SeededDay {
-  return { date: wire.date, released: wire.released.map(reviveCandidate), held: wire.held };
+  return {
+    date: wire.date,
+    released: wire.released.map(reviveCandidate),
+    held: wire.held,
+    withdrawn: wire.withdrawn.map(reviveCandidate),
+  };
 }
 
 /**
@@ -903,9 +925,29 @@ function liftedSeason(stored: Readonly<Record<string, unknown>>): WireSeededSeas
     timeBudget: stored['timeBudget'] ?? null,
     replan: liftedReplan(stored['replan']),
   } as WireSeededSeason;
-  const lifted = { ...wire, spaces: wire.spaces.map(liftedSpace) };
+  const lifted = {
+    ...wire,
+    spaces: wire.spaces.map(liftedSpace),
+    days: wire.days.map(liftedDay),
+  };
   seasonFromWire(lifted);
   return lifted;
+}
+
+/**
+ * One stored day, with the field that may be absent filled in.
+ *
+ * `withdrawn` arrived on 29 August 2026 and every plan written before that day
+ * carries no field at all, so it is lifted here for the reason `jobs_done` is:
+ * a stored season is cast rather than parsed, so nothing downstream may be left
+ * guarding against an absence this seam can settle once. A plan written before
+ * the day the device could take a card back has taken none.
+ *
+ * @param day - The day as it was stored.
+ * @returns The day, carrying the field.
+ */
+function liftedDay(day: WireSeededDay): WireSeededDay {
+  return { ...day, withdrawn: (day as { withdrawn?: readonly WireCandidate[] }).withdrawn ?? [] };
 }
 
 /**

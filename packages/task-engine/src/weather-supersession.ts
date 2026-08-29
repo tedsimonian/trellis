@@ -10,26 +10,43 @@ import { isTheSameJob, type JobIdentity } from './subject.js';
 import { familyOf, TEMPLATES } from './templates.js';
 
 /**
- * When a fresh frost candidate retires the open frost task it would duplicate.
+ * When a fresh weather candidate retires the open card it would duplicate.
  *
- * A frost window closes on the frosty night, so one task now spans every night
- * of a warning rather than one night of it. `rejectForDuplicate` refuses a
- * candidate whose window overlaps an open task's, which is right for every
- * ordinary job and wrong here: the subject of a frost card keeps moving under
- * it, so from the raising pass onward every later pass was refused and the task
- * kept the night and the band it was minted with.
+ * A weather window closes on the weather. A frost window closes on the frosty
+ * night, so one task spans every night of a warning rather than one night of
+ * it, and a heat window closes on the last hot day of a spell, so one task
+ * stands for the whole spell. `rejectForDuplicate` refuses a candidate whose
+ * window overlaps an open task's, which is right for every ordinary job and
+ * wrong for both of these: the subject of a weather card keeps moving under it,
+ * so from the raising pass onward every later pass was refused and the task kept
+ * the event and the band it was minted with.
  *
- * Two things went wrong with that, and both were read by a gardener. A cold
- * snap first seen at the elevated band and sharpening to high stayed frozen at
- * the elevated band's urgency, so the one thing that band decides, whether the
- * frost interrupt breaks through, was decided by a forecast three days old. And
- * a nearer night entering the forecast under an open card for a later one was
- * swallowed, so the card named Friday on the night the plants were killed.
+ * Two things went wrong with that for frost, and both were read by a gardener. A
+ * cold snap first seen at the elevated band and sharpening to high stayed frozen
+ * at the elevated band's urgency, so the one thing that band decides, whether
+ * the frost interrupt breaks through, was decided by a forecast three days old.
+ * And a nearer night entering the forecast under an open card for a later one
+ * was swallowed, so the card named Friday on the night the plants were killed.
  *
- * **This is `frost.protect` alone**, and `rejectForDuplicate` is untouched.
- * Whether an ordinary job should be reissued when its own figures move is a
- * separate question with a separate answer, and a weather task whose subject
- * keeps moving under it is not the case that question is about.
+ * **Heat joined it on 29 August 2026**, on the same two readings and for the
+ * same reason. A heat card is minted at `HEAT_URGENCY_APPROACHING` three days
+ * out and was still carrying that band on the morning the run started, when the
+ * generator would mint it at `HEAT_URGENCY_IMMINENT`. And a heat card's body
+ * states `run_days` and `peak_temperature`, so a run that shortens under the
+ * card leaves it saying "4 days reaching 38C are coming" on a morning when two
+ * of those days are gone. That second half is what parts heat from frost: a
+ * frost card carries no time claim at all since 23 August 2026, so a frost
+ * supersession corrects an urgency and a heat one corrects a sentence as well.
+ *
+ * **It is these two families and no other**, and `rejectForDuplicate` is
+ * untouched. Whether an ordinary job should be reissued when its own figures
+ * move is a separate question with a separate answer, and a weather task whose
+ * subject keeps moving under it is not the case that question is about.
+ *
+ * A card the generator no longer proposes at all is not here either. That one
+ * has lost its weather rather than gone stale about it, and it is
+ * `unjustifiedWeatherTasks` in `withdrawal.ts`: a supersession replaces and a
+ * withdrawal does not, so the two are filed on different terms.
  *
  * It is a judgement rather than a write. The engine turns it into a
  * `Cancellation` through `revalidate`, so the retirement still goes through
@@ -39,7 +56,7 @@ import { familyOf, TEMPLATES } from './templates.js';
  * either of them.
  *
  * **The invariant both writers hold is that the gardener never has two cards
- * about one night, and never fewer than one.** A supersession is a correction
+ * about one event, and never fewer than one.** A supersession is a correction
  * to a card they are already holding rather than a new job, so retiring the
  * stale one is only safe once the fresh one is out. Two ways were open for it
  * not to be: the caps could withhold it, which `unwithholdableIn` now refuses,
@@ -47,8 +64,23 @@ import { familyOf, TEMPLATES } from './templates.js';
  * until the replacement has actually landed.
  */
 
-/** The one family a fresher candidate may retire an open task for. */
-const SUPERSEDING_FAMILY: TaskFamily = 'frost.protect';
+/**
+ * The families a fresher candidate may retire an open task for.
+ *
+ * The two weather interrupts, and they are here for one reason stated twice: a
+ * card of either family stands for an event rather than for a day, so it cannot
+ * be reworded when the event moves and the duplicate rule refuses the corrected
+ * card against the stale one. Every other weather-dependent family asks for a
+ * fixed run of days from the pass that raised it, so a fresher candidate for one
+ * of those really is the same card again.
+ */
+const SUPERSEDING_FAMILIES: ReadonlySet<TaskFamily> = new Set<TaskFamily>([
+  'frost.protect',
+  'heat.protect',
+]);
+
+/** The one family whose card is about a single night. */
+const FROST_FAMILY: TaskFamily = 'frost.protect';
 
 /**
  * The frost templates by identifier, so the question below never throws.
@@ -60,9 +92,7 @@ const SUPERSEDING_FAMILY: TaskFamily = 'frost.protect';
  * row would otherwise end the whole pass with nothing done.
  */
 const FROST_TEMPLATE_IDS: ReadonlySet<string> = new Set(
-  TEMPLATES.filter((template) => template.family === SUPERSEDING_FAMILY).map(
-    (template) => template.id,
-  ),
+  TEMPLATES.filter((template) => template.family === FROST_FAMILY).map((template) => template.id),
 );
 
 /**
@@ -137,7 +167,7 @@ export function frostNightHasGone(task: Task, today: string): boolean {
  * This is the phone's path. The scheduled pass never holds an answered card,
  * because `readOpenTasks` filters on `status = 'released'`, and an unanswered
  * one is already out of the open set by the time the validator runs, because
- * `supersededFrostTasks` retires it.
+ * `supersededWeatherTasks` retires it.
  *
  * @param task - An open task, of any family.
  * @param candidate - Today's candidate the duplicate check is weighing.
@@ -149,26 +179,35 @@ export function frostNightIsAfter(task: Task, candidate: TaskCandidate): boolean
 }
 
 /**
- * Whether an open frost task and today's candidate are about the same frost.
+ * Whether an open weather task and today's candidate are about the same event.
  *
- * Two readings, because two things about a frost card can move under it.
+ * Two readings, because two things about a weather card can move under it, and
+ * both readings say the same thing about a frost and about a heat spell.
  *
- * The night is `lastUsableDate`, which is the window's own final day and is
- * therefore the frosty night itself now that the window closes on it. The card
- * states no night of its own, so the window is the only thing that can be read
- * for one, and it is the right thing to read anyway: a phrase frozen onto a
- * stored card names whatever night it meant on the day it was written.
+ * The event is `lastUsableDate`, which is the window's own final day. For frost
+ * that is the frosty night itself, now that the window closes on it; for heat it
+ * is the last hot day of the spell, which is where `shadeDays` runs the window
+ * to. A frost card states no night of its own, so the window is the only thing
+ * that can be read for one, and it is the right thing to read for both anyway: a
+ * figure frozen onto a stored card names whatever event it meant on the day it
+ * was written.
  *
- * The band is `urgency`, which is its faithful image: `FROST_URGENCY_BY_BAND`
- * maps the high band to 5 and the elevated one to 4 and nothing else reaches
- * either figure through this family, so two frost jobs of one urgency came from
- * one band.
+ * The band is `urgency`, which is its faithful image in both families:
+ * `FROST_URGENCY_BY_BAND` maps the high band to 5 and the elevated one to 4, and
+ * a heat card carries `HEAT_URGENCY_IMMINENT` or `HEAT_URGENCY_APPROACHING`
+ * according to how far out the run starts. Nothing else reaches either figure
+ * through either family, so two cards of one urgency came from one band.
  *
- * @param task - The open frost task the gardener is holding.
+ * **The heat card's own sentence rides on the first of those two.** Its body
+ * states `run_days` and `peak_temperature`, and both are read off the run whose
+ * last hot day the window closes on, so a run that has shortened or moved always
+ * shows here as a different last day. There is no third reading to take.
+ *
+ * @param task - The open weather task the gardener is holding.
  * @param candidate - Today's candidate for the same planting and template.
  * @returns True when the card already says what today's pass would say.
  */
-function namesTheSameFrost(task: Task, candidate: TaskCandidate): boolean {
+function namesTheSameEvent(task: Task, candidate: TaskCandidate): boolean {
   return lastUsableDate(task) === lastUsableDate(candidate) && task.urgency === candidate.urgency;
 }
 
@@ -189,42 +228,49 @@ function proposalFor(
 }
 
 /**
- * The open frost tasks today's pass would replace rather than repeat.
+ * The open weather tasks today's pass would replace rather than repeat.
  *
  * A task today's generator no longer proposes at all is not here: that one has
- * lost its weather, which is revalidation's own judgement and files a different
+ * lost its weather, which is `unjustifiedWeatherTasks` and files a different
  * reason. This is the narrower case where the job still holds and the card has
- * gone stale about which night, or about how hard, the frost is.
+ * gone stale about which event, or about how hard, the weather is.
  *
- * The night is the trigger and the band is the other one, so a walk over one
- * committed recording can reach this even though a forecast row's own band never
- * moves between the days of that walk: the first protective night moves forward
- * as nights are used up, and a card still open when the night after it enters
- * the lookahead is a card about a night that has gone. A caller whose open set
- * still holds a card whose window has closed therefore has to take it out before
- * asking, which `replaceableIn` in the replay does.
+ * The event is the trigger and the band is the other one, so a walk over one
+ * committed recording reaches this in both families and reaches it by two
+ * different routes. For frost, a forecast row's own band never moves between the
+ * days of a walk, and the first protective night moves forward as nights are
+ * used up, so a card still open when the night after it enters the lookahead is
+ * a card about a night that has gone. For heat, the run's own last hot day
+ * stands still while the pass walks toward it, so the last day never moves and
+ * the band does: a card minted three days out at the approaching band is
+ * proposed at the imminent one on the morning the run starts.
+ *
+ * A caller whose open set still holds a card whose event has already gone
+ * therefore has to take it out before asking, which `unsettledIn` in the replay
+ * does.
  *
  * @param space - The space both the tasks and the candidates belong to.
  * @param openTasks - Every task still released in the space.
  * @param candidates - What the generator proposes today, before validation.
  * @returns The tasks to retire, so the fresh candidate is no longer a duplicate.
  */
-export function supersededFrostTasks(
+export function supersededWeatherTasks(
   space: GardenSpace,
   openTasks: readonly Task[],
   candidates: readonly TaskCandidate[],
 ): readonly Task[] {
   return openTasks.filter((task) => {
-    if (familyOf(task.template_id) !== SUPERSEDING_FAMILY) return false;
+    const family = familyOf(task.template_id);
+    if (!SUPERSEDING_FAMILIES.has(family)) return false;
     const proposed = proposalFor(space, task, candidates);
-    return proposed !== undefined && !namesTheSameFrost(task, proposed);
+    return proposed !== undefined && !namesTheSameEvent(task, proposed);
   });
 }
 
 /**
  * Today's candidates that replace a card the gardener already holds.
  *
- * The other side of `supersededFrostTasks`, off the same pairing, so what the
+ * The other side of `supersededWeatherTasks`, off the same pairing, so what the
  * validator exempts and what the writer retires cannot come apart. A candidate
  * here is not new work competing for the gardener's week: it says the same job
  * over again with the night or the band corrected, and the card it corrects is
@@ -235,7 +281,7 @@ export function supersededFrostTasks(
  * @param candidates - What the generator proposed today.
  * @returns The candidates that stand in for one of those tasks.
  */
-export function frostReplacements(
+export function supersessionReplacements(
   space: GardenSpace,
   superseded: readonly Task[],
   candidates: readonly TaskCandidate[],
@@ -251,14 +297,14 @@ export function frostReplacements(
 /**
  * The supersessions whose replacement really did come out.
  *
- * The gardener must never hold two cards about one night, and never fewer than
- * one. `supersededFrostTasks` answers the first half by naming what to retire;
+ * The gardener must never hold two cards about one event, and never fewer than
+ * one. `supersededWeatherTasks` answers the first half by naming what to retire;
  * this answers the second, and it is what both writers file against. A
  * replacement can still fail to land after the judgement was made, because the
  * validator has other reasons to refuse a candidate and a promotion can fail on
  * its own account, and the honest answer there is to keep the stale card and
  * file nothing: a card naming the wrong night is worth more than no card at all
- * on the night the plants die.
+ * on the night the plants die, and the same is true of a spell.
  *
  * @param space - The space both the tasks and the released jobs belong to.
  * @param superseded - The open tasks this pass proposed to retire.

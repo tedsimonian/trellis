@@ -66,6 +66,7 @@ function dayOn(date: string, id: string): WireSeededDay {
         reason: { kind: 'watered_recently', days_ago: 1, cadence_days: 3 },
       },
     ],
+    withdrawn: [],
   };
 }
 

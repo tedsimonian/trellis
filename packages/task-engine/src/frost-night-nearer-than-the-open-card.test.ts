@@ -14,8 +14,8 @@ import { METRIC_UNITS, contextAt, forecastFrom, planting } from './fixtures.test
  * open card and `rejectForDuplicate` refused it as a duplicate.
  *
  * Nothing else got past it, because the gardener had answered the first card:
- * `replaceableIn` deliberately keeps an answered card out of what a supersession
- * may replace, so `supersededFrostTasks` proposed nothing and the stale card
+ * `unsettledIn` deliberately keeps an answered card out of what a supersession
+ * may replace, so `supersededWeatherTasks` proposed nothing and the stale card
  * stayed in the open set doing the refusing. The day then carried no warning at
  * all about a frost that night, with no error and no held reason a gardener
  * could read.

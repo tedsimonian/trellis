@@ -17,7 +17,7 @@ import {
   planting,
   realCrops,
 } from './fixtures.test-helper.js';
-import { supersededFrostTasks, supersessionsHonoured } from './frost-supersession.js';
+import { supersededWeatherTasks, supersessionsHonoured } from './weather-supersession.js';
 import { replaySeason } from './replay.js';
 
 /**
@@ -120,29 +120,29 @@ function freshFrost(overrides: Partial<TaskCandidate> = {}): TaskCandidate {
   };
 }
 
-describe('supersededFrostTasks', () => {
+describe('supersededWeatherTasks', () => {
   it('leaves a card that still names the same night at the same band', () => {
-    expect(supersededFrostTasks(twoBeds(), [openFrost()], [freshFrost()])).toEqual([]);
+    expect(supersededWeatherTasks(twoBeds(), [openFrost()], [freshFrost()])).toEqual([]);
   });
 
   it('retires a card whose night moved nearer', () => {
     // A frost entering the forecast under an open card for a later one was
     // swallowed, so the card named Friday on the night the plants were killed.
     const nearer = freshFrost({ window_end: THURSDAY_NIGHT_ENDS });
-    expect(supersededFrostTasks(twoBeds(), [openFrost()], [nearer])).toHaveLength(1);
+    expect(supersededWeatherTasks(twoBeds(), [openFrost()], [nearer])).toHaveLength(1);
   });
 
   it('retires a card whose band hardened under it', () => {
     // The band is the one thing that decides whether the interrupt breaks
     // through, and urgency is its faithful image.
     const harder = freshFrost({ urgency: 5 });
-    expect(supersededFrostTasks(twoBeds(), [openFrost()], [harder])).toHaveLength(1);
+    expect(supersededWeatherTasks(twoBeds(), [openFrost()], [harder])).toHaveLength(1);
   });
 
   it('leaves a card today proposes nothing at all for', () => {
     // That one has lost its weather, which is revalidation's own judgement and
     // files a different reason.
-    expect(supersededFrostTasks(twoBeds(), [openFrost()], [])).toEqual([]);
+    expect(supersededWeatherTasks(twoBeds(), [openFrost()], [])).toEqual([]);
   });
 
   it('never supersedes a job of any other family', () => {
@@ -156,7 +156,7 @@ describe('supersededFrostTasks', () => {
       urgency: 3,
       window_end: THURSDAY_NIGHT_ENDS,
     });
-    expect(supersededFrostTasks(twoBeds(), [watering], [proposal])).toEqual([]);
+    expect(supersededWeatherTasks(twoBeds(), [watering], [proposal])).toEqual([]);
   });
 
   it('retires a card whose plant moved to its neighbour in the same bed', () => {
@@ -166,21 +166,21 @@ describe('supersededFrostTasks', () => {
     // different job: the stale card stayed and `rejectForDuplicate` refused the
     // correction against it.
     const neighbour = freshFrost({ planting_id: 'planting-2', window_end: THURSDAY_NIGHT_ENDS });
-    expect(supersededFrostTasks(twoBeds(), [openFrost()], [neighbour])).toHaveLength(1);
+    expect(supersededWeatherTasks(twoBeds(), [openFrost()], [neighbour])).toHaveLength(1);
   });
 
   it('leaves a card when the proposal is for a plant in another bed', () => {
     // The other half of the same pairing, and the half that was already right.
     // A second bed is a second sheet of fleece and a second card.
     const elsewhere = freshFrost({ planting_id: 'planting-3', window_end: THURSDAY_NIGHT_ENDS });
-    expect(supersededFrostTasks(twoBeds(), [openFrost()], [elsewhere])).toEqual([]);
+    expect(supersededWeatherTasks(twoBeds(), [openFrost()], [elsewhere])).toEqual([]);
   });
 });
 
 describe('supersessionsHonoured', () => {
   it('keeps a retirement whose replacement really came out', () => {
     const nearer = freshFrost({ window_end: THURSDAY_NIGHT_ENDS });
-    const proposed = supersededFrostTasks(twoBeds(), [openFrost()], [nearer]);
+    const proposed = supersededWeatherTasks(twoBeds(), [openFrost()], [nearer]);
 
     expect(supersessionsHonoured(twoBeds(), proposed, [nearer])).toEqual(proposed);
   });
@@ -191,7 +191,7 @@ describe('supersessionsHonoured', () => {
     // the stale card standing, because a card naming the wrong night is worth
     // more than no card at all on the night the plants die.
     const nearer = freshFrost({ window_end: THURSDAY_NIGHT_ENDS });
-    const proposed = supersededFrostTasks(twoBeds(), [openFrost()], [nearer]);
+    const proposed = supersededWeatherTasks(twoBeds(), [openFrost()], [nearer]);
 
     expect(proposed).toHaveLength(1);
     expect(supersessionsHonoured(twoBeds(), proposed, [])).toEqual([]);
@@ -201,7 +201,7 @@ describe('supersessionsHonoured', () => {
     // Paired the same way the retirement was decided, or a correction that moved
     // to the plant beside it would look like a replacement that never landed.
     const neighbour = freshFrost({ planting_id: 'planting-2', window_end: THURSDAY_NIGHT_ENDS });
-    const proposed = supersededFrostTasks(twoBeds(), [openFrost()], [neighbour]);
+    const proposed = supersededWeatherTasks(twoBeds(), [openFrost()], [neighbour]);
 
     expect(proposed).toHaveLength(1);
     expect(supersessionsHonoured(twoBeds(), proposed, [neighbour])).toEqual(proposed);
@@ -209,7 +209,7 @@ describe('supersessionsHonoured', () => {
 
   it("does not take another bed's card as the replacement", () => {
     const nearer = freshFrost({ window_end: THURSDAY_NIGHT_ENDS });
-    const proposed = supersededFrostTasks(twoBeds(), [openFrost()], [nearer]);
+    const proposed = supersededWeatherTasks(twoBeds(), [openFrost()], [nearer]);
     const elsewhere = freshFrost({ planting_id: 'planting-3', window_end: THURSDAY_NIGHT_ENDS });
 
     expect(supersessionsHonoured(twoBeds(), proposed, [elsewhere])).toEqual([]);
@@ -311,10 +311,199 @@ describe('a frost card whose plant moved inside one bed', () => {
 
     // Never fewer than one, and never two: the stale card is named for the
     // caller to drop, and the day carries the correction on its own.
-    expect(rebuilt.retracted).toEqual([stale[0]?.id]);
+    expect(rebuilt.withdrawn).toEqual([stale[0]?.id]);
     const fresh = frostCardsOn(rebuilt, REBUILT_FROM);
     expect(fresh).toHaveLength(1);
     expect(fresh[0]?.planting_id).toBe('cabbage-one');
     expect(fresh[0]?.urgency).toBe(5);
+  });
+});
+
+/**
+ * The same judgement, over the other weather interrupt.
+ *
+ * `heat.protect` was outside the supersession until 29 August 2026, so the two
+ * things that move under an open heat card both went unsaid. The spell can
+ * lengthen or shorten, which moves the day the cloth is asked to stand until;
+ * and the run can close on the gardener, which is what moves the card from the
+ * digest onto the one channel that breaks through. Neither reached them: the
+ * stale card stood, `rejectForDuplicate` refused the correction against it, and
+ * the gardener read the first shape the spell ever had for the whole of it.
+ *
+ * The pairing is the crop in its container rather than the plant, which is what
+ * `JOB_SUBJECT_BY_FAMILY` already says of this family: one sheet of cloth over
+ * one bed of one crop is one job.
+ */
+describe('a heat card whose spell moved under it', () => {
+  /** The bed the cloth goes over. */
+  const BED = 'bed';
+
+  /** The last hot day of the spell the open card stands for. */
+  const SPELL_ENDS = new Date('2027-04-20T00:00:00.000Z');
+
+  /** One day further, which is what a longer spell hands over. */
+  const LONGER_SPELL_ENDS = new Date('2027-04-21T00:00:00.000Z');
+
+  /** One bed of two crops, so a proposal about the neighbour is a different job. */
+  function oneBed(): GardenSpace {
+    return outdoorSpaceNamed('space-1', [
+      planting({ id: 'radish-one', crop_slug: 'radish', container_id: BED }),
+      planting({ id: 'radish-two', crop_slug: 'radish', container_id: BED }),
+      planting({ id: 'lettuce-one', crop_slug: 'lettuce', container_id: BED }),
+    ]);
+  }
+
+  /** The open heat card, at the approaching band's own urgency. */
+  function openHeat(overrides: Partial<Task> = {}): Task {
+    return {
+      ...openFrost(),
+      id: 'task-heat',
+      planting_id: 'radish-one',
+      template_id: 'heat.protect.bolt',
+      headline: 'Shade the radish',
+      urgency: 4,
+      window_end: SPELL_ENDS,
+      ...overrides,
+    };
+  }
+
+  /** Today's proposal for the same crop in the same bed. */
+  function freshHeat(overrides: Partial<TaskCandidate> = {}): TaskCandidate {
+    return {
+      ...freshFrost(),
+      id: 'candidate-heat',
+      planting_id: 'radish-one',
+      family: 'heat.protect',
+      rule_id: 'heat.protect.run',
+      template_id: 'heat.protect.bolt',
+      urgency: 4,
+      window_end: SPELL_ENDS,
+      ...overrides,
+    };
+  }
+
+  it('leaves a card that still stands for the same spell at the same band', () => {
+    expect(supersededWeatherTasks(oneBed(), [openHeat()], [freshHeat()])).toEqual([]);
+  });
+
+  it('retires a card whose spell now runs a day longer', () => {
+    // The cloth is asked to stand until the heat breaks, so the day the spell
+    // ends on is what the card is about.
+    const longer = freshHeat({ window_end: LONGER_SPELL_ENDS });
+    expect(supersededWeatherTasks(oneBed(), [openHeat()], [longer])).toHaveLength(1);
+  });
+
+  it('retires a card whose run closed on the gardener', () => {
+    // Urgency is the faithful image of how far out the run starts, and it is
+    // what decides whether the message breaks through.
+    const imminent = freshHeat({ urgency: 5 });
+    expect(supersededWeatherTasks(oneBed(), [openHeat()], [imminent])).toHaveLength(1);
+  });
+
+  it('pairs on the crop in the container rather than on the plant', () => {
+    // Two sowings of one crop in one bed are one sheet of cloth, so a proposal
+    // naming the second of them is the same job.
+    const neighbour = freshHeat({ planting_id: 'radish-two', urgency: 5 });
+    expect(supersededWeatherTasks(oneBed(), [openHeat()], [neighbour])).toHaveLength(1);
+  });
+
+  it('does not take another crop in the same bed as the same job', () => {
+    // The card states the crop's own onset temperature and the depth of relief
+    // its record asks for, so one card cannot speak for two crops.
+    const otherCrop = freshHeat({ planting_id: 'lettuce-one', urgency: 5 });
+    expect(supersededWeatherTasks(oneBed(), [openHeat()], [otherCrop])).toEqual([]);
+  });
+});
+
+/**
+ * The same move, walked by the engine rather than handed to it.
+ *
+ * The forecast said the hot weather would hold for six days and it breaks after
+ * three. Shade cloth stands until the heat breaks, so the card the gardener is
+ * holding is a claim about a spell rather than about a morning, and it has to
+ * follow the spell: the day the cloth is asked to stand until moves, and the run
+ * length the card states in its own sentence moves with it. Until 29 August 2026
+ * neither could reach them, and the gardener read the first shape the spell ever
+ * had for the whole of it.
+ */
+describe('a heat spell that broke earlier than the forecast said', () => {
+  /** The day the first plan raised its card, and the day the rebuild starts from. */
+  const RAISED_ON = '2027-04-15';
+  const REBUILT_FROM = '2027-04-16';
+
+  let crops: Awaited<ReturnType<typeof realCrops>>;
+
+  beforeAll(async () => {
+    crops = await realCrops();
+  });
+
+  /** One outdoor bed with one radish standing at a stage its record puts at risk. */
+  function bed(): readonly GardenSpace[] {
+    return [
+      outdoorSpaceNamed('space-one', [
+        planting({
+          id: 'radish-one',
+          crop_slug: 'radish',
+          status: 'active',
+          current_stage_key: 'vegetative',
+          stage_entered_on: '2027-04-10',
+          started_on: '2027-04-05',
+          raised_under_cover: false,
+        }),
+      ]),
+    ];
+  }
+
+  /** Comfortably above the radish record's own onset, which is 26.7 C. */
+  const HOT_C = 30;
+
+  /** The same days, with a hot spell in them between two stated days. */
+  function withHeat(dates: readonly string[], from: string, to: string): Forecast {
+    const overrides: Partial<ForecastDay>[] = dates.map((date) =>
+      date >= from && date <= to ? { temperature_max_c: HOT_C } : {},
+    );
+    return forecastFrom(dates, overrides);
+  }
+
+  /** Every heat card one day of a plan released. */
+  function heatCardsOn(season: ReturnType<typeof replaySeason>, date: string) {
+    return (
+      season.days
+        .find((day) => day.date === date)
+        ?.released.filter((candidate) => candidate.family === 'heat.protect') ?? []
+    );
+  }
+
+  it('replaces the card, and the fresh one stands for the spell that is really coming', () => {
+    const stored = replaySeason({
+      spaces: bed(),
+      crops,
+      climate: MINNEAPOLIS,
+      forecast: withHeat(APRIL_DATES, '2027-04-16', '2027-04-21'),
+    });
+    const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
+    const stale = heatCardsOn(stored, RAISED_ON);
+    expect(stale).toHaveLength(1);
+    expect(stale[0]?.slot_values['run_days']).toBe(6);
+    expect(stale[0]?.window_end.toISOString()).toBe('2027-04-22T00:00:00.000Z');
+
+    const rebuilt = replaySeason({
+      spaces: bed(),
+      crops,
+      climate: MINNEAPOLIS,
+      forecast: withHeat(APRIL_DATES.slice(1), '2027-04-16', '2027-04-18'),
+      carried: raisedOn === undefined ? [] : [raisedOn],
+    });
+
+    // Never fewer than one, and never two.
+    expect(rebuilt.withdrawn).toEqual([stale[0]?.id]);
+    const fresh = heatCardsOn(rebuilt, REBUILT_FROM);
+    expect(fresh).toHaveLength(1);
+    // The day the cloth is asked to stand until has moved back three days, and
+    // the sentence the gardener reads has moved with it.
+    expect(fresh[0]?.window_end.toISOString()).toBe('2027-04-19T00:00:00.000Z');
+    expect(fresh[0]?.slot_values['run_days']).toBe(3);
+    // The band is unchanged, so nothing here rests on the urgency moving.
+    expect(fresh[0]?.urgency).toBe(stale[0]?.urgency);
   });
 });
