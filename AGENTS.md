@@ -3484,6 +3484,16 @@ Anything that builds, tests on a device or publishes an update belongs in `apps/
 `scripts/dev-setup.sh` is the prerequisites walkthrough for a new machine, and `--check` reports what is in place without changing anything.
 Everything above its `STAGES` marker is a shared library that is identical across every script of its kind, so never hand-edit that part.
 
+**A red check can say nothing at all about the branch it is on, and a job with no executed steps is the tell.**
+A check that ran and found a problem executes steps and fails on one of them; a job that fails having executed **zero** steps never started at all, because the forge refused to give it a runner.
+That is a fact about the account rather than about the code, so re-running it, rebasing the branch or reading the diff answers nothing, and the branch is neither green nor red until a runner takes it.
+GitHub states the reason in the check-run annotation, in the form `The job was not started because recent account payments have failed or your spending limit needs to be increased.`
+An annotation count of 1 on a job that executed no steps is the cheap first signal; read the annotation to confirm rather than assuming from the count.
+
+**The annotation is addressed by the check-run id, which is not the job id.**
+`repos/<owner>/<repo>/commits/<sha>/check-runs` gives the check-run id, and `repos/<owner>/<repo>/check-runs/<check_run_id>/annotations` gives the annotation.
+Both ids appear near each other in this API and they are not interchangeable: an earlier attempt read the annotations path with the job id and got a 404, which reads as "no annotation" rather than as "wrong id" and sends the reader back to the diff.
+
 ## Working in a worktree of this repository
 
 **Never run `git stash` here.**
