@@ -1953,6 +1953,8 @@ A fetch that fails changes nothing at all and says nothing: the season keeps the
 `component-states.html` puts the answer under "Where there is none": the Tasks screen has no skeleton, and a stale forecast is said out loud on the status line instead.
 So the day measures how far the recording reaches with `lastForecastDateBy`, which is the last row **at or before** the day being shown rather than the last row there is: reading the last row said the app knew about today for a recording that stops short of it, and the band stayed silent while the header drew a gap.
 A season the app has no weather for at all is the one case the design system has written no sentence for, so `notice.ts` draws nothing and names the gap where it is made rather than leaving it as arithmetic.
+That case is a garden the product has never had weather for and not a garden whose weather has run out: a season carrying rows that all sit behind today still has a day to name, so `lastForecastDateBy` answers with the last of them and the stale band is drawn.
+It is the same band a refused rebuild leaves standing, which is why the rebuild says nothing of its own; see "A plan starts at the first day of the weather it was handed".
 
 **The engine's serverless entry is bundled, and it is the only bundle Node ever runs.**
 Every workspace package exports `./src/index.ts`, which is what lets Metro and `tsx` read the source and is why there is no build step; Vercel's Node builder does not compile TypeScript reached through `node_modules`, so the deployed function could not load its own imports.
@@ -2544,6 +2546,18 @@ Read as a refusal it left a garden started in August with nothing to sow at all,
 That last day is not a choice: `growing_season_days` is counted between the two median frost dates, so the sheet's "week 17 of 26" and the last day a plan reaches are two readings of one pair of numbers.
 Inside the forecast horizon nothing changed: each day still takes the slice a forecast issued that morning would have held, and `forecastFrom` hands a day past the recording an empty forecast rather than stale weather, so a rule that needs weather holds and a rule that needs only the calendar goes ahead.
 Those later days are estimates and they move; the design system has not drawn a mark for where the estimate begins, and `docs/design-requests/2026-08-13-a-first-season-out-of-season.md` stages it.
+
+**A plan starts at the first day of the weather it was handed, so a rebuild the weather cannot carry is refused rather than carried out.**
+`planningDays` reaches forward from that first row and answers with nothing at all where there is no row, which is honest about a forecast and useless as a plan: a rebuild asked for on a day every stored row is behind replaces the gardener's whole season with one that reaches nothing, and the day screen goes on drawing cards carried forward from earlier days by `coversDay`, so the surface looks ordinary while the plan behind it has gone.
+Measured on the committed season on 29 August 2026: 58 planned days became 9, and none of the 9 was at or after the day of the rebuild.
+`forecastCarriesARebuild` in `apps/app/src/season/replan.ts` is the one asking and `rebuiltSeason` is where it is asked, so the refusal is a property of the rebuild rather than a rule every door has to remember: ten of the callers in `use-season.tsx` already asked `forecastStillReaches` first and three fetch weather of their own, and `forecastStillReaches` now reads that same function instead of spelling the comparison a second time.
+It is two calendar days compared as the labels they are, so it reads no clock and answers alike on a phone standing anywhere.
+**A refused rebuild keeps the garden and keeps the plan.**
+What the gardener stated is a fact about their garden and survives whatever else is true, so the bed they described, the plant they chose and the crop records the garden now names are all written; the plan is the half that cannot be rebuilt, so it stands exactly as it was and the next fresh forecast rebuilds around it, which is the sentence `withStocked`, `withRemoved` and `rebuiltAround` each already say in their own words.
+The forecast is left alone too, because the stored one is what dates the stale-weather band and replacing it with weather further behind would make that band say something less true.
+**Nothing new is said about it**, and that is the point rather than a gap: the season keeps the weather it had, so `lastForecastDateBy` still names a day and the quiet strip already writes "I have not been able to check your weather since", which is the design system's own sentence for exactly this state.
+A second one from the rebuild would be the product explaining itself twice, which is what `useForecastRefresh` already says about a fetch that failed.
+`apps/app/src/season/rebuild-past-the-forecast.test.ts` holds all of it, including the two zones.
 
 **The crop shortlist offers only what can still be sown this year, says when each row can next be sown, and the bar agrees with both.**
 `outOfYearFor` in `apps/app/src/onboarding/shortlist.ts` is the last check `struggleFor` makes, deliberately: every check above it is a fact about the place and stays true tomorrow, and this one is a fact about today.

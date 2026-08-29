@@ -11,6 +11,7 @@ import { SOWING_FAMILIES, batchSownBySuccession, plantingAfterSowing } from '@tr
 import { candidatesById, type Season } from '../day/season';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { completions, type AnswerLog } from '../record/answers';
+import { forecastCarriesARebuild } from './replan';
 
 /**
  * The one event in the product that can honestly say a seed went into the
@@ -314,12 +315,21 @@ export function withSowings(wire: WireSeededSeason, sown: Sown): WireSeededSeaso
  * replay into a season with no days in it at all. Adding a space and taking a
  * fresher forecast both fetch one first; a sowing is answered wherever the
  * gardener is standing, which is a bed with no signal as often as not, so this
- * is the one rebuild that has to ask.
+ * is the rebuild that has most reason to ask.
+ *
+ * **It is the caller's half of a rule the rebuild now keeps for itself**, and it
+ * reads `forecastCarriesARebuild` rather than spelling the comparison a second
+ * time: `rebuiltSeason` refuses a rebuild the weather cannot carry and hands the
+ * season back with its plan standing, so this asks the same question one step
+ * earlier and saves building a garden the rebuild would only hand straight back.
+ * Two guards on one rule, the way `withoutRetracted` is the second guard on the
+ * rule `replaySeason` already keeps, because the failure it stands against is
+ * silent and takes the gardener's whole season with it.
  *
  * @param wire - The season as it is stored.
  * @param today - Today, as the phone's own calendar states it.
  * @returns True when the stored forecast can carry a rebuild.
  */
 export function forecastStillReaches(wire: WireSeededSeason, today: string): boolean {
-  return wire.forecast.days.some((day) => day.date >= today);
+  return forecastCarriesARebuild(wire.forecast, today);
 }
