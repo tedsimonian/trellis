@@ -34,8 +34,34 @@ export const HARNESS_NOTICE_KEY = 'trellis.harness.notice.v1';
  * A Saturday, because that is the day `component-states.html` and
  * `scenario-add-space.html` both draw in their specimens, and a fixed date rather
  * than one counted back from today so that two runs write the same sentence.
+ *
+ * **It has to be a Saturday inside the week before the day these two surfaces
+ * are drawn on, and that day is `SEEDED_DAY`.** `nearDayName` names a day by its
+ * weekday only inside the week either side of today, and by its day and short
+ * month past that, because seven days ago is the same weekday as today. So a
+ * Saturday further off than a week is drawn as a date and the specimen sentence
+ * is not what the picture carries.
+ *
+ * **It was two days from `HARNESS_TODAY` and is five days from `SEEDED_DAY`.**
+ * The date was chosen on 17 August 2026, when the harness had one clock and
+ * every surface stood on 15 April 2027, so a gap of two days drew `Saturday`.
+ * `SEEDED_CLOCK` arrived on 22 August 2026 and moved every surface naming no
+ * fixture garden onto 20 August 2026, which is where these two stand, and the
+ * date was left eight months on the far side of it.
+ *
+ * **Nothing showed for two days, which is why it reached a frozen picture.** The
+ * band named its day with `weekdayName` until 24 August 2026, and that names any
+ * date's weekday however far off it is, so a pin on the wrong clock read exactly
+ * as one on the right clock. `nearDayName` replaced it that day and the band read
+ * `I have not been able to check your weather since 17 Apr` over a screen headed
+ * `Thu 20 August`, which is a state the product cannot be in: `lastForecastDateBy`
+ * answers the last forecast row at or before today, so a last-known day is never
+ * ahead of the day it is said on.
+ *
+ * `notice-harness-pin.test.ts` is the gate on both halves, in the shape
+ * `harness-clock-pin.test.ts` already holds `SEEDED_DAY` in.
  */
-const LAST_KNOWN = '2027-04-17';
+export const HARNESS_LAST_KNOWN = '2026-08-15';
 
 /**
  * How many jobs the rebuilt plan moved.
@@ -61,14 +87,14 @@ const REFUSED_JOB = 'Water the porch pots';
  */
 const STATES: Readonly<Record<string, Notice>> = {
   'notice-failed': { kind: 'failed' },
-  'notice-offline': { kind: 'offline', lastKnown: LAST_KNOWN },
+  'notice-offline': { kind: 'offline', lastKnown: HARNESS_LAST_KNOWN },
   'notice-refused': { kind: 'refused', job: REFUSED_JOB },
   'notice-replanned': {
     kind: 'replanned',
     movedJobs: MOVED_JOBS,
     added: { noun: 'space', count: 1 },
   },
-  'notice-stale': { kind: 'stale', lastKnown: LAST_KNOWN },
+  'notice-stale': { kind: 'stale', lastKnown: HARNESS_LAST_KNOWN },
 };
 
 /**

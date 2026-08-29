@@ -3371,6 +3371,14 @@ That argument is about a gate, and a report is not one.
 `localInstant` in `apps/app/src/garden/harness-garden.ts` builds both from local calendar fields, because the app reads the device's own day and its own share of the day, so one fixed UTC instant is a different date and a different notch position in Seoul from the one it is in Chicago.
 Chrome cannot be told to answer a chosen timezone from here: it is reached through a bridge process that outlives any one run, so `TZ` on a command never gets to it, measured twice on 2026-08-22.
 
+**A date pinned against one of those clocks belongs to that clock, and the two freshness bands are the case that proves it.**
+`notice-offline` and `notice-stale` ask for their band by name through `apps/app/src/notice.harness.ts`, and the day it timestamps them with has to be a Saturday inside the week before the day they are drawn on, because `component-states.html` and `scenario-add-space.html` both draw a Saturday and `nearDayName` names a day by its weekday only inside that week.
+Those two name no fixture garden, so the day they are drawn on is `SEEDED_DAY` and not `HARNESS_TODAY`.
+The date was pinned on 17 August 2026, when the harness had one clock and every surface stood on 15 April 2027, and `SEEDED_CLOCK` moved these two onto 20 August 2026 on 22 August without moving it with them.
+Nothing showed for two days, because the band named its day with `weekdayName`, which names any date's weekday however far off it is; `nearDayName` replaced it on 24 August and the band then read `I have not been able to check your weather since 17 Apr` over a screen headed `Thu 20 August`.
+That is a state the product cannot be in at all: `lastForecastDateBy` answers the last forecast row at or before today, so a last-known day is never ahead of the day it is said on.
+`apps/app/src/notice-harness-pin.test.ts` is the gate on it, beside the one `garden/harness-clock-pin.test.ts` already holds `SEEDED_DAY` in.
+
 **`--capture` never refreshes a picture that is already on disk.**
 `missing` fills gaps and nothing else, and only `all` re-takes a picture that is already there.
 So `pnpm shots compare --capture missing` after a code change judges the picture from before it, which reads as a change that did nothing.
