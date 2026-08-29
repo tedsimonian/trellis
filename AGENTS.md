@@ -180,6 +180,19 @@ Open a pull request against `develop` unless you are cutting a release.
 | `develop` | `develop`                                | `preview`       | `eqexvbkgkutxjahrywve`, the development one |
 | `main`    | `production`                             | `production`    | the production one, created 2026-08-08      |
 
+**That table is what this repository names, and EAS holds fewer of those names than the table does.**
+Checked on 29 August 2026 with `pnpm eas channel:list`, `pnpm eas branch:list` and `pnpm eas build:list`, all three read-only.
+EAS holds two channels, `development` and `preview`, and two update branches, `development` with nothing published to it and `preview` carrying every update group there is.
+So neither the `develop` channel nor the `production` channel exists there yet, and neither does an update branch of either name.
+The build list says why: no build has ever run on the `develop` or the `production` profile, and the most recent build of any kind is `72715cc3-1b09-47dd-94e4-eaa7c273c545` of 22 August 2026, which named the profile and channel `preview` and errored anyway.
+That is the same build "A prebuild artefact does not move the fingerprint today" below reads for its `Runtime version mismatch`, and it is the last thing to reach EAS from here.
+So `pnpm app:update`, which publishes to the `develop` branch, and both workflow files, which name the `develop` and `production` channels and update branches, all name a destination EAS does not hold today.
+The one populated branch carries `preview`, which is the name every build before the rename of 22 August 2026 used and which no build profile names any more.
+**None of that is a defect and nothing here is to be renamed for it**: the repository's names are the captain's decision of 22 August 2026 above, and EAS makes a channel and an update branch on the first build and the first update that name one, so the four appear the first time somebody runs a pipeline.
+That last part is EAS's own documented behaviour rather than something checked here, and the check that would settle it is running a pipeline, which costs a build.
+It is written down because a reader comparing this table against the live account today finds two of its four names missing and has no way to tell that from a mistake.
+The next run of either pipeline changes it, so re-read it with those three commands rather than trusting this paragraph.
+
 **A build is a develop build or a production build, and nothing is called a preview build.**
 Those are the only two things this product ships, so the build profile, the channel, the update branch, the workflow file and the command all carry the name of the branch they come from.
 The captain settled it on 22 August 2026.
