@@ -114,8 +114,13 @@ export interface StartingAnswer {
   readonly asked: boolean;
 }
 
-/** Which way it faces, which is step four. `not_sure` is a first-class answer. */
-export const ASPECT_ANSWERS = ['east', 'south', 'west', 'not_sure'] as const;
+/**
+ * Which way it faces, which is step four. `not_sure` is a first-class answer.
+ *
+ * In compass order, which is the order the card draws the four bearings in and
+ * therefore the order `BEARING_PLACES` is written in and the compass draws them.
+ */
+export const ASPECT_ANSWERS = ['north', 'east', 'south', 'west', 'not_sure'] as const;
 export type AspectAnswer = (typeof ASPECT_ANSWERS)[number];
 
 /** Everything the flow has been told. */
@@ -327,11 +332,18 @@ export function shadeLevelFrom(beside: BesideAnswer, above: AboveAnswer | null):
   return SHADE_ORDER.indexOf(fromAbove) > SHADE_ORDER.indexOf(fromBeside) ? fromAbove : fromBeside;
 }
 
-/** One of the three bearings the compass offers, which is every one but `not_sure`. */
+/** One of the four bearings the compass offers, which is every one but `not_sure`. */
 export type Bearing = Exclude<AspectAnswer, 'not_sure'>;
 
-/** Degrees clockwise from north for each bearing the compass offers. */
+/**
+ * Degrees clockwise from north for each bearing the compass offers.
+ *
+ * North is 0 rather than absent, and every reader of this table takes it with
+ * `??` rather than `||` for that reason: a bearing of nought degrees is an
+ * answer and a falsy one.
+ */
 const BEARING_DEGREES: Readonly<Record<Bearing, number>> = {
+  north: 0,
   east: 90,
   south: 180,
   west: 270,
@@ -342,8 +354,8 @@ const BEARING_DEGREES: Readonly<Record<Bearing, number>> = {
  *
  * The inverse of the table above rather than a second table, so the two can
  * never come to disagree about what 180 degrees is called. A reading the
- * compass could not have produced has no bearing here and gets null: the three
- * answers are the whole of what a gardener is ever offered, and naming a fourth
+ * compass could not have produced has no bearing here and gets null: the four
+ * answers are the whole of what a gardener is ever offered, and naming a fifth
  * point would be the product inventing a word the design system never wrote.
  *
  * @param degrees - The bearing stored on the space, or undefined where the

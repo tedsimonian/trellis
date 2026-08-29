@@ -397,6 +397,18 @@ function alongTheTrack(bearing: number, run: SunRun): number {
  * because the cards put it at `SUN_SHARE_AT_MIDDAY`, so the track is read in two
  * runs that meet there.
  *
+ * **A north-facing bed is clamped to the sunrise end, and that is an open
+ * question rather than a reading.** The fourth bearing landed on 29 August 2026
+ * and stores nought degrees, which is outside the track at both ends, so the
+ * clamp already here answers it as east: the disc is drawn at the same place for
+ * a bed looking at the morning sun and a bed the sun passes behind. Neither end
+ * is the truthful answer, because the card's own north sentence is that the sun
+ * passes to the south of the bed, and `SUN_SHARE_UNASKED` is not it either
+ * because it means nobody was asked. `garden-plot.html` and `garden-scale.html`
+ * draw south alone, so there is no figure to read for north and inventing one
+ * here would be the app deciding a coordinate the design system has not. It is
+ * written down rather than guessed at.
+ *
  * @param aspect - The compass bearing the space faces, or undefined.
  * @returns A share between 0 and 1.
  */

@@ -1,6 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 
 import type { Bearing } from '../onboarding/answers';
 import type { SeasonSpan } from '../onboarding/span';
@@ -55,40 +55,63 @@ const STEP_TRACK_HEIGHT = tokens.space.xs;
 const BAR_MIN_HEIGHT = tokens.icon.size.md + tokens.space['2xs'] + tokens.space.xs;
 
 /**
- * The compass, in the box the prototype draws it in.
+ * The compass, in the box the card draws it in.
  *
- * `viewBox="0 0 300 150"`, an arc from (20,130) to (280,130), the pivot at
- * (150,130), and three bearings on it: east at (60,86), south at (150,42) and
- * west at (240,86). The chosen one is filled and larger; the other two are
- * outlined. Every number is the prototype's, and a compass is procedural
- * drawing, which is the one place this repository does not name every
+ * `viewBox="0 0 300 150"`, a closed ellipse of rx 118 and ry 46 about (150,75),
+ * the gardener's own pivot at the centre of it, and four bearings on the ring in
+ * compass order: north at (150,121), east at (32,75), south at (150,29) and west
+ * at (268,75). The chosen one is filled and larger; the other three are
+ * outlined. Every number is `scenario-onboarding.html`'s, and a compass is
+ * procedural drawing, which is the one place this repository does not name every
  * coordinate.
+ *
+ * **The box is load bearing and does not move.** `.bearing` in the design
+ * system's own `ds-shared.css` places each control with `(var(--cx) - var(--r))
+ * / 300` and `(var(--cy) - var(--r)) / 150`, so those two are hardcoded divisors
+ * in a shared stylesheet and changing the box would force an edit to it. The
+ * ring is therefore drawn as the ellipse the box already is: a true circle in a
+ * 2:1 box could have a radius of at most 46 and would leave voids at each end.
+ *
+ * It was a half dome until 29 August 2026, running from (20,130) to (280,130)
+ * with the pivot at (150,130) and three bearings on it. Those three were a
+ * compass rose with south at the top, so the one place left for north was the
+ * open bottom, which is where the pivot sat: publishing the fourth bearing is
+ * closing the ring rather than choosing somewhere to put it, and the only thing
+ * that moved is the gardener, from the near edge of a half ring to the middle of
+ * a whole one.
  */
 const COMPASS_BOX = { width: 300, height: 150 };
-const COMPASS_ARC = 'M20 130a130 130 0 01260 0';
-const COMPASS_PIVOT = { cx: 150, cy: 130, r: 9 };
+const COMPASS_RING = { cx: 150, cy: 75, rx: 118, ry: 46 };
+const COMPASS_PIVOT = { cx: 150, cy: 75, r: 9 };
 /**
- * Where each bearing sits on the arc, keyed on the answer vocabulary itself.
+ * Where each bearing sits on the ring, keyed on the answer vocabulary itself.
  *
  * `Record<Bearing, ...>` rather than a table of its own, so a bearing added to
  * `AspectAnswer` with nowhere to draw it fails to compile. This had been the
  * other way round, with the drawing declaring a second `Bearing` of its own
  * that happened to agree; the two would have parted the first time either side
  * gained a direction.
+ *
+ * Written in compass order, because `Compass` draws them in this table's own
+ * insertion order and the card draws them in that one.
  */
 const BEARING_PLACES: Readonly<Record<Bearing, { readonly cx: number; readonly cy: number }>> = {
-  east: { cx: 60, cy: 86 },
-  south: { cx: 150, cy: 42 },
-  west: { cx: 240, cy: 86 },
+  north: { cx: 150, cy: 121 },
+  east: { cx: 32, cy: 75 },
+  south: { cx: 150, cy: 29 },
+  west: { cx: 268, cy: 75 },
 };
 
 /**
  * How big a bearing is drawn, chosen and not.
  *
- * The chosen one is the prototype's `r="24"` and the other two are `r="19"`,
- * which is a drawing's own coordinate rather than a step of any scale. One
- * table rather than two constants, because a bearing that took its radius from
- * one state and its letter from the other would be a drawing nobody drew.
+ * The chosen one is the card's `r="24"` and the other three are `r="19"`, which
+ * is a drawing's own coordinate rather than a step of any scale. One table
+ * rather than two constants, because a bearing that took its radius from one
+ * state and its letter from the other would be a drawing nobody drew.
+ *
+ * Neither figure moved when the fourth bearing landed, so the reach below is
+ * measured against the same circle it always was.
  *
  * The letter is not here. The card sets it at 19 and 17 inside the drawing, so
  * it would scale with the column and honour neither the type scale nor the
@@ -101,7 +124,7 @@ const BEARING_LOOK = {
   rest: { radius: 19 },
 } as const;
 
-/** How thick the arc and an unchosen bearing are drawn, in dp. */
+/** How thick the ring and an unchosen bearing are drawn, in dp. */
 const COMPASS_STROKE = 3;
 
 /**
@@ -752,10 +775,10 @@ function shareOfBox(units: number, of: number): `${number}%` {
 }
 
 /**
- * The compass: three bearings on an arc, one of them chosen.
+ * The compass: four bearings on a ring, one of them chosen.
  *
  * Each bearing is its own target rather than the whole drawing being one, so a
- * screen reader reads three answers and a finger hits the one it is over. The
+ * screen reader reads four answers and a finger hits the one it is over. The
  * letter inside is not the accessible name: the name is the word, which is what
  * the icon rule requires of a glyph that stands alone.
  *
@@ -764,12 +787,12 @@ function shareOfBox(units: number, of: number): `${number}%` {
  * with one pressable per bearing", and a pressable is what carries the focus
  * ring: a control drawn as an SVG shape with `onPress` on it never reaches
  * `ui/pressable.tsx`, so it has no ring and the import ban cannot see it. The
- * drawing therefore takes no touch prop at all and three targets sit over it.
+ * drawing therefore takes no touch prop at all and the targets sit over it.
  *
  * It was also drawing nothing at all in a browser, which is how this was found:
  * `react-native-web` swaps the element it was asked for when a view carries
  * `accessibilityRole`, so every bearing came out as an HTML `<button>` inside
- * the `<svg>` and painted nothing. A phone drew all three, so the app was right
+ * the `<svg>` and painted nothing. A phone drew them all, so the app was right
  * and only the harness picture was wrong; putting the role on a real control
  * fixes both.
  *
@@ -800,8 +823,8 @@ export function Compass({
         viewBox={`0 0 ${String(COMPASS_BOX.width)} ${String(COMPASS_BOX.height)}`}
         width="100%"
       >
-        <Path
-          d={COMPASS_ARC}
+        <Ellipse
+          {...COMPASS_RING}
           fill="none"
           stroke={color('border.strong', scheme)}
           strokeWidth={COMPASS_STROKE}
@@ -891,9 +914,9 @@ function BearingTarget({
 /**
  * The two colours a bearing's circle is drawn in, chosen and not.
  *
- * The chosen one is filled; the other two are outlined with nothing behind
- * them, which is the prototype's own `fill="none"` and the outline colour the
- * action tokens name. The letter's own colour is not here: it is drawn as real
+ * The chosen one is filled; the other three are outlined with nothing behind
+ * them, which is the card's own `fill="none"` and the outline colour the action
+ * tokens name. The letter's own colour is not here: it is drawn as real
  * text, so it takes it from the stylesheet like every other piece of type.
  *
  * @param chosen - Whether this is the bearing the gardener picked.

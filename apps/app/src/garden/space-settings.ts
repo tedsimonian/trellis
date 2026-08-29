@@ -6,6 +6,7 @@ import {
   type GreenhouseVentilation,
 } from '@trellis/domain';
 
+import { bearingFromDegrees } from '../onboarding/answers';
 import { BEARING_NAME } from '../onboarding/copy';
 
 import {
@@ -142,38 +143,24 @@ function whatIPlanAgainst(space: GardenSpace): SettingsGroup {
 /**
  * Which way the bed faces, in the words the compass itself uses.
  *
- * A gardener who said they were not sure gets the compass's own fourth answer
+ * A gardener who said they were not sure gets the compass's own last answer
  * rather than no row at all, because the caption under the group counts three
  * fixed facts and a bed with two of them would make that sentence false. The
  * bearing is fixed either way: nothing in the product can change it, whether it
  * was answered or not.
  *
+ * `bearingFromDegrees` is the one reading of a stored angle, which is the same
+ * call `add-planting.ts` already makes and for the same reason. This screen kept
+ * a `BEARING_DEGREES` table of its own until 29 August 2026, and the fourth
+ * bearing is what a second copy of that fact cost: north stores nought degrees,
+ * which the private table did not hold, so a gardener who had just described a
+ * north-facing bed would read `Not sure which way` on that bed's own settings.
+ *
  * @param space - The space.
  * @returns The row's own heading.
  */
 function facingRowLabel(space: GardenSpace): string {
-  const bearing = bearingOf(space.aspect_degrees);
-  return BEARING_NAME[bearing];
-}
-
-/** How far round the compass each bearing sits, which is what was stored. */
-const BEARING_DEGREES = { east: 90, south: 180, west: 270 } as const;
-
-/**
- * Which bearing a stored angle is, or the compass's fourth answer.
- *
- * The three the compass offers are the three the app can store, so an angle is
- * matched against them rather than rounded into a sector: onboarding writes one
- * of exactly three figures and a space that answered nothing carries none.
- *
- * @param degrees - What the space carries, or undefined.
- * @returns The bearing, or `not_sure`.
- */
-function bearingOf(degrees: number | undefined): keyof typeof BEARING_NAME {
-  if (degrees === BEARING_DEGREES.east) return 'east';
-  if (degrees === BEARING_DEGREES.south) return 'south';
-  if (degrees === BEARING_DEGREES.west) return 'west';
-  return 'not_sure';
+  return BEARING_NAME[bearingFromDegrees(space.aspect_degrees) ?? 'not_sure'];
 }
 
 /**
