@@ -2,7 +2,6 @@ import type { UnitPreferences } from '@trellis/domain';
 import { Platform } from 'react-native';
 
 import {
-  accountCarriesUnits as realAccountCarriesUnits,
   readUnitPreferences as realReadUnitPreferences,
   writeUnitPreferences as realWriteUnitPreferences,
 } from './unit-preferences-account.ts';
@@ -18,7 +17,7 @@ import {
  * read in a browser answers nothing and a live write would be an unauthenticated
  * call against a real project on every capture.
  *
- * **All three answer nothing rather than an answer.** Nothing is what a phone
+ * **Both answer nothing rather than an answer.** Nothing is what a phone
  * that cannot reach the account gets, and the store's response to it is to draw
  * the device's copy and write nothing, which is exactly the state a picture of
  * the You tab should show: the two rows state what this handset holds. Standing
@@ -32,6 +31,10 @@ import {
  * device copy either way, and a surface about a unit setting would name what the
  * copy holds rather than what the account does.
  *
+ * There was a third until 29 August 2026, standing in for the launch probe that
+ * asked whether the schema carried the write path. The probe is retired; see
+ * `unit-preferences-account.ts`.
+ *
  * **The import above names its own file, and every stand-in does.** See
  * `namesItsOwnFile` in `metro.config.js` for why the rule is written against the
  * request rather than against the file that wrote it.
@@ -40,25 +43,8 @@ import {
 /** True where the harness has to answer for itself rather than delegating. */
 const STANDING_IN = Platform.OS === 'web';
 
-/** What a browser gets for any of the three, which is nothing at all. */
+/** What a browser gets for either of them, which is nothing at all. */
 const OUT_OF_REACH = 'The visual harness cannot reach the account.';
-
-/**
- * Whether the account has anywhere to put the two units.
- *
- * It raises rather than answering no, because answering no would make the copy
- * authoritative and put a browser capture on a different path from the phone.
- * A question that could not be put is what a browser really has, and the store
- * reads that as an account it could not reach, which is the same picture the
- * failed read below already produces.
- *
- * @returns True where the account carries the write path.
- * @throws {Error} When the question could not be put and nothing stood in.
- */
-export async function accountCarriesUnits(): Promise<boolean> {
-  if (STANDING_IN) throw new Error(OUT_OF_REACH);
-  return realAccountCarriesUnits();
-}
 
 /**
  * What the account says this gardener reads their numbers in.

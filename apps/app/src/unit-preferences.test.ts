@@ -7,7 +7,6 @@ import {
   owedPressFrom,
   regionFromLocale,
   sameUnits,
-  schemaHasNoUnitWritePath,
   unitPreferencesFrom,
   unitPreferencesSchema,
   unitWriteOutcomeFrom,
@@ -113,35 +112,6 @@ describe('accountUnitPreferencesFrom', () => {
   it('answers nothing rather than throwing on a shape it does not speak', () => {
     expect(accountUnitPreferencesFrom(null)).toBeNull();
     expect(accountUnitPreferencesFrom({ length_unit_system: 'furlongs' })).toBeNull();
-  });
-});
-
-describe('schemaHasNoUnitWritePath', () => {
-  it('says so for the one code PostgREST uses for a function it cannot find', () => {
-    // Migration 0035 is what creates `set_unit_preferences`, so a project
-    // without it answers this and the store makes the device copy the answer.
-    expect(schemaHasNoUnitWritePath({ code: 'PGRST202' })).toBe(true);
-  });
-
-  it('says nothing of the sort for a network or a session failure', () => {
-    // A refused connection, a timeout and an expired session are statements
-    // about the network or the session rather than about the schema, so none of
-    // them may make the phone hold an answer the account never sees.
-    expect(schemaHasNoUnitWritePath({ code: 'PGRST301' })).toBe(false);
-    expect(schemaHasNoUnitWritePath({ code: '42501' })).toBe(false);
-    expect(schemaHasNoUnitWritePath({})).toBe(false);
-    expect(schemaHasNoUnitWritePath(null)).toBe(false);
-  });
-
-  it('reads the code rather than the message, which is prose', () => {
-    // The wording is a version of PostgREST's to change; the code is the
-    // contract. A message naming the function with no code is not the signal.
-    expect(
-      schemaHasNoUnitWritePath({
-        code: '42883',
-        message: 'Could not find the function public.set_unit_preferences',
-      } as { code: string }),
-    ).toBe(false);
   });
 });
 

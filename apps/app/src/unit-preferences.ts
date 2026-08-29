@@ -120,30 +120,6 @@ const accountRowSchema = z.object({
 });
 
 /**
- * PostgREST's own code for a function the schema cache does not carry.
- *
- * https://docs.postgrest.org/en/v12/references/errors.html
- */
-const FUNCTION_NOT_IN_SCHEMA = 'PGRST202';
-
-/**
- * Whether an answer to the asking call says the account has nowhere to put the
- * units.
- *
- * The code and never the message, because a message is prose a version of
- * PostgREST is free to reword and a code is the contract. Only this one code
- * degrades: a refused connection, a timeout and an expired session are
- * statements about the network or the session rather than about the schema, and
- * `unit-preferences-account.ts` says what the store does with each.
- *
- * @param error - Whatever the asking call answered with, if anything.
- * @returns True where the schema does not carry the write path at all.
- */
-export function schemaHasNoUnitWritePath(error: { readonly code?: string } | null): boolean {
-  return error?.code === FUNCTION_NOT_IN_SCHEMA;
-}
-
-/**
  * The two statuses PostgREST answers before a request reaches the function.
  *
  * 401 is a session it would not accept and 403 is one it accepted and would not
@@ -160,8 +136,8 @@ const REFUSED_AT_THE_DOOR = [401, 403];
  *
  * PostgREST answers a request it carried as far as the schema in the 4xx range:
  * `PGRST202` for a function the schema cache does not carry comes back at 404,
- * and the function's own `P0001` refusal of the null half comes back at 400.
- * Both are the answer this call exists to read.
+ * and the function's own refusal of a value it will not take comes back at 400.
+ * Both are the account answering, which is what this exists to read.
  *
  * https://docs.postgrest.org/en/v12/references/errors.html
  */
@@ -219,9 +195,9 @@ function reachedTheFunction(status: number): boolean {
  * and not being refused.
  *
  * The second is a refusal in the 4xx range that carries a code, which is the
- * function's own `P0001` refusal of the null half at 400 and PostgREST's
- * `PGRST202` for a function it cannot find at 404, less the two statuses a
- * request is stopped at the door with.
+ * function's own refusal at 400 and PostgREST's `PGRST202` for a function it
+ * cannot find at 404, less the two statuses a request is stopped at the door
+ * with.
  *
  * Four things fail that test and each of them used to pass one version of it. A
  * dropped request is answered rather than raised by this client, which is built
@@ -233,11 +209,11 @@ function reachedTheFunction(status: number): boolean {
  * schema cache that has not loaded both answer in front of the function. And a
  * refused session carries a real code on a reply that stopped at the door.
  *
- * Reading any of the four as an answer records that the account carries the
- * units on the strength of something that never asked. On an un-migrated project
- * that is the whole defect back again: the row is then read, and its two column
- * defaults are drawn over a gardener who has been reading imperial since their
- * first screen.
+ * Reading any of the four as an answer reports the account judging a press it
+ * never heard. A garden is a place with no signal in it, so that is the ordinary
+ * case rather than a corner: the gardener would read a failure card for a press
+ * that stopped at the phone, about an account that still holds what it always
+ * did.
  *
  * @param reply - What the client answered with.
  * @returns True where the function itself answered.
@@ -337,10 +313,13 @@ export function sameUnits(left: UnitPreferences, right: UnitPreferences): boolea
  * answer is a row this build does not speak and it is read as no answer at all
  * rather than as half of one.
  *
- * Nothing here reads a value as a column default. A schema still carrying those
- * defaults has no write path either, and `schemaHasNoUnitWritePath` answers that
- * before this is ever called, so a metric and Celsius row is an ordinary answer
- * again.
+ * Nothing here reads a value as a column default, because after 0035 there are
+ * none: the migration drops both, so metric and Celsius in this row is a
+ * gardener's own answer and null is nobody having given one. A project that has
+ * not taken 0035 still carries `0002`'s `metric` and `0009`'s `celsius`, and
+ * this would read them as an answer; `pnpm db:drift` is what says whether a
+ * project is behind, and `use-unit-preferences.ts` says why that is the check
+ * rather than a question the app asks on every launch.
  *
  * @param row - Whatever the read returned.
  * @returns The stored choice, or null where nobody has answered.
