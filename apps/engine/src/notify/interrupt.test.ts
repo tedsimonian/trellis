@@ -119,14 +119,71 @@ describe('composeFrostInterrupt', () => {
   });
 
   it('speaks on the frost night itself, once the pass reaches it', () => {
+    // The same card as above, two days on. The night it is about is the night
+    // the pass is now standing on, so the one breakthrough is spent here.
     const tonight = composeFrostInterrupt({
-      tasks: [frostTask({ window_end: new Date('2027-04-18T23:00:00Z') })],
+      tasks: [frostTask({ window_end: new Date('2027-04-19T00:00:00Z') })],
+      forecast: forecast([day({ date: '2027-04-18' }), day({ date: '2027-04-19' })]),
+      at: new Date('2027-04-18T18:00:00Z'),
+      units: CELSIUS,
+    });
+
+    expect(tonight?.title).toBe('Frost tonight, low of -1°C');
+  });
+
+  it('names the night its own card is about, not the first one in the forecast', () => {
+    // The card is about Sunday. Tonight is frosty too, and the pass has left
+    // this card standing because the replacement for tonight never landed,
+    // which is what `supersessionsHonoured` does rather than filing nothing.
+    // Reading the forecast for a night woke the gardener about tonight, stated
+    // tonight's low over a headline about Sunday, and spent this card's one
+    // claim doing it, so Sunday itself went by in silence.
+    const sunday = frostTask({ window_end: new Date('2027-04-19T00:00:00Z') });
+    const message = composeFrostInterrupt({
+      tasks: [sunday],
+      forecast: forecast([
+        day({ date: '2027-04-16', temperature_min_c: -1 }),
+        day({ date: '2027-04-17', frost_band: 'none', frost_probability: 0 }),
+        day({ date: '2027-04-18', temperature_min_c: -4 }),
+      ]),
+      at: AT,
+      units: CELSIUS,
+    });
+
+    expect(message).toBeNull();
+  });
+
+  it('claims only the cards about the night it names', () => {
+    // One claim per task, granted once. A card about a later night that is
+    // swept up by tonight's warning is a card that can never break through on
+    // the night it is really about.
+    const tonight = frostTask({ id: 'task-tonight' });
+    const sunday = frostTask({
+      id: 'task-sunday',
+      window_end: new Date('2027-04-19T00:00:00Z'),
+    });
+    const message = composeFrostInterrupt({
+      tasks: [tonight, sunday],
       forecast: forecast([day({ date: '2027-04-16' }), day({ date: '2027-04-18' })]),
       at: AT,
       units: CELSIUS,
     });
 
-    expect(tonight?.title).toBe('Frost tonight, low of -1°C');
+    expect(message?.taskIds).toEqual(['task-tonight']);
+  });
+
+  it('says nothing where the forecast no longer covers the card night', () => {
+    // A card can outlive the row it was raised from, and the title has to state
+    // that night's low. Reaching for a neighbouring row would be the product
+    // stating a figure it never read for the night it is naming.
+    expect(
+      composeFrostInterrupt({
+        tasks: [frostTask()],
+        forecast: forecast([day({ date: '2027-04-17' })]),
+        at: AT,
+        units: CELSIUS,
+      }),
+    ).toBeNull();
   });
 
   it('counts the night on the calendar the garden keeps, not the one the engine keeps', () => {

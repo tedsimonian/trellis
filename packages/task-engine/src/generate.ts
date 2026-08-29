@@ -2471,6 +2471,15 @@ const NO_FROST_WINDOW_LEFT = null;
  * draws for a weather job and the shape `apps/app/src/day/window.ts` already
  * reads: the event is the window's final day and the hatch sits on it.
  *
+ * **So this window is where the card states which night it is about**, and
+ * `lastUsableDate` is the one reading of it. The card says no night in words,
+ * `frost-supersession.ts` decides what a fresher warning replaces by reading
+ * this, and since 29 August 2026 `apps/engine/src/notify/interrupt.ts` names
+ * the night of its one push by reading it too. A second reading is what that
+ * module used to make, walking the forecast for its first protective row, and
+ * the two named different nights for one frost whenever the pass left a card
+ * about a later night standing.
+ *
  * **Both ends are calendar days at their own midnight, and deliberately not
  * instants.** Dusk is a time of day and nothing here holds one: a share of the
  * day is what `instantWithinDay` turns into a local time, so the hour a frost
