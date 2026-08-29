@@ -2,7 +2,7 @@ import type { CapabilityTier, Urgency } from '@trellis/domain';
 
 import { meetsTier } from './capabilities.js';
 import type { ModelRegistry } from './load.js';
-import type { ModelDescriptor, PurposeEntry } from './registry.js';
+import { judgementShare, type ModelDescriptor, type PurposeEntry } from './registry.js';
 import { DEGRADED_PROMOTION_URGENCY, type AgentPurposeId } from './ports.js';
 
 /** Why a model in a purpose's ladder was passed over. */
@@ -87,6 +87,11 @@ function rejection(
  * A purpose that sets no bar accepts any admitted model; one that sets a bar
  * and finds no score treats the absence as a failure, because an unmeasured
  * model is not a model that passed.
+ *
+ * The share is over the rounds the provider answered, so a run that lost a
+ * round to an outage neither helps nor hurts the model it was measuring. A run
+ * that lost every round leaves nothing measured at all, and that is the same
+ * absence as never having been scored rather than a score of nought.
  */
 function judgementRejection(
   model: ModelDescriptor,
@@ -99,12 +104,19 @@ function judgementRejection(
   if (score === null) {
     return { modelId, reason: 'judgement_too_low', detail: 'never scored on the judgement cases' };
   }
-  const share = score.correct / score.cases;
+  const share = judgementShare(score);
+  if (share === null) {
+    return {
+      modelId,
+      reason: 'judgement_too_low',
+      detail: `every one of ${String(score.unanswered)} judgement rounds failed at the provider`,
+    };
+  }
   if (share >= bar) return null;
   return {
     modelId,
     reason: 'judgement_too_low',
-    detail: `${String(score.correct)} of ${String(score.cases)} against a bar of ${bar.toFixed(2)}`,
+    detail: `${String(score.correct)} of ${String(score.answered)} answered against a bar of ${bar.toFixed(2)}`,
   };
 }
 

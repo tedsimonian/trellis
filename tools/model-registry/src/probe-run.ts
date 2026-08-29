@@ -56,7 +56,13 @@ async function idsUnder(provider: string): Promise<readonly string[]> {
 export interface ProbedModel {
   readonly modelId: string;
   readonly record: ConformanceRecord;
-  /** The judgement cases it got wrong, each with what it said, for the operator. */
+  /**
+   * The judgement rounds it did not get right, each with what was seen.
+   *
+   * A round lost at the provider is in this list and says so, rather than being
+   * hidden: it costs the run a round of evidence, and only the person watching
+   * can decide whether that is worth re-running.
+   */
   readonly judgementFailures: readonly string[];
 }
 
@@ -88,7 +94,12 @@ export async function probeModel(
   }
 
   const judged = await scoreJudgement(adapter, modelId, REVIEW_MAX_OUTPUT_TOKENS);
-  onProgress(`  judgement: ${String(judged.score.correct)} of ${String(judged.score.cases)}`);
+  const { correct, answered, unanswered } = judged.score;
+  // The two figures are said apart, because "17 of 18" and "17 of 17, one round
+  // lost at the provider" are the same model and a different measurement, and a
+  // person watching a long run is the only one who can decide to run it again.
+  const lost = unanswered === 0 ? '' : `, ${String(unanswered)} unanswered at the provider`;
+  onProgress(`  judgement: ${String(correct)} of ${String(answered)} answered${lost}`);
   return {
     modelId,
     record: conformanceFrom(outcomes, judged.score),

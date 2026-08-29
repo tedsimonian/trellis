@@ -723,7 +723,18 @@ The judgement scorer sets it too, because a score taken at a different temperatu
 **Change the review prompt or the review call and the committed conformance is stale.**
 `SUITE_VERSION` in `probe.ts` and `PROBE_SUITE_VERSION` in `load.ts` move together, and `loadModelRegistry` refuses a `conformance.json` measured by another suite rather than trusting it, so the bump and `pnpm agent:probe` are one piece of work.
 As of suite 3 the record carries every judgement case in every round rather than two totals, so which case a model missed is a fact a check can read instead of a sentence in `packages/agent/README.md` that a reader has to trust.
-`cases` and `correct` are that list counted and nothing derives them from it, which is what makes a record whose totals disagree with its own outcomes a record somebody hand-edited.
+`answered`, `correct` and `unanswered` are that list counted and nothing derives them from it, which is what makes a record whose totals disagree with its own outcomes a record somebody hand-edited.
+
+**A round the provider never answered is a third outcome, and it is out of the denominator rather than counted as a wrong answer.**
+Suite 4, on 29 August 2026.
+The adapter tells a `call_failed` transport failure from an `output_rejected` answer that broke its own contract, and the scorer recorded both as `correct: false`, so a gateway outage during one round of `frost-protection-stands` could push a model under `min_judgement_score` and make the ladder refuse a routing choice on the strength of a network failure.
+**The same defect ran the other way in the adapter and was found by the first corrected run.**
+`failureFrom` in `packages/agent/src/adapters/gateway.ts` classified every error but two as a transport failure, and `AI_NoOutputGeneratedError` is not one: the AI SDK throws it from its own `output` getter when the call completed and the model returned nothing, which is a model answering badly rather than a network that dropped.
+So the run of 29 August 2026 recorded `openai/gpt-5-nano` returning nothing as an outage and credited it a round it had lost, which is this defect pointed at the model's advantage rather than at its cost.
+The three errors that mean the model answered unusably are named together there, and nothing else in the layer branches on the kind, so the classification is read only by what a run records.
+The same body of work already drew the opposite distinction and said so: the four-arm experiment in `packages/agent/README.md` states one arm over nine runs rather than twelve, because "a run that failed at the provider is left out of both sides of its arm rather than counted as a veto".
+`unanswered` is what the record now says, `judgementShare` in `packages/agent/src/registry.ts` is the one division every reader takes, and a schema failure stays a wrong answer because a model that answered unusably did answer.
+**So `min_judgement_score: 0.94` is a share of the rounds the provider answered**, and two gates keep that from being a thinner claim than the figure it replaces: `judgementShare` answers null where nothing was answered, which the router reads as a model that was never scored rather than as a score of nought, and `registry.test.ts` refuses a review rung whose run did not answer every one of the six cases at least once, because a share taken over a set missing the frost case is a different measurement rather than a smaller sample of the same one.
 
 ## The engine
 

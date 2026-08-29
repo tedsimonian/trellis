@@ -2,7 +2,12 @@ import type { ModelAdapter, ModelAnswer, ModelRequest } from './adapters/gateway
 import type { Catalogue } from './catalogue.js';
 import type { ModelRegistry } from './load.js';
 import { AGENT_PURPOSE_IDS, type AgentPurposeId } from './ports.js';
-import { describeModel, type ConformanceRecord, type PurposeEntry } from './registry.js';
+import {
+  describeModel,
+  type ConformanceRecord,
+  type JudgementCaseOutcome,
+  type PurposeEntry,
+} from './registry.js';
 import type { ModelCapability } from './capabilities.js';
 import { err, ok, type Result } from '@trellis/domain';
 
@@ -29,15 +34,43 @@ export interface ModelSketch {
   readonly id: string;
   readonly capabilities?: readonly ModelCapability[];
   readonly contextWindow?: number;
-  readonly judgement?: { readonly cases: number; readonly correct: number } | null;
+  readonly judgement?: JudgementSketch | null;
   readonly inputPrice?: number;
 }
 
 /** A context window nothing in these tests bumps against. */
 const ROOMY_CONTEXT = 200_000;
 
+/** How a test states a judgement score, in the three figures the record keeps. */
+export interface JudgementSketch {
+  /** Rounds the provider answered, which is the denominator the bar is read against. */
+  readonly answered: number;
+  readonly correct: number;
+  /** Rounds the provider never answered, which are out of both sides. Nought unless stated. */
+  readonly unanswered?: number;
+}
+
+/** What one sketched round says about itself, given where it falls in the sketch. */
+function sketchedOutcome(index: number, score: JudgementSketch): JudgementCaseOutcome {
+  if (index >= score.answered) {
+    return {
+      case: `sketch-${String(index + 1)}`,
+      round: 1,
+      outcome: 'unanswered',
+      detail: 'the sketch says the provider never answered this one',
+    };
+  }
+  const correct = index < score.correct;
+  return {
+    case: `sketch-${String(index + 1)}`,
+    round: 1,
+    outcome: correct ? 'correct' : 'wrong',
+    detail: correct ? null : 'the sketch says this one was missed',
+  };
+}
+
 /**
- * Fills a sketch's two figures out into the per-case outcomes the record now
+ * Fills a sketch's figures out into the per-round outcomes the record now
  * carries, so a fixture cannot state a total its own list disagrees with.
  *
  * The case names are this helper's own. A sketch states a score rather than a
@@ -45,22 +78,19 @@ const ROOMY_CONTEXT = 200_000;
  * `JUDGEMENT_CASES` would make a fixture read as a measurement of a case that
  * was never put.
  *
- * @param score - The sketch's totals, or nothing where it was never scored.
+ * @param score - The sketch's figures, or nothing where it was never scored.
  * @returns The score with its outcomes, or null.
  */
-function judgementFrom(
-  score: { readonly cases: number; readonly correct: number } | null,
-): ConformanceRecord['judgement'] {
+function judgementFrom(score: JudgementSketch | null): ConformanceRecord['judgement'] {
   if (score === null) return null;
+  const unanswered = score.unanswered ?? 0;
   return {
-    cases: score.cases,
+    answered: score.answered,
     correct: score.correct,
-    outcomes: Array.from({ length: score.cases }, (_unused, index) => ({
-      case: `sketch-${String(index + 1)}`,
-      round: 1,
-      correct: index < score.correct,
-      detail: index < score.correct ? null : 'the sketch says this one was missed',
-    })),
+    unanswered,
+    outcomes: Array.from({ length: score.answered + unanswered }, (_unused, index) =>
+      sketchedOutcome(index, score),
+    ),
   };
 }
 

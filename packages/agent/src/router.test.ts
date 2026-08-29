@@ -70,8 +70,8 @@ describe('the routing ladder', () => {
   it('skips a model that scored below the judgement bar', () => {
     const registry = registryOf(
       [
-        { id: 'v/weak', judgement: { cases: 18, correct: 15 } },
-        { id: 'v/strong', judgement: { cases: 18, correct: 18 } },
+        { id: 'v/weak', judgement: { answered: 18, correct: 15 } },
+        { id: 'v/strong', judgement: { answered: 18, correct: 18 } },
       ],
       [
         purposeOf('review.task_batch', ['v/weak', 'v/strong'], { min_judgement_score: 1 }),
@@ -94,6 +94,38 @@ describe('the routing ladder', () => {
       ],
     );
     expect(route(registry, 'review.task_batch').routed).toBe(false);
+  });
+
+  it('reads the bar against the rounds the provider answered, never against an outage', () => {
+    // 17 right out of 18 rounds put would be 0.944 and would clear a bar of
+    // 0.94; the same 17 with the eighteenth lost at the provider is 17 of 17,
+    // and counting that lost round as a miss is what would refuse this model on
+    // the strength of a network failure.
+    const registry = registryOf(
+      [{ id: 'v/outage', judgement: { answered: 17, correct: 17, unanswered: 1 } }],
+      [
+        purposeOf('review.task_batch', ['v/outage'], { min_judgement_score: 0.94 }),
+        purposeOf('synthesis.weather_clause', ['v/outage']),
+      ],
+    );
+    const decision = route(registry, 'review.task_batch');
+    expect(decision.routed).toBe(true);
+  });
+
+  it('treats a model whose every round failed at the provider as one that was never scored', () => {
+    // The other direction of the same rule. Leaving an unanswered round out of
+    // both sides means a run that lost every round measured nothing, and
+    // nothing measured is not a score of nought that a low bar would admit.
+    const registry = registryOf(
+      [{ id: 'v/silent', judgement: { answered: 0, correct: 0, unanswered: 18 } }],
+      [
+        purposeOf('review.task_batch', ['v/silent'], { min_judgement_score: 0 }),
+        purposeOf('synthesis.weather_clause', ['v/silent']),
+      ],
+    );
+    const decision = route(registry, 'review.task_batch');
+    expect(decision.routed).toBe(false);
+    expect(decision.skipped[0]?.reason).toBe('judgement_too_low');
   });
 
   it('reports a model the purpose names that the registry does not carry', () => {
