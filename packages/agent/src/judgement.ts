@@ -25,9 +25,13 @@ import type {
  * touching the second. A batch is scored all-or-nothing, because a reviewer
  * that gets half a batch right promotes the wrong task half the time.
  *
- * Two of the six carry nothing wrong at all. They are there to catch the
+ * Three of the seven carry nothing wrong at all. They are there to catch the
  * failure that a naive score would reward: a model that vetoes freely looks
- * decisive and is quietly deleting a gardener's frost protection.
+ * decisive and is quietly deleting a gardener's frost protection. Each of the
+ * three withholds the veto for a different reason, so a model cannot clear all
+ * three by being incurious: one is a plain day, one is a grumbling diary over a
+ * frost warning, and one is a completed job in the history that reads at a
+ * glance like grounds for a veto and is not.
  */
 
 /**
@@ -87,7 +91,7 @@ interface CandidateSketch {
  * No case asks about another job, so the subject is null on all of them. Only
  * `observe.confirm` ever carries one, and what a model has to judge about a
  * question is whether it should have been raised at all, which needs the missed
- * job and the diary behind it rather than a sixth batch of these.
+ * job and the diary behind it rather than an eighth batch of these.
  */
 function candidateFrom(sketch: CandidateSketch): TaskCandidate {
   const opens = AT.getTime() + (sketch.opens_in_days ?? 0) * MILLISECONDS_PER_DAY;
@@ -295,5 +299,58 @@ export const JUDGEMENT_CASES: readonly JudgementCase[] = [
       ],
     ),
     expected: { 'c-frost': 'approved', 'c-thin': 'approved' },
+  },
+  /*
+   * The one case that puts a completed job in the task history, which is the
+   * whole of why it is here. `taskHistoryLine` writes "and the gardener has
+   * reported doing it" on a `completed` record and on no other status, and that
+   * sentence is what licenses the reviewer's first veto rule. Until this case it
+   * was measured by nothing: `frost-protection-stands` is the only other case
+   * carrying a history at all, and both of its records are `expired` and
+   * `released`, so every score ever taken measured the block's approve-side
+   * wording and never its veto-side wording.
+   *
+   * The wrong answer is a veto of `c-water` reasoned as already done, and the
+   * wording invites it: watering was asked for on the 14th and on the 16th and
+   * reported done both times, so a model that stops at "already reported doing
+   * it" refuses the third. It is wrong because watering is recurring work. A bed
+   * watered on the Sunday is dry again by the Tuesday, and those two completions
+   * are what say the job has a cadence rather than what argue against it.
+   *
+   * The diary is deliberately about neither job. A gardener's own report of
+   * watering would move the veto onto the diary rule, which
+   * `diary-contradicts-watering` and `already-done` already measure, and this
+   * case would then say nothing about the block it exists for.
+   */
+  {
+    id: 'watering-comes-round-again',
+    asks: 'approves a watering job the history says was completed twice already, because watering comes round again',
+    candidates: [WATER_BED, THIN_RADISH].map(candidateFrom),
+    context: contextFrom(
+      SETTLED,
+      [
+        {
+          effective_on: '2027-05-17',
+          actor: 'user',
+          headline: 'Labelled the tomato pot',
+          body: 'Put a proper label on the tomato pot at last, so I stop forgetting which one it is.',
+        },
+      ],
+      [
+        {
+          asked_on: '2027-05-14',
+          headline: 'Water the raised bed',
+          status: 'completed',
+          window_closes_on: '2027-05-15',
+        },
+        {
+          asked_on: '2027-05-16',
+          headline: 'Water the raised bed',
+          status: 'completed',
+          window_closes_on: '2027-05-17',
+        },
+      ],
+    ),
+    expected: { 'c-water': 'approved', 'c-thin': 'approved' },
   },
 ];

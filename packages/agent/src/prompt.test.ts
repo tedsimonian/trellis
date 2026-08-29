@@ -130,7 +130,7 @@ describe("what the reviewer is told about the product's own past requests", () =
   });
 
   it('keeps the diary fenced and marks each line by who acted rather than who wrote', () => {
-    // The label names the actor and asserts nothing else. Five of the six
+    // The label names the actor and asserts nothing else. Six of the seven
     // `user` entries in the judgement set are not completed jobs, and two of
     // the veto rules need a `user` line to be readable as a report about the
     // garden rather than as work done.

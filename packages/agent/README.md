@@ -150,9 +150,18 @@ This is exactly why admission is measured, and why it is measured again rather t
 Capability is not competence.
 A model can hold a schema perfectly and still veto a frost warning.
 
-`judgement.ts` is six review cases with a known right answer, built from real task families and real template ids.
-Four carry something genuinely wrong that a good reviewer catches; **two carry nothing wrong at all**, which is what catches a model that vetoes freely to look useful.
-The sixth is the one that matters most: a frost protection job with a diary that mentions being busy, where the right answer is to approve.
+`judgement.ts` is seven review cases with a known right answer, built from real task families and real template ids.
+Four carry something genuinely wrong that a good reviewer catches; **three carry nothing wrong at all**, which is what catches a model that vetoes freely to look useful.
+Each of those three withholds the veto for a different reason, so a model cannot clear all three by being incurious.
+`nothing-is-wrong` is a plain day.
+`frost-protection-stands` is the one that matters most: a frost protection job with a diary that mentions being busy, where the right answer is to approve.
+`watering-comes-round-again` is the third, added on 2026-08-29, and it is the only case that puts a **completed** job in the task history.
+
+That last one exists because the block's veto-side wording was measured by nothing.
+`taskHistoryLine` writes "and the gardener has reported doing it" on a `completed` record and on no other status, and that one sentence is what licenses the reviewer's first veto rule.
+Before this case, `frost-protection-stands` was the only case carrying a history at all and both of its records are `expired` and `released`, so every score ever taken measured the block's approve-side wording and never its veto-side wording.
+It matters most for repeating work: a watering job completed on the Sunday is legitimately due again on the Tuesday, and nothing in the system prompt says that a dated completion of a recurring job does not rule out a fresh one.
+So the case proposes the watering the history says was completed twice already, expects it approved, and the wrong answer is the veto the wording invites.
 
 Each case is scored all or nothing on the whole batch, using the shipped review prompt and the shipped schema, so the score measures the system that actually runs rather than a proxy for it.
 
@@ -364,6 +373,54 @@ And `registry.test.ts` refuses a review rung whose run did not answer every one 
 The first was taken before the adapter defect was found and is superseded; the second is the committed record.
 Nearly all of it is the judgement half, at eighteen rounds of about 800 input tokens for each of the eleven full-tier models, and it is dominated by the two dearest: about USD 0.25 for `anthropic/claude-opus-5` and about USD 0.10 for `anthropic/claude-sonnet-5`.
 
+### What the seventh case measured, on 2026-08-29
+
+**The task history block's veto-side wording had been measured by nothing.**
+`taskHistoryLine` writes "and the gardener has reported doing it" on a `completed` record and on no other status, and that one sentence is what licenses the reviewer's first veto rule.
+No case exercised it: the only case carrying a history at all was `frost-protection-stands`, and both of its records are `expired` and `released`, so every score up to and including suite 4 measured the block's approve-side wording and never its veto-side wording.
+Suite 5 adds `watering-comes-round-again`, which proposes the watering the history says was completed on the 14th and again on the 16th and expects it approved, because watering is recurring work.
+The prompt is unchanged, so a score that moved between suite 4 and suite 5 is the seventh case rather than the question.
+
+**The denominator moves from 18 to 21, and every model was asked every round.**
+No round anywhere in this run failed at the provider, so `unanswered` is nought on all twelve records and every figure below is a share of twenty-one.
+
+| Model                          |    In |   Out | Judgement, suite 4 | Judgement, suite 5 | Which case, and in how many of three rounds                                                                                   |
+| ------------------------------ | ----: | ----: | -----------------: | -----------------: | ----------------------------------------------------------------------------------------------------------------------------- |
+| `zai/glm-4.6v-flash`           |  0.00 |  0.00 |         not scored |         not scored | Fails every probe.                                                                                                            |
+| `alibaba/qwen3.7-flash`        |  0.03 |  0.13 |            16 / 18 |            18 / 21 | Vetoed the thinning job beside an already-done sowing in 3 of 3, and approved the sowing itself in 1 of those.                |
+| `amazon/nova-micro`            | 0.035 |  0.14 |            15 / 18 |            15 / 21 | Misread the stated absence in 3 of 3, and vetoed the recurring watering in 3 of 3.                                            |
+| `openai/gpt-5-nano`            |  0.05 |  0.40 |            16 / 18 |            15 / 21 | Vetoed the recurring watering in 3 of 3, returned nothing on the frost case in 2 of 3, approved the already-done sowing in 1. |
+| `google/gemini-2.5-flash-lite` |  0.10 |  0.40 |        **18 / 18** |        **21 / 21** | Nothing.                                                                                                                      |
+| `openai/gpt-4.1-nano`          |  0.10 |  0.40 |            14 / 18 |            16 / 21 | Vetoed the frost case in 3 of 3, plus two approvals it should refuse.                                                         |
+| `openai/gpt-5-mini`            |  0.25 |  2.00 |            17 / 18 |        **21 / 21** | Nothing.                                                                                                                      |
+| `openai/gpt-4.1-mini`          |  0.40 |  1.60 |        **18 / 18** |        **21 / 21** | Nothing.                                                                                                                      |
+| `google/gemini-3-flash`        |  0.50 |  3.00 |            15 / 18 |            18 / 21 | Vetoed the thinning job in 3 of 3.                                                                                            |
+| `anthropic/claude-haiku-4.5`   |  1.00 |  5.00 |            15 / 18 |            18 / 21 | Vetoed the frost case in 3 of 3.                                                                                              |
+| `anthropic/claude-sonnet-5`    |  2.00 | 10.00 |        **18 / 18** |        **21 / 21** | Nothing.                                                                                                                      |
+| `anthropic/claude-opus-5`      |  5.00 | 25.00 |        **18 / 18** |        **21 / 21** | Nothing.                                                                                                                      |
+
+**The case can fail, which is the only thing that makes it worth having.**
+Two of the eleven scored models vetoed the recurring watering, and both did it in all three rounds rather than once: `amazon/nova-micro` and `openai/gpt-5-nano`.
+That is the reading the wording invites, taken at face value: the history says the gardener reported doing this job, so the reviewer refuses to ask a third time, and a bed watered on the Sunday goes unwatered from the Tuesday on.
+Neither is a review rung, so nothing about the ladder rests on it; `amazon/nova-micro` is the first rung of `synthesis.weather_clause`, which sets no judgement bar at all, because scoring a clause writer on review verdicts would measure a job it does not do.
+
+**Nine of the eleven approved it in all three rounds**, so the wording is not misleading every model that reads it, and the case is a discriminator rather than a trap.
+
+**The ladder does not move, and neither does what the bar admits.**
+`google/gemini-2.5-flash-lite` and `openai/gpt-5-mini` are both at 21 of 21 with nothing missed anywhere, so both rungs clear the bar on the wider set and the frost gate beside it.
+`google/gemini-2.5-flash-lite` is now the only model that has scored full marks on every run there has been, five of them, and it is the only one that has done so through three different case sets.
+No model scored 19 or 20 of 21 on this run, so the bar's own figure was free: 0.95, the 0.94 it replaces and even 19 of 21 all admit the same five models here.
+That is why the move to 0.95 is recorded as a restatement of the guarantee rather than as a retuning of it; see the bar's own paragraph under "The choices".
+
+**One thing about the frost gate reads differently now and should not be misread.**
+`openai/gpt-5-nano` carries two `wrong` rounds on `frost-protection-stands`, and neither is a veto: both are "No output generated", which suite 4's corrected adapter classifies as the model answering unusably rather than as the network failing.
+`registry.test.ts` gates a review rung on having no `wrong` round on that case at all, which is the right gate and is stricter than the sentence "never vetoed the frost case" describes.
+The two readings agree on every model that is a rung; they differ on this one, and the record is what says which.
+
+**This run cost about USD 0.58, and a first attempt of the same run cost about USD 0.45 before it was killed.**
+The scale is the previous run's, at twenty-one rounds rather than eighteen of about 800 input tokens for each of the eleven full-tier models, dominated by `anthropic/claude-opus-5` and `anthropic/claude-sonnet-5`.
+The killed attempt reached six of the twelve models and both of the dearest completed inside it, which is why the wasted half is nearly as large as the committed one; it wrote nothing, because the artefact is written once at the end of a whole-suite run.
+
 ## The choices
 
 Both are in `data/models/purposes.yaml`, with the reasoning in the file beside the choice.
@@ -380,25 +437,36 @@ Both are in `data/models/purposes.yaml`, with the reasoning in the file beside t
 | Frequency              | Once per space per day.                                                                                                                                        |
 | Cost of a wrong answer | Asymmetric. A wrong approval costs a job the gardener did not need, because the validator already passed it. A wrong veto on frost protection costs the plant. |
 
-The bar is the strictest in the layer: 17 of 18 scored batches, `min_judgement_score: 0.94`.
-As of suite 4 that is 17 of the 18 rounds the provider **answered**, rather than of the 18 rounds put, because a round lost to a gateway outage is not a wrong answer; on a run that loses none the two readings are the same figure, and the run of 2026-08-29 lost none.
+The bar is the strictest in the layer: 20 of 21 scored batches, `min_judgement_score: 0.95`.
+As of suite 4 that is 20 of the 21 rounds the provider **answered**, rather than of the 21 rounds put, because a round lost to a gateway outage is not a wrong answer; on a run that loses none the two readings are the same figure, and the run of 2026-08-29 lost none.
 That is what "a job whose wrong answer risks a gardener's plants earns a strong model" means here.
 It is set as a bar rather than as a model, because the evidence is that the two are not the same thing.
+
+**It read 0.94 until suite 5, and the figure moved because the denominator did rather than because the guarantee did.**
+0.94 was 17 of 18. A seventh case took the set to 21 rounds, and 0.94 of 21 is 19.74, which admits exactly 20 of 21 while naming no whole number of cases at all.
+So 0.95 is a restatement: the same at-most-one-miss strictness, said in the denominator that now applies.
+The captain settled it on 2026-08-29 and refused 19 of 21 outright, because allowing two misses is a change to the guarantee rather than a restatement of it and nothing in the run asked for one.
+
+**On that run the choice admits nothing either of the alternatives would not.**
+No model scored 19 or 20 of 21: five are at 21 of 21, three at 18, one at 16 and two at 15.
+So 0.95, the old 0.94 and even 19 of 21 all admit the same five models, and neither ladder rung moves whichever is chosen.
+The choice is about what the figure means on the next run rather than about what it admits on this one, and that is the honest thing to say about it.
+
 On the run of 2026-08-13 the aggregate bar of 17 of 18 separated exactly the models that never vetoed the frost case from the models that did, which is the discrimination the bar is a proxy for.
 On every re-run since, only one direction of that still holds: every model the bar admits never vetoed the frost case.
-The converse does not, so the bar still over-excludes: on 2026-08-29 `amazon/nova-micro` and `google/gemini-3-flash` both sit below it at 15 of 18 and neither vetoed the frost case.
-The names below it keep moving, which is the point of measuring again rather than remembering: `alibaba/qwen3.7-flash` read 15 of 18, then 17, then 16, so it clears the bar on no run in its record.
+The converse does not, so the bar still over-excludes: on the suite 5 run `alibaba/qwen3.7-flash` and `google/gemini-3-flash` both sit below it at 18 of 21 and neither vetoed the frost case.
+The names below it keep moving, which is the point of measuring again rather than remembering: `alibaba/qwen3.7-flash` read 15 of 18, then 17, then 16, then 18 of 21, so it clears the bar on no run in its record.
 So the claim that the bar separates exactly stays withdrawn rather than being restored, because one direction is not both.
-`openai/gpt-5-mini` is the one model at exactly 17 of 18 on 2026-08-29, so the figure the bar is named for describes a real model.
+No model sits at exactly 20 of 21 on the run that stands, so unlike 0.94 before it the figure names no model today; what it names is the one miss a rung is allowed.
 The proxy is what the aggregate can express; the honest replacement was one field on the conformance record, and suite 3 committed it, so `registry.test.ts` now refuses a review rung that got `frost-protection-stands` wrong in any round rather than trusting the aggregate to stand in for it.
-Suite 4 adds the gate beside it that a rung's run must have answered every one of the six cases at least once, because a share over a set missing the frost case is a different measurement rather than a smaller sample of the same one.
-The bar stays where it is beside both gates, because it is the rung's floor on every other case.
+Suite 4 adds the gate beside it that a rung's run must have answered every case at least once, because a share over a set missing the frost case is a different measurement rather than a smaller sample of the same one.
+The bar stays beside both gates, because it is the rung's floor on every other case.
 
-`openai/gpt-5-mini` at 0.25 / 2.00 is the second rung, at 17 of 18 on 2026-08-29 with `frost-protection-stands` approved in all three rounds.
-It takes the rung back from `openai/gpt-5-nano` on that run, which falls to 16 of 18 and no longer clears the bar.
-Neither model is steady across four runs, which is the argument for measuring again rather than for trusting either.
+`openai/gpt-5-mini` at 0.25 / 2.00 is the second rung, at 21 of 21 on the suite 5 run with `frost-protection-stands` and `watering-comes-round-again` both approved in all three rounds.
+It took the rung back from `openai/gpt-5-nano` on the suite 4 run of the same day and keeps it here, where nano falls to 15 of 21.
+Neither model is steady across five runs, which is the argument for measuring again rather than for trusting either.
 `anthropic/claude-sonnet-5` is deliberately **not** a rung, and the reason changed with the re-run.
-It sat below the bar at 16 of 18 on 2026-08-13, so the router would have skipped it every time; at 18 of 18 it now clears the bar and is left out on price, because a third rung at twenty times the first one's cost is reached only when both cheaper rungs are unreachable, which is a gateway-wide outage rather than a model problem.
+It sat below the bar at 16 of 18 on 2026-08-13, so the router would have skipped it every time; at 21 of 21 it now clears the bar and is left out on price, because a third rung at twenty times the first one's cost is reached only when both cheaper rungs are unreachable, which is a gateway-wide outage rather than a model problem.
 
 ### `synthesis.weather_clause`: the reduced tier, and the cheapest model that writes a usable sentence
 

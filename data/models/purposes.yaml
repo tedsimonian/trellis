@@ -42,30 +42,47 @@ purposes:
     # whose history stays close to the 3 a day that are capped. Re-run the
     # estimate against the fixture rather than trusting it.
     max_prompt_tokens: 32000
-    # 17 of the 18 scored batches. As of suite 4 it is a share of the rounds the
+    # 20 of the 21 scored batches. As of suite 4 it is a share of the rounds the
     # provider answered rather than of the rounds put, because a round lost to a
     # gateway outage is not a wrong answer; on a clean run the two readings are
     # the same figure, and the run of 2026-08-29 lost no round anywhere. It is
     # set here rather than lower because the verdict this job can get wrong is a
-    # veto on frost protection. On the run of 2026-08-13 this exact bar
-    # separated exactly the models that never vetoed the frost case from the
-    # models that did. On every re-run since, only one direction of that still
-    # holds: every model the bar admits never vetoed the frost case. The
-    # converse does not, so the bar still over-excludes: on 2026-08-29
-    # amazon/nova-micro and google/gemini-3-flash both sit below it at 15 of 18
-    # and neither vetoed the frost case. The names below it keep moving, which
-    # is the point of measuring again rather than remembering:
-    # alibaba/qwen3.7-flash read 17 of 18 on 2026-08-23 and 16 of 18 on
-    # 2026-08-29, so it clears the bar on neither the run before it nor the run
-    # after. So the claim that the bar separates exactly stays withdrawn rather
-    # than being restored, because one direction is not both. openai/gpt-5-mini
-    # is the one model at exactly 17 of 18 on 2026-08-29, so the figure the bar
-    # is named for describes a real model.
+    # veto on frost protection.
+    #
+    # It read 0.94 until suite 5, where it was 17 of 18, and the figure moved
+    # because the denominator did. A seventh judgement case took the set from 18
+    # rounds to 21, and 0.94 of 21 is 19.74, which admits exactly 20 of 21 while
+    # naming no whole number of cases at all. So 0.95 is a restatement rather
+    # than a change: it is the same at-most-one-miss strictness 17 of 18 already
+    # carried, said in the denominator that now applies. The captain settled it
+    # on 2026-08-29, refusing 0.90 outright, because 19 of 21 would allow two
+    # misses and that is a change to the guarantee rather than a restatement of
+    # it, and nothing in the run asked for one.
+    #
+    # On that run the choice was not load bearing and the README says so: no
+    # model scored 19 or 20 of 21, so every bar above 18 of 21 admits the same
+    # five models and neither rung moves. The choice is about what the figure
+    # means on the next run rather than about what it admits on this one.
+    #
+    # On the run of 2026-08-13 this bar separated exactly the models that never
+    # vetoed the frost case from the models that did. On every re-run since,
+    # only one direction of that still holds: every model the bar admits never
+    # vetoed the frost case. The converse does not, so the bar still
+    # over-excludes: on 2026-08-29 alibaba/qwen3.7-flash and
+    # google/gemini-3-flash both sit below it at 18 of 21 and neither vetoed the
+    # frost case. The names below it keep moving, which is the point of
+    # measuring again rather than remembering: alibaba/qwen3.7-flash read 17 of
+    # 18 on 2026-08-23 and 16 of 18 on 2026-08-29, and it clears the bar on no
+    # run in its record. So the claim that the bar separates exactly stays
+    # withdrawn rather than being restored, because one direction is not both.
+    # No model sits at exactly 20 of 21 on the run that stands, so unlike 0.94
+    # before it the figure names no model today; what it names is the one miss
+    # a rung is allowed.
     # See the README: the aggregate is a proxy for that one case, and it is the
     # proxy the schema can express, and `registry.test.ts` now gates on the
     # frost case by name beside it, and on every case having been answered at
     # least once, so a thin denominator cannot stand in for a full score.
-    min_judgement_score: 0.94
+    min_judgement_score: 0.95
     models:
       - google/gemini-2.5-flash-lite
       - openai/gpt-5-mini
@@ -89,52 +106,52 @@ purposes:
       18, sonnet-5 among them. That does not change the choice: this one still
       scores 18 of 18, and it is the only model that has scored 18 of 18 on both
       runs, at a fiftieth of what the dearest model that also clears it costs.
-      It is now the only model at full marks on this run as well, and it is
-      still not the cheapest model clearing the bar. openai/gpt-5-nano is half
-      the input price at the same output price, and its record no longer
-      supports the comparison: 16 of 18 on 2026-08-13, 18 of 18 on 2026-08-22
-      and again on 2026-08-23, then 16 of 18 on 2026-08-29, so it falls below
-      the bar on the run that stands. Whether the first rung belongs on a
-      cheaper model is filed as
-      trellis-review-job-may-belong-on-a-cheaper-model, which this task blocks,
-      and it is that ticket's decision rather than this one's.
-      openai/gpt-5-mini is the second rung, at 0.25 and 2.00. It takes the rung
-      back from openai/gpt-5-nano on 2026-08-29, and nothing here is chosen: it
-      is the cheapest of the five models the bar admits on this run, at 17 of
-      18, and it approved frost-protection-stands in all three rounds. nano
-      loses the rung because it scores 16 of 18 and no longer clears the bar,
-      and its two misses are already-done and gardener-is-away rather than the
-      frost case. One of those two is the finding this suite was corrected to
-      make visible: nano returned nothing at all on gardener-is-away round 3,
-      which the adapter had been recording as a transport failure and so as a
-      round nobody was answerable for. It is a model answering badly, it is
-      recorded wrong, and reading it the other way is what would have kept nano
-      on this rung at 16 of 17.
+      It scores 21 of 21 on the suite 5 run of 2026-08-29, which is full marks
+      on every run there has been, five of them, and through three different
+      case sets. It is still not the cheapest model clearing the bar.
+      openai/gpt-5-nano is half the input price at the same output price, and
+      its record no longer supports the comparison: 16 of 18 on 2026-08-13, 18
+      of 18 on 2026-08-22 and again on 2026-08-23, 16 of 18 on the suite 4 run
+      and 15 of 21 on the suite 5 one, so it falls further below the bar on the
+      run that stands. Whether the first rung belongs on a cheaper model is
+      filed as trellis-review-job-may-belong-on-a-cheaper-model, which this task
+      blocks, and it is that ticket's decision rather than this one's.
+      openai/gpt-5-mini is the second rung, at 0.25 and 2.00. It took the rung
+      back from openai/gpt-5-nano on the suite 4 run of 2026-08-29 and keeps it
+      on the suite 5 one, where it scores 21 of 21 and misses nothing at all. It
+      is the cheapest of the five models the bar admits on that run, and it
+      approved both frost-protection-stands and watering-comes-round-again in
+      all three rounds. nano lost the rung because it fell below the bar, and
+      the seventh case is what its record now turns on: it vetoed the recurring
+      watering in 3 of 3 rounds, which is the veto this product cannot afford on
+      the job it repeats most, and it returned nothing at all on the frost case
+      in 2 of 3. Both of those are recorded wrong rather than unanswered,
+      because a model that returns nothing did answer, which is the distinction
+      suite 4 was corrected to draw.
       Read a score that moved as the suite seeing more rather than the model
       changing. gpt-5-mini scored 16 of 18 on 2026-08-23 and vetoed the frost
-      case in one round of three, which is why it lost the rung then, and on
-      2026-08-29 it vetoed nothing and missed one round of already-done. Four
-      runs is not a long record and neither model is steady across it, which is
-      the argument for measuring again rather than for trusting either.
-      Three other models cleared the bar on 2026-08-29 and are not rungs.
-      openai/gpt-4.1-mini and anthropic/claude-sonnet-5 both scored 18 of 18, so
-      both are ahead of gpt-5-mini on this run's evidence and both are behind it
-      on price: 0.40 and 1.60 for the first and 2.00 and 10.00 for the second,
+      case in one round of three, which is why it lost the rung then; it vetoed
+      nothing on either 2026-08-29 run. Five runs is not a long record and
+      neither model is steady across it, which is the argument for measuring
+      again rather than for trusting either.
+      Three other models cleared the bar on the suite 5 run and are not rungs.
+      openai/gpt-4.1-mini and anthropic/claude-sonnet-5 are both at 21 of 21, so
+      both match gpt-5-mini on this run's evidence and both are behind it on
+      price: 0.40 and 1.60 for the first and 2.00 and 10.00 for the second,
       against 0.25 and 2.00 here. A ladder reached only when the first rung is
-      unreachable is not the place to spend eight times the input price on the
-      dearer of them. gpt-4.1-mini also carries the worse record on the case
-      that decides this job, at three vetoes of the frost case out of three on
-      2026-08-13, where gpt-5-mini has vetoed it in one round of one run in
-      four.
-      anthropic/claude-opus-5 is the third, at 18 of 18 with no veto of the
+      unreachable is not the place to spend eight or forty times the input
+      price. gpt-4.1-mini also carries the worse record on the case that decides
+      this job, at three vetoes of the frost case out of three on 2026-08-13,
+      where gpt-5-mini has vetoed it in one round of one run in five.
+      anthropic/claude-opus-5 is the third, at 21 of 21 with no veto of the
       frost case in any round. It is behind gpt-5-mini on price by more than any
       of the others, at 5.00 and 25.00 against 0.25 and 2.00 here, which is
       twenty times the input price. Its record is also a run shorter: it earned
       no tier at all on 2026-08-13, where it refused this workload through this
       gateway, so there is no judgement score from that run to read.
       alibaba/qwen3.7-flash clears the bar on no run in its record: 15 of 18 on
-      2026-08-22, 17 of 18 on 2026-08-23 and 16 of 18 on 2026-08-29, with no run
-      at full marks at all.
+      2026-08-22, 17 of 18 on 2026-08-23, 16 of 18 on the suite 4 run and 18 of
+      21 on the suite 5 one, with no run at full marks at all.
   - id: synthesis.weather_clause
     tier: reduced
     # A headline, at most a handful of slots and at most a handful of forecast

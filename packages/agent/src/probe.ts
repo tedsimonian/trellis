@@ -64,8 +64,16 @@ import type { CallUsage } from './usage.js';
  * `answered` beside it count different things from the `correct` and `cases` a
  * suite 3 record carries, and reading a suite 3 score through this loader would
  * be reading a share whose denominator included the network.
+ *
+ * 5 on 2026-08-29. The prompt is unchanged and the case set is not: a seventh
+ * case, `watering-comes-round-again`, puts a completed recurring job in the task
+ * history and expects it approved. That block's veto-side wording, "and the
+ * gardener has reported doing it", is what licenses the reviewer's first veto
+ * rule and no case had ever exercised it, so every score before this one
+ * measured the approve-side wording alone. The denominator moves from 18 to 21
+ * with it, and a suite 4 share is a share of a smaller question.
  */
-export const SUITE_VERSION = 4;
+export const SUITE_VERSION = 5;
 
 /** How many output tokens a probe may spend, with headroom for a reasoning model. */
 const PROBE_MAX_OUTPUT_TOKENS = 4_000;
@@ -73,10 +81,10 @@ const PROBE_MAX_OUTPUT_TOKENS = 4_000;
 /**
  * How many times the judgement set is put to a model.
  *
- * Six cases answered once cannot separate a model that judges from a model that
- * guessed well. Three rounds is the smallest number where a single lucky pass no
- * longer produces a perfect score, and it is what makes "18 of 18" a claim worth
- * putting in front of a gardener's frost protection.
+ * The case set answered once cannot separate a model that judges from a model
+ * that guessed well. Three rounds is the smallest number where a single lucky
+ * pass no longer produces a perfect score, and it is what makes "21 of 21" a
+ * claim worth putting in front of a gardener's frost protection.
  *
  * The three rounds stay now that the call pins `REVIEW_TEMPERATURE`, because
  * zero is not a promise of determinism from any provider: the shipped pass over
