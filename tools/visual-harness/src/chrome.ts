@@ -16,6 +16,7 @@ import {
   type ControlMatch,
 } from './controls.js';
 import { DRAWN_FRAME, type Frame } from './device.js';
+import { repaintSource, type Repainted } from './repaint.js';
 import { countOf } from './trace.js';
 import { PAGE_SIDES, visibleWordsSource, WORDS_CHUNK, type WordsSlice } from './words.js';
 
@@ -423,6 +424,28 @@ export async function waitUntilStill(allowed: AllowedMovement = 'nothing'): Prom
     };
     look();
   })`);
+}
+
+/**
+ * Repaints the whole page, so the picture is taken off a fresh raster rather
+ * than off one carried over from what was on the screen before it.
+ *
+ * `repaint.ts` is what it runs and why: what was measured, what the shape of it
+ * is load bearing about, and the one difference it does not close.
+ *
+ * It is asked for once a picture rather than once a palette switch, so the
+ * raster a picture is taken off is a property of the shutter rather than of how
+ * the surface was reached.
+ *
+ * The prototype route sets its palette on one page in the same way and has the
+ * same exposure. It is not called there, because that route needs a prototype
+ * pull no machine here has, and a change nothing can run is a change nothing can
+ * measure.
+ *
+ * @returns How long the fresh frame took.
+ */
+export async function repaintEverything(): Promise<Repainted> {
+  return await evaluate<Repainted>(repaintSource());
 }
 
 /** One reading of the page: what the router says, and what the page is drawing. */

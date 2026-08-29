@@ -3478,6 +3478,18 @@ Every check the shutter makes is still made once per palette; what one visit rem
 The switch is proved before the shutter opens, by asking the app's own frame what colour it is filled with until it answers that palette's canvas, because two pictures of one palette filed under two names is the failure this harness exists to refuse.
 `tools/visual-harness/src/palette.ts` is that reading.
 
+**One visit costs a repaint, because the browser carries a raster over from the palette before it.**
+`tools/visual-harness/src/repaint.ts` is that repaint and `docs/visual-comparison-capture-determinism-2026-08-29.md` is the whole measurement.
+The second picture of a visit was taken off tiles the browser had already composited for the first palette, so `garden-index-foot.dark` answered with one file when it was reached on its own and a different one when it was reached through a switch, at 47 pixels of 334 544 and every one of them on an antialiased rounded edge.
+It is the instrument rather than the app: the two pages agree on the words, the router's title, the geometry claim, the scroll offsets, every computed style to four decimals, the running animations and the cross fade overlay, and four screenshots of either one are byte identical.
+So the page is hidden and shown again in one task with a forced layout read either side, then two frames are waited for, once per picture between the scroll and the wait that follows it.
+Nothing was refrozen for it: the 23 frozen pictures holding the carried state all score 1.000 and 1.000 anyway, and `pnpm shots baseline` refreezes everything or nothing, so a refresh taken to settle them would have absorbed the one difference in the catalogue that is telling the truth about a change to the app.
+
+**`diary-loading` is the one surface that still does not reproduce, and the app is why.**
+Three captures at one commit give six distinct files, differing by up to 27 756 pixels of 334 544 inside the skeleton block alone.
+`Skeleton` in `apps/app/src/ui/skeleton.tsx` is an endless opacity pulse driven by an `Animated.Value`, so it has no end state to settle at and is not a Web Animation anything can pause, which is why `movementAllowedOn` already declares it the one surface where the shutter may open on a page that is still moving.
+The doc above says what the harness would have to do about it and why that was written down rather than built.
+
 **The comparison runs on the pull request and never again on the merge.**
 It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.
 `.github/workflows/ci.yml` keeps its push trigger and that is not an inconsistency: a `pull_request` run tests the branch merged into the base as the base stood when it started, so a change that lands first makes that merge stale and only the merge run tests what is really on `develop`.
