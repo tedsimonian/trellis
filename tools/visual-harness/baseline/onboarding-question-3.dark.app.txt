@@ -1,4 +1,4 @@
-picture sha256:b8663febbb0d0918beb02a015c4491309fbc8beb9c20a7972b50b9fc06ce0cd7
+picture sha256:22f0dd217d654049c308f9e32c9498cb84405ccc960276c297d5ebf61cd89c66
 
 3 of 7
 3 of 6 · how much sun

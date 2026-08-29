@@ -1,4 +1,4 @@
-picture sha256:e14d8895e9c48ae6b9fe1e4b517d702ba115716025dc0206a4ac313c72716664
+picture sha256:f22eeb1237fe7b03b47450f5de3fca81c0b0607e6a173e0acd3f3a2c0d64f842
 
 Your city
 Minneapolis, MN

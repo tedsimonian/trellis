@@ -1027,7 +1027,6 @@ function describeReach(reached: Reached): string {
  */
 function describeStillness(stillness: chrome.Stillness): string {
   const parts = [countOf(stillness.commits, 'change')];
-  if (stillness.animated > 0) parts.push(`${countOf(stillness.animated, 'frame')} of animation`);
   if (!stillness.still) parts.push('never went still');
   return parts.join(', ');
 }
@@ -1442,11 +1441,7 @@ async function shutter(
   // measured: without it the second picture of a visit is taken off a raster the
   // browser carried over from the palette the first one was drawn in.
   await trace.measure('repaint', async () => await chrome.repaintEverything(), describeRepaint);
-  await trace.measure(
-    'still',
-    async () => await chrome.waitUntilStill(movementAllowedOn(surface)),
-    describeStillness,
-  );
+  await trace.measure('still', async () => await chrome.waitUntilStill(), describeStillness);
 
   const file = join(
     context.outputDirectory,
@@ -1461,26 +1456,6 @@ async function shutter(
     countedWords,
   );
   return file;
-}
-
-/**
- * What the page this surface draws is allowed to go on doing.
- *
- * One surface in the catalogue draws a screen that never stops moving, and it is
- * the one that asks for it: the diary lane's loading state stands in for the
- * answer log with `DiarySkeleton`, whose opacity pulses between two values for
- * as long as it is on screen. So the answer is read off `diaryLoading` rather
- * than declared a second time beside it, which would be a claim about the app
- * free to drift away from the state the surface asked for.
- *
- * Every other surface is held to a page that has genuinely stopped: a screen
- * that has quietly started moving is a defect, and this must not hide one.
- *
- * @param surface - The surface about to be photographed.
- * @returns What the wait may let through.
- */
-function movementAllowedOn(surface: AppSurface): chrome.AllowedMovement {
-  return surface.diaryLoading === true ? 'an animation' : 'nothing';
 }
 
 /**

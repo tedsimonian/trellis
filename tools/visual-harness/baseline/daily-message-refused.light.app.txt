@@ -1,4 +1,4 @@
-picture sha256:d623670ed175bf96e4bb66fe19604f2f2a1b638a9268d6fb51db2f7bccac3a32
+picture sha256:8dc21ac97548687a2867d4184fffe549836473f1864cf34adc093cc41adfc500
 
 How often should I write to you?
 This is the message that arrives each morning. It does not change what I ask you to do.

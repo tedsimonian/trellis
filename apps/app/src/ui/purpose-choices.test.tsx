@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PURPOSE_ANSWERS } from '../garden/purpose';
 import { ThemeProvider } from '../theme';
-import { styleOf, type Drawn } from './drawn.test-helper';
+import { drawn, styleOf, type Drawn } from './drawn.test-helper';
 import { PurposeChoices } from './purpose-choices';
 
 /**
@@ -71,6 +71,9 @@ function controlFor(value: SpacePurpose): Drawn {
 const GLYPH_ELEMENT = 'Svg';
 const LABEL_ELEMENT = 'RCTText';
 
+/** What a marked answer that keeps its glyph draws, in order. */
+const MARKED_AND_GLYPHED: readonly string[] = ['glyph', 'label', 'glyph'];
+
 /**
  * What one control drew, in the order it drew it.
  *
@@ -99,6 +102,44 @@ function marksIn(control: Drawn): readonly string[] {
   return marks;
 }
 
+/** What the subtree of the row holding the words alone reads as. */
+const WORDS_ALONE = 'label';
+
+/** Whether this element carries a style of its own. */
+function isStyled(node: Drawn): boolean {
+  return Object.keys(styleOf(node)).length > 0;
+}
+
+/**
+ * Every element under this one, outermost first, with the strings left out.
+ *
+ * @param node - The element to walk.
+ * @returns Its descendants, in drawing order.
+ */
+function elementsUnder(node: Drawn): readonly Drawn[] {
+  return node.children
+    .filter((child): child is Drawn => typeof child !== 'string')
+    .flatMap((child) => [child, ...elementsUnder(child)]);
+}
+
+/**
+ * The row of one control that the words sit in.
+ *
+ * It is the outermost styled element drawing the words and neither mark: every
+ * ancestor of it holds a glyph as well, and the components between it and the
+ * control pass their props on without drawing anything of their own.
+ *
+ * @param control - The control to read.
+ * @returns The style that row came out with.
+ * @throws {Error} When the control drew no such row.
+ */
+function wordsRowOf(control: Drawn): Record<string, unknown> {
+  const row = elementsUnder(control).find(
+    (node) => isStyled(node) && marksIn(node).join() === WORDS_ALONE,
+  );
+  return styleOf(drawn(row, 'row the words sit in'));
+}
+
 describe.each(SCHEMES)('the four answers in the %s palette', (scheme) => {
   it('carry one glyph each and no tick while none stands', async () => {
     await drawWith(null, scheme);
@@ -109,9 +150,30 @@ describe.each(SCHEMES)('the four answers in the %s palette', (scheme) => {
 
   it('keep the glyph on the marked one and put its tick after the words', async () => {
     await drawWith('both', scheme);
-    // Glyph, then the words, then the tick. Two marks, and the second is at the
-    // far end: that ordering is the whole of the card's rule.
-    expect(marksIn(controlFor('both'))).toEqual(['glyph', 'label', 'glyph']);
+    // Glyph, then the words, then the tick. Two marks, and the second one comes
+    // after the words rather than before them.
+    expect(marksIn(controlFor('both'))).toEqual(MARKED_AND_GLYPHED);
+  });
+
+  it('give the words the room, which is what puts that tick at the far end', async () => {
+    await drawWith('both', scheme);
+    // Ordering alone does not put a mark at the far end, and the case above
+    // cannot see the difference: something between the words and the tick has to
+    // absorb the room the body has left over, and only a child of that body can.
+    // It sat one level further down from 24 August 2026, when the words gained
+    // the wrapper that holds the working pips, and the tick stood against the
+    // words instead, 137 pixels in from where `garden-plot.html` draws it. The
+    // frozen picture held the right geometry and the comparison called it a
+    // match anyway, so the claim is made here where it can fail.
+    expect(wordsRowOf(controlFor('both'))['flexGrow']).toBe(1);
+  });
+
+  it('leave the room alone on an answer that does not stand', async () => {
+    await drawWith('both', scheme);
+    // No tick to push anywhere, so nothing yields. Otherwise a control could
+    // pass the case above by growing its words on every drawing, which would
+    // move the label of every unmarked answer off the base the card draws it on.
+    expect(wordsRowOf(controlFor('food'))['flexGrow']).toBeUndefined();
   });
 
   it('leave every answer that does not stand exactly as it was', async () => {

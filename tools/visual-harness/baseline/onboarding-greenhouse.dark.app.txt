@@ -1,4 +1,4 @@
-picture sha256:610b1759cac23e4146a456db76d6a71472cce7f31022fefc6515dd27853f3d52
+picture sha256:69c4cf1da5d3ecb4dba58fbf724b909874bcb6145b0c3e3688c2d29a93660903
 
 2 of 7
 What kind of greenhouse is it?
