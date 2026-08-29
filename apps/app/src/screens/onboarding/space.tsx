@@ -18,6 +18,7 @@ import {
   questionCount,
   QUESTION_LABEL,
 } from '../../onboarding/copy';
+import { opensTheGrowingList } from '../../garden/already-growing';
 import { dayStartOf, deviceDateOf } from '../../day/calendar';
 import {
   askedNumber,
@@ -220,7 +221,19 @@ function QuestionAnswers({
   return (
     <BandAnswers
       onAnswer={(value) => {
-        flow.choose({ [question.id]: valueOf(question, value) });
+        // A choice is its own way forward everywhere on this screen but one:
+        // saying something is already growing opens the list of what, which is
+        // drawn over this question rather than being a step of its own. So that
+        // one answer records and opens, and the control at the foot of the list
+        // is what moves the flow on. `opensTheGrowingList` is the one rule, read
+        // by adding a container to an existing bed as well.
+        const stored = valueOf(question, value);
+        if (opensTheGrowingList(question.id, String(stored))) {
+          flow.answer({ [question.id]: stored });
+          flow.openGrowing(true);
+          return;
+        }
+        flow.choose({ [question.id]: stored });
       }}
       question={question}
       standing={String(answers[question.id] ?? '')}

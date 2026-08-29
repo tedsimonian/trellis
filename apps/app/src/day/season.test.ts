@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Container, Planting } from '@trellis/domain';
+
 import { SEEDED_SEASON } from '../generated/seeded-season';
-import { withContainerLabel, withSpaceName, withSpacePurpose } from './season';
+import { withContainerAdded, withContainerLabel, withSpaceName, withSpacePurpose } from './season';
 
 /**
  * Changing one answer about a bed changes that answer and nothing else.
@@ -131,5 +133,90 @@ describe('changing what the gardener calls one thing in a space', () => {
     expect(
       withContainerLabel(SEEDED_SEASON, SEEDED_SPACE_ID, 'a-bed-that-is-not-here', 'Bed one'),
     ).toBe(SEEDED_SEASON);
+  });
+});
+
+describe('a container arriving with something already growing in it', () => {
+  const SPACE_ID = SEEDED_SEASON.spaces[0]?.id ?? '';
+
+  /** A container of the shape `add-container.ts` mints, with nothing derived here. */
+  const BED: Container = {
+    id: 'joined-bed',
+    kind: 'raised_bed',
+    label: 'one raised bed',
+    quantity: 1,
+    already_filled: true,
+    depth_cm: 30.5,
+    length_cm: 120,
+    width_cm: 60,
+    volume_l: 219.6,
+  };
+
+  /** One plant standing in it, in the shape `growingPlanting` writes. */
+  const STANDING: Planting = {
+    id: 'joined-bed-growing-1',
+    container_id: BED.id,
+    crop_slug: 'radish',
+    quantity: 4,
+    source: 'seedling',
+    status: 'active',
+    current_stage_key: 'seedling',
+    stage_entered_on: '2027-04-15',
+    started_on: '2027-04-15',
+    raised_under_cover: false,
+    hardening_off_days_done: 0,
+    planting_year_index: 1,
+    supply_marks: [],
+    jobs_done: [],
+    empty_handed_pickings: 0,
+  };
+
+  it('puts the container and its plants in the space in one fold', () => {
+    // One fold rather than two, because a container the gardener says already
+    // has something growing in it is one fact: two writes would rebuild the plan
+    // twice and the first of those would plan a bed just declared empty.
+    const added = withContainerAdded(SEEDED_SEASON, SPACE_ID, BED, [STANDING]);
+    const space = added.spaces.find((one) => one.id === SPACE_ID);
+
+    expect(space?.containers.at(-1)?.id).toBe(BED.id);
+    expect(space?.plantings.filter((one) => one.container_id === BED.id)).toHaveLength(1);
+  });
+
+  it('carries the curated record of a crop no other bed holds', () => {
+    // The rebuild reads the season's own catalogue, so a crop entering the
+    // garden here has to arrive with the record behind it.
+    const record = SEEDED_SEASON.crops[STANDING.crop_slug];
+    const stripped = { ...SEEDED_SEASON, crops: {} };
+    const added = withContainerAdded(
+      stripped,
+      SPACE_ID,
+      BED,
+      [STANDING],
+      new Map(record === undefined ? [] : [[STANDING.crop_slug, record]]),
+    );
+
+    expect(Object.keys(added.crops)).toContain(STANDING.crop_slug);
+  });
+
+  it('leaves a record the season already holds exactly as it stands', () => {
+    const held = SEEDED_SEASON.crops[STANDING.crop_slug];
+    const added = withContainerAdded(
+      SEEDED_SEASON,
+      SPACE_ID,
+      BED,
+      [STANDING],
+      new Map(held === undefined ? [] : [[STANDING.crop_slug, { ...held, version: 999 }]]),
+    );
+
+    expect(added.crops[STANDING.crop_slug]).toStrictEqual(held);
+  });
+
+  it('adds nothing at all where the container is empty', () => {
+    const added = withContainerAdded(SEEDED_SEASON, SPACE_ID, BED);
+    const space = added.spaces.find((one) => one.id === SPACE_ID);
+    const before = SEEDED_SEASON.spaces.find((one) => one.id === SPACE_ID);
+
+    expect(space?.plantings).toStrictEqual(before?.plantings);
+    expect(added.crops).toStrictEqual(SEEDED_SEASON.crops);
   });
 });

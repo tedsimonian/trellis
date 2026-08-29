@@ -381,6 +381,97 @@ export const ALREADY_FILLED_LABEL = {
 } as const;
 
 /**
+ * The second half of question six, which is whether anything is in it already.
+ *
+ * `garden-containers.html` draws the question as two screens and this is the
+ * one that was never built. The title is the card's own words; everything under
+ * it here is **an extension to the design system, marked as one**, because the
+ * card states what saying yes does and publishes no line, no answers and no
+ * heading for the list behind it. See
+ * `docs/design-requests/2026-08-29-what-is-already-growing-in-it.md`.
+ *
+ * It carries the same ordinal as the question before it, so the kicker holds
+ * still across the two exactly as it does across the two screens of question one
+ * and the three of question two, and the count a gardener was promised does not
+ * move.
+ */
+export const IS_ANYTHING_GROWING_IN_IT = 'Is anything growing in it?';
+
+/**
+ * The line under it, which says what answering either way costs.
+ *
+ * An extension, written in the shape `IF_IT_NEEDS_FILLING` takes on the screen
+ * before it: the agent says what it will do with the answer. The voice rules
+ * give "I" to what the agent decided, and what this promises is the whole point
+ * of the question, which is that a plant already in the ground is planned for
+ * rather than sown again.
+ */
+export const IF_SOMETHING_IS_GROWING =
+  'If something is, tell me what and I will plan around it rather than asking you to sow it.';
+
+/** The two answers, in the shape the question before it draws its own. */
+export const ALREADY_GROWING_LABEL = {
+  yes: 'Yes, something is in it',
+  no: 'No, it is empty',
+} as const;
+
+/**
+ * The heading over the list behind that answer.
+ *
+ * An extension, in the shape `EVERYTHING_THAT_GROWS_HERE` takes over the plant
+ * list it is a second drawing of. It states what the gardener is doing rather
+ * than what the product found, because on this list the product found nothing:
+ * the gardener is naming what they can see.
+ */
+export const WHAT_IS_GROWING_IN_IT = 'What is growing in it';
+
+/**
+ * The line under that heading.
+ *
+ * An extension. It says both halves of what the list is for, which are that
+ * every crop the catalogue holds is on it and that naming one is a statement
+ * rather than a choice to grow something.
+ */
+export const NAME_WHAT_IS_ALREADY_THERE =
+  'Name each one that is already there. I will plan for them as they stand.';
+
+/**
+ * The control on every row of that list.
+ *
+ * An extension, and one word rather than the two the plant list draws. The plant
+ * list separates `Grow it` from `Grow it anyway` because a struggling row has
+ * something to overrule and a fitting row has not; here neither group has
+ * anything to overrule, because the plant is in the ground whatever the product
+ * thinks of the bed. So the word is the same on both and it states the fact the
+ * gardener is giving.
+ */
+export const IT_IS_GROWING_HERE = 'It is growing here';
+
+/**
+ * The heading over what the gardener has named on that list.
+ *
+ * An extension, and deliberately not `ALREADY_TICKED`, which the plant list
+ * draws over the same group. A tick is a choice to grow something and this is a
+ * report about a bed, so the two headings are the two acts said in the two
+ * voices the screens are already written in.
+ */
+export const ALREADY_NAMED = 'Already named';
+
+/**
+ * The control on a row the gardener has already named.
+ *
+ * An extension. It is the way back off a mis-press, and it exists because there
+ * is no screen behind this one: the plant list can untick a crop on the
+ * shortlist it was opened from, and a crop named here would otherwise be a
+ * planting nobody could reach until the whole garden had been written.
+ *
+ * It says what pressing it does rather than repeating the word that made the
+ * mark, which is the rule `component-controls.html` keeps for every control in
+ * this product.
+ */
+export const IT_IS_NOT_IN_HERE = 'It is not in here';
+
+/**
  * What the size questions say under their heading.
  *
  * The card's own line, and the reason the answers are bands: "Near enough is

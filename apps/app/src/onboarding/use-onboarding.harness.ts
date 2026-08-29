@@ -7,9 +7,11 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { depthBands, lengthBands } from './bands';
 import { shortlistFrom } from './facts';
+import { questionsFor } from './questions';
 import { routesAfterPicks } from './route';
 import {
   FLOW_KINDS,
+  GROWING_ROUTE,
   ONBOARDING_ROUTES,
   OVERLAY_ROUTE,
   type FlowKind,
@@ -289,12 +291,61 @@ interface Asked {
 }
 
 /**
- * The flow, standing on one named screen with everything before it answered.
+ * Which screen of step three asks whether anything is already growing in it.
  *
- * The plant list is drawn over the shortlist rather than being a screen of its
- * own, which is what `onboarding-screen.tsx` reads `plantsOpen` for. So asking
- * for it stands the flow on the shortlist with the list open, which is exactly
- * where a gardener who pressed the escape route would be.
+ * Derived rather than written, because the number moves the day a question is
+ * added or a container kind stops being asked one of the size questions, and a
+ * number written here would quietly photograph the wrong screen instead of
+ * failing.
+ */
+const GROWING_QUESTION_AT = questionsFor(
+  ANSWERED.exposure ?? 'outdoor',
+  ANSWERED.containerKind,
+).findIndex((one) => one.id === 'alreadyGrowing');
+
+/**
+ * Which screen an overlay is drawn over, or null where the route is not one.
+ *
+ * Two of the routes are drawn over a screen rather than being one of their own,
+ * which is what `onboarding-screen.tsx` reads `plantsOpen` and `growingOpen`
+ * for: the escape route stands over the shortlist it was opened from, and the
+ * list of what is already in the bed stands over question six.
+ *
+ * @param route - The screen the harness asked for.
+ * @returns The screen it stands over, or null.
+ */
+function overlaidOn(route: OnboardingRoute): OnboardingRoute | null {
+  if (route === OVERLAY_ROUTE) return 'Shortlist';
+  return route === GROWING_ROUTE ? 'Question' : null;
+}
+
+/**
+ * Which question of step three the flow is standing on.
+ *
+ * @param route - The screen the harness asked for.
+ * @param question - What the flag named, where it named one.
+ * @returns The index into the questions this bed is asked.
+ */
+function questionUnder(route: OnboardingRoute, question: number): number {
+  return route === GROWING_ROUTE ? GROWING_QUESTION_AT : question;
+}
+
+/**
+ * The answers the flow is holding when it opens on that screen.
+ *
+ * The list of what is already growing is behind one answer, so a flow standing
+ * on it has given that answer. Nothing is named on it yet, which is the state a
+ * gardener meets it in.
+ *
+ * @param route - The screen the harness asked for.
+ * @returns The answers.
+ */
+function answersOn(route: OnboardingRoute): OnboardingAnswers {
+  return route === GROWING_ROUTE ? { ...SEEDED_ANSWERS, alreadyGrowing: 'yes' } : SEEDED_ANSWERS;
+}
+
+/**
+ * The flow, standing on one named screen with everything before it answered.
  *
  * @param options - Whatever the screen asked the real hook for.
  * @param kind - Which flow to walk.
@@ -308,12 +359,12 @@ function standingOn(
   route: OnboardingRoute,
   question: number,
 ): OnboardingState {
-  const open = route === OVERLAY_ROUTE;
   return {
     ...startFor(kind, options.carried),
-    cursor: { route: open ? 'Shortlist' : route, question },
-    answers: SEEDED_ANSWERS,
-    plantsOpen: open,
+    cursor: { route: overlaidOn(route) ?? route, question: questionUnder(route, question) },
+    answers: answersOn(route),
+    plantsOpen: route === OVERLAY_ROUTE,
+    growingOpen: route === GROWING_ROUTE,
   };
 }
 

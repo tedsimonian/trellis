@@ -3,12 +3,15 @@ import { isBedKind, type ContainerKind, type Exposure } from '@trellis/domain';
 import {
   ABOVE_LABEL,
   ALREADY_FILLED_LABEL,
+  ALREADY_GROWING_LABEL,
   ANYTHING_OVER_BODY,
   ANYTHING_OVER_THE_TOP,
   ANYTHING_TALL_BESIDE_IT,
   ANYTHING_TALL_BODY,
   BESIDE_LABEL,
   IF_IT_NEEDS_FILLING,
+  IF_SOMETHING_IS_GROWING,
+  IS_ANYTHING_GROWING_IN_IT,
   IS_THERE_SOIL_IN_IT_ALREADY,
   CONTAINER_CHOICE_LABEL,
   HOW_DEEP_IS_THE_SOIL,
@@ -27,6 +30,7 @@ import {
 import {
   ABOVE_ANSWERS,
   ALREADY_FILLED_ANSWERS,
+  ALREADY_GROWING_ANSWERS,
   BESIDE_ANSWERS,
   SUN_HOURS_ANSWERS,
   type OnboardingAnswers,
@@ -82,6 +86,7 @@ export type QuestionId =
   | 'widthBandId'
   | 'depthBandId'
   | 'alreadyFilled'
+  | 'alreadyGrowing'
   | 'sunHours'
   | 'beside'
   | 'above';
@@ -211,6 +216,42 @@ const FILLED_QUESTION: Question = {
   title: IS_THERE_SOIL_IN_IT_ALREADY,
   body: IF_IT_NEEDS_FILLING,
   answered: { kind: 'choice', options: ALREADY_FILLED_OPTIONS },
+};
+
+/** The two answers to whether anything is in it already, in the card's order. */
+const ALREADY_GROWING_OPTIONS: readonly ChoiceOption[] = ALREADY_GROWING_ANSWERS.map((value) => ({
+  value,
+  label: ALREADY_GROWING_LABEL[value],
+}));
+
+/**
+ * Question six's second screen: whether anything is growing in it already.
+ *
+ * `garden-containers.html` draws question six as two screens and only the first
+ * of them was built until now, which
+ * `docs/design-requests/2026-08-24-what-a-space-lets-you-change.md` named as the
+ * one thing the cards ask for and the app does not. A gardener describing a bed
+ * that already had plants in it was handed seed to buy and seed to sow for what
+ * was already in the ground.
+ *
+ * **It carries question six's own ordinal rather than a seventh.** The two
+ * screens are one question about what is in the container, which is what
+ * `QUESTION_LABEL` already calls it, so the kicker holds still across them
+ * exactly as it does across question one's two screens and question two's three.
+ * A seventh question would move the count a gardener was promised on the first
+ * screen of the flow.
+ *
+ * **Saying yes opens a list rather than moving the flow on**, which is the one
+ * thing about this screen that no other question here does. The flow does not
+ * branch for it: the answer is recorded like any other, and the surface that
+ * drew it opens the plant list over the top. See `garden/already-growing.ts`.
+ */
+const GROWING_QUESTION: Question = {
+  id: 'alreadyGrowing',
+  question: 6,
+  title: IS_ANYTHING_GROWING_IN_IT,
+  body: IF_SOMETHING_IS_GROWING,
+  answered: { kind: 'choice', options: ALREADY_GROWING_OPTIONS },
 };
 
 /** The five answers to how much sun it gets, in the band table's own order. */
@@ -363,7 +404,14 @@ export function questionsFor(
           answered: { kind: 'choice', options: ABOVE_OPTIONS },
         },
       ];
-  return [...opening, ...sizeQuestions(containerKind), SUN_QUESTION, ...closing, FILLED_QUESTION];
+  return [
+    ...opening,
+    ...sizeQuestions(containerKind),
+    SUN_QUESTION,
+    ...closing,
+    FILLED_QUESTION,
+    GROWING_QUESTION,
+  ];
 }
 
 /**

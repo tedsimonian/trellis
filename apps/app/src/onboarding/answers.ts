@@ -62,6 +62,32 @@ export type AlreadyFilledAnswer = (typeof ALREADY_FILLED_ANSWERS)[number];
 export const IT_IS_ALREADY_FILLED: AlreadyFilledAnswer = 'yes';
 
 /**
+ * The two answers to whether anything is already growing in the container.
+ *
+ * The second half of question six, which `garden-containers.html` draws as two
+ * screens and of which only the first was built until now. The same shape as the
+ * answer above and for the same reason: it is stored as the identity it was
+ * offered under, which is what the marked answer is compared against when the
+ * question is reopened.
+ *
+ * Unlike that one it is not a column anywhere. Nothing about a container records
+ * whether plants stand in it, because the plantings themselves are that record;
+ * the answer decides whether the plant list is opened and stops mattering the
+ * moment it has been.
+ */
+export const ALREADY_GROWING_ANSWERS = ['yes', 'no'] as const;
+export type AlreadyGrowingAnswer = (typeof ALREADY_GROWING_ANSWERS)[number];
+
+/**
+ * Which of the two answers opens the plant list.
+ *
+ * Named rather than compared against a bare `'yes'`, for the reason
+ * `IT_IS_ALREADY_FILLED` is named: two flows read this press and a literal typed
+ * twice is a literal one of them can get wrong.
+ */
+export const SOMETHING_IS_ALREADY_GROWING: AlreadyGrowingAnswer = 'yes';
+
+/**
  * How one picked crop is started, and whether the gardener was given a say.
  *
  * The answer half of the route question. `route.ts` is the judgement that makes
@@ -119,6 +145,26 @@ export interface OnboardingAnswers {
    */
   readonly alreadyFilled: AlreadyFilledAnswer | null;
   /**
+   * Whether anything is already growing in the container, which is question six
+   * asked a second time.
+   *
+   * Null where nobody has answered. It is never written to the account, unlike
+   * every other answer on this record: what it buys is the list behind it, and
+   * what that list produces are the plantings in `growing` below.
+   */
+  readonly alreadyGrowing: AlreadyGrowingAnswer | null;
+  /**
+   * The crops the gardener said are already in the container, in the order they
+   * named them.
+   *
+   * Beside `picks` rather than folded into it, because the two mean opposite
+   * things: a pick is a crop to sow and one of these is a crop that is up. They
+   * are written as two different plantings, `planned` and `active`, and only a
+   * pick is asked how it would be started, since a plant already growing has
+   * been. See `garden/already-growing.ts`.
+   */
+  readonly growing: readonly string[];
+  /**
    * How much sun the bed gets, which is question three.
    *
    * The gardener's own observation, and the one thing on this record the
@@ -174,6 +220,7 @@ export const NO_ANSWERS: OnboardingAnswers = {
   widthBandId: null,
   depthBandId: null,
   alreadyFilled: null,
+  alreadyGrowing: null,
   sunHours: null,
   beside: null,
   above: null,
@@ -182,6 +229,7 @@ export const NO_ANSWERS: OnboardingAnswers = {
   name: null,
   timeBudget: null,
   picks: [],
+  growing: [],
   routes: [],
 };
 

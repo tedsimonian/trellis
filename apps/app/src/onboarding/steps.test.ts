@@ -109,7 +109,15 @@ describe('the step count both flows are drawn with', () => {
   });
 
   it('draws every screen either flow can be on', () => {
-    const walked = new Set([...lineOf('first-garden'), ...lineOf('another-space'), OVERLAY_ROUTE]);
+    // Both overlays, because neither is on the line either flow steps along:
+    // the escape route behind every shortlist, and the list behind question
+    // six's second screen.
+    const walked = new Set([
+      ...lineOf('first-garden'),
+      ...lineOf('another-space'),
+      OVERLAY_ROUTE,
+      'Growing' as const,
+    ]);
 
     expect([...walked].sort()).toStrictEqual([...ONBOARDING_ROUTES].sort());
   });

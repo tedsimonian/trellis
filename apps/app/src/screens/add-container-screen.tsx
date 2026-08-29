@@ -17,6 +17,8 @@ import { BandAnswers } from '../ui/band-answers';
 import { PrimaryButton } from '../ui/controls';
 import { CountAnswer } from '../ui/count-answer';
 import { Question as QuestionHeading } from '../ui/onboarding';
+import { GrowingBody } from './onboarding/crops';
+import type { Shortlist } from '../onboarding/shortlist';
 import { PushedScreen } from '../ui/pushed-screen';
 
 /**
@@ -53,6 +55,44 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
+ * The frame every screen of this flow is drawn in.
+ *
+ * One frame rather than one per screen, because the counter is the same claim on
+ * all of them: what number this question is out of three, and the one word
+ * `QUESTION_LABEL` gives that ordinal. Both screens of question six carry that
+ * ordinal, so both draw the same line, and a second copy of it would be a second
+ * place for the two screens of one question to come to count differently.
+ *
+ * @param props.question - The question being asked, which names the ordinal.
+ * @param props.questions - Every screen this run will show, which the counter ranks against.
+ * @param props.onBack - The way back, which is the last question or the list.
+ * @param props.children - What this particular screen asks.
+ */
+function ContainerQuestion({
+  question,
+  questions,
+  onBack,
+  children,
+}: {
+  readonly question: ContainerAskScreen;
+  readonly questions: readonly ContainerAskScreen[];
+  readonly onBack: () => void;
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <PushedScreen backLabel={BACK_FROM_CONTAINERS} onBack={onBack} title={ADD_A_CONTAINER}>
+      <View>
+        <Text style={styles.kicker}>
+          {`${questionCount(askedNumber(questions, question.question), CONTAINERS_ASK)} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
+        </Text>
+        {children}
+      </View>
+    </PushedScreen>
+  );
+}
+
+/**
  * One of those three questions.
  *
  * @param props.answers - What has been said so far.
@@ -83,23 +123,17 @@ export function AddContainerScreen({
   readonly onAnswer: (value: string) => void;
   readonly onBack: () => void;
 }): React.JSX.Element {
-  const styles = useThemed(THEMES);
   return (
-    <PushedScreen backLabel={BACK_FROM_CONTAINERS} onBack={onBack} title={ADD_A_CONTAINER}>
-      <View>
-        <Text style={styles.kicker}>
-          {`${questionCount(askedNumber(questions, question.question), CONTAINERS_ASK)} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
-        </Text>
-        <QuestionHeading above="label" body={question.body} title={question.title} />
-        <Answers
-          answers={answers}
-          onAnswer={onAnswer}
-          question={question}
-          room={room.containers}
-          units={units}
-        />
-      </View>
-    </PushedScreen>
+    <ContainerQuestion onBack={onBack} question={question} questions={questions}>
+      <QuestionHeading above="label" body={question.body} title={question.title} />
+      <Answers
+        answers={answers}
+        onAnswer={onAnswer}
+        question={question}
+        room={room.containers}
+        units={units}
+      />
+    </ContainerQuestion>
   );
 }
 
@@ -195,5 +229,63 @@ function CountAnswers({
         />
       </View>
     </>
+  );
+}
+
+/**
+ * The second screen of question six: what is already growing in the container.
+ *
+ * The same list setting up draws, from the same component, because a gardener
+ * describing a container joining a bed they already have is answering the same
+ * question about the same kind of thing. The kicker is the one the question
+ * before it drew, unchanged, because it is the same question: both screens carry
+ * ordinal six, so the counter still reads three of three.
+ *
+ * The names stand in this screen's own state for the reason `CountAnswers` holds
+ * the count in its own: this flow records an answer by pushing the next screen,
+ * and pushing one per crop named would put a bed of four crops four screens
+ * deep. The Next is the answer, and it is what writes the whole run.
+ *
+ * @param props.list - The crops, narrowed to this container on this day.
+ * @param props.question - The question this is the second screen of, for the counter.
+ * @param props.questions - Every screen this run showed, which the counter ranks against.
+ * @param props.onFinish - What pressing on does, which is writing the container and its plants.
+ * @param props.onBack - The way back, which is the question that opened this.
+ */
+export function AddContainerGrowingScreen({
+  list,
+  question,
+  questions,
+  onFinish,
+  onBack,
+}: {
+  readonly list: Shortlist;
+  readonly question: ContainerAskScreen;
+  readonly questions: readonly ContainerAskScreen[];
+  readonly onFinish: (named: readonly string[]) => void;
+  readonly onBack: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const [named, setNamed] = useState<readonly string[]>([]);
+  return (
+    <ContainerQuestion onBack={onBack} question={question} questions={questions}>
+      <GrowingBody
+        list={list}
+        named={named}
+        onName={(slug) => {
+          setNamed((held) =>
+            held.includes(slug) ? held.filter((one) => one !== slug) : [...held, slug],
+          );
+        }}
+      />
+      <View style={styles.answers}>
+        <PrimaryButton
+          label={NEXT}
+          onPress={() => {
+            onFinish(named);
+          }}
+        />
+      </View>
+    </ContainerQuestion>
   );
 }

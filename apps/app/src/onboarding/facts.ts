@@ -1,6 +1,8 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { CONTAINER_KIND_NAMES, type UnitPreferences } from '@trellis/domain';
 
+import { growingList } from '../garden/already-growing';
+
 import { answered, sunHoursFrom, type OnboardingAnswers } from './answers';
 import { bandById, depthBands, figureOf } from './bands';
 import { lengthIn, readBackRows, type ReadBack } from './read-back';
@@ -91,6 +93,40 @@ export function shortlistFrom(
     timeBudget: given.timeBudget,
     depthOf: (centimetres) => lengthIn(centimetres, units),
     containerName: CONTAINER_KIND_NAMES[given.containerKind],
+  });
+}
+
+/**
+ * The list of what is already growing, for these answers.
+ *
+ * The second half of question six, read from the same facts the shortlist is
+ * read from, so the bed the gardener names a plant in and the bed the shortlist
+ * narrows against are the same bed.
+ *
+ * It reads no purpose and no weekly budget, which is the whole reason it can be
+ * asked at step 3 at all: the gardener is stating a fact rather than choosing
+ * something to grow, and `garden/already-growing.ts` holds the reasoning.
+ *
+ * @param answers - Everything said so far.
+ * @param units - The gardener's own units.
+ * @param catalogue - Every curated crop.
+ * @param today - The day the question is asked on, which the calendar reads.
+ * @returns Every crop in two groups, or null before the container is described.
+ */
+export function growingListFrom(
+  answers: OnboardingAnswers,
+  units: UnitPreferences,
+  catalogue: readonly CropRecord[],
+  today: Date,
+): Shortlist | null {
+  const facts = spaceFactsFrom(answers, units, today);
+  const kind = answers.containerKind;
+  if (facts === null || kind === null) return null;
+  return growingList({
+    catalogue,
+    facts,
+    depthOf: (centimetres) => lengthIn(centimetres, units),
+    containerName: CONTAINER_KIND_NAMES[kind],
   });
 }
 

@@ -734,8 +734,18 @@ const CLAUSE_RULES: readonly {
   },
 ];
 
-/** The maturity clause a crop carries wherever it appears. */
-function maturityOf(crop: CropRecord): string {
+/**
+ * The maturity clause a crop carries wherever it appears.
+ *
+ * Exported for `garden/already-growing.ts`, which opens its own rows with the
+ * same clause: a list of what is already in the bed states nothing about why a
+ * crop is on it, because the product did not put it there, so the crop's own
+ * figure is the whole of the row's caption.
+ *
+ * @param crop - The curated record.
+ * @returns The clause, with no full stop on it.
+ */
+export function maturityOf(crop: CropRecord): string {
   return maturityClause(
     crop.sowing.days_to_maturity.min,
     crop.sowing.days_to_maturity.max,

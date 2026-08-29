@@ -114,6 +114,7 @@ function flowOnTheReadBack(): OnboardingHandle {
       matches: [],
       town: '',
       plantsOpen: false,
+      growingOpen: false,
     },
     catalogue: Object.values(CROP_CATALOGUE),
     room: { containers: null, plantings: null },
@@ -129,6 +130,9 @@ function flowOnTheReadBack(): OnboardingHandle {
     takeMatch: vi.fn(),
     toggle: vi.fn(),
     openPlants: vi.fn(),
+    openGrowing: vi.fn(),
+    nameGrowing: vi.fn(),
+    doneGrowing: vi.fn(),
     grow: vi.fn(),
     // Neither screen draws the route question, so it has nothing to ask.
     routeAsked: null,

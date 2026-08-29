@@ -114,6 +114,26 @@ describe('the count, which is the contract', () => {
     }
   });
 
+  it("asks what is already growing in it last, and on question six's own ordinal", () => {
+    // `garden-containers.html` draws the last question as two screens: whether
+    // the container already holds its fill, then whether anything is growing in
+    // it. They are one question, so they carry one ordinal, which is what keeps
+    // the counter reading six of six across both rather than promising a
+    // seventh.
+    for (const exposure of EVERYWHERE) {
+      const questions = questionsFor(exposure, 'pot');
+      expect(questions.map((one) => one.id).slice(-2)).toStrictEqual([
+        'alreadyFilled',
+        'alreadyGrowing',
+      ]);
+      const both = questions.filter(
+        (one) => one.id === 'alreadyFilled' || one.id === 'alreadyGrowing',
+      );
+      expect(new Set(both.map((one) => one.question)).size).toBe(1);
+      expect(new Set(both.map((one) => askedNumber(questions, one.question))).size).toBe(1);
+    }
+  });
+
   it('asks exactly as many as it promised', () => {
     for (const exposure of EVERYWHERE) {
       const asked = new Set(questionsFor(exposure, 'pot').map((one) => one.question));
