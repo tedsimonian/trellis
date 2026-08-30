@@ -186,16 +186,85 @@ Every function in `public` is executable by `anon` and by `authenticated`, and t
 `0006`, `0015`, `0016` and `0037` each write that line, and every one of them is true and none of them does anything here, because the platform granted `anon`, `authenticated` and `service_role` by name rather than through `PUBLIC`.
 A revoke from `PUBLIC` removes the grant to `PUBLIC`.
 
-Two functions are meant to be the engine's alone.
-`promote_candidate` is the only door into `tasks`, which is what `0015` revoked the application role's table `INSERT` to make true, and it checks that a candidate is approved rather than who is asking, because the only caller it was ever granted to is `trellis_app`.
-`record_notification` is the claim a send is made against.
+This is measured in full below rather than summarised, so that closing it is one migration rather than a second investigation.
 
-Both are reachable today with the publishable key that ships inside the installed app, and no sign-in:
+#### What is there, and who holds it
+
+Fifty functions live in `public` on the development project.
+Forty-nine of them are the migrations' own; the fiftieth is `rls_auto_enable()`, which the platform put there and no migration in this repository mentions.
+Every one of the fifty is owned by `postgres`, which is the role a migration runs as, so all of it is reachable from a migration.
+
+| Role            | Functions it can execute | What the migrations grant it             |
+| --------------- | ------------------------ | ---------------------------------------- |
+| `anon`          | 50 of 50                 | Nothing at all                           |
+| `authenticated` | 50 of 50                 | 41                                       |
+| `service_role`  | 50 of 50                 | Nothing at all                           |
+| `trellis_app`   | 3 of 50                  | 3                                        |
+| `PUBLIC`        | 7 of 50                  | Nothing, and it revokes from it 53 times |
+
+`service_role` holding everything is not drift, for the reason it is not drift on the tables: it is the engine's own key.
+
+Read against the migrations, the fifty fall into three groups, and only one of them is a problem.
+
+#### The 41 the migrations grant to `authenticated`, which `anon` cannot use
+
+Every one of the forty-one is `SECURITY DEFINER` and every one reads the caller's identity before it does anything, through `current_profile_id()` or `auth.uid()`.
+Measured rather than assumed: of the forty-one, forty-one are `SECURITY DEFINER` and nought read no caller.
+So `anon` reaching one of them is refused by the function's own first guard, and the privilege was never what was protecting it:
+
+```
+POST https://<ref>.supabase.co/rest/v1/rpc/set_time_budget
+apikey: <the publishable key>
+{"p_budget":"thirty_minutes"}
+
+HTTP 400
+{"code":"P0001","message":"set_time_budget needs a signed-in caller"}
+```
+
+This is the list a follow-up re-grants to `authenticated`, and it is written out so that it is transcribed rather than derived again.
+It was read off the migrations applied to an in-process PostgreSQL, which is the same database `pnpm db:verify` builds, so it is what the repository states rather than what any project happens to hold.
+
+```
+add_container(uuid, jsonb)                            set_container_size(uuid, real, real, real, real)
+add_planting(jsonb)                                   set_digest_preference(boolean, smallint)
+add_space(jsonb)                                      set_greenhouse_thermometer(uuid, greenhouse_thermometer)
+advance_planting_stage(uuid, stage_key, timestamptz)  set_greenhouse_ventilation(uuid, greenhouse_ventilation)
+archive_container(uuid, timestamptz)                  set_hardening_progress(uuid, smallint, date)
+archive_garden_space(uuid)                            set_job_done(uuid, text, date)
+create_garden(jsonb)                                  set_planting_container(uuid, uuid)
+end_planting(uuid, planting_status, timestamptz)      set_planting_empty_handed_pickings(uuid, integer)
+ensure_profile(text, text, auth_provider)             set_planting_quantity(uuid, smallint)
+purge_profile(uuid)                                   set_planting_raised_under_cover(uuid, boolean)
+record_rest_offer(uuid, date)                         set_planting_shade_up(uuid, date)
+record_rest_while_away(uuid, date)                    set_planting_sown(uuid, timestamptz)
+register_push_device(text)                            set_planting_still_picking(uuid, date)
+remove_planting(uuid, timestamptz)                    set_planting_watered(uuid, date)
+set_container_already_filled(uuid, boolean)           set_space_name(uuid, text)
+set_container_label(uuid, text)                       set_space_purpose(uuid, space_purpose)
+set_container_quantity(uuid, smallint)                set_space_resting(uuid, date)
+set_container_resting(uuid, date)                     set_space_sun(uuid, real, shade_level)
+set_still_tending(uuid, date)                         set_supply_mark(uuid, supply_kind, readiness_mark)
+set_task_status(uuid, task_status, status_actor, status_reason, text, timestamptz, text, text)
+set_time_budget(weekly_time_budget)                   set_unit_preferences(unit_system, temperature_unit)
+```
+
+`set_task_status` is granted to `trellis_app` as well, and is the only one of the forty-one that is.
+
+#### The 2 the migrations grant to `trellis_app` alone, which are the exposure
+
+`promote_candidate` and `record_notification` are the engine's, and neither reads the caller's identity at all.
+That is correct where the grant is correct: the only role either was ever granted to is `trellis_app`, so there was nobody to check.
+It is what makes the platform's grant reachable rather than merely wrong.
+
+`promote_candidate` is the only door into `tasks`, which is what `0015` revoked the application role's table `INSERT` to make true.
+Called with the publishable key that ships inside the installed app, and no sign-in:
 
 ```
 POST https://<ref>.supabase.co/rest/v1/rpc/promote_candidate
 apikey: <the publishable key>
-{"p_candidate":"00000000-0000-0000-0000-000000000000", ...}
+{"p_candidate":"00000000-0000-0000-0000-000000000000","p_headline":"probe","p_card_body":"probe",
+ "p_instructions":"probe","p_diary_headline":null,"p_diary_note":null,
+ "p_success_criterion":"probe","p_crop_version":1}
 
 HTTP 400
 {"code":"P0001","message":"candidate not found"}
@@ -204,7 +273,52 @@ HTTP 400
 `candidate not found` is the function's own first guard.
 Reaching it means the privilege check passed, so what stopped that call was the uuid being made up rather than the caller having no right to make it.
 
-This is not closed, and it is not `0045`'s to close: the fix is a different shape, which is revoking `EXECUTE` on every function in `public` from `anon` and `authenticated` and then re-granting exactly the ones the migrations state, and a revoke that goes too far there breaks the app rather than degrading it.
+**`record_notification` is the worse of the two, because it reaches its write.**
+It is the claim a send is made against, and a claim is made before the push goes out, so a claim made by somebody else is a message the gardener never receives.
+Called the same way, with a profile identifier that does not exist:
+
+```
+POST https://<ref>.supabase.co/rest/v1/rpc/record_notification
+apikey: <the publishable key>
+{"p_profile":"00000000-0000-0000-0000-000000000000","p_channel":"digest.quiet","p_summary":"probe",
+ "p_tasks":[],"p_day_start":"2026-08-30T00:00:00Z","p_daily_cap":1}
+
+HTTP 409
+{"code":"23503","message":"insert or update on table \"notification_sends\" violates foreign key
+ constraint \"notification_sends_profile_id_fkey\"",
+ "details":"Key (profile_id)=(00000000-0000-0000-0000-000000000000) is not present in table \"profiles\"."}
+```
+
+That is a foreign key refusing the row, which means the statement reached the `INSERT`.
+Nothing about the privilege, the policy or the function's own guards stopped it, and the only thing between that call and a written row is knowing a real `profiles` identifier.
+It was not taken further than this, deliberately: the refusal is proof enough that the door is open, and a real identifier would have written one.
+
+The frost interrupt is the one breakthrough this product has, so this is worth reading as what it is rather than as an accounting error.
+
+PostgREST also states the signature it expected in the `PGRST202` hint, to a caller holding nothing but the publishable key, so neither parameter list is a secret either.
+
+#### The 6 the migrations grant to nobody, which are held through `PUBLIC`
+
+`append_only`, `current_profile_id`, `task_window_state`, `tasks_status_only`, `trellis_status_change` and `trellis_task_window_state` carry no access list of their own, so Postgres's own default applies and `PUBLIC` holds `EXECUTE`.
+None of the six is `SECURITY DEFINER` and none of them writes, so the exposure is nil.
+They matter to a follow-up for one reason: `anon` and `authenticated` hold those six by name **and** through `PUBLIC`, so revoking from the two roles alone leaves the grant standing.
+`rls_auto_enable()` is the seventh in that state and is the platform's own.
+
+#### What the follow-up migration has to do
+
+Four statements, and the third is the one that stops it undoing itself.
+
+1. `REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM anon, authenticated;`
+2. `REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;` for the six above, since a revoke from a named role does not reach a grant made to `PUBLIC`.
+3. `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, PUBLIC;`, because Postgres grants `EXECUTE` to `PUBLIC` on every new function by its own default and the platform grants the two roles on top of that, so without this the next `CREATE FUNCTION` opens it again exactly as the next `CREATE TABLE` would have opened `0045`.
+4. `GRANT EXECUTE` back to `authenticated` on the forty-one above, and to `trellis_app` on `promote_candidate`, `record_notification` and `set_task_status`.
+
+`rls_auto_enable()` is left out of the re-grant, because it is not this repository's function and no migration here grants it.
+
+The risk is the same shape `0045` carried and it is larger, because a function this gets wrong is a screen that stops working rather than a write that degrades.
+So the same proof is owed: the whole suite, and every one of the forty-one driven live as `authenticated` against development before it reaches any project.
+`0045`'s own hand-check already exists and is the instrument for it.
+
 It is recorded here and left to the captain, as the table grants were.
 
 ## What is still open
