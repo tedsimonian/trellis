@@ -86,6 +86,12 @@ const NO_SUCH_SPACE = null;
  * words are chosen from the typed reason rather than from the prose beside it,
  * because the prose is the generator's and this is a claim about what happened
  * to the card.
+ *
+ * The task's own stored headline is quoted rather than retold, and so is the
+ * expiry sweep's below. Those two are the only frozen sentences the engine
+ * still reads, deliberately: `../copy.ts` says why a record of what was said
+ * quotes what was said, where everything the engine tells a gardener now is
+ * written again from the task's own figures.
  */
 function linesFor(cancellation: Cancellation): DiaryLines {
   const { task, reason, statusReason } = cancellation;

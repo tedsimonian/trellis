@@ -119,11 +119,7 @@ export interface JudgedCandidate {
 }
 
 /**
- * A released task.
- *
- * Immutable except for `status` and `status_changed_at`, enforced in the
- * database by a column grant, a row trigger and an append-only event log rather
- * than by convention in application code.
+ * The words one task is drawn in.
  *
  * Six copy fields, because the product draws the task in four places. The
  * headline and the card body are the task card, and the design system caps the
@@ -141,17 +137,15 @@ export interface JudgedCandidate {
  * The sixth belongs to the detail view, which is the fourth place, and it is the
  * only one that describes the future: what the gardener should be able to see
  * once the job has worked.
+ *
+ * **It is a shape rather than a store**, which is the whole of amendment A6
+ * said about a task. Every one of the six is written from a template and the
+ * task's own `slot_values`, so any of them can be written again from the same
+ * figures at the moment somebody is told it. `tasks` carries a copy of all six
+ * because `promote_candidate` writes them, and that copy is a record of what a
+ * card said rather than the source of what it says.
  */
-export interface Task {
-  readonly id: string;
-  readonly garden_space_id: string;
-  readonly planting_id: string | null;
-  /** The task this one asks about, or null. See `TaskCandidate.subject_task_id`. */
-  readonly subject_task_id: string | null;
-  readonly candidate_id: string;
-  readonly template_id: string;
-  readonly slot_values: Readonly<Record<string, SlotValue>>;
-  readonly crop_version: number | null;
+export interface TaskCopy {
   /** The card's first line, under `renderRule.taskHeadlineMaxChars`. */
   readonly headline: string;
   /** The one line of instruction the card shows, under `renderRule.cardBodyMaxChars`. */
@@ -179,6 +173,36 @@ export interface Task {
    * and no window bar, card body or diary line answers that.
    */
   readonly success_criterion: string;
+}
+
+/**
+ * The figures a task's own words are written from. Anything task-shaped will do.
+ *
+ * The pair `retell` in `@trellis/task-engine` reads, and the pair a released
+ * task carries alongside the sentences those two produced. A caller that has
+ * these two has everything it needs to say what the job is, so it never has to
+ * reach for the stored sentence.
+ */
+export interface TaskFigures {
+  readonly template_id: string;
+  readonly slot_values: Readonly<Record<string, SlotValue>>;
+}
+
+/**
+ * A released task.
+ *
+ * Immutable except for `status` and `status_changed_at`, enforced in the
+ * database by a column grant, a row trigger and an append-only event log rather
+ * than by convention in application code.
+ */
+export interface Task extends TaskCopy, TaskFigures {
+  readonly id: string;
+  readonly garden_space_id: string;
+  readonly planting_id: string | null;
+  /** The task this one asks about, or null. See `TaskCandidate.subject_task_id`. */
+  readonly subject_task_id: string | null;
+  readonly candidate_id: string;
+  readonly crop_version: number | null;
   readonly urgency: Urgency;
   readonly weather_dependent: boolean;
   readonly window_start: Date;

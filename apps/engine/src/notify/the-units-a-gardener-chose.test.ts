@@ -50,10 +50,13 @@ import { composeFrostInterrupt } from './interrupt.js';
  * travelled, and a mapping that swapped the two halves or read the column
  * straight has to fail it.
  *
- * `readDigestSubscribers` is the other reader, and its `units` field has no
- * production consumer yet: `functions/daily-digest.ts` composes without units.
- * Its half below therefore proves that reader in its own right rather than the
- * sending path, and it is kept because the digest is where that field is for.
+ * `readDigestSubscribers` is the other reader, and its `units` field went two
+ * days without a production consumer: `functions/daily-digest.ts` composed
+ * without units until the stored copy was unwound on 29 August 2026, and it
+ * hands them to `composeDigest` now. Its half below composes a frost interrupt
+ * rather than a digest, so what it proves is the reader itself, which is the
+ * half `frostTitleFromPass` above cannot reach; `digest.test.ts` is where the
+ * message that reader really feeds is held.
  *
  * The production schedules are stood down by the captain's decision of 19 August
  * 2026 and stay down, so this proves it where the message is composed rather

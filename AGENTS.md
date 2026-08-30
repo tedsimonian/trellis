@@ -3036,6 +3036,44 @@ Three rules settle a figure: state the source's own number when the source is al
 The vocabulary is `packages/crop-schema/src/unit-tokens.json`, read by the same two gates the folk measures use.
 Storage keeps `profiles.length_unit_system` and `profiles.temperature_unit`, and the app writes them; see "The two unit settings live on the account".
 
+**A released task carries the words it was promoted with, and what a gardener is told is written again from its figures.**
+`promote_candidate` copies the six copy fields onto `tasks`, so a row holds six finished English sentences, and amendment A6 says the opposite of that: a task stores the source's own figures and re-renders.
+The app has always obeyed it, because it carries candidates and calls `synthesise` on every draw.
+The engine did not, and the engine is the half that cannot be taken back, because a push notification is the one thing this product sends.
+`retell(task, units)` in `packages/task-engine/src/synthesise.ts` is the read-time door, and it costs no schema change and no second read: `promote_candidate` already copies `task_candidates.slot_values` across, and `TASK_COLUMNS` already selects `template_id` beside it, so a stored task holds the figures its own sentences were made from.
+The captain settled it on 29 August 2026, against the alternative of a rule that a stored sentence may hold no relative word: that rule has to be remembered every time the catalogue gains a phrase, it fails quietly, and it fails as a wrong sentence in front of a gardener.
+
+**Two things move under a frozen sentence and neither leaves a mark on the row.**
+The first is a unit setting, which the gardener answers on the You tab whenever they like.
+The second is a correction to the catalogue, and the frost family is the worked example: both frost templates were corrected on 23 August 2026 to name no night, and every frost card already in `tasks` went on carrying `tonight` in the headline the push read.
+
+**`synthesise` and `retell` are one function underneath**, which is `writeCopy`, so the two doors into the catalogue cannot come to disagree about the same figures.
+**`retell` is total and falls back whole**, to the words the gardener already saw, where the template has been retired or has gained a required slot the task cannot fill.
+Throwing would take down a pass that had already promoted this morning's work, over a sentence, and a retelling that filled in the fields it could would put a corrected headline over a stale body.
+Three callers today: the frost interrupt's body, and the daily message's title and body.
+`readDigestSubscribers` has carried the gardener's two units since 22 August 2026 and nothing consumed them until this, so `functions/daily-digest.ts` passes them to `composeDigest` now.
+
+**A diary entry quotes the stored headline rather than retelling it, and that is the boundary rather than an oversight.**
+Everything the engine says to a gardener is written again at the moment it says it; a diary entry is a record of what was said on the day it was said, so retelling there would put sentences the gardener never read into their own past.
+`cancelledLines`, `supersededLines` and `assumedNotDoneLines` in `apps/engine/src/copy.ts` are the three, and `linesFor` in `pipeline/pass.ts` is what calls them.
+That is only safe while a headline carries no figure, which is measured rather than assumed: `packages/task-engine/src/a-quoted-headline-carries-no-figure.test.ts` fails the day a template writes a measurement slot into a `headline` or a `diary_headline`, and it names the files that then have to answer for it.
+**`readRecentTasks` in `apps/engine/src/read/recent.ts` is deliberately not retold**, because it is model-facing rather than gardener-facing and a change to the review path makes the committed conformance stale, which is `SUITE_VERSION` and a probe run that costs money.
+
+**The sweep is the other half of the work, and it says what the retelling cannot reach.**
+A relative word inside a template is the catalogue's own claim on every day the card is ever read, so writing the sentence again does not make it true; only rewriting it does.
+Twenty-two of them across five copy fields, and one is reachable.
+`greenhouse.vent.excursion_likely` heads itself `Open the greenhouse this morning`, its window is six to twelve hours and its urgency is exactly the digest floor of 3, so a card raised yesterday and never answered is still released this morning and the daily message names the job with the nearest window end.
+The hardening-off family is the only other one whose copy names a day and it is safe by two properties rather than by care: a window of exactly twenty-four hours, and urgency 2, one below the floor.
+Every other hit is relative to the job or to the plant's state rather than to a calendar day.
+`docs/design-requests/2026-08-29-a-headline-that-names-a-morning.md` stages the one finding, because the words a gardener reads are the design system's.
+
+**Where the figures actually are is measured too, and it is the second sweep.**
+Twenty of the forty-eight templates declare a measurement slot at all, and it is the same twenty that state one in a card body, in the instructions and in a diary note.
+Counted as slot occurrences rather than as templates: nought in a headline, thirty-one in a card body, thirty-nine in the instructions, nought in a diary headline, twenty-seven in a diary note, nought in a success criterion.
+Curated prose carries its own by the other door, as `{{2.5 cm}}`, and fifteen crop records write a prompt or a cue that way.
+**Which of them a daily message can send is narrower than it looks**: `notificationMaxChars` covers a title and a body together, and of the ninety-six renderings of the catalogue in the two unit systems only fourteen fit, which is the six stage questions and one ending question.
+`end_of_life` sits at urgency 1, so the six `observe.confirm` cards are the whole of what the digest can send a body for, and their body is the curated prompt, which is where a figure it renders comes from.
+
 **Never write a calendar date into a sentence, and `dayAndShortMonth` is the one form.**
 `YYYY-MM-DD` is the day key the engine reasons in, because every window is placed on a UTC day boundary; `19 Apr` is what a gardener writes.
 `dayAndShortMonth` in `packages/domain/src/clock.ts` is the single definition, held there rather than in the app for the reason `WEEKDAY_NAMES` is: the engine fills a task card's date slots from it and `apps/app/src/day/calendar.ts` re-exports it for every screen, so the date on a card and the date on the row beside it cannot be two forms.
