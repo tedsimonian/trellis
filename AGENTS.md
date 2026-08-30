@@ -313,6 +313,7 @@ Nothing reminds anybody to run it, which is the honest limit of it: it makes the
 **The standing answer as of 30 August 2026 is that development is level at all 46 migrations and production is one behind**, and that one is `0045_a_client_writes_through_a_function_and_never_a_table.sql`.
 Production being behind by exactly that one is the captain's decision of 29 August 2026 rather than anything to chase: it is empty, so the privilege it would take back reaches nobody, and it catches up with the first release.
 So `pnpm db:drift` exits non-zero today and the reason is written down here; a reader meeting a non-zero exit should check that production is behind by that migration alone before treating it as news.
+`0046_a_gardener_writes_no_diary_line.sql` is a second one neither project holds, because it merged after that reading and nothing applies a migration for you: it takes no privilege away and adds no object, so what it leaves unclosed on an un-migrated project is that `set_task_status` still accepts a diary line from a `user` call there.
 Both were level at 45 up to `0044_resting_one_container_and_coming_back.sql` on 29 August 2026.
 Production reached that on the same day, by `pnpm db:migrate --environment production`, from 25 behind: it had never run anything from `0021_add_space.sql` onward, and the app had one schema-conditional path built for exactly that gap, which is retired with it under "The two unit settings live on the account".
 Development is the one of the two that still differs from a fresh database, by the `plant_archetype` label order alone, which `pnpm db:drift` reports and deliberately does not fail on because no additive statement can move a label that has shipped.
@@ -669,6 +670,13 @@ That garden never reached the database, so no read can find it; catching it up i
 `true` means the status moved and `false` means it was already there and nothing was written, which is what makes a retry from a phone that was out of signal safe.
 A refusal raises, because the gardener's answer arrived after something else had already settled the job and saying so is the honest answer.
 The gardener's completion beats the engine's cancellation, and never the reverse.
+
+**A gardener's answer carries no diary lines of its own, and that is a rule about the actor rather than about the status.**
+`0015` wrote the rule and enforced it by reading the status, so one transition walked around it: a released task going to `cancelled` with actor `user` is a `change` the lattice allows, it skipped the guard that refuses caller-supplied lines, the branch beside it *required* both of them, and the insert wrote them into `diary_entries` behind a `user` mark.
+`0046_a_gardener_writes_no_diary_line.sql` asks the question about the actor instead: a `user` call supplies neither line at any status, and a `user` call that is not a completion files no entry at all, which generalises `0015`'s own `expired AND user` clause rather than replacing it.
+So a gardener cancelling their own task moves the status, appends the `task_status_events` row that is the real record of it, and writes nothing to the book; the engine is untouched at every status, term for term.
+It was never reachable from the app, because `post-status.ts` passes neither field and "I did not" travels as `expired` plus `user`, and it is closed because no fence over a prompt can reach a row already in the table.
+A gardener-written diary entry, if the product ever wants one, gets a named function of its own rather than a side door on a status change.
 
 **The diary entry is written by the same statement that moves the status, and never by a second call.**
 `diary_entries` carries `headline` as well as `body` as of the same migration, because the design system's entry is two lines and a string split on the way out is a two-column table with the schema left out.

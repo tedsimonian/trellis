@@ -115,6 +115,18 @@ const CANDIDATE_REFUSED = 'b0000000-0000-0000-0000-000000000004';
  */
 const CANDIDATE_QUESTION = 'b0000000-0000-0000-0000-000000000005';
 
+/**
+ * The released task the gardener gives up on, which is the one they may cancel.
+ *
+ * `trellis_status_change` answers `change` for a released task going to
+ * `cancelled` with actor `user`, so this transition is the gardener's to make
+ * and stays so. What `0046_a_gardener_writes_no_diary_line.sql` narrowed is what
+ * it may carry: it takes no diary lines and files no entry, because a
+ * caller-supplied line inserted here would be arbitrary prose behind a `user`
+ * mark in the one record the product asks a gardener to trust.
+ */
+const CANDIDATE_GIVEN_UP = 'b0000000-0000-0000-0000-000000000006';
+
 /** The six copy fields promotion takes, as one SQL argument list. */
 const PROMOTION_COPY = `'Water the beetroot', 'About 1000 ml a pot.', 'Give each pot about 1000 ml at the base.', 'Watered the beetroot', 'About 1000 ml a pot.', 'The leaves lift again by evening.', 1`;
 
@@ -214,7 +226,8 @@ VALUES
   ('${CANDIDATE_CANCELLED}', '${SPACE_A}', 'water.outdoor', 'water.outdoor.dry_spell', '{"volume_ml": 1000}', 2, true, now() - interval '1 day', now() + interval '1 day', '{}', 'approved'),
   ('${CANDIDATE_DECLINED}',  '${SPACE_A}', 'water.outdoor', 'water.outdoor.dry_spell', '{"volume_ml": 1000}', 2, true, now() - interval '1 day', now() + interval '1 day', '{}', 'approved'),
   ('${CANDIDATE_REFUSED}',   '${SPACE_A}', 'water.outdoor', 'water.outdoor.dry_spell', '{"volume_ml": 1000}', 2, true, now() - interval '1 day', now() + interval '1 day', '{}', 'rejected'),
-  ('${CANDIDATE_QUESTION}',  '${SPACE_A}', 'observe.confirm', 'observe.confirm.missed_job', '{}', 2, false, now() - interval '1 day', now() + interval '1 day', '{}', 'approved');
+  ('${CANDIDATE_QUESTION}',  '${SPACE_A}', 'observe.confirm', 'observe.confirm.missed_job', '{}', 2, false, now() - interval '1 day', now() + interval '1 day', '{}', 'approved'),
+  ('${CANDIDATE_GIVEN_UP}',  '${SPACE_A}', 'water.outdoor', 'water.outdoor.dry_spell', '{"volume_ml": 1000}', 2, true, now() - interval '1 day', now() + interval '1 day', '{}', 'approved');
 
 UPDATE task_candidates SET subject_task_id = '${TASK_A}' WHERE id = '${CANDIDATE_QUESTION}';
 
@@ -783,11 +796,19 @@ async function probeStatusLattice(db: PGlite): Promise<ProbeResult[]> {
  * without both lines. A gardener saying they did not do something files nothing:
  * `diary_entry_kind.task_expired` scopes that entry to the engine, because an
  * assumption is worth writing down and a fact the gardener just stated is not.
+ *
+ * The rule is about the actor and not about the status, which is what
+ * `0046_a_gardener_writes_no_diary_line.sql` corrected: reading the status left
+ * a released task cancelled by its own gardener carrying the caller's prose into
+ * a `user`-marked entry. So a `user` call supplies neither line at any status,
+ * and a `user` call that is not a completion files no entry at all.
  */
 async function probeDiaryWrite(db: PGlite): Promise<ProbeResult[]> {
   await asEngine(db);
   await db.exec(`SELECT promote_candidate('${CANDIDATE_DECLINED}', ${PROMOTION_COPY});`);
+  await db.exec(`SELECT promote_candidate('${CANDIDATE_GIVEN_UP}', ${PROMOTION_COPY});`);
   const declined = await taskFor(db, CANDIDATE_DECLINED);
+  const givenUp = await taskFor(db, CANDIDATE_GIVEN_UP);
   const promoted = await taskFor(db, CANDIDATE_PROMOTED);
   const cancelled = await taskFor(db, CANDIDATE_CANCELLED);
 
@@ -838,6 +859,22 @@ async function probeDiaryWrite(db: PGlite): Promise<ProbeResult[]> {
     'allowed',
     `SELECT set_task_status('${declined}', 'expired', 'user', 'user_declined', NULL, now());`,
   );
+  const ownWordsOnACancel = await probe(
+    db,
+    'set_task_status: the gardener cancels with lines of their own',
+    'rejected',
+    `SELECT set_task_status('${givenUp}', 'cancelled', 'user', 'user_declined', NULL, now(), 'Mine', 'My own note.');`,
+  );
+  const givesUp = await probe(
+    db,
+    'set_task_status: the gardener cancels their own released task',
+    'allowed',
+    `SELECT set_task_status('${givenUp}', 'cancelled', 'user', 'user_declined', NULL, now());`,
+  );
+  const nothingFiledOnACancel = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM diary_entries WHERE task_id = '${givenUp}';`,
+  );
   const nothingFiled = await countRows(
     db,
     `SELECT count(*)::text AS count FROM diary_entries WHERE task_id = '${declined}';`,
@@ -886,6 +923,13 @@ async function probeDiaryWrite(db: PGlite): Promise<ProbeResult[]> {
     ownWords,
     declines,
     counted('diary_entries: a declined job writes nothing', 'rejected', nothingFiled),
+    ownWordsOnACancel,
+    givesUp,
+    counted(
+      'diary_entries: a gardener cancellation writes nothing',
+      'rejected',
+      nothingFiledOnACancel,
+    ),
     answered,
     counted('diary_entries: an answered question writes nothing', 'rejected', questionFiled),
     counted('diary_entries: the completion carries the task own two lines', 'allowed', fromTheTask),
