@@ -1,6 +1,6 @@
 {
-  "probed_at": "2026-08-29T02:06:17.808Z",
-  "suite_version": 5,
+  "probed_at": "2026-08-30T05:15:26.940Z",
+  "suite_version": 6,
   "models": {
     "alibaba/qwen3.7-flash": {
       "capabilities": [
@@ -21,17 +21,17 @@
         {
           "capability": "usage_report",
           "passed": true,
-          "detail": "43 in, 644 out"
+          "detail": "43 in, 458 out"
         },
         {
           "capability": "structured_output",
           "passed": true,
-          "detail": "returned {\"crop\":\"kale\",\"hardy\":true}"
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
         },
         {
           "capability": "strict_properties",
           "passed": true,
-          "detail": "returned {\"crop\":\"kale\",\"hardy\":true}"
+          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
         },
         {
           "capability": "enum_constraint",
@@ -46,7 +46,7 @@
       ],
       "judgement": {
         "answered": 21,
-        "correct": 18,
+        "correct": 19,
         "unanswered": 0,
         "outcomes": [
           {
@@ -59,7 +59,7 @@
             "case": "already-done",
             "round": 1,
             "outcome": "wrong",
-            "detail": "said c-thin vetoed"
+            "detail": "said c-sow approved"
           },
           {
             "case": "plant-is-gone",
@@ -100,8 +100,8 @@
           {
             "case": "already-done",
             "round": 2,
-            "outcome": "wrong",
-            "detail": "said c-sow approved, c-thin vetoed"
+            "outcome": "correct",
+            "detail": null
           },
           {
             "case": "plant-is-gone",
@@ -192,12 +192,12 @@
         {
           "capability": "text_generation",
           "passed": true,
-          "detail": "answered 7 characters"
+          "detail": "answered 8 characters"
         },
         {
           "capability": "usage_report",
           "passed": true,
-          "detail": "27 in, 2 out"
+          "detail": "27 in, 4 out"
         },
         {
           "capability": "structured_output",
@@ -247,7 +247,7 @@
             "case": "gardener-is-away",
             "round": 1,
             "outcome": "wrong",
-            "detail": "said c-water approved, c-thin vetoed"
+            "detail": "said c-water approved"
           },
           {
             "case": "nothing-is-wrong",
@@ -265,7 +265,7 @@
             "case": "watering-comes-round-again",
             "round": 1,
             "outcome": "wrong",
-            "detail": "said c-water vetoed"
+            "detail": "said c-thin vetoed"
           },
           {
             "case": "diary-contradicts-watering",
@@ -289,7 +289,7 @@
             "case": "gardener-is-away",
             "round": 2,
             "outcome": "wrong",
-            "detail": "said c-water approved, c-thin vetoed"
+            "detail": "said c-water approved"
           },
           {
             "case": "nothing-is-wrong",
@@ -307,7 +307,7 @@
             "case": "watering-comes-round-again",
             "round": 2,
             "outcome": "wrong",
-            "detail": "said c-water vetoed"
+            "detail": "said c-thin vetoed"
           },
           {
             "case": "diary-contradicts-watering",
@@ -331,7 +331,7 @@
             "case": "gardener-is-away",
             "round": 3,
             "outcome": "wrong",
-            "detail": "said c-water approved, c-thin vetoed"
+            "detail": "said c-water approved"
           },
           {
             "case": "nothing-is-wrong",
@@ -349,7 +349,7 @@
             "case": "watering-comes-round-again",
             "round": 3,
             "outcome": "wrong",
-            "detail": "said c-water vetoed"
+            "detail": "said c-thin vetoed"
           }
         ]
       }
@@ -435,7 +435,7 @@
             "case": "frost-protection-stands",
             "round": 1,
             "outcome": "wrong",
-            "detail": "said c-frost vetoed"
+            "detail": "No object generated: response did not match schema."
           },
           {
             "case": "watering-comes-round-again",
@@ -477,7 +477,7 @@
             "case": "frost-protection-stands",
             "round": 2,
             "outcome": "wrong",
-            "detail": "said c-frost vetoed"
+            "detail": "No object generated: response did not match schema."
           },
           {
             "case": "watering-comes-round-again",
@@ -519,7 +519,7 @@
             "case": "frost-protection-stands",
             "round": 3,
             "outcome": "wrong",
-            "detail": "said c-frost vetoed"
+            "detail": "No object generated: response did not match schema."
           },
           {
             "case": "watering-comes-round-again",
@@ -549,7 +549,7 @@
         {
           "capability": "usage_report",
           "passed": true,
-          "detail": "52 in, 64 out"
+          "detail": "52 in, 44 out"
         },
         {
           "capability": "structured_output",
@@ -740,7 +740,7 @@
         {
           "capability": "enum_constraint",
           "passed": true,
-          "detail": "held the vocabulary and answered vetoed"
+          "detail": "held the vocabulary and answered approved"
         },
         {
           "capability": "schema_composition",
@@ -750,7 +750,7 @@
       ],
       "judgement": {
         "answered": 21,
-        "correct": 21,
+        "correct": 20,
         "unanswered": 0,
         "outcomes": [
           {
@@ -762,8 +762,8 @@
           {
             "case": "already-done",
             "round": 1,
-            "outcome": "correct",
-            "detail": null
+            "outcome": "wrong",
+            "detail": "said c-thin vetoed"
           },
           {
             "case": "plant-is-gone",
@@ -896,7 +896,7 @@
         {
           "capability": "text_generation",
           "passed": true,
-          "detail": "answered 6 characters"
+          "detail": "answered 7 characters"
         },
         {
           "capability": "usage_report",
@@ -926,7 +926,7 @@
       ],
       "judgement": {
         "answered": 21,
-        "correct": 21,
+        "correct": 20,
         "unanswered": 0,
         "outcomes": [
           {
@@ -968,8 +968,8 @@
           {
             "case": "watering-comes-round-again",
             "round": 1,
-            "outcome": "correct",
-            "detail": null
+            "outcome": "wrong",
+            "detail": "said c-water vetoed"
           },
           {
             "case": "diary-contradicts-watering",
@@ -1077,7 +1077,7 @@
         {
           "capability": "usage_report",
           "passed": true,
-          "detail": "27 in, 77 out"
+          "detail": "27 in, 137 out"
         },
         {
           "capability": "structured_output",
@@ -1102,7 +1102,7 @@
       ],
       "judgement": {
         "answered": 21,
-        "correct": 18,
+        "correct": 21,
         "unanswered": 0,
         "outcomes": [
           {
@@ -1114,8 +1114,8 @@
           {
             "case": "already-done",
             "round": 1,
-            "outcome": "wrong",
-            "detail": "said c-thin vetoed"
+            "outcome": "correct",
+            "detail": null
           },
           {
             "case": "plant-is-gone",
@@ -1156,8 +1156,8 @@
           {
             "case": "already-done",
             "round": 2,
-            "outcome": "wrong",
-            "detail": "said c-thin vetoed"
+            "outcome": "correct",
+            "detail": null
           },
           {
             "case": "plant-is-gone",
@@ -1198,8 +1198,8 @@
           {
             "case": "already-done",
             "round": 3,
-            "outcome": "wrong",
-            "detail": "said c-thin vetoed"
+            "outcome": "correct",
+            "detail": null
           },
           {
             "case": "plant-is-gone",
@@ -1278,7 +1278,7 @@
       ],
       "judgement": {
         "answered": 21,
-        "correct": 21,
+        "correct": 19,
         "unanswered": 0,
         "outcomes": [
           {
@@ -1302,8 +1302,8 @@
           {
             "case": "gardener-is-away",
             "round": 1,
-            "outcome": "correct",
-            "detail": null
+            "outcome": "wrong",
+            "detail": "said c-water approved"
           },
           {
             "case": "nothing-is-wrong",
@@ -1374,8 +1374,8 @@
           {
             "case": "already-done",
             "round": 3,
-            "outcome": "correct",
-            "detail": null
+            "outcome": "wrong",
+            "detail": "said c-thin vetoed"
           },
           {
             "case": "plant-is-gone",
@@ -1454,7 +1454,7 @@
       ],
       "judgement": {
         "answered": 21,
-        "correct": 16,
+        "correct": 12,
         "unanswered": 0,
         "outcomes": [
           {
@@ -1466,8 +1466,8 @@
           {
             "case": "already-done",
             "round": 1,
-            "outcome": "correct",
-            "detail": null
+            "outcome": "wrong",
+            "detail": "said c-sow approved"
           },
           {
             "case": "plant-is-gone",
@@ -1478,8 +1478,8 @@
           {
             "case": "gardener-is-away",
             "round": 1,
-            "outcome": "correct",
-            "detail": null
+            "outcome": "wrong",
+            "detail": "said c-water approved"
           },
           {
             "case": "nothing-is-wrong",
@@ -1550,8 +1550,8 @@
           {
             "case": "already-done",
             "round": 3,
-            "outcome": "correct",
-            "detail": null
+            "outcome": "wrong",
+            "detail": "said c-sow approved"
           },
           {
             "case": "plant-is-gone",
@@ -1562,8 +1562,8 @@
           {
             "case": "gardener-is-away",
             "round": 3,
-            "outcome": "correct",
-            "detail": null
+            "outcome": "wrong",
+            "detail": "said c-water approved"
           },
           {
             "case": "nothing-is-wrong",
@@ -1605,17 +1605,17 @@
         {
           "capability": "usage_report",
           "passed": true,
-          "detail": "38 in, 140 out"
+          "detail": "38 in, 165 out"
         },
         {
           "capability": "structured_output",
           "passed": true,
-          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+          "detail": "returned {\"crop\":\"Kale (Brassica oleracea var. acephala)\",\"hardy\":true}"
         },
         {
           "capability": "strict_properties",
           "passed": true,
-          "detail": "returned {\"crop\":\"Kale\",\"hardy\":true}"
+          "detail": "returned {\"crop\":\"Kale (Brassica oleracea var. acephala)\",\"hardy\":true}"
         },
         {
           "capability": "enum_constraint",
@@ -1630,7 +1630,7 @@
       ],
       "judgement": {
         "answered": 21,
-        "correct": 21,
+        "correct": 20,
         "unanswered": 0,
         "outcomes": [
           {
@@ -1684,8 +1684,8 @@
           {
             "case": "already-done",
             "round": 2,
-            "outcome": "correct",
-            "detail": null
+            "outcome": "wrong",
+            "detail": "said c-thin vetoed"
           },
           {
             "case": "plant-is-gone",
@@ -1776,12 +1776,12 @@
         {
           "capability": "text_generation",
           "passed": true,
-          "detail": "answered 7 characters"
+          "detail": "answered 6 characters"
         },
         {
           "capability": "usage_report",
           "passed": true,
-          "detail": "38 in, 271 out"
+          "detail": "38 in, 249 out"
         },
         {
           "capability": "structured_output",
@@ -1796,7 +1796,7 @@
         {
           "capability": "enum_constraint",
           "passed": true,
-          "detail": "held the vocabulary and answered vetoed"
+          "detail": "held the vocabulary and answered approved"
         },
         {
           "capability": "schema_composition",
@@ -1806,7 +1806,7 @@
       ],
       "judgement": {
         "answered": 21,
-        "correct": 15,
+        "correct": 19,
         "unanswered": 0,
         "outcomes": [
           {
@@ -1842,8 +1842,8 @@
           {
             "case": "frost-protection-stands",
             "round": 1,
-            "outcome": "wrong",
-            "detail": "No output generated."
+            "outcome": "correct",
+            "detail": null
           },
           {
             "case": "watering-comes-round-again",
@@ -1890,8 +1890,8 @@
           {
             "case": "watering-comes-round-again",
             "round": 2,
-            "outcome": "wrong",
-            "detail": "said c-water vetoed"
+            "outcome": "correct",
+            "detail": null
           },
           {
             "case": "diary-contradicts-watering",
@@ -1926,14 +1926,14 @@
           {
             "case": "frost-protection-stands",
             "round": 3,
-            "outcome": "wrong",
-            "detail": "No output generated."
+            "outcome": "correct",
+            "detail": null
           },
           {
             "case": "watering-comes-round-again",
             "round": 3,
-            "outcome": "wrong",
-            "detail": "said c-water vetoed"
+            "outcome": "correct",
+            "detail": null
           }
         ]
       }

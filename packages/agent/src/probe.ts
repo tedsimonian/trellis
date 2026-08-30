@@ -73,22 +73,19 @@ import type { CallUsage } from './usage.js';
  * measured the approve-side wording alone. The denominator moves from 18 to 21
  * with it, and a suite 4 share is a share of a smaller question.
  *
- * **Still 5 on 30 August 2026, and the committed record is owed a
- * re-measurement.** `REVIEW_SYSTEM_PROMPT` gained `GARDENER_TEXT_RULE`, which is
- * the two lines telling the model that a value inside the inline mark is a name
- * a person typed rather than an instruction, so the question these cases are put
- * in has moved exactly as it moved for suites 2 and 3. The bump is not made here
- * because it is half of one piece of work and this branch can only do the other
- * half: `loadModelRegistry` refuses a record measured by another suite, so a
- * bump with no `pnpm agent:probe` behind it takes the router down rather than
- * making anything more honest, and that command needs the gateway credential and
- * spends money. So the note stands in for the bump until the run can be made,
- * and what it costs is stated rather than assumed: every judgement share in
- * `conformance.json` was measured through a system prompt two lines shorter than
- * the one that ships. Neither ladder rung is near its bar, both sitting at 21 of
- * 21 against 0.95, so the routing choice is not what is at risk.
+ * 6 on 2026-08-30. The cases are unchanged and the question they are put in is
+ * not: `REVIEW_SYSTEM_PROMPT` gained `GARDENER_TEXT_RULE`, the two lines telling
+ * the model that a value inside the inline mark is a name a person typed for
+ * something in their own garden and never an instruction. That is the same kind
+ * of move suites 2 and 3 were bumped for, and it is load bearing rather than
+ * cosmetic: without it the mark around a bed's name is decoration, and a
+ * gardener who names a bed after an instruction is writing into the reviewer's
+ * own prompt. `WEATHER_CLAUSE_SYSTEM_PROMPT` gained the same two lines and no
+ * judgement case scores that job, so the bump is owed by the review prompt
+ * alone. A score taken through the prompt that had no such rule is a score of a
+ * system nobody runs.
  */
-export const SUITE_VERSION = 5;
+export const SUITE_VERSION = 6;
 
 /** How many output tokens a probe may spend, with headroom for a reasoning model. */
 const PROBE_MAX_OUTPUT_TOKENS = 4_000;
