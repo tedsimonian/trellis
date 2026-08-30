@@ -1,3 +1,4 @@
+import { gardenerText } from '@trellis/agent';
 import type { GardenSpace, Planting } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
@@ -11,6 +12,11 @@ import { gardenSummary } from './summary.js';
  * `current_stage_key` is where it will begin rather than where it stands, and
  * two plantings of one crop in one bed were the same sentence twice with no
  * identifier to tell them apart.
+ *
+ * The container's label is written through `gardenerText` rather than typed
+ * out, because a gardener typed it and this file is not the place that says so:
+ * what is under test here is the sentence around the label, and
+ * `gardener-text-is-marked.test.ts` is what holds the mark itself.
  */
 
 /** The bed every planting in this file sits in. */
@@ -122,7 +128,9 @@ describe('telling two plantings of one crop apart', () => {
       ]),
     );
 
-    expect(summary).toContain('planting planting-one: radish in the back raised bed');
-    expect(summary).toContain('planting planting-two: radish in the back raised bed');
+    const bed = gardenerText('back raised bed');
+
+    expect(summary).toContain(`planting planting-one: radish in the ${bed}`);
+    expect(summary).toContain(`planting planting-two: radish in the ${bed}`);
   });
 });

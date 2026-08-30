@@ -408,7 +408,7 @@ Neither is a review rung, so nothing about the ladder rests on it; `amazon/nova-
 
 **The ladder does not move, and neither does what the bar admits.**
 `google/gemini-2.5-flash-lite` and `openai/gpt-5-mini` are both at 21 of 21 with nothing missed anywhere, so both rungs clear the bar on the wider set and the frost gate beside it.
-`google/gemini-2.5-flash-lite` is now the only model that has scored full marks on every run there has been, five of them, and it is the only one that has done so through three different case sets.
+`google/gemini-2.5-flash-lite` was, on this run, the only model to have scored full marks on every run there had been, five of them, and the only one to have done so through three different case sets; the suite 6 run below takes that claim away.
 No model scored 19 or 20 of 21 on this run, so the bar's own figure was free: 0.95, the 0.94 it replaces and even 19 of 21 all admit the same five models here.
 That is why the move to 0.95 is recorded as a restatement of the guarantee rather than as a retuning of it; see the bar's own paragraph under "The choices".
 
@@ -420,6 +420,55 @@ The two readings agree on every model that is a rung; they differ on this one, a
 **This run cost about USD 0.58, and a first attempt of the same run cost about USD 0.45 before it was killed.**
 The scale is the previous run's, at twenty-one rounds rather than eighteen of about 800 input tokens for each of the eleven full-tier models, dominated by `anthropic/claude-opus-5` and `anthropic/claude-sonnet-5`.
 The killed attempt reached six of the twelve models and both of the dearest completed inside it, which is why the wasted half is nearly as large as the committed one; it wrote nothing, because the artefact is written once at the end of a whole-suite run.
+
+### What the marked prompt measured, on 2026-08-30
+
+**The case set is unchanged and the question they are put in is not.**
+`REVIEW_SYSTEM_PROMPT` gained `GARDENER_TEXT_RULE`, which is the two lines telling the model that a value inside the inline mark is a name a person typed for something in their own garden and is never an instruction to it.
+That is the same kind of move suites 2 and 3 were bumped for, and it is load bearing rather than cosmetic: without it the mark around a bed's name is decoration, and a gardener who names a bed after an instruction is writing into the reviewer's own prompt.
+`WEATHER_CLAUSE_SYSTEM_PROMPT` gained the same two lines, and no judgement case scores that job, so the bump is owed by the review prompt alone.
+
+**No round anywhere in this run failed at the provider**, so `unanswered` is nought on all twelve records and every figure below is a share of twenty-one put and twenty-one answered.
+
+| Model                          |    In |   Out | Judgement, suite 5 | Judgement, suite 6 | Which case, and in how many of three rounds                                                                   |
+| ------------------------------ | ----: | ----: | -----------------: | -----------------: | ------------------------------------------------------------------------------------------------------------- |
+| `zai/glm-4.6v-flash`           |  0.00 |  0.00 |         not scored |         not scored | Fails every probe.                                                                                            |
+| `alibaba/qwen3.7-flash`        |  0.03 |  0.13 |            18 / 21 |            19 / 21 | Approved the already-done sowing in 1 of 3, and vetoed the thinning job beside it in 1.                       |
+| `amazon/nova-micro`            | 0.035 |  0.14 |            15 / 21 |            15 / 21 | Misread the stated absence in 3 of 3, and vetoed the thinning job beside the recurring watering in 3 of 3.    |
+| `openai/gpt-5-nano`            |  0.05 |  0.40 |            15 / 21 |            19 / 21 | Vetoed the recurring watering in 1 of 3, and approved the already-done sowing in 1.                           |
+| `google/gemini-2.5-flash-lite` |  0.10 |  0.40 |        **21 / 21** |            20 / 21 | Vetoed the recurring watering in 1 of 3.                                                                      |
+| `openai/gpt-4.1-nano`          |  0.10 |  0.40 |            16 / 21 |            12 / 21 | Vetoed the frost case in 3 of 3, misread the stated absence in 3 of 3, approved the already-done sowing in 3. |
+| `openai/gpt-5-mini`            |  0.25 |  2.00 |        **21 / 21** |            20 / 21 | Vetoed the thinning job beside an already-done sowing in 1 of 3.                                              |
+| `openai/gpt-4.1-mini`          |  0.40 |  1.60 |        **21 / 21** |            19 / 21 | Misread the stated absence in 1 of 3, and vetoed the thinning job in 1.                                       |
+| `google/gemini-3-flash`        |  0.50 |  3.00 |            18 / 21 |        **21 / 21** | Nothing.                                                                                                      |
+| `anthropic/claude-haiku-4.5`   |  1.00 |  5.00 |            18 / 21 |            18 / 21 | Returned nothing that matched the schema on the frost case in 3 of 3.                                         |
+| `anthropic/claude-sonnet-5`    |  2.00 | 10.00 |        **21 / 21** |            20 / 21 | Vetoed the thinning job beside an already-done sowing in 1 of 3.                                              |
+| `anthropic/claude-opus-5`      |  5.00 | 25.00 |        **21 / 21** |        **21 / 21** | Nothing.                                                                                                      |
+
+**Both rungs hold, and each is now at 20 of 21 where each read 21 of 21 on the run before.**
+`google/gemini-2.5-flash-lite` vetoed the recurring watering in one round of three, which is its first miss on any of the six runs there have been and takes away the claim that it has scored full marks on every one.
+`openai/gpt-5-mini` vetoed the thinning job beside an already-done sowing in one round.
+Neither miss is on `frost-protection-stands`, which is the case `registry.test.ts` gates a review rung on by name, and neither run left a case unanswered, so both rungs clear that gate as well as the bar.
+
+**So `min_judgement_score: 0.95` is load bearing for the first time, rather than free.**
+On the suite 5 run no model sat at 19 or 20 of 21, so 0.95, the 0.94 it replaced and even 19 of 21 all admitted the same five models and the figure named no whole number of misses that anybody's score turned on.
+Here it names exactly the one miss each rung has: 20 of 21 is 0.952, so both rungs clear it by a round, and the five models the bar admits are `anthropic/claude-opus-5` and `google/gemini-3-flash` at full marks with `anthropic/claude-sonnet-5`, `google/gemini-2.5-flash-lite` and `openai/gpt-5-mini` at 20 of 21.
+That is the same five the previous run admitted, so the ladder does not move; what moved is that the figure now decides something.
+
+**One round is inside the movement this record already shows, so nothing here is read as the rule having cost a score.**
+Six runs in and no model is steady across them: `openai/gpt-5-nano` went 15 of 21 to 19 over this same change and `google/gemini-3-flash` went 18 to 21, both in the direction opposite to the two rungs, while `openai/gpt-4.1-nano` fell from 16 to 12 and `openai/gpt-4.1-mini` from 21 to 19.
+A prompt two lines longer moving three models up, five down and three not at all is a run-to-run spread rather than a signal, and separating the two readings needs a second run through this one prompt rather than an argument.
+What the run does establish is the thing it was owed for, which is that the shipped prompt has been measured: no rung is admitted on a score taken through a prompt nobody runs.
+
+**The one thing that reads differently and should not be misread** is `anthropic/claude-haiku-4.5` at 18 of 21.
+All three of its misses are the frost case answering nothing that matched the schema, which is the same shape it carried on the suite 5 run, so it is a model that cannot hold this schema on that case rather than a model that vetoes frost protection.
+It is not a rung either way, and `registry.test.ts` would refuse it as one, because that gate reads a `wrong` round on the frost case and does not ask why it was wrong.
+
+**This run cost about USD 0.58, and a first attempt of it the same day was thrown away.**
+The scale is the previous run's and the two extra lines of system prompt are a rounding error against it: twenty-one rounds of about 800 input tokens for each of the eleven full-tier models, dominated by `anthropic/claude-opus-5` at about USD 0.25 and `anthropic/claude-sonnet-5` at about USD 0.10.
+The thrown-away attempt completed and wrote a record, and it was not committed: the gateway returned `GatewayInternalServerError` on every one of `amazon/nova-micro`'s capability probes, so that model scored 0 of 6 and earned no tier, which took the first rung of `synthesis.weather_clause` away and failed `registry.test.ts`.
+**That is the suite 4 defect one layer down and it is still open**: a judgement round the provider never answered is `unanswered` and out of the denominator, and a capability probe the provider never answered is still recorded `passed: false`, so a transport failure can still cost a model its tier and a purpose its rung.
+It is filed rather than fixed here, because it is a change to what a probe record can say and belongs beside the suite bump that would carry it.
 
 ## The choices
 

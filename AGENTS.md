@@ -313,6 +313,7 @@ Nothing reminds anybody to run it, which is the honest limit of it: it makes the
 **The standing answer as of 30 August 2026 is that development is level at all 46 migrations and production is one behind**, and that one is `0045_a_client_writes_through_a_function_and_never_a_table.sql`.
 Production being behind by exactly that one is the captain's decision of 29 August 2026 rather than anything to chase: it is empty, so the privilege it would take back reaches nobody, and it catches up with the first release.
 So `pnpm db:drift` exits non-zero today and the reason is written down here; a reader meeting a non-zero exit should check that production is behind by that migration alone before treating it as news.
+`0046_a_gardener_writes_no_diary_line.sql` is a second one neither project holds, because it merged after that reading and nothing applies a migration for you: it takes no privilege away and adds no object, so what it leaves unclosed on an un-migrated project is that `set_task_status` still accepts a diary line from a `user` call there.
 Both were level at 45 up to `0044_resting_one_container_and_coming_back.sql` on 29 August 2026.
 Production reached that on the same day, by `pnpm db:migrate --environment production`, from 25 behind: it had never run anything from `0021_add_space.sql` onward, and the app had one schema-conditional path built for exactly that gap, which is retired with it under "The two unit settings live on the account".
 Development is the one of the two that still differs from a fresh database, by the `plant_archetype` label order alone, which `pnpm db:drift` reports and deliberately does not fail on because no additive statement can move a label that has shipped.
@@ -670,6 +671,13 @@ That garden never reached the database, so no read can find it; catching it up i
 A refusal raises, because the gardener's answer arrived after something else had already settled the job and saying so is the honest answer.
 The gardener's completion beats the engine's cancellation, and never the reverse.
 
+**A gardener's answer carries no diary lines of its own, and that is a rule about the actor rather than about the status.**
+`0015` wrote the rule and enforced it by reading the status, so one transition walked around it: a released task going to `cancelled` with actor `user` is a `change` the lattice allows, it skipped the guard that refuses caller-supplied lines, the branch beside it _required_ both of them, and the insert wrote them into `diary_entries` behind a `user` mark.
+`0046_a_gardener_writes_no_diary_line.sql` asks the question about the actor instead: a `user` call supplies neither line at any status, and a `user` call that is not a completion files no entry at all, which generalises `0015`'s own `expired AND user` clause rather than replacing it.
+So a gardener cancelling their own task moves the status, appends the `task_status_events` row that is the real record of it, and writes nothing to the book; the engine is untouched at every status, term for term.
+It was never reachable from the app, because `post-status.ts` passes neither field and "I did not" travels as `expired` plus `user`, and it is closed because no fence over a prompt can reach a row already in the table.
+A gardener-written diary entry, if the product ever wants one, gets a named function of its own rather than a side door on a status change.
+
 **The diary entry is written by the same statement that moves the status, and never by a second call.**
 `diary_entries` carries `headline` as well as `body` as of the same migration, because the design system's entry is two lines and a string split on the way out is a two-column table with the schema left out.
 The pair on `tasks` is nullable for the one family that files nothing: answering a question is not something that happened in the garden, it is how the record of something else gets settled.
@@ -748,6 +756,29 @@ The list of what the garden has already been asked to do was fenced too until 20
 So the reviewer read the product's own past headline "Protect the radish from the heat" as the gardener reporting they had done it, and vetoed the new heat job as a duplicate twelve times out of twelve.
 It is outside the fence now, says whose words it is, and carries each job's date, status and window, because a request and a report are the same four words otherwise.
 The diary's own label changed in the other direction for the same reason: both voices sit in one table, an engine-filed entry arrives marked `engine`, and the label names both rather than claiming the gardener wrote all of it.
+
+**A string a person supplied is marked wherever a prompt states it, and the inline mark is not the diary's fence.**
+`packages/agent/src/gardener-text.ts` owns both.
+The fence is a block, for a run of lines that are all somebody's own words; the inline pair is one value inside a line this product otherwise wrote.
+Four values take the inline pair: `garden_spaces.name` and `containers.label`, which are `set_space_name` and `set_container_label`'s to write; `locations.label` beside them, which a gardener picks from a geocoder rather than types, and which `create_garden` writes from whatever the client sent either way; and the `container_label` slot, which the generator copies that label into and which reaches the review prompt and the weather-clause prompt alike.
+Fencing the whole garden summary instead is refused by the rule above: most of that summary is this product's own sentence about the garden, and a label over a block has to be true of every line under it.
+A value is stripped of all four marks before it is wrapped, so a name cannot forge one, and every diary line is stripped too: a gardener who typed the fence's own closing line would otherwise end the block early and leave the rest of their entry reading as this product's copy.
+It was found on 29 August 2026, by which point the same question had arrived in three places, so it is answered once rather than field by field.
+The blast radius was always bounded and self-inflicted, because the reviewer is veto-only and scoped to that gardener's own space, and it is closed because this is the one place in the product where text a person supplied is handed to a model.
+**The rule sentence is a change to `REVIEW_SYSTEM_PROMPT`, so the conformance was re-measured through it.**
+`SUITE_VERSION` in `probe.ts` and `PROBE_SUITE_VERSION` in `load.ts` are both 6, and `pnpm agent:probe` ran the whole suite through the shipped prompt on 30 August 2026: twelve models, twenty-one rounds each, and no round lost at the provider, so every share in `conformance.json` is a share of twenty-one put and twenty-one answered.
+`WEATHER_CLAUSE_SYSTEM_PROMPT` gained the same two lines and no judgement case scores that job, so the bump is owed by the review prompt alone.
+**Both ladder rungs hold and each of them is now at 20 of 21, where each read 21 of 21 on the suite 5 run.**
+`google/gemini-2.5-flash-lite` vetoed the recurring watering in one round of three and `openai/gpt-5-mini` vetoed the thinning job beside an already-done sowing in one, and neither miss is on `frost-protection-stands`, which is the case `registry.test.ts` gates a rung on by name.
+So 0.95 is load bearing for the first time rather than free: on the suite 5 run no model sat at 19 or 20 of 21 and every bar above 18 of 21 admitted the same five models, and on this one the bar is exactly the one miss each rung has.
+**One round is inside the movement this record already shows**, so it is not read here as the rule having cost anything: `packages/agent/README.md` carries six runs in which no model is steady, `google/gemini-3-flash` went the other way over the same change, from 18 of 21 to 21 of 21, and a second run through one prompt is what would separate the two readings.
+That README carries the table and what moved on each of the twelve.
+
+**Which fields are the gardener's is compile-forced, and which slots are is swept.**
+`SPACE_TEXT_OWNER`, `CONTAINER_TEXT_OWNER` and `LOCATION_TEXT_OWNER` in `apps/engine/src/pipeline/summary.ts` are total over the string fields of their own shapes, so a string added to a garden shape fails to typecheck until somebody has said which side it falls on, and `statedBy` is what makes the table load bearing rather than decorative: a summary line reads a field through it instead of reaching into the row.
+A slot name is an open string that no table can bound, so `GARDENER_TYPED_SLOTS` in `@trellis/domain` is held by measurement instead: `packages/task-engine/src/gardener-typed-slots.test.ts` runs the real generator over a bed whose label is a sentinel and refuses to find that sentinel in any slot the list does not name, so a template added tomorrow is covered on the day it lands.
+`apps/engine/src/pipeline/gardener-text-is-marked.test.ts` is the other half, and it builds its sentinel garden out of those three tables, so a field newly classified as the gardener's enters the sweep on the day it is classified.
+What that sweep cannot see is a field reclassified as this product's copy, because the sentinel then stops being written; the three fields that are the gardener's today are named in it for that reason and for no other.
 
 **The prompt states today in the garden's own calendar, and it names that frame rather than leaving it to be worked out.**
 `ReviewContext.today` is a `YYYY-MM-DD` day the pass derives from `locations.timezone`, which is the same zone it already hands `readRecentTasks`, so no second clock enters `packages/agent` and that package still names no timezone anywhere.

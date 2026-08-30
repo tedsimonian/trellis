@@ -72,8 +72,20 @@ import type { CallUsage } from './usage.js';
  * rule and no case had ever exercised it, so every score before this one
  * measured the approve-side wording alone. The denominator moves from 18 to 21
  * with it, and a suite 4 share is a share of a smaller question.
+ *
+ * 6 on 2026-08-30. The cases are unchanged and the question they are put in is
+ * not: `REVIEW_SYSTEM_PROMPT` gained `GARDENER_TEXT_RULE`, the two lines telling
+ * the model that a value inside the inline mark is a name a person typed for
+ * something in their own garden and never an instruction. That is the same kind
+ * of move suites 2 and 3 were bumped for, and it is load bearing rather than
+ * cosmetic: without it the mark around a bed's name is decoration, and a
+ * gardener who names a bed after an instruction is writing into the reviewer's
+ * own prompt. `WEATHER_CLAUSE_SYSTEM_PROMPT` gained the same two lines and no
+ * judgement case scores that job, so the bump is owed by the review prompt
+ * alone. A score taken through the prompt that had no such rule is a score of a
+ * system nobody runs.
  */
-export const SUITE_VERSION = 5;
+export const SUITE_VERSION = 6;
 
 /** How many output tokens a probe may spend, with headroom for a reasoning model. */
 const PROBE_MAX_OUTPUT_TOKENS = 4_000;
