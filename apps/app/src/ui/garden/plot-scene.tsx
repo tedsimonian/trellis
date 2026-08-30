@@ -178,13 +178,20 @@ function GroundView({
         `garden-plot.html` draws the disc in `#D9963A`, which is `earth.bloom` to
         the digit, so nothing here is picked by eye. It was filled with
         `paper-50` until 2026-08-14, which drew the sun in the colour of the page.
+
+        It stands on the arc's own track rather than across the scene's width, so
+        each end of the day sits on the foot of the path instead of a whole inset
+        outside it. A north-facing bed draws no disc at all, because the sun does
+        not cross the sky this scene shows; `garden/plot.ts` decides that.
       */}
-      <Circle
-        cx={width * layer.sunShare}
-        cy={layer.skyHeight / 2}
-        fill={tokens.color.earth.bloom}
-        r={layer.skyHeight * SUN_RADIUS_SHARE}
-      />
+      {layer.sunAlongTrack === undefined ? null : (
+        <Circle
+          cx={arc.startX + (arc.endX - arc.startX) * layer.sunAlongTrack}
+          cy={layer.skyHeight / 2}
+          fill={tokens.color.earth.bloom}
+          r={layer.skyHeight * SUN_RADIUS_SHARE}
+        />
+      )}
       {layer.glazed ? <Glazing height={height} width={width} /> : null}
     </G>
   );

@@ -3379,8 +3379,11 @@ Publishing it is therefore closing the ring rather than choosing somewhere to pu
 **The `viewBox` of 300 by 150 does not move**, because `.bearing` in the design system's own `ds-shared.css` divides by those two figures, so changing the box would force a shared-stylesheet edit; the ring is drawn as the ellipse the box already is for that reason.
 `ASPECT_ANSWERS` in `apps/app/src/onboarding/answers.ts` is the gate: `Bearing` is derived from it, so every table keyed on one fails to compile until it has a north entry, and `BEARING_PLACES` is written in compass order because `Compass` draws them in that table's own insertion order.
 **North is an answer and a falsy one**, so every reader of a stored `aspect_degrees` takes it with `??` and never `||`, and `bearingFromDegrees` is the one reading of it: `apps/app/src/garden/space-settings.ts` kept a `BEARING_DEGREES` table of its own until 29 August 2026 and would have told a gardener their north-facing bed was `Not sure which way`.
-One thing is left open and is stated rather than guessed at: `sunShareOf` in `apps/app/src/garden/plot.ts` clamps a bearing into the sun's own track, so a north-facing bed's plot draws the disc where an east-facing bed's does.
-Neither end of the track is truthful, because the card's north sentence is that the sun passes to the south of the bed, and `garden-plot.html` and `garden-scale.html` draw south alone, so there is no figure to read and the app does not invent one.
+**Where the sun sits is read along its own track, and a north-facing bed draws no disc at all.**
+`garden-plot.html` and `garden-scale.html` published the whole set of positions on 30 August 2026 and `sunAlongTrackOf` in `apps/app/src/garden/plot.ts` is that reading: north none, east the morning end at 18, south 215.76, west the evening end at 330, and the peak at 174 where nobody was asked.
+North is the sun passing to the south of the bed rather than a low sun, so a figure at either end would be the picture claiming it skims that horizon, and the unasked reading is not it either because that one means nobody was asked.
+The scene carries a share of the track rather than of its width, and `plot-scene.tsx` places the disc on the arc `sunPathOf` already returns, so it can never leave the path: reading the width instead put east and west a whole inset outside their own arc with half the disc off the scene.
+South and the unasked reading are unmoved by it, because both really are where the cards draw them.
 
 **The band is one component and its mark is a property of the band, never of its hue.**
 `apps/app/src/ui/band.tsx` draws it and `apps/app/src/band.ts` holds the table of which hue and which mark each state takes.
