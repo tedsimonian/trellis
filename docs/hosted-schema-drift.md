@@ -106,7 +106,8 @@ On the hosted project it holds all three on every one of them.
 What stands between that and a client writing whatever it likes is row level security, which is on for all thirty tables, and the policies, which are sixteen `ALL to trellis_app` and thirteen `SELECT to public` gated on `current_profile_id()`.
 No policy permits `authenticated` to write anything, so a write is refused by the policy rather than by the privilege.
 The claim in `AGENTS.md` is true of the migrations and false of the database, and closing that is a decision about the product's security posture rather than something this measurement settles.
-It is recorded here and left to the captain.
+It was recorded here and left to the captain, who settled it on 29 August 2026: the repository states the right rule and the database is out of step, so the database moves.
+"What the platform granted that this repository never did" below is what that came to, and it is where the wider measurement of the same cause lives.
 
 Neither of these is reported by `pnpm db:drift`, deliberately.
 The comparison names only what a project **lacks**, never what it holds in addition, because reporting several hundred platform grants would be several hundred lines that are true the day they are written and true for ever after, which is another way of saying nobody reads them.
@@ -149,15 +150,76 @@ The commands are named here rather than only their output, because a pasted resu
 **`pnpm db:drift` now asks the schema question as well as the ledger question**, so a project whose ledger reads as current and whose schema is short is reported as behind rather than as level.
 `tools/db-drift/README.md` says how it asks and what each answer means.
 
+## What the platform granted that this repository never did
+
+Measured 30 August 2026 against `eqexvbkgkutxjahrywve`, on PostgreSQL 17.6.
+It is the same cause the section above records, asked wider: not only what `authenticated` holds on a table, but everything Supabase's default privileges gave every role the migrations never mention.
+
+All thirty tables in `public` are owned by `postgres`, which is the role a migration runs as, and every one of these grants was made by `postgres`.
+That matters, because a `REVOKE` only takes back what the role running it granted, so all of it is reachable from a migration.
+
+| What the platform granted                      | Who holds it               | What stands in front of it |
+| ---------------------------------------------- | -------------------------- | -------------------------- |
+| `INSERT`, `UPDATE`, `DELETE` on all 30 tables  | `anon` and `authenticated` | Row level security         |
+| `TRUNCATE` on all 30 tables                    | `anon` and `authenticated` | Nothing                    |
+| `SELECT`, `UPDATE`, `USAGE` on all 8 sequences | `anon` and `authenticated` | Nothing                    |
+| `EXECUTE` on all 50 functions in `public`      | `anon` and `authenticated` | Nothing                    |
+
+`service_role` holds all of it too, and that one is not drift: it is the engine's own key and the migrations already give `trellis_app` a write path.
+
+### How the privilege was told apart from the policy
+
+`insert into t select * from t where false`, and the `update` and `delete` beside it, run in a rolled back transaction with `set local role authenticated`.
+A statement in that shape forms no row, so no `NOT NULL` constraint and no row level security `WITH CHECK` is ever reached, and the only thing that can refuse it is the privilege.
+Before `0045` all thirty were accepted for both roles.
+After it, all thirty are refused with `42501` for `authenticated`, and all thirty are still accepted for `anon`.
+
+`TRUNCATE` was probed the same way and is the one worth reading twice, because row level security does not apply to it at all.
+Twenty-one of the thirty can be truncated outright, and the other nine are refused with `0A000`, which is a foreign key saying the table is referenced rather than a privilege saying no.
+Nothing in the product reaches it: PostgREST issues `SELECT`, `INSERT`, `UPDATE` and `DELETE` and nothing else, and `anon` is `NOLOGIN`, so there is no route to a `TRUNCATE` from outside.
+
+### The function grants are the one that is reachable from outside
+
+Every function in `public` is executable by `anon` and by `authenticated`, and there is no backstop: a `SECURITY DEFINER` function runs as its owner, so row level security never enters into it.
+
+`REVOKE ALL ON FUNCTION ... FROM PUBLIC` does not close it.
+`0006`, `0015`, `0016` and `0037` each write that line, and every one of them is true and none of them does anything here, because the platform granted `anon`, `authenticated` and `service_role` by name rather than through `PUBLIC`.
+A revoke from `PUBLIC` removes the grant to `PUBLIC`.
+
+Two functions are meant to be the engine's alone.
+`promote_candidate` is the only door into `tasks`, which is what `0015` revoked the application role's table `INSERT` to make true, and it checks that a candidate is approved rather than who is asking, because the only caller it was ever granted to is `trellis_app`.
+`record_notification` is the claim a send is made against.
+
+Both are reachable today with the publishable key that ships inside the installed app, and no sign-in:
+
+```
+POST https://<ref>.supabase.co/rest/v1/rpc/promote_candidate
+apikey: <the publishable key>
+{"p_candidate":"00000000-0000-0000-0000-000000000000", ...}
+
+HTTP 400
+{"code":"P0001","message":"candidate not found"}
+```
+
+`candidate not found` is the function's own first guard.
+Reaching it means the privilege check passed, so what stopped that call was the uuid being made up rather than the caller having no right to make it.
+
+This is not closed, and it is not `0045`'s to close: the fix is a different shape, which is revoking `EXECUTE` on every function in `public` from `anon` and `authenticated` and then re-granting exactly the ones the migrations state, and a revoke that goes too far there breaks the app rather than degrading it.
+It is recorded here and left to the captain, as the table grants were.
+
 ## What is still open
 
 **Nobody is reminded to run it.**
 That was true of the ledger check and it is true of the schema check.
 It makes the answer cost one command instead of an incident, and no more than that.
 
-**Production is deferred**, by the captain's decision of 22 August 2026, and was measured here only so that the catch-up could be written for both.
-It is fifteen migrations behind, and `pnpm db:drift --environment production` read it on 23 August 2026 as lacking 125 of the 1426 facts the migrations state.
+**Production was deferred**, by the captain's decision of 22 August 2026, and was measured here only so that the catch-up could be written for both.
+It was fifteen migrations behind, and `pnpm db:drift --environment production` read it on 23 August 2026 as lacking 125 of the 1426 facts the migrations state.
 The count was 122 when this document was first written and moved to 125 because facts were reclassified between `different` and `behind` over this branch's review rounds, not because anything changed in the production project.
-`00325` sits inside those fifteen in the right place, so bringing production level needs no separate repair.
+`00325` sits inside those fifteen in the right place, so bringing production level needed no separate repair.
+It was brought level on 29 August 2026 by `pnpm db:migrate --environment production`, and it holds every fact the migrations state.
+It is behind by `0045_a_client_writes_through_a_function_and_never_a_table.sql` alone today, which is the captain's own decision of 29 August 2026 rather than drift: the project is empty, so the privilege that migration takes back reaches nobody, and it catches up with the first release.
 
-**The grants above are the captain's to settle.**
+**Three of the four things the platform granted are still the captain's to settle.**
+The table privileges of the signed-in role are closed.
+The other three are measured in "What the platform granted that this repository never did" above, and none of them is closed.

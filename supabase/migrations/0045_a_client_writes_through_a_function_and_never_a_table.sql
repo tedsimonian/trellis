@@ -1,0 +1,88 @@
+-- The signed-in client's write privileges, taken back to what 0006 states.
+--
+-- `0006_grants_and_rls.sql` states a rule rather than a configuration: the
+-- signed-in role holds SELECT under row level security and EXECUTE on the
+-- handful of SECURITY DEFINER functions that are its only write path, and it
+-- holds no INSERT, UPDATE or DELETE on any table. Every client write goes
+-- through a named function that re-checks ownership by hand, which is why the
+-- app calls forty-one of them and writes no row directly.
+--
+-- The hosted databases have never held that rule. Supabase's own default
+-- privileges grant every privilege on every table created in `public` to `anon`,
+-- `authenticated` and `service_role`, and `0006` only ever grants; it never
+-- revokes what the platform has already given. So the rule was true of the
+-- migrations and false of the database.
+--
+-- The captain settled it on 29 August 2026: the repository states the right rule
+-- and the database is out of step, so the database moves.
+--
+-- ---------------------------------------------------------------------------
+-- What was measured.
+-- ---------------------------------------------------------------------------
+--
+-- Against `eqexvbkgkutxjahrywve`, the development project, on 30 August 2026.
+-- Thirty tables in `public`, every one of them owned by `postgres`, and
+-- `authenticated` holding INSERT, UPDATE and DELETE on all thirty. Every one of
+-- those ninety grants was made by `postgres`, which is the role a migration
+-- runs as, so a REVOKE written here can take them back.
+--
+-- The probe was `insert into t select * from t where false`, and the two
+-- statements beside it, run in a rolled back transaction with the role set to
+-- `authenticated`. A statement in that shape forms no row, so no NOT NULL
+-- constraint and no row level security WITH CHECK is ever reached and the only
+-- thing that can refuse it is the privilege. All thirty were accepted before
+-- this migration and are refused with 42501 after it.
+--
+-- ---------------------------------------------------------------------------
+-- Why this cannot break the app.
+-- ---------------------------------------------------------------------------
+--
+-- Nothing in `apps/app` writes a row. Every write it makes is one of the
+-- forty-one `rpc` calls listed in "Every answer about a garden that can be
+-- changed after it is written reaches the account" in AGENTS.md, and every one
+-- of those functions is SECURITY DEFINER, so it runs as its owner and the
+-- caller's own table privileges never enter into it. That is the same property
+-- `0005` relies on and the reason each of them re-checks ownership by hand.
+--
+-- `apps/engine` is untouched. It connects with the secret key, which is
+-- `service_role`, and its own role `trellis_app` keeps every grant `0006` and
+-- `0015` gave it.
+--
+-- ---------------------------------------------------------------------------
+-- Why the default privileges are altered as well.
+-- ---------------------------------------------------------------------------
+--
+-- A revoke over the tables that exist today is a repair that undoes itself. The
+-- default privileges are what granted those ninety in the first place, and they
+-- are still standing, so the next migration to write a CREATE TABLE would hand
+-- the new table straight back to the signed-in role and the rule would be false
+-- again with nothing anywhere reporting it. That is the same shape of silence
+-- this whole ticket is about, so the second statement closes it.
+--
+-- It names no role, which means the role running the migration, which is the
+-- role that will create every future table here. Naming `postgres` outright
+-- would be a claim about the host rather than about the migration.
+--
+-- The one it cannot reach is the default privileges of `supabase_admin`, which
+-- grant the same set on anything that role creates in `public`. Altering another
+-- role's default privileges needs to be that role, and nothing here is. No
+-- migration creates a table as `supabase_admin`, so it does not bite today.
+--
+-- ---------------------------------------------------------------------------
+-- What is deliberately left, and where it is written down.
+-- ---------------------------------------------------------------------------
+--
+-- The rule names three privileges and this migration revokes those three. The
+-- same default privileges gave the signed-in role four more on every table, gave
+-- `anon` the whole set as well, and gave both of them EXECUTE on every function
+-- in `public`. None of that is a smaller version of what is fixed here and none
+-- of it should be swept into a migration nobody asked for.
+--
+-- `docs/hosted-schema-drift.md` holds the whole measurement under "What the
+-- platform granted that this repository never did", including the one that is
+-- reachable from outside and is therefore the one worth reading first.
+
+REVOKE INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public FROM authenticated;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  REVOKE INSERT, UPDATE, DELETE ON TABLES FROM authenticated;
