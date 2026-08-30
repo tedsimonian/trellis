@@ -1,34 +1,19 @@
-import type { TaskCandidate } from '@trellis/domain';
+import { GARDENER_TYPED_SLOTS } from '@trellis/domain';
+import type { SlotValue, TaskCandidate } from '@trellis/domain';
 
+import {
+  GARDENER_TEXT_RULE,
+  USER_CONTENT_FENCE,
+  USER_CONTENT_FENCE_END,
+  gardenerText,
+  withoutMarkers,
+} from './gardener-text.js';
 import type {
   ReviewContext,
   ReviewDiaryNote,
   ReviewTaskRecord,
   WeatherClauseRequest,
 } from './ports.js';
-
-/**
- * The delimiter that marks user-written content inside a prompt.
- *
- * The diary is written by the gardener and read by the model, which makes it a
- * prompt-injection surface. Everything between these markers is data: it is
- * labelled as data in the instruction above it, it is never put in the system
- * prompt, and a sentence inside it that reads like an instruction is a sentence
- * a gardener wrote in their own diary.
- *
- * A fence rather than a tag pair, because a tag pair invites a closing tag
- * typed into a diary entry to end the block early.
- *
- * **The diary is the only block inside it.** The task history used to be fenced
- * too, and that is what made the reviewer read the engine's own past headlines
- * as the gardener reporting the work done. What goes inside the fence is what a
- * person can type; product copy stated as product copy goes outside it, where
- * mislabelling it cannot invent a report nobody filed.
- */
-const USER_CONTENT_FENCE = '-----BEGIN GARDENER TEXT-----';
-
-/** The other end of the same fence. */
-const USER_CONTENT_FENCE_END = '-----END GARDENER TEXT-----';
 
 /**
  * The identifier the reviewer echoes back, counted from one.
@@ -69,6 +54,8 @@ export const REVIEW_SYSTEM_PROMPT = [
   '',
   'The list of what this garden has already been asked to do sits outside that fence, and this product wrote every line of it.',
   'A job on that list is a request this product made. It is not a report that the gardener did it, and only a job the list calls completed is one they did.',
+  '',
+  GARDENER_TEXT_RULE,
 ].join('\n');
 
 /**
@@ -94,6 +81,8 @@ export const WEATHER_CLAUSE_SYSTEM_PROMPT = [
   'Never compare a size to a coin, a mug, a hand or any other object.',
   '',
   'Reply with the sentence alone. No quotation marks, no preamble, no explanation.',
+  '',
+  GARDENER_TEXT_RULE,
 ].join('\n');
 
 /** What the diary block says when the garden has none. */
@@ -106,17 +95,29 @@ const NOTHING_ASKED_FOR =
 /**
  * The diary, fenced, with each entry's own voice on its own line.
  *
- * The fence stays because this is the block a gardener can type into. The label
- * names who acted and says nothing at all about who wrote, and that silence is
- * the point rather than an omission. Authorship is not something the schema
- * settles: `set_task_status` in `0015_promotion_and_the_written_diary.sql`
- * takes a completion's headline and body from the task's own `diary_headline`
- * and `diary_note` and refuses caller-supplied lines there, but a released task
- * moving to `cancelled` with actor `user` skips that guard, requires the
- * caller's own lines, and inserts them, so a hand-written call can put a
- * gardener's own words behind a `user` mark. That is unreachable from the app
- * and is tracked as gardener-typed text reaching the model unfenced, on
- * `trellis-gardener-typed-names-reach-the-model-unfenced`.
+ * **The diary is the only block inside the fence.** The task history used to be
+ * fenced too, and that is what made the reviewer read the engine's own past
+ * headlines as the gardener reporting the work done. What goes inside the fence
+ * is what a person can type; product copy stated as product copy goes outside
+ * it, where mislabelling it cannot invent a report nobody filed. That is also
+ * why a gardener's name for a bed is marked inline by `gardenerText` rather
+ * than by fencing the garden summary: most of that summary is this product's
+ * own sentence about the garden, and a label over a block has to be true of
+ * every line under it.
+ *
+ * Every line goes through `withoutMarkers`, because a fence invites the same
+ * thing a tag pair does. A gardener who types this fence's own closing line
+ * into a diary entry would otherwise end the block early and leave the rest of
+ * their entry standing outside it, read as though this product had written it.
+ *
+ * The label names who acted and says nothing at all about who wrote, and that
+ * silence is the point rather than an omission. Authorship is not something the
+ * schema settles: `set_task_status` takes a completion's headline and body from
+ * the task's own `diary_headline` and `diary_note` and refuses caller-supplied
+ * lines, which `0046_a_gardener_writes_no_diary_line.sql` made true of the
+ * `user` actor at every status rather than of the completed status alone. Even
+ * so, the entry the diary carries is filed by the engine on the gardener's
+ * behalf as often as it is the gardener's own words.
  *
  * So the rule, which is more general than either mistake that produced it: the
  * label states which actor a line belongs to and asserts nothing else about it,
@@ -135,7 +136,9 @@ const NOTHING_ASKED_FOR =
 function diaryBlock(notes: readonly ReviewDiaryNote[]): string {
   if (notes.length === 0) return NOTHING_IN_THE_DIARY;
   const lines = notes.map(
-    (note) => `${note.effective_on} (${note.actor}): ${note.headline} - ${note.body}`,
+    (note) =>
+      `${note.effective_on} (${note.actor}): ` +
+      `${withoutMarkers(note.headline)} - ${withoutMarkers(note.body)}`,
   );
   return [
     'The diary. A line marked (engine) is this product acting; a line marked (user) is something the gardener did or reported about their garden:',
@@ -197,6 +200,23 @@ export function candidateOrdinal(index: number): string {
 }
 
 /**
+ * One slot, as the value the reviewer reads for it.
+ *
+ * The names in `GARDENER_TYPED_SLOTS` carry text a person supplied, so they are
+ * marked. Everything else is a figure off a curated crop record, a date, a
+ * count, or a name off the catalogue, and marking one of those would say
+ * something false about who wrote it.
+ *
+ * @param name - The slot's name, as the template declares it.
+ * @param value - What the generator filled it with.
+ * @returns The pair as one line of the candidate's `values`.
+ */
+function slotPair(name: string, value: SlotValue): string {
+  const written = String(value);
+  return `${name}=${GARDENER_TYPED_SLOTS.has(name) ? gardenerText(written) : written}`;
+}
+
+/**
  * One candidate as the reviewer sees it.
  *
  * The template identifier and the slot values rather than the finished
@@ -206,7 +226,7 @@ export function candidateOrdinal(index: number): string {
  */
 function candidateLine(candidate: TaskCandidate, index: number): string {
   const slots = Object.entries(candidate.slot_values)
-    .map(([name, value]) => `${name}=${String(value)}`)
+    .map(([name, value]) => slotPair(name, value))
     .join(', ');
   const planting =
     candidate.planting_id === null
@@ -257,12 +277,20 @@ export function reviewPrompt(candidates: readonly TaskCandidate[], context: Revi
 /**
  * Assembles the weather clause prompt.
  *
+ * The slot values are marked on the same rule the review prompt marks them on,
+ * because the same `container_label` reaches both: `renderedSlots` writes every
+ * slot the candidate carries, so the gardener's own name for a bed is shown to
+ * the model here too. The mark goes on the prompt and never on the request, so
+ * `clauseRejection` still measures a written clause against the value the
+ * gardener will read.
+ *
  * @param request - The template, the slots it may name and the facts it may state.
  * @returns The prompt.
  */
 export function weatherClausePrompt(request: WeatherClauseRequest): string {
   const slots = Object.entries(request.available_slots).map(
-    ([name, value]) => `  {${name}} which will read as "${value}"`,
+    ([name, value]) =>
+      `  {${name}} which will read as "${GARDENER_TYPED_SLOTS.has(name) ? gardenerText(value) : value}"`,
   );
   return [
     `The job: ${request.headline}`,

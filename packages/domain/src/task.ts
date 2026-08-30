@@ -42,6 +42,29 @@ export interface Justification {
 export type SlotValue = string | number | boolean;
 
 /**
+ * The slots whose value a person supplied rather than this product writing it.
+ *
+ * Every other slot is a figure off a curated crop record, a date, a count, or a
+ * name off the catalogue: `plant_name` is `crop.common_name`, which only
+ * `pnpm crops:publish` writes. `container_label` is the gardener's own, written
+ * through `set_container_label`, and the generator copies it onto a candidate
+ * for every sowing, watering, thinning and picking job it raises.
+ *
+ * It is stated here beside `SlotValue` because it is a fact about what a slot
+ * carries rather than about any one reader of it, and both readers are outside
+ * this package: `packages/agent` marks these values where it writes them into a
+ * prompt, and the generator in `packages/task-engine` is what fills them.
+ *
+ * A list rather than a total record, because slot names are open: a template
+ * declares its own and no closed vocabulary bounds them. What keeps the list
+ * honest is a sweep rather than the compiler, in
+ * `apps/engine/src/pipeline/gardener-text-is-marked.test.ts`, which runs the
+ * real generator over a garden whose every gardener-owned field carries a
+ * sentinel and refuses to find one outside a mark.
+ */
+export const GARDENER_TYPED_SLOTS: ReadonlySet<string> = new Set(['container_label']);
+
+/**
  * What the deterministic generator produces.
  *
  * A candidate carries no language at all: a template identifier, slot values

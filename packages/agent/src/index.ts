@@ -21,6 +21,7 @@
 export * from './adapters/gateway.js';
 export * from './capabilities.js';
 export * from './catalogue.js';
+export * from './gardener-text.js';
 export * from './judgement.js';
 export * from './layer.js';
 export * from './load.js';

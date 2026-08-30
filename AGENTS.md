@@ -757,6 +757,24 @@ So the reviewer read the product's own past headline "Protect the radish from th
 It is outside the fence now, says whose words it is, and carries each job's date, status and window, because a request and a report are the same four words otherwise.
 The diary's own label changed in the other direction for the same reason: both voices sit in one table, an engine-filed entry arrives marked `engine`, and the label names both rather than claiming the gardener wrote all of it.
 
+**A string a person supplied is marked wherever a prompt states it, and the inline mark is not the diary's fence.**
+`packages/agent/src/gardener-text.ts` owns both.
+The fence is a block, for a run of lines that are all somebody's own words; the inline pair is one value inside a line this product otherwise wrote.
+Four values take the inline pair: `garden_spaces.name` and `containers.label`, which are `set_space_name` and `set_container_label`'s to write; `locations.label` beside them, which a gardener picks from a geocoder rather than types, and which `create_garden` writes from whatever the client sent either way; and the `container_label` slot, which the generator copies that label into and which reaches the review prompt and the weather-clause prompt alike.
+Fencing the whole garden summary instead is refused by the rule above: most of that summary is this product's own sentence about the garden, and a label over a block has to be true of every line under it.
+A value is stripped of all four marks before it is wrapped, so a name cannot forge one, and every diary line is stripped too: a gardener who typed the fence's own closing line would otherwise end the block early and leave the rest of their entry reading as this product's copy.
+It was found on 29 August 2026, by which point the same question had arrived in three places, so it is answered once rather than field by field.
+The blast radius was always bounded and self-inflicted, because the reviewer is veto-only and scoped to that gardener's own space, and it is closed because this is the one place in the product where text a person supplied is handed to a model.
+**The rule sentence is a change to `REVIEW_SYSTEM_PROMPT`, so the committed conformance is owed a re-measurement and has not had one.**
+`SUITE_VERSION` is deliberately still 5: `loadModelRegistry` refuses a record measured by another suite, so a bump with no `pnpm agent:probe` behind it takes the router down rather than making anything more honest, and that command needs the gateway credential and spends money.
+The note on `SUITE_VERSION` in `packages/agent/src/probe.ts` stands in for the bump and states what it costs, which is that every judgement share in `conformance.json` was measured through a system prompt two lines shorter than the one that ships; neither ladder rung is near its bar, both at 21 of 21 against 0.95.
+
+**Which fields are the gardener's is compile-forced, and which slots are is swept.**
+`SPACE_TEXT_OWNER`, `CONTAINER_TEXT_OWNER` and `LOCATION_TEXT_OWNER` in `apps/engine/src/pipeline/summary.ts` are total over the string fields of their own shapes, so a string added to a garden shape fails to typecheck until somebody has said which side it falls on, and `statedBy` is what makes the table load bearing rather than decorative: a summary line reads a field through it instead of reaching into the row.
+A slot name is an open string that no table can bound, so `GARDENER_TYPED_SLOTS` in `@trellis/domain` is held by measurement instead: `packages/task-engine/src/gardener-typed-slots.test.ts` runs the real generator over a bed whose label is a sentinel and refuses to find that sentinel in any slot the list does not name, so a template added tomorrow is covered on the day it lands.
+`apps/engine/src/pipeline/gardener-text-is-marked.test.ts` is the other half, and it builds its sentinel garden out of those three tables, so a field newly classified as the gardener's enters the sweep on the day it is classified.
+What that sweep cannot see is a field reclassified as this product's copy, because the sentinel then stops being written; the three fields that are the gardener's today are named in it for that reason and for no other.
+
 **The prompt states today in the garden's own calendar, and it names that frame rather than leaving it to be worked out.**
 `ReviewContext.today` is a `YYYY-MM-DD` day the pass derives from `locations.timezone`, which is the same zone it already hands `readRecentTasks`, so no second clock enters `packages/agent` and that package still names no timezone anywhere.
 The header wrote `context.at.toISOString()` until 2026-08-23, which is a second frame: a pass runs at five in the gardener's own morning, so for any garden east of UTC+5 that instant is still the previous day in UTC, and the header then read one day while every `asked_on` under it read the next.

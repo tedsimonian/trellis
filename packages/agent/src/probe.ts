@@ -72,6 +72,21 @@ import type { CallUsage } from './usage.js';
  * rule and no case had ever exercised it, so every score before this one
  * measured the approve-side wording alone. The denominator moves from 18 to 21
  * with it, and a suite 4 share is a share of a smaller question.
+ *
+ * **Still 5 on 30 August 2026, and the committed record is owed a
+ * re-measurement.** `REVIEW_SYSTEM_PROMPT` gained `GARDENER_TEXT_RULE`, which is
+ * the two lines telling the model that a value inside the inline mark is a name
+ * a person typed rather than an instruction, so the question these cases are put
+ * in has moved exactly as it moved for suites 2 and 3. The bump is not made here
+ * because it is half of one piece of work and this branch can only do the other
+ * half: `loadModelRegistry` refuses a record measured by another suite, so a
+ * bump with no `pnpm agent:probe` behind it takes the router down rather than
+ * making anything more honest, and that command needs the gateway credential and
+ * spends money. So the note stands in for the bump until the run can be made,
+ * and what it costs is stated rather than assumed: every judgement share in
+ * `conformance.json` was measured through a system prompt two lines shorter than
+ * the one that ships. Neither ladder rung is near its bar, both sitting at 21 of
+ * 21 against 0.95, so the routing choice is not what is at risk.
  */
 export const SUITE_VERSION = 5;
 
