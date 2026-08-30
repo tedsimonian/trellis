@@ -310,11 +310,13 @@ The hosted database is reached over PostgREST rather than over a Postgres connec
 It asks each project's own `supabase_migrations.schema_migrations` through `supabase migration list --linked`, names every migration that is missing, and exits non-zero.
 It covers both hosted projects, one per environment file, and it needs a secret so it is not in CI and must not be; `tools/db-drift/README.md` says why, and how it links in a throwaway directory rather than leaving the repository pointed at one of the two projects.
 Nothing reminds anybody to run it, which is the honest limit of it: it makes the question cost one command instead of an incident, and `pnpm db:migrate` is the answer when it says a project is behind.
-**The standing answer as of 29 August 2026 is that both projects are level**, holding all 45 migrations up to `0044_resting_one_container_and_coming_back.sql`.
+**The standing answer as of 30 August 2026 is that development is level at all 46 migrations and production is one behind**, and that one is `0045_a_client_writes_through_a_function_and_never_a_table.sql`.
+Production being behind by exactly that one is the captain's decision of 29 August 2026 rather than anything to chase: it is empty, so the privilege it would take back reaches nobody, and it catches up with the first release.
+So `pnpm db:drift` exits non-zero today and the reason is written down here; a reader meeting a non-zero exit should check that production is behind by that migration alone before treating it as news.
+Both were level at 45 up to `0044_resting_one_container_and_coming_back.sql` on 29 August 2026.
 Production reached that on the same day, by `pnpm db:migrate --environment production`, from 25 behind: it had never run anything from `0021_add_space.sql` onward, and the app had one schema-conditional path built for exactly that gap, which is retired with it under "The two unit settings live on the account".
 Development is the one of the two that still differs from a fresh database, by the `plant_archetype` label order alone, which `pnpm db:drift` reports and deliberately does not fail on because no additive statement can move a label that has shipped.
 Production holds every one of the 1518 facts the migrations state, because it ran `0001_enums.sql` and both catch-ups in one pass rather than after the fact.
-So the run exits 0 today, and a reader meeting a non-zero exit here should look for a project that is really behind rather than for that label order.
 The development project fell four migrations behind on 14 August 2026 and made two merged pull requests inert for four days while every local check stayed green, because `pnpm db:verify` applies the migrations to an in-process PostgreSQL that always has them.
 
 **Two ledgers can agree while two schemas do not, so `pnpm db:drift` asks the schema as well.**
@@ -363,11 +365,18 @@ The app calls it once per sign-in and it writes `auth.uid()` itself, so a client
 Every client write goes through a `SECURITY DEFINER` function that re-checks ownership by hand and pins its `search_path`, because `SECURITY DEFINER` bypasses row level security.
 A new client-writable thing is a new function of that shape, not a new grant.
 
-**That is true of the migrations and false of the hosted database, and what closes the gap today is row level security rather than the privilege.**
-Supabase's own default privileges grant every privilege on every new table in `public` to `anon`, `authenticated` and `service_role`, and `0006_grants_and_rls.sql` only ever grants and never revokes.
-Measured on the development project on 22 August 2026: `authenticated` holds `INSERT`, `UPDATE` and `DELETE` on all thirty tables, and no policy permits it to write any of them, so a write is refused by the policy rather than by the privilege.
+**That was true of the migrations and false of the hosted database until `0045_a_client_writes_through_a_function_and_never_a_table.sql`, and what stood in the gap was row level security rather than the privilege.**
+Supabase's own default privileges grant every privilege on every new table in `public` to `anon`, `authenticated` and `service_role`, and `0006_grants_and_rls.sql` only ever grants and never revokes what the platform has already given.
+Measured on the development project on 22 August 2026: `authenticated` held `INSERT`, `UPDATE` and `DELETE` on all thirty tables, and no policy permitted it to write any of them, so a write was refused by the policy rather than by the privilege.
+The captain settled it on 29 August 2026, and `0045` is the answer: it revokes those three from `authenticated` on every table in `public`, and alters the default privileges of the role a migration runs as, so the next migration to write a `CREATE TABLE` cannot hand the new table straight back.
+**It cannot break the app, and that is a property rather than a hope**: nothing in `apps/app` writes a row, every write it makes is one of the forty-one `rpc` calls below, and every one of those functions is `SECURITY DEFINER`, so it runs as its owner and the caller's own table privileges never enter into it.
+`apps/engine` is untouched, because it connects as `service_role` and its own `trellis_app` keeps every grant `0006` and `0015` gave it.
 The same event trigger switches row level security on for all thirty, including the fourteen the migrations leave it off for.
-Whether to revoke what the platform granted is a decision about the product's security posture and is the captain's; `docs/hosted-schema-drift.md` holds the figures.
+**Three things the platform granted are still open and one of them is reachable from outside**: `anon` holds on every table exactly what `authenticated` held, both roles hold `TRUNCATE`, which row level security does not cover at all, and both hold `EXECUTE` on all fifty functions in `public`, which nothing covers, because a `SECURITY DEFINER` function runs as its owner.
+Forty-one of the fifty are granted to `authenticated` by a migration, and every one of those is `SECURITY DEFINER` and reads the caller before it does anything, so `anon` reaching one is refused by the function's own first guard; the two the migrations grant to `trellis_app` alone read no caller at all, because the only role they were ever granted to was the engine's.
+Those two are the exposure, and both were reached on 30 August 2026 by a call carrying the publishable key and no sign-in: `promote_candidate`, the only door into `tasks`, answered its own `candidate not found` guard, and `record_notification`, which is the claim a send is made against, got as far as its `INSERT` and was refused by a foreign key rather than by anything about the caller.
+`REVOKE ALL ON FUNCTION ... FROM PUBLIC` never closed it, because the platform granted those three roles by name rather than through `PUBLIC`.
+Closing it is a decision about the product's security posture and is the captain's; `docs/hosted-schema-drift.md` holds the whole measurement under "What the platform granted that this repository never did", including the forty-one to re-grant and the four statements a follow-up migration needs.
 
 **What the gardener already has is a table of its own, `planting_supply_marks`.**
 `0028_what_the_gardener_already_has.sql`, keyed on the plant and the supply together, written only through `set_supply_mark`.
@@ -993,7 +1002,7 @@ That is why nothing about an existing garden reads differently: the same three f
 **It is a device key and not an account column, and that is named rather than excused.**
 `ACCOUNT_CITY_KEY` in `apps/app/src/device-keys.ts`, owned by the gardener so a sign-out clears it, with `you/city-store.ts` around it.
 There was no write path to reach when it was built: `0033` failed against the development project and `0035` was written and unapplied, so a new function would have failed on every project the app could reach.
-That is gone, measured with `pnpm db:drift` on 29 August 2026: both hosted projects are level at 45 migrations, so a migration adding a setter could be applied to each of them.
+That is gone, measured with `pnpm db:drift` on 29 August 2026: both hosted projects were level at 45 migrations, so a migration adding a setter could be applied to each of them.
 So the key stays a device key because that is what is built rather than because nothing could hold it, and moving it onto the account is now a migration and the two runs of `pnpm db:migrate` behind it.
 The cost is stated: a gardener who changes their city and then reinstalls describes their next bed against the city their garden is in.
 It is the same shape `garden/measured-cells.ts` is in, and it goes onto the account with the migration that carries it.
@@ -2070,7 +2079,7 @@ The seed is the phone's own `defaultUnitPreferences(country)` value, written up 
 No country rule is restated in SQL, because that rule has one home.
 
 **Every project the app can reach holds the write path, and the launch probe that used to ask is retired.**
-`0035` is what creates `set_unit_preferences`, and `pnpm db:drift` on 29 August 2026 reports both hosted projects level at all 45 migrations, so both hold it.
+`0035` is what creates `set_unit_preferences`, and `pnpm db:drift` on 29 August 2026 reported both hosted projects level at all 45 migrations, so both hold it.
 It could not be applied to development at all while `0033` failed there, which is `0001` being rewritten in place after the project had recorded it as applied; `00325_types_added_to_0001_after_it_was_applied.sql` is the catch-up that closed that, and `trellis-development-schema-behind-invisibly` is settled along with the reading that `0035` cannot be applied.
 Production was 25 behind until the catch-up of the same day, which is what the whole of the branch below was built around.
 So there is no condition here any more: the account is authoritative, the device holds a copy of its answer, and there is no second arrangement in which the copy is the answer instead.
