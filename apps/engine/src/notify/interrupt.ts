@@ -8,7 +8,7 @@ import {
   type Task,
   type UnitPreferences,
 } from '@trellis/domain';
-import { familyOf, frostNightHasGone, frostUrgencyForBand } from '@trellis/task-engine';
+import { familyOf, frostNightHasGone, frostUrgencyForBand, retell } from '@trellis/task-engine';
 
 import { calendarDayIn } from '../timezone.js';
 import { bodyIfItFits, frostTitle, nightLow } from './copy.js';
@@ -273,7 +273,13 @@ export function composeFrostInterrupt(input: InterruptInput): Notification | nul
     // words the gardener has already read on the card. The card body is the
     // fuller reason and it restates the same temperature the title now
     // carries, so the headline is both shorter here and less repetitive.
-    body: bodyIfItFits(title, named.headline),
+    //
+    // Written again from the task's own figures rather than read off
+    // `tasks.headline`, which is `retell`'s whole subject. Both frost templates
+    // were corrected on 23 August 2026 to name no night, and every frost card
+    // promoted before that still carries "tonight" in the stored sentence this
+    // line used to send. A card cannot be rewritten; it can be read again.
+    body: bodyIfItFits(title, retell(named, input.units).headline),
     taskIds: open.filter((task) => frostNightOf(task) === night).map((task) => task.id),
     gardenSpaceId: named.garden_space_id,
   };

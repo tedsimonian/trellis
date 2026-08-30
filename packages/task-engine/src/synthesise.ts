@@ -5,6 +5,8 @@ import {
   type SlotValue,
   type Task,
   type TaskCandidate,
+  type TaskCopy,
+  type TaskFigures,
   type UnitPreferences,
 } from '@trellis/domain';
 
@@ -114,31 +116,137 @@ export function synthesise(
   if (template === undefined) {
     throw new Error(`Template ${candidate.template_id} is not in the catalogue.`);
   }
-  const written = writtenSlots(template, candidate.slot_values, units);
-  const clauses = clauseSlots(template, candidate.slot_values, written);
-  const forFilling = { ...written, ...clauses };
-  const diary = diaryPairOf(template);
+  const written = writeCopy(template, candidate.slot_values, units);
   return {
+    ...written.copy,
     id: candidate.id,
     garden_space_id: candidate.garden_space_id,
     planting_id: candidate.planting_id,
     subject_task_id: candidate.subject_task_id,
     candidate_id: candidate.id,
     template_id: candidate.template_id,
-    slot_values: { ...candidate.slot_values, ...clauses },
+    slot_values: { ...candidate.slot_values, ...written.clauses },
     crop_version: candidate.justification.crop_version,
-    headline: fill(template.headline, forFilling),
-    card_body: fill(template.card_body, forFilling),
-    instructions: fill(template.instructions, forFilling),
-    diary_headline: diary === null ? null : fill(diary.headline, forFilling),
-    diary_note: diary === null ? null : fill(diary.note, forFilling),
-    success_criterion: fill(template.success_criterion, forFilling),
     urgency: candidate.urgency,
     weather_dependent: candidate.weather_dependent,
     window_start: candidate.window_start,
     window_end: candidate.window_end,
     status: 'released',
     created_at: createdAt,
+  };
+}
+
+/**
+ * The words a task reads as now, written again from its own figures.
+ *
+ * **The read-time half of amendment A6, and the one door anything outside the
+ * app says a job in.** A task carries the figures its sentences were made from,
+ * so a surface that has a task has everything it needs to write those sentences
+ * again; reaching for `tasks.headline` instead is reading a sentence that was
+ * finished on the day the card was promoted and has been true only since.
+ *
+ * Two things move under a stored sentence and neither leaves a mark.
+ *
+ * A unit setting is the first, and it is the one that costs a figure. Twenty of
+ * the forty-eight templates state a measurement in their card body, so a
+ * gardener who answers the two unit rows after a task is promoted has a stored
+ * card body in the scale they do not read, and the daily message is composed
+ * from exactly that.
+ * The app never had this defect: it carries candidates and calls `synthesise`
+ * on every draw, which is what this function is for everything else.
+ *
+ * A correction to the catalogue is the second, and it is the one that costs a
+ * sentence. Both frost templates were corrected on 23 August 2026 to name no
+ * night, because a phrase that can outlive the day it was written has to be an
+ * absolute one, and every frost card already in `tasks` went on carrying
+ * "tonight" in the headline the push reads. A card cannot be rewritten, by
+ * design; it can be read again, and this is that reading.
+ *
+ * **It is total, and where the catalogue can no longer write the words it hands
+ * back the ones the gardener already saw.** A template retired from the
+ * catalogue and a template that gained a required slot both leave a task whose
+ * words cannot be made again, and `fill` says so by throwing. Throwing here
+ * would take the pass that promoted this morning's work down with it, over a
+ * sentence, so the frozen copy stands instead: it is what was on the card, it
+ * is what the gardener read, and it is stale only in the ways above.
+ *
+ * @param task - The released task, carrying both its figures and its frozen words.
+ * @param units - The gardener's two unit settings, as the account holds them today.
+ * @returns The six copy fields, written from the catalogue as it stands.
+ */
+export function retell(task: TaskFigures & TaskCopy, units: UnitPreferences): TaskCopy {
+  const template = TEMPLATES_BY_ID.get(task.template_id);
+  if (template === undefined) return frozenCopy(task);
+  try {
+    return writeCopy(template, task.slot_values, units).copy;
+  } catch {
+    return frozenCopy(task);
+  }
+}
+
+/** The words already on the task, which is what a retelling falls back to. */
+function frozenCopy(task: TaskCopy): TaskCopy {
+  return {
+    headline: task.headline,
+    card_body: task.card_body,
+    instructions: task.instructions,
+    diary_headline: task.diary_headline,
+    diary_note: task.diary_note,
+    success_criterion: task.success_criterion,
+  };
+}
+
+/** A template's six sentences for one task, and the clauses they were filled from. */
+interface Written {
+  readonly copy: TaskCopy;
+  /**
+   * The model-writable slots as finished text.
+   *
+   * `synthesise` merges these onto the task it mints, so a caller holding a
+   * freshly minted task has the clause the model wrote for this one job.
+   *
+   * **A task read back out of `tasks` carries the raw clause instead, and that
+   * is what makes a retelling of one whole.** `promote_candidate` writes
+   * `task_candidates.slot_values` rather than anything its caller hands it, and
+   * a candidate's clause is a line of the catalogue written for one job rather
+   * than a finished sentence, so `clauseSlots` fills its figures in the
+   * gardener's own units every time the task is retold. The merge here is the
+   * one place the two shapes differ, and it differs only in memory.
+   */
+  readonly clauses: Readonly<Record<string, string>>;
+}
+
+/**
+ * Writes one template's six sentences from a set of slot values.
+ *
+ * The one place a template becomes words, so promotion and a retelling cannot
+ * come to say a job two different ways.
+ *
+ * @param template - The template from the catalogue.
+ * @param values - The task's or candidate's own slot values.
+ * @param units - The gardener's two unit settings.
+ * @returns The six sentences, and the clause slots that went into them.
+ * @throws {Error} When a slot the text writes has no value.
+ */
+function writeCopy(
+  template: TaskTemplate,
+  values: Readonly<Record<string, SlotValue>>,
+  units: UnitPreferences,
+): Written {
+  const written = writtenSlots(template, values, units);
+  const clauses = clauseSlots(template, values, written);
+  const forFilling = { ...written, ...clauses };
+  const diary = diaryPairOf(template);
+  return {
+    copy: {
+      headline: fill(template.headline, forFilling),
+      card_body: fill(template.card_body, forFilling),
+      instructions: fill(template.instructions, forFilling),
+      diary_headline: diary === null ? null : fill(diary.headline, forFilling),
+      diary_note: diary === null ? null : fill(diary.note, forFilling),
+      success_criterion: fill(template.success_criterion, forFilling),
+    },
+    clauses,
   };
 }
 

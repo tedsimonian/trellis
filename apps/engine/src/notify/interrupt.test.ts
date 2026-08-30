@@ -65,13 +65,28 @@ function forecast(days: readonly ForecastDay[], timezone = 'America/Chicago'): F
   };
 }
 
-/** The frost job the high band produces: urgency 5, and about a frost. */
+/**
+ * The frost job the high band produces: urgency 5, and about a frost.
+ *
+ * The stored sentences are the ones a card promoted before 23 August 2026
+ * carries, when both frost templates still named a night, and the slots beside
+ * them are the figures that sentence was written from. That pairing is what the
+ * first case below is about: nothing can rewrite a released row, so the words
+ * the push sends have to be written again from those figures.
+ */
 function frostTask(overrides = {}) {
   return task({
     id: 'task-frost',
     template_id: 'frost.protect.cover',
+    slot_values: {
+      plant_name: 'tomatoes',
+      container_label: 'one raised bed',
+      frost_probability_percent: 70,
+      temperature_min: -1,
+    },
     headline: 'Cover the tomatoes tonight',
-    card_body: 'Frost is likely, at about 70 percent, with a low around -1°C.',
+    card_body:
+      'Frost is likely, at about 70 percent, with a low around -1°C. Cover the one raised bed.',
     urgency: 5,
     window_start: new Date('2027-04-16T00:00:00Z'),
     window_end: new Date('2027-04-17T00:00:00Z'),
@@ -88,8 +103,13 @@ describe('composeFrostInterrupt', () => {
       units: CELSIUS,
     });
     expect(message?.title).toBe('Frost tonight, low of -1°C');
-    expect(message?.body).toBe('Cover the tomatoes tonight');
     expect(message?.channel).toBe('frost.interrupt');
+    // Written again from the task's own figures rather than read off the
+    // sentence promotion froze onto it. The stored headline still says
+    // "tonight", because both frost templates were corrected on 23 August 2026
+    // and a released row cannot be rewritten; `retell` is what reaches it.
+    expect(frostTask().headline).toBe('Cover the tomatoes tonight');
+    expect(message?.body).toBe('Cover the tomatoes');
   });
 
   it('states it in the scale the gardener reads', () => {
@@ -282,7 +302,16 @@ describe('composeFrostInterrupt', () => {
   });
 
   it('claims every frost job in the space, so one frost is one warning', () => {
-    const second = frostTask({ id: 'task-frost-2', headline: 'Cover the basil tonight' });
+    const second = frostTask({
+      id: 'task-frost-2',
+      slot_values: {
+        plant_name: 'basil',
+        container_label: 'one raised bed',
+        frost_probability_percent: 70,
+        temperature_min: -1,
+      },
+      headline: 'Cover the basil tonight',
+    });
     const message = composeFrostInterrupt({
       tasks: [frostTask(), second],
       forecast: forecast([day()]),

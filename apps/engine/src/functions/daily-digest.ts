@@ -69,7 +69,15 @@ async function digestFor(
   }
 
   const tasks = await readOpenTasksAcross(client, spaceIds);
-  const message = composeDigest({ tasks, at, timeZone: subscriber.timeZone });
+  const message = composeDigest({
+    tasks,
+    at,
+    timeZone: subscriber.timeZone,
+    // The scale this gardener reads their numbers in, off their own account
+    // row. `readDigestSubscribers` has read the pair since 22 August 2026 and
+    // nothing consumed it until now; see `DigestInput.units`.
+    units: subscriber.units,
+  });
   const outcome = await deliver(
     client,
     push,

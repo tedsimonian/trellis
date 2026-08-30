@@ -20,6 +20,23 @@
  *
  * No figure appears in any of them, so none needs the unit conversion layer. A
  * sentence here that wanted one would belong in a template instead.
+ *
+ * **All three quote the job's own stored headline, and that is the boundary
+ * rather than an oversight.** Everything the engine *says* to a gardener is
+ * written again from the task's figures at the moment it says it, which is
+ * `retell` in `@trellis/task-engine`, because a sentence frozen at promotion
+ * can be stale about a unit setting or about a template corrected since. A
+ * diary entry is the other kind of thing: it is a record of what was said, on
+ * the day it was said, so it quotes the words that were on the card rather than
+ * the words the catalogue would write for that card today. Retelling here would
+ * put sentences the gardener never read into their own past.
+ *
+ * That is only safe because a headline carries no figure. No template in the
+ * catalogue declares a measurement slot in its `headline` or its
+ * `diary_headline`, so the one thing a retelling would correct about a quoted
+ * headline cannot arise;
+ * `packages/task-engine/src/a-quoted-headline-carries-no-figure.test.ts` is what
+ * fails the day one does, and it names these three functions.
  */
 
 /** One entry, as the two lines the diary draws. */
