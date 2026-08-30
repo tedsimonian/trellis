@@ -14,8 +14,10 @@ import { PlotSceneView, SceneDrawing } from './plot-scene';
  *
  * `garden/plot.test.ts` proves the numbers: a pot 62 wide where the card draws
  * one, a body tapering from a shoulder of 58 to a foot of 43, and the sun at
- * 0.62 of the scene. It cannot prove the drawing reads them, and until 20 August
- * 2026 it did not: the geometry described a pot and the component drew a rounded
+ * each place the cards publish. It cannot prove the drawing reads them, and one
+ * of them it cannot state at all: a north-facing bed's sun is an absence, and
+ * only the drawing can say nothing was drawn. Until 20 August 2026 it did not
+ * read them at all: the geometry described a pot and the component drew a rounded
  * rectangle the full width of its cell. A silhouette can be right in a table and
  * wrong on the glass, which is why this file mounts the scene and reads the
  * shapes back out.
@@ -65,6 +67,13 @@ const CARD_SCENE: PlotScene = plotScene({
 /** The card's own `circle cx` for a space facing the midday sun, in a scene 348 wide. */
 const CARD_SUN_X = 215.76;
 
+/** The bearings the published set states a position for, and the two ends it states. */
+const NORTH = 0;
+const EAST = 90;
+const WEST = 270;
+const MORNING_END = 18;
+const EVENING_END = 330;
+
 /** The card's pot, at the two widths its silhouette is read by. */
 const CARD_POT_SHOULDER = 58;
 const CARD_POT_FOOT = 43;
@@ -81,16 +90,45 @@ interface DrawnNode {
  * @param scheme - The palette to draw it in.
  * @returns The rendered tree.
  */
-async function drawTheScene(scheme: ColorScheme): Promise<DrawnNode | null> {
+async function drawTheScene(
+  scheme: ColorScheme,
+  scene: PlotScene = CARD_SCENE,
+): Promise<DrawnNode | null> {
   palette.scheme = scheme;
   const drawn = await render(
     <ThemeProvider>
-      <SceneDrawing needs={new Map()} scene={CARD_SCENE} />
+      <SceneDrawing needs={new Map()} scene={scene} />
     </ThemeProvider>,
   );
   const tree: DrawnNode | null = drawn.toJSON();
   await drawn.unmount();
   return tree;
+}
+
+/**
+ * The card's own bed, turned to face one way.
+ *
+ * @param aspect - The compass bearing the space faces.
+ * @returns The scene, ready to draw.
+ */
+function sceneFacing(aspect: number): PlotScene {
+  return plotScene({
+    space: gardenSpaceOf({ id: 'bearing', aspect, containers: [{ id: 'bed' }] }),
+    plants: new Map(),
+    asking: new Set<string>(),
+  });
+}
+
+/**
+ * Where the scene really drew its sun disc.
+ *
+ * @param tree - The rendered tree.
+ * @returns Each disc's centre, in the scene's own units.
+ */
+function discCentresIn(tree: DrawnNode | null): readonly number[] {
+  const centres: unknown[] = [];
+  collect(tree, 'cx', centres);
+  return centres.map(Number);
 }
 
 /**
@@ -154,10 +192,29 @@ describe.each(SCHEMES)('the scene as the renderer draws it, in %s', (scheme) => 
   });
 
   it('puts the sun disc where the card puts it over a space facing the midday sun', async () => {
-    const centres: unknown[] = [];
-    collect(await drawTheScene(scheme), 'cx', centres);
+    const centres = discCentresIn(await drawTheScene(scheme));
     expect(centres).toHaveLength(1);
-    expect(Number(centres[0])).toBeCloseTo(CARD_SUN_X);
+    expect(centres[0]).toBeCloseTo(CARD_SUN_X);
+  });
+
+  it('stands each end of the day where the arc meets the horizon, not off the scene', async () => {
+    // The two published ends, which are where the card's own arc comes down to
+    // the horizon. They were the scene's two edges until 30 August 2026, which
+    // put each disc a whole inset outside its own path with half of it off the
+    // picture, so a bed facing the morning sun is where the geometry can drift
+    // furthest from the drawing and this reads it off the rendered tree.
+    expect(discCentresIn(await drawTheScene(scheme, sceneFacing(EAST)))).toStrictEqual([
+      MORNING_END,
+    ]);
+    expect(discCentresIn(await drawTheScene(scheme, sceneFacing(WEST)))).toStrictEqual([
+      EVENING_END,
+    ]);
+  });
+
+  it('draws no sun at all over a bed the sun passes behind', async () => {
+    // The one claim no pure module can make: `garden/plot.ts` can say the
+    // position is absent and only the drawing can say nothing was drawn.
+    expect(discCentresIn(await drawTheScene(scheme, sceneFacing(NORTH)))).toStrictEqual([]);
   });
 });
 

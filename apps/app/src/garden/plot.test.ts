@@ -359,7 +359,7 @@ describe('plotScene', () => {
     expect(outdoor.ground).toStrictEqual({
       kind: 'outdoor',
       skyHeight: expect.any(Number) as number,
-      sunShare: 1,
+      sunAlongTrack: 1,
       glazed: false,
     });
 
@@ -390,7 +390,7 @@ describe('plotScene', () => {
       plants: new Map(),
       asking: QUIET,
     });
-    expect(scene.ground.kind === 'outdoor' && scene.ground.sunShare).toBe(0.5);
+    expect(scene.ground.kind === 'outdoor' && scene.ground.sunAlongTrack).toBe(0.5);
   });
 
   it('rings only the containers that are asking', () => {
@@ -565,6 +565,21 @@ const SOUTH = 180;
 /** The card's own `circle cx` for that bearing, in a scene 348 wide. */
 const CARD_SUN_X = 215.76;
 
+/**
+ * Where a scene really draws the sun, in the card's own units.
+ *
+ * The scene states the position as a share of the sun's own track rather than of
+ * its width, so the reading is taken the way `plot-scene.tsx` takes it: along the
+ * arc `sunPathOf` returns. Undefined where the scene draws no disc at all.
+ */
+function sunXOf(scene: PlotScene): number | undefined {
+  if (scene.ground.kind !== 'outdoor') return undefined;
+  const along = scene.ground.sunAlongTrack;
+  if (along === undefined) return undefined;
+  const arc = sunPathOf(CARD_WIDTH, scene.ground.skyHeight);
+  return arc.startX + (arc.endX - arc.startX) * along;
+}
+
 /** Where the card puts its two beds: `rect x 12 y 44 width 156 height 96`, twice. */
 const CARD_BED_Y = 44;
 const CARD_BED_WIDTH = 156;
@@ -605,8 +620,7 @@ describe('the space scene, against the card it is drawn from', () => {
   });
 
   it('puts the sun where the card puts it over a space facing the midday sun', () => {
-    const share = scene.ground.kind === 'outdoor' ? scene.ground.sunShare : 0;
-    expect(share * CARD_WIDTH).toBeCloseTo(CARD_SUN_X);
+    expect(sunXOf(scene)).toBeCloseTo(CARD_SUN_X);
   });
 
   it('draws a pot narrower than the cell it was dealt, as the card draws one', () => {
@@ -631,29 +645,68 @@ describe('the space scene, against the card it is drawn from', () => {
 });
 
 describe('the sun, over each bearing the track has a figure for', () => {
-  /** The share the scene puts the sun at, for a space facing one way. */
-  function shareFacing(aspect: number): number {
-    const scene = plotScene({
-      space: gardenSpaceOf({ id: 'space', aspect, containers: [{ id: 'bed' }] }),
-      plants: new Map(),
-      asking: QUIET,
-    });
-    return scene.ground.kind === 'outdoor' ? scene.ground.sunShare : Number.NaN;
+  /** Where the scene draws the sun for a space facing one way. */
+  function sunFacing(aspect: number): number | undefined {
+    return sunXOf(
+      plotScene({
+        space: gardenSpaceOf({ id: 'space', aspect, containers: [{ id: 'bed' }] }),
+        plants: new Map(),
+        asking: QUIET,
+      }),
+    );
   }
 
-  it('puts a space facing the rising sun at one end and the setting sun at the other', () => {
-    expect(shareFacing(90)).toBe(0);
-    expect(shareFacing(270)).toBe(1);
+  // The whole published set, in the card's own units: the two feet of the arc,
+  // the midday figure both cards agree on, and the peak for a space nobody was
+  // asked about. Written out as the cards write them rather than read back off
+  // the module, so moving one has to be a decision about the drawing.
+  const MORNING_END = 18;
+  const EVENING_END = 330;
+  const ARC_PEAK = 174;
+
+  it('stands each end of the day on the foot of the arc rather than off the scene', () => {
+    expect(sunFacing(90)).toBeCloseTo(MORNING_END);
+    expect(sunFacing(270)).toBeCloseTo(EVENING_END);
   });
 
   it('puts the midday sun where both cards draw it, which is not halfway', () => {
-    expect(shareFacing(SOUTH) * CARD_WIDTH).toBeCloseTo(CARD_SUN_X);
+    expect(sunFacing(SOUTH)).toBeCloseTo(CARD_SUN_X);
   });
 
-  it('never runs backwards between one bearing and the next', () => {
-    const shares = [0, 45, 90, 135, 180, 225, 270, 315, 360].map(shareFacing);
-    const pairs = shares.slice(1).map((share, index) => [shares[index] ?? 0, share]);
-    for (const [before, after] of pairs) expect(after).toBeGreaterThanOrEqual(before ?? 0);
+  it('draws no sun at all over a bed the sun passes behind', () => {
+    // North is not a low sun and it is not the unasked reading either: the sun
+    // passes to the south of the bed, so it never crosses the sky this scene
+    // shows and there is nothing there to draw.
+    expect(sunFacing(0)).toBeUndefined();
+  });
+
+  it('puts a space nobody was asked about at the peak, which claims nothing', () => {
+    expect(
+      sunXOf(
+        plotScene({
+          space: gardenSpaceOf({ id: 'space', containers: [{ id: 'bed' }] }),
+          plants: new Map(),
+          asking: QUIET,
+        }),
+      ),
+    ).toBeCloseTo(ARC_PEAK);
+  });
+
+  it('never runs backwards between one bearing the sun crosses and the next', () => {
+    const crossed = [45, 90, 135, 180, 225, 270, 315, 360].map(sunFacing);
+    for (const x of crossed) expect(x).toBeDefined();
+    const pairs = crossed
+      .slice(1)
+      .map((x, index): readonly [number, number] => [crossed[index] ?? 0, x ?? 0]);
+    for (const [before, after] of pairs) expect(after).toBeGreaterThanOrEqual(before);
+  });
+
+  it('never draws the disc outside the track it stands on', () => {
+    for (const aspect of [45, 90, 135, 180, 225, 270, 315, 360]) {
+      const x = sunFacing(aspect) ?? Number.NaN;
+      expect(x).toBeGreaterThanOrEqual(MORNING_END);
+      expect(x).toBeLessThanOrEqual(EVENING_END);
+    }
   });
 });
 
