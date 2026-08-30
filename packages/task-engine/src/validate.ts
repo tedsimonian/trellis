@@ -22,7 +22,7 @@ import {
 } from './weather-supersession.js';
 import { oneTimeJobIsDone } from './once.js';
 import { fundsJob } from './supply.js';
-import { jobSubjectKey } from './subject.js';
+import { isTheSameJob, type JobIdentity } from './subject.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
 
 /** Milliseconds in one hour, for checking a window against its family's bounds in hours. */
@@ -318,13 +318,26 @@ function rejectForSettled(context: GenerationContext, candidate: TaskCandidate):
 }
 
 /**
- * Duplicate suppression: one open task per template per subject per overlapping
- * window.
+ * Duplicate suppression: one open task per job per overlapping window.
  *
- * The template and not the family, on both halves of the check. For every
- * family with one template the two are the same test, and for `acquire` they
- * are not: seed and fill are two different jobs about the same planting on the
- * same day, and keying on the family would silently drop the second one.
+ * **Whether two cards are one job is `isTheSameJob` and is asked nowhere else.**
+ * It was spelled out here as a template comparison beside a subject key until 30
+ * August 2026, which is the same rule written twice: the weather supersession
+ * pairs a stale card with its replacement through that call, and a card refused
+ * here by one spelling while the supersession retired it by the other is exactly
+ * the disagreement `subject.ts` warns about at the top of the file.
+ *
+ * **The work group and not the template**, which is what moving onto that one
+ * call bought. A template moves under one piece of work as the day changes
+ * around it: an acquisition takes `acquire.seed.sowing_open` the morning its
+ * sowing arrives, an outdoor watering flips to `keep_it_even` the day the plant
+ * reaches a stage its record names a consistency fault at, a hardening-off run
+ * walks four templates over a fortnight and *is it finished* takes the combined
+ * body once its second trigger fires. Comparing templates let a flip inside an
+ * open window raise a second card for work the gardener was already holding. The
+ * group and not the family, because `acquire.seed` and `acquire.growing_medium`
+ * share the family for one planting on one day and genuinely are two different
+ * jobs; `WorkGroup` in the catalogue is where that boundary is stated.
  *
  * The subject and not the planting, because a job is not always about one plant.
  * `jobSubjectKey` reads `JOB_SUBJECT_BY_FAMILY` and answers the plant for every
@@ -379,26 +392,20 @@ function rejectForDuplicate(
   const overlaps = (start: Date, end: Date): boolean =>
     candidate.window_start.getTime() < end.getTime() &&
     start.getTime() < candidate.window_end.getTime();
-  const subject = jobSubjectKey(context.space, candidate.planting_id, candidate.family);
-  const sameSubject = (plantingId: string | null): boolean =>
-    jobSubjectKey(context.space, plantingId, candidate.family) === subject;
+  const sameJob = (other: JobIdentity): boolean => isTheSameJob(context.space, other, candidate);
 
   const openMatch = context.openTasks.find(
     (task) =>
       !frostNightHasGone(task, context.today) &&
       !frostNightIsAfter(task, candidate) &&
-      sameSubject(task.planting_id) &&
-      task.template_id === candidate.template_id &&
+      sameJob(task) &&
       overlaps(task.window_start, task.window_end),
   );
   if (openMatch !== undefined) {
     return `a ${candidate.family} task for this planting is already open in an overlapping window`;
   }
   const acceptedMatch = accepted.find(
-    (other) =>
-      sameSubject(other.planting_id) &&
-      other.template_id === candidate.template_id &&
-      overlaps(other.window_start, other.window_end),
+    (other) => sameJob(other) && overlaps(other.window_start, other.window_end),
   );
   return acceptedMatch === undefined
     ? null

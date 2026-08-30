@@ -39,6 +39,67 @@ export interface TaskTechnique {
 }
 
 /**
+ * One piece of work the product asks a gardener for.
+ *
+ * **A template is how a job is written; a work group is the job itself.** Several
+ * families re-issue one piece of work under a second template as the day changes
+ * around it: an acquisition is `acquire.seed` while the sowing is still ahead and
+ * `acquire.seed.sowing_open` once it stands, a hardening-off run walks
+ * `first_day`, `sheltered`, `open_sun` and `overnight` across a fortnight, an
+ * outdoor watering flips to `keep_it_even` the day the plant reaches a stage its
+ * record names a consistency fault at, and *is it finished* takes the combined
+ * body once the picking period runs out under a run that had already fired. In
+ * every one of those the gardener has one job in front of them, and the template
+ * it is written from is the wrong thing to identify it by.
+ *
+ * **It is stated here and never parsed off a name.** `familyOf` is too coarse:
+ * `acquire.seed` and `acquire.growing_medium` share the family `acquire` for one
+ * planting on one day and genuinely are two different jobs, so a rule reading the
+ * family would fold two shopping trips into one. A prefix of the identifier is no
+ * better, because the identifiers were written to read well rather than to be
+ * split on. So the grouping is a field a person fills in, and a template that
+ * arrives without one stops the build.
+ *
+ * **Every template in a group belongs to one family.** The family is what
+ * `REPEAT_BY_FAMILY`, `WITHHOLDING_COST_BY_FAMILY` and `JOB_SUBJECT_BY_FAMILY` are
+ * keyed on, so two templates in one group with two families would be one job with
+ * two repeat rules and two grains. `one-job-written-two-ways.test.ts` refuses one.
+ *
+ * The six stage questions are six groups rather than one, because they are six
+ * different questions asked at six different points of a plant's life. The three
+ * heat templates are one, because a crop's heat response is a fact about its
+ * record and the job is the same shade cloth either way.
+ */
+export type WorkGroup =
+  | 'sow.direct'
+  | 'sow.indoor'
+  | 'sow.succession'
+  | 'harden_off.run'
+  | 'transplant.plant_out'
+  | 'water.outdoor'
+  | 'water.greenhouse'
+  | 'thin.seedlings'
+  | 'pot_on'
+  | 'support.stake'
+  | 'prune.pinch.side_shoots'
+  | 'prune.pinch.growing_tip'
+  | 'pollinate.by_insects'
+  | 'frost.protect.cover'
+  | 'heat.protect'
+  | 'greenhouse.condition.hold_band'
+  | 'greenhouse.vent'
+  | 'greenhouse.read'
+  | 'graft'
+  | 'acquire.seed'
+  | 'acquire.plant'
+  | 'acquire.growing_medium'
+  | 'acquire.support'
+  | 'harvest'
+  | 'observe.confirm.missed_job'
+  | 'end_of_life.is_it_finished'
+  | StageObservation;
+
+/**
  * One written template.
  *
  * The captain chose the hybrid: a template per plant and task type, with
@@ -72,6 +133,17 @@ export interface TaskTechnique {
 export interface TaskTemplate {
   readonly id: string;
   readonly family: TaskFamily;
+  /**
+   * The piece of work this template writes, which is what two jobs are the same
+   * job by.
+   *
+   * Required rather than defaulted to the identifier, because the whole failure
+   * this answers is a second template for an existing job arriving without
+   * anybody having thought about it. A default would let the next split through
+   * in silence; a required field asks the one question the author of a split
+   * template already knows the answer to. See `WorkGroup`.
+   */
+  readonly work_group: WorkGroup;
   /** Slots the template needs. A missing one is a rejection, not an empty string. */
   readonly required_slots: readonly string[];
   /**
@@ -311,7 +383,26 @@ const JUDGING_RIPENESS: TaskTechnique = {
  * **No technique.** The design system names six actions that carry one and
  * looking at a plant is not among them.
  */
-const STAGE_OBSERVATION_HEADLINES: Readonly<Record<string, string>> = {
+const STAGE_OBSERVATIONS = [
+  'observe.confirm.germinated',
+  'observe.confirm.seedling',
+  'observe.confirm.vegetative',
+  'observe.confirm.flowering',
+  'observe.confirm.fruiting',
+  'observe.confirm.harvest',
+] as const;
+
+/**
+ * One of the six stage questions, as a type.
+ *
+ * Declared as a list rather than as the keys of the headline map, so each of the
+ * six is a work group the compiler knows the name of. See `WorkGroup`, which
+ * takes these six as they stand rather than restating them.
+ */
+export type StageObservation = (typeof STAGE_OBSERVATIONS)[number];
+
+/** The headline each of the six is built from. */
+const STAGE_OBSERVATION_HEADLINES: Readonly<Record<StageObservation, string>> = {
   'observe.confirm.germinated': 'Look for the first {plant_name} shoots',
   'observe.confirm.seedling': 'Look at the {plant_name} seedlings',
   'observe.confirm.vegetative': 'Look at how the {plant_name} is growing',
@@ -332,17 +423,17 @@ const STAGE_OBSERVATION_HEADLINES: Readonly<Record<string, string>> = {
  * @param id - The template identifier, which `observe.ts` maps a stage to.
  * @returns The template.
  */
-function stageObservationTemplate(id: string): TaskTemplate {
-  const headline = STAGE_OBSERVATION_HEADLINES[id];
-  if (headline === undefined) {
-    throw new Error(`No headline is written for the stage question ${id}.`);
-  }
+function stageObservationTemplate(id: StageObservation): TaskTemplate {
   return {
     id,
     family: 'observe.confirm',
+    // A group of its own per stage, because the six are six different
+    // questions asked at six different points of one plant's life rather than
+    // one question written six ways. See `WorkGroup`.
+    work_group: id,
     required_slots: ['plant_name', 'container_label', 'observation'],
     measurement_slots: {},
-    headline,
+    headline: STAGE_OBSERVATION_HEADLINES[id],
     // The curated prompt and nothing else. A sentence of the product's own
     // beside it would push the longest of the 125 past the card body's cap, and
     // the plant is already named in the headline and the place in the
@@ -441,6 +532,10 @@ function finishedTemplate(id: string): TaskTemplate {
   return {
     id,
     family: 'end_of_life',
+    // Each of the three is one job: the run reached three and then the picking
+    // period ran out, so a plant already carrying the run's own card takes the
+    // combined one the next morning. See `WorkGroup`.
+    work_group: 'end_of_life.is_it_finished',
     required_slots: finishedSlots(body),
     measurement_slots: {},
     headline: 'Have a look at the {plant_name}',
@@ -470,6 +565,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'sow.direct.open_window',
     family: 'sow.direct',
+    work_group: 'sow.direct',
     // The crop's own germination minimum and never the day's soil reading. The
     // reading is the volatile figure: the forecast serves it as null whenever
     // the vendor likes and covers a week where a plan covers a season, so a card
@@ -510,6 +606,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'sow.direct.open_window_unread',
     family: 'sow.direct',
+    work_group: 'sow.direct',
     // The same job as `sow.direct.open_window`, for a crop whose record
     // publishes no germination minimum. Eight of the thirty-five do not, so the
     // sentence the other template falls back to has no figure to state. It
@@ -547,6 +644,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'sow.indoor.open_window',
     family: 'sow.indoor',
+    work_group: 'sow.indoor',
     required_slots: ['plant_name', 'sow_depth', 'weeks_to_planting_out'],
     measurement_slots: { sow_depth: MILLIMETRES },
     headline: 'Sow {plant_name} indoors',
@@ -572,6 +670,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'sow.succession.next_batch',
     family: 'sow.succession',
+    work_group: 'sow.succession',
     required_slots: ['plant_name', 'container_label', 'sow_depth', 'days_since_last_sowing'],
     // A count of days is the same figure in every unit system, so it is written
     // out as it stands and only the depth goes through the conversion layer.
@@ -616,6 +715,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'harden_off.first_day',
     family: 'harden_off',
+    work_group: 'harden_off.run',
     required_slots: ['plant_name', 'hardening_days', 'planting_out_date'],
     measurement_slots: {},
     headline: 'Start hardening off the {plant_name}',
@@ -644,6 +744,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'harden_off.sheltered',
     family: 'harden_off',
+    work_group: 'harden_off.run',
     required_slots: ['plant_name', 'hardening_day', 'outdoor_hours', 'planting_out_date'],
     measurement_slots: {},
     headline: 'Harden off the {plant_name}, day {hardening_day}',
@@ -671,6 +772,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'harden_off.open_sun',
     family: 'harden_off',
+    work_group: 'harden_off.run',
     required_slots: ['plant_name', 'hardening_day', 'outdoor_hours', 'planting_out_date'],
     measurement_slots: {},
     headline: 'Harden off the {plant_name}, day {hardening_day}',
@@ -697,6 +799,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'harden_off.overnight',
     family: 'harden_off',
+    work_group: 'harden_off.run',
     required_slots: ['plant_name', 'hardening_day', 'planting_out_date'],
     measurement_slots: {},
     headline: 'Leave the {plant_name} out overnight',
@@ -723,6 +826,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'transplant.plant_out',
     family: 'transplant',
+    work_group: 'transplant.plant_out',
     required_slots: ['plant_name', 'container_label', 'spacing'],
     measurement_slots: { spacing: CENTIMETRES },
     headline: 'Plant out the {plant_name}',
@@ -749,6 +853,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'water.outdoor.dry_spell',
     family: 'water.outdoor',
+    work_group: 'water.outdoor',
     required_slots: [
       'plant_name',
       'container_label',
@@ -790,6 +895,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'water.outdoor.keep_it_even',
     family: 'water.outdoor',
+    work_group: 'water.outdoor',
     // The same job as `water.outdoor.dry_spell`, on a crop whose record names a
     // fault that uneven watering causes. It is a second template rather than a
     // second sentence on the first, because the fault names come from the crop
@@ -833,6 +939,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'thin.seedlings',
     family: 'thin',
+    work_group: 'thin.seedlings',
     required_slots: ['plant_name', 'spacing'],
     measurement_slots: { spacing: CENTIMETRES },
     headline: 'Thin the {plant_name} seedlings',
@@ -854,6 +961,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'pot_on.into_a_bigger_pot',
     family: 'pot_on',
+    work_group: 'pot_on',
     // The one step of a plant's route the product could not carry. `pot_on` has
     // been a declared family since the catalogue was written, it is `true` in
     // `MOVES_THE_PLANT_BY_FAMILY`, `apps/app/src/day/copy.ts` has had a window
@@ -902,6 +1010,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'support.stake',
     family: 'support',
+    work_group: 'support.stake',
     required_slots: ['plant_name', 'support_kind'],
     measurement_slots: {},
     headline: 'Put a {support_kind} in for the {plant_name}',
@@ -940,6 +1049,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'prune.pinch.side_shoots',
     family: 'prune.pinch',
+    work_group: 'prune.pinch.side_shoots',
     required_slots: ['plant_name', 'container_label'],
     measurement_slots: {},
     headline: 'Pinch out the {plant_name} side shoots',
@@ -965,6 +1075,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'prune.pinch.growing_tip',
     family: 'prune.pinch',
+    work_group: 'prune.pinch.growing_tip',
     required_slots: ['plant_name', 'container_label'],
     measurement_slots: {},
     headline: 'Pinch out the {plant_name} tips',
@@ -988,6 +1099,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'pollinate.by_insects',
     family: 'pollinate',
+    work_group: 'pollinate.by_insects',
     required_slots: ['plant_name'],
     measurement_slots: {},
     // The one task in the catalogue that asks for nothing. It exists because a
@@ -1016,6 +1128,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'frost.protect.cover',
     family: 'frost.protect',
+    work_group: 'frost.protect.cover',
     required_slots: [
       'plant_name',
       'container_label',
@@ -1062,6 +1175,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'heat.protect.bolt',
     family: 'heat.protect',
+    work_group: 'heat.protect',
     required_slots: [
       'plant_name',
       'container_label',
@@ -1100,6 +1214,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'heat.protect.flower_drop',
     family: 'heat.protect',
+    work_group: 'heat.protect',
     required_slots: [
       'plant_name',
       'container_label',
@@ -1129,6 +1244,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'heat.protect.poor_fruit_set',
     family: 'heat.protect',
+    work_group: 'heat.protect',
     required_slots: [
       'plant_name',
       'container_label',
@@ -1158,6 +1274,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'greenhouse.condition.hold_band',
     family: 'greenhouse.condition',
+    work_group: 'greenhouse.condition.hold_band',
     required_slots: [
       'plant_name',
       'day_temp_min',
@@ -1193,6 +1310,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'greenhouse.condition.hold_band_unread',
     family: 'greenhouse.condition',
+    work_group: 'greenhouse.condition.hold_band',
     // The same job as `greenhouse.condition.hold_band`, in a house with nothing
     // to read. Plan section 6.5: with no instrument the engine "runs
     // conservatively and says so", so the difference between the two templates
@@ -1237,6 +1355,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'greenhouse.vent.excursion_likely',
     family: 'greenhouse.vent',
+    work_group: 'greenhouse.vent',
     // Read what this says and what it does not. It states the outdoor maximum
     // and attributes it as outdoor in the fixed text. It states the crop's own
     // curated threshold. It says a closed house "can get a great deal hotter
@@ -1265,6 +1384,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'greenhouse.read.min_max',
     family: 'greenhouse.read',
+    work_group: 'greenhouse.read',
     // The family that exists because one number cannot be derived. The last
     // sentence is the tone rule for the whole feature: say why you are asking.
     // It asks for a reading and never for a judgement, which is the test plan
@@ -1290,6 +1410,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'water.greenhouse.under_cover',
     family: 'water.greenhouse',
+    work_group: 'water.greenhouse',
     // Watering under cover, which is its own family because neither of the
     // other two describes it: rain never reaches these plants, so nothing in
     // the forecast can satisfy the job, and the interior is not a room, so the
@@ -1319,6 +1440,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'frost.protect.cover_greenhouse',
     family: 'frost.protect',
+    work_group: 'frost.protect.cover',
     // Plan section 6.6: a greenhouse never suppresses a frost warning, and an
     // unheated one gets no offset whatsoever. So this is the outdoor frost task
     // with the instruction changed for a gardener who is standing inside a
@@ -1358,6 +1480,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'transplant.plant_out_greenhouse',
     family: 'transplant',
+    work_group: 'transplant.plant_out',
     // Planting out for a gardener whose plants are not going outside. A plant
     // raised in a tray on the bench moves into the bed beside it, under the
     // same glass, so the outdoor template's own words are wrong twice: its
@@ -1401,6 +1524,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'graft.onto_rootstock',
     family: 'graft',
+    work_group: 'graft',
     // The second family that moves a plant between containers, and the one that
     // moves it for a reason planting out never has. Planting out takes a plant
     // the gardener already has and puts it in the ground it will grow in; this
@@ -1447,6 +1571,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'acquire.seed',
     family: 'acquire',
+    work_group: 'acquire.seed',
     // A count of plants is the same figure in every unit system, and a date is
     // too, so neither goes through the conversion layer.
     required_slots: ['plant_name', 'plant_count', 'needed_by'],
@@ -1481,6 +1606,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // the last day the sowing can still go in, not a delivery date before it.
     id: 'acquire.seed.sowing_open',
     family: 'acquire',
+    work_group: 'acquire.seed',
     required_slots: ['plant_name', 'plant_count', 'needed_by'],
     measurement_slots: {},
     headline: 'Find seed for the {plant_name}',
@@ -1503,6 +1629,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'acquire.plant',
     family: 'acquire',
+    work_group: 'acquire.plant',
     required_slots: ['plant_name', 'plant_count', 'needed_by', 'hardening_days'],
     measurement_slots: {},
     // Every sentence here is written to read at one plant as well as at forty,
@@ -1542,6 +1669,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // is to tell them what is left rather than what they missed.
     id: 'acquire.plant.run_open',
     family: 'acquire',
+    work_group: 'acquire.plant',
     required_slots: ['plant_name', 'plant_count', 'needed_by', 'hardening_days'],
     measurement_slots: {},
     headline: 'Find the {plant_name} {plant_count:plant|plants}',
@@ -1565,6 +1693,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'acquire.growing_medium',
     family: 'acquire',
+    work_group: 'acquire.growing_medium',
     required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label', 'needed_by'],
     measurement_slots: { medium_volume: LITRES },
     headline: 'Find {medium_name} for the {plant_name}',
@@ -1591,6 +1720,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // before the sowing is offered.
     id: 'acquire.growing_medium.sowing_open',
     family: 'acquire',
+    work_group: 'acquire.growing_medium',
     required_slots: ['plant_name', 'medium_name', 'medium_volume', 'container_label', 'needed_by'],
     measurement_slots: { medium_volume: LITRES },
     headline: 'Find {medium_name} for the {plant_name}',
@@ -1612,6 +1742,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'acquire.support',
     family: 'acquire',
+    work_group: 'acquire.support',
     required_slots: ['plant_name', 'support_kind', 'plant_count', 'needed_by'],
     measurement_slots: {},
     // "One for each of the {plant_count} plants" cannot be rescued by agreement
@@ -1637,6 +1768,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'harvest.pick',
     family: 'harvest',
+    work_group: 'harvest',
     // `ripeness_detail` is the crop's own curated cues, and it is the reason
     // this template has a long form at all. The card says the crop is ready and
     // the cues say how to judge one fruit from another, which is more than a
@@ -1666,6 +1798,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'harvest.cut',
     family: 'harvest',
+    work_group: 'harvest',
     // The same rule as `harvest.pick`, in the words a flower needs. A bedding
     // annual has no fruit and nothing to twist off a stem, and the act that
     // matters is cutting a bloom before it fades, because a plant that is
@@ -1699,6 +1832,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   {
     id: 'observe.confirm.missed_job',
     family: 'observe.confirm',
+    work_group: 'observe.confirm.missed_job',
     // The question the engine asks instead of assuming.
     //
     // Plan section 5.10: a window closes with nothing said, and the product has
@@ -1750,7 +1884,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
   },
   // The six that ask what a plant looks like, last in the catalogue because
   // they were the last to be written. See `stageObservationTemplate`.
-  ...Object.keys(STAGE_OBSERVATION_HEADLINES).map(stageObservationTemplate),
+  ...STAGE_OBSERVATIONS.map(stageObservationTemplate),
   // The three that ask whether a crop is finished. See `FINISHED_BODIES`.
   ...Object.keys(FINISHED_BODIES).map(finishedTemplate),
 ];
@@ -1856,6 +1990,34 @@ export function familyOf(templateId: string): TaskFamily {
     throw new Error(`Template ${templateId} is not in the catalogue.`);
   }
   return template.family;
+}
+
+/**
+ * The piece of work a written task is, read back from the template that wrote it.
+ *
+ * The one definition of "these two are the same job", read from both ends exactly
+ * as `familyOf` beside it is. `isTheSameJob` in `subject.ts` composes it with the
+ * subject grain, so the validator and the weather supersession pair a card with
+ * its replacement by one rule; the app's `jobKey` builds on it, so a job re-issued
+ * tomorrow morning under a second template is still the job the gardener is
+ * holding.
+ *
+ * A lookup rather than a second copy on the task, for the reason `familyOf` is
+ * one: the group is a fact about the template rather than about the task, and
+ * storing it twice is how the two come apart. It also means no migration and no
+ * column: every released task already carries the template it was written from.
+ *
+ * @param templateId - The template the task was written from.
+ * @returns The piece of work that template belongs to.
+ * @throws {Error} When the identifier names no template, which `synthesise`
+ *   already refuses, so no released task can reach this.
+ */
+export function workGroupOf(templateId: string): WorkGroup {
+  const template = TEMPLATES_BY_ID.get(templateId);
+  if (template === undefined) {
+    throw new Error(`Template ${templateId} is not in the catalogue.`);
+  }
+  return template.work_group;
 }
 
 /**

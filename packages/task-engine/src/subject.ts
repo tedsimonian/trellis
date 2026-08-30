@@ -6,7 +6,7 @@ import {
   type TaskFamily,
 } from '@trellis/domain';
 
-import { familyOf } from './templates.js';
+import { familyOf, workGroupOf } from './templates.js';
 
 /**
  * What one job is about, read from both ends.
@@ -109,9 +109,11 @@ export function jobSubjectKey(
  * they are the same job.
  *
  * The template rather than the family, because `acquire` writes two templates
- * about one planting on one day and they are two different jobs. The planting
- * rather than the subject key, because the key is what this module works out
- * from it and a caller holding one already would be holding the answer.
+ * about one planting on one day and they are two different jobs. What the
+ * template is read for is its work group, which is the catalogue's own statement
+ * of which of them are one job; see `WorkGroup`. The planting rather than the
+ * subject key, because the key is what this module works out from it and a
+ * caller holding one already would be holding the answer.
  */
 export interface JobIdentity {
   readonly planting_id: string | null;
@@ -131,8 +133,17 @@ export interface JobIdentity {
  * replacement, and the pass filed a cancellation beside a live warning about the
  * same bed.
  *
- * The family is read off the template rather than taken, because the templates
- * have to match before anything else is asked and a template names one family.
+ * **The work group and not the template**, because a template moves under one
+ * piece of work while the work stands still: an acquisition takes
+ * `acquire.seed.sowing_open` the morning its sowing arrives, a hardening-off run
+ * walks four of them over a fortnight, and an outdoor watering flips to
+ * `keep_it_even` the day the plant reaches a stage its record names a fault at.
+ * The catalogue states which templates are one job and this reads that statement;
+ * `WorkGroup` holds the whole argument, including why `familyOf` is too coarse to
+ * stand in for it.
+ *
+ * The family is read off the template rather than taken, because a work group
+ * belongs to one family and `one-job-written-two-ways.test.ts` refuses one that does not.
  *
  * @param space - The space both jobs belong to.
  * @param one - One job, open or proposed.
@@ -140,7 +151,7 @@ export interface JobIdentity {
  * @returns True where the two are one job.
  */
 export function isTheSameJob(space: GardenSpace, one: JobIdentity, other: JobIdentity): boolean {
-  if (one.template_id !== other.template_id) return false;
+  if (workGroupOf(one.template_id) !== workGroupOf(other.template_id)) return false;
   const family = familyOf(one.template_id);
   return (
     jobSubjectKey(space, one.planting_id, family) ===
