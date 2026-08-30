@@ -3273,10 +3273,20 @@ React Native 0.86 emits no focus event for a view on iOS at all, where Full Keyb
 
 **A shape inside an SVG is the one control that ban cannot see, so never give one `onPress`.**
 The compass at onboarding step 4 did, and it carried no focus ring for it: the rule refuses React Native's `Pressable` by name, and an SVG `Circle` is not that import.
-`scenario-onboarding.html` had already written the answer, "one pressable per bearing", so the drawing takes no touch prop at all and three real controls sit over it, positioned as a share of the drawing.
+`scenario-onboarding.html` had already written the answer, "one pressable per bearing", so the drawing takes no touch prop at all and the real controls sit over it, positioned as a share of the drawing.
 The same shape drew nothing whatsoever in the visual harness: `react-native-web` swaps the element it was asked for when a view carries `accessibilityRole`, so each bearing came out as an HTML `<button>` inside the `<svg>`.
-Measured 2026-08-12; the React Native tree had all three circles, so a phone drew them and only the picture was wrong.
+Measured 2026-08-12; the React Native tree had every circle, so a phone drew them and only the picture was wrong.
 That is the shape of this class of defect, and the cure for both halves is the same one: a control is a control, and a drawing only draws.
+
+**The compass offers four bearings, and north stores nought degrees.**
+`scenario-onboarding.html` published the fourth on 29 August 2026, and until then a gardener with a north-facing bed had no answer to give and nothing anywhere said why: the route under the compass is not it, because "I am not sure" says the gardener does not know which way the bed faces.
+The three that were drawn were a compass rose with south at the top, so the one place left for north was the open bottom of the half dome, which is where the gardener's own pivot sat.
+Publishing it is therefore closing the ring rather than choosing somewhere to put it: `COMPASS_RING` in `apps/app/src/ui/onboarding.tsx` is the card's ellipse of rx 118 and ry 46 about (150,75), the pivot moved to the centre of it, and the four sit on it in compass order.
+**The `viewBox` of 300 by 150 does not move**, because `.bearing` in the design system's own `ds-shared.css` divides by those two figures, so changing the box would force a shared-stylesheet edit; the ring is drawn as the ellipse the box already is for that reason.
+`ASPECT_ANSWERS` in `apps/app/src/onboarding/answers.ts` is the gate: `Bearing` is derived from it, so every table keyed on one fails to compile until it has a north entry, and `BEARING_PLACES` is written in compass order because `Compass` draws them in that table's own insertion order.
+**North is an answer and a falsy one**, so every reader of a stored `aspect_degrees` takes it with `??` and never `||`, and `bearingFromDegrees` is the one reading of it: `apps/app/src/garden/space-settings.ts` kept a `BEARING_DEGREES` table of its own until 29 August 2026 and would have told a gardener their north-facing bed was `Not sure which way`.
+One thing is left open and is stated rather than guessed at: `sunShareOf` in `apps/app/src/garden/plot.ts` clamps a bearing into the sun's own track, so a north-facing bed's plot draws the disc where an east-facing bed's does.
+Neither end of the track is truthful, because the card's north sentence is that the sun passes to the south of the bed, and `garden-plot.html` and `garden-scale.html` draw south alone, so there is no figure to read and the app does not invent one.
 
 **The band is one component and its mark is a property of the band, never of its hue.**
 `apps/app/src/ui/band.tsx` draws it and `apps/app/src/band.ts` holds the table of which hue and which mark each state takes.
@@ -3687,6 +3697,12 @@ They start servers and a browser, and that workflow is deliberately one that nee
 A clean runner has neither of the first two, so pinning the wrapper alone protected nothing that draws a picture and every run pulled whatever was newest that morning.
 `chrome-devtools-mcp@1.8.0` published on 25 August 2026 and made `pageId` required on every tool call, which the wrapper does not send: `snapshot` answers `MCP error -32602` and **`screenshot` prints its destination path, exits 0 and writes no file at all**, so the failure reads as a picture rather than as an error.
 Both are pinned in the workflow's `env` block, the server is installed globally where the wrapper's own auto-detection finds it, and a step ahead of the capture asks `resolveTransportSpec` what the wrapper would really spawn and fails the run on an answer naming `npx`.
+
+**A worktree the pool has handed out before carries a Metro cache from whoever had it last, and the run says the wrong thing about it.**
+`startAppServer` points Metro's `TMPDIR` at `node_modules/.cache/visual-harness-metro` so two checkouts cannot read each other's entries, and that directory survives a worktree being returned and leased again.
+A capture against a stale one seeds the session, gets the sign-in screen and fails with `The app kept refusing the seeded session ... Restart the dev server with --clear`, which reads as a defect in the app and is a cache from another branch.
+Observed 30 August 2026 on a first capture in a reused worktree; the same command passed on a cold cache with no other change.
+There is no `--clear` flag on this harness, so move that directory aside rather than deleting it and let Metro build a fresh one.
 
 **Pass `--port` when another session in this pool may be capturing.**
 Both worktrees serve the same app on the same default port, and a neighbour freeing that port ends your run part way through a capture.

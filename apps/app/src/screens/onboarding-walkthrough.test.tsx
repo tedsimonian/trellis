@@ -527,6 +527,34 @@ describe('the compass, as it lands', () => {
       selected: false,
     });
   });
+
+  // The compass offered three bearings until 29 August 2026, so a gardener with
+  // a north-facing bed had no answer to give and nothing said why. The route
+  // under the compass was not it: "I am not sure" says the gardener does not
+  // know which way the bed faces, and this gardener knows exactly.
+  it('lets a north-facing bed be described, and says what that means for it', async () => {
+    await firstLaunch();
+    await press(USE_MY_LOCATION);
+    await waitFor(() => {
+      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+    });
+    await press(TYPE_A_POSTCODE);
+    await findTheTown();
+    await press(NEXT);
+    await press(OUTDOORS);
+    await answerUntilTheReadBack();
+    await press(THAT_IS_RIGHT);
+
+    await press(BEARING_NAME.north);
+
+    expect(screen.getByLabelText(BEARING_NAME.north).props['accessibilityState']).toMatchObject({
+      selected: true,
+    });
+    expect(screen.getByLabelText(BEARING_NAME.south).props['accessibilityState']).toMatchObject({
+      selected: false,
+    });
+    expect(screen.getByText(BEARING_MEANING.north)).toBeTruthy();
+  });
 });
 
 describe('the screen before the first question', () => {

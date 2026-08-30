@@ -86,20 +86,33 @@ describe('which way it faces', () => {
     expect(aspectDegreesFrom('not_sure')).toBeNull();
   });
 
-  it('reads the three bearings clockwise from north', () => {
+  it('reads the four bearings clockwise from north', () => {
+    expect(aspectDegreesFrom('north')).toBe(0);
     expect(aspectDegreesFrom('east')).toBe(90);
     expect(aspectDegreesFrom('south')).toBe(180);
     expect(aspectDegreesFrom('west')).toBe(270);
   });
 
-  it('offers not sure as one of the four answers rather than as a way out', () => {
+  it('offers the four bearings in compass order, and not sure last', () => {
+    expect(ASPECT_ANSWERS).toEqual(['north', 'east', 'south', 'west', 'not_sure']);
+  });
+
+  it('offers not sure as one of the five answers rather than as a way out', () => {
     expect(ASPECT_ANSWERS).toContain('not_sure');
   });
 
   it('reads a stored bearing back as the answer that wrote it', () => {
-    for (const answer of ['east', 'south', 'west'] as const) {
+    for (const answer of ['north', 'east', 'south', 'west'] as const) {
       expect(bearingFromDegrees(aspectDegreesFrom(answer) ?? undefined)).toBe(answer);
     }
+  });
+
+  // North stores nought degrees, which is an answer and a falsy one, so a reader
+  // taking it with `||` would read it back as a bed nobody was asked about.
+  it('tells a north-facing bed from a bed that was never asked', () => {
+    expect(aspectDegreesFrom('north')).not.toBeNull();
+    expect(bearingFromDegrees(0)).toBe('north');
+    expect(bearingFromDegrees(undefined)).toBeNull();
   });
 
   it('names no bearing for a space that was never asked, or answered off the compass', () => {
