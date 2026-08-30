@@ -306,7 +306,7 @@ export interface AppSurface {
   readonly diaryLoading?: boolean;
 
   /**
-   * Which of the quiet strip's five states the day is drawn with, where this
+   * Which of five of the quiet strip's states the day is drawn with, where this
    * surface is about one of them.
    *
    * The surface's own name, which is what `apps/app/src/notice.harness.ts` reads
@@ -767,7 +767,7 @@ const SIGNED_IN_AS = 'Signed in as';
 const SIGN_OUT = 'Sign out';
 
 /**
- * What each of the quiet strip's five states says, which nothing else draws.
+ * What each of the five quiet-strip states the harness photographs says, which nothing else draws.
  *
  * The band's own sentence rather than a word off the screen behind it, because
  * the strip is the whole subject of these five pictures and the day under it is

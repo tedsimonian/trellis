@@ -341,7 +341,7 @@ An app surface needs whether it is behind the session, and the accessible names 
 An onboarding surface needs `onboardingAt` instead: the route's own name, and a question index after a colon for step three.
 A surface whose subject is below the fold needs `scrolledTo`, which is `foot` where the design system puts that subject last and `{ headOf: '...' }` naming the sentence the picture starts at where it puts it anywhere else.
 
-A surface that names one of the quiet strip's five states needs `noticeAt` instead: the surface's own name, which `apps/app/src/notice.harness.ts` reads.
+A surface that names one of the five quiet-strip states the harness photographs needs `noticeAt` instead: the surface's own name, which `apps/app/src/notice.harness.ts` reads.
 No surface names its network: `apps/app/src/use-reachability.harness.ts` asks the host that served the page, on every surface at once, so what a picture says about signal is measured rather than seeded.
 A surface whose whole subject is a geometry rather than a sentence also needs a claim in `src/proof.ts`, which is read off the page between the title check and the shutter; the README says what that proves and what it does not.
 

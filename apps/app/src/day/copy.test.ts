@@ -30,6 +30,7 @@ import {
   finishedSentence,
   jobPrimaryLabel,
   nextThingLine,
+  neverKnownWeatherLine,
   offlineLine,
   staleWeatherLine,
   weatherLine,
@@ -541,6 +542,23 @@ describe('what the app says when it could not check', () => {
       expect(line.toLowerCase()).not.toContain('failed');
       expect(line).not.toMatch(/\d{3}/u);
     }
+  });
+
+  it('states the weather it has never checked in the words the card publishes', () => {
+    // Transcribed rather than composed, and the one weather sentence with no day
+    // in it, because a garden the app has never had a forecast for has no day
+    // the app last knew something.
+    expect(neverKnownWeatherLine()).toBe(
+      'I have never been able to check the weather here. Nothing on this day is read off a forecast.',
+    );
+  });
+
+  it('never says error and shows no code on that one either', () => {
+    const line = neverKnownWeatherLine();
+
+    expect(line.toLowerCase()).not.toContain('error');
+    expect(line.toLowerCase()).not.toContain('failed');
+    expect(line).not.toMatch(/\d/u);
   });
 
   it('names the day and the job on the next dated thing', () => {

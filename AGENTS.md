@@ -2059,7 +2059,9 @@ A fetch that fails changes nothing at all and says nothing: the season keeps the
 **A blank weather line is never drawn on its own, and the strip is what stops it.**
 `component-states.html` puts the answer under "Where there is none": the Tasks screen has no skeleton, and a stale forecast is said out loud on the status line instead.
 So the day measures how far the recording reaches with `lastForecastDateBy`, which is the last row **at or before** the day being shown rather than the last row there is: reading the last row said the app knew about today for a recording that stops short of it, and the band stayed silent while the header drew a gap.
-A season the app has no weather for at all is the one case the design system has written no sentence for, so `notice.ts` draws nothing and names the gap where it is made rather than leaving it as arithmetic.
+A season the app has no weather for at all is the third weather sentence on the strip, published by `scenario-add-space.html` on 30 August 2026 and drawn by `notice.ts` as the `neverKnown` band.
+It names no day, because there is none to name, which is the whole reason neither band under it could be said: both of those name the day the app last knew something.
+It takes the hue staleness takes and the mark being offline takes, so no two bands share both, and it is ranked above both of them.
 That case is a garden the product has never had weather for and not a garden whose weather has run out: a season carrying rows that all sit behind today still has a day to name, so `lastForecastDateBy` answers with the last of them and the stale band is drawn.
 It is the same band a refused rebuild leaves standing, which is why the rebuild says nothing of its own; see "A plan starts at the first day of the weather it was handed".
 
@@ -3388,7 +3390,7 @@ South and the unasked reading are unmoved by it, because both really are where t
 **The band is one component and its mark is a property of the band, never of its hue.**
 `apps/app/src/ui/band.tsx` draws it and `apps/app/src/band.ts` holds the table of which hue and which mark each state takes.
 `scenario-add-space.html` states the whole component and bans one drawing by name: a coloured rectangle with no boundary and no mark is not this component, because two bands in the resting hue say entirely different things and the glyph is the only thing telling them apart at arm's length in the sun.
-The quiet strip's four bands are the readers today, and the sign-in and place screens are the other two callers.
+The quiet strip's bands are the readers today, and the sign-in and place screens are the other two callers.
 
 **A glyph in a flex row must be given a box of its own size, because on the web it shrinks.**
 `react-native-svg` draws a bare `<svg>` on the web, which is a flex item with the CSS default of shrinking, so on a band whose sentence wraps the mark came out 10dp against the 20dp the system states; measured 2026-08-17.

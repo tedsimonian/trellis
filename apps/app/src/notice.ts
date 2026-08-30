@@ -6,7 +6,7 @@ import type { WireReplan, WireReplanAdded } from './generated/seeded-season';
 /**
  * The quiet strip at the top of the day, and everything it can say.
  *
- * Eight states, and none of them is an error. Each one states what is true, says
+ * Nine states, and none of them is an error. Each one states what is true, says
  * when it was true, and gets out of the way. The word error never appears and
  * neither does a code: the agent is the one that knows what it is doing, so a
  * failure is its problem to report and to fix.
@@ -17,8 +17,23 @@ import type { WireReplan, WireReplanAdded } from './generated/seeded-season';
  * this rule would eventually disagree about which.
  */
 
-/** Which of the eight applies. */
+/** Which of the nine applies. */
 export type Notice =
+  /**
+   * A garden the app has never had a forecast for at all.
+   *
+   * The ninth, published on `scenario-add-space.html` on 30 August 2026, and the
+   * one weather band that names no day: a place the source publishes nothing for
+   * has no day the app last knew something, which is exactly why neither of the
+   * two bands under it could be said. It carries no payload for that reason,
+   * because there is no date to state.
+   *
+   * Above both of those in the order below rather than beside them, because both
+   * of them name that missing day. The card gives it the hue staleness takes and
+   * the mark being offline takes: no two bands share both, and this one asks to
+   * be read for the same reason staleness does.
+   */
+  | { readonly kind: 'neverKnown' }
   | { readonly kind: 'offline'; readonly lastKnown: string }
   | { readonly kind: 'stale'; readonly lastKnown: string }
   | { readonly kind: 'failed' }
@@ -118,7 +133,7 @@ export interface NoticeInput {
    *
    * Null is a season that has never had a forecast reach the phone for the day
    * being shown, which is what a place the source publishes nothing for looks
-   * like. See the constant below for why that draws no band today.
+   * like. It is its own band rather than an absence; see `freshnessNotice`.
    */
   readonly lastKnown: string | null;
   readonly reachability: Reachability;
@@ -186,10 +201,12 @@ export interface NoticeInput {
  * tomorrow must not be able to take the one morning it has. Then a rebuilt plan,
  * because it is the only
  * other one the gardener has never been told and the only other one that goes
- * away on its own. Then no signal, because it explains the staleness underneath
- * it. Staleness last, and it is said out loud rather than left to be inferred:
- * a frost warning silently resting on an old forecast is the worst failure in
- * the product.
+ * away on its own. Then the garden the app has never had weather for, which is
+ * above both bands under it because each of those names the day the app last
+ * knew something and this garden has none. Then no signal, because it explains
+ * the staleness underneath it. Staleness last, and it is said out loud rather
+ * than left to be inferred: a frost warning silently resting on an old forecast
+ * is the worst failure in the product.
  *
  * @param input - The day, the season's reach, the network, the save, the record
  *        and the last rebuild.
@@ -247,26 +264,23 @@ function stillOwed(replan: WireReplan, today: string): boolean {
 }
 
 /**
- * A season the app knows no weather for at all, which neither band can state.
+ * What the app has to say about how fresh what it is drawing is.
  *
- * Both weather bands name the day the app last knew something, and a season with
- * no forecast row reaching the day being shown has no such day. The design
- * system publishes five states for this strip on `scenario-add-space.html` and
- * not one of them is written for a garden the product has never had weather
- * for, so there is no sentence to draw and this app does not write one: the
- * words a gardener reads are the design system's.
+ * A garden the app has never had weather for is asked about first, which is the
+ * rank the design system publishes and is the same reading the two bands under
+ * it force anyway: each of those names the day the app last knew something, and
+ * this garden has no such day, so neither of them can be said at all. It was
+ * asked first while the case was still silent, so nothing about the order moved
+ * when the sentence arrived.
  *
- * **Open with the captain, and deliberately silent until it is answered.**
- * Recorded here rather than left as arithmetic, because the silence used to be
- * an accident of measuring the forecast's last row against the day shown, and an
- * accident is not something a later reader can tell from a decision.
+ * That case is a place the source publishes nothing for, and it is not a garden
+ * whose weather has run out: a season carrying rows that all sit behind today
+ * still has a day to name, so `lastForecastDateBy` answers with the last of them
+ * and the stale band is drawn instead.
  */
-const NO_WEATHER_HAS_ITS_OWN_SENTENCE_TO_BE_WRITTEN = null;
-
-/** What the app has to say about how fresh what it is drawing is. */
 function freshnessNotice(input: NoticeInput): Notice | null {
   const lastKnown = input.lastKnown;
-  if (lastKnown === null) return NO_WEATHER_HAS_ITS_OWN_SENTENCE_TO_BE_WRITTEN;
+  if (lastKnown === null) return { kind: 'neverKnown' };
   if (input.reachability === 'unreachable') return { kind: 'offline', lastKnown };
   return lastKnown === input.today ? null : { kind: 'stale', lastKnown };
 }

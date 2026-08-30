@@ -78,6 +78,20 @@ describe('a band carries a mark and not only a hue', () => {
     expect(ending).toStrictEqual({ hue: 'rest', mark: 'leaf' });
   });
 
+  it('gives the weather it has never checked a pair neither band beside it has', () => {
+    // The card's rule is that no two bands share both a hue and a mark, and this
+    // one is where that pair matters rather than either half: it takes the hue
+    // staleness takes because it is asking to be read, and the mark being
+    // offline takes because it is about the weather.
+    const neverKnown = bandAppearance({ kind: 'neverKnown' });
+
+    expect(neverKnown).toStrictEqual({ hue: 'due', mark: 'cloud' });
+    expect(neverKnown.hue).toBe(BAND_APPEARANCE.stale.hue);
+    expect(neverKnown.mark).not.toBe(BAND_APPEARANCE.stale.mark);
+    expect(neverKnown.mark).toBe(BAND_APPEARANCE.offline.mark);
+    expect(neverKnown.hue).not.toBe(BAND_APPEARANCE.offline.hue);
+  });
+
   it('draws the two questions about a bed at rest as one drawing', () => {
     // Asking to rest a bed and asking to pick one back up are one conversation
     // about one bed, and the mark names what a band is about rather than what it

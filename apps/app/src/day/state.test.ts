@@ -289,15 +289,16 @@ describe('what the app says it could not check', () => {
     expect(screen.notice).toStrictEqual({ kind: 'stale', lastKnown: '2026-08-08' });
   });
 
-  it('says nothing where no forecast has ever reached the phone, which is an open question', () => {
-    // A place the source publishes nothing for. Both weather bands name the day
-    // the app last knew something and there is no such day here, so there is no
-    // sentence in the design system to draw and this app writes none. See
-    // `notice.ts`, which is where that is recorded.
+  it('says out loud that it has never had weather for this garden', () => {
+    // A place the source publishes nothing for. Both weather bands under this
+    // one name the day the app last knew something and there is no such day
+    // here, so the strip says the third weather sentence instead. The weather
+    // line itself still draws nothing, because there is no row to write one
+    // from, which is the whole reason the band is owed. See `notice.ts`.
     const screen = dayScreen(inputOf({ season: forecastCovering([]) }));
 
     expect(screen.weather).toBeNull();
-    expect(screen.notice).toBeNull();
+    expect(screen.notice).toStrictEqual({ kind: 'neverKnown' });
   });
 
   it('puts a failed save above both, because it is the one the gardener can act on', () => {

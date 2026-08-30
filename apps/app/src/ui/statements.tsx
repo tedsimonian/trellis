@@ -12,6 +12,7 @@ import {
   TRY_AGAIN,
   awayLine,
   nextThingLine,
+  neverKnownWeatherLine,
   offlineLine,
   staleWeatherLine,
 } from '../day/copy';
@@ -392,10 +393,10 @@ type QuietWording<K extends QuietNotice['kind']> = (
  *
  * A table rather than a chain, which is the shape `CARRIED_BY_BED_KIND` already
  * takes and for the same two reasons: a band added to the strip fails to compile
- * until somebody has said what it says, and a chain of six tests is one function
- * over the complexity ceiling.
+ * until somebody has said what it says, and a chain of seven tests is one
+ * function well over the complexity ceiling.
  *
- * Not one of the six writes its own words. Each one names the module that owns
+ * Not one of the seven writes its own words. Each one names the module that owns
  * the sentence, so the strip states what the day, the garden and setting up
  * already say rather than a second spelling of any of them.
  */
@@ -403,13 +404,14 @@ const QUIET_WORDING: { readonly [K in QuietNotice['kind']]: QuietWording<K> } = 
   away: (notice) => awayLine(notice.away),
   comingBack: (notice) => restedWhileYouWereAwayLine(notice.comingBack.spaceName),
   offer: (notice) => nothingHasHappenedLine(notice.offer.spaceName),
+  neverKnown: () => neverKnownWeatherLine(),
   offline: (notice, today) => offlineLine(nearDayName(notice.lastKnown, today)),
   replanned: (notice) => planMovedLine(notice.movedJobs, notice.added),
   stale: (notice, today) => staleWeatherLine(nearDayName(notice.lastKnown, today)),
 };
 
 /**
- * What the quiet strip says, for the six states that are a band rather than a
+ * What the quiet strip says, for the seven states that are a band rather than a
  * card.
  *
  * @param notice - Which one applies.

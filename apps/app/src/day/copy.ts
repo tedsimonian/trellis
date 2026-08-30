@@ -1228,6 +1228,25 @@ export function offlineLine(day: string): string {
 }
 
 /**
+ * What the app says about a garden it has never had a forecast for.
+ *
+ * The one weather sentence that names no day, because there is no day to name:
+ * a place the source publishes nothing for has never had a forecast reach the
+ * phone, which is exactly why neither of the two sentences above it can be said
+ * here. It takes no argument for that reason.
+ *
+ * `scenario-add-space.html`'s own words, published on 30 August 2026 and
+ * transcribed rather than composed. The second half is there because the first
+ * on its own says what the app could not do and not what that costs the
+ * gardener, and what it costs is that nothing in front of them is weather.
+ *
+ * @returns The sentence.
+ */
+export function neverKnownWeatherLine(): string {
+  return 'I have never been able to check the weather here. Nothing on this day is read off a forecast.';
+}
+
+/**
  * What the task detail view says when the day it is drawn from has moved on.
  *
  * The screen is opened on one job off the day's own stage, and the app's one
