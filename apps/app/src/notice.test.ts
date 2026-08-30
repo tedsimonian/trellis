@@ -60,14 +60,20 @@ describe('what the app says when it could not check something', () => {
     });
   });
 
-  it('says nothing where no forecast has ever reached the phone, and that is open', () => {
-    // A place the source publishes nothing for. Both weather bands name the day
-    // the app last knew something and there is no such day, so the design system
-    // has no sentence for this and none is invented here. Held as a test rather
-    // than left implicit, so that the day it is answered this fails and is
-    // rewritten instead of being missed.
-    expect(noticeFor({ ...FRESH, lastKnown: null })).toBeNull();
-    expect(noticeFor({ ...FRESH, lastKnown: null, reachability: 'unreachable' })).toBeNull();
+  it('says a garden it has never had weather for out loud, above both bands under it', () => {
+    // A place the source publishes nothing for. Both bands under this one name
+    // the day the app last knew something and there is no such day, so neither
+    // can be said at all, which is why the design system gave the case a
+    // sentence of its own on 30 August 2026 and why it is asked first here.
+    expect(noticeFor({ ...FRESH, lastKnown: null })).toEqual({ kind: 'neverKnown' });
+  });
+
+  it('says it whether or not there is signal, because it is not about the network', () => {
+    // No signal explains a stale forecast, and this garden has no forecast to be
+    // stale. So the offline band still has no day to name and this one is drawn.
+    expect(noticeFor({ ...FRESH, lastKnown: null, reachability: 'unreachable' })).toEqual({
+      kind: 'neverKnown',
+    });
   });
 
   it('says nothing while the network has not answered yet', () => {

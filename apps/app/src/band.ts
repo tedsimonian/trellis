@@ -8,12 +8,17 @@ import type { Notice } from './notice';
  * no mark is not this component: it loses the one thing that tells two bands in
  * the same hue apart at arm's length in the sun, which is the mark."
  *
- * Three of the four bands on the quiet strip share the resting hue, so the hue
- * cannot be the signal. The glyph names what the band is about, which is the same
- * reading `component-status-line.html` uses: a cloud for weather nobody could
- * reach, a clock for work that is now at a different time, a leaf for a garden
- * that carried on without anybody, and the alert for the one band that leaves the
- * resting hue because it is the one asking to be read.
+ * Most of the bands on the quiet strip share the resting hue, so the hue cannot
+ * be the signal on its own. The glyph names what the band is about, which is the
+ * same reading `component-status-line.html` uses: a cloud for weather nobody
+ * could reach, a clock for work that is now at a different time, a leaf for a
+ * garden that carried on without anybody, and the alert for a band that leaves
+ * the resting hue because it is asking to be read.
+ *
+ * The rule the card states is that no two bands share both a hue and a mark, and
+ * it is that pair rather than either half: the weather nobody has ever been able
+ * to check takes the cloud offline takes and the hue staleness takes, and is
+ * neither of them.
  *
  * The pair lives here, apart from the drawing, for the reason
  * `garden/mark-appearance.ts` gives: a table of three states can be proved
@@ -51,11 +56,14 @@ export interface BandAppearance {
 }
 
 /**
- * What each of the quiet strip's six bands is drawn as.
+ * What each of the quiet strip's seven bands is drawn as.
  *
  * `scenario-add-space.html`'s own table, transcribed: the plan moved is rest and
- * a clock, offline is rest and a cloud, and the stale forecast is due and the
- * alert.
+ * a clock, offline is rest and a cloud, the stale forecast is due and the alert,
+ * and the weather that has never been checked is due and the cloud. That last
+ * one is the card's own pairing, published on 30 August 2026, and it is what the
+ * no-two-bands-alike rule permits: it shares a hue with staleness and a mark with
+ * being offline, and both halves with neither.
  *
  * The absence is `scenario-coming-back.html`'s own drawing, which is the leaf on
  * the resting hue in all three of its shapes, including the one naming a plant
@@ -89,6 +97,10 @@ export const BAND_APPEARANCE = {
   // question under the leaf.
   comingBack: RESTING_BAND,
   offer: RESTING_BAND,
+  // The cloud, because the band is about weather, and the due hue, because it is
+  // the reason nothing on the day is read off a forecast and so is asking to be
+  // read. Staleness is the only other band in that hue and it carries the alert.
+  neverKnown: { hue: 'due', mark: 'cloud' },
   offline: { hue: 'rest', mark: 'cloud' },
   replanned: { hue: 'rest', mark: 'clock' },
   stale: { hue: 'due', mark: 'alert' },
@@ -97,7 +109,7 @@ export const BAND_APPEARANCE = {
 /**
  * The hue and the mark for one band of the quiet strip.
  *
- * @param notice - Whichever of the six states the strip is saying.
+ * @param notice - Whichever of the seven states the strip is saying.
  * @returns Its hue and its mark.
  */
 export function bandAppearance(notice: QuietNotice): BandAppearance {

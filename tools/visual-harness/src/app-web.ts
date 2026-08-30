@@ -164,7 +164,7 @@ const HARNESS_DIARY_KEY = 'trellis.harness.diary.v1';
 const HARNESS_DIARY_LOADING = 'loading';
 
 /**
- * Where the app reads which of the quiet strip's five states to draw.
+ * Where the app reads which of five of the quiet strip's states to draw.
  *
  * `notice.harness.ts` states the key and the five names it takes. Without it four
  * of the five have no picture at all and the two freshness states depend on the

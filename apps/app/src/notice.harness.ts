@@ -1,7 +1,7 @@
 import { noticeFor as realNoticeFor, type Notice, type NoticeInput } from './notice.ts';
 
 /**
- * Which of the quiet strip's five states the app is saying, named by the harness
+ * Which of five of the quiet strip's states the app is saying, named by the harness
  * rather than arrived at.
  *
  * `metro.config.js` resolves this file in place of `notice.ts` when the visual
@@ -80,7 +80,7 @@ const MOVED_JOBS = 3;
 const REFUSED_JOB = 'Water the porch pots';
 
 /**
- * The five states, under the names a surface asks for them by.
+ * The five states the harness photographs, under the names a surface asks for them by.
  *
  * The names are `tools/visual-harness/src/surfaces.ts`'s own, so a surface and
  * the state it draws are one word rather than two that have to be kept in step.
