@@ -12,12 +12,24 @@
 # and the only branch there is: a push to it is a merged change rather than a
 # step on the way to one, and the two builds a merge used to cost are one.
 #
-# **The cost control is inside the run and always was.** EAS fingerprints the
-# native project, looks for a build it already holds carrying that fingerprint,
-# and builds only when none does; a run whose changes are JavaScript alone
-# publishes an over-the-air update and spends no build at all. That is the whole
-# reason `expo-updates` is installed, and it is what makes an automatic trigger
-# cost roughly what the native side moves rather than what the repository moves.
+# **The cost control is inside the run, and the concurrency block below is what
+# makes it real.** EAS fingerprints the native project, looks for a build it
+# already holds carrying that fingerprint, and builds only when none does; a run
+# whose changes are JavaScript alone publishes an over-the-air update and spends
+# no build at all. That is the whole reason `expo-updates` is installed, and it
+# is what makes an automatic trigger cost roughly what the native side moves
+# rather than what the repository moves.
+#
+# That claim holds for runs that are serialized and fails for runs that overlap,
+# which is why the trigger cannot stand on the fingerprint alone. Merge A lands
+# and its `get_android_build` finds no match, so `build_android` starts a build
+# that takes tens of minutes. Merge B lands five minutes later with a JavaScript
+# change alone and fingerprints to the same hash, and its own `get_android_build`
+# still finds no matching build, because A's has not finished: the same native
+# side is built twice. Ordering matters as much as cost. Where a matching build
+# does exist, both runs reach `publish_android_update` on the `production` update
+# branch, and with nothing sequencing them the channel every installed production
+# build listens on can end up holding the older of the two payloads.
 #
 # **There is deliberately no paths filter on the trigger**, and there is a
 # measurement behind that rather than a preference. One was tried as an outside
@@ -46,6 +58,19 @@ name: Production (Android)
 on:
   push:
     branches: ['main']
+
+# EAS does not accept a custom group yet. This exact placeholder is the value
+# its documentation asks for, so the workflow keeps working when it does.
+#
+# It queues where e2e-test-android.yml cancels, and the difference is what the
+# two files guard. That one guards a test run, where the newest commit is the
+# only one worth testing. This one guards a ship: cancelling an in-flight run to
+# start a newer one loses the older change's build for as long as the queue
+# stays busy, and the whole point of the automatic trigger is that what lands on
+# the trunk ships. Queueing costs a build window and nothing else.
+concurrency:
+  cancel_in_progress: false
+  group: ${{ workflow.filename }}-${{ github.ref }}
 
 jobs:
   fingerprint:

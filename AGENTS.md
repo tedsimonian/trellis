@@ -284,9 +284,14 @@ It reads one project per environment file, and it needs a secret so it is not in
 The development project still exists on the account and nothing points at it, so every dated reading below that names it is a record of what it held rather than a claim about anything the product reaches now.
 Nothing reminds anybody to run it, which is the honest limit of it: it makes the question cost one command instead of an incident, and `pnpm db:migrate` is the answer when it says a project is behind.
 **The standing answer as of 30 August 2026 is that development is level at all 46 migrations and production is one behind**, and that one is `0045_a_client_writes_through_a_function_and_never_a_table.sql`.
-Production being behind by exactly that one is the captain's decision of 29 August 2026 rather than anything to chase: it is empty, so the privilege it would take back reaches nobody, and it catches up with the first release.
-So `pnpm db:drift` exits non-zero today and the reason is written down here; a reader meeting a non-zero exit should check that production is behind by that migration alone before treating it as news.
-`0046_a_gardener_writes_no_diary_line.sql` is a second one neither project holds, because it merged after that reading and nothing applies a migration for you: it takes no privilege away and adds no object, so what it leaves unclosed on an un-migrated project is that `set_task_status` still accepts a diary line from a `user` call there.
+**The captain's decision of 31 August 2026 is to apply both that one and `0046_a_gardener_writes_no_diary_line.sql` to production, and the deferral that held `0045` back has expired.**
+That deferral was taken on 29 August 2026 and it rested on production being empty, so the privilege the migration takes back reached nobody.
+The premise is gone: production carries real gardens, and since 31 August 2026 it is the target of every local write command as well.
+`pnpm db:migrate --environment production` is the command, and it is the captain's to run, because nothing in this repository applies a migration for anybody.
+**Until it has been run, `authenticated` still holds table-level `INSERT`, `UPDATE` and `DELETE` on all thirty tables in `public` on the one database carrying real data, and only row level security refuses those writes.**
+That is a layer lost rather than an open door, which is exactly why the deferral was survivable while production was empty and is not the same call now.
+`0046` is the second of them because it merged after that reading and neither project holds it: it takes no privilege away and adds no object, so what it leaves unclosed on an un-migrated project is that `set_task_status` still accepts a diary line from a `user` call there.
+So a non-zero `pnpm db:drift` exit naming either of them says the migration has not been run yet, which is a thing to do rather than a thing to read past.
 Both were level at 45 up to `0044_resting_one_container_and_coming_back.sql` on 29 August 2026.
 Production reached that on the same day, by `pnpm db:migrate --environment production`, from 25 behind: it had never run anything from `0021_add_space.sql` onward, and the app had one schema-conditional path built for exactly that gap, which is retired with it under "The two unit settings live on the account".
 Development is the one of the two that still differs from a fresh database, by the `plant_archetype` label order alone, which `pnpm db:drift` reports and deliberately does not fail on because no additive statement can move a label that has shipped.
@@ -1574,6 +1579,8 @@ And the two long-lived branches became one, so a push to `main` is a merged chan
 **The cost control is inside the run and always was.**
 EAS fingerprints the native project, looks for a build it already holds carrying that fingerprint, and builds only when none does; a run whose changes are JavaScript alone publishes an over-the-air update and spends no build at all.
 So an automatic trigger costs roughly what the native side moves rather than what the repository moves, and a new native module, a bundled font and a change to `app.config.ts` are the three things that move it.
+**That holds for runs that are serialized and fails for runs that overlap**, so the concurrency block in `production-android.yml` is what makes the fingerprint reuse real: two merges inside one build window would each look for a build the other had not finished, and each spend one.
+It queues rather than cancels, because cancelling an in-flight run would drop the older change's ship, and the ordering it settles matters as much as the cost, since both runs otherwise publish to the one channel every installed build listens on.
 **There is deliberately no paths filter on the trigger.**
 One was tried as an outside control and was wrong twice over: a merge commit whose own tip changes no file matches no path, so the pipeline skipped itself in silence, and it was wrong about the app as well, since the bundle carries the workspace packages and the generated season.
 A filter that can silently decline to ship is worse than a run that decides for itself.

@@ -332,7 +332,10 @@ It was fifteen migrations behind, and `pnpm db:drift --environment production` r
 The count was 122 when this document was first written and moved to 125 because facts were reclassified between `different` and `behind` over this branch's review rounds, not because anything changed in the production project.
 `00325` sits inside those fifteen in the right place, so bringing production level needed no separate repair.
 It was brought level on 29 August 2026 by `pnpm db:migrate --environment production`, and it holds every fact the migrations state.
-It is behind by `0045_a_client_writes_through_a_function_and_never_a_table.sql` alone today, which is the captain's own decision of 29 August 2026 rather than drift: the project is empty, so the privilege that migration takes back reaches nobody, and it catches up with the first release.
+It is behind by `0045_a_client_writes_through_a_function_and_never_a_table.sql` alone as of that reading, and the deferral that held it back has expired.
+That deferral was the captain's decision of 29 August 2026 and it rested on the project being empty, so the privilege the migration takes back reached nobody; production carries real gardens now, and since 31 August 2026 it is the target of every local write command as well.
+The captain's decision of 31 August 2026 is to apply it, and `0046_a_gardener_writes_no_diary_line.sql` beside it, with `pnpm db:migrate --environment production`.
+Until that has been run, `authenticated` still holds table-level `INSERT`, `UPDATE` and `DELETE` on all thirty tables in `public` there, and only row level security refuses those writes, which is a layer lost rather than an open door.
 
 **Three of the four things the platform granted are still the captain's to settle.**
 The table privileges of the signed-in role are closed.

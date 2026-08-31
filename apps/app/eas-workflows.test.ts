@@ -15,17 +15,20 @@ import { parse as parseYaml } from 'yaml';
  * deleted. There is one
  * branch and one shipping pipeline now, and it builds on a push to `main`.
  *
- * So the cost control this suite guards moved rather than went. Three things
+ * So the cost control this suite guards moved rather than went. Four things
  * hold it up and each is asserted below. The fingerprint comparison stops the
  * build from inside a run: EAS compares its own fingerprint of the native
  * project against the builds it already holds, and a run whose changes are
  * JavaScript alone publishes an over-the-air update instead. A hash this
  * repository worked out for itself would be a second opinion about a question
- * the build service already answers, and the two would drift. The trigger is
- * bounded to `main` and to a push, so a pull request cannot spend a build.
- * And every other workflow in the directory still starts only when somebody
- * asks, which is what keeps the Maestro run, whose `maestro` job needs a paid
- * plan, from building on every pull request.
+ * the build service already answers, and the two would drift. The concurrency
+ * group is what makes that comparison real, because two merges inside one
+ * build window would each look for a build the other had not finished; it
+ * queues rather than cancels, so a ship already in flight is not dropped for a
+ * newer one. The trigger is bounded to `main` and to a push, so a pull request
+ * cannot spend a build. And every other workflow in the directory still starts
+ * only when somebody asks, which is what keeps the Maestro run, whose
+ * `maestro` job needs a paid plan, from building on every pull request.
  *
  * These files are configuration, so the suite reads what ships rather than a
  * copy of it: the assertions parse `.eas/workflows/*.yml` off disk.
@@ -70,9 +73,16 @@ interface PushTrigger {
   readonly paths?: readonly string[];
 }
 
+/** How EAS is told to sequence two runs of one workflow. */
+interface Concurrency {
+  readonly group?: string;
+  readonly cancel_in_progress?: boolean;
+}
+
 /** The one part of an EAS workflow this suite reads. */
 interface Workflow {
   readonly on?: Record<string, unknown>;
+  readonly concurrency?: Concurrency;
   readonly jobs?: Record<string, Job>;
 }
 
@@ -151,6 +161,13 @@ describe(SHIPPING_PIPELINE, () => {
     const push = workflow(SHIPPING_PIPELINE).on?.['push'] as PushTrigger;
 
     expect(push.paths).toBeUndefined();
+  });
+
+  it('queues a second merge rather than cancelling the ship already in flight', () => {
+    const { concurrency } = workflow(SHIPPING_PIPELINE);
+
+    expect(concurrency?.group ?? '').not.toBe('');
+    expect(concurrency?.cancel_in_progress).toBe(false);
   });
 
   it('takes the fingerprint comparison from EAS rather than making one', () => {
