@@ -110,7 +110,7 @@ function argv(...flags: readonly string[]): readonly string[] {
 }
 
 describe('chooseEnvironments', () => {
-  it('asks both hosted projects when nothing is named', () => {
+  it('sweeps both environment files when nothing is named', () => {
     expect(chooseEnvironments(argv())).toEqual(['development', 'production']);
   });
 

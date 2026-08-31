@@ -38,7 +38,7 @@ name: Visual comparison
 # instrument. Anything else leaves both sides where they were.
 #
 # **It runs once per change, on the pull request, and never again on the merge.**
-# A merge to `develop` re-reported on content the pull request had already
+# A merge to the trunk re-reported on content the pull request had already
 # reported on minutes earlier, and this workflow gates nothing, so the second run
 # bought a report nobody was waiting on at the price of a full capture. That is
 # the whole of the saving and it needs no new machinery.
@@ -46,8 +46,8 @@ name: Visual comparison
 # `ci.yml` keeps its push trigger and the difference is not a preference. A
 # `pull_request` run tests the branch merged into the base as the base stood when
 # the run started, so a change that lands first makes that merge stale; the merge
-# run is the only one that tests what is really on `develop`. On 23 August 2026 a
-# branch six commits behind `develop` merged cleanly and the combined result
+# run is the only one that tests what is really on the trunk. On 23 August 2026 a
+# branch six commits behind the trunk merged cleanly and the combined result
 # failed three tests. That argument is about a gate, and this workflow is not
 # one: a stale report is a report, and a second one costs half an hour.
 on:

@@ -82,7 +82,7 @@ export type HarnessGarden =
  */
 export type ScrolledTo = 'foot' | { readonly headOf: string };
 
-/** One surface of the app, as it exists on `develop` today. */
+/** One surface of the app, as it exists on `main` today. */
 export interface AppSurface {
   /** What the harness calls it. The prototype surface of the same name is its counterpart. */
   readonly name: string;

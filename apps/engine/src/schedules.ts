@@ -11,19 +11,22 @@ import { loadEngineEnv } from './env.js';
  * under `vercel dev`, and it sets `VERCEL_TARGET_ENV` beside it holding the same
  * three words or the name of a custom environment. Neither is set under `pnpm
  * engine:dev`, which is what `inngest-cli dev` attaches to and where the
- * pipeline is actually being proved.
+ * pipeline is also proved.
  *
  * That pair is also the axis the platform scopes environment variables on, so a
  * name written here is exactly the set of deployments Vercel hands one set of
- * values to: production is the deployment holding the production Supabase
- * credentials, and preview is the one it hands none. A name and the database it
- * is about therefore cannot drift apart, which no other signal available here
- * can promise.
+ * values to: production is the deployment holding the credentials, and preview
+ * is the one it hands none. A name and the database it is about therefore
+ * cannot drift apart, which no other signal available here can promise.
  *
  * The list is read against `VERCEL_TARGET_ENV` first, because that is the only
- * one of the two that tells a custom environment from an ordinary preview: the
- * `develop` lane is a custom environment and every deployment of it reads
+ * one of the two that tells a custom environment from an ordinary preview: a
+ * custom environment is a branch deployment, so every deployment of one reads
  * `preview` in `VERCEL_ENV`, the same word a pull request's deployment reads.
+ * There is no custom environment today, because the staging lane was deleted on
+ * 31 August 2026 along with the branch it was built from, so the pair is
+ * carrying nothing at the moment; it stays because the day somebody adds one
+ * back, reading `VERCEL_ENV` alone would stand it down without saying so.
  * Falling back to `VERCEL_ENV` where the platform sets no target is the safe
  * direction of the two, because a preview that stopped naming itself would
  * still be stood down.
@@ -31,7 +34,7 @@ import { loadEngineEnv } from './env.js';
  * That fallback leaves one silent direction open, and it is the only one this
  * condition introduces. Both of these are Vercel system environment variables,
  * so where the platform stops setting `VERCEL_TARGET_ENV` while it still sets
- * `VERCEL_ENV`, the `develop` lane reads `preview` and is stood down with it.
+ * `VERCEL_ENV`, a custom environment reads `preview` and is stood down with it.
  * Nothing reports that: `refuseUnrunnableSchedules` below returns early because
  * there is no cron left to check, the deploy stays green, and the hourly pass
  * and the daily digest simply stop. That is the opposite direction to the
@@ -45,17 +48,11 @@ import { loadEngineEnv } from './env.js';
  * than one for all three, because that setting gates the `VERCEL_*` names and
  * never a project's own values such as `SUPABASE_URL`. A preview reads no name
  * so it keeps its crons, and it holds no credentials either, so the check below
- * refuses it out loud. The `develop` lane reads no name, keeps its crons and
- * holds its credentials, so it runs, which is what the lane wants anyway.
- * Production reads no name too, so it keeps the two crons it was stood down
- * for, and it does hold credentials, so nothing refuses it: it would quietly
- * start running the daily pass and the daily digest again and nothing here
- * could see it. That is a limit of the check below rather than something it
- * covers, because reading a credential is evidence about whether the work can
- * be done and never about whether it should be. It is older than this
- * condition, which neither widens it nor closes it.
+ * refuses it out loud. Production reads no name, keeps its crons and holds its
+ * credentials, so it runs, which is what production wants anyway since 31
+ * August 2026.
  */
-const STOOD_DOWN_ENVIRONMENTS: readonly string[] = ['production', 'preview'];
+const STOOD_DOWN_ENVIRONMENTS: readonly string[] = ['preview'];
 
 /**
  * What one of the platform's two variables names, where it names anything.
@@ -88,25 +85,30 @@ function deployedEnvironment(source: NodeJS.ProcessEnv): string | undefined {
 /**
  * Whether this deployment runs the daily pass and the daily digest.
  *
- * Two environments are stood down and each one is its own decision.
- *
- * **Production**, by the captain's decision of 19 August 2026. The production
- * project has a schema and nothing in it: no crop catalogue, no profile and no
- * garden space. Both crons therefore completed every hour over zero gardeners
- * and wrote nothing, and an hourly green tick for a no-op is worse than the
- * failure it replaced, because it is the signal a person would otherwise trust.
+ * One environment is stood down and there is one reason for it.
  *
  * **Preview**, by the captain's decision of 22 August 2026. A preview
  * deployment holds no database credentials, so both crons failed on their first
  * line every hour in every open pull request at once: 433 HTTP 500s in the hour
- * measured that morning, against 8 successes on the `develop` lane, across 51
- * branches that had each registered a scheduler app of their own.
+ * measured that morning, against 8 successes on the staging lane of the day,
+ * across 51 branches that had each registered a scheduler app of their own.
  *
- * Both are deferred rather than declined, so nothing is deleted. All three
- * functions are untouched, the schema is untouched, and the only thing a stood
- * down deployment does differently is hand Inngest a shorter list: Inngest
- * archives a function it stops being told about and restores it the next time
- * it is told again.
+ * **Production ran nothing between 19 and 31 August 2026 and runs both crons
+ * now.** It was stood down on 19 August because the production project had a
+ * schema and nothing in it: no crop catalogue, no profile and no garden space,
+ * so both crons completed every hour over zero gardeners and wrote nothing, and
+ * an hourly green tick for a no-op is worse than the failure it replaced. The
+ * captain put the scheduler online on 31 August 2026, pointing Inngest at
+ * `https://trellis-engine.tedsimonian.dev`, which is the production deployment,
+ * so the daily pass and the daily digest now register and fire there against the
+ * production database. That is the whole of what the stand-down was waiting for:
+ * a deployment with gardens behind it.
+ *
+ * The stand-down is deferred rather than declined, so nothing is deleted. All
+ * three functions are untouched, the schema is untouched, and the only thing a
+ * stood down deployment does differently is hand Inngest a shorter list: Inngest
+ * archives a function it stops being told about and restores it the next time it
+ * is told again.
  *
  * **Naming what stops rather than what carries on is still the shape**, and
  * preview does not break that argument. The argument is that a list of the
@@ -116,12 +118,11 @@ function deployedEnvironment(source: NodeJS.ProcessEnv): string | undefined {
  * developer's own machine by accident. Preview is not a name that was
  * forgotten. It is the one environment on this platform that structurally
  * cannot hold a credential: the whole point of it is that it is built from an
- * unreviewed branch, and giving it the development database would put every open
- * pull request on an hourly write schedule against real gardens, which is worse
- * than the noise it would quiet. So preview is named for what it is rather than
- * for having been overlooked, and everything else, including a custom
- * environment added next month, still carries on until somebody decides
- * otherwise.
+ * unreviewed branch, and giving it the credentials would put every open pull
+ * request on an hourly write schedule against real gardens, which is worse than
+ * the noise it would quiet. So preview is named for what it is rather than for
+ * having been overlooked, and everything else, including a custom environment
+ * added next month, still carries on until somebody decides otherwise.
  *
  * @param source - The environment to read. Defaults to the real one.
  * @returns Whether the two hourly crons belong in this deployment's function
@@ -142,8 +143,8 @@ export function hourlySchedulesRunIn(source: NodeJS.ProcessEnv = process.env): b
  * open to it. Where nothing named an environment, this cannot tell a
  * developer's own machine from a Vercel deployment whose system environment
  * variables are unexposed, so it names both and says which belongs to which.
- * Neither case is offered the development credentials for a preview, because
- * that is the cure this stand-down exists to avoid.
+ * Neither case is offered the real credentials for a preview, because that is
+ * the cure this stand-down exists to avoid.
  *
  * @param environment - The name the platform gave this deployment, where it
  *   gave one.
@@ -163,7 +164,7 @@ function remediesFor(environment: string | undefined): string {
     'On your own machine, write the repository .env that packages/config reads. ' +
     'On a Vercel deployment, switch Automatically expose System Environment Variables back on, so the ' +
     'deployment names itself and is stood down by name rather than by credentials; do not hand it the ' +
-    'development credentials, because that is the cure this stand-down exists to avoid.'
+    'real credentials, because that is the cure this stand-down exists to avoid.'
   );
 }
 

@@ -56,15 +56,15 @@ describe('checkPublishTarget', () => {
 });
 
 describe('resolvePublishTarget', () => {
-  it('asks for the development file and never the production one', () => {
+  it('reads the default environment file and never names another', () => {
     vi.mocked(readRepositoryEnvFile).mockReturnValue(GOOD);
 
     expect(resolvePublishTarget().projectRef).toBe('abcdefghijklmnopqrst');
 
-    // Both files carry the same three names now, so which file is asked for is
-    // the whole of the guarantee that this command cannot reach the production
-    // project. The default is the development file, and nothing here overrides
-    // it.
+    // Both files carry the same three names, so this pins which one is read
+    // rather than which project is reached: local work has pointed at the
+    // production project since 31 August 2026, and `--expect-project-ref` is
+    // what says a run is writing where it was meant to.
     expect(vi.mocked(readRepositoryEnvFile).mock.calls).toStrictEqual([[]]);
   });
 });

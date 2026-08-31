@@ -1,46 +1,76 @@
-# The production pipeline. Ships what a release merge has put on `main`, when a
-# person asks it to.
+# The one pipeline. Ships what has landed on `main`, which is everything this
+# product releases.
 #
-# It declares no trigger at all, and that absence is the point of the file.
-# An EAS build costs credits, automatic building spent them faster than the
-# work justified, and the captain's direction of 18 August 2026 is that a
-# person decides when a build is worth spending, once enough has landed on
-# `develop` and been released. So nothing may start this: no push, no pull
-# request, no schedule and no tag. Reconnecting automatic building is a captain
-# decision rather than a convenience, and `apps/app/eas-workflows.test.ts`
-# fails the suite the moment a trigger of any kind reappears here.
+# It builds automatically, on the captain's decision of 31 August 2026. That
+# reverses the direction of 18 August 2026, which had a person start every run
+# from a terminal because an EAS build costs credits and automatic building was
+# spending them faster than the work justified. Two things changed on 31 August
+# and both of them are why the trigger is safe to hold again. The Expo GitHub
+# connection was restored, so EAS can resolve a git ref and a run no longer
+# uploads whatever happened to be in somebody's working copy. And the second
+# long-lived branch was merged into `main` and deleted, so `main` is the trunk
+# and the only branch there is: a push to it is a merged change rather than a
+# step on the way to one, and the two builds a merge used to cost are one.
 #
-# Run it from a terminal, after the release procedure in AGENTS.md has put the
-# work on `main`:
+# **The cost control is inside the run, and the concurrency block below is what
+# makes it real.** EAS fingerprints the native project, looks for a build it
+# already holds carrying that fingerprint, and builds only when none does; a run
+# whose changes are JavaScript alone publishes an over-the-air update and spends
+# no build at all. That is the whole reason `expo-updates` is installed, and it
+# is what makes an automatic trigger cost roughly what the native side moves
+# rather than what the repository moves.
 #
-#   pnpm eas workflow:run .eas/workflows/production-android.yml
+# That claim holds for runs that are serialized and fails for runs that overlap,
+# which is why the trigger cannot stand on the fingerprint alone. Merge A lands
+# and its `get_android_build` finds no match, so `build_android` starts a build
+# that takes tens of minutes. Merge B lands five minutes later with a JavaScript
+# change alone and fingerprints to the same hash, and its own `get_android_build`
+# still finds no matching build, because A's has not finished: the same native
+# side is built twice. Ordering matters as much as cost. Where a matching build
+# does exist, both runs reach `publish_android_update` on the `production` update
+# branch, and with nothing sequencing them the channel every installed production
+# build listens on can end up holding the older of the two payloads.
 #
-# The Expo GitHub connection was removed on 22 August 2026, so `--ref main` no
-# longer resolves against anything and the command it used to appear in fails.
-# Without it, `eas workflow:run` packages the entire local project directory and
-# uploads that, so what ships to production is this working copy: check `main`
-# out clean and prove `git status` is empty before running this. This file is
-# kept rather than deleted while the connection is off, because it is the record
-# of the pipeline's shape and it becomes runnable from a branch again the day a
-# connection is restored. What to weigh before spending a build is written once,
-# in AGENTS.md under "Shipping a build is a deliberate act".
+# **There is deliberately no paths filter on the trigger**, and there is a
+# measurement behind that rather than a preference. One was tried as an outside
+# control and was wrong twice over: a merge commit whose own tip changes no file
+# matches no path, so the pipeline skipped itself in silence, and it was wrong
+# about the app as well, since the bundle carries the workspace packages and the
+# generated season. A filter that can silently decline to ship is worse than a
+# run that decides for itself, so the fingerprint decides.
 #
-# Deliberately the same shape as develop-android.yml, so there is one thing to
-# understand rather than two: fingerprint the native project, look for a build
-# that already matches it, build only when none does, and otherwise publish an
-# over-the-air update. Everything that differs between the two files is the
-# environment, the profile and the update branch. The profile and the update
-# branch say "production" here where the other says "develop"; the environment
-# says "production" where the other still says "preview", which is an EAS
-# storage name rather than a build name and is explained in eas.json.
+# `apps/app/eas-workflows.test.ts` reads this file off disk and holds both
+# halves: that this one workflow starts on a push to `main` and no other branch,
+# and that no other workflow in the directory starts itself at all.
 #
-# The `production` profile is the store shape, an app bundle rather than an
-# APK, and nothing submits it. So a native change on `main` produces an
-# artefact for a human to submit, and a JavaScript change reaches installed
-# production apps as an update.
+# Run it by hand as well, when a build is wanted before a merge:
+#
+#   pnpm eas workflow:run .eas/workflows/production-android.yml --ref main
+#
+# The `production` profile is the store shape, an app bundle rather than an APK,
+# and nothing submits it. So a native change on `main` produces an artefact for a
+# human to submit, and a JavaScript change reaches installed production apps as
+# an update.
 #
 # Android only, for the reason given in e2e-test-android.yml.
 name: Production (Android)
+
+on:
+  push:
+    branches: ['main']
+
+# EAS does not accept a custom group yet. This exact placeholder is the value
+# its documentation asks for, so the workflow keeps working when it does.
+#
+# It queues where e2e-test-android.yml cancels, and the difference is what the
+# two files guard. That one guards a test run, where the newest commit is the
+# only one worth testing. This one guards a ship: cancelling an in-flight run to
+# start a newer one loses the older change's build for as long as the queue
+# stays busy, and the whole point of the automatic trigger is that what lands on
+# the trunk ships. Queueing costs a build window and nothing else.
+concurrency:
+  cancel_in_progress: false
+  group: ${{ workflow.filename }}-${{ github.ref }}
 
 jobs:
   fingerprint:
@@ -82,8 +112,9 @@ jobs:
     type: update
     params:
       platform: android
-      # The update branch, which is not a git branch. It carries the same name
-      # as the channel the `production` profile names in eas.json, and EAS links
-      # a channel to the branch of its own name. A develop build is on the
-      # `develop` channel and so cannot see anything published here.
+      # The update branch, which is not a git branch, though it now carries the
+      # name of the only one there is. It matches the channel the `production`
+      # profile names in eas.json, and EAS links a channel to the update branch
+      # of its own name, so a `development` build cannot see anything published
+      # here.
       branch: production

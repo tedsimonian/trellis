@@ -9,24 +9,24 @@
 # place that answer shows up and the plan is worth checking before anyone
 # relies on the run.
 #
-# The two shipping pipelines are manual as well, and not for this reason and
-# not while waiting on anything: an EAS build costs credits, so the captain
-# decides when one is worth spending. That is written in full in
-# develop-android.yml, and it is the settled posture rather than a state either
-# of them is passing through.
+# The shipping pipeline is not manual and has not been since 31 August 2026:
+# production-android.yml builds on a push to `main`, and the fingerprint
+# comparison inside the run is what keeps that from spending a build on every
+# merge. This file cannot borrow that argument, because a Maestro run spends a
+# build every time by construction: there is nothing about it a fingerprint can
+# skip.
 #
 # The trigger below is what this workflow was written for and is commented out
-# rather than deleted. It waits on two things now rather than one: a paid plan,
-# and a GitHub connection. It is a `pull_request` trigger, and EAS learns about
-# a pull request through the project's own GitHub connection, which the captain
-# removed on 22 August 2026, so uncommenting it today would fire nothing at all.
-# Restoring it is still a captain decision, because it would spend a build on
-# every pull request that touches the app, which is exactly the spend the
-# shipping pipelines have just stopped making. The paths filter is safe here in a way it
-# never was on a push, because a pull request is compared against its base
-# branch rather than reading one commit. The concurrency group is the other
-# half, cancelling a run the moment a newer commit lands on the same pull
-# request, so a branch pushed three times in a row costs one build.
+# rather than deleted. It waits on the paid plan alone now. It is a
+# `pull_request` trigger, and EAS learns about a pull request through the
+# project's own GitHub connection, which the captain removed on 22 August 2026
+# and restored on 31 August 2026, so the connection is no longer what stands in
+# its way. Uncommenting it is still a captain decision, because it would spend a
+# build on every pull request that touches the app. The paths filter is safe
+# here in a way it never was on a push, because a pull request is compared
+# against its base branch rather than reading one commit. The concurrency group
+# is the other half, cancelling a run the moment a newer commit lands on the
+# same pull request, so a branch pushed three times in a row costs one build.
 #
 #   on:
 #     pull_request:

@@ -27,18 +27,21 @@ See `NOT_CURATED` in `src/rows.ts`.
 
 ## Which project it writes to
 
-The development project, and only that one.
+**The production project, since 31 August 2026.**
 
-It reads `SUPABASE_PROJECT_REF`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the repository's `.env` at the root, which is the development file.
-The production values carry the same names in a separate file, `.env.production`, and this command never opens that file, so there is no path by which it can reach the production project.
+It reads `SUPABASE_PROJECT_REF`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the repository's `.env` at the root.
+That file held development values until the captain collapsed the two environments into one, and local work now points at the production Supabase project, so a run of this command from a maintainer's own machine writes to the database real gardeners are planned against.
+The production values still carry the same names in `.env.production` and this command still never opens that file, but that is no longer a separation between two projects: both files name one project now.
 
 It prints the project reference before it writes anything.
-Pass `--expect-project-ref <ref>` to refuse the run unless the environment names the project you meant.
+**`--expect-project-ref <ref>` is the only thing standing between a mis-set `.env` and the live catalogue, and it matters more now than it did rather than less.**
+A wrong value used to fail safe, because the worst it could reach was a development project nobody was reading; there is no second project to land in any more, so the flag is the whole of the check that the run is writing where it was meant to.
+Pass it on every run.
 
 ## Running it
 
 ```
-pnpm crops:publish --expect-project-ref eqexvbkgkutxjahrywve
+pnpm crops:publish --expect-project-ref rlxoujuugtjgepoxuqoh
 ```
 
 `--dry-run` plans and prints without writing.

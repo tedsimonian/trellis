@@ -32,7 +32,7 @@ The schema question is what closes that.
 ## Running it
 
 ```
-pnpm db:drift                            # both hosted projects
+pnpm db:drift                            # one run per environment file
 pnpm db:drift --environment development
 pnpm db:drift --environment production
 ```
@@ -41,14 +41,16 @@ It exits non-zero when a project is behind, so it can be wired into something la
 
 ## What it covers
 
-Both hosted projects, one per environment file.
+One environment file each, and one hosted project behind each file.
 
-| Environment   | File at the repository root | Project                                       |
-| ------------- | --------------------------- | --------------------------------------------- |
-| `development` | `.env`                      | The one `develop` builds and the phone reads. |
-| `production`  | `.env.production`           | The one `main` builds against.                |
+| Environment   | File at the repository root | Project                                                      |
+| ------------- | --------------------------- | ------------------------------------------------------------ |
+| `development` | `.env`                      | What the phone and a local run read.                         |
+| `production`  | `.env.production`           | What a `main` build and the deployed scheduler read against. |
 
-The file is the whole separation between the two, which is the same rule `apps/app/build-env.ts` and `tools/crop-publish` keep.
+**Both files name the same project since 31 August 2026**, because local work now points at the production Supabase project, so a run today asks one database the same question twice and reports it twice.
+That is worth knowing before reading a report and is not worth collapsing: the shape is per file rather than per project, so the day a second project exists again the command reports on both without being rewritten.
+The file is what a run is keyed on rather than the project, which is the same per-file shape `apps/app/build-env.ts` and `tools/crop-publish` read their own values through.
 Nothing from the shell is merged over it: one run reads both files, and a single exported `SUPABASE_PROJECT_REF` would quietly point both checks at one project and report the same answer twice.
 
 Two names are read out of each file, `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD`.
@@ -68,7 +70,7 @@ Two things about that call are worth knowing.
 **It links in a throwaway directory, never in the repository.**
 `db.<ref>.supabase.co` resolves to IPv6 only and this machine has no IPv6 route, so the connection that works is the pooler's, and the pooler's address carries a region this command would otherwise have to guess.
 `supabase link` reads it from Supabase instead.
-Linking inside `supabase/` would leave one of the two projects marked as the linked one, and the next person reaching for `supabase db push` would push at whichever project this command happened to look at last.
+Linking inside `supabase/` would leave the repository marked as linked to a project, and the next person reaching for `supabase db push` would push at whichever one this command happened to look at last, which since 31 August 2026 is a live database whichever environment was named.
 The directory is made under the system temporary directory and deleted when the call ends.
 
 **The password goes in the environment, never on the command line.**
@@ -132,7 +134,7 @@ The refusal is a guard in `src/run.ts` rather than a note in a document, for the
 
 **Nobody is reminded to run it.**
 It is a command a person runs.
-The two places it would be hooked in are a scheduled job on a machine that already holds the credential, and the release step that merges `develop` into `main`; neither is built here.
+The two places it would be hooked in are a scheduled job on a machine that already holds the credential, and whatever runs when a pull request merges into `main`; neither is built here.
 
 ## What each result means
 

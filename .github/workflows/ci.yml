@@ -3,14 +3,15 @@ name: CI
 # The repository's gate policy is "merge green-lit code": the checks run once
 # over a branch before it merges, not on every commit. So this is a branch gate.
 #
-# Both long-lived branches are covered. `develop` is development and takes the
-# work; `main` is production and takes a release merge from `develop`. The
-# pull_request trigger is unfiltered on purpose, so it fires whichever of the
-# two a branch is proposed into.
+# `main` is the trunk and the only long-lived branch, since 31 August 2026. The
+# pull_request trigger is unfiltered on purpose: it fires on whatever a branch
+# is proposed into rather than naming the target, so a second long-lived branch
+# added later is gated on the day it exists rather than the day somebody
+# remembers this file.
 on:
   pull_request:
   push:
-    branches: [develop, main]
+    branches: [main]
   workflow_dispatch:
 
 # A newer push to the same branch makes the running check obsolete.
@@ -56,8 +57,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Three cases, and the same step covers all of them because only the first
-      # one is a pull request. A push to `develop` and a push to `main` are the
-      # same event and take the same branch of this script.
+      # one is a pull request. A push to `main` and a push to any branch added
+      # to the trigger later are the same event and take the same branch of this
+      # script.
       #
       # On a push, `github.event.before` is the tip the branch had beforehand,
       # which is the correct base whether one commit landed or ten. It is not

@@ -5,13 +5,18 @@ import { readRepositoryEnvFile } from '@trellis/config';
 /**
  * The three names this tool reads, and the only three it will ever read.
  *
- * All three are read from the repository's `.env`, which is the development
- * file. The production values carry these same three names and live in a
- * separate file, `.env.production`, which this command never opens, so there is
- * no path by which it can reach the production project. The two environments
- * are kept apart by the file rather than by the name, which is the same shape
- * `apps/app/build-env.ts` uses, and it is structural rather than a check that
- * could be forgotten.
+ * All three are read from the repository's `.env`. The same three names live in
+ * a separate file, `.env.production`, which this command never opens, and
+ * `apps/app/build-env.ts` still reads that file on its own, so the per-file
+ * shape survives. It is no longer a separation between two projects: local work
+ * has pointed at the production Supabase project since 31 August 2026, so a run
+ * from a maintainer's own machine reaches the live catalogue whichever file the
+ * values came from.
+ *
+ * `--expect-project-ref` is what does the work now, and it is the only thing
+ * left that does. A mis-set `.env` used to fail safe into a project nobody was
+ * reading; there is no second project to land in any more, so the flag is the
+ * whole of the check that a run writes where it was meant to.
  */
 const PROJECT_REF_NAME = 'SUPABASE_PROJECT_REF';
 const URL_NAME = 'SUPABASE_URL';

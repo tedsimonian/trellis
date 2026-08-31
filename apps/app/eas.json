@@ -4,32 +4,14 @@
     "appVersionSource": "remote"
   },
   "build": {
-    // What is on `develop`, built as an installable APK of the real app. A
-    // build is either this or `production`, because those are the only two
-    // things this product ships, and there is no third thing a build can be
-    // for. Nothing here is called `preview` any more.
-    //
-    // `environment` is the one value in this file that still says `preview`,
-    // and it is not the name of a build at all: it names the EAS store the
-    // app's public values are read from. EAS gives every project three of
-    // those, `development`, `preview` and `production`, and naming a fourth is
-    // an Enterprise or Production plan feature this project does not use. So
-    // `preview` is simply where the develop values live, and every name this
-    // repository does own says `develop`. Renaming it is not something this
-    // repository can do on its own; see `scripts/push-eas-env.ts`.
-    //
-    // Not to be confused with `development` below, which is a different build
-    // for a different job: that one carries a development client and attaches
-    // to Metro, and this one is the real app with its own embedded bundle.
-    "develop": {
-      "distribution": "internal",
-      "environment": "preview",
-      "channel": "develop",
-      "autoIncrement": true,
-      "android": {
-        "buildType": "apk"
-      }
-    },
+    // Three profiles, and only one of them ships. `production` is the store
+    // shape and the one thing this product releases; `development` is the dev
+    // client a maintainer installs to attach to Metro; `e2e-test` is the
+    // throwaway APK the Maestro flows drive. There was a fourth until 31 August
+    // 2026, which built the real app off the second long-lived branch. That
+    // branch was merged into `main` and deleted the same day, so the profile,
+    // its channel and its update branch went with it, and everything this
+    // product ships is now production.
     "development": {
       "developmentClient": true,
       "distribution": "internal",
@@ -39,9 +21,14 @@
         "buildType": "apk"
       }
     },
-    // Reads the same `preview` environment the `develop` profile does, and for
-    // the same reason: it is the store holding the develop values, not a build
-    // name that escaped the rename.
+    // Reads the EAS environment called `preview`, which is the one name in this
+    // file that names no build. An EAS environment is a store of the app's
+    // public values rather than a build shape, EAS gives every project
+    // `development`, `preview` and `production`, and naming a fourth is an
+    // Enterprise or Production plan feature this project does not use. It held
+    // the retired staging lane's values until 31 August 2026 and holds this
+    // profile's alone now; `scripts/push-eas-env.ts` is what fills it, from the
+    // same `.env` the `development` environment is filled from.
     "e2e-test": {
       "withoutCredentials": true,
       "environment": "preview",

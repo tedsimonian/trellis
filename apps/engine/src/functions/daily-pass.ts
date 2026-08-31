@@ -21,11 +21,11 @@ import { createEngineClient } from '../supabase.js';
  * below. That single indirection is what makes a pass replayable, and it is the
  * reason season replay was built before this slice rather than after it.
  *
- * **This cron is stood down in production and in preview**, and registered in
- * every environment that is not named, today the `develop` lane and a
- * developer's own machine. It is built and exported exactly as it was, and a
- * stood down deployment simply does not register it. `../schedules.ts` says why
- * and what turns it back on.
+ * **This cron is stood down in preview**, and registered in every environment
+ * that is not named, today production and a developer's own machine. It is
+ * built and exported exactly as it was, and a stood down deployment simply does
+ * not register it. `../schedules.ts` says why, and why production stopped being
+ * one of them on 31 August 2026.
  */
 export const dailyPass = inngest.createFunction(
   { id: 'daily-pass', name: 'Daily pass, per timezone bucket' },

@@ -32,11 +32,14 @@ pnpm db:migrate --environment production
 | `--dry-run`                  | Says what would be applied and applies nothing.                               |
 | `--expect-project-ref <ref>` | Refuses the run unless the environment file names that project.               |
 
-The environment names the file the project is read out of, which is the same separation `pnpm db:drift`, `apps/app/build-env.ts` and `tools/crop-publish` keep: `.env` is development and `.env.production` is production.
+The environment names the file the project is read out of, which is the same two files `pnpm db:drift`, `apps/app/build-env.ts` and `tools/crop-publish` read.
+It is no longer a separation between two projects: since 31 August 2026 local work points at the production Supabase project, so both files name it and either environment reaches production.
+The mechanism survives even so, because `apps/app/build-env.ts` still reads `.env.production` on its own with nothing merged under it, which is what leaves the two halves somewhere to diverge the day a second project exists again.
 Two names come out of it, `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD`, and `tools/db-drift/src/target.ts` is the one reader of both.
 
 There is no default and no sweep, deliberately.
-`pnpm db:drift` asks both projects at once because asking is free and a project left out of a sweep is the failure it exists to catch.
+`pnpm db:drift` sweeps every environment file because asking is free, and a file left out of a sweep is the failure it exists to catch.
+Its shape is per environment file rather than per project, so since 31 August 2026 it asks one database the same question twice and reports it twice.
 This one writes, so the project being changed has to be a thing the person running it typed.
 
 ## What a run does
@@ -66,7 +69,7 @@ The directory is made under the system temporary directory and deleted when the 
 
 That is also why there is no `supabase/config.toml` in this repository, which is a decision rather than an omission.
 A config file is what would let `supabase link` and `supabase db push` be run in the repository directory, and a repository directory linked to a project carries the memory of which project that was.
-With two hosted projects and one of them holding a real gardener's data, "whichever one I looked at last" is not a safe default for a command that writes.
+"Whichever one I looked at last" is not a safe default for a command that writes to a live database, which since 31 August 2026 is the production one whichever environment it is given.
 Naming the environment on every run costs one flag and removes that whole class of mistake.
 
 **The password goes in the environment, never on the command line.**

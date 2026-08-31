@@ -91,13 +91,20 @@ export function resolveBuildEnv(appDir: string, origin: string): PublicEnv {
 /**
  * Resolves the production values, out of `.env.production` alone.
  *
- * Both files carry the same names, so the file is the whole of the guarantee
- * that a production environment cannot end up holding a development value.
- * When `.env.production` is there it is the only thing read: `.env` is not
- * merged under it, and neither is `process.env`, so a developer with
- * `EXPO_PUBLIC_SUPABASE_URL` exported in their shell for local work cannot
- * poison a push to the production environment. Pointing a production build at
- * the development database is exactly the failure this shape prevents.
+ * Both files carry the same names, so the file a value sits in is what says
+ * which environment it belongs to. When `.env.production` is there it is the
+ * only thing read: `.env` is not merged under it, and neither is `process.env`,
+ * so a developer with `EXPO_PUBLIC_SUPABASE_URL` exported in their shell for
+ * local work cannot reach the production environment.
+ *
+ * That was the whole guarantee that a production build could not silently point
+ * at a development database, and it is not one today: since 31 August 2026
+ * local work points at the production Supabase project, so both files hold the
+ * same address and the same publishable key and there is no second database to
+ * point at. The shape is kept because it is what leaves the two halves
+ * somewhere to diverge the day a second project exists again, which is also why
+ * `scripts/push-eas-env.ts` skips a missing production value rather than
+ * filling it in from `.env`.
  *
  * When there is no `.env.production` there is no repository either, which is
  * the EAS worker case, and the values arrive as EAS environment variables. So

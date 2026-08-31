@@ -6,30 +6,32 @@ The repository holds the whole chain the product runs on: the monorepo and its m
 `apps/app` is the phone app shell, Google sign-in, onboarding, four tabs, a Tasks screen drawn on real engine output, and a Garden tab that draws the gardener's own spaces.
 A garden holds as many spaces as the gardener describes, and adding one re-plans the whole garden against the one week they said they have.
 `packages/agent` is the model layer: a provider registry and router, the review pass over a batch of candidates, and the usage accounting that fills `agent_runs`, which is the whole cost model; see "The model layer" and "Things that are load bearing".
-`apps/engine` is the service that runs a pass on a schedule: three Inngest functions, two of them hourly crons and one on the `trellis/forecast.changed` event, and it is the only thing that writes a row into `tasks`; both crons are stood down in production and in preview and run in every environment that is not named, today the `develop` lane and a developer's own machine, which "The engine" explains.
+`apps/engine` is the service that runs a pass on a schedule: three Inngest functions, two of them hourly crons and one on the `trellis/forecast.changed` event, and it is the only thing that writes a row into `tasks`; both crons run in production, where Inngest points, and are stood down in preview alone, which "The engine" explains.
 The phone still replays a gardener's first season on the device the moment they finish onboarding, because the app does not read a server-planned season yet; see "Onboarding" and "The season the app opens on".
 
 ## Before you branch
 
-**Every branch is cut from `origin/develop`, and the base is proven before the first commit.**
+**Every branch is cut from `origin/main`, and the base is proven before the first commit.**
 
 ```
-git fetch origin develop
-git checkout -b <branch> origin/develop
-git merge-base origin/develop HEAD    # these two must print the same hash
-git rev-parse origin/develop
+git fetch origin main
+git checkout -b <branch> origin/main
+git merge-base origin/main HEAD    # these two must print the same hash
+git rev-parse origin/main
 ```
 
-**Prove it rather than assume it, because a stale base is invisible here.**
-GitHub still reports `main` as the repository's default branch, so a fresh clone or worktree opens on it, and `main` trails `develop` by 169 commits as of 19 August 2026.
-`main` only ever receives a release merge, so it is an old ancestor of `develop` rather than a divergence from it: a branch cut from it conflicts with nothing, merges cleanly, and reads as correct the whole way through review.
-A branch was built on a 140-commit-old tree that way once and was caught by hand, because nothing in the repository catches it.
-Leaving the default on `main` is the captain's decision of 19 August 2026, so the mismatch is settled rather than open: the branch is what gets corrected, and the repository setting stays as it is.
+**`main` is the trunk and the only long-lived branch there is**, by the captain's decision of 31 August 2026.
+There were two until that day, and the second was merged into `main` and deleted on GitHub, keeping both histories and leaving the two trees identical.
+`main` is the repository's default branch, so a fresh clone or worktree opens on the right base, and the pull request goes back to `main` too.
+A merge into `main` is the release; there is no release procedure between two branches any more, and no second deployed environment for one to promote through.
+
+**Prove the base rather than assume it even so**, because the two commands above cost nothing and a stale base is invisible here.
+That was the lesson of the two-branch model: a fresh clone opened on the branch that trailed by 169 commits, that branch was an old ancestor rather than a divergence, so a branch cut from it conflicted with nothing, merged cleanly and read as correct the whole way through review.
+One was built on a 140-commit-old tree that way and was caught by hand, because nothing in the repository catches it.
+Nothing in the repository catches it now either; what changed is that the wrong base is no longer the one a clone hands you.
 
 **The test count is the cheap second signal.**
-`develop` runs over 3200 tests and that stale branch ran 1666, so a gate reporting a number near 1600 is reporting the wrong base rather than a passing branch.
-
-The pull request goes to `develop` as well; `main` is the target of a release and of nothing else, which is "Cutting a release" below.
+`main` runs over 3200 tests, and the stale branch of 19 August 2026 ran 1666, so a gate reporting a number near 1600 is reporting the wrong base rather than a passing branch.
 
 ## Gate policy
 
@@ -86,7 +88,7 @@ That reading is 29 August 2026, and `pnpm figures:check` is what keeps it true f
 It supersedes 347, 350 and 350, which was a correct reading of the same command with the same flags on 13 August 2026, taken under this same realistic profile, and is what `4c2c6a8` measured.
 The engine moved under it: `0fccd69`, `6947a52`, `91d3f6f`, `5d00b69`, `1c70c52`, `6d578cd`, `8083c00`, `6a41582` and `5ba4e30` each moved one or more of the three arms, and `5d00b69` is why the two together can now exceed the 350 the weekly cap alone would allow.
 `5ba4e30` is the last of them and it is why the line said 308 for a day: it took the raised bed to 307 and wrote that figure into "The cost of adding the heat family is measured and is a real one" below, while this line went on saying 308, and nothing anywhere failed while the two disagreed, which is the whole reason `pnpm figures:check` now exists.
-The ledger change of 25 August 2026 is none of them: that one was measured against `origin/develop` over every fixture, profile and budget and moved no figure at all.
+The ledger change of 25 August 2026 is none of them: that one was measured against the trunk over every fixture, profile and budget and moved no figure at all.
 `data/fixtures/minneapolis-greenhouse.yaml` is the same garden's unheated greenhouse and exercises the greenhouse field group.
 `data/fixtures/flagstaff-raised-bed.yaml` is the mountain garden: run it on the same date to see the terrain guard warn the gardener and move the sowing windows.
 `data/fixtures/minneapolis-succession-bed.yaml` is a bed holding one radish sowing with nothing chosen to follow it, which is the garden succession sowing exists for.
@@ -139,7 +141,7 @@ Other commands:
 | `pnpm figures:check`           | Fails when a quoted simulator figure has moved, naming the sentence that has to change.                                                                                                                     |
 | `pnpm gate`                    | The whole branch gate, in CI's own order. See "Gate policy".                                                                                                                                                |
 | `pnpm crops:validate`          | Schema, bounds, citations and the cross-crop consistency linter.                                                                                                                                            |
-| `pnpm crops:publish`           | Publishes the curated crop records into the development Supabase project. See "The database".                                                                                                               |
+| `pnpm crops:publish`           | Publishes the curated crop records into the project `.env` names, which is production. See "The database".                                                                                                  |
 | `pnpm models:pull`             | Rewrites `data/models/catalogue.json` from the AI Gateway's own listing. Needs the gateway key.                                                                                                             |
 | `pnpm agent:probe`             | Rewrites `data/models/conformance.json` from a live probe run. Needs the gateway key and costs money.                                                                                                       |
 | `pnpm curator`                 | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place.                                                                                                     |
@@ -147,17 +149,15 @@ Other commands:
 | `pnpm weather:record`          | Records a forecast, or replays observed weather, into `data/fixtures/weather`. Takes `--latitude`, `--longitude`, `--timezone` and `--now`; replay mode adds `--observed-from`, `--replay-as` and `--days`. |
 | `pnpm simulate:season`         | Replays a whole recorded season with a scripted gardener. See `tools/simulate-season/README.md`.                                                                                                            |
 | `pnpm db:verify`               | The Appendix A immutability probes, against the real migrations.                                                                                                                                            |
-| `pnpm db:drift`                | Asks each hosted Supabase project whether it holds the repository's migrations, and what they state. See "The database".                                                                                    |
+| `pnpm db:drift`                | Asks the project each environment file names whether it holds the repository's migrations, and what they state. See "The database".                                                                         |
 | `pnpm db:migrate`              | Applies those migrations to one named hosted project, and proves it. See "The database".                                                                                                                    |
 | `pnpm engine:dev`              | Serves the scheduler on `http://127.0.0.1:3010/api/inngest`, for `inngest-cli dev`. See "The engine".                                                                                                       |
 | `pnpm engine:pass`             | Runs one pass over one garden space by hand, against the live project. Writes.                                                                                                                              |
 | `pnpm engine:build`            | Bundles the engine's serverless entry the way Vercel does. See "How it deploys" in its README.                                                                                                              |
-| `pnpm dev:garden`              | Loads a committed garden fixture into the development project, under one profile.                                                                                                                           |
+| `pnpm dev:garden`              | Loads a committed garden fixture into the project the named environment file points at, under one profile. Writes.                                                                                          |
 | `pnpm app:start`               | The Expo dev server for the development build. The phone attaches over the network.                                                                                                                         |
 | `pnpm app:build:android`       | An installable Android APK on EAS, on the `development` profile. See "The phone app".                                                                                                                       |
-| `pnpm app:build:develop`       | The same, on the `develop` profile.                                                                                                                                                                         |
-| `pnpm app:update`              | Publishes a JavaScript-only update to the `develop` branch.                                                                                                                                                 |
-| `pnpm eas workflow:run <file>` | Runs one EAS pipeline by hand, uploading this working copy, which is the only way either shipping pipeline starts. See "Shipping a build is a deliberate act".                                              |
+| `pnpm eas workflow:run <file>` | Runs one EAS pipeline by hand. The shipping one also starts itself on a push to `main`. See "Shipping a build happens on a merge".                                                                          |
 | `pnpm app:env:push`            | Copies the public half of `.env` and `.env.production` up to the three EAS environments.                                                                                                                    |
 | `pnpm eas <command>`           | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                                                                                                                             |
 | `pnpm shots:app`               | Photographs every app surface the app has, light and dark. `pnpm shots compare` judges them against the frozen pictures. See "The visual harness".                                                          |
@@ -212,80 +212,51 @@ Change the sentence, date the reading, run `pnpm figures:generate`, and commit w
 
 ## Branches and environments
 
-Two long-lived branches, one environment each.
-`develop` is development and takes the work.
-`main` is production and takes a release merge from `develop`.
-Open a pull request against `develop` unless you are cutting a release.
+**One branch, one deployed environment, one set of credentials.**
+`main` is the trunk and takes the work, and a merge into it is the release.
+There were two long-lived branches with an environment each until 31 August 2026, and the captain collapsed them that day.
+The second branch was merged into `main` and deleted on GitHub, keeping both histories; the Vercel custom environment it deployed to was deleted along with its five credentials and the domain `trellis-engine-dev.tedsimonian.dev`; and the EAS build profile, channel and update branch that carried its name went with it.
+So there is nothing left to promote between, and everything this product ships is production.
 
-| Branch    | Build profile, channel and update branch | EAS environment | Supabase project                            |
-| --------- | ---------------------------------------- | --------------- | ------------------------------------------- |
-| `develop` | `develop`                                | `preview`       | `eqexvbkgkutxjahrywve`, the development one |
-| `main`    | `production`                             | `production`    | the production one, created 2026-08-08      |
+**Three build profiles in `apps/app/eas.json`, and one of them ships.**
 
-**That table is what this repository names, and EAS holds fewer of those names than the table does.**
-Checked on 29 August 2026 with `pnpm eas channel:list`, `pnpm eas branch:list` and `pnpm eas build:list`, all three read-only.
-EAS holds two channels, `development` and `preview`, and two update branches, `development` with nothing published to it and `preview` carrying every update group there is.
-So neither the `develop` channel nor the `production` channel exists there yet, and neither does an update branch of either name.
-The build list says why: no build has ever run on the `develop` or the `production` profile, and the most recent build of any kind is `72715cc3-1b09-47dd-94e4-eaa7c273c545` of 22 August 2026, which named the profile and channel `preview` and errored anyway.
-That is the same build "A prebuild artefact does not move the fingerprint today" below reads for its `Runtime version mismatch`, and it is the last thing to reach EAS from here.
-So `pnpm app:update`, which publishes to the `develop` branch, and both workflow files, which name the `develop` and `production` channels and update branches, all name a destination EAS does not hold today.
-The one populated branch carries `preview`, which is the name every build before the rename of 22 August 2026 used and which no build profile names any more.
-**None of that is a defect and nothing here is to be renamed for it**: the repository's names are the captain's decision of 22 August 2026 above, and EAS makes a channel and an update branch on the first build and the first update that name one, so the four appear the first time somebody runs a pipeline.
-That last part is EAS's own documented behaviour rather than something checked here, and the check that would settle it is running a pipeline, which costs a build.
-It is written down because a reader comparing this table against the live account today finds two of its four names missing and has no way to tell that from a mistake.
-The next run of either pipeline changes it, so re-read it with those three commands rather than trusting this paragraph.
+| Profile       | What it is                                               | EAS environment | Channel       |
+| ------------- | -------------------------------------------------------- | --------------- | ------------- |
+| `production`  | The store shape, an app bundle. The only thing shipped.  | `production`    | `production`  |
+| `development` | The dev client a maintainer installs to attach to Metro. | `development`   | `development` |
+| `e2e-test`    | The throwaway APK the Maestro flows drive.               | `preview`       | none          |
 
-**A build is a develop build or a production build, and nothing is called a preview build.**
-Those are the only two things this product ships, so the build profile, the channel, the update branch, the workflow file and the command all carry the name of the branch they come from.
-The captain settled it on 22 August 2026.
+A production build starts itself on a push to `main`; see "Shipping a build happens on a merge".
 
-**The EAS environment is the one name that still reads `preview`, and it is not a build.**
-It is the store the app's public values are read from, and EAS gives every project three of them: `development`, `preview` and `production`.
-Naming a fourth is an Enterprise or Production plan feature this project does not use, so the develop values live in the store called `preview` and there is nothing here to rename.
+**The EAS environment is a store of values rather than a build**, which is why one of them still reads `preview`.
+It is where the app's public values are read from, and EAS gives every project three: `development`, `preview` and `production`.
+Naming a fourth is an Enterprise or Production plan feature this project does not use.
+`preview` held the retired lane's values until 31 August 2026 and holds the `e2e-test` profile's alone now, filled from the same `.env` the `development` environment is filled from.
 `apps/app/eas.json` says the same thing where somebody changing a profile will read it.
 
-The third EAS environment, `development`, holds the same values as `preview`, because both serve the development pipeline.
-It is what the `development` profile on the phone reads.
+**EAS holds fewer of those names than this table does, and the reading is dated.**
+Checked on 29 August 2026 with `pnpm eas channel:list`, `pnpm eas branch:list` and `pnpm eas build:list`, all three read-only, and not re-checked since.
+EAS held two channels, `development` and `preview`, and two update branches, `development` with nothing published to it and `preview` carrying every update group there is.
+So the `production` channel did not exist there, and neither did an update branch of that name.
+The build list said why: no build had ever run on the `production` profile, and the most recent build of any kind was `72715cc3-1b09-47dd-94e4-eaa7c273c545` of 22 August 2026, which named the profile and channel `preview` and errored anyway.
+That is the same build "A prebuild artefact does not move the fingerprint today" below reads for its `Runtime version mismatch`, and it was the last thing to reach EAS from here.
+**None of that is a defect and nothing here is to be renamed for it**: EAS makes a channel and an update branch on the first build and the first update that name one, so both appear the first time the production pipeline runs.
+That last part is EAS's own documented behaviour rather than something checked here, and the check that would settle it is running a pipeline, which costs a build.
+It is written down because a reader comparing this table against the live account today finds a name missing and has no way to tell that from a mistake.
+The next run of the pipeline changes it, so re-read it with those three commands rather than trusting this paragraph.
 
-**Nothing from development may reach production data, and nothing from production may reach a development build.**
-Production values live in their own file at the repository root, `.env.production`, under the same names the development `.env` uses, and reach EAS only through `pnpm app:env:push`, which reads that file alone and skips a production value that is missing rather than falling back.
-A build takes updates only from the channel its build profile names, and each channel is linked to the update branch of its own name, so a `develop` build cannot receive a `production` update or the reverse.
+**One set of credentials, and local work reads and writes production data.**
+Since 31 August 2026 `.env` and `.env.production` carry the same values, because local development points at the production Supabase project.
+So there is no development database standing between a mistake made on this machine and a real gardener's garden.
+Every command that writes to a hosted project reads its reference out of one of those two files, so `pnpm crops:publish`, `pnpm dev:garden`, `pnpm engine:pass` and `pnpm db:migrate` all reach production whichever environment name they are given.
+Read that before running any of them, and read `pnpm db:drift`'s own note, which now reports on one project twice.
 
-## Cutting a release
+The two files stay two files even so, and `apps/app/build-env.ts` still reads `.env.production` on its own with neither `.env` nor a shell export merged under it.
+That is not a safety property today, because both files hold the same address and the same publishable key; it is what leaves the two halves somewhere to diverge the day a second project exists again.
+It is also why `pnpm app:env:push` skips a production value that is missing rather than filling it in from `.env`: the skip is what would make the divergence visible.
 
-**A release is a pull request from `develop` into `main`, squashed, and then `main` merged back into `develop` with no file changes.**
-`main` is production, and a release is the only thing that touches it.
-GitHub still reports it as the default branch, which is a fact about the repository settings rather than an instruction: ordinary work is cut from `origin/develop` and merged into `develop`, per "Before you branch".
-`develop` is the development release, and it is what gets tested.
-
-1. Open a pull request from `develop` into `main` and merge it with **Squash and merge**, so `main` keeps one commit per release.
-2. Merge `main` back into `develop` with a **real merge commit**, which brings no file changes.
-3. Delete the feature branches whose work the release carried, once the squash commit that carries each one is on `develop`.
-
-**Step 2 is the one that is easy to skip and impossible to skip twice.**
-The squash in step 1 writes a brand new commit on `main` that has no ancestry link to `develop` at all.
-Until something restores that link, every comparison of the two branches reports `develop` as behind `main` by one commit, forever, and the next release starts from the same broken footing.
-The merge back is what restores it, and it is the second parent of that merge commit doing the whole job.
-
-**So the merge back cannot itself be squashed.**
-A squash throws the second parent away, which is the only thing being merged for.
-It would land an empty commit on `develop` and leave the gap exactly where it was.
-Use **Create a merge commit**, or merge locally with `--no-ff`.
-
-**Merge it with `-s ours`.**
-
-```
-git checkout develop && git merge -s ours --no-ff origin/main
-```
-
-`main`'s tree is byte-identical to a commit that is already an ancestor of `develop`, so `main` carries nothing `develop` does not already have and the correct result is `develop`'s tree untouched.
-A default three-way merge does not know that: the two histories share no recent base, so it tries to reconcile them file by file and conflicts in around 150 files for no gain.
-`-s ours` keeps `develop`'s tree and records the ancestry, which is the whole point.
-Prove it afterwards with `git merge-base --is-ancestor origin/main origin/develop`, which should exit 0 and say nothing.
-
-**Between step 1 and step 2, `develop` really is one commit behind `main`, and that is the expected state rather than a defect.**
-A fleet check or a status tool reporting it there is correct and is not to be chased.
-It becomes a defect only if it is still true after step 2.
+**A build still takes updates only from the channel its build profile names**, and each channel is linked to the update branch of its own name, so a `development` build cannot receive a `production` update or the reverse.
+That is unchanged by the collapse and is the one separation between builds that survives it.
 
 ## The database
 
@@ -300,7 +271,7 @@ That is the same SQL Supabase would run, so a probe failure is a real failure.
 **`pnpm db:migrate --environment <name>` is how a hosted project gets that schema, and it is the only record of how.**
 It applies `supabase/migrations` in version order, then asks the project what it now holds and fails unless every one of them is there, which is a stronger claim than the push reporting success.
 It names one environment and never both, because a sweep is right for a question and wrong for a write.
-There is deliberately no `supabase/config.toml`: a repository directory linked to a project remembers which project that was, and "whichever one I looked at last" is not a safe default for a command that writes to one of two live databases.
+There is deliberately no `supabase/config.toml`: a repository directory linked to a project remembers which project that was, and "whichever one I looked at last" is not a safe default for a command that writes to a live database, which since 31 August 2026 is the production one whichever environment it is given.
 Nothing runs it for you and nothing reminds anybody to, so a migration still reaches a hosted project only because a person decided to run it; `tools/db-migrate/README.md` says the rest, including why it refuses to run in CI.
 The production project was created empty on 13 August 2026 and got its twenty migrations this way on 19 August, after six days in which every hourly scheduler run died on its first read.
 
@@ -308,12 +279,19 @@ The hosted database is reached over PostgREST rather than over a Postgres connec
 
 **`pnpm db:drift` is what says whether a hosted project actually has the migrations that were merged.**
 It asks each project's own `supabase_migrations.schema_migrations` through `supabase migration list --linked`, names every migration that is missing, and exits non-zero.
-It covers both hosted projects, one per environment file, and it needs a secret so it is not in CI and must not be; `tools/db-drift/README.md` says why, and how it links in a throwaway directory rather than leaving the repository pointed at one of the two projects.
+It reads one project per environment file, and it needs a secret so it is not in CI and must not be; `tools/db-drift/README.md` says why, and how it links in a throwaway directory rather than leaving the repository pointed at a project.
+**Both files have named the same project since 31 August 2026**, because local work points at the production Supabase project, so a run today asks one database the same question twice and reports the answer twice.
+The development project still exists on the account and nothing points at it, so every dated reading below that names it is a record of what it held rather than a claim about anything the product reaches now.
 Nothing reminds anybody to run it, which is the honest limit of it: it makes the question cost one command instead of an incident, and `pnpm db:migrate` is the answer when it says a project is behind.
 **The standing answer as of 30 August 2026 is that development is level at all 46 migrations and production is one behind**, and that one is `0045_a_client_writes_through_a_function_and_never_a_table.sql`.
-Production being behind by exactly that one is the captain's decision of 29 August 2026 rather than anything to chase: it is empty, so the privilege it would take back reaches nobody, and it catches up with the first release.
-So `pnpm db:drift` exits non-zero today and the reason is written down here; a reader meeting a non-zero exit should check that production is behind by that migration alone before treating it as news.
-`0046_a_gardener_writes_no_diary_line.sql` is a second one neither project holds, because it merged after that reading and nothing applies a migration for you: it takes no privilege away and adds no object, so what it leaves unclosed on an un-migrated project is that `set_task_status` still accepts a diary line from a `user` call there.
+**The captain's decision of 31 August 2026 is to apply both that one and `0046_a_gardener_writes_no_diary_line.sql` to production, and the deferral that held `0045` back has expired.**
+That deferral was taken on 29 August 2026 and it rested on production being empty, so the privilege the migration takes back reached nobody.
+The premise is gone: production carries real gardens, and since 31 August 2026 it is the target of every local write command as well.
+`pnpm db:migrate --environment production` is the command, and it is the captain's to run, because nothing in this repository applies a migration for anybody.
+**Until it has been run, `authenticated` still holds table-level `INSERT`, `UPDATE` and `DELETE` on all thirty tables in `public` on the one database carrying real data, and only row level security refuses those writes.**
+That is a layer lost rather than an open door, which is exactly why the deferral was survivable while production was empty and is not the same call now.
+`0046` is the second of them because it merged after that reading and neither project holds it: it takes no privilege away and adds no object, so what it leaves unclosed on an un-migrated project is that `set_task_status` still accepts a diary line from a `user` call there.
+So a non-zero `pnpm db:drift` exit naming either of them says the migration has not been run yet, which is a thing to do rather than a thing to read past.
 Both were level at 45 up to `0044_resting_one_container_and_coming_back.sql` on 29 August 2026.
 Production reached that on the same day, by `pnpm db:migrate --environment production`, from 25 behind: it had never run anything from `0021_add_space.sql` onward, and the app had one schema-conditional path built for exactly that gap, which is retired with it under "The two unit settings live on the account".
 Development is the one of the two that still differs from a fresh database, by the `plant_archetype` label order alone, which `pnpm db:drift` reports and deliberately does not fail on because no additive statement can move a label that has shipped.
@@ -792,7 +770,7 @@ Every line now leads with the planting identifier a candidate names, because two
 On the live garden of the day it was found, the two defects together took a whole day's work to nought approvals out of thirty-six, and fixing both returned thirty of thirty; the two denominators differ because the arms did not complete equal numbers of usable runs, twelve runs of three candidates against ten of three.
 **That reading stands as what was measured and is not the current figure**, because it predates `REVIEW_TEMPERATURE` and so mixed its rounds instead of repeating them.
 Re-run against what ships, on garden `c274b159` on 2026-08-23 with the temperature pinned, the same four arms answer 24 of 36, 24 of 36, 27 of 27 and 36 of 36, every figure an exact multiple of the runs behind it because a pinned arm answers the same way on every round.
-Arm C is stated over nine runs because three of its twelve failed at the provider, and a first reading of the same four arms taken earlier the same day, before this branch was rebased onto `develop`, read 36 of 36 there over twelve; the two agree at every approval rate and differ only in how many runs came back, so the rebased figures are the ones that ship and the earlier ones are the superseded reading.
+Arm C is stated over nine runs because three of its twelve failed at the provider, and a first reading of the same four arms taken earlier the same day, before this branch was rebased onto the trunk, read 36 of 36 there over twelve; the two agree at every approval rate and differ only in how many runs came back, so the rebased figures are the ones that ship and the earlier ones are the superseded reading.
 On that garden the whole of the movement is the recent-tasks block: the twelve vetoes are one per run and always `heat.protect.bolt`, refused as already reported done, while the two sowing and seed candidates were approved in every usable run of every arm.
 So the summary fix removes a false statement rather than a veto there, which is reason enough on its own, and `packages/agent/README.md` carries both readings with the garden and the day each came from.
 
@@ -856,20 +834,22 @@ An hourly Inngest cron runs the daily pass for every garden at five in its own m
 There is no revalidation-only path, because plan section 5.7's Thursday is its own Monday with a different forecast in it.
 The timezone bucket keys on `locations.timezone`, not on `profiles.timezone`: a Minneapolis bed does not become a Seoul bed when its owner moves.
 
-**The two hourly crons are stood down in production and in preview, and run in every environment that is not named.**
-Today that is the `develop` lane and a developer's own machine, because those are the only two environments there are, and a custom environment added later, a staging lane for instance, would carry both crons until somebody names it.
+**The scheduler is online in production, and the two hourly crons are stood down in preview alone.**
+Inngest points at `https://trellis-engine.tedsimonian.dev`, which is the production deployment, so the daily pass and the daily digest register there and fire hourly against the production database.
+That is the captain's decision of 31 August 2026, and it is the stand-down of 19 August 2026 ending rather than being overruled: production was stood down because it had a schema and nothing in it, so both crons completed every hour over zero gardeners and reported success for writing nothing, and what changed is that it now has gardens behind it.
+They run in every environment that is not named, which is production, a developer's own machine and any custom environment somebody adds later; one added later would carry both crons until somebody names it.
 That is the deny-list's deliberate direction rather than an oversight, because a list of the environments that carry on silences a machine the day it gains a name nobody added.
-Production is stood down by the captain's decision of 19 August 2026, because it has a schema and nothing in it, so both crons completed every hour over zero gardeners and reported success for writing nothing.
-Preview is stood down by the captain's decision of 22 August 2026, because a preview deployment holds no credentials by design, so both crons failed every hour in every open pull request at once: 433 HTTP 500s in the hour measured that morning against 8 successes on `develop`, across 51 branches each holding a scheduler app of its own.
+Preview is stood down by the captain's decision of 22 August 2026 and stays so, because a preview deployment holds no credentials by design, so both crons failed every hour in every open pull request at once: 433 HTTP 500s in the hour measured that morning against 8 successes on the staging lane of the day, across 51 branches each holding a scheduler app of its own.
 `apps/engine/src/schedules.ts` holds the condition and `engineFunctionsFor` in `apps/engine/src/index.ts` reads it, so a stood down deployment hands Inngest a shorter list and Inngest archives what it stops being told about.
 **Merging a stand-down does not unregister the apps that already hold the crons.**
-Inngest fires against what it was last told, and a preview deployment is built from the pull request branch's own head, so a branch that predates this change registers both crons again on every redeploy of its own code.
-A pull request stops registering them only once its own branch carries this change, which is after it takes `develop` and then redeploys.
-A branch that never takes `develop`, and a branch nobody touches again at all, keeps its two crons until its app is archived in Inngest by hand, which is a dashboard the captain holds and no credential in this repository reaches.
-So merging this does not by itself end the incident for the branches already registered, because archiving those apps is a separate act.
-**The lane is told apart from a pull request by `VERCEL_TARGET_ENV` and never by `VERCEL_ENV`**, because the `develop` lane is a Vercel custom environment and a custom environment is a branch deployment, so both read `preview` in `VERCEL_ENV`.
+Inngest fires against what it was last told, and a preview deployment is built from the pull request branch's own head, so a branch that predates the change registers both crons again on every redeploy of its own code.
+A pull request stops registering them only once its own branch carries the change, which is after it takes `main` and then redeploys.
+A branch that never takes `main`, and a branch nobody touches again at all, keeps its two crons until its app is archived in Inngest by hand, which is a dashboard the captain holds and no credential in this repository reaches.
+So merging a stand-down does not by itself end the incident for the branches already registered, because archiving those apps is a separate act.
+**A custom environment is told apart from a pull request by `VERCEL_TARGET_ENV` and never by `VERCEL_ENV`**, because a Vercel custom environment is a branch deployment, so both read `preview` in `VERCEL_ENV`.
+There is no custom environment on the project since the staging lane was deleted on 31 August 2026, so that pair is carrying nothing today and stays because reading `VERCEL_ENV` alone would stand the next one down in silence.
 Nothing is deleted and the schema is untouched, and `forecastChanged` is served everywhere because it is not a schedule: a stood down deployment serves one function and every other deployment serves three.
-**Production is deployed by hand and nothing in this repository does it**, so merging a stand-down does not stop production's crons; the deployment that carries it does.
+**Production is deployed by hand and nothing in this repository does it**, so a change to what the crons do reaches production only when somebody deploys it there.
 
 **A deployment that would register a cron it cannot run refuses the whole route.**
 `refuseUnrunnableSchedules` in `apps/engine/src/schedules.ts`, called from `apps/engine/src/handler.ts`.
@@ -893,8 +873,8 @@ Weather-independent families are never re-tested, per plan section 5.4.
 Each `step.run` is a separate invocation of the same handler, so a reading taken in the function body runs again on every step and a pass over twelve gardens would plan the last against a later instant than the first.
 `readClock` memoises it as a step of its own, which pins one instant to the whole pass.
 
-**Nothing writes a garden at run time yet, so a fresh project has nothing to plan for.**
-`pnpm dev:garden --space fixtures/<file>.yaml --profile <id>` loads a committed fixture into the development project.
+**A fresh project holds no garden until somebody sets one up in the app, so a pass there has nothing to plan for and `pnpm dev:garden` is the stand-in.**
+`pnpm dev:garden --space fixtures/<file>.yaml --profile <id>` loads a committed fixture into the project the named environment file points at, which since 31 August 2026 is the production one whichever name it is given.
 It writes a planting's columns through `plantingColumns` in `@trellis/db/garden`, so `plantings.propagation_method` is derived there from the planting's own source and the crop record's curated `sowing.propagation_methods`, because a space fixture carries neither that column nor `raised_under_cover`.
 The command needs a secret and writes to a live project, so it is not in CI, for the same reason `pnpm crops:publish` is not.
 
@@ -1516,7 +1496,7 @@ It stays a named constant rather than being deleted, so that the day a surface h
 A comment or a line here that stands in for the design system is a claim about somebody else's work, and it goes stale without anything failing.
 
 **The Account screen names the build drawing it, and neither figure is written down.**
-The app drew no version anywhere until 2026-08-18, so nothing a gardener or the captain reported from a handset said which code produced it, and a phone sat four days and six builds behind `develop` for a week with nothing on any screen to say so.
+The app drew no version anywhere until 2026-08-18, so nothing a gardener or the captain reported from a handset said which code produced it, and a phone sat four days and six builds behind the trunk for a week with nothing on any screen to say so.
 `apps/app/src/build-identity.ts` is the contract and `read-build-identity.ts` is the edge, in the split every other boundary in this app keeps, and `AccountScreen` takes the result as a prop so the block can be drawn and tested from a supplied identity.
 The version code is `expo-application`'s `nativeBuildVersion`, which reads Android's own package information: `eas.json` sets `appVersionSource: remote`, so EAS owns the version code and the app config never carries one, and anything reading the config would answer nothing on every build there has ever been.
 The commit is `EAS_BUILD_GIT_COMMIT_HASH`, read in `build-env.ts` and published into the manifest by `app.config.ts` under one key both halves name.
@@ -1577,40 +1557,50 @@ Doctor needs the app's environment to read the config at all, so run it with the
 The SDK asks for TypeScript 6 and this workspace is on 5.9; that is a major bump for all thirty-one workspace projects and for `tsc --build` over every one of them, so it is its own piece of work rather than a patch sweep's tail.
 An exclusion is a decision on the record, which is why doctor is held at twenty-one of twenty-one rather than at nineteen with two known failures: a check that is always red says nothing on the day it goes red for a new reason.
 
-**Four build profiles, in `apps/app/eas.json`.**
+**Three build profiles, in `apps/app/eas.json`.**
 `development` is the one on the phone: a development client, internal distribution, an APK.
-`develop` is an internal-distribution APK of the real app, with no development client, and it is what the development pipeline refreshes when somebody runs it.
-It is a different thing from `development` despite the near-identical name: that one carries a development client and attaches to Metro, and this one is the real app running its own embedded bundle.
 `production` is the store shape, an app bundle, and nothing submits it yet.
 `e2e-test` is the throwaway APK the Maestro run drives: `withoutCredentials`, so EAS signs it with a debug key rather than the project keystore.
 That last point is why the end-to-end flows cannot sign in even once the OAuth client exists, because Google matches the signing certificate.
+There was a fourth until 31 August 2026, an internal-distribution APK of the real app built off the second long-lived branch; it went when the branch did, and everything this product ships is now production.
 
 **Updates, not rebuilds, for JavaScript.**
 `expo-updates` is installed and `app.config.ts` points it at `https://u.expo.dev/<project id>`.
-Each build profile names a channel of the same name, and the runtime version is the fingerprint policy, so a build only accepts an update whose native side matches its own.
-That channel is baked into the binary, which is what keeps the two environments apart: see "Branches and environments".
-`pnpm app:update` publishes to the `develop` branch by hand, and the pipelines below publish the same way, inside a run somebody started.
+Each build profile that ships names a channel of the same name, and the runtime version is the fingerprint policy, so a build only accepts an update whose native side matches its own.
+That channel is baked into the binary, which is what keeps a development build and a shipped one apart: see "Branches and environments".
+The pipeline publishes an update itself whenever the native side has not moved, and since 31 August 2026 it is the only route: the root script that published one by hand went with the second long-lived branch, because `eas update` takes no `--ref` and so published whatever was in the working copy to the one channel every shipped build listens on.
 
-**Shipping a build is a deliberate act, because a build costs credits.**
-The captain's direction of 18 August 2026: automatic building was disconnected on Expo, because it built too often and ate the account's build credits, and a build now happens from a terminal once enough has landed on `develop`.
-So neither shipping pipeline declares a trigger of any kind, and neither can start itself.
-Reconnecting automatic building is the captain's decision and nobody else's, rather than a convenience to be restored while tidying.
+**Shipping a build happens on a merge, since 31 August 2026.**
+The captain's decision of that day: `production-android.yml` carries a push trigger on `main` and starts itself, so what lands on the trunk ships.
+That reverses the direction of 18 August 2026, which had disconnected automatic building on Expo because it built too often and ate the account's build credits, and it reverses it because two things underneath it changed on 31 August.
+The Expo GitHub connection was restored, so EAS resolves a git ref again and a run no longer uploads whatever happened to be in somebody's working copy.
+And the two long-lived branches became one, so a push to `main` is a merged change rather than a step on the way to one, and the two builds a merge used to cost are one.
 
-**The Expo GitHub connection was removed on 22 August 2026, so every run uploads this working copy.**
-`--ref <branch>` asks EAS to run the pipeline from a branch in the project's own connected git repository, and with no connection there is no repository for it to resolve against, so every `--ref` form this repository used to give is now a command somebody will try and watch fail.
-The flag is gone from both commands below, and what replaces it is a discipline rather than a flag.
+**The cost control is inside the run and always was.**
+EAS fingerprints the native project, looks for a build it already holds carrying that fingerprint, and builds only when none does; a run whose changes are JavaScript alone publishes an over-the-air update and spends no build at all.
+So an automatic trigger costs roughly what the native side moves rather than what the repository moves, and a new native module, a bundled font and a change to `app.config.ts` are the three things that move it.
+**That holds for runs that are serialized and fails for runs that overlap**, so the concurrency block in `production-android.yml` is what makes the fingerprint reuse real: two merges inside one build window would each look for a build the other had not finished, and each spend one.
+It queues rather than cancels, because cancelling an in-flight run would drop the older change's ship, and the ordering it settles matters as much as the cost, since both runs otherwise publish to the one channel every installed build listens on.
+**There is deliberately no paths filter on the trigger.**
+One was tried as an outside control and was wrong twice over: a merge commit whose own tip changes no file matches no path, so the pipeline skipped itself in silence, and it was wrong about the app as well, since the bundle carries the workspace packages and the generated season.
+A filter that can silently decline to ship is worse than a run that decides for itself.
 
-**Whoever builds proves the local copy is exactly what is on `develop` first, because the upload is the working copy.**
-`eas workflow:run` packages the entire local project directory and sends it to EAS unless `--ref` is used, so an uncommitted experiment, a half-finished branch or a stale checkout is what gets built and what reaches the `develop` channel.
-Nothing in the tooling checks this and nothing can, so it is the person's own step.
-Every command below either reports or refuses, and none of them writes over anything:
+**Run it by hand as well, when a build is wanted before a merge.**
+`--ref` resolves again now the connection is back, so name the branch rather than uploading a working copy:
 
 ```
-git fetch origin develop
-git checkout develop            # refuses on a dirty tree rather than discarding it
-git merge --ff-only origin/develop
+pnpm eas workflow:run .eas/workflows/production-android.yml --ref main
+```
+
+Without `--ref`, `eas workflow:run` packages the entire local project directory and uploads that, so an uncommitted experiment or a stale checkout is what gets built and what reaches the `production` channel.
+Nothing in the tooling checks that and nothing can, so if you leave `--ref` off, prove the local copy first; every command below either reports or refuses, and none of them writes over anything:
+
+```
+git fetch origin main
+git checkout main               # refuses on a dirty tree rather than discarding it
+git merge --ff-only origin/main
 git status --short              # this must print nothing at all
-git rev-parse HEAD origin/develop   # these two must print the same hash
+git rev-parse HEAD origin/main  # these two must print the same hash
 ```
 
 **Never reach for `git reset --hard` to make one of those pass.**
@@ -1621,45 +1611,18 @@ A `--ff-only` merge that refuses means this branch has diverged from the remote,
 And `git status --short` printing anything at all means the upload would carry it, which is the whole reason the line is there; it prints an untracked file as readily as a modified one, and the upload carries both, so a clean tree is the thing being proved rather than the thing being arranged.
 The two hashes are the same proof "Before you branch" already asks for at the other end of a change, said here about the copy that is about to be uploaded rather than about the copy a branch is cut from.
 
-Then run the development pipeline:
-
-```
-pnpm eas workflow:run .eas/workflows/develop-android.yml
-```
-
-The production one is the same five checks against `main`, after the release procedure has put the work there:
-
-```
-git fetch origin main
-git checkout main
-git merge --ff-only origin/main
-git status --short              # this must print nothing at all
-git rev-parse HEAD origin/main  # these two must print the same hash
-pnpm eas workflow:run .eas/workflows/production-android.yml
-```
-
-`pnpm app:build:develop` is the other route and is not the same one: it builds an APK unconditionally, with no fingerprint comparison in front of it, so it always spends a build.
-It uploads the working copy too, so the same discipline is owed before it.
-
-**Batch the work, then spend one run.**
-Three things are worth knowing before starting either pipeline, and none of them costs anything to check.
-What has landed on the branch since the last run, because a run that builds costs the same whether it carries one merge or a fortnight of them.
-Whether the native side moved, because a run whose changes are JavaScript alone publishes an over-the-air update and spends no build at all; a new native module, a bundled font and a change to `app.config.ts` are the three that move it.
-And whether `pnpm app:env:push` has run since any value changed, because the fingerprint job reads the EAS environment and a production run fails outright without it.
+**`pnpm app:env:push` has to have run since any value changed**, because the fingerprint job reads the EAS environment and a production run fails outright without it.
 
 **The pipeline lives on EAS, not in GitHub Actions.**
 `apps/app/.eas/workflows/` holds the workflow files, beside `eas.json` as Expo requires.
-`develop-android.yml` and `production-android.yml` are one pipeline written twice: each fingerprints the native project, and publishes an update when a matching build already exists rather than building again.
-They differ only in the environment, the profile and the update branch, and in the git branch a person checks out before running them, so change one and change the other.
-Neither file is deleted while the connection is off, because the file is the record of the pipeline's shape and both become runnable from a branch again the day a connection is restored; only the way a person starts one has changed.
-Where a connection does come back, `Base directory` in the project's GitHub settings on expo.dev has to be `apps/app`, because the app is not at the repository root and otherwise nothing is found.
+`production-android.yml` is the one that ships: fingerprint the native project, publish an update when a matching build already exists, and build only when none does.
+There were two of it until 31 August 2026, one per branch, differing only in the environment, the profile and the update branch; the second went with the branch it shipped.
+`Base directory` in the project's GitHub settings on expo.dev has to be `apps/app`, because the app is not at the repository root and otherwise nothing is found.
 
-**The fingerprint stops a build from inside a run; the absent trigger stops the run.**
-They are two different jobs and neither replaces the other, which is why the captain's cost control is on the trigger and the pipeline's shape is untouched.
-A paths filter was the outside control once and was wrong twice over: it let the pipeline skip itself in silence, because a merge commit whose tip changes no file matches no path, and it was wrong about the app as well, since the bundle carries the workspace packages and the generated season.
-It is gone along with the push trigger it filtered.
-`apps/app/eas-workflows.test.ts` reads the shipped YAML and proves the absence rather than tolerating it: the two files must declare no `on` key at all, and no workflow in the directory may declare a trigger kind that fires without somebody asking.
-`e2e-test-android.yml` builds an APK and runs the flows in `apps/app/.maestro/`, and it is manual for two reasons now: a `maestro` job needs a paid Expo plan, and the trigger it keeps commented out is a `pull_request` one, which fires through the GitHub connection that was removed on 22 August 2026 and so would do nothing if it were uncommented today.
+**The trigger says when a run happens and the fingerprint says whether it spends a build**, and they are two different jobs rather than one control in two places.
+`apps/app/eas-workflows.test.ts` reads the shipped YAML and holds both halves: the shipping pipeline starts on a push to `main` and no other branch, with no paths filter, and every other workflow in the directory starts only when somebody asks.
+`e2e-test-android.yml` builds an APK and runs the flows in `apps/app/.maestro/`, and it stays manual because a `maestro` job needs a paid Expo plan and there is nothing about it a fingerprint can skip, so an automatic trigger would spend a build on every pull request that touches the app.
+Its own `pull_request` trigger is written out and commented in that file, waiting on the plan alone now that the connection is back.
 Validate any of them with `pnpm eas workflow:validate .eas/workflows/<file>`.
 
 **The signing key and the OAuth client are a pair.**
@@ -1680,11 +1643,13 @@ Without Firebase its only job is the iOS URL scheme, which needs an iOS OAuth cl
 
 ## The app's environment
 
-The repository has two environment files at its root and neither is in git: `.env` holds the development values and `.env.production` holds the production ones.
+The repository has two environment files at its root and neither is in git: `.env` is what local work and a `development` build read, and `.env.production` is what a production build reads.
+Both have carried the same values since 31 August 2026, and "Branches and environments" above is where that is settled and what it costs.
 `.env.example` and `.env.production.example` are their shapes, are in git, and hold no real value.
 
 **Both files carry the same names, so the file is what says which environment a value belongs to.**
-That is the whole of the guarantee that a production build cannot silently point at the development database, and it replaced a `PROD_` prefix on 2026-08-13.
+It replaced a `PROD_` prefix on 2026-08-13, when it was the whole of the guarantee that a production build could not silently point at a development database.
+It is not that guarantee now, because there is no second database to point at; what the shape leaves is somewhere for the two halves to diverge again.
 `resolveProductionEnv` in `apps/app/build-env.ts` reads `.env.production` and nothing else: `.env` is not merged under it and neither is `process.env`, so a developer with `EXPO_PUBLIC_SUPABASE_URL` exported in their shell cannot poison a push to production.
 Where there is no `.env.production` there is no repository either, which is the EAS worker, and `process.env` is read on its own instead.
 `resolveBuildEnv` keeps the ordinary shape for development: `.env` parsed, then `process.env` over the top, because a shell export beating a local file is what a developer expects.
@@ -1700,7 +1665,7 @@ A file is parsed rather than loaded into `process.env`, deliberately.
 An EAS worker cannot read either file, so `pnpm app:env:push` copies the declared values up to the EAS `development`, `preview` and `production` environments, which the build profiles name.
 It is the only thing that writes them: `.env` fills `development` and `preview`, and `.env.production` fills `production`.
 Every value goes up as `plaintext` in every environment, because each one ships inside the installed app, and hiding it from the maintainer would not hide it from anybody holding the app.
-Run it after changing any of them, and run it before the first `develop` or `production` build, because `app.config.ts` refuses to return a config when a required value is missing.
+Run it after changing any of them, and run it before the first `production` build, because `app.config.ts` refuses to return a config when a required value is missing.
 
 ## Measuring the product
 
@@ -2209,7 +2174,7 @@ The capped half was re-taken on 29 August 2026 and the greenhouse reads 18 frost
 They carry `the_plant_but_the_week_costs_more`, and its own note in `packages/domain/src/constants.ts` holds every figure, both dates and the whole of that reasoning.
 
 **No feature is locked behind a plan while the MVP is being tested.**
-The captain's direction of 18 August 2026: everything is on `develop`, every feature has to be reachable to be tested, and paid plans arrive after the MVP settles.
+The captain's direction of 18 August 2026: everything is on the trunk, every feature has to be reachable to be tested, and paid plans arrive after the MVP settles.
 `MVP_ALLOWANCES` in `packages/domain/src/entitlements.ts` is what a garden is measured against, and nothing in it meters anything: the three counts, both feature meters and both figures of the photo diagnosis grant are null, and it borrows no figure from the free tier.
 `PLANS_ARE_IN_FORCE` in `apps/app/src/entitlement/plan.ts` is the one word that puts the captain's own table back.
 **The absence of a limit is written as an absence and never as a large number.** `Ceiling` already publishes null as "this plan does not meter this" and every reader already treats it as offer everything, so nothing had to learn a new state; a big number would leave a gardener counted against a total and one step from a paywall with no store behind it.
@@ -3643,7 +3608,7 @@ So the pass produced a fix in `apps/app/src/ui/controls.tsx` and a case in `ui/p
 
 **The comparison runs on the pull request and never again on the merge.**
 It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.
-`.github/workflows/ci.yml` keeps its push trigger and that is not an inconsistency: a `pull_request` run tests the branch merged into the base as the base stood when it started, so a change that lands first makes that merge stale and only the merge run tests what is really on `develop`.
+`.github/workflows/ci.yml` keeps its push trigger and that is not an inconsistency: a `pull_request` run tests the branch merged into the base as the base stood when it started, so a change that lands first makes that merge stale and only the merge run tests what is really on `main`.
 That argument is about a gate, and a report is not one.
 
 **Nothing under the harness reads the wall clock, and both pinned clocks are local rather than UTC.**
@@ -3826,22 +3791,22 @@ Observed 2026-08-25: nine onboarding and add-space surfaces refused in one run, 
 So give a capture a port nothing is already serving, including one an earlier run of your own used, and stop the stray server rather than reusing it.
 
 **`--via device` photographs the build installed on the handset and never the working tree.**
-The phone carries a `develop` build, which has no development launcher and loads its own embedded bundle, so `pnpm app:start` reaches it only when the installed build is a `development` one.
+The phone carries a shipping build, which has no development launcher and loads its own embedded bundle, so `pnpm app:start` reaches it only when the installed build is a `development` one.
 To photograph a commit, install the EAS artefact built from it.
 The route also reads the panel's width: from `layout.bandMediumFrom` the destinations are a rail that stays up behind a pushed screen, so what a flow can truthfully assert about the chrome differs between the two panels of a fold.
 `tools/visual-harness/README.md` carries both in full.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs the gate above on every pull request and on a push to `develop` or `main`, in the same fail-fast order, then `pnpm test` and `pnpm db:verify`.
+`.github/workflows/ci.yml` runs the gate above on every pull request and on a push to `main`, in the same fail-fast order, then `pnpm test` and `pnpm db:verify`.
 `pnpm test` runs both projects; the drawn one needs no device and no emulator, because React Native's JavaScript runs under Node.
 It needs no service and no credential, because every check reads committed data and the migrations are applied to an in-process PostgreSQL.
 Keep it that way: a step that needs a secret does not belong in this workflow.
 
 That workflow checks the code, and the EAS workflows build and ship the app.
-The split is deliberate and there is no Expo token in GitHub: EAS runs its own workflows on its own infrastructure, and since 18 August 2026 a person starts each one from a terminal rather than the Expo GitHub App starting it on a push.
-The Expo GitHub connection itself was removed on 22 August 2026, so a run uploads the working copy rather than reading a branch; see "Shipping a build is a deliberate act".
-See "Shipping a build is a deliberate act" for why, and for the two commands.
+The split is deliberate and there is still no Expo token in GitHub, because EAS runs its own workflows on its own infrastructure.
+Since 31 August 2026 the shipping pipeline starts itself on a push to `main`, and the Expo GitHub connection restored that day is what lets a run resolve a git ref rather than upload somebody's working copy; see "Shipping a build happens on a merge" for why, and for the one command that starts a run by hand.
+There is one shipping pipeline rather than two, because the second went with the second long-lived branch.
 Anything that builds, tests on a device or publishes an update belongs in `apps/app/.eas/workflows/`, never in `.github/workflows/`.
 
 `.github/workflows/visual-comparison.yml` is the one workflow that starts a service, because it drives a dev server and a browser; it runs on the pull request alone, it reports rather than gates, and it pins both the browser wrapper and the browser server underneath it. See "The visual harness".

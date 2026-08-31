@@ -264,7 +264,10 @@ export const PLAN_ALLOWANCES: Readonly<Record<PlanTier, PlanAllowances>> = {
  * The captain's direction of 18 August 2026, in their own words: "right now
  * everything is on develop and we are developing an MVP, so we need to test out
  * every feature, we will introduced paid plans and locked features after the
- * MVP has settled". So no space, no container and no planting is refused
+ * MVP has settled". It is quoted as it was said, which is why it names a branch
+ * that no longer exists: there were two long-lived branches then and there is
+ * one since 31 August 2026, and the direction is about the MVP rather than
+ * about where the work sits. So no space, no container and no planting is refused
  * because of a plan, and nobody setting up is told that a bigger garden comes
  * with a paid one. There is no store, no receipt and no purchase flow, so a
  * ceiling in force today is a refusal with nothing behind it and a sentence

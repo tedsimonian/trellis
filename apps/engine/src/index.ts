@@ -31,13 +31,13 @@ import { hourlySchedulesRunIn } from './schedules.js';
 /**
  * Every function a deployment in this environment serves.
  *
- * The two hourly crons are absent in production and in preview, and present in
- * every environment that is not named. Today that is the `develop` lane and a
- * developer's own machine, because those are the only two there are; a custom
- * environment added later would carry the crons until somebody names it, which
- * is the deny-list's deliberate direction rather than an oversight.
- * `schedules.ts` says why each of the two is stood down and what turns it back
- * on. `forecastChanged` is served in every environment, because it is not a
+ * The two hourly crons are absent in preview and present in every environment
+ * that is not named, which is production, a developer's own machine and any
+ * custom environment somebody adds later; a custom environment carries the crons
+ * until somebody names it, which is the deny-list's deliberate direction rather
+ * than an oversight. `schedules.ts` says why preview is stood down, why
+ * production is not since 31 August 2026, and what turns either round.
+ * `forecastChanged` is served in every environment, because it is not a
  * schedule: it runs when something sends `trellis/forecast.changed` and never on
  * its own.
  *

@@ -463,9 +463,9 @@ It needs no server: open the file.
 It is its own file because `ci.yml` is deliberately a workflow that needs no service and no credential, and this one starts a dev server and a browser.
 
 **It runs once per change, on the pull request, and it does not run again on the merge.**
-It carried a `push` trigger on `develop` and `main` until 23 August 2026, so every merged change paid for two full captures.
+It carried a `push` trigger on both long-lived branches until 23 August 2026, so every merged change paid for two full captures.
 The second one re-reported on content the first had reported on minutes earlier, and this workflow gates nothing, so nobody was waiting on it.
-`ci.yml` keeps its push trigger and that is not an inconsistency: a `pull_request` run tests the branch merged into the base as the base stood when the run started, so a change that lands first makes that merge stale, and the merge run is the only one that tests what is really on `develop`.
+`ci.yml` keeps its push trigger and that is not an inconsistency: a `pull_request` run tests the branch merged into the base as the base stood when the run started, so a change that lands first makes that merge stale, and the merge run is the only one that tests what is really on `main`.
 That argument is about a gate. A stale report is still a report, and a second one costs half an hour.
 
 **It reports and it does not gate, and the reason has changed.**
@@ -544,7 +544,7 @@ The pictures are of whatever APK is on the handset at the moment the shutter ope
 Nothing here bundles, serves or uploads anything, and a change in the checkout reaches the pictures only once a build carrying it is installed.
 
 **`pnpm app:start` does nothing for this route unless the phone carries a `development` build.**
-The README said to run it first until 18 August 2026, and on the captain's own handset that line was inert: the installed package was the `develop` profile, which is `developmentClient: false`, so it carries `expo-updates`, has no dev launcher, loads its own embedded bundle and never asks Metro for anything.
+The README said to run it first until 18 August 2026, and on the captain's own handset that line was inert: the installed package was built on a shipping profile, which is `developmentClient: false`, so it carries `expo-updates`, has no dev launcher, loads its own embedded bundle and never asks Metro for anything.
 Measured on 17 August 2026, the dev server was started and the deep link sent, and Metro logged no bundle request at all while the app came up and drew perfectly from its own bundle.
 It cost the first twenty minutes of that run.
 
