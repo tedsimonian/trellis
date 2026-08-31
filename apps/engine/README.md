@@ -209,7 +209,7 @@ To run one pass by hand against the same project the service writes to:
 pnpm engine:pass --space <garden space id>
 ```
 
-Nothing writes a garden at run time yet, so a fresh project has no garden for a pass to plan for.
+A fresh project holds no garden until somebody sets one up in the app, so a pass there has nothing to plan for; see "The engine" in `AGENTS.md`.
 `pnpm dev:garden --space fixtures/minneapolis-app-seed.yaml --profile <profile id>` loads a committed fixture into one, which is the same garden the simulator prints a season for.
 
 ## Sending

@@ -873,7 +873,7 @@ Weather-independent families are never re-tested, per plan section 5.4.
 Each `step.run` is a separate invocation of the same handler, so a reading taken in the function body runs again on every step and a pass over twelve gardens would plan the last against a later instant than the first.
 `readClock` memoises it as a step of its own, which pins one instant to the whole pass.
 
-**Nothing writes a garden at run time yet, so a fresh project has nothing to plan for.**
+**A fresh project holds no garden until somebody sets one up in the app, so a pass there has nothing to plan for and `pnpm dev:garden` is the stand-in.**
 `pnpm dev:garden --space fixtures/<file>.yaml --profile <id>` loads a committed fixture into the project the named environment file points at, which since 31 August 2026 is the production one whichever name it is given.
 It writes a planting's columns through `plantingColumns` in `@trellis/db/garden`, so `plantings.propagation_method` is derived there from the planting's own source and the crop record's curated `sowing.propagation_methods`, because a space fixture carries neither that column nor `raised_under_cover`.
 The command needs a secret and writes to a live project, so it is not in CI, for the same reason `pnpm crops:publish` is not.

@@ -16,12 +16,13 @@ import { createDevGardenClient, loadGarden } from './apply.js';
  * same day, so a garden loaded here is a garden the hourly daily pass will plan
  * for and the daily digest will send real notifications about.
  *
- * Nothing writes a garden at run time yet: onboarding keeps its answers on the
- * device, so the six tables a pass reads are empty in a fresh project and the
- * scheduler has nothing to plan for. This is the stand-in, and it is a
- * development command rather than a product path: the fixtures under
- * `data/fixtures` are the same ones the simulator runs, so a pass against a
- * garden loaded here plans against exactly the garden the printed season does.
+ * Onboarding writes a garden to the device first and to the database second, so
+ * a fresh project holds no garden until somebody sets one up in the app and the
+ * scheduler has nothing to plan for there. See "The engine" in AGENTS.md. This
+ * is the stand-in, and it is a development command rather than a product path:
+ * the fixtures under `data/fixtures` are the same ones the simulator runs, so a
+ * pass against a garden loaded here plans against exactly the garden the
+ * printed season does.
  *
  * It is deliberately not in CI. It needs a secret and it writes to a live
  * project, which is the same reason `pnpm crops:publish` is not in CI either.
