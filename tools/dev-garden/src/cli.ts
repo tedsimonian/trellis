@@ -8,7 +8,13 @@ import { loadGuardedCell, loadSpaceFile, loadValidatedCrops } from '@trellis/gar
 import { createDevGardenClient, loadGarden } from './apply.js';
 
 /**
- * Loads a committed garden fixture into the development Supabase project.
+ * Loads a committed garden fixture into the Supabase project the named
+ * environment file points at, which since 31 August 2026 is production
+ * whichever environment name it is given.
+ *
+ * Read that before running it. The scheduler went online in production on the
+ * same day, so a garden loaded here is a garden the hourly daily pass will plan
+ * for and the daily digest will send real notifications about.
  *
  * Nothing writes a garden at run time yet: onboarding keeps its answers on the
  * device, so the six tables a pass reads are empty in a fresh project and the

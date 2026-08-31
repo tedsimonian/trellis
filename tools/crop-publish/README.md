@@ -38,9 +38,6 @@ It prints the project reference before it writes anything.
 A wrong value used to fail safe, because the worst it could reach was a development project nobody was reading; there is no second project to land in any more, so the flag is the whole of the check that the run is writing where it was meant to.
 Pass it on every run.
 
-The repository `.env` has not been switched across yet and still names `eqexvbkgkutxjahrywve`, the old development project, so a run today writes there and the flag below would refuse it.
-`rlxoujuugtjgepoxuqoh` is the production reference and is the value `.env` is going to hold.
-
 ## Running it
 
 ```

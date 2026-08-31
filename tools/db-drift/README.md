@@ -32,7 +32,7 @@ The schema question is what closes that.
 ## Running it
 
 ```
-pnpm db:drift                            # both hosted projects
+pnpm db:drift                            # one run per environment file
 pnpm db:drift --environment development
 pnpm db:drift --environment production
 ```
@@ -50,7 +50,7 @@ One environment file each, and one hosted project behind each file.
 
 **Both files name the same project since 31 August 2026**, because local work now points at the production Supabase project, so a run today asks one database the same question twice and reports it twice.
 That is worth knowing before reading a report and is not worth collapsing: the shape is per file rather than per project, so the day a second project exists again the command reports on both without being rewritten.
-The file is the whole separation between the two, which is the same rule `apps/app/build-env.ts` and `tools/crop-publish` keep.
+The file is what a run is keyed on rather than the project, which is the same per-file shape `apps/app/build-env.ts` and `tools/crop-publish` read their own values through.
 Nothing from the shell is merged over it: one run reads both files, and a single exported `SUPABASE_PROJECT_REF` would quietly point both checks at one project and report the same answer twice.
 
 Two names are read out of each file, `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD`.

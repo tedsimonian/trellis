@@ -16,9 +16,10 @@ import { z } from 'zod';
  * A garden, as the columns the schema declares.
  *
  * One description of one write, and two callers make it. `tools/dev-garden`
- * loads a committed fixture into the development project with the secret key,
- * and the phone hands `create_garden` the same shapes as one JSON document at
- * the end of onboarding. Two mappings would eventually disagree about a column,
+ * loads a committed fixture into the project its environment file names, which
+ * since 31 August 2026 is production, with the secret key, and the phone hands
+ * `create_garden` the same shapes as one JSON document at the end of
+ * onboarding. Two mappings would eventually disagree about a column,
  * and the disagreement would surface as a garden the engine cannot plan for
  * rather than as a failure anybody could read.
  *
