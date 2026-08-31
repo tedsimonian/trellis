@@ -152,3 +152,23 @@ export function windowBar(task: Task, at: Date): WindowBar | null {
 export function overdueSentence(task: Task, at: Date): string {
   return daysPastSentence(-daysLeft(task, at));
 }
+
+/**
+ * The same sentence, or null where the card has nothing to say instead of a bar.
+ *
+ * A card draws its window bar, or the sentence a closed window leaves behind, or
+ * nothing at all. The third case used to be unreachable in a list, because the
+ * only card that drew no bar there was one whose window had closed, so the
+ * sentence could be stated whenever the bar was absent. It is reachable from 31
+ * August 2026: the two questions the engine asks draw no bar at any point in
+ * their windows, and stating "Still open, closed today" over a question with
+ * four days left would be the card inventing a deadline it has just refused to
+ * draw.
+ *
+ * @param task - The released task.
+ * @param at - The instant the day is being drawn at.
+ * @returns The sentence, or null while the window is still open.
+ */
+export function overdueLine(task: Task, at: Date): string | null {
+  return taskWindowState(task, at) === 'overdue' ? overdueSentence(task, at) : null;
+}

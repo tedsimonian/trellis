@@ -1480,6 +1480,17 @@ Two rather than three because whether a job happened is a genuinely binary fact,
 Answering marks the question done and files the real answer against its subject, which is why a confirmation carries no diary lines of its own.
 Neither is reachable in the app today, because the seeded season is a replay with nobody in the garden and the engine raises a question only about a job somebody was actually offered.
 
+**The engine's other question is drawn as ordinary work, and only the question about a job is a gap in the record.**
+`voice-what-does-it-look-like.html` settled it on 31 August 2026 and `questionAbout` in `apps/app/src/day/confirmation.ts` is where the two are told apart, off `isStageObservation` rather than off the shape of a template identifier, so a template renamed in the catalogue moves both sides at once.
+Asking what a plant looks like is work with a real window that a gardener goes out and does, so nothing about it is a gap in the record and `Nothing written down` was false about it: the record holds everything it is going to hold until somebody looks.
+It takes the ordinary status ladder, where the kicker names the last day it can be answered, and it loses the dashed box along with the kicker.
+**Neither question draws a window bar, whichever it is**, so the card reads the job rather than the answers on it: a confirmation is about a job that has already been and gone, and an observation carries urgency 3, which the urgency table gives none.
+That is what `overdueLine` beside `overdueSentence` in `apps/app/src/day/window.ts` is for: a card with no bar in a list used to be a card whose window had closed, and stating "Still open, closed today" over a question with four days left would be the card inventing a deadline it has just refused to draw.
+**Its two answers moved from inside the card to the day's foot**, where every other card's answers are, and both are choice controls rather than a primary and a quiet one, because neither of them is the answer the screen is asking for.
+That is a measurement rather than a taste: drawn inside the card the pair scrolled out of sight behind a hidden scrollbar in five of sixteen cases, and a gardener standing in front of the plant cannot answer a question whose answers are below the fold.
+`Not today` is drawn under them in the same 4dp step `voice-is-it-finished.html` puts a deferral under a pair at, and it needed nothing new in the answer log: `not-today` already files nothing and is scoped to the day it was given.
+`degreesOnTheCard` and `degreesInTheFoot` are the one decision about where a question's answers go, so the card and the footer cannot come to disagree, and `apps/app/src/screens/what-the-plant-looks-like-walkthrough.test.tsx` walks the morning end to end.
+
 **A job answered after its window has closed is asked when it happened.**
 `apps/app/src/day/completion.ts` is that rule: one tap for the common case, three targets in all, and the picker is a bounded list rather than a calendar.
 It never asks inside the window, because asking would make being on time cost more than being late.

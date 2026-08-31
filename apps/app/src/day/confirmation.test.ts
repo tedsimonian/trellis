@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { confirmationOf, isConfirmation } from './confirmation';
+import {
+  confirmationOf,
+  degreesInTheFoot,
+  degreesOnTheCard,
+  isConfirmation,
+  questionAbout,
+} from './confirmation';
 import { candidateOf, seasonOf, taskOf, METRIC } from './season.test-helper';
 
 /**
@@ -120,5 +126,40 @@ describe('the question about the plant', () => {
     const card = taskOf(LOOK);
 
     expect(card.card_body).toBe('Is the shoulder of a root showing at the soil surface?');
+  });
+});
+
+describe('where a question draws its answers', () => {
+  it('reads which question it is off the template rather than the family', () => {
+    // Both templates are in `observe.confirm`, so the family answers the same
+    // for both and the two are told apart by `isStageObservation`, which reads
+    // `OBSERVATION_TEMPLATE_BY_STAGE`. A template renamed in the catalogue
+    // therefore moves both sides at once.
+    expect(questionAbout(taskOf(QUESTION))).toBe('job');
+    expect(questionAbout(taskOf(LOOK))).toBe('plant');
+    expect(questionAbout(taskOf(MISSED))).toBeNull();
+  });
+
+  it('puts the question about a job inside the card and nothing else there', () => {
+    const asked = confirmationOf(taskOf(QUESTION), SEASON, METRIC);
+
+    expect(degreesOnTheCard(asked)).toStrictEqual(asked?.degrees);
+    expect(degreesInTheFoot(asked)).toStrictEqual([]);
+  });
+
+  it('puts the question about a plant in the day own foot and nothing else there', () => {
+    // The measurement behind it: drawn inside the card the pair scrolled out of
+    // sight behind a hidden scrollbar in five of sixteen cases, and a gardener
+    // standing in front of the plant cannot answer a question whose answers are
+    // below the fold.
+    const asked = confirmationOf(taskOf(LOOK), SEASON, METRIC);
+
+    expect(degreesInTheFoot(asked)).toStrictEqual(asked?.degrees);
+    expect(degreesOnTheCard(asked)).toStrictEqual([]);
+  });
+
+  it('draws neither on ordinary work', () => {
+    expect(degreesOnTheCard(null)).toStrictEqual([]);
+    expect(degreesInTheFoot(null)).toStrictEqual([]);
   });
 });

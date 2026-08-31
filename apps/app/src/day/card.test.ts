@@ -227,3 +227,45 @@ describe('the status kicker over the headline', () => {
     expect(statusKicker(task, at('2026-08-15')).role).toBe(statusRole(task, at('2026-08-15')));
   });
 });
+
+describe('the question about what a plant looks like', () => {
+  /** The question, on a window the engine gives it a week of. */
+  const LOOK = {
+    id: 'question-shoots',
+    from: '2026-08-09',
+    to: '2026-08-16',
+    asksAboutThePlant: 'germinated',
+  } as const;
+
+  it('takes the ordinary ladder rather than the gap in the record', () => {
+    // Reading the family alone drew it as a confirmation until 31 August 2026.
+    // Going out and looking at a plant is work with a real window that a
+    // gardener can be late for, so it walks the same rungs every other job
+    // walks.
+    expect(cardStatus(taskOf(LOOK), at('2026-08-10'))).toBe('routine');
+    expect(cardStatus(taskOf(LOOK), at('2026-08-15'))).toBe('closing');
+    expect(cardStatus(taskOf(LOOK), at('2026-08-17'))).toBe('late');
+  });
+
+  it('says the last day it can be answered rather than that nothing is written down', () => {
+    // `Nothing written down` was false about it: the record holds everything it
+    // is going to hold until somebody goes and looks.
+    const kicker = statusKicker(taskOf(LOOK), at('2026-08-10'));
+
+    expect(kicker.phrase).toBe('Any day up to Saturday');
+    expect(kicker.mark).toBe('leaf');
+  });
+
+  it('leaves the question about a job exactly where it was', () => {
+    const asked = taskOf({
+      id: 'question-water',
+      from: '2026-08-09',
+      to: '2026-08-12',
+      asksAbout: 'job-week',
+    });
+
+    expect(cardStatus(asked, at('2026-08-12'))).toBe('unconfirmed');
+    expect(statusRole(asked, at('2026-08-12'))).toBe('rest');
+    expect(statusKicker(asked, at('2026-08-12')).phrase).toBe('Nothing written down');
+  });
+});

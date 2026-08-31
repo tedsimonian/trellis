@@ -375,3 +375,66 @@ describe('the card a question is drawn as', () => {
     expect(screen.queryByText(sentence)).toBeNull();
   });
 });
+
+/**
+ * The question about what a plant looks like, which is drawn as ordinary work.
+ *
+ * The same family as the question above and drawn nothing like it since 31
+ * August 2026. Its answers are in the day's foot rather than on the card, so the
+ * card carries none of the shapes that mark a gap in the record: no dashed
+ * boundary and no `Nothing written down`. What it does carry is the ordinary
+ * status line naming the last day it can be answered, which is the one thing
+ * `card.ts` cannot prove on its own.
+ */
+const LOOK = {
+  id: 'question-shoots',
+  from: '2026-08-09',
+  to: '2026-08-16',
+  asksAboutThePlant: 'germinated',
+} as const;
+
+describe('the card the question about a plant is drawn as', () => {
+  it.each(['light', 'dark'] as const)(
+    'wears the ordinary card boundary rather than the dashed one, in %s',
+    async (scheme) => {
+      palette.scheme = scheme;
+      const look = await boxOf(
+        <TaskCard at={AT} surface="day" task={taskOf(LOOK)} units={METRIC} />,
+        taskOf(LOOK).headline,
+      );
+      palette.scheme = 'light';
+
+      expect(look['borderStyle']).toBeUndefined();
+      expect(look['borderLeftWidth']).toBe(tokens.border.heavy);
+    },
+  );
+
+  it('says the last day it can be answered rather than that nothing is written down', async () => {
+    await drawCard(<TaskCard at={AT} surface="day" task={taskOf(LOOK)} units={METRIC} />);
+
+    expect(screen.getByText(statusKicker(taskOf(LOOK), AT).phrase)).toBeTruthy();
+    expect(screen.queryByText('Nothing written down')).toBeNull();
+  });
+
+  it('draws no window bar, because urgency 3 is given none', async () => {
+    // The urgency table gives a bar to the two urgencies above this one, and
+    // `voice-what-does-it-look-like.html` draws none. The status line over the
+    // headline is what names the deadline instead, and the same window drawn as
+    // ordinary work does produce a bar.
+    await drawCard(<TaskCard at={AT} surface="day" task={taskOf(LOOK)} units={METRIC} />);
+    const sentence = windowBar(taskOf(LOOK), AT)?.sentence ?? '';
+
+    expect(sentence).not.toBe('');
+    expect(screen.queryByText(sentence)).toBeNull();
+  });
+
+  it('says nothing where a closed window would leave a sentence in a list', async () => {
+    // A card with no bar in a list used to state what a closed window leaves
+    // behind, because the only bar-less card there was a late one. This question
+    // has four days left on it and "Still open, closed today" would be the card
+    // inventing a deadline it has just refused to draw.
+    await drawCard(<TaskCard at={AT} task={taskOf(LOOK)} units={METRIC} />);
+
+    expect(screen.queryByText('Still open, closed today')).toBeNull();
+  });
+});
