@@ -183,7 +183,7 @@ describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
 
   it('names the build drawing it, from the identity it was handed', async () => {
     // Finding 1 of the phone walkthrough of 2026-08-17: the captain's handset
-    // ran a build four days and six builds behind `develop` and nothing
+    // ran a build four days and six builds behind the trunk and nothing
     // anywhere said so. Both figures are asserted against what the supplied
     // identity yields rather than against a string, so a screen that started
     // drawing a constant fails here.

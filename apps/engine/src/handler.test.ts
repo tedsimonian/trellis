@@ -28,11 +28,11 @@ describe('the route', () => {
   beforeEach(() => {
     vi.resetModules();
     readCredentials.mockReset();
-    // The develop lane, which is where the two hourly crons run, so the refusal
-    // has something to refuse. A stood down environment would return early and
+    // Production, which is where the two hourly crons run, so the refusal has
+    // something to refuse. A stood down environment would return early and
     // prove nothing about the wiring.
-    vi.stubEnv('VERCEL_ENV', 'preview');
-    vi.stubEnv('VERCEL_TARGET_ENV', 'develop');
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('VERCEL_TARGET_ENV', 'production');
   });
 
   afterEach(() => {

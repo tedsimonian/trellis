@@ -292,7 +292,7 @@ That is `REVIEW_TEMPERATURE`: an arm now answers the same way on every round, so
 A smaller number that repeats is worth more than a larger one that does not.
 
 **Arm C was read twice on 2026-08-23 and the second reading is the one that ships.**
-The first was taken before this branch was rebased onto `develop` and read 36 of 36 over twelve runs; the second was taken on the rebased head and read 27 of 27 over nine, with three runs failing at the provider.
+The first was taken before this branch was rebased onto the trunk and read 36 of 36 over twelve runs; the second was taken on the rebased head and read 27 of 27 over nine, with three runs failing at the provider.
 Neither approval rate moved, so what differs is how many runs came back rather than what the reviewer decided, and the earlier figure is the superseded reading rather than a contradicted one.
 The other three arms are identical across both readings.
 

@@ -72,7 +72,7 @@ import {
  * address, in the same legend-figure-sentence block the address stands in. The
  * app drew no version anywhere until 2026-08-18, so a report from a handset said
  * nothing about the code behind it: the captain's own phone ran a build four
- * days and six builds behind `develop` for a whole week, and every judgement
+ * days and six builds behind the trunk for a whole week, and every judgement
  * made on it in that window was made against stale code with nothing on any
  * screen to say so. Both figures are read off the build rather than written
  * down; see `build-identity.ts`. The design system draws no such block, so this

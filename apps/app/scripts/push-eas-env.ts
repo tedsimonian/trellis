@@ -11,21 +11,19 @@ import { PUBLIC_ENV_KEYS } from '../src/env-contract';
 import type { PartialPublicEnv } from '../src/env-contract';
 
 /**
- * The EAS environments that take the develop values.
+ * The EAS environments filled from the repository's `.env`.
  *
- * Both serve the development pipeline, so both hold the same thing.
  * `development` is what the development client on the phone reads, and
- * `preview` is what the `develop` and `e2e-test` build profiles read. They are
- * separate environments so that a value which does differ later has somewhere
- * to differ.
+ * `preview` is what the `e2e-test` build profile reads. They are separate
+ * environments so that a value which does differ later has somewhere to differ.
  *
- * `preview` is the one name left in this product that does not match the build
- * it serves, and it is not one this repository can rename. An EAS environment
- * is a store of values rather than a build: EAS gives every project
- * `development`, `preview` and `production`, and naming a fourth is an
- * Enterprise or Production plan feature this project does not use. So the build
- * profile, the channel and the update branch all say `develop`, and the store
- * holding their values still says `preview`.
+ * `preview` is the one name left in this product that does not match a build,
+ * and it is not one this repository can rename. An EAS environment is a store
+ * of values rather than a build: EAS gives every project `development`,
+ * `preview` and `production`, and naming a fourth is an Enterprise or
+ * Production plan feature this project does not use. It held the values of the
+ * staging lane that was retired on 31 August 2026, and it holds the
+ * end-to-end APK's alone now.
  *
  * A build fails outright when its environment is empty, because `app.config.ts`
  * validates the environment before it returns a config. So an environment that
@@ -37,8 +35,12 @@ const DEVELOPMENT_EAS_ENVIRONMENTS = ['development', 'preview'] as const;
  * The one EAS environment that takes the production values.
  *
  * What the `production` build profile reads, against the production Supabase
- * project. Nothing from the develop half reaches it: its values come from
- * `.env.production` and from nowhere else.
+ * project. Its values come from `.env.production` and from nowhere else, and
+ * that separation is kept even though the two files carry the same values
+ * today: since 31 August 2026 local work points at the production Supabase
+ * project, so `.env` and `.env.production` hold the same address and the same
+ * publishable key. Reading them apart costs nothing and is what leaves the two
+ * halves somewhere to diverge the day a second project exists again.
  */
 const PRODUCTION_EAS_ENVIRONMENT = 'production';
 
@@ -135,12 +137,13 @@ function fillEnvironment(
  * declares: the schema strips everything else, so a secret sitting in the same
  * file cannot travel with them.
  *
- * Two files, one per environment, carrying the same names. `.env` fills
- * `development` and `preview`; `.env.production` fills `production` alone, and
- * is read on its own so that neither `.env` nor a shell export can reach it. A
- * production value that is missing is skipped, never filled in from its
- * development counterpart, because that would point a production build at the
- * development database and nothing downstream would say so.
+ * Two files, one per environment, carrying the same names and, since 31 August
+ * 2026, the same values: local work points at the production Supabase project,
+ * so there is one set of credentials. `.env` fills `development` and `preview`;
+ * `.env.production` fills `production` alone, and is read on its own so that
+ * neither `.env` nor a shell export can reach it. A production value that is
+ * missing is skipped rather than filled in from the other file, which is what
+ * keeps that reading honest the day the two stop agreeing.
  *
  * Run it after any change to those values. `eas env:set` is create-or-update,
  * so running it twice is harmless.

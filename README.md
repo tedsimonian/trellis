@@ -71,8 +71,8 @@ None of those are in this repository, so ask for the card rather than approximat
 
 [AGENTS.md](AGENTS.md) carries the working notes: the commands, where the data lives, and the handful of rules that everything else rests on.
 
-Work lands on `develop` and `main` is production, so a pull request goes to `develop` unless you are cutting a release.
-The release itself has a procedure with a step that is easy to skip and awkward to undo, and it is written down in [Cutting a release](AGENTS.md#cutting-a-release).
+`main` is the trunk and the only long-lived branch, so a pull request goes there and a merge into it is the release.
+There were two branches and a release procedure between them until 31 August 2026; the second was merged into `main` and deleted that day, and [Branches and environments](AGENTS.md#branches-and-environments) is what replaced the pair.
 
 Two of those rules are worth knowing before you touch anything.
 The free plan of the weather service, [Open-Meteo](https://open-meteo.com/), is for non-commercial use only, which is a gate on releasing rather than a preference; the [licensing note](docs/licensing.md) has the detail.
@@ -82,5 +82,6 @@ The outside tools Trellis leans on are [Expo](https://expo.dev/) for the phone a
 Expo and Supabase are the two doing work today: the app runs on a phone and signs a gardener in against a real project.
 Inngest and the Vercel AI Gateway are wired and idle, because the service that would call them has planned nothing yet, and the gateway key is deliberately kept out of the phone's bundle.
 The Maestro flows are written and are started by hand, because running them on every change needs a paid plan the project is not on.
-New builds of the phone app are started by hand too, once enough work has gathered to be worth one, because every build spends credit on the Expo account.
-The contributor notes carry the command and what to weigh before running it.
+New builds of the phone app are started by a merge to `main`, since 31 August 2026.
+A build spends credit on the Expo account, so the pipeline fingerprints the native project first and spends one only when that has moved; a change that is JavaScript alone reaches installed apps as an over-the-air update instead.
+The contributor notes carry the shape and the one command that starts a run by hand.

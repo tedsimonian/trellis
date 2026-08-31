@@ -41,13 +41,15 @@ It exits non-zero when a project is behind, so it can be wired into something la
 
 ## What it covers
 
-Both hosted projects, one per environment file.
+One environment file each, and one hosted project behind each file.
 
-| Environment   | File at the repository root | Project                                       |
-| ------------- | --------------------------- | --------------------------------------------- |
-| `development` | `.env`                      | The one `develop` builds and the phone reads. |
-| `production`  | `.env.production`           | The one `main` builds against.                |
+| Environment   | File at the repository root | Project                                                      |
+| ------------- | --------------------------- | ------------------------------------------------------------ |
+| `development` | `.env`                      | What the phone and a local run read.                         |
+| `production`  | `.env.production`           | What a `main` build and the deployed scheduler read against. |
 
+**Both files name the same project since 31 August 2026**, because local work now points at the production Supabase project, so a run today asks one database the same question twice and reports it twice.
+That is worth knowing before reading a report and is not worth collapsing: the shape is per file rather than per project, so the day a second project exists again the command reports on both without being rewritten.
 The file is the whole separation between the two, which is the same rule `apps/app/build-env.ts` and `tools/crop-publish` keep.
 Nothing from the shell is merged over it: one run reads both files, and a single exported `SUPABASE_PROJECT_REF` would quietly point both checks at one project and report the same answer twice.
 
@@ -132,7 +134,7 @@ The refusal is a guard in `src/run.ts` rather than a note in a document, for the
 
 **Nobody is reminded to run it.**
 It is a command a person runs.
-The two places it would be hooked in are a scheduled job on a machine that already holds the credential, and the release step that merges `develop` into `main`; neither is built here.
+The two places it would be hooked in are a scheduled job on a machine that already holds the credential, and whatever runs when a pull request merges into `main`; neither is built here.
 
 ## What each result means
 

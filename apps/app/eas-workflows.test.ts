@@ -5,23 +5,27 @@ import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 
 /**
- * The gate on the two pipelines that ship this app.
+ * The gate on the pipeline that ships this app.
  *
- * An EAS build costs credits, and building on every merge spent them faster
- * than the work justified. The captain's direction of 18 August 2026 is that a
- * person decides when a build is worth spending, once enough has landed on
- * `develop`, so neither shipping pipeline may start itself. This suite proves
- * that absence rather than tolerating it: the two files must declare no `on`
- * key at all, and no workflow in the directory may declare a trigger kind that
- * fires without somebody asking.
+ * An EAS build costs credits, and until 31 August 2026 the control on that was
+ * the absence of a trigger: a person started every run from a terminal, and
+ * this suite proved that neither shipping pipeline could start itself. The
+ * captain reversed that on 31 August 2026, once the Expo GitHub connection was
+ * restored and the second long-lived branch was merged into `main` and
+ * deleted. There is one
+ * branch and one shipping pipeline now, and it builds on a push to `main`.
  *
- * That leaves the fingerprint comparison doing the job it always did, which is
- * to stop the build from inside a run somebody started: EAS compares its own
- * fingerprint of the native project against the builds it already holds, and a
- * run whose changes are JavaScript alone publishes an over-the-air update
- * instead. A hash this repository worked out for itself would be a second
- * opinion about a question the build service already answers, and the two
- * would drift.
+ * So the cost control this suite guards moved rather than went. Three things
+ * hold it up and each is asserted below. The fingerprint comparison stops the
+ * build from inside a run: EAS compares its own fingerprint of the native
+ * project against the builds it already holds, and a run whose changes are
+ * JavaScript alone publishes an over-the-air update instead. A hash this
+ * repository worked out for itself would be a second opinion about a question
+ * the build service already answers, and the two would drift. The trigger is
+ * bounded to `main` and to a push, so a pull request cannot spend a build.
+ * And every other workflow in the directory still starts only when somebody
+ * asks, which is what keeps the Maestro run, whose `maestro` job needs a paid
+ * plan, from building on every pull request.
  *
  * These files are configuration, so the suite reads what ships rather than a
  * copy of it: the assertions parse `.eas/workflows/*.yml` off disk.
@@ -30,11 +34,8 @@ import { parse as parseYaml } from 'yaml';
 /** Where EAS reads its workflows from, which Expo requires to be beside `eas.json`. */
 const WORKFLOWS_DIR = path.join(import.meta.dirname, '.eas', 'workflows');
 
-/** The top-level key EAS reads a workflow's triggers from. */
-const TRIGGER_KEY = 'on';
-
 /**
- * The trigger kinds a workflow in this repository may declare.
+ * The trigger kinds a workflow other than the shipping pipeline may declare.
  *
  * An allow list rather than a list of the kinds that are banned, so a trigger
  * EAS adds later fails here until somebody decides it is one a person pulls.
@@ -63,55 +64,32 @@ interface Job {
   readonly params?: Record<string, unknown>;
 }
 
+/** A push trigger, which is the only automatic one this repository declares. */
+interface PushTrigger {
+  readonly branches?: readonly string[];
+  readonly paths?: readonly string[];
+}
+
 /** The one part of an EAS workflow this suite reads. */
 interface Workflow {
   readonly on?: Record<string, unknown>;
   readonly jobs?: Record<string, Job>;
 }
 
-/** One shipping pipeline, against the three values that are all it may differ by. */
-interface Pipeline {
-  /** The workflow file, under `.eas/workflows`. */
-  readonly file: string;
-  /**
-   * The EAS environment its jobs read the app's public values from.
-   *
-   * Not a build name, which is why the develop pipeline's is still `preview`:
-   * EAS gives a project three environments by default and this repository does
-   * not own their names. `apps/app/eas.json` states it in full.
-   */
-  readonly environment: string;
-  /** The build profile in `eas.json` it builds and searches under. */
-  readonly profile: string;
-  /** The EAS update branch it publishes to, which is not a git branch. */
-  readonly updateBranch: string;
-}
+/** The shipping pipeline, under `.eas/workflows`. */
+const SHIPPING_PIPELINE = 'production-android.yml';
 
-/**
- * The two pipelines, which AGENTS.md describes as one file written twice.
- *
- * Both are named here rather than discovered, so that deleting a pipeline fails
- * this suite instead of quietly halving what it covers. Which git branch a
- * person runs each one against is no longer a property of the file, because
- * neither reads a branch to start itself. Since the Expo GitHub connection was
- * removed on 22 August 2026 a run uploads the working copy rather than reading
- * a branch at all, so it is the branch a person checks out before running the
- * command, and AGENTS.md holds it.
- */
-const PIPELINES: readonly Pipeline[] = [
-  {
-    file: 'develop-android.yml',
-    environment: 'preview',
-    profile: 'develop',
-    updateBranch: 'develop',
-  },
-  {
-    file: 'production-android.yml',
-    environment: 'production',
-    profile: 'production',
-    updateBranch: 'production',
-  },
-];
+/** The EAS environment its jobs read the app's public values from. */
+const SHIPPING_ENVIRONMENT = 'production';
+
+/** The build profile in `eas.json` it builds and searches under. */
+const SHIPPING_PROFILE = 'production';
+
+/** The EAS update branch it publishes to, which is not a git branch. */
+const SHIPPING_UPDATE_BRANCH = 'production';
+
+/** The one git branch a push may ship from, which is the only one there is. */
+const TRUNK = 'main';
 
 /**
  * One workflow file, parsed.
@@ -158,17 +136,25 @@ function triggerKinds(file: string): readonly string[] {
   return Object.keys(workflow(file).on ?? {});
 }
 
-describe.each(PIPELINES)('$file', (pipeline: Pipeline) => {
-  it('declares no trigger, so nothing but a person can start it', () => {
-    const parsed = workflow(pipeline.file);
+describe(SHIPPING_PIPELINE, () => {
+  it('ships on a push to the trunk and on no other branch', () => {
+    const parsed = workflow(SHIPPING_PIPELINE);
 
-    // The key itself, rather than an empty trigger map underneath it: a build
-    // costs credits, so this file must give EAS nothing at all to read here.
-    expect(Object.keys(parsed)).not.toContain(TRIGGER_KEY);
+    expect(triggerKinds(SHIPPING_PIPELINE)).toEqual(['push']);
+    expect((parsed.on?.['push'] as PushTrigger).branches).toEqual([TRUNK]);
+  });
+
+  it('filters that trigger by no path, because a filter can decline to ship in silence', () => {
+    // A merge commit whose own tip changes no file matches no path, so a paths
+    // filter let the pipeline skip itself without saying so. The fingerprint
+    // comparison below is what decides whether a build is spent.
+    const push = workflow(SHIPPING_PIPELINE).on?.['push'] as PushTrigger;
+
+    expect(push.paths).toBeUndefined();
   });
 
   it('takes the fingerprint comparison from EAS rather than making one', () => {
-    const parsed = workflow(pipeline.file);
+    const parsed = workflow(SHIPPING_PIPELINE);
 
     expect(job(parsed, FINGERPRINT_JOB).type).toBe('fingerprint');
     expect(job(parsed, GET_BUILD_JOB)).toMatchObject({
@@ -176,58 +162,52 @@ describe.each(PIPELINES)('$file', (pipeline: Pipeline) => {
       needs: [FINGERPRINT_JOB],
       params: {
         fingerprint_hash: `\${{ needs.${FINGERPRINT_JOB}.outputs.android_fingerprint_hash }}`,
-        profile: pipeline.profile,
+        profile: SHIPPING_PROFILE,
       },
     });
   });
 
   it('builds only when no build carries that fingerprint', () => {
-    const built = job(workflow(pipeline.file), BUILD_JOB);
+    const built = job(workflow(SHIPPING_PIPELINE), BUILD_JOB);
 
     expect(built.needs).toEqual([GET_BUILD_JOB]);
     expect(built.if).toBe(`\${{ !needs.${GET_BUILD_JOB}.outputs.build_id }}`);
-    expect(built.params).toMatchObject({ platform: 'android', profile: pipeline.profile });
+    expect(built.params).toMatchObject({ platform: 'android', profile: SHIPPING_PROFILE });
   });
 
   it('publishes an update when one does, so the run still reaches the phone', () => {
-    const published = job(workflow(pipeline.file), UPDATE_JOB);
+    const published = job(workflow(SHIPPING_PIPELINE), UPDATE_JOB);
 
     expect(published.needs).toEqual([GET_BUILD_JOB]);
     expect(published.if).toBe(`\${{ needs.${GET_BUILD_JOB}.outputs.build_id }}`);
     expect(published.type).toBe('update');
-    expect(published.environment).toBe(pipeline.environment);
+    expect(published.environment).toBe(SHIPPING_ENVIRONMENT);
     expect(published.params).toMatchObject({
       platform: 'android',
-      branch: pipeline.updateBranch,
+      branch: SHIPPING_UPDATE_BRANCH,
     });
   });
 
-  it('reads its public values from its own environment', () => {
-    const parsed = workflow(pipeline.file);
+  it('reads its public values from the production environment', () => {
+    const parsed = workflow(SHIPPING_PIPELINE);
 
-    expect(job(parsed, FINGERPRINT_JOB).environment).toBe(pipeline.environment);
+    expect(job(parsed, FINGERPRINT_JOB).environment).toBe(SHIPPING_ENVIRONMENT);
   });
 });
 
 describe('every EAS workflow', () => {
-  it('is the same pipeline twice, so a change to one is a change to both', () => {
-    const shapes = PIPELINES.map((pipeline) =>
-      Object.entries(workflow(pipeline.file).jobs ?? {}).map(([name, declared]) => ({
-        name,
-        type: declared.type,
-        needs: declared.needs,
-      })),
-    );
-
-    expect(shapes[1]).toEqual(shapes[0]);
+  it('is still there, because a deleted pipeline ships nothing', () => {
+    expect(workflowFiles()).toContain(SHIPPING_PIPELINE);
   });
 
-  it('starts only when somebody asks, whichever workflow it is', () => {
-    const automatic = workflowFiles().flatMap((file) =>
-      triggerKinds(file)
-        .filter((kind) => !MANUAL_TRIGGER_KINDS.includes(kind))
-        .map((kind) => `${file} declares ${kind}`),
-    );
+  it('starts only when somebody asks, unless it is the one that ships', () => {
+    const automatic = workflowFiles()
+      .filter((file) => file !== SHIPPING_PIPELINE)
+      .flatMap((file) =>
+        triggerKinds(file)
+          .filter((kind) => !MANUAL_TRIGGER_KINDS.includes(kind))
+          .map((kind) => `${file} declares ${kind}`),
+      );
 
     expect(automatic).toEqual([]);
   });

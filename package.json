@@ -51,8 +51,7 @@
     "expo": "pnpm --filter @trellis/app exec expo",
     "app:start": "pnpm --filter @trellis/app exec expo start --dev-client",
     "app:build:android": "tsx apps/app/scripts/eas.ts build --profile development --platform android",
-    "app:build:develop": "tsx apps/app/scripts/eas.ts build --profile develop --platform android",
-    "app:update": "tsx apps/app/scripts/eas.ts update --branch develop",
+    "app:update": "tsx apps/app/scripts/eas.ts update --branch production",
     "app:env:push": "tsx apps/app/scripts/push-eas-env.ts",
     "check": "pnpm run enums:check && pnpm run design:check && pnpm run brand:check && pnpm run seed:check && pnpm run notices:check && pnpm run figures:check && pnpm run typecheck && pnpm run lint && pnpm run format",
     "gate": "fallow audit && pnpm run check"
