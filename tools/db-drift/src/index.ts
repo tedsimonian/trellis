@@ -3,11 +3,16 @@
  *
  * `pnpm db:drift` is the reader and `pnpm db:migrate` is the writer, and they
  * are two commands rather than one because reporting and repairing are
- * different acts. They ask the same question of the same two projects, though,
- * so everything that answers it lives here: which project an environment file
- * names, how a call reaches it, and what the repository holds to compare
- * against. A second copy of any of it would be a second chance to point the
- * wrong command at the wrong database.
+ * different acts. They ask the same question of the same two environment files,
+ * though, so everything that answers it lives here: which project an
+ * environment file names, how a call reaches it, and what the repository holds
+ * to compare against. A second copy of any of it would be a second chance to
+ * point the wrong command at the wrong database.
+ *
+ * Both files have named one project since 31 August 2026, so a sweep asks that
+ * project the same question twice. The shape stays per file rather than per
+ * project, so the day a second project exists again neither command has to be
+ * rewritten.
  */
 
 export { compareMigrations, hasDrifted, type DriftVerdict } from './drift.js';

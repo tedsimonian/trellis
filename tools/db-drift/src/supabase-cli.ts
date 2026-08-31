@@ -170,9 +170,10 @@ export function callSupabase(
  * guess. Linking reads it from Supabase instead.
  *
  * It runs in a directory made for the call and deleted after it, never in the
- * repository. Linking inside `supabase/` would leave one of the two projects
- * marked as the linked one, and the next person to reach for `supabase db push`
- * would push at whichever project this command happened to look at last.
+ * repository. Linking inside `supabase/` would leave the repository marked as
+ * linked to a project, and the next person to reach for `supabase db push`
+ * would push at whichever one this command happened to look at last, which
+ * since 31 August 2026 is a live database whichever environment was named.
  *
  * @param workdir - The throwaway directory.
  * @param target - The project to link it to.

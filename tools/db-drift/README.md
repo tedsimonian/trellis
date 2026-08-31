@@ -70,7 +70,7 @@ Two things about that call are worth knowing.
 **It links in a throwaway directory, never in the repository.**
 `db.<ref>.supabase.co` resolves to IPv6 only and this machine has no IPv6 route, so the connection that works is the pooler's, and the pooler's address carries a region this command would otherwise have to guess.
 `supabase link` reads it from Supabase instead.
-Linking inside `supabase/` would leave one of the two projects marked as the linked one, and the next person reaching for `supabase db push` would push at whichever project this command happened to look at last.
+Linking inside `supabase/` would leave the repository marked as linked to a project, and the next person reaching for `supabase db push` would push at whichever one this command happened to look at last, which since 31 August 2026 is a live database whichever environment was named.
 The directory is made under the system temporary directory and deleted when the call ends.
 
 **The password goes in the environment, never on the command line.**

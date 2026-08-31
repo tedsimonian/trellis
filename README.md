@@ -79,8 +79,8 @@ The free plan of the weather service, [Open-Meteo](https://open-meteo.com/), is 
 The closed vocabularies the whole system shares are declared in one place and generated from there, so a new value follows [its own short procedure](docs/enum-extension.md) rather than being typed in by hand.
 
 The outside tools Trellis leans on are [Expo](https://expo.dev/) for the phone app, [Supabase](https://supabase.com/) for the database and sign-in, [Inngest](https://www.inngest.com/) for the daily pass over each garden, the [Vercel AI Gateway](https://vercel.com/ai-gateway) so a model can be swapped without touching the code, and [Maestro](https://maestro.dev/) for testing on a real phone.
-Three of them are doing work today: the app runs on a phone and signs a gardener in against a real project, and since 31 August 2026 the daily pass and the daily message run every hour against that same project.
-The Vercel AI Gateway is wired and idle, and its key is deliberately kept out of the phone's bundle.
+Four of them are doing work today: the app runs on a phone and signs a gardener in against a real project, and since 31 August 2026 the daily pass and the daily message run every hour against that same project, reviewing each batch of work through the gateway as they go.
+The gateway key is deliberately kept out of the phone's bundle, because anything that costs money is called from the server rather than from a handset.
 The Maestro flows are written and are started by hand, because running them on every change needs a paid plan the project is not on.
 New builds of the phone app are started by a merge to `main`, since 31 August 2026.
 A build spends credit on the Expo account, so the pipeline fingerprints the native project first and spends one only when that has moved; a change that is JavaScript alone reaches installed apps as an over-the-air update instead.

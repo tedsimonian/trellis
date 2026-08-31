@@ -1643,11 +1643,13 @@ Without Firebase its only job is the iOS URL scheme, which needs an iOS OAuth cl
 
 ## The app's environment
 
-The repository has two environment files at its root and neither is in git: `.env` holds the development values and `.env.production` holds the production ones.
+The repository has two environment files at its root and neither is in git: `.env` is what local work and a `development` build read, and `.env.production` is what a production build reads.
+Both have carried the same values since 31 August 2026, and "Branches and environments" above is where that is settled and what it costs.
 `.env.example` and `.env.production.example` are their shapes, are in git, and hold no real value.
 
 **Both files carry the same names, so the file is what says which environment a value belongs to.**
-That is the whole of the guarantee that a production build cannot silently point at the development database, and it replaced a `PROD_` prefix on 2026-08-13.
+It replaced a `PROD_` prefix on 2026-08-13, when it was the whole of the guarantee that a production build could not silently point at a development database.
+It is not that guarantee now, because there is no second database to point at; what the shape leaves is somewhere for the two halves to diverge again.
 `resolveProductionEnv` in `apps/app/build-env.ts` reads `.env.production` and nothing else: `.env` is not merged under it and neither is `process.env`, so a developer with `EXPO_PUBLIC_SUPABASE_URL` exported in their shell cannot poison a push to production.
 Where there is no `.env.production` there is no repository either, which is the EAS worker, and `process.env` is read on its own instead.
 `resolveBuildEnv` keeps the ordinary shape for development: `.env` parsed, then `process.env` over the top, because a shell export beating a local file is what a developer expects.
