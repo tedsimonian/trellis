@@ -32,7 +32,9 @@ pnpm db:migrate --environment production
 | `--dry-run`                  | Says what would be applied and applies nothing.                               |
 | `--expect-project-ref <ref>` | Refuses the run unless the environment file names that project.               |
 
-The environment names the file the project is read out of, which is the same separation `pnpm db:drift`, `apps/app/build-env.ts` and `tools/crop-publish` keep: `.env` is development and `.env.production` is production.
+The environment names the file the project is read out of, which is the same two files `pnpm db:drift`, `apps/app/build-env.ts` and `tools/crop-publish` read.
+It is no longer a separation between two projects: since 31 August 2026 local work points at the production Supabase project, so both files name it and either environment reaches production.
+The mechanism survives even so, because `apps/app/build-env.ts` still reads `.env.production` on its own with nothing merged under it, which is what leaves the two halves somewhere to diverge the day a second project exists again.
 Two names come out of it, `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD`, and `tools/db-drift/src/target.ts` is the one reader of both.
 
 There is no default and no sweep, deliberately.

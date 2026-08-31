@@ -13,8 +13,7 @@ import { GENERATED_NATIVE_PROJECT_DIRS, easRefusal } from './generated-native-pr
  * Expo config are, which is the whole reason the repository had a passthrough
  * script at all. This replaces that passthrough rather than sitting beside it,
  * so there is one way in and the guard cannot be walked around by using the
- * older name. `pnpm eas`, `pnpm app:build:android` and `pnpm app:update` all
- * arrive here.
+ * older name. `pnpm eas` and `pnpm app:build:android` both arrive here.
  *
  * The guard itself is `easRefusal`, and `generated-native-projects.ts` carries
  * the reasoning and the measurements behind it.

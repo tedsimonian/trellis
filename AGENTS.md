@@ -141,7 +141,7 @@ Other commands:
 | `pnpm figures:check`           | Fails when a quoted simulator figure has moved, naming the sentence that has to change.                                                                                                                     |
 | `pnpm gate`                    | The whole branch gate, in CI's own order. See "Gate policy".                                                                                                                                                |
 | `pnpm crops:validate`          | Schema, bounds, citations and the cross-crop consistency linter.                                                                                                                                            |
-| `pnpm crops:publish`           | Publishes the curated crop records into the development Supabase project. See "The database".                                                                                                               |
+| `pnpm crops:publish`           | Publishes the curated crop records into the project `.env` names, which is production. See "The database".                                                                                                  |
 | `pnpm models:pull`             | Rewrites `data/models/catalogue.json` from the AI Gateway's own listing. Needs the gateway key.                                                                                                             |
 | `pnpm agent:probe`             | Rewrites `data/models/conformance.json` from a live probe run. Needs the gateway key and costs money.                                                                                                       |
 | `pnpm curator`                 | The crop curation tool, on `http://127.0.0.1:4319`. Local only, no framework, writes the YAML in place.                                                                                                     |
@@ -157,7 +157,6 @@ Other commands:
 | `pnpm dev:garden`              | Loads a committed garden fixture into the project the named environment file points at, under one profile. Writes.                                                                                          |
 | `pnpm app:start`               | The Expo dev server for the development build. The phone attaches over the network.                                                                                                                         |
 | `pnpm app:build:android`       | An installable Android APK on EAS, on the `development` profile. See "The phone app".                                                                                                                       |
-| `pnpm app:update`              | Publishes a JavaScript-only update to the `production` update branch, by hand.                                                                                                                              |
 | `pnpm eas workflow:run <file>` | Runs one EAS pipeline by hand. The shipping one also starts itself on a push to `main`. See "Shipping a build happens on a merge".                                                                          |
 | `pnpm app:env:push`            | Copies the public half of `.env` and `.env.production` up to the three EAS environments.                                                                                                                    |
 | `pnpm eas <command>`           | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                                                                                                                             |
@@ -870,7 +869,7 @@ Each `step.run` is a separate invocation of the same handler, so a reading taken
 `readClock` memoises it as a step of its own, which pins one instant to the whole pass.
 
 **Nothing writes a garden at run time yet, so a fresh project has nothing to plan for.**
-`pnpm dev:garden --space fixtures/<file>.yaml --profile <id>` loads a committed fixture into the development project.
+`pnpm dev:garden --space fixtures/<file>.yaml --profile <id>` loads a committed fixture into the project the named environment file points at, which since 31 August 2026 is the production one whichever name it is given.
 It writes a planting's columns through `plantingColumns` in `@trellis/db/garden`, so `plantings.propagation_method` is derived there from the planting's own source and the crop record's curated `sowing.propagation_methods`, because a space fixture carries neither that column nor `raised_under_cover`.
 The command needs a secret and writes to a live project, so it is not in CI, for the same reason `pnpm crops:publish` is not.
 
@@ -1564,7 +1563,7 @@ There was a fourth until 31 August 2026, an internal-distribution APK of the rea
 `expo-updates` is installed and `app.config.ts` points it at `https://u.expo.dev/<project id>`.
 Each build profile that ships names a channel of the same name, and the runtime version is the fingerprint policy, so a build only accepts an update whose native side matches its own.
 That channel is baked into the binary, which is what keeps a development build and a shipped one apart: see "Branches and environments".
-The pipeline publishes an update itself whenever the native side has not moved, and `pnpm app:update` is the same publish by hand, to the `production` update branch.
+The pipeline publishes an update itself whenever the native side has not moved, and since 31 August 2026 it is the only route: the root script that published one by hand went with the second long-lived branch, because `eas update` takes no `--ref` and so published whatever was in the working copy to the one channel every shipped build listens on.
 
 **Shipping a build happens on a merge, since 31 August 2026.**
 The captain's decision of that day: `production-android.yml` carries a push trigger on `main` and starts itself, so what lands on the trunk ships.
@@ -3796,9 +3795,9 @@ It needs no service and no credential, because every check reads committed data 
 Keep it that way: a step that needs a secret does not belong in this workflow.
 
 That workflow checks the code, and the EAS workflows build and ship the app.
-The split is deliberate and there is no Expo token in GitHub: EAS runs its own workflows on its own infrastructure, and since 18 August 2026 a person starts each one from a terminal rather than the Expo GitHub App starting it on a push.
-The Expo GitHub connection itself was removed on 22 August 2026, so a run uploads the working copy rather than reading a branch; see "Shipping a build is a deliberate act".
-See "Shipping a build is a deliberate act" for why, and for the two commands.
+The split is deliberate and there is still no Expo token in GitHub, because EAS runs its own workflows on its own infrastructure.
+Since 31 August 2026 the shipping pipeline starts itself on a push to `main`, and the Expo GitHub connection restored that day is what lets a run resolve a git ref rather than upload somebody's working copy; see "Shipping a build happens on a merge" for why, and for the one command that starts a run by hand.
+There is one shipping pipeline rather than two, because the second went with the second long-lived branch.
 Anything that builds, tests on a device or publishes an update belongs in `apps/app/.eas/workflows/`, never in `.github/workflows/`.
 
 `.github/workflows/visual-comparison.yml` is the one workflow that starts a service, because it drives a dev server and a browser; it runs on the pull request alone, it reports rather than gates, and it pins both the browser wrapper and the browser server underneath it. See "The visual harness".

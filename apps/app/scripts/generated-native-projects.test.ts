@@ -33,7 +33,7 @@ const EAS_WRAPPER = 'apps/app/scripts/eas.ts';
  * shape somebody added next, and a list fails until somebody has said which of
  * the two this new script is.
  */
-const ROOT_SCRIPTS_THAT_RUN_EAS = ['eas', 'app:build:android', 'app:update'] as const;
+const ROOT_SCRIPTS_THAT_RUN_EAS = ['eas', 'app:build:android'] as const;
 
 /**
  * The shape the passthrough had before the guard, which must not come back.
