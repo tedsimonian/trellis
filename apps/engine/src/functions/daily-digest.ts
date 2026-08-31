@@ -29,9 +29,11 @@ import type { PushSender } from '../notify/push.js';
  * nag: an overdue job rides this message, once a day, in the same voice as
  * everything else.
  *
- * **This cron does not run in production.** It is built and exported exactly as
- * it was, and a production deployment simply does not register it; every other
- * environment does. `../schedules.ts` says why and what turns it back on.
+ * **This cron is stood down in production and in preview**, and registered in
+ * every environment that is not named, today the `develop` lane and a
+ * developer's own machine. It is built and exported exactly as it was, and a
+ * stood down deployment simply does not register it. `../schedules.ts` says why
+ * and what turns it back on.
  */
 
 /**
@@ -67,7 +69,15 @@ async function digestFor(
   }
 
   const tasks = await readOpenTasksAcross(client, spaceIds);
-  const message = composeDigest({ tasks, at, timeZone: subscriber.timeZone });
+  const message = composeDigest({
+    tasks,
+    at,
+    timeZone: subscriber.timeZone,
+    // The scale this gardener reads their numbers in, off their own account
+    // row. `readDigestSubscribers` has read the pair since 22 August 2026 and
+    // nothing consumed it until now; see `DigestInput.units`.
+    units: subscriber.units,
+  });
   const outcome = await deliver(
     client,
     push,

@@ -1,0 +1,8 @@
+picture sha256:503378bf85d9604a4772f0be8575f5e7f6455ec2bff754a8e61c3b4b6e7c0398
+
+1 of 7
+This one stays as you set it.
+Which town are you in?
+A town or a postcode is enough. I only need it close enough to read your frost dates off.
+Town or postcode
+Find this place

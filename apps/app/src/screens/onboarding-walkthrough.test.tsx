@@ -5,19 +5,27 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BACK } from '../day/copy';
+import { ONE_MORE } from '../garden/copy';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import {
+  ALREADY_GROWING_LABEL,
   BEARING_MEANING,
   BEARING_NAME,
   COULD_NOT_LOOK,
   COULD_NOT_PLACE_YOU,
   FIND_THIS_PLACE,
   FOUND_YOU,
+  HOW_MANY_OF_THEM,
+  IS_ANYTHING_GROWING_IN_IT,
+  IT_IS_GROWING_HERE,
   LOCATION_REFUSED,
   NEXT,
   OUTDOORS,
   THAT_IS_RIGHT,
   TOWN_FIELD_LABEL,
+  TELL_ME_WHERE_YOU_LIVE,
+  THESE_THREE_STAY,
+  THREE_ANSWERS_I_WILL_HOLD_YOU_TO,
   TYPE_A_POSTCODE,
   USE_MY_LOCATION,
   WHERE_DO_YOU_LIVE,
@@ -25,6 +33,8 @@ import {
   WHICH_WAY_DOES_IT_FACE,
   plantLabel,
 } from '../onboarding/copy';
+import { sunHoursFrom } from '../onboarding/answers';
+import { COUNT_OPENS_AT } from '../onboarding/questions';
 import type * as SeasonForModule from '../onboarding/season-for';
 import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
@@ -177,6 +187,18 @@ function emptyStore(): SeasonHandle {
     setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
+    rest: () => undefined,
+    restContainer: () => undefined,
+    restWhileAway: () => undefined,
+    sayRestOffered: () => undefined,
+    sayStillTending: () => undefined,
+    setSun: () => undefined,
+    setFitting: () => undefined,
+    setContainerSize: () => undefined,
+    setContainerCount: () => undefined,
+    setContainerFilled: () => undefined,
+    addContainer: () => undefined,
+    movePlanting: () => undefined,
     setCount: () => undefined,
     addPlanting: () => undefined,
     sow: () => undefined,
@@ -185,18 +207,20 @@ function emptyStore(): SeasonHandle {
     observe: () => undefined,
     work: () => undefined,
     settle: () => undefined,
+    pick: () => undefined,
     water: () => undefined,
     shade: () => undefined,
     grow: () => undefined,
     addSpace: () => undefined,
     refreshForecast: () => undefined,
+    remove: () => undefined,
     sayPlanMoved: () => undefined,
     saveFailed: false,
   };
 }
 
-/** Opens the app on the first screen of setting up, with no garden behind it. */
-async function firstLaunch(): Promise<void> {
+/** Opens the app the way a fresh install opens it, with no garden behind it. */
+async function openTheApp(): Promise<void> {
   await render(
     <ThemeProvider>
       <SeasonContextForTests.Provider value={emptyStore()}>
@@ -204,6 +228,20 @@ async function firstLaunch(): Promise<void> {
       </SeasonContextForTests.Provider>
     </ThemeProvider>,
   );
+}
+
+/**
+ * Opens the app and reads the screen that says what stays as you set it.
+ *
+ * That screen is where setting up now begins, per `scenario-what-is-fixed.html`
+ * and the captain's ruling of 24 August 2026: a gardener is told which three
+ * answers are fixed for the life of the bed **before** they are asked any of
+ * them. It asks nothing, so every walk below steps straight through it and the
+ * describe at the foot of this file is where it is read.
+ */
+async function firstLaunch(): Promise<void> {
+  await openTheApp();
+  await press(TELL_ME_WHERE_YOU_LIVE);
 }
 
 /** Presses the control with these words on it, wherever on the screen it is. */
@@ -231,6 +269,34 @@ async function answerTheQuestion(): Promise<void> {
   await userEvent.press(last);
 }
 
+/**
+ * A count no list of four answers could ever have been given.
+ *
+ * Seven is the captain's own example of the ruling of 25 August 2026: the
+ * question offered one, two, three and `Four or more`, and the open answer was
+ * stored as the four it opened at, so a gardener with seven pots was planned
+ * for as having four.
+ */
+const SEVEN_OF_THEM = 7;
+
+/** Answers whatever is asked until the question about how many is the one in front. */
+async function answerUntilTheCount(): Promise<void> {
+  for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
+    if (screen.queryByText(HOW_MANY_OF_THEM) !== null) return;
+    await answerTheQuestion();
+  }
+  throw new Error('The flow never asked how many of them there are.');
+}
+
+/** Answers whatever is asked until the question about what is in it is the one in front. */
+async function answerUntilTheGrowingQuestion(): Promise<void> {
+  for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
+    if (screen.queryByText(IS_ANYTHING_GROWING_IN_IT) !== null) return;
+    await answerTheQuestion();
+  }
+  throw new Error('The flow never asked whether anything is growing in it.');
+}
+
 /** Answers whatever is asked until the read-back offers to confirm it all. */
 async function answerUntilTheReadBack(): Promise<void> {
   for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
@@ -238,6 +304,34 @@ async function answerUntilTheReadBack(): Promise<void> {
     await answerTheQuestion();
   }
   throw new Error('The flow never reached the read-back.');
+}
+
+/**
+ * Ends the shortlist, answering how each crop is started on the way.
+ *
+ * The last screen of setting up used to be the shortlist, so its own control
+ * planted the garden. A crop the product can start more than one way now has a
+ * screen of its own after it, and how many of those there are depends on what
+ * the gardener ticked and on the day the walk runs, so the walk looks for the
+ * control that ends the flow rather than counting screens.
+ *
+ * Each route question is answered by taking whatever it offers last, which is
+ * the same rule `answerTheQuestion` keeps and is deliberately not the
+ * recommendation: a walk that only ever pressed the marked answer would never
+ * prove that a gardener may take another one.
+ *
+ * @param picks - How many crops were ticked, which the ending control counts.
+ */
+async function finishTheShortlist(picks: number): Promise<void> {
+  if (screen.queryByRole('button', { name: plantLabel(picks) }) === null) await press(NEXT);
+  for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
+    if (screen.queryByRole('button', { name: plantLabel(picks) }) !== null) {
+      await press(plantLabel(picks));
+      return;
+    }
+    await answerTheQuestion();
+  }
+  throw new Error('The flow never offered the control that plants the garden.');
 }
 
 /** Types a town into the one field this flow has, and asks it to be looked up. */
@@ -294,7 +388,7 @@ describe('a gardener who will not hand over their location', () => {
     const [firstCrop] = screen.getAllByRole('checkbox');
     if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
     await userEvent.press(firstCrop);
-    await press(plantLabel(1));
+    await finishTheShortlist(1);
 
     await waitFor(() => {
       expect(planted).not.toBeNull();
@@ -303,6 +397,107 @@ describe('a gardener who will not hand over their location', () => {
     expect(space?.location.label).toBe(MINNEAPOLIS.label);
     expect(space?.location.source).toBe('manual');
     expect(space?.plantings).toHaveLength(1);
+    // The sun question's last answer is the vague one, so this walk is also the
+    // proof that a gardener who has never watched their bed reaches a planted
+    // garden rather than an empty shortlist. The figure the space carries is
+    // that band's own, which is what `ASSUMED_SUN_HOURS` stopped being on
+    // 25 August 2026: a constant written onto every space, and now the meaning
+    // of one answer out of five.
+    expect(space?.sun_hours_estimate).toBe(sunHoursFrom('not_sure'));
+    // Every crop the narrowing offers has at least one route the product can
+    // plan, so every planting setting up writes now says where its seed went.
+    // Sixteen curated records could not say it for themselves, and before
+    // 25 August 2026 those were left for whichever sowing job the gardener
+    // happened to answer first, months later.
+    for (const planting of space?.plantings ?? []) {
+      expect(planting.raised_under_cover, planting.crop_slug).not.toBeUndefined();
+    }
+  });
+
+  it('reaches the list of what is already in the bed, and stands what it names in it', async () => {
+    // The second half of question six. Nothing in the product asked it until
+    // 29 August 2026, so a gardener describing a bed that already had something
+    // in it had no way to say so and the product planned the bed as empty.
+    //
+    // This is a walk rather than a pure test because the claim is that the
+    // screen can be reached by pressing: the list itself, what it holds and what
+    // a name writes are all in `garden/already-growing.test.ts`.
+    await firstLaunch();
+    await press(USE_MY_LOCATION);
+    await waitFor(() => {
+      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+    });
+    await press(TYPE_A_POSTCODE);
+    await findTheTown();
+    await press(NEXT);
+    await press(OUTDOORS);
+    await answerUntilTheGrowingQuestion();
+    await press(ALREADY_GROWING_LABEL.yes);
+
+    // Saying yes opens the list in place, over the question rather than after
+    // it, which is the shape the escape route behind the shortlist already
+    // takes.
+    const [firstStanding] = screen.getAllByRole('button', { name: IT_IS_GROWING_HERE });
+    if (firstStanding === undefined) throw new Error('The list offered nothing to name.');
+    await userEvent.press(firstStanding);
+    await press(NEXT);
+
+    await answerUntilTheReadBack();
+    await press(THAT_IS_RIGHT);
+    await press(NEXT);
+    await answerTheQuestion();
+    await answerTheQuestion();
+    const [firstCrop] = screen.getAllByRole('checkbox');
+    if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
+    await userEvent.press(firstCrop);
+    await finishTheShortlist(1);
+
+    await waitFor(() => {
+      expect(planted).not.toBeNull();
+    });
+    const plantings = planted?.spaces[0]?.plantings ?? [];
+    // Two plants in one bed: the one that was already standing there and the
+    // one the gardener chose to sow. The gardener is stating a fact about a bed
+    // they are looking at, so the first is `active` and started today.
+    expect(plantings).toHaveLength(2);
+    expect(plantings[0]?.status).toBe('active');
+    expect(plantings[0]?.source).toBe('seedling');
+    expect(plantings[1]?.status).toBe('planned');
+  });
+
+  it('plants the count the gardener pressed, and not the one a list could hold', async () => {
+    await firstLaunch();
+    await press(USE_MY_LOCATION);
+    await waitFor(() => {
+      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+    });
+    await press(TYPE_A_POSTCODE);
+    await findTheTown();
+    await press(NEXT);
+    await press(OUTDOORS);
+
+    // The panel opens on one and every press above it is a press a gardener can
+    // make, so seven is reached by pressing rather than by seeding an answer.
+    await answerUntilTheCount();
+    for (let standing = COUNT_OPENS_AT; standing < SEVEN_OF_THEM; standing += 1) {
+      await press(ONE_MORE);
+    }
+
+    await answerUntilTheReadBack();
+    await press(THAT_IS_RIGHT);
+    await press(NEXT);
+    await answerTheQuestion();
+    await answerTheQuestion();
+
+    const [firstCrop] = screen.getAllByRole('checkbox');
+    if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
+    await userEvent.press(firstCrop);
+    await finishTheShortlist(1);
+
+    await waitFor(() => {
+      expect(planted).not.toBeNull();
+    });
+    expect(planted?.spaces[0]?.containers[0]?.quantity).toBe(SEVEN_OF_THEM);
   });
 });
 
@@ -332,15 +527,59 @@ describe('the compass, as it lands', () => {
       selected: false,
     });
   });
+
+  // The compass offered three bearings until 29 August 2026, so a gardener with
+  // a north-facing bed had no answer to give and nothing said why. The route
+  // under the compass was not it: "I am not sure" says the gardener does not
+  // know which way the bed faces, and this gardener knows exactly.
+  it('lets a north-facing bed be described, and says what that means for it', async () => {
+    await firstLaunch();
+    await press(USE_MY_LOCATION);
+    await waitFor(() => {
+      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+    });
+    await press(TYPE_A_POSTCODE);
+    await findTheTown();
+    await press(NEXT);
+    await press(OUTDOORS);
+    await answerUntilTheReadBack();
+    await press(THAT_IS_RIGHT);
+
+    await press(BEARING_NAME.north);
+
+    expect(screen.getByLabelText(BEARING_NAME.north).props['accessibilityState']).toMatchObject({
+      selected: true,
+    });
+    expect(screen.getByLabelText(BEARING_NAME.south).props['accessibilityState']).toMatchObject({
+      selected: false,
+    });
+    expect(screen.getByText(BEARING_MEANING.north)).toBeTruthy();
+  });
+});
+
+describe('the screen before the first question', () => {
+  it('says what stays as you set it, and asks nothing', async () => {
+    await openTheApp();
+    expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
+    expect(screen.getByText(THESE_THREE_STAY)).toBeTruthy();
+    // One control and no answer to give: the whole screen is a statement, so
+    // the only thing on it is the way on to the first real question.
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('leads to the first question, which is where the gardener lives', async () => {
+    await openTheApp();
+    await press(TELL_ME_WHERE_YOU_LIVE);
+    expect(screen.getByText(WHERE_DO_YOU_LIVE)).toBeTruthy();
+  });
+
+  it('draws no way back, because there is nowhere behind it', async () => {
+    await openTheApp();
+    expect(screen.queryByLabelText(BACK)).toBeNull();
+  });
 });
 
 describe('the first screen of all', () => {
-  it('draws no way back, because there is nowhere behind it', async () => {
-    await firstLaunch();
-    expect(screen.getByText(WHERE_DO_YOU_LIVE)).toBeTruthy();
-    expect(screen.queryByLabelText(BACK)).toBeNull();
-  });
-
   it('draws one the moment there is somewhere to go back to', async () => {
     await firstLaunch();
     await press(USE_MY_LOCATION);

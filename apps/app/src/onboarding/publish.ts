@@ -27,14 +27,27 @@ import { logFailure } from '../log';
  * database write happens after the garden is already safe on the phone and it
  * cannot fail the flow.
  *
- * **The screen still says nothing, and that is now a decision rather than an
+ * **The screen still says nothing, and that is a decision rather than an
  * obvious one.** This comment used to close on "nothing has been lost", which
  * was true when it was written and stopped being true on 14 August 2026:
- * `create_garden` arrived in `0017_garden_creation.sql`, the hosted project has
- * never had that migration, and the write has therefore failed for everybody
- * every time since. A garden that is only on a handset is lost with the
- * handset. What a gardener is told about that is the design system's to write
- * and no card draws the state, so
+ * `create_garden` arrived in `0017_garden_creation.sql`, the hosted project did
+ * not yet hold that migration, and the write therefore failed for everybody
+ * every time. A garden that is only on a handset is lost with the handset.
+ *
+ * **The migration is applied now, so a failure here is no longer that one.**
+ * Checked against the development project on 29 August 2026, with two read-only
+ * commands: `pnpm db:drift` reports it level on all 45 migrations, and an
+ * unauthenticated `POST /rest/v1/rpc/create_garden` answers `P0001
+ * create_garden needs a signed-in caller`, which is the function's own guard
+ * rather than a function PostgREST cannot find. So this write reaches a
+ * function that is there, and what is left is the ordinary failure a phone in a
+ * garden with no signal has. That is a fact about one hosted project on one
+ * day and it can change again in either direction, which is what `pnpm
+ * db:drift` exists to ask; the production project is a different answer and was
+ * 25 migrations behind on the same day.
+ *
+ * What a gardener is told about a write that did not land is still the design
+ * system's to write and no card draws the state, so
  * `docs/design-requests/2026-08-18-a-garden-that-did-not-reach-the-account.md`
  * asks for one and nothing here invents a sentence in the meantime. The
  * catch-up below is what gives that state an honest end, which is the one thing

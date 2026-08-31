@@ -204,8 +204,13 @@ export type GroundLayer =
       readonly kind: 'outdoor';
       /** How tall the sky band is. */
       readonly skyHeight: number;
-      /** Where the sun sits on its path, as a share of the scene's width. */
-      readonly sunShare: number;
+      /**
+       * Where the sun sits on its path, as a share of the track it runs on.
+       *
+       * Absent where the sun never crosses the sky this scene shows, which is a
+       * north-facing bed and nothing else. See `sunAlongTrackOf`.
+       */
+      readonly sunAlongTrack: number | undefined;
       /** True for a greenhouse, which is the sky with a glass frame over it. */
       readonly glazed: boolean;
     }
@@ -270,6 +275,27 @@ export interface PlotScene {
    * one fact nothing else on the screen knows.
    */
   readonly notDrawn: number;
+  /**
+   * Which containers those are, in the order the gardener added them.
+   *
+   * The count alone is what this carried until 25 August 2026, and a count is
+   * all a gardener could ever get: the picture said three more containers were
+   * not in it and there was nowhere at all to find out which three, so a bed of
+   * forty had containers on it that no surface in the app could reach. Nothing
+   * a gardener builds is out of reach because there is a lot of it, so the
+   * screen folds these into a panel of their own and every one of them is one
+   * tap away.
+   *
+   * The picture's own set, on the same reading `notDrawn` takes: a container the
+   * shortlist rung deliberately set aside is not in here, because that rung
+   * never meant to draw it and the panel of quiet containers already names it.
+   *
+   * A container is in here where any of its units went undrawn, so a group of
+   * three grow bags the box could fit two of is named once rather than counted
+   * as a third of a row. `notDrawn` counts the units, because that is what the
+   * picture ran out of room for.
+   */
+  readonly undrawn: readonly string[];
 }
 
 /**
@@ -295,96 +321,6 @@ export interface PlotInput {
   readonly drawnAs?: SceneSize;
 }
 
-/** Compass bearings that put the sun at each end of its path across the scene. */
-const SUNRISE_BEARING = 90;
-const SUNSET_BEARING = 270;
-
-/** The bearing a space faces when it is looking at the midday sun. */
-const MIDDAY_BEARING = 180;
-
-/** The two ends of the track, which are the edges of the scene the arc reaches. */
-const SUN_SHARE_AT_SUNRISE = 0;
-const SUN_SHARE_AT_SUNSET = 1;
-
-/**
- * Where the sun sits over a space that faces the midday sun.
- *
- * Read off the cards rather than derived. `garden-plot.html` puts the disc at
- * `cx 215.76` in a scene 348 wide and `garden-scale.html`'s rung one puts it at
- * `cx 206` in a scene 332 wide, and each is 0.62 of its own scene's width to the
- * digit. Neither card says the figure in words and south is the only bearing
- * either of them draws, so the position is taken from the two drawings that
- * agree on it. The app read the middle of the scene here until 20 August 2026,
- * which put the sun 42 units left of every specimen in the system.
- */
-const SUN_SHARE_AT_MIDDAY = 0.62;
-
-/**
- * Where it sits over a space nobody has been asked about.
- *
- * The middle of the scene, which is the top of the arc and claims nothing. The
- * midday share above is a claim about a bearing, so it is not the answer here.
- */
-const SUN_SHARE_UNASKED = 0.5;
-
-/** One run of the sun's track: the bearings it covers, and the share at each end. */
-interface SunRun {
-  readonly fromBearing: number;
-  readonly toBearing: number;
-  readonly fromShare: number;
-  readonly toShare: number;
-}
-
-/**
- * The two runs the track is read in.
- *
- * Two rather than one because midday is not halfway along it: the cards put the
- * midday sun at 0.62 of the scene and the ends of the track are its two edges,
- * so a single straight reading would miss every drawing in the system.
- */
-const MORNING: SunRun = {
-  fromBearing: SUNRISE_BEARING,
-  toBearing: MIDDAY_BEARING,
-  fromShare: SUN_SHARE_AT_SUNRISE,
-  toShare: SUN_SHARE_AT_MIDDAY,
-};
-const AFTERNOON: SunRun = {
-  fromBearing: MIDDAY_BEARING,
-  toBearing: SUNSET_BEARING,
-  fromShare: SUN_SHARE_AT_MIDDAY,
-  toShare: SUN_SHARE_AT_SUNSET,
-};
-
-/**
- * How far along one run of the track a bearing stands.
- *
- * @param bearing - The compass bearing, already inside the run.
- * @param run - The run to read it against.
- * @returns The share of the scene's width.
- */
-function alongTheTrack(bearing: number, run: SunRun): number {
-  const through = (bearing - run.fromBearing) / (run.toBearing - run.fromBearing);
-  return run.fromShare + (run.toShare - run.fromShare) * through;
-}
-
-/**
- * Where the sun sits, as a share of the scene's width.
- *
- * The space's own aspect and nothing else: a space facing east is looking at the
- * morning sun and a space facing west is looking at the evening one, so the sun
- * sits where the space is pointed. Midday is not halfway between the two,
- * because the cards put it at `SUN_SHARE_AT_MIDDAY`, so the track is read in two
- * runs that meet there.
- *
- * @param aspect - The compass bearing the space faces, or undefined.
- * @returns A share between 0 and 1.
- */
-function sunShareOf(aspect: number | undefined): number {
-  if (aspect === undefined) return SUN_SHARE_UNASKED;
-  const held = Math.min(SUNSET_BEARING, Math.max(SUNRISE_BEARING, aspect));
-  return alongTheTrack(held, held <= MIDDAY_BEARING ? MORNING : AFTERNOON);
-}
-
 /**
  * How far inside the scene's own edges the sun path stands, in scene units.
  *
@@ -403,6 +339,140 @@ const SUN_PATH_INSET = 18;
  * for the same reason.
  */
 const SUN_PATH_RISE = 22;
+
+/** Compass bearings that put the sun at each end of its path across the scene. */
+const SUNRISE_BEARING = 90;
+const SUNSET_BEARING = 270;
+
+/** The bearing a space faces when it is looking at the midday sun. */
+const MIDDAY_BEARING = 180;
+
+/**
+ * The bearing of a bed the sun never crosses the sky in front of.
+ *
+ * Nought degrees, which is what `BEARING_DEGREES` stores for north, and the one
+ * answer the track has no place on at all.
+ */
+const AWAY_FROM_THE_SUN_BEARING = 0;
+
+/**
+ * The two ends of the track, which are the two feet of the arc.
+ *
+ * Read along the track rather than along the scene, so a bearing at either end
+ * stands on the path the card draws. Both were the scene's own edges until
+ * 30 August 2026, which put each of them a whole inset outside its own arc with
+ * half the disc off the scene.
+ */
+const SUN_ALONG_TRACK_AT_SUNRISE = 0;
+const SUN_ALONG_TRACK_AT_SUNSET = 1;
+
+/**
+ * Where the sun sits over a space that faces the midday sun, as a share of the
+ * scene's own width.
+ *
+ * Read off the cards rather than derived. `garden-plot.html` puts the disc at
+ * `cx 215.76` in a scene 348 wide and `garden-scale.html`'s rung one puts it at
+ * `cx 206` in a scene 332 wide, and each is 0.62 of its own scene's width to the
+ * digit. The app read the middle of the scene here until 20 August 2026,
+ * which put the sun 42 units left of every specimen in the system.
+ */
+const SUN_SCENE_SHARE_AT_MIDDAY = 0.62;
+
+/**
+ * How far along the track one share of the scene's width stands.
+ *
+ * The two cards state midday as a share of the whole scene and every other
+ * position along the track the arc runs on, so the two frames meet here rather
+ * than in each figure. The track is the scene less an inset at each end, so a
+ * position `x` in scene units is `(x - inset) / (width - inset * 2)` along it.
+ *
+ * @param share - A share of the scene's own width.
+ * @returns The same place, as a share of the track.
+ */
+function alongTheTrackFromScene(share: number): number {
+  return (share * SCENE_WIDTH - SUN_PATH_INSET) / (SCENE_WIDTH - SUN_PATH_INSET * 2);
+}
+
+/** Where the sun sits over a space facing the midday sun, along its own track. */
+const SUN_ALONG_TRACK_AT_MIDDAY = alongTheTrackFromScene(SUN_SCENE_SHARE_AT_MIDDAY);
+
+/**
+ * Where it sits over a space nobody has been asked about.
+ *
+ * The peak of the arc, which is 174 in the card's own scene and claims nothing.
+ * The midday figure above is a claim about a bearing, so it is not the answer
+ * here, and neither is the silence a north-facing bed draws: that one is a fact
+ * about where the sun goes and this one is nobody having said.
+ */
+const SUN_ALONG_TRACK_UNASKED = 0.5;
+
+/** One run of the sun's track: the bearings it covers, and the share at each end. */
+interface SunRun {
+  readonly fromBearing: number;
+  readonly toBearing: number;
+  readonly fromShare: number;
+  readonly toShare: number;
+}
+
+/**
+ * The two runs the track is read in.
+ *
+ * Two rather than one because midday is not halfway along it: the cards put the
+ * midday sun at 0.62 of the scene and the ends of the track are the two feet of
+ * the arc, so a single straight reading would miss every drawing in the system.
+ */
+const MORNING: SunRun = {
+  fromBearing: SUNRISE_BEARING,
+  toBearing: MIDDAY_BEARING,
+  fromShare: SUN_ALONG_TRACK_AT_SUNRISE,
+  toShare: SUN_ALONG_TRACK_AT_MIDDAY,
+};
+const AFTERNOON: SunRun = {
+  fromBearing: MIDDAY_BEARING,
+  toBearing: SUNSET_BEARING,
+  fromShare: SUN_ALONG_TRACK_AT_MIDDAY,
+  toShare: SUN_ALONG_TRACK_AT_SUNSET,
+};
+
+/**
+ * How far along one run of the track a bearing stands.
+ *
+ * @param bearing - The compass bearing, already inside the run.
+ * @param run - The run to read it against.
+ * @returns The share of the scene's width.
+ */
+function alongTheTrack(bearing: number, run: SunRun): number {
+  const through = (bearing - run.fromBearing) / (run.toBearing - run.fromBearing);
+  return run.fromShare + (run.toShare - run.fromShare) * through;
+}
+
+/**
+ * Where the sun sits, as a share of its own track.
+ *
+ * The space's own aspect and nothing else: a space facing east is looking at the
+ * morning sun and a space facing west is looking at the evening one, so the sun
+ * sits where the space is pointed. Midday is not halfway between the two,
+ * because the cards put it at `SUN_SCENE_SHARE_AT_MIDDAY`, so the track is read
+ * in two runs that meet there.
+ *
+ * **A north-facing bed draws no disc at all.** `garden-plot.html` and
+ * `garden-scale.html` published the whole set of positions on 30 August 2026,
+ * and north's is none: the sun passes to the south of the bed, so it never
+ * crosses the sky the scene shows and there is nothing there to draw. A low
+ * figure would be the picture claiming the sun skims that horizon, and the
+ * unasked reading is not it either, because that one means nobody was asked.
+ * The app clamped north to the sunrise end until that day, which drew a bed the
+ * sun passes behind exactly where it drew one looking at the morning sun.
+ *
+ * @param aspect - The compass bearing the space faces, or undefined.
+ * @returns A share of the track, or undefined where the sun never crosses it.
+ */
+function sunAlongTrackOf(aspect: number | undefined): number | undefined {
+  if (aspect === undefined) return SUN_ALONG_TRACK_UNASKED;
+  if (aspect === AWAY_FROM_THE_SUN_BEARING) return undefined;
+  const held = Math.min(SUNSET_BEARING, Math.max(SUNRISE_BEARING, aspect));
+  return alongTheTrack(held, held <= MIDDAY_BEARING ? MORNING : AFTERNOON);
+}
 
 /**
  * The track the sun crosses the sky band on.
@@ -428,8 +498,8 @@ export interface SunPathArc {
  *
  * The path is the sun's whole day rather than where the sun is in it, so it is
  * the same arc whichever way the space faces: the card draws one track and
- * moves the disc along the band under it, which is what `sunShareOf` above
- * already decides. That is why this reads the sky band and nothing else.
+ * moves the disc along it, which is what `sunAlongTrackOf` above already
+ * decides. That is why this reads the sky band and nothing else.
  *
  * @param width - The scene's width, in its own coordinate space.
  * @param skyHeight - How tall the sky band is, which is where the horizon sits.
@@ -470,7 +540,7 @@ function groundOf(space: GardenSpace): GroundLayer {
       return {
         kind: 'outdoor',
         skyHeight: SKY_HEIGHT,
-        sunShare: sunShareOf(space.aspect_degrees),
+        sunAlongTrack: sunAlongTrackOf(space.aspect_degrees),
         glazed: exposure === 'greenhouse',
       };
     default:
@@ -1185,5 +1255,28 @@ export function plotScene(input: PlotInput): PlotScene {
     ground,
     containers,
     notDrawn: drawn.length - containers.length,
+    undrawn: undrawnOf(drawn, containers),
   };
+}
+
+/**
+ * Which containers the picture meant to draw and did not finish drawing.
+ *
+ * Counted per container rather than per unit, because the panel that names them
+ * lists containers: a group of three grow bags is one row of that panel whether
+ * the box fitted none of them or two.
+ *
+ * @param meant - The units the picture set out to draw, in the gardener's order.
+ * @param placed - The units it fitted.
+ * @returns The identifiers, in that same order.
+ */
+function undrawnOf(
+  meant: readonly ContainerUnit[],
+  placed: readonly PlacedContainer[],
+): readonly string[] {
+  const wanted = new Map<string, number>();
+  for (const unit of meant) wanted.set(unit.container.id, (wanted.get(unit.container.id) ?? 0) + 1);
+  const drawn = new Map<string, number>();
+  for (const one of placed) drawn.set(one.containerId, (drawn.get(one.containerId) ?? 0) + 1);
+  return [...wanted].filter(([id, units]) => (drawn.get(id) ?? 0) < units).map(([id]) => id);
 }

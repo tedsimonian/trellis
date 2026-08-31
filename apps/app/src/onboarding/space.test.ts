@@ -1,3 +1,4 @@
+import type { StartingRoute } from '@trellis/task-engine';
 import { defaultUnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
@@ -35,6 +36,7 @@ const OUTDOOR: CompletedAnswers = {
   lengthBandId: lengthBands('metric')[1]?.id ?? '',
   widthBandId: lengthBands('metric')[0]?.id ?? '',
   depthBandId: depthBands('metric')[2]?.id ?? '',
+  sunHours: '6h_to_8h',
   beside: 'one_side',
   above: 'open_sky',
   aspect: 'south',
@@ -53,6 +55,44 @@ function build(answers: CompletedAnswers, units = METRIC) {
     catalogue: CROP_CATALOGUE,
   });
 }
+
+describe('what is already growing in it', () => {
+  it('stands the named crops in the container as plants, not as picks', () => {
+    // The gardener is stating a fact about a bed they are looking at, so the
+    // plant is `active` and started today rather than `planned`. See
+    // `garden/already-growing.ts` for the whole of that reading.
+    const space = build({ ...OUTDOOR, picks: [], growing: ['radish', 'lettuce'] });
+
+    expect(space.plantings.map((planting) => planting.crop_slug)).toStrictEqual([
+      'radish',
+      'lettuce',
+    ]);
+    for (const planting of space.plantings) {
+      expect(planting.status).toBe('active');
+      expect(planting.source).toBe('seedling');
+      expect(planting.started_on).toBe(PLANNED_ON);
+      expect(planting.container_id).toBe(space.containers[0]?.id);
+    }
+  });
+
+  it('divides the container between what is standing and what is chosen alike', () => {
+    // Three crops in one bed are three thirds of it whether they are standing
+    // there or are still a packet of seed, so both counts read the whole set.
+    const alone = build({ ...OUTDOOR, picks: ['radish'], growing: [] });
+    const shared = build({ ...OUTDOOR, picks: ['radish'], growing: ['lettuce', 'spinach'] });
+    const radishAlone = alone.plantings.find((one) => one.crop_slug === 'radish');
+    const radishShared = shared.plantings.find((one) => one.crop_slug === 'radish');
+
+    expect(shared.plantings).toHaveLength(3);
+    expect(radishShared?.quantity).toBeLessThan(radishAlone?.quantity ?? 0);
+    const counts = new Set(shared.plantings.map((one) => one.quantity));
+    expect(counts.size).toBeLessThanOrEqual(shared.plantings.length);
+  });
+
+  it('leaves the space exactly as it was where nothing was named', () => {
+    expect(build({ ...OUTDOOR, growing: [] }).plantings).toStrictEqual(build(OUTDOOR).plantings);
+  });
+});
 
 describe('what the gardener said, in the shape the schema holds', () => {
   it('takes the purpose through, because the shortlist is its reader', () => {
@@ -118,6 +158,47 @@ describe('what the gardener said, in the shape the schema holds', () => {
     // two tables are chosen per unit system rather than converted.
     expect(build(OUTDOOR).containers[0]?.volume_l).toBe(375);
     expect(build(imperial, IMPERIAL).containers[0]?.volume_l).toBeCloseTo(318.56, 1);
+  });
+});
+
+describe('how many plants a first planting holds', () => {
+  /**
+   * The bed those answers describe: 1.5 m by 1 m by 25 cm, twice over, which is
+   * 375 litres each and 3 square metres of ground between them. Every figure
+   * below is that area over the crop's own published standing spacing, and the
+   * spacing is read back out of the catalogue in the same test that uses it, so
+   * a re-curation fails here rather than quietly changing how much seed a
+   * gardener is asked to buy. See `plantCountFor` in `@trellis/task-engine`.
+   */
+  it('derives it from the bed and the crop, rather than starting at one', () => {
+    expect(CROP_CATALOGUE['radish']?.sowing.spacing_in_row_cm?.max).toBe(10.2);
+    // 30,000 square centimetres over a 10.2 by 10.2 square is 288.4 plants.
+    expect(build(OUTDOOR).plantings[0]?.quantity).toBe(288);
+  });
+
+  it('gives a crop that stands further apart far fewer of the same bed', () => {
+    expect(CROP_CATALOGUE['cherry-tomato']?.sowing.spacing_in_row_cm?.max).toBe(61);
+    // The same 30,000 over 61 squared is 8.0.
+    const space = build({ ...OUTDOOR, picks: ['cherry-tomato'] });
+    expect(space.plantings[0]?.quantity).toBe(8);
+  });
+
+  it('shares one bed between the crops the gardener ticked for it', () => {
+    // Every pick goes into the one container this flow builds, so three crops
+    // take a third of the bed each rather than three beds' worth between them.
+    const space = build({ ...OUTDOOR, picks: ['radish', 'lettuce', 'cherry-tomato'] });
+    const counts = Object.fromEntries(
+      space.plantings.map((planting) => [planting.crop_slug, planting.quantity]),
+    );
+    expect(counts).toEqual({ radish: 96, lettuce: 10, 'cherry-tomato': 2 });
+  });
+
+  it('gives one plant per container where the container is not a box', () => {
+    // A pot states no length and no width, so nothing divides an area out of
+    // it. Two pots, two plants, and never a count nothing measured.
+    const pots = build({ ...OUTDOOR, containerKind: 'pot', count: 2 });
+    expect(pots.containers[0]?.volume_l).toBeUndefined();
+    expect(pots.plantings[0]?.quantity).toBe(2);
   });
 });
 
@@ -284,11 +365,79 @@ describe('where a planting of each crop was raised', () => {
     expect(space.plantings.map((planting) => planting.raised_under_cover)).toStrictEqual([false]);
   });
 
-  it('is absent on a planting onboarding writes for a crop the record does not settle', () => {
+  it('is absent on a planting onboarding writes for a crop nothing has answered', () => {
+    // Which is a garden written before the question existed, and is what every
+    // planting in the account still carries. The reading below is what settles
+    // one now.
     const space = build({ ...OUTDOOR, picks: ['broccoli'] });
 
     expect(space.plantings.map((planting) => planting.raised_under_cover)).toStrictEqual([
       undefined,
     ]);
+  });
+});
+
+describe('the sixteen the gardener now answers for themselves', () => {
+  /** The crops whose own record cannot settle where the seed went. */
+  const BOTH_ROUTES: readonly string[] = Object.values(CROP_CATALOGUE)
+    .filter((crop) => raisedUnderCoverFor(crop, 'seed') === undefined)
+    .map((crop) => crop.slug);
+
+  /** The answers, with one crop picked and one route settled for it. */
+  function answered(slug: string, route: StartingRoute): CompletedAnswers {
+    return {
+      ...OUTDOOR,
+      picks: [slug],
+      routes: [{ slug, route, asked: true }],
+    };
+  }
+
+  it('writes the tray onto every one of them when that is what was pressed', () => {
+    for (const slug of BOTH_ROUTES) {
+      const space = build(answered(slug, 'under_cover'));
+      expect(space.plantings[0]?.raised_under_cover, slug).toBe(true);
+      expect(space.plantings[0]?.source, slug).toBe('seed');
+    }
+  });
+
+  it('writes the bed onto every one of them when that is what was pressed', () => {
+    for (const slug of BOTH_ROUTES) {
+      const space = build(answered(slug, 'where_it_grows'));
+      expect(space.plantings[0]?.raised_under_cover, slug).toBe(false);
+      expect(space.plantings[0]?.source, slug).toBe('seed');
+    }
+  });
+
+  it('writes a bought plant where that is what was pressed, whatever the record sows', () => {
+    for (const slug of BOTH_ROUTES) {
+      const space = build(answered(slug, 'bought_plants'));
+      expect(space.plantings[0]?.source, slug).toBe('seedling');
+      expect(space.plantings[0]?.raised_under_cover, slug).toBe(true);
+    }
+  });
+
+  it('leaves none of them for a sowing job to settle months later', () => {
+    // The defect this closes: every one of these was written with the column
+    // absent, and whichever of the two sowing jobs the gardener answered first
+    // decided it, with nothing on any screen having asked.
+    for (const slug of BOTH_ROUTES) {
+      const space = build(answered(slug, 'under_cover'));
+      expect(space.plantings[0]?.raised_under_cover, slug).not.toBeUndefined();
+    }
+  });
+
+  it('answers a crop the record could already settle, without contradicting it', () => {
+    // A radish is only ever sown where it grows, so it is never asked about and
+    // the answer the flow carries agrees with the record.
+    const space = build(answered('radish', 'where_it_grows'));
+    expect(space.plantings[0]?.raised_under_cover).toBe(false);
+  });
+
+  it('honours a route the gardener chose against the record own reading', () => {
+    // The product suggests and never gates: a gardener who says they will buy
+    // radish plants gets a planting that says so, and the acquisition job that
+    // follows from it, rather than the sowing the record would have offered.
+    const space = build(answered('radish', 'bought_plants'));
+    expect(space.plantings[0]?.source).toBe('seedling');
   });
 });

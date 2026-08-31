@@ -163,6 +163,18 @@ function handleFor(season: Season): SeasonHandle {
     setPurpose: refuse,
     setSpaceName: refuse,
     setContainerLabel: refuse,
+    rest: refuse,
+    restContainer: refuse,
+    restWhileAway: refuse,
+    sayRestOffered: refuse,
+    sayStillTending: refuse,
+    setSun: refuse,
+    setFitting: refuse,
+    setContainerSize: refuse,
+    setContainerCount: refuse,
+    setContainerFilled: refuse,
+    addContainer: refuse,
+    movePlanting: refuse,
     setCount: refuse,
     addSpace: refuse,
     addPlanting: refuse,
@@ -172,6 +184,7 @@ function handleFor(season: Season): SeasonHandle {
     observe: refuse,
     work: refuse,
     settle: refuse,
+    pick: refuse,
     water: refuse,
     shade: refuse,
     grow: refuse,
@@ -179,6 +192,7 @@ function handleFor(season: Season): SeasonHandle {
     // Not refused: the day this test draws has no rebuilt plan behind it, so
     // the strip has nothing to write down, and a refusal here would fail on the
     // shape of the handle rather than on anything the test is about.
+    remove: () => undefined,
     sayPlanMoved: () => undefined,
     saveFailed: false,
   };
@@ -193,7 +207,12 @@ describe('the primary that answers a job', () => {
       <ThemeProvider>
         <SeasonContextForTests.Provider value={handleFor(job.season)}>
           <RecordProvider>
-            <TaskDetailScreen onClose={() => undefined} taskId={jobId} units={METRIC} />
+            <TaskDetailScreen
+              onClose={() => undefined}
+              onMovePlant={() => undefined}
+              taskId={jobId}
+              units={METRIC}
+            />
           </RecordProvider>
         </SeasonContextForTests.Provider>
       </ThemeProvider>,
@@ -214,8 +233,12 @@ describe('the primary that answers a job', () => {
         <SeasonContextForTests.Provider value={handleFor(job.season)}>
           <RecordProvider>
             <TasksScreen
+              onComingBack={() => undefined}
+              onOfferRest={() => undefined}
+              onMovePlant={() => undefined}
               onOpenGarden={() => undefined}
               onOpenTask={() => undefined}
+              onTakeOut={() => undefined}
               showing
               units={METRIC}
             />

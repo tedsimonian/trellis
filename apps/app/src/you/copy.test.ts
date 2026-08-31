@@ -1,4 +1,4 @@
-import { NOTIFICATION_POLICY } from '@trellis/domain';
+import { NOTIFICATION_POLICY, TEMPERATURE_UNIT_VALUES, UNIT_SYSTEM_VALUES } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -11,6 +11,7 @@ import {
   buildLine,
   commitLine,
   couldNotSaveSentence,
+  couldNotSaveUnitsSentence,
   digestCaption,
   digestLine,
   frostPromise,
@@ -21,6 +22,7 @@ import {
   spacesLine,
   zoneLine,
 } from './copy';
+import { settingValueLabel } from '../settings';
 import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, MESSAGES_PER_DAY, type Reach } from './reach';
 
 /**
@@ -171,6 +173,65 @@ describe('what the screen behind that row says', () => {
     expect(couldNotSaveSentence(SWITCHED_OFF).toLowerCase()).toContain(
       FROST_WARNINGS_ONLY.toLowerCase(),
     );
+  });
+});
+
+/** Both unit vocabularies crossed, which is every answer the two rows can hold. */
+const EVERY_UNIT_ANSWER = UNIT_SYSTEM_VALUES.flatMap((length) =>
+  TEMPERATURE_UNIT_VALUES.map((temperature) => ({ length, temperature })),
+);
+
+/** Every unit label a sentence names, in the order it names them. */
+function namedIn(sentence: string): string[] {
+  const labels = [...UNIT_SYSTEM_VALUES, ...TEMPERATURE_UNIT_VALUES].map(settingValueLabel);
+  return labels
+    .flatMap((label) => (sentence.includes(label) ? [{ label, at: sentence.indexOf(label) }] : []))
+    .sort((one, other) => one.at - other.at)
+    .map((found) => found.label);
+}
+
+describe('the card over the two unit rows', () => {
+  it('names what both rows read when the account would not take the press', () => {
+    // The same construction `component-surfaces.html` writes for its own
+    // failure specimen, with this screen's answer in it. Both settings are
+    // named because the pair goes to the account in one call, so naming the one
+    // that was pressed would be true about one row and silent about the other.
+    expect(couldNotSaveUnitsSentence({ length: 'metric', temperature: 'celsius' })).toBe(
+      'You read Metric and Celsius here. Your account has not taken that yet, and I will keep offering it.',
+    );
+    expect(couldNotSaveUnitsSentence({ length: 'imperial', temperature: 'fahrenheit' })).toBe(
+      'You read Imperial and Fahrenheit here. Your account has not taken that yet, and I will keep offering it.',
+    );
+  });
+
+  it('states them in the rows’ own words, so the two cannot drift apart', () => {
+    const mixed = { length: 'imperial', temperature: 'celsius' } as const;
+    const sentence = couldNotSaveUnitsSentence(mixed);
+
+    expect(sentence).toContain(settingValueLabel(mixed.length));
+    expect(sentence).toContain(settingValueLabel(mixed.temperature));
+  });
+
+  it('never says the press went back, because it did not', () => {
+    // The three sentences beside it belong to settings whose press is put back
+    // where the account still has it, so *and nothing has changed* is a fact
+    // those screens can see. A unit press is kept and stays owed, so the rows
+    // read what the gardener pressed and the same clause here would be false.
+    //
+    // It names exactly the two answers the rows read and no third value, because
+    // a second figure could only have come from somewhere this screen cannot
+    // see, and it asks for no second press, because the app offers the one it
+    // has again on its own.
+    for (const stored of EVERY_UNIT_ANSWER) {
+      const sentence = couldNotSaveUnitsSentence(stored);
+
+      expect(sentence.toLowerCase()).not.toContain('nothing has changed');
+      expect(sentence.toLowerCase()).not.toContain('try again');
+      expect(namedIn(sentence)).toStrictEqual([
+        settingValueLabel(stored.length),
+        settingValueLabel(stored.temperature),
+      ]);
+    }
   });
 });
 

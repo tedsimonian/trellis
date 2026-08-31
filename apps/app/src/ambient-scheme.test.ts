@@ -3,6 +3,7 @@ import { sunlightCeiling } from '@trellis/design-tokens/sunlight';
 import { describe, expect, it } from 'vitest';
 
 import {
+  allowedOverride,
   ambientFromBrightness,
   nextOverride,
   resolveScheme,
@@ -11,6 +12,7 @@ import {
   type AmbientOverride,
   type AmbientReading,
 } from './ambient-scheme';
+import { BRIGHT_LIGHT_VALUES } from './bright-light';
 import { THEME_CHOICE_VALUES } from './theme-choice';
 
 /** A lux reading, which is what Android's light sensor produces. */
@@ -144,5 +146,54 @@ describe('a failed ambient read', () => {
     const failed: AmbientReading = { kind: 'unavailable' };
     expect(resolveScheme('system', 'dark', nextOverride(null, failed))).toBe('dark');
     expect(resolveScheme('system', 'light', nextOverride(null, failed))).toBe('light');
+  });
+});
+
+describe('the gardener who said no to being overruled', () => {
+  /**
+   * `foundations-dark-theme.html` gives the bright-light row two answers and
+   * argues out loud for the second: "a rule nobody can turn off is a product
+   * deciding it knows better than the person holding the phone". Everything
+   * behind the rule is a model of a panel rather than a measurement of one
+   * gardener's eyes, and the same card says plainly that saying no is allowed to
+   * be the wrong answer.
+   */
+  it('draws the palette they asked for, in light the rule would have overruled them in', () => {
+    const inTheSun = overrideAfter([lux(LIGHT_ABOVE_LUX + 1)]);
+
+    expect(inTheSun).toBe('light');
+    expect(resolveScheme('dark', 'light', allowedOverride('keeps_your_theme', inTheSun))).toBe(
+      'dark',
+    );
+    expect(resolveScheme('dark', 'light', allowedOverride('switches_to_light', inTheSun))).toBe(
+      'light',
+    );
+  });
+
+  it('changes nothing whatever for a gardener the light was not overruling', () => {
+    // The card: "Bright light on a gardener who is already in light overrules
+    // nobody." There is nothing to gate, so both answers draw the same palette.
+    for (const answer of BRIGHT_LIGHT_VALUES) {
+      expect(
+        resolveScheme('light', 'dark', allowedOverride(answer, overrideAfter([lux(60_000)]))),
+      ).toBe('light');
+      expect(resolveScheme('system', 'dark', allowedOverride(answer, null))).toBe('dark');
+    }
+  });
+
+  it('lets the light decide again the moment they say yes, rather than a stale reading', () => {
+    // What the answer gates is whether the override decides anything, and never
+    // whether the sensor is listened to: the reading keeps following the light
+    // either way, so moving the row back is settled by the light the gardener is
+    // standing in now.
+    const indoors = overrideAfter([lux(LIGHT_ABOVE_LUX + 1), lux(DARK_BELOW_LUX - 1)]);
+    const outdoors = overrideAfter([lux(DARK_BELOW_LUX - 1), lux(LIGHT_ABOVE_LUX + 1)]);
+
+    expect(resolveScheme('dark', 'light', allowedOverride('switches_to_light', indoors))).toBe(
+      'dark',
+    );
+    expect(resolveScheme('dark', 'light', allowedOverride('switches_to_light', outdoors))).toBe(
+      'light',
+    );
   });
 });

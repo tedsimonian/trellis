@@ -154,6 +154,7 @@ function replayed(wire: WireSeededSeason): WireSeededSeason {
     crops: seededCrops(),
     forecast: wire.forecast,
     today: FIRST_DAY,
+    answered: new Set(),
   });
 }
 
@@ -284,9 +285,15 @@ describe('where the gardener says the seed went', () => {
 
   it('is under cover where they answered the indoor sowing', () => {
     const wire = offeringAnIndoorSowing(chosenGarden());
+    // Basil's own, by name. A garden every plant of which was chosen in the
+    // middle of August is a garden of insistences, so the cherry tomato beside
+    // it now carries a real sowing under cover of its own; see `insisted.ts`.
     const indoor = wire.days
       .flatMap((day) => day.released)
-      .find((candidate) => candidate.family === 'sow.indoor');
+      .find(
+        (candidate) =>
+          candidate.family === 'sow.indoor' && candidate.planting_id === 'planting-basil',
+      );
     if (indoor === undefined) throw new Error('The plan offers no indoor sowing job.');
 
     const sowings = sowingsFrom(seasonFromWire(wire), [answered(indoor.id, dayAt(0))]);
@@ -378,7 +385,12 @@ describe('the plan a real gardener is holding, before and after a seed goes in',
     // Sowings, and the seed to make them with. A garden set up in mid August is
     // inside its radish window on its first morning, so the seed job stands
     // beside the sowing rather than behind it.
-    expect(familiesFrom(chosen)).toEqual(new Set(['sow.direct', 'acquire']));
+    //
+    // The sowing under cover is the cherry tomato, whose every window shut long
+    // before this garden was described. It is here because the gardener chose it
+    // anyway and the product honours that rather than planning nothing for it;
+    // see `packages/task-engine/src/insisted.ts`.
+    expect(familiesFrom(chosen)).toEqual(new Set(['sow.direct', 'sow.indoor', 'acquire']));
     expect(daysWithWork(chosen)).toBeLessThan(chosen.days.length);
   });
 
@@ -410,6 +422,7 @@ describe('the plan a real gardener is holding, before and after a seed goes in',
       crops: seededCrops(),
       forecast: chosen.forecast,
       today: later,
+      answered: new Set(),
     });
 
     expect(rebuilt.days.filter((day) => day.date < later)).toEqual(

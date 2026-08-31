@@ -3,6 +3,9 @@
   "functions": {
     "api/inngest.js": {
       "maxDuration": 300
+    },
+    "api/identity.js": {
+      "maxDuration": 30
     }
   }
 }

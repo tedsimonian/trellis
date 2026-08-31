@@ -13,11 +13,24 @@ import {
 } from './identity-store';
 import {
   postContainerLabel,
+  postContainerFilled,
+  postEmptyHandedPickings,
   postHardeningProgress,
   postJobDone,
+  postPlantingContainer,
   postPlantingCount,
   postPlantingCover,
   postPlantingEnded,
+  postSpaceSun,
+  postGreenhouseThermometer,
+  postGreenhouseVentilation,
+  postContainerSize,
+  postContainerQuantity,
+  postContainerResting,
+  postSpaceResting,
+  postRestOffer,
+  postRestWhileAway,
+  postStillTending,
   postPlantingWatered,
   postSupplyMark,
   postPlantingShadeUp,
@@ -25,6 +38,7 @@ import {
   postPlantingStage,
   postSpaceName,
   postSpacePurpose,
+  postStillPicking,
 } from './post-edit';
 import { readOwnSpaces } from './post-planting';
 import { publishEdits } from './publish-edit';
@@ -76,8 +90,10 @@ const STEPS = {
   forgetAccountName,
   setName: postSpaceName,
   setLabel: postContainerLabel,
+  setFilled: postContainerFilled,
   setPurpose: postSpacePurpose,
   setCount: postPlantingCount,
+  setContainer: postPlantingContainer,
   setSown: postPlantingSown,
   setStage: postPlantingStage,
   setCover: postPlantingCover,
@@ -86,7 +102,19 @@ const STEPS = {
   setWatered: postPlantingWatered,
   setHardened: postHardeningProgress,
   setShaded: postPlantingShadeUp,
+  setEmptyHanded: postEmptyHandedPickings,
+  setStillPicking: postStillPicking,
   setEnded: postPlantingEnded,
+  setSun: postSpaceSun,
+  setThermometer: postGreenhouseThermometer,
+  setVents: postGreenhouseVentilation,
+  setContainerSize: postContainerSize,
+  setContainerCount: postContainerQuantity,
+  setContainerResting: postContainerResting,
+  setResting: postSpaceResting,
+  recordRestWhileAway: postRestWhileAway,
+  recordRestOffer: postRestOffer,
+  setStillTending: postStillTending,
 };
 
 /** What one instance of this hook remembers between runs. */

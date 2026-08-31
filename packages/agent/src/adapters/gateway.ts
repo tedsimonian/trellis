@@ -6,6 +6,7 @@ import {
   createGateway,
   generateText,
   NoObjectGeneratedError,
+  NoOutputGeneratedError,
   Output,
   TypeValidationError,
 } from 'ai';
@@ -92,6 +93,15 @@ export interface ModelRequest {
    * chosen for the answer alone silently produces no answer at all.
    */
   readonly maxOutputTokens: number;
+  /**
+   * How much sampling variety the answer may have, where the caller has a view.
+   *
+   * Absent leaves the provider's own default, which is right for a call whose
+   * answer is prose and wrong for one whose answer is a classification: a
+   * veto-only gate with a fixed rule set and a strict schema has to be
+   * replayable before a verdict can be argued with. See `REVIEW_TEMPERATURE`.
+   */
+  readonly temperature?: number;
 }
 
 /**
@@ -147,6 +157,19 @@ interface GatewayRoutingMetadata {
   readonly gateway?: { readonly routing?: { readonly resolvedProvider?: unknown } };
 }
 
+/**
+ * The sampling setting, as a fragment of a call rather than a value.
+ *
+ * A fragment because the SDK's own options are exact: passing `temperature:
+ * undefined` is not the same as passing nothing, and only passing nothing
+ * leaves the provider's own default in place.
+ */
+function samplingFor(
+  request: ModelRequest,
+): { readonly temperature: number } | Record<never, never> {
+  return request.temperature === undefined ? {} : { temperature: request.temperature };
+}
+
 /** Which provider the gateway resolved the call to, where it said. */
 function resolvedProviderFrom(metadata: unknown): string | null {
   const resolved = (metadata as GatewayRoutingMetadata | undefined)?.gateway?.routing
@@ -167,19 +190,46 @@ function resolvedProviderFrom(metadata: unknown): string | null {
 const ANSI_ESCAPES = /\u001B\[[0-9;]*m/g;
 
 /**
+ * The three ways a model can fail its own contract rather than fail to be reached.
+ *
+ * `NoOutputGeneratedError` is the one that reads as a transport failure and is
+ * not. The SDK throws it from the `output` getter when a call came back with
+ * nothing on it, so the request was made, answered and billed, and what is
+ * missing is the model's own half. This product has watched exactly that
+ * happen: `openai/gpt-5-nano` returned an empty clause on every one of three
+ * weather-clause requests on 2026-08-13, because a reasoning model spends the
+ * output budget on reasoning before it writes anything.
+ *
+ * It was harmless while both kinds scored alike, and suite 4 made the line load
+ * bearing, so it is drawn correctly here rather than left as it was. Counting
+ * an empty answer as an outage is the same defect as counting an outage as a
+ * wrong answer, in the direction that flatters the model: it takes the round
+ * out of the denominator and lifts a score the model did not earn.
+ */
+function answeredItsOwnContractBadly(error: unknown): boolean {
+  return (
+    NoObjectGeneratedError.isInstance(error) ||
+    NoOutputGeneratedError.isInstance(error) ||
+    TypeValidationError.isInstance(error)
+  );
+}
+
+/**
  * Turns a thrown error into a stated failure.
  *
  * The distinction the two kinds draw is the one the caller acts on. A transport
  * failure may be worth a different model; an answer that did not satisfy the
  * schema is the model failing its own contract, and it is what drops a model a
- * tier when the probe suite sees it.
+ * tier when the probe suite sees it and what the judgement scorer counts as a
+ * wrong answer rather than as a round nobody was asked.
  */
 function failureFrom(error: unknown): AdapterFailure {
   const message = error instanceof Error ? error.message : String(error);
   const reason = message.replaceAll(ANSI_ESCAPES, '').trim();
-  const schemaFailure =
-    NoObjectGeneratedError.isInstance(error) || TypeValidationError.isInstance(error);
-  return { kind: schemaFailure ? 'output_rejected' : 'call_failed', reason };
+  return {
+    kind: answeredItsOwnContractBadly(error) ? 'output_rejected' : 'call_failed',
+    reason,
+  };
 }
 
 /**
@@ -199,6 +249,7 @@ export function createGatewayAdapter(apiKey: string = gatewayApiKey()): ModelAda
           system: request.system,
           prompt: request.prompt,
           maxOutputTokens: request.maxOutputTokens,
+          ...samplingFor(request),
           abortSignal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
         return ok({
@@ -218,6 +269,7 @@ export function createGatewayAdapter(apiKey: string = gatewayApiKey()): ModelAda
           system: request.system,
           prompt: request.prompt,
           maxOutputTokens: request.maxOutputTokens,
+          ...samplingFor(request),
           output: Output.object({ schema }),
           abortSignal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });

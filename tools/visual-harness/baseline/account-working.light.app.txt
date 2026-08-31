@@ -1,0 +1,14 @@
+picture sha256:7393548fc4db1a7c84e9f2d20dd2ce9de22eae8289c86df75da2a33e86ad26ef
+
+Account
+Signed in as
+harness@trellis.invalid
+You signed in with Google.
+This build
+Build 0
+From commit 0000000
+Notices
+The fonts, code and data behind the app
+Delete my account
+Everything goes, and none of it comes back
+Signing you out

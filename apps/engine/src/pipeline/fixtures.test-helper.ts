@@ -1,4 +1,4 @@
-import type { Task, TaskCandidate } from '@trellis/domain';
+import type { GardenSpace, Planting, Task, TaskCandidate } from '@trellis/domain';
 
 /**
  * The two shapes the pipeline tests are written against.
@@ -65,5 +65,90 @@ export function task(overrides: Partial<Task> = {}): Task {
     status: 'released',
     created_at: WINDOW_START,
     ...overrides,
+  };
+}
+
+/** The bed both `planting-1` and `planting-2` stand in. */
+const BED_ID = 'container-bed';
+
+/** A second bed, which one sheet of fleece and one watering can do not reach. */
+const OTHER_BED_ID = 'container-other-bed';
+
+/** One plant, with the fields the pipeline reads and nothing else invented. */
+function plant(id: string, cropSlug: string, containerId: string): Planting {
+  return {
+    id,
+    crop_slug: cropSlug,
+    container_id: containerId,
+    cultivar: undefined,
+    quantity: 4,
+    source: 'seed',
+    status: 'active',
+    current_stage_key: 'vegetative',
+    stage_entered_on: '2027-04-10',
+    started_on: '2027-04-05',
+    last_watered_on: undefined,
+    shade_up_until: undefined,
+    planting_year_index: 1,
+    hardening_off_days_done: 0,
+    last_hardened_off_on: undefined,
+    supply_marks: [],
+    jobs_done: [],
+    empty_handed_pickings: 0,
+  };
+}
+
+/**
+ * The space the pipeline fixtures belong to, with two beds in it.
+ *
+ * Revalidation pairs an open task with today's candidate through
+ * `jobSubjectKey`, which is the same call the duplicate rule makes, and only a
+ * space can answer it: two plants of different crops in one bed are one frost
+ * job and two watering jobs, and a plant in the other bed is neither.
+ */
+export function space(): GardenSpace {
+  return {
+    id: SPACE_ID,
+    name: 'Test bed',
+    exposure: 'outdoor',
+    placement: 'backyard',
+    location: {
+      label: 'Minneapolis, MN',
+      latitude: 44.98,
+      longitude: -93.26,
+      timezone: 'America/Chicago',
+      country: 'US',
+      admin1: 'Minnesota',
+      source: 'manual',
+    },
+    aspect_degrees: 180,
+    sun_hours_estimate: 7,
+    shade_level: 'light',
+    grow_light: 'none',
+    greenhouse: undefined,
+    greenhouse_readings: [],
+    containers: [
+      {
+        id: BED_ID,
+        kind: 'raised_bed',
+        label: 'test bed',
+        depth_cm: 30,
+        volume_l: 340,
+        quantity: 1,
+      },
+      {
+        id: OTHER_BED_ID,
+        kind: 'raised_bed',
+        label: 'other bed',
+        depth_cm: 30,
+        volume_l: 340,
+        quantity: 1,
+      },
+    ],
+    plantings: [
+      plant('planting-1', 'cherry-tomato', BED_ID),
+      plant('planting-2', 'radish', BED_ID),
+      plant('planting-3', 'lettuce', OTHER_BED_ID),
+    ],
   };
 }

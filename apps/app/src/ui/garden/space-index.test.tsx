@@ -1,8 +1,19 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { describe, expect, it, vi } from 'vitest';
 
-import { AT_THE_INDEX, GARDEN_HEADING, GROWING_QUIETLY, NEEDS_YOU_TODAY } from '../../garden/copy';
+import {
+  ADD_A_SPACE,
+  AT_THE_INDEX,
+  FIND_A_SPACE,
+  GARDEN_HEADING,
+  GROWING_QUIETLY,
+  NEEDS_YOU_TODAY,
+  NOTHING_BY_THAT_NAME,
+  NOTHING_BY_THAT_NAME_SENTENCE,
+  RESTING,
+} from '../../garden/copy';
+import { indexFound, type IndexSearch } from '../../garden/find';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import { plotScene } from '../../garden/plot';
 import type { GardenIndex, SpaceRow } from '../../garden/rows';
@@ -63,24 +74,44 @@ function rowOf(id: string, name: string, need: SpaceRow['need'], next: string | 
     need,
     next,
     nextDate: null,
+    resting: false,
   };
 }
 
 const ASKING = rowOf('asking', 'Back beds', { role: 'late', word: ASKING_WORD }, null);
 const QUIET = rowOf('quiet', 'Greenhouse', null, QUIET_WORD);
 
-const INDEX: GardenIndex = { asking: [ASKING], quiet: [QUIET], summary: null };
+const INDEX: GardenIndex = {
+  asking: [ASKING],
+  quiet: [QUIET],
+  resting: [],
+  summary: null,
+  spaces: 2,
+};
 
 /**
  * Draws the whole index in one palette.
  *
  * @param scheme - The palette to draw it in.
  */
-async function drawTheIndex(scheme: ColorScheme): Promise<void> {
+async function drawTheIndex(
+  scheme: ColorScheme,
+  onAdd: () => void = () => undefined,
+  index: GardenIndex = INDEX,
+  search: IndexSearch | null = null,
+  onFind: (typed: string) => void = () => undefined,
+): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
-      <SpaceIndex index={INDEX} onOpen={() => undefined} plantings={0} />
+      <SpaceIndex
+        index={index}
+        onAdd={onAdd}
+        onFind={onFind}
+        onOpen={() => undefined}
+        plantings={0}
+        search={search}
+      />
     </ThemeProvider>,
   );
 }
@@ -212,6 +243,30 @@ describe('the title over the garden index', () => {
   });
 });
 
+describe('the way in to adding a space', () => {
+  it('is drawn on the index, because the row that used to carry it is not', async () => {
+    // A garden of four spaces opens on this screen and draws no carousel row at
+    // all, so until 22 August 2026 the only add card in the app was unreachable
+    // from four spaces up and the garden froze at whatever size it had reached.
+    // `garden/screen.test.ts` holds the other half: that the tab always draws
+    // one of the two shapes.
+    await drawTheIndex('light');
+
+    expect(screen.getByRole('button', { name: ADD_A_SPACE })).toBeTruthy();
+  });
+
+  it('opens the flow that adds one', async () => {
+    let opened = 0;
+    await drawTheIndex('light', () => {
+      opened += 1;
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: ADD_A_SPACE }));
+
+    expect(opened).toBe(1);
+  });
+});
+
 describe('the pill at the right of the index bar', () => {
   it('names the surface without offering to leave it', async () => {
     // The index is the top of the garden ladder, so the pill states where the
@@ -221,5 +276,89 @@ describe('the pill at the right of the index bar', () => {
 
     expect(screen.getByText(AT_THE_INDEX)).toBeTruthy();
     expect(screen.queryByRole('button', { name: AT_THE_INDEX })).toBeNull();
+  });
+});
+
+describe.each(SCHEMES)('the beds at rest on the index, in %s', (scheme) => {
+  /** One row for a bed that is resting, which is a group of its own. */
+  const RESTED = { ...rowOf('rested', 'Front beds', null, null), resting: true };
+
+  /** The same index with a resting bed under the other two groups. */
+  const WITH_A_RESTED_BED: GardenIndex = { ...INDEX, resting: [RESTED] };
+
+  it('draws them last, under everything the garden is still being asked about', async () => {
+    await drawTheIndex(scheme, () => undefined, WITH_A_RESTED_BED);
+
+    expect(screen.getByText(RESTING)).toBeTruthy();
+    expect(screen.getByText(RESTED.name)).toBeTruthy();
+  });
+
+  it('draws no such heading at all where no bed is resting', async () => {
+    await drawTheIndex(scheme);
+
+    expect(screen.queryByText(RESTING)).toBeNull();
+  });
+
+  it('marks the drawing dashed, the same mark the carousel card carries', async () => {
+    await drawTheIndex(scheme, () => undefined, WITH_A_RESTED_BED);
+
+    expect(styleOf(thumbnailOf(RESTED))).toMatchObject({
+      borderStyle: 'dashed',
+      borderColor: color('border.strong', scheme),
+    });
+  });
+
+  it('leaves a bed being tended with no dash on it', async () => {
+    await drawTheIndex(scheme, () => undefined, WITH_A_RESTED_BED);
+
+    expect(styleOf(thumbnailOf(QUIET))['borderStyle']).toBeUndefined();
+  });
+});
+
+describe('the field that finds one bed', () => {
+  /** The field, built by the module that decides it rather than typed out here. */
+  function fieldFor(typed: string): { index: GardenIndex; search: IndexSearch | null } {
+    return indexFound('largeIndex', INDEX, typed);
+  }
+
+  it('is drawn where the rung has one', async () => {
+    const { index, search } = fieldFor('');
+    await drawTheIndex('light', () => undefined, index, search);
+
+    expect(screen.getByLabelText(FIND_A_SPACE)).toBeTruthy();
+    // Every row, because nothing has been typed yet.
+    expect(screen.getByText(ASKING.name)).toBeTruthy();
+    expect(screen.getByText(QUIET.name)).toBeTruthy();
+  });
+
+  it('is not drawn on a rung that has none', async () => {
+    await drawTheIndex('light');
+
+    expect(screen.queryByLabelText(FIND_A_SPACE)).toBeNull();
+  });
+
+  it('hands what is typed straight back out, and draws the rows it left', async () => {
+    const typed = vi.fn();
+    const { index, search } = fieldFor('green');
+    await drawTheIndex('light', () => undefined, index, search, typed);
+
+    // The one row that answers, and not the one that does not.
+    expect(screen.getByText(QUIET.name)).toBeTruthy();
+    expect(screen.queryByText(ASKING.name)).toBeNull();
+
+    await fireEvent.changeText(screen.getByLabelText(FIND_A_SPACE), 'back');
+    expect(typed).toHaveBeenCalledWith('back');
+  });
+
+  it('says nothing is called that, and keeps the field to type again in', async () => {
+    const { index, search } = fieldFor('orchard');
+    await drawTheIndex('light', () => undefined, index, search);
+
+    expect(screen.getByText(NOTHING_BY_THAT_NAME)).toBeTruthy();
+    expect(screen.getByText(NOTHING_BY_THAT_NAME_SENTENCE)).toBeTruthy();
+    // The way out is the field itself, so the state carries no control of its
+    // own, and the one control this screen always has is still under it.
+    expect(screen.getByLabelText(FIND_A_SPACE)).toBeTruthy();
+    expect(screen.getByText(ADD_A_SPACE)).toBeTruthy();
   });
 });

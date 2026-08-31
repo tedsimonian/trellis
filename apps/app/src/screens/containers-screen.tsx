@@ -1,0 +1,182 @@
+import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
+import { StyleSheet, Text, View } from 'react-native';
+
+import type { ContainerGroup, ContainerList, ContainerRow } from '../garden/containers';
+import { BACK_FROM_CONTAINERS } from '../garden/copy';
+import { textStyle, useThemed } from '../theme';
+import { OutlineButton } from '../ui/controls';
+import { PickGroup, PickRow, type PickRowProps } from '../ui/pick-row';
+import { PushedScreen } from '../ui/pushed-screen';
+
+/**
+ * What there is in a bed to plant in, and what one of those things is.
+ *
+ * `garden-containers.html` draws both, and they are one file because they are
+ * the same frame with the same row primitive in it: a list of what the bed
+ * holds with the way in to adding one pinned under it, and one container's own
+ * answers grouped the way the space's own settings group theirs.
+ *
+ * Neither decides anything. `garden/containers.ts` answers what every row says
+ * and which of them open something, so the reason a kind cannot change is on the
+ * row rather than in a branch here.
+ */
+
+function createStyles(scheme: ColorScheme) {
+  return StyleSheet.create({
+    // The gap between one group and the next, which is the gap the space's own
+    // settings draw between theirs. The first group pays none of it, so the
+    // style is left off rather than overridden with a zero: nothing in the
+    // design system names that figure, and a literal here is a size that cannot
+    // move when the system moves.
+    group: {
+      paddingTop: tokens.space.md,
+    },
+    // The heading over the list, at the step this system gives the one thing a
+    // screen exists to say.
+    heading: {
+      ...textStyle('actionTitle'),
+      color: color('text.primary', scheme),
+      paddingBottom: tokens.space.sm,
+    },
+  });
+}
+
+/** Both palettes, built once at module load. */
+const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
+
+/** What pressing each row of a container's own screen does. */
+export interface ContainerActs {
+  /** Opens the four counts, which is onboarding's own count question. */
+  readonly onCount: () => void;
+  /** Opens the naming screen for this container. */
+  readonly onLabel: () => void;
+  /** Opens the bands one of the three size answers is asked in. */
+  readonly onSize: (dimension: 'length' | 'width' | 'depth') => void;
+  /** Turns the fill answer over, which is one press and no screen. */
+  readonly onFilled: () => void;
+  /** Opens whether the product is planning for this group at all. */
+  readonly onResting: () => void;
+  /** Opens the confirmation that takes the group out. */
+  readonly onRemove: () => void;
+}
+
+/**
+ * One row of a container's own screen.
+ *
+ * A row that opens nothing is handed no `onPress`, which is what draws it as a
+ * statement rather than as a control that answers a press with silence. The two
+ * that do that are the kind, which is fixed for the life of the container, and
+ * the last group in a bed, which cannot be taken out because a bed with nothing
+ * to plant in is a bed the flows that add a plant cannot use.
+ *
+ * @param row - What the pure module decided.
+ * @param acts - What each kind of press does.
+ * @returns The row.
+ */
+function rowFor(row: ContainerRow, acts: ContainerActs): PickRowProps {
+  const { label, caption } = row;
+  switch (row.kind) {
+    case 'stated':
+      return { label, caption };
+    case 'count':
+      return { label, caption, onPress: acts.onCount };
+    case 'label':
+      return { label, caption, onPress: acts.onLabel };
+    case 'size':
+      return {
+        label,
+        caption,
+        onPress: () => {
+          acts.onSize(row.dimension);
+        },
+      };
+    case 'filled':
+      return { label, caption, onPress: acts.onFilled };
+    case 'resting':
+      return { label, caption, onPress: acts.onResting };
+    case 'remove':
+      return row.canGo ? { label, caption, onPress: acts.onRemove } : { label, caption };
+  }
+}
+
+/**
+ * The list of what a bed holds, with the way in to adding one under it.
+ *
+ * @param props.title - What the gardener calls the bed, which the bar carries.
+ * @param props.list - What `containerList` decided.
+ * @param props.onOpen - What pressing a row does, which is to open that container.
+ * @param props.onAdd - What the control under the list does.
+ * @param props.onBack - The way back to the space's own settings.
+ */
+export function ContainerListScreen({
+  title,
+  list,
+  onOpen,
+  onAdd,
+  onBack,
+}: {
+  readonly title: string;
+  readonly list: ContainerList;
+  readonly onOpen: (containerId: string) => void;
+  readonly onAdd: () => void;
+  readonly onBack: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <PushedScreen
+      backLabel={BACK_FROM_CONTAINERS}
+      foot={<OutlineButton label={list.add} onPress={onAdd} />}
+      listed
+      onBack={onBack}
+      title={title}
+    >
+      <View>
+        <Text style={styles.heading}>{list.heading}</Text>
+        {list.rows.map((row, index) => (
+          <PickRow
+            caption={row.caption}
+            divided={index > 0}
+            key={row.containerId}
+            label={row.label}
+            onPress={() => {
+              onOpen(row.containerId);
+            }}
+          />
+        ))}
+      </View>
+    </PushedScreen>
+  );
+}
+
+/**
+ * One container's own screen.
+ *
+ * @param props.title - What the gardener calls the container, in the bar.
+ * @param props.groups - What `containerScreen` decided.
+ * @param props.acts - What each kind of press does.
+ * @param props.onBack - The way back to the list.
+ */
+export function ContainerScreen({
+  title,
+  groups,
+  acts,
+  onBack,
+}: {
+  readonly title: string;
+  readonly groups: readonly ContainerGroup[];
+  readonly acts: ContainerActs;
+  readonly onBack: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <PushedScreen backLabel={BACK_FROM_CONTAINERS} listed onBack={onBack} title={title}>
+      <View>
+        {groups.map((group, index) => (
+          <View key={group.heading} style={index === 0 ? undefined : styles.group}>
+            <PickGroup label={group.heading} rows={group.rows.map((row) => rowFor(row, acts))} />
+          </View>
+        ))}
+      </View>
+    </PushedScreen>
+  );
+}

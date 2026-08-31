@@ -6,7 +6,7 @@
     "**/api/*.{ts,tsx,js}",
     "**/*.harness.{ts,tsx}"
   ],
-  "ignoreUnresolvedImports": ["../dist/inngest.js"],
+  "ignoreUnresolvedImports": ["../dist/inngest.js", "../dist/identity.js"],
   "workspaces": {
     "patterns": ["apps/*", "packages/*", "tools/*"]
   },

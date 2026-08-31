@@ -40,6 +40,13 @@ import {
  * second is the one the diary reads and the one the outbox sends, and it is why
  * a confirmation carries no diary lines of its own.
  *
+ * **The question of which day is asked against the day the gardener is standing
+ * in, which is the day on the screen.** The Tasks screen fell back to the last
+ * day the plan reached until 25 August 2026, and a job whose window closed in
+ * that fallback day still looked open, so nothing was asked and the answer was
+ * filed on the real today regardless. The screen shows today now, so there is
+ * one instant and one day: see `DayScreen.at`.
+ *
  * **A question about a plant is answered about itself, and there is no day to
  * ask for.** Nothing sits underneath it: the fact is where the plant stands, and
  * a plant is not a task. So one answer is filed, against the question, on today.
@@ -87,6 +94,31 @@ export interface Answering {
    * Which jobs offer it is `day/last-of-it.ts`, and neither footer decides.
    */
   readonly finish: () => void;
+  /**
+   * The gardener saying the crop is finished, on the question that asks.
+   *
+   * The same completion `finish` files, and for the same reason: the flag on it
+   * is the gardener having said a plant is over, and `season/picking.ts` reads
+   * it to end the plant. What it does not do is take the plant out, which is a
+   * second question with a second answer; `voice-is-it-finished.html` is
+   * emphatic that the two are different and that a gardener leaving a bolted
+   * crop standing for the seed answers yes to the first and no to the second.
+   * The screen opens the confirmation after this, and it is that screen's own
+   * answer which removes anything.
+   *
+   * No question of which day, for the reason a question about a plant asks none:
+   * what the gardener is reporting is what they can see now.
+   */
+  readonly sayFinished: () => void;
+  /**
+   * The gardener saying the crop is still going.
+   *
+   * A completion without the flag, which is the whole of the difference. It is
+   * kept rather than discarded because saying no has to mean something: the day
+   * is written on the plant and it is what stops the same question coming back
+   * off the calendar next week.
+   */
+  readonly sayMoreToCome: () => void;
   /** The quiet one. Deferral is the pressure valve, so it is always there. */
   readonly defer: () => void;
   /** One of the three answers to the question of which day. */
@@ -155,21 +187,21 @@ function observationDraft(question: Task, degree: ConfirmationDegree, today: str
  * underneath it, and the picker it opens lists that job's days and not its own.
  *
  * @param subject - What an answer would be filed against, or null.
- * @param at - The instant the surface is being drawn at.
+ * @param answeringAt - The instant the gardener is answering at.
  * @param today - Today, as the phone's own calendar states it.
  * @param picking - True while the bounded list of days is up.
  * @returns The picker and whether the window has closed.
  */
 function stateOf(
   subject: Task | null,
-  at: Date,
+  answeringAt: Date,
   today: string,
   picking: boolean,
 ): Pick<Answering, 'picker' | 'windowClosed'> {
   if (subject === null) return { picker: null, windowClosed: false };
   return {
     picker: picking ? completionPicker(subject, today) : null,
-    windowClosed: asksWhen(subject, at),
+    windowClosed: asksWhen(subject, answeringAt),
   };
 }
 
@@ -177,7 +209,8 @@ function stateOf(
  * Wires one job to the record.
  *
  * @param task - The job being answered, or null where the surface has none.
- * @param at - The instant the surface is being drawn at.
+ * @param answeringAt - The instant the gardener is answering at, which is the
+ *        day the screen is drawing. `DayScreen.at`.
  * @param today - Today, as the phone's own calendar states it.
  * @param onFiled - What happens once an answer has been filed, if anything. The
  *        day stays where it is and moves on to the next job; the detail view
@@ -186,7 +219,7 @@ function stateOf(
  */
 export function useAnswering(
   task: Task | null,
-  at: Date,
+  answeringAt: Date,
   today: string,
   onFiled?: () => void,
   confirmation?: Confirmation | null,
@@ -252,8 +285,35 @@ export function useAnswering(
     onFiled?.();
   };
 
+  /**
+   * Either answer to the question about a crop being finished.
+   *
+   * One helper rather than two, because the two answers differ in one flag: the
+   * gardener went out and looked either way, so both are a completion filed on
+   * today and both settle the card.
+   *
+   * @param finished - True where they said the crop is over.
+   */
+  const answerAboutThePlant = (finished: boolean): void => {
+    if (task === null) return;
+    record.append({
+      answer: 'done',
+      taskId: task.id,
+      effectiveOn: today,
+      answeredOn: today,
+      source: 'just-now',
+      // Absent rather than false, which is what the log's own schema asks for: the
+      // field is the gardener having said something, and a stored false would be a
+      // claim nobody made.
+      ...(finished ? { lastOfIt: true } : {}),
+    });
+    settle();
+    setFiled(null);
+    onFiled?.();
+  };
+
   return {
-    ...stateOf(subject, at, today, picking),
+    ...stateOf(subject, answeringAt, today, picking),
     asking,
     filed,
     done: () => {
@@ -261,7 +321,7 @@ export function useAnswering(
       // The question is only asked once the window has closed. A job finished
       // inside its window is filed on today and never asked, because asking
       // would make being on time cost more than being late.
-      if (asksWhen(subject, at)) setAsking(true);
+      if (asksWhen(subject, answeringAt)) setAsking(true);
       else file({ kind: 'just-now' });
     },
     finish: () => {
@@ -271,7 +331,7 @@ export function useAnswering(
       // so the flag is passed rather than held: React has not re-rendered yet
       // and reading the state this render was drawn with would file the plain
       // completion.
-      if (!asksWhen(subject, at)) {
+      if (!asksWhen(subject, answeringAt)) {
         record.append({
           answer: 'done',
           taskId: subject.id,
@@ -287,6 +347,12 @@ export function useAnswering(
       }
       setLastOfIt(true);
       setAsking(true);
+    },
+    sayFinished: () => {
+      answerAboutThePlant(true);
+    },
+    sayMoreToCome: () => {
+      answerAboutThePlant(false);
     },
     defer: () => {
       if (task === null) return;

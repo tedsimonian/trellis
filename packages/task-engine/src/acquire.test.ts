@@ -1,4 +1,9 @@
-import { SOWING_LOOKAHEAD_DAYS, formatIsoDate, type GardenSpace } from '@trellis/domain';
+import {
+  SOWING_LOOKAHEAD_DAYS,
+  dayAndShortMonth,
+  formatIsoDate,
+  type GardenSpace,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { ACQUISITION_LEAD_DAYS, IN_HAND_LEAD_DAYS } from './acquire.js';
@@ -108,7 +113,7 @@ describe('what an acquisition task is dated against', () => {
     const [seed] = acquisitionsOf(context, 'acquire.seed');
 
     expect(formatIsoDate(seed!.window_end)).toBe(RADISH_SEED_BY);
-    expect(seed!.slot_values['needed_by']).toBe(RADISH_SEED_BY);
+    expect(seed!.slot_values['needed_by']).toBe(dayAndShortMonth(RADISH_SEED_BY));
   });
 
   it('is genuinely earlier than the job it feeds, and not merely earlier than the sowing', async () => {
@@ -161,7 +166,7 @@ describe('what an acquisition task is dated against', () => {
     const context = await contextAt('2027-04-15', [planting({ id: 'p1', crop_slug: 'basil' })]);
     const [seed] = acquisitionsOf(context, 'acquire.seed');
 
-    expect(seed?.slot_values['needed_by']).toBe('2027-04-19');
+    expect(seed?.slot_values['needed_by']).toBe(dayAndShortMonth('2027-04-19'));
   });
 });
 
@@ -193,7 +198,7 @@ describe('how an acquisition task groups', () => {
     // have the gardener buy the same bed's worth of fill twice.
     expect(fill[0]?.slot_values['medium_volume']).toBe(FIXTURE_CONTAINER_LITRES);
     // Dated against the earlier of the two sowings the container is waiting on.
-    expect(fill[0]?.slot_values['needed_by']).toBe(BASIL_SEED_BY);
+    expect(fill[0]?.slot_values['needed_by']).toBe(dayAndShortMonth(BASIL_SEED_BY));
   });
 
   it('keeps the seed job and the fill job apart on the same planting', async () => {
@@ -228,7 +233,7 @@ describe('the support a fruiting crop will need', () => {
     const [support] = acquisitionsOf(context, 'acquire.support');
 
     expect(support).toBeDefined();
-    expect(support!.slot_values['needed_by']).toBe(TOMATO_SUPPORT_BY);
+    expect(support!.slot_values['needed_by']).toBe(dayAndShortMonth(TOMATO_SUPPORT_BY));
     expect(support!.justification.crop_fields).toContain(
       'sowing.transplant_weeks_relative_to_last_frost',
     );
@@ -314,6 +319,34 @@ describe('what the gardener has already said', () => {
     expect(acquisitionsOf(context, 'acquire.seed')).toHaveLength(1);
   });
 
+  it('treats a container the gardener said is already filled as filled', async () => {
+    const base = await contextAt('2027-03-01', [planting({ id: 'p1', crop_slug: 'basil' })]);
+    const context = withContainer(base, { already_filled: true });
+
+    // The gardener's own answer, given when they added the container. It is a
+    // different question from what is in it, and it is the one that stops the
+    // product asking somebody to go and fill a bed that has been full since
+    // March; see `0036_whether_a_container_is_already_filled.sql`.
+    expect(acquisitionsOf(context, 'acquire.growing_medium')).toHaveLength(0);
+    expect(acquisitionsOf(context, 'acquire.seed')).toHaveLength(1);
+  });
+
+  it('still asks a container the gardener said is not filled', async () => {
+    const base = await contextAt('2027-03-01', [planting({ id: 'p1', crop_slug: 'basil' })]);
+    const context = withContainer(base, { already_filled: false });
+
+    expect(acquisitionsOf(context, 'acquire.growing_medium')).toHaveLength(1);
+  });
+
+  it('still asks a container written before anybody could be asked', async () => {
+    const base = await contextAt('2027-03-01', [planting({ id: 'p1', crop_slug: 'basil' })]);
+    const context = withContainer(base, { already_filled: undefined });
+
+    // Absent is nobody having said rather than an answer, so it raises the job
+    // exactly as every garden written before the column existed already did.
+    expect(acquisitionsOf(context, 'acquire.growing_medium')).toHaveLength(1);
+  });
+
   it('states no quantity for a container whose volume nobody recorded', async () => {
     const base = await contextAt('2027-03-01', [planting({ id: 'p1', crop_slug: 'basil' })]);
     const context = withContainer(base, { volume_l: undefined });
@@ -366,7 +399,7 @@ describe('what an acquisition task says', () => {
 
     expect(task.headline).toBe('Find seed for the radish');
     expect(task.card_body).toContain('40 plants');
-    expect(task.card_body).toContain(RADISH_SEED_BY);
+    expect(task.card_body).toContain(dayAndShortMonth(RADISH_SEED_BY));
   });
 
   it('names the support and counts one for every plant', async () => {
@@ -378,7 +411,7 @@ describe('what an acquisition task says', () => {
 
     expect(task.headline).toBe('Find a stake for the cherry tomato');
     expect(task.card_body).toContain('6 plants');
-    expect(task.card_body).toContain(TOMATO_SUPPORT_BY);
+    expect(task.card_body).toContain(dayAndShortMonth(TOMATO_SUPPORT_BY));
     expect(support!.justification.crop_fields).toContain('suitability.support_required');
   });
 

@@ -1,6 +1,8 @@
-import type { ZoneSource } from '@trellis/domain';
+import type { UnitPreferences, WeeklyTimeBudget, ZoneSource } from '@trellis/domain';
 
+import type { BrightLightChoice } from '../bright-light';
 import { capitalised, countWord } from '../day/copy';
+import { settingValueLabel } from '../settings';
 import { MESSAGES_PER_DAY, type Reach } from './reach';
 
 /**
@@ -23,17 +25,54 @@ import { MESSAGES_PER_DAY, type Reach } from './reach';
 /** The title in the app bar. */
 export const YOU_TITLE = 'You';
 
-/** The three groups the screen sorts its rows into, in the order it draws them. */
+/**
+ * The four groups the screen sorts its rows into, in the order it draws them.
+ *
+ * **One question decides which group a row is in, and it is what the answer
+ * changes rather than what the answer is about.** `component-surfaces.html`
+ * states the four tests: under `Your garden` the answer changes what the
+ * product plans, under `How I reach you` it changes what leaves the server,
+ * under `How I show it` it changes only how a stored figure is drawn and never
+ * what is stored or planned, and under `Your account` it is about the account
+ * rather than about the garden.
+ *
+ * There were three until 22 August 2026 and the third was called `The app`. It
+ * grouped by neither subject nor consequence, so there was no question you
+ * could ask of a new setting that would keep it out, and the notices had
+ * already landed in it: a licence document filed between a display preference
+ * and an identity. Splitting it into a consequence and an identity is what
+ * takes the residue out, and the notices left the list altogether; they are
+ * read on the account screen, under the build that carries them.
+ */
 export const YOUR_GARDEN = 'Your garden';
 export const HOW_I_REACH_YOU = 'How I reach you';
-export const THE_APP = 'The app';
+export const HOW_I_SHOW_IT = 'How I show it';
+export const YOUR_ACCOUNT = 'Your account';
 
-/** The three rows under the last of those, in the order the design system draws them. */
+/** The four rows under `How I show it`, in the order the design system draws them. */
 export const THEME = 'Theme';
+export const BRIGHT_LIGHT = 'Bright light';
 export const MEASUREMENTS = 'Measurements';
 export const TEMPERATURE = 'Temperature';
 
-/** The last row of that group, whose sentence is the address signed in with. */
+/**
+ * The two answers the bright-light row states, in the order one press moves
+ * between them.
+ *
+ * `foundations-dark-theme.html` writes both and owns them, and it is explicit
+ * that this is a value like every other row here rather than a toggle: one
+ * press moves it to the other answer, "which is the whole choice".
+ *
+ * A `Record` over the vocabulary rather than `settingValueLabel`, which every
+ * other row on this group uses: these two answers are sentences about what the
+ * app will do and not the vocabulary's own values with a capital letter.
+ */
+export const BRIGHT_LIGHT_ANSWER: Readonly<Record<BrightLightChoice, string>> = {
+  switches_to_light: 'Switches to light',
+  keeps_your_theme: 'Keeps your theme',
+};
+
+/** The one row under `Your account`, whose sentence is the address signed in with. */
 export const ACCOUNT = 'Account';
 
 /**
@@ -93,22 +132,38 @@ export function spacesLine(count: number): string {
  * What that row leads to, which is the Garden tab and what a gardener can do
  * there to a space.
  *
- * `component-surfaces.html` writes it "Add, rename or archive a space", and it
+ * `component-surfaces.html` wrote it "Add, rename or archive a space", and it
  * did none of the three until 2026-08-13, when it became the day's own way in to
  * the garden instead: the row switches to the Garden tab, and a mark promising a
  * destination is drawn only where the destination exists. Adding a space landed
- * behind that tab, renaming landed with the naming card, and archiving is not
- * built anywhere in the product and no card draws it.
+ * behind that tab and renaming landed with the naming card, so two of the three
+ * verbs came back and archiving did not, because nothing in this product
+ * archives anything.
  *
- * So two of the card's three verbs come back and the third does not. It is a
- * subtraction from the system's own sentence rather than a phrase written here:
- * the verbs, their order and the noun are all the card's, and the one that names
- * nothing a gardener can reach is absent for the same reason the whole line was
- * replaced in the first place.
- *
- * Archiving comes back to this line the day it is drawn and built.
+ * **The card took the third verb out itself on 24 August 2026**, and put resting
+ * in its place: the captain answered the same question with two acts that do
+ * exist, which are resting a bed and deleting one, and the card names resting as
+ * "the one of the two a gardener reaches this row looking for". So the verb the
+ * row was missing is back, and it names something a gardener can now reach.
  */
-export const SEE_THE_GARDEN = 'Add or rename a space';
+export const SEE_THE_GARDEN = 'Add, rename or rest a space';
+
+/**
+ * What the weekly time budget row leads to, under the answer that stands.
+ *
+ * `component-surfaces.html` writes it, and gives the row its place: how much
+ * time is "a fact about the gardener and a budget across the whole garden, so
+ * it is the third row under Your garden". It changes what the product plans,
+ * which is what puts it in that group under the four-group rule as well.
+ *
+ * The folk-measure gate is suppressed for this one line, the same way step 6's
+ * own body sentence is and for the same reason: the vocabulary matches `hands?`
+ * because a hand span is not the same size in two countries, here "hand" is the
+ * verb in the design system's own sentence, and the sentence states no
+ * dimension at all.
+ */
+// eslint-disable-next-line no-restricted-syntax
+export const HOW_MANY_JOBS_A_WEEK = 'How many jobs I hand you in a week';
 
 /**
  * How many messages a day the product sends, in words, mid-sentence.
@@ -279,8 +334,16 @@ export const HOW_OFTEN_SHOULD_I_WRITE = 'How often should I write to you?';
 export const THE_MESSAGE_THAT_ARRIVES =
   'This is the message that arrives each morning. It does not change what I ask you to do.';
 
-/** What a frost warning is, which is the half of the promise no state changes. */
-const NOT_WAIT_UNTIL_THE_MORNING = 'It is the one thing that will not wait until the morning.';
+/**
+ * What a frost warning is, which is the half of the promise no state changes.
+ *
+ * Exported because the phone's own notification list says it too: `notify/copy.ts`
+ * describes the frost channel with this sentence, so the promise made where the
+ * answer is pressed and the promise made where it can be switched off are one
+ * sentence rather than two that have to be kept in step.
+ */
+export const NOT_WAIT_UNTIL_THE_MORNING =
+  'It is the one thing that will not wait until the morning.';
 
 /** The promise under the answers, which is what makes the smaller answer safe. */
 const A_FROST_WARNING_COMES_EITHER_WAY = 'A frost warning comes either way.';
@@ -381,6 +444,32 @@ const STILL_GET = 'You still get ';
 const NOTHING_HAS_CHANGED = ' and nothing has changed. Try again.';
 
 /**
+ * The first half of the two unit rows' own sentence, whose answer is what a
+ * gardener reads.
+ *
+ * It says what the rows read rather than what the account still holds, which is
+ * where this parts from the two sentences beside it. A press against the units
+ * is kept on this phone and owed to the account rather than being put back, so
+ * the rows are showing the gardener's own answer and a sentence claiming nothing
+ * had changed would be arguing with the screen under it.
+ */
+const YOU_READ = 'You read ';
+
+/**
+ * The half after it, which says where that answer has got to.
+ *
+ * No *Try again*, because the two rows are not the retry here: the press is
+ * kept, and the app offers it again on its own when signal comes back and when
+ * the gardener next picks the phone up. Asking them to press it a second time
+ * would be asking for work the product has already taken on.
+ */
+const STILL_TO_REACH_THE_ACCOUNT =
+  ' here. Your account has not taken that yet, and I will keep offering it.';
+
+/** The same first half for the city, whose answer is what a new bed is planned against. */
+const STILL_PLAN_AGAINST = 'I still plan a new bed against ';
+
+/**
  * What the card above the answers says when the account would not take one.
  *
  * The heading is `FAILED_HEADING`, which the card states word for word. This is
@@ -405,15 +494,249 @@ export function couldNotSaveSentence(stored: Reach): string {
   return `${STILL_GET}${answer}${NOTHING_HAS_CHANGED}`;
 }
 
+/**
+ * What the card over the two unit rows says when the account would not take a
+ * change.
+ *
+ * The heading is `FAILED_HEADING`, which the card states word for word, and this
+ * is the sentence under it. Both settings are named rather than the one that was
+ * pressed, because the pair goes to the account in one call and one of them
+ * would be true about one row and silent about the other.
+ *
+ * **It is the one failure sentence on this screen that does not say the answer
+ * went back**, and that is a change of 29 August 2026 rather than a departure
+ * from the card. The three sentences beside it belong to settings whose press is
+ * put back where the account still has it, so *and nothing has changed* is a
+ * fact the screen can see. A unit press is not put back: a garden is a place
+ * with no signal in it, so the press is kept on this phone and stays owed to the
+ * account until it can be sent. The rows therefore read what the gardener
+ * pressed, and this says where that answer has got to instead of claiming it was
+ * discarded.
+ *
+ * It is said once, for the one failure worth saying: the account itself refusing
+ * the press. A write that never reached the account says nothing about the
+ * units, so it draws no card at all. See `use-unit-preferences.ts`, and
+ * `docs/design-requests/2026-08-29-a-unit-press-waiting-for-signal.md` for what
+ * the design system is being asked to settle.
+ *
+ * @param owed - What both rows read, which is the press the account has not
+ *   taken and is what the sentence names.
+ * @returns The sentence under the heading.
+ */
+export function couldNotSaveUnitsSentence(owed: UnitPreferences): string {
+  const answer = `${settingValueLabel(owed.length)} and ${settingValueLabel(owed.temperature)}`;
+  return `${YOU_READ}${answer}${STILL_TO_REACH_THE_ACCOUNT}`;
+}
+
 /* ---------------------------------------------------------------------------
- * The place screen, which the zone row opens
+ * The screen the weekly time budget row opens
  * ------------------------------------------------------------------------ */
 
-/** The title of the screen the zone row opens. */
-export const PLACE_TITLE = 'Your place';
+/**
+ * Every question, answer and reassurance on it is step 6's own, imported from
+ * `onboarding/copy.ts` rather than written again. `component-surfaces.html`
+ * draws the screen as step 6 "with the step counter taken off and the answer
+ * that stands today marked: the same question, the same three answers, the same
+ * reassurance underneath. Nothing is written twice, and there is no second
+ * wording to keep in step."
+ *
+ * What is written here is the one sentence step 6 has no use for, which is what
+ * the screen says when the account would not take an answer.
+ */
 
-/** The kicker over the place the garden is in, in the shape onboarding's give-back uses. */
-export const YOUR_GARDEN_IS_IN = 'Your garden is in';
+/**
+ * The three bands where a sentence carries one, which is the failure card on
+ * the screen the row opens.
+ *
+ * `component-surfaces.html` draws that card around the middle band and writes
+ * it "You still have 30 minutes a week and nothing has changed", so the phrase
+ * mid-sentence is the answer without the word the row leads with. The other two
+ * are built the same way, which is the construction `couldNotSaveSentence`
+ * already uses for the daily message: the answer a gardener pressed and the
+ * words they read afterwards are the same.
+ *
+ * A `Record` over the vocabulary, so a fourth band cannot reach a gardener with
+ * no phrase for it.
+ */
+const TIME_BUDGET_PHRASE: Readonly<Record<WeeklyTimeBudget, string>> = {
+  ten_minutes: '10 minutes a week',
+  thirty_minutes: '30 minutes a week',
+  hour_plus: 'an hour a week or more',
+};
+
+/** The half of the failure sentence before the answer the account still holds. */
+const STILL_HAVE = 'You still have ';
+
+/**
+ * What the card above the answers says when the account would not take one.
+ *
+ * The heading is `FAILED_HEADING`, which `component-surfaces.html` states word
+ * for word. This is the sentence under it, and the card's own rule is that it
+ * "states two facts and no code: what I could not do, and what is still true".
+ *
+ * @param stored - The band the account still holds.
+ * @returns The sentence under the heading.
+ */
+export function couldNotSaveTimeBudget(stored: WeeklyTimeBudget): string {
+  return `${STILL_HAVE}${TIME_BUDGET_PHRASE[stored]}${NOTHING_HAS_CHANGED}`;
+}
+
+/**
+ * The zone and the frost date on one row, under the city.
+ *
+ * `component-surfaces.html` draws the first row under "Your garden" with the
+ * city in the bold line and both of these under it, which is the correction the
+ * captain settled on 24 August 2026: the zone is something the product worked
+ * out and the city is what the gardener said, so a gardener who has moved could
+ * not find the row that says so.
+ *
+ * The card writes "Zone 8b, last frost around 5 April". The day is already in
+ * words when it arrives, in the shape every other date on this tab is written.
+ *
+ * @param zone - The hardiness zone the climate cell states.
+ * @param day - The day and month the median frost falls on, already in words.
+ * @returns The sentence under the city.
+ */
+export function zoneAndFrostLine(zone: string, day: string): string {
+  return `${zoneLine(zone)}, last frost around ${day}`;
+}
+
+/* ---------------------------------------------------------------------------
+ * The city screen, which the first row of "Your garden" opens
+ * ------------------------------------------------------------------------ */
+
+/**
+ * What the card over the city says when the device would not keep a change.
+ *
+ * The heading is `FAILED_HEADING`, which `component-surfaces.html` states word
+ * for word, and this is the sentence under it, in the construction the three
+ * sentences above already use: what is still true, then that nothing moved,
+ * then the control as the retry. The answer it names is the city the screen is
+ * still drawing, which is the one a new bed is still planned against.
+ *
+ * The words after the verb are the screen's own line, "This is what I plan a new
+ * bed against", so the sentence a gardener reads after a failure and the
+ * sentence they read before it name the same thing. It is in the agent's own
+ * first person for the same reason that line is: the planning is the product's,
+ * where getting a message and reading a figure are the gardener's.
+ *
+ * **An extension, marked as one.** `screens-your-city.html` publishes six
+ * strings and none of them is a failure, because the card's own React Native
+ * note has the change writing a profile column rather than this handset. It
+ * goes back to the system with the rest of this screen's failure state.
+ *
+ * @param city - The city the screen still states.
+ * @returns The sentence under the heading.
+ */
+export function couldNotSaveCity(city: string): string {
+  return `${STILL_PLAN_AGAINST}${city}${NOTHING_HAS_CHANGED}`;
+}
+
+/**
+ * The title of the screen the city row opens.
+ *
+ * `screens-your-city.html` names the screen, and the name is the correction:
+ * the screen states a place the gardener chose and now offers the way to change
+ * it, so it is titled after the answer rather than after the record.
+ */
+export const PLACE_TITLE = 'Your city';
+
+/**
+ * What the city on this screen is for, under the city itself.
+ *
+ * The card's own line, and it is the whole of the captain's decision said to a
+ * gardener: this answer reaches a bed that does not exist yet, and no bed that
+ * does.
+ */
+export const WHAT_A_CITY_PLANS = 'This is what I plan a new bed against.';
+
+/** The control that opens the location question, which the card gives the outline. */
+export const CHANGE_MY_CITY = 'Change my city';
+
+/**
+ * What changing the city will and will not do, at the foot of the screen.
+ *
+ * The card publishes it as "Your 5 beds are planned against Minneapolis, and
+ * they keep it whatever you change this to. Each one says which city it is on
+ * its own screen", and it is told before it is taken rather than confirmed
+ * afterwards: the whole reason no confirmation is drawn is that this sentence
+ * has already been read.
+ *
+ * **The singular is an agreement of the card's own sentence and is marked as
+ * an extension.** The system publishes the plural alone, and "Your 1 beds" is
+ * not a sentence; the second half is rephrased rather than inflected, which is
+ * the cure `count-agreement.test.ts` states for exactly this. Everything else
+ * is the card's, word for word.
+ *
+ * @param beds - How many spaces the gardener has.
+ * @param city - The city they are all planned against.
+ * @returns The sentence at the foot of the screen.
+ */
+export function bedsKeepTheirCity(beds: number, city: string): string {
+  if (beds === 1) {
+    return `Your bed is planned against ${city}, and it keeps it whatever you change this to. Its own screen says which city it is.`;
+  }
+  return `Your ${String(beds)} beds are planned against ${city}, and they keep it whatever you change this to. Each one says which city it is on its own screen.`;
+}
+
+/**
+ * What a change would do, on the band over the two controls of the give-back.
+ *
+ * The card's own line: "Your 5 beds keep Minneapolis. New beds will use
+ * Portland." It is the resting band rather than a caution, because nothing here
+ * has gone wrong and nothing is being warned about.
+ *
+ * The singular is the same agreement the sentence above makes, for the same
+ * reason.
+ *
+ * @param beds - How many spaces the gardener has.
+ * @param kept - The city those beds keep.
+ * @param taken - The city they have just found.
+ * @returns The band's sentence.
+ */
+export function bedsKeepAndNewBedsUse(beds: number, kept: string, taken: string): string {
+  const keeping =
+    beds === 1 ? `Your bed keeps ${kept}.` : `Your ${String(beds)} beds keep ${kept}.`;
+  return `${keeping} New beds will use ${taken}.`;
+}
+
+/**
+ * The control that takes the new city, which is the card's own filled one.
+ *
+ * Named for what pressing it does rather than for the words on it, which is
+ * what keeps `keepCity` beside it as its pair, and it is what stops a copy
+ * builder reading as a React hook.
+ *
+ * @param city - The city they have just found.
+ * @returns The label.
+ */
+export function takeCity(city: string): string {
+  return `Use ${city} from now on`;
+}
+
+/**
+ * The control that leaves everything as it was, which is the card's quiet one.
+ *
+ * One filled and one quiet, never two filled, because only one of the two is
+ * the thing the gardener came here to do.
+ *
+ * @param city - The city that stands today.
+ * @returns The label.
+ */
+export function keepCity(city: string): string {
+  return `Keep ${city}`;
+}
+
+/**
+ * What the new city's season is, where it is longer than the one they know.
+ *
+ * The card publishes this clause and no other, so the product says nothing at
+ * all where the new season is shorter or the same: writing the opposite clause
+ * would be inventing product voice, and the give-back already states both
+ * seasons in figures. `docs/design-requests/2026-08-24-changing-the-city-a-new-bed-is-planned-against.md`
+ * asks the system for the other half.
+ */
+export const A_LONGER_SEASON = 'That is a longer season than the one you have been gardening in.';
 
 /** The heading over the table of figures. */
 export const WHAT_THE_RECORD_SAYS = 'What the record says';

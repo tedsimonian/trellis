@@ -22,33 +22,43 @@
  *
  * **`Grow` has a second screen and the questions do not.** A greenhouse cannot
  * be created without saying what kind of greenhouse it is, and the questions'
- * count is a contract that forbids a fifth question, so `Greenhouse` sits with
- * the screen that asks where the gardener will grow. See `copy.ts`.
+ * count is a contract that forbids a question nobody published, so `Greenhouse`
+ * sits with the screen that asks where the gardener will grow. See `copy.ts`.
+ *
+ * **`Route` sits inside the step the shortlist heads, for the same reason.** How
+ * a crop is started is asked once per picked crop the product could plan more
+ * than one route for, so it repeats like the space questions do and it is drawn
+ * as part of choosing what to grow rather than as a step of its own. Making it
+ * an eighth step would renumber every screen of the flow and break the promise
+ * the counter makes; see `route.ts` for what it asks and why.
  *
  * **The photo route is not here.** `scenario-onboarding.html` draws a camera
  * control and a screen that reads three facts off the photograph, and this app
  * has no image understanding of any kind, so those three read-outs could only
- * be synthesised. The four questions are the route this builds, and the
- * four-questions card is emphatic that they are "the real path, not a
- * fallback": the same four facts, gathered by asking instead of by looking.
+ * be synthesised. The asked questions are the route this builds, and the card
+ * that draws them is emphatic that they are "the real path, not a fallback":
+ * the same facts, gathered by asking instead of by looking.
  * Whether the product ships without the camera or waits for a way to read a
  * picture is a decision above this code, and it is recorded rather than guessed.
  */
 
 /** Every screen either flow can be on. */
 export const ONBOARDING_ROUTES = [
+  'Fixed',
   'Live',
   'Town',
   'Found',
   'Grow',
   'Greenhouse',
   'Question',
+  'Growing',
   'ReadBack',
   'Facing',
   'Purpose',
   'Time',
   'Shortlist',
   'Plants',
+  'Route',
   'Name',
 ] as const;
 
@@ -84,6 +94,55 @@ export type FlowKind = (typeof FLOW_KINDS)[number];
 export const OVERLAY_ROUTE: OnboardingRoute = 'Plants';
 
 /**
+ * Every screen that is drawn over a step rather than walked to.
+ *
+ * Two of them, and both are a list of crops opened from a question and closed
+ * again. `Plants` is the escape route behind every shortlist; `Growing` is what
+ * question six's second screen opens when the gardener says something is already
+ * in the container, and it carries that question's own step number for the same
+ * reason.
+ *
+ * A list rather than the one route, because `lineOf` has to leave both off the
+ * line the flow steps along: a step forward from question six has to reach the
+ * read-back, not a screen that was never walked to.
+ */
+
+/** The second of those two, named so the visual harness can stand the flow on it. */
+export const GROWING_ROUTE: OnboardingRoute = 'Growing';
+
+const OVERLAY_ROUTES: readonly OnboardingRoute[] = [OVERLAY_ROUTE, GROWING_ROUTE];
+
+/**
+ * The screen that says what stays as the gardener sets it, which asks nothing.
+ *
+ * The captain settled it on 24 August 2026 and `scenario-what-is-fixed.html`
+ * draws it: three answers about a bed are set for the life of that bed, and the
+ * gardener is told so **before they answer them** rather than finding out months
+ * later. So it stands at the head of both flows.
+ *
+ * It is not a step, and the card is emphatic about why: setting up promises
+ * seven steps and shows the count "because a progress bar with no number is a
+ * promise nobody made". This screen answers no question, so counting it would
+ * break that promise in the other direction, telling the gardener there are
+ * eight questions and asking seven. It is on the line and out of the table, so
+ * `totalSteps` is untouched and `1 of 7` still means what it meant.
+ */
+const PREFACE_ROUTE: OnboardingRoute = 'Fixed';
+
+/**
+ * Whether a screen is one of the steps the gardener is counting.
+ *
+ * The preface alone is not, and it is asked here rather than in the drawing so
+ * the counter and the line read one answer.
+ *
+ * @param route - The screen.
+ * @returns False on the screen that asks nothing.
+ */
+export function countsAsAStep(route: OnboardingRoute): boolean {
+  return route !== PREFACE_ROUTE;
+}
+
+/**
  * Each flow's steps in order, and every screen that still counts as one of them.
  *
  * One table for both, because the order, the step number and the progress
@@ -100,18 +159,18 @@ const STEPS: Readonly<Record<FlowKind, readonly (readonly OnboardingRoute[])[]>>
   'first-garden': [
     ['Live', 'Town', 'Found'],
     ['Grow', 'Greenhouse'],
-    ['Question', 'ReadBack'],
+    ['Question', 'Growing', 'ReadBack'],
     ['Facing'],
     ['Purpose'],
     ['Time'],
-    ['Shortlist', 'Plants'],
+    ['Shortlist', 'Plants', 'Route'],
   ],
   'another-space': [
     ['Grow', 'Greenhouse'],
-    ['Question', 'ReadBack'],
+    ['Question', 'Growing', 'ReadBack'],
     ['Facing'],
     ['Purpose'],
-    ['Shortlist', 'Plants'],
+    ['Shortlist', 'Plants', 'Route'],
     ['Name'],
   ],
 };
@@ -169,5 +228,5 @@ export function progressOf(kind: FlowKind, route: OnboardingRoute): number {
  * @returns Every screen on the line, in order.
  */
 export function lineOf(kind: FlowKind): readonly OnboardingRoute[] {
-  return STEPS[kind].flat().filter((route) => route !== OVERLAY_ROUTE);
+  return [PREFACE_ROUTE, ...STEPS[kind].flat().filter((route) => !OVERLAY_ROUTES.includes(route))];
 }

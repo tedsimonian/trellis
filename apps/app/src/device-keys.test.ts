@@ -5,7 +5,11 @@ import { describe, expect, it } from 'vitest';
 
 import * as registry from './device-keys';
 import {
+  ACCOUNT_CITY_KEY,
+  ANALYTICS_INSTALLATION_KEY,
   ANSWER_LOG_KEY,
+  AWAY_KEY,
+  BRIGHT_LIGHT_KEY,
   DEVICE_KEYS,
   GARDEN_IDENTITIES_KEY,
   GARDENER_KEYS,
@@ -14,6 +18,7 @@ import {
   SEASON_KEY,
   THEME_CHOICE_KEY,
   UNIT_PREFERENCES_KEY,
+  UNIT_PRESS_KEY,
   forgetGardenerState,
 } from './device-keys';
 
@@ -201,13 +206,18 @@ describe('the registry against the app source', () => {
     expect([...REGISTERED_NAMES].length).toBe(DEVICE_KEYS.length);
     expect(
       [
+        ACCOUNT_CITY_KEY,
+        ANALYTICS_INSTALLATION_KEY,
         ANSWER_LOG_KEY,
+        AWAY_KEY,
+        BRIGHT_LIGHT_KEY,
         GARDEN_IDENTITIES_KEY,
         MEASURED_CELLS_KEY,
         OUTBOX_KEY,
         SEASON_KEY,
         THEME_CHOICE_KEY,
         UNIT_PREFERENCES_KEY,
+        UNIT_PRESS_KEY,
       ]
         .slice()
         .sort(),
@@ -224,7 +234,16 @@ describe('forgetGardenerState', () => {
       held.delete(key);
     });
 
-    expect([...held]).toStrictEqual([THEME_CHOICE_KEY]);
+    // The three handset keys, and only those: what palette the gardener asked
+    // for, whether the light may overrule them, and the name this installation
+    // is measured under are all facts about this phone rather than about
+    // whoever is signed in on it. The third is the one that has to survive for
+    // a reason beyond convenience: clearing it would mint a fresh name on the
+    // next sign-in, so one phone would read as two and a measurement of how
+    // many installations there are would count sign-outs instead.
+    expect([...held].sort()).toStrictEqual(
+      [ANALYTICS_INSTALLATION_KEY, BRIGHT_LIGHT_KEY, THEME_CHOICE_KEY].sort(),
+    );
   });
 
   it('carries the keys the walkthrough of 2026-08-17 found surviving', () => {

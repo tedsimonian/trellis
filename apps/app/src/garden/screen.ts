@@ -1,6 +1,7 @@
 import {
   containerCount,
   containersNamed,
+  isResting,
   uniformContainerKind,
   type GardenSpace,
   type HeldNote,
@@ -8,14 +9,18 @@ import {
   type UnitPreferences,
 } from '@trellis/domain';
 
-import { dayAndMonth, dayBounds, instantWithinDay } from '../day/calendar';
+import { dayAndMonth, instantOn } from '../day/calendar';
 import { jobsOn } from '../day/day';
-import { dayOf, lastDate, type Season } from '../day/season';
+import { dayOf, type Season } from '../day/season';
 import type { AnswerLog } from '../record/answers';
 import { drawsSpaceCards, drawsSpaceRow } from './add-entry';
 import { needsByContainer, quietContainers, type Need, type QuietContainer } from './attention';
 import {
   NOTHING_TO_DO_IN_ANY,
+  RESTING,
+  THE_BOX_RAN_OUT_OF_ROOM,
+  THE_ONES_NOT_IN_THE_PICTURE,
+  WHAT_IS_GROWING_HERE,
   askingOfAll,
   quietContainersHeading,
   shortlistMeta,
@@ -25,12 +30,15 @@ import {
   spaceSummary,
 } from './copy';
 import { nameRows, type NameRow } from './naming';
+import { restingBand, type RestingBand } from './resting';
+import { settingsRowLine, type SettingsRowLine } from './space-settings';
 import { purposeRow, type PurposeRow } from './purpose';
 import type { Garden } from './garden';
 import { spaceOf } from './garden';
 import { plantGroups, type PlantGroup } from './group';
-import { plantTally, plantsByContainer } from './planting';
+import { plantTally, plantsByContainer, type GlyphPlant } from './planting';
 import { plotScene, type PlotScene } from './plot';
+import { indexFound, type IndexSearch } from './find';
 import { gardenIndex, type GardenIndex, type SpaceTasks } from './rows';
 import { containerRung, spaceRung, type SpaceRung } from './scale';
 import { waitingToSow, type WaitingToSow } from './sowing-opens';
@@ -60,6 +68,17 @@ export interface SpaceCard {
   readonly current: boolean;
   /** The space's own shape, for the drawing on the card. */
   readonly scene: PlotScene;
+  /**
+   * True where the gardener has rested the bed.
+   *
+   * The card says so in two ways and dims nothing: the drawing's own box takes
+   * the dashed boundary this system already spends on a thing that is here and
+   * not being asked of, and the slot that says when the space will next want
+   * something reads the word instead. `garden-paused-space.html` is emphatic
+   * that a resting bed is never greyed, emptied or drawn faintly: it is a real
+   * bed with real plants in it and the gardener chose this.
+   */
+  readonly resting: boolean;
 }
 
 /** One space, opened. */
@@ -106,21 +125,29 @@ export interface SpaceView {
    * neighbour kept one, which is what the captain's decision of 9 August 2026
    * rules out. See `group.ts`.
    *
-   * None on a shortlisted space, which is the captain's decision of 18 August
-   * 2026 and the one rung `garden-scale.html` draws with no chip row under the
-   * picture. The row states what is growing, and above the shortlist threshold
-   * the picture above it has already stopped claiming to be the whole space: on
-   * a fourteen container garden the row was fifteen chips over five rows, which
-   * is most of a screen of scrolling before the panel naming the containers the
-   * drawing left out is reached. It is all of them or none of them here for the
-   * same reason it is never a cap, and none is what this rung draws.
-   *
-   * The counted field is reached from a chip and from nowhere else, so it is out
-   * of reach on this rung as well. Named here so the gap is a known one rather
-   * than something a build discovers: reaching a group on a large space needs a
-   * surface the design system has not drawn.
+   * On a shortlisted space they are folded rather than absent, which `folded`
+   * below says. They were absent until 25 August 2026, on the captain's decision
+   * of 18 August: on a fourteen container garden the open row was fifteen chips
+   * over five rows, which is most of a screen of scrolling before the panel
+   * naming the containers the drawing left out is reached. That decision is
+   * about how much of the screen the row spends, and dropping the row spent the
+   * gardener's own reach to buy it: the counted field is opened from a chip and
+   * from nowhere else, so a gardener with thirteen containers could not change
+   * how many plants stood in any of them. A fold costs one row and keeps every
+   * group one tap away, which is what the captain's ruling of 25 August 2026
+   * asks for: nothing a gardener builds is out of reach because there is a lot
+   * of it.
    */
   readonly groups: readonly PlantGroup[];
+  /**
+   * True where the chips and the sentences under them are folded into a panel.
+   *
+   * The shortlist rung and nowhere else. It is a fact about the screen rather
+   * than about the garden, and it lives here for the reason every count on this
+   * tab does: which shape a surface takes at which count is the whole behaviour
+   * of this screen, and a count is what a rendering test is worst at proving.
+   */
+  readonly folded: boolean;
   /** The jobs open in this space today, in the order the day would hand them over. */
   readonly tasks: readonly Task[];
   /** The containers the scene is not drawing, or empty where it draws them all. */
@@ -132,15 +159,33 @@ export interface SpaceView {
   /**
    * The crops here that are waiting on a sowing window, each with its two dates.
    *
-   * Empty on a space whose drawing has become a shortlist, for the same reason
-   * `groups` is: the rung `garden-scale.html` draws with no chip row under the
-   * picture draws no roll call of any kind, and a list of sentences where the
-   * chips were told is the same wall of rows by another name.
+   * Folded with the chips on a shortlisted space, for the same reason: every
+   * sentence in it is about a chip in the row above, so the two are one block
+   * and are opened together.
    *
    * See `sowing-opens.ts`. It is the only thing on this screen that reads what
    * the engine held back.
    */
   readonly waiting: readonly WaitingToSow[];
+  /** What the folded panel of chips is called, or null where nothing is folded. */
+  readonly foldedHeading: string | null;
+  /** What that panel says under its heading, or null where nothing is folded. */
+  readonly foldedSentence: string | null;
+  /**
+   * The containers the picture ran out of room for, or empty where it drew them
+   * all.
+   *
+   * Not the same set as `quiet` and never overlapping it: those are the ones a
+   * shortlisted drawing deliberately set aside, and these are the ones the box
+   * could not fit at a readable plant size, which is a fact about the frame
+   * rather than about the garden. A bed of forty containers had them counted
+   * under the picture and reachable from nowhere until 25 August 2026.
+   */
+  readonly crowded: readonly QuietContainer[];
+  /** What the panel holding them is called, or null where there is no panel. */
+  readonly crowdedHeading: string | null;
+  /** What that panel says under its heading, or null where there is no panel. */
+  readonly crowdedSentence: string | null;
   /** One card per planting: what it needs to grow in, and whether they have it. */
   readonly specs: readonly ContainerSpec[];
   /** How many of those marks are not "have it". */
@@ -173,6 +218,32 @@ export interface SpaceView {
    * without one. See `naming.ts`.
    */
   readonly names: readonly NameRow[];
+  /**
+   * The way in to what this bed is, as the last row of the same block.
+   *
+   * Always drawn. `garden-space-settings.html` puts it last and says why: the
+   * three rows above it are the answers the gardener wrote, and this one is what
+   * the product worked out, so the gardener's own words sit above the agent's.
+   *
+   * Its own heading is `meta` above, which is the same three facts in the same
+   * words the app bar states them in. The card is emphatic that there is one
+   * wording rather than two, because two would let the bar and the row disagree
+   * about the same bed.
+   *
+   * How this space goes was the last row of this block until 24 August 2026. It
+   * is on the screen this row opens now, in that card's `Resting and removing`
+   * group, so deleting a bed has one door rather than two.
+   */
+  readonly settings: SettingsRowLine;
+  /**
+   * The band at the top of a resting bed and the one control on it, or null.
+   *
+   * Null while the bed is being tended, which is every bed until a gardener
+   * rests one. The control stands where the jobs would have been, because on a
+   * resting bed there are none and an empty column under a band saying the
+   * product has stopped asking would say the same thing twice.
+   */
+  readonly resting: RestingBand | null;
 }
 
 /** The whole screen. */
@@ -182,6 +253,14 @@ export interface GardenScreen {
   readonly rung: SpaceRung;
   /** The garden index, where the ladder says the tab opens on it. */
   readonly index: GardenIndex | null;
+  /**
+   * The field that finds one bed in that index, or null where there is none.
+   *
+   * Null on every rung below the largest and on every screen that opens on a
+   * space, because a field over three rows is a control that costs a press to
+   * answer a question the gardener can already see. See `find.ts`.
+   */
+  readonly search: IndexSearch | null;
   /** The space being looked at, or null while the index is open. */
   readonly space: SpaceView | null;
   /**
@@ -231,11 +310,15 @@ export interface GardenInput {
    * how wide the row is.
    */
   readonly trackWidth: number;
-}
-
-/** The day the season can actually speak about, which is today wherever it reaches. */
-function shownDate(season: Season, today: string): string {
-  return dayOf(season, today) === null ? (lastDate(season) ?? today) : today;
+  /**
+   * What the gardener has typed into the field over a large index.
+   *
+   * Empty on every other screen and on every rung that draws no field, which is
+   * what an untouched field holds and is why it is a string rather than a
+   * nullable one: there is no difference between a field nobody has typed in
+   * and one they have cleared.
+   */
+  readonly finding: string;
 }
 
 /** Where a space sits on the ground: outdoors, under glass, or inside. */
@@ -264,6 +347,97 @@ function quietSentenceOf(quiet: readonly QuietContainer[]): string | null {
     : soonestLine(dayAndMonth(soonest));
 }
 
+/**
+ * The three fields the folded roll call is drawn from.
+ *
+ * A group rather than three expressions inside `spaceView`, because they are one
+ * decision: either this rung folds the chips and the waiting lines away or it
+ * draws them open, and a heading standing without its own sentence would be a
+ * panel that says nothing about what opening it gives.
+ *
+ * @param shortlisted - Whether the picture has become a shortlist.
+ * @param summary - The space's own summary, which is the panel's line.
+ * @returns The three fields.
+ */
+function foldedPanel(
+  shortlisted: boolean,
+  summary: string,
+): Pick<SpaceView, 'folded' | 'foldedHeading' | 'foldedSentence'> {
+  if (!shortlisted) return { folded: false, foldedHeading: null, foldedSentence: null };
+  return { folded: true, foldedHeading: WHAT_IS_GROWING_HERE, foldedSentence: summary };
+}
+
+/**
+ * The three fields the panel of quiet containers is drawn from.
+ *
+ * @param quiet - The containers with nothing to do in them.
+ * @returns The three fields.
+ */
+function quietPanel(
+  quiet: readonly QuietContainer[],
+): Pick<SpaceView, 'quiet' | 'quietHeading' | 'quietSentence'> {
+  if (quiet.length === 0) return { quiet, quietHeading: null, quietSentence: null };
+  return {
+    quiet,
+    quietHeading: quietContainersHeading(quiet.length),
+    quietSentence: quietSentenceOf(quiet),
+  };
+}
+
+/**
+ * The three fields the panel of containers the picture could not fit is drawn from.
+ *
+ * @param crowded - Those containers.
+ * @returns The three fields.
+ */
+function crowdedPanel(
+  crowded: readonly QuietContainer[],
+): Pick<SpaceView, 'crowded' | 'crowdedHeading' | 'crowdedSentence'> {
+  if (crowded.length === 0) return { crowded, crowdedHeading: null, crowdedSentence: null };
+  return {
+    crowded,
+    crowdedHeading: THE_ONES_NOT_IN_THE_PICTURE,
+    crowdedSentence: THE_BOX_RAN_OUT_OF_ROOM,
+  };
+}
+
+/**
+ * The containers the picture ran out of room for, as rows of their own panel.
+ *
+ * `plotScene` says which they are and this turns them into the same row the
+ * quiet panel already draws, because they are the same kind of thing: a
+ * container the drawing above is not showing, one tap away. The two sets never
+ * overlap, so a container a shortlisted drawing set aside is named once.
+ *
+ * `quietContainers` is asked for the containers outside a set, so the set it is
+ * given here is everything already accounted for: what the picture drew, and
+ * what the quiet panel already holds.
+ *
+ * @param space - The space.
+ * @param scene - The geometry, which knows what it could not fit.
+ * @param quiet - The containers the quiet panel already names.
+ * @param nextByPlanting - When each planting will next want something.
+ * @param plants - What is growing in each container.
+ * @returns The rows, in the order that panel lists them.
+ */
+function crowdedContainers(
+  space: GardenSpace,
+  scene: PlotScene,
+  quiet: readonly QuietContainer[],
+  nextByPlanting: ReadonlyMap<string, string>,
+  plants: ReadonlyMap<string, readonly GlyphPlant[]>,
+): readonly QuietContainer[] {
+  if (scene.undrawn.length === 0) return [];
+  const undrawn = new Set(scene.undrawn);
+  const spokenFor = new Set(quiet.map((container) => container.containerId));
+  const accounted = new Set(
+    space.containers
+      .map((container) => container.id)
+      .filter((id) => !undrawn.has(id) || spokenFor.has(id)),
+  );
+  return quietContainers(space, accounted, nextByPlanting, plants);
+}
+
 /** Everything open in one space today. */
 function tasksIn(tasks: readonly Task[], space: GardenSpace): readonly Task[] {
   return tasks.filter((task) => task.garden_space_id === space.id);
@@ -288,11 +462,9 @@ function spaceView(
     /**
      * The day the screen is speaking about, in `YYYY-MM-DD` form.
      *
-     * The shown day rather than the real one, which is the same day `at` is an
-     * instant within, so the picture, the jobs and the chips under them all
-     * answer for one day. They part only on a season the calendar has already
-     * run off the end of, and `shownDate` says why the screen stays on the last
-     * day it can honestly speak about.
+     * Today, which is the same day `at` is an instant within, so the picture,
+     * the jobs and the chips under them all answer for one day. It fell back to
+     * the last day the plan reached until 25 August 2026; see `dayScreen`.
      */
     readonly shown: string;
     readonly units: UnitPreferences;
@@ -316,6 +488,7 @@ function spaceView(
   const shortlisted = containerRung(containers) === 'asking';
   const specs = containerSpecs(space, garden.crops, context.units);
   const quiet = shortlisted ? quietContainers(space, asking, context.nextByPlanting, plants) : [];
+  const scene = plotScene({ space, plants, asking });
 
   return {
     spaceId: space.id,
@@ -328,14 +501,16 @@ function spaceView(
     containers: held,
     shortlist: shortlisted ? shortlistMeta(held, asking.size) : null,
     askingCount: shortlisted ? askingOfAll(asking.size, containers) : null,
-    scene: plotScene({ space, plants, asking }),
+    scene,
     needs,
-    groups: shortlisted ? [] : plantGroups(space, garden.crops, garden.climate, context.shown),
-    waiting: shortlisted ? [] : waitingToSow(space, garden.crops, context.held),
+    // Every group, at every count. A shortlisted space folds them rather than
+    // dropping them; see `SpaceView.groups`.
+    groups: plantGroups(space, garden.crops, garden.climate, context.shown),
+    waiting: waitingToSow(space, garden.crops, context.held),
+    ...foldedPanel(shortlisted, spaceSummary(tally, containers)),
     tasks,
-    quiet,
-    quietHeading: quiet.length === 0 ? null : quietContainersHeading(quiet.length),
-    quietSentence: quietSentenceOf(quiet),
+    ...quietPanel(quiet),
+    ...crowdedPanel(crowdedContainers(space, scene, quiet, context.nextByPlanting, plants)),
     specs,
     outstanding: outstandingCount(specs),
     // Not "nothing is growing". A space holding three chosen plantings is a
@@ -346,6 +521,8 @@ function spaceView(
     empty: tally.planted === 0 && tally.planned === 0,
     purpose: purposeRow(space),
     names: nameRows(space),
+    settings: settingsRowLine(),
+    resting: restingBand(space),
   };
 }
 
@@ -357,14 +534,22 @@ function spaceView(
  * makes in words. It does carry the plants: every space card
  * `garden-scale.html` draws has something growing in it, and a place drawn empty
  * says the place is empty.
+ *
+ * A resting card says so where the count would have been.
+ * `garden-paused-space.html`: "A card has room for one line under the name and
+ * the count is the thing that gives way, because *Resting* is the more useful
+ * of the two at that size."
  */
 function carouselOf(garden: Garden, current: string): readonly SpaceCard[] {
   const nothingAsking = new Set<string>();
   return garden.spaces.map((space) => ({
     spaceId: space.id,
     name: space.name,
-    meta: spaceSummary(plantTally(space, garden.crops), containerCount(space)),
+    meta: isResting(space)
+      ? RESTING
+      : spaceSummary(plantTally(space, garden.crops), containerCount(space)),
     current: space.id === current,
+    resting: isResting(space),
     scene: plotScene({
       space,
       plants: plantsByContainer(space, garden.crops),
@@ -399,8 +584,12 @@ function opensOnIndex(rung: SpaceRung, input: GardenInput): boolean {
  * @returns The screen, ready to draw.
  */
 export function gardenScreen(input: GardenInput): GardenScreen {
-  const shown = shownDate(input.season, input.today);
-  const at = instantWithinDay(shown, input.clock) ?? dayBounds(shown)?.from ?? input.clock;
+  // Today, and never the last day the plan reached. The same removal
+  // `scenario-coming-back.html` makes on the Tasks screen, made here for the
+  // same reason: a bed ringed as asking off a plan that ran out last October is
+  // the tab claiming work the gardener does not have.
+  const shown = input.today;
+  const at = instantOn(shown, input.clock);
   const jobs = jobsOn({
     season: input.season,
     date: shown,
@@ -413,20 +602,22 @@ export function gardenScreen(input: GardenInput): GardenScreen {
   const open = spaceOf(input.garden, input.openSpaceId);
 
   if (opensOnIndex(rung, input) || open === null) {
-    const index = gardenIndex(
+    const whole = gardenIndex(
       spaceTasks(input.garden, jobs),
       input.garden.crops,
       at,
       nextDayBySpace(input.season, shown),
       input.trackWidth,
     );
-    return { at, rung, index, space: null, carousel: null };
+    const { index, search } = indexFound(rung, whole, input.finding);
+    return { at, rung, index, search, space: null, carousel: null };
   }
 
   return {
     at,
     rung,
     index: null,
+    search: null,
     space: spaceView(open, input.garden, tasksIn(jobs, open), {
       at,
       shown,

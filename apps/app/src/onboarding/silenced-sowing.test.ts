@@ -97,6 +97,7 @@ const ANSWERED: OnboardingAnswers = {
   lengthBandId: lengthBands(UNITS.length)[1]?.id ?? '',
   widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
   depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
+  sunHours: '6h_to_8h',
   beside: 'one_side',
   above: 'open_sky',
   aspect: 'south',
@@ -344,6 +345,14 @@ describe('a crop that is only ever raised under cover', () => {
     expect(sowingsReleasedFor('kale', INDOOR_WINDOW_SHUT)).toStrictEqual([]);
   });
 
+  it('is a bed of work all the same, for the gardener who takes it anyway', () => {
+    // Off the list is advice and never permission, and no sowing is not no
+    // plan. Kale's record states both figures a bought-plant job is dated from,
+    // so the pick becomes a tray somebody else raised and the season that
+    // follows is the acquisition, the hardening off and the planting out.
+    expect(familiesReleasedFor('kale', INDOOR_WINDOW_SHUT)).toContain('acquire');
+  });
+
   it('is still drawn, with the reason the calendar gives', () => {
     // Off the list of what could grow is not off the screen. The crop keeps its
     // row among the struggles, and the sentence names the window that shut
@@ -364,8 +373,21 @@ describe('a crop that is only ever raised under cover', () => {
     // engine in `packages/task-engine/src/sowing-outlook.test.ts` instead.
     for (const slug of ['aubergine', 'cherry-tomato', 'sweet-pepper']) {
       expect(couldGrowIn(INDOOR_WINDOW_SHUT)).not.toContain(slug);
-      expect(sowingsReleasedFor(slug, INDOOR_WINDOW_SHUT)).toStrictEqual([]);
     }
+  });
+
+  it('offers the aubergine and the cherry tomato a sowing to the gardener who insists', () => {
+    // Both are shut on this day and both keep a real plan, which is the whole
+    // of what `Grow it anyway` has to mean. Sweet pepper is the one that does
+    // not, and it is not the calendar refusing it: its record marks
+    // `sowing.hardening_off_days` low, so the product has no way to move it out
+    // of the tray and into this bed at all. `grow-anyway.ts` refuses that press
+    // out loud rather than writing a planting nothing can speak for, which is
+    // the only refusal in this flow and is the captain's own decision.
+    for (const slug of ['aubergine', 'cherry-tomato']) {
+      expect(sowingsReleasedFor(slug, INDOOR_WINDOW_SHUT)).toContain('sow.indoor');
+    }
+    expect(sowingsReleasedFor('sweet-pepper', INDOOR_WINDOW_SHUT)).toStrictEqual([]);
   });
 });
 

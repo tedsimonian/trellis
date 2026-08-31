@@ -8,15 +8,21 @@ import {
   WITHHOLDING_COST_BY_FAMILY,
   type JudgedCandidate,
   type SlotValue,
+  type Task,
   type TaskCandidate,
 } from '@trellis/domain';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 
 import { silencingField } from './confidence.js';
 import type { GenerationContext } from './context.js';
+import {
+  frostNightHasGone,
+  frostNightIsAfter,
+  supersessionReplacements,
+} from './weather-supersession.js';
 import { oneTimeJobIsDone } from './once.js';
 import { fundsJob } from './supply.js';
-import { jobSubjectKey } from './subject.js';
+import { isTheSameJob, type JobIdentity } from './subject.js';
 import { TEMPLATES_BY_ID, type TaskTemplate } from './templates.js';
 
 /** Milliseconds in one hour, for checking a window against its family's bounds in hours. */
@@ -312,13 +318,26 @@ function rejectForSettled(context: GenerationContext, candidate: TaskCandidate):
 }
 
 /**
- * Duplicate suppression: one open task per template per subject per overlapping
- * window.
+ * Duplicate suppression: one open task per job per overlapping window.
  *
- * The template and not the family, on both halves of the check. For every
- * family with one template the two are the same test, and for `acquire` they
- * are not: seed and fill are two different jobs about the same planting on the
- * same day, and keying on the family would silently drop the second one.
+ * **Whether two cards are one job is `isTheSameJob` and is asked nowhere else.**
+ * It was spelled out here as a template comparison beside a subject key until 30
+ * August 2026, which is the same rule written twice: the weather supersession
+ * pairs a stale card with its replacement through that call, and a card refused
+ * here by one spelling while the supersession retired it by the other is exactly
+ * the disagreement `subject.ts` warns about at the top of the file.
+ *
+ * **The work group and not the template**, which is what moving onto that one
+ * call bought. A template moves under one piece of work as the day changes
+ * around it: an acquisition takes `acquire.seed.sowing_open` the morning its
+ * sowing arrives, an outdoor watering flips to `keep_it_even` the day the plant
+ * reaches a stage its record names a consistency fault at, a hardening-off run
+ * walks four templates over a fortnight and *is it finished* takes the combined
+ * body once its second trigger fires. Comparing templates let a flip inside an
+ * open window raise a second card for work the gardener was already holding. The
+ * group and not the family, because `acquire.seed` and `acquire.growing_medium`
+ * share the family for one planting on one day and genuinely are two different
+ * jobs; `WorkGroup` in the catalogue is where that boundary is stated.
  *
  * The subject and not the planting, because a job is not always about one plant.
  * `jobSubjectKey` reads `JOB_SUBJECT_BY_FAMILY` and answers the plant for every
@@ -334,6 +353,26 @@ function rejectForSettled(context: GenerationContext, candidate: TaskCandidate):
  * the least frost-tolerant one in the container that needs covering, which can
  * change from night to night as stages move, so keying on the plant would have
  * raised a second card for a bed already under one sheet.
+ *
+ * A frost card whose night is already behind the garden is not counted here at
+ * all, which is `frostNightHasGone` and is the first of two carve-outs this
+ * check makes, both of them for that one family. A frost window ends at the UTC
+ * end of the frosty day while the morning pass runs at five where the garden
+ * is, so from UTC+5 east the spent card still overlaps the fresh one and refused
+ * it: a garden that had a frost on Tuesday was told nothing about Thursday's.
+ * The overlap between the two is that bookkeeping rather than two warnings about
+ * one night, and the card is left in `openTasks` rather than removed from it so
+ * `maxOpenPerSpace` still counts what the gardener is really holding.
+ *
+ * A frost card about a later night than the candidate is the second, which is
+ * `frostNightIsAfter`. One frost card now spans every night of a warning, so an
+ * open card for Friday overlaps a fresh candidate for tonight and refused it,
+ * and a card the gardener has already answered is not retired by
+ * `supersededWeatherTasks` either, so nothing else got past it: the day carried no
+ * warning at all about a frost that night. A nearer frost is new information
+ * rather than a repeat, and the same reasoning about `openTasks` applies. It
+ * reads two calendar dates and it is one-directional; `frostNightIsAfter` holds
+ * both halves of why.
  *
  * The three watering families joined them on 21 August 2026, and this check is
  * what settles the morning. A watering card states a depth over a container, so
@@ -353,24 +392,20 @@ function rejectForDuplicate(
   const overlaps = (start: Date, end: Date): boolean =>
     candidate.window_start.getTime() < end.getTime() &&
     start.getTime() < candidate.window_end.getTime();
-  const subject = jobSubjectKey(context.space, candidate.planting_id, candidate.family);
-  const sameSubject = (plantingId: string | null): boolean =>
-    jobSubjectKey(context.space, plantingId, candidate.family) === subject;
+  const sameJob = (other: JobIdentity): boolean => isTheSameJob(context.space, other, candidate);
 
   const openMatch = context.openTasks.find(
     (task) =>
-      sameSubject(task.planting_id) &&
-      task.template_id === candidate.template_id &&
+      !frostNightHasGone(task, context.today) &&
+      !frostNightIsAfter(task, candidate) &&
+      sameJob(task) &&
       overlaps(task.window_start, task.window_end),
   );
   if (openMatch !== undefined) {
     return `a ${candidate.family} task for this planting is already open in an overlapping window`;
   }
   const acceptedMatch = accepted.find(
-    (other) =>
-      sameSubject(other.planting_id) &&
-      other.template_id === candidate.template_id &&
-      overlaps(other.window_start, other.window_end),
+    (other) => sameJob(other) && overlaps(other.window_start, other.window_end),
   );
   return acceptedMatch === undefined
     ? null
@@ -421,17 +456,28 @@ function weeklyBudgetReason(
  * knot: the second walk can only ever add acquisitions, and an acquisition it
  * adds can never make a third candidate exempt.
  *
+ * The third reading is a correction rather than a job. A frost card the pass is
+ * replacing has already been retired on the strength of this one going out, so
+ * withholding it would leave the gardener holding nothing at all about a night
+ * they were warned about a moment ago. It is not new work competing for their
+ * week: it is the card they are already holding, with the night or the band put
+ * right. Counting it once it is out is unchanged, because the gardener really
+ * does have that job.
+ *
  * @param context - The same context the generator ran against.
  * @param candidates - Candidates in generation order.
+ * @param replacements - Candidates standing in for a card already retired.
  * @returns The candidates the caps must let through.
  */
 function unwithholdableIn(
   context: GenerationContext,
   candidates: readonly TaskCandidate[],
+  replacements: ReadonlySet<TaskCandidate>,
 ): ReadonlySet<TaskCandidate> {
-  const unwithholdable = new Set(
-    candidates.filter((one) => WITHHOLDING_COST_BY_FAMILY[one.family] === 'the_plant'),
-  );
+  const unwithholdable = new Set([
+    ...candidates.filter((one) => WITHHOLDING_COST_BY_FAMILY[one.family] === 'the_plant'),
+    ...replacements,
+  ]);
   const funded = [...unwithholdable];
   for (const candidate of candidates) {
     if (unwithholdable.has(candidate)) continue;
@@ -530,6 +576,9 @@ function orderForRelease(
   return ordered;
 }
 
+/** A pass that is retiring no card of the gardener's, which is nearly all of them. */
+const REPLACING_NOTHING: readonly Task[] = [];
+
 /**
  * Everything checkable, checked by code.
  *
@@ -546,16 +595,29 @@ function orderForRelease(
  * spends the day's room on the jobs that come after it; the exemption is a
  * refusal to lose a plant, not a licence to ignore the promise.
  *
+ * **A pass replacing a card the gardener already holds says so**, by naming the
+ * tasks it is retiring. Those tasks are the caller's to take out of
+ * `context.openTasks` before it gets here, and what they buy here is the other
+ * half of the same invariant: the gardener must never hold two cards about one
+ * night, and never fewer than one. A caller that names none is a caller that is
+ * replacing nothing.
+ *
  * @param context - The same context the generator ran against.
  * @param candidates - Candidates in generation order.
+ * @param superseded - The open tasks this pass is replacing, if any.
  * @returns The candidates that survived, and a judgement for every one.
  */
 export function validateCandidates(
   context: GenerationContext,
   candidates: readonly TaskCandidate[],
+  superseded: readonly Task[] = REPLACING_NOTHING,
 ): ValidationResult {
   const ordered = orderForRelease(context, candidates);
-  const unwithholdable = unwithholdableIn(context, candidates);
+  const unwithholdable = unwithholdableIn(
+    context,
+    candidates,
+    supersessionReplacements(context.space, superseded, candidates),
+  );
   const validated: TaskCandidate[] = [];
   const judged: JudgedCandidate[] = [];
 

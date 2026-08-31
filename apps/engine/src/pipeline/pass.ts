@@ -13,20 +13,26 @@ import {
   validateCandidates,
 } from '@trellis/task-engine';
 
-import { assumedNotDoneLines, cancelledLines } from '../copy.js';
+import { assumedNotDoneLines, cancelledLines, supersededLines, type DiaryLines } from '../copy.js';
 import { deliver, type DeliveryOutcome } from '../notify/deliver.js';
 import { composeFrostInterrupt } from '../notify/interrupt.js';
 import type { PushSender } from '../notify/push.js';
-import { readDiaryWindow, readRecentHeadlines } from '../read/recent.js';
+import { readDiaryWindow, readRecentTasks } from '../read/recent.js';
 import { readUnansweredTasks } from '../read/tasks.js';
 import type { EngineClient } from '../supabase.js';
+import { calendarDayIn } from '../timezone.js';
 import { promoteTasks, recordCandidates, type ApprovedCandidate } from '../write/promote.js';
 import { writeAgentRun } from '../write/runs.js';
 import { setTaskStatus } from '../write/status.js';
 import { assemblePass } from './assemble.js';
 import { writeClauses } from './clause.js';
 import { reviewCandidates } from './review.js';
-import { revalidate, type Cancellation } from './revalidate.js';
+import {
+  cancellationsToFile,
+  revalidate,
+  supersededTasks,
+  type Cancellation,
+} from './revalidate.js';
 import { forecastSummary, gardenSummary } from './summary.js';
 
 /**
@@ -46,7 +52,12 @@ import { forecastSummary, gardenSummary } from './summary.js';
 /** What one pass did, in the terms an operator and a test both read. */
 export interface PassResult {
   readonly gardenSpaceId: string;
-  /** Open tasks whose weather stopped holding, now cancelled. */
+  /**
+   * Open tasks the pass retired, each carrying which of the two it was.
+   *
+   * A task whose weather stopped holding, and a frost card a fresher warning
+   * replaced. See `Cancellation.statusReason`.
+   */
   readonly cancelled: readonly Cancellation[];
   /** Every candidate the pass judged, whichever way it went. */
   readonly judged: readonly JudgedCandidate[];
@@ -67,26 +78,49 @@ export interface PassResult {
 /** What a pass over a space that is not there returns. */
 const NO_SUCH_SPACE = null;
 
+/**
+ * What the book says about one retirement, which is not one sentence.
+ *
+ * A job that stopped being needed and a job that is being restated are two
+ * different events, and the diary is the one place a gardener meets either. The
+ * words are chosen from the typed reason rather than from the prose beside it,
+ * because the prose is the generator's and this is a claim about what happened
+ * to the card.
+ *
+ * The task's own stored headline is quoted rather than retold, and so is the
+ * expiry sweep's below. Those two are the only frozen sentences the engine
+ * still reads, deliberately: `../copy.ts` says why a record of what was said
+ * quotes what was said, where everything the engine tells a gardener now is
+ * written again from the task's own figures.
+ */
+function linesFor(cancellation: Cancellation): DiaryLines {
+  const { task, reason, statusReason } = cancellation;
+  return statusReason === 'superseded_by_new_task'
+    ? supersededLines(task.headline)
+    : cancelledLines(task.headline, reason);
+}
+
 /** Cancels one open task whose precondition stopped holding, and says so in the diary. */
 async function cancelOne(
   client: EngineClient,
   cancellation: Cancellation,
   at: Date,
 ): Promise<void> {
-  const { task, reason } = cancellation;
+  const { task, reason, statusReason } = cancellation;
   await setTaskStatus(client, {
     taskId: task.id,
     status: 'cancelled',
     // The fact, not the sentence. Which precondition failed is the generator's
     // to say and it says it in prose, so the typed reason is the one thing the
-    // engine can state without inventing a classification: it stopped holding.
-    reason: 'precondition_false',
+    // engine can state without inventing a classification: it stopped holding,
+    // or a later task covers the same work.
+    reason: statusReason,
     detail: reason,
     effectiveAt: at,
     // No template covers a cancellation, so the caller supplies both lines and
     // the function refuses the call without them. Section 5.7: a cancelled task
     // does not silently vanish.
-    diary: cancelledLines(task.headline, reason),
+    diary: linesFor(cancellation),
   });
 }
 
@@ -159,18 +193,41 @@ export async function runSpacePass(
 
   const { candidates, held } = generateCandidates(context);
 
-  const cancellations = revalidate(context.openTasks, candidates, held, at);
-  await cancelAll(client, cancellations, at);
+  // Proposed here and filed after the promotion below, because a supersession
+  // is one half of a correction: retiring the stale card before the fresh one
+  // is out can leave the gardener holding nothing at all about the night they
+  // were warned about. See `cancellationsToFile`.
+  const proposed = revalidate(
+    context.space,
+    context.openTasks,
+    candidates,
+    held,
+    at,
+    context.today,
+  );
 
-  const { judged: validatorJudged, validated } = validateCandidates(context, candidates);
+  // Validated against what the gardener would be holding once this pass has
+  // done what it proposes. A frost card the fresh candidate replaces is out of
+  // the open set here, or `rejectForDuplicate` would refuse the replacement
+  // against the very card it replaces, and it is named to the validator so the
+  // volume cap cannot withhold that replacement either.
+  const stillOpenTasks = context.openTasks.filter(isStillOpen(proposed));
+  const { judged: validatorJudged, validated } = validateCandidates(
+    { ...context, openTasks: stillOpenTasks },
+    candidates,
+    supersededTasks(proposed),
+  );
 
   const review = await reviewCandidates(agent.reviewer, validated, {
     garden_space_id: spaceId,
-    at,
+    // The garden's own calendar day, off the one timezone the two reads below
+    // already use. Deriving it here rather than in the prompt is what keeps a
+    // second clock out of `packages/agent`, which names no zone at all.
+    today: calendarDayIn(state.space.location.timezone, at),
     garden_summary: gardenSummary(state.space),
     forecast_summary: forecastSummary(forecast, context.units),
     diary: await readDiaryWindow(client, spaceId, at, state.space.location.timezone),
-    recent_task_headlines: await readRecentHeadlines(client, spaceId, at),
+    recent_tasks: await readRecentTasks(client, spaceId, at, state.space.location.timezone),
   });
   await recordRuns(client, [review.run], state.profile.id, spaceId);
 
@@ -192,12 +249,17 @@ export async function runSpacePass(
   const rowIds = await recordCandidates(client, judged);
   const released = await promoteTasks(client, approvedWithRows(judged, rowIds), at, context.units);
 
+  // Now that the replacements are out, and only the ones they answer for.
+  const cancellations = cancellationsToFile(context.space, proposed, released);
+  await cancelAll(client, cancellations, at);
+
   // The one place a notification is raised from, and it is here rather than in
   // a sweep of its own because the interrupt is not scheduled: it fires on a
   // change in the weather with an open task about it, and this is the function
   // that has just decided both. The tasks it reads are the ones still open
-  // after everything above: the cancellations are already gone from
-  // `context.openTasks`, and the promotions are `released`.
+  // after everything above, which is read off what was filed rather than off
+  // what was proposed: a supersession whose replacement never landed left the
+  // stale card standing, and the gardener is still holding it.
   const stillOpen = [...context.openTasks.filter(isStillOpen(cancellations)), ...released];
   const interrupt = await raiseFrostInterrupt(client, push, {
     tasks: stillOpen,
@@ -228,9 +290,12 @@ interface InterruptContext {
   /**
    * The garden's own timezone, not the gardener's.
    *
-   * Quiet hours do not hold the interrupt back, so this decides only which
-   * calendar day the frost night is compared against, and that is a fact about
-   * the bed rather than about its owner.
+   * Which night the frost falls on is a fact about the bed rather than about its
+   * owner, and the composer reads it off the forecast's own timezone, which is
+   * this one. It is carried here as well because `deliver` names a recipient,
+   * and it changes nothing there: quiet hours do not hold this channel and it
+   * spends no daily budget, so neither of the two things a recipient's timezone
+   * decides applies to it.
    */
   readonly timeZone: string;
 }

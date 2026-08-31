@@ -134,6 +134,17 @@ export interface PlantingFixture {
   readonly source?: PlantingSource;
   /** The day it went in, where a test is about telling two batches apart. */
   readonly startedOn?: string;
+  /**
+   * The day it was chosen, where a test is about a window that has shut.
+   *
+   * A chosen planting's `stage_entered_on` is the day the gardener picked the
+   * crop, and from 25 August 2026 two readers ask whether that day is before or
+   * after the crop's last sowing window closed: a plant chosen while a window
+   * was open lost one it was offered, and one chosen afterwards is the gardener
+   * insisting. The shared day is years after the seasons some fixtures are
+   * written in, so a test about either reading has to state its own.
+   */
+  readonly chosenOn?: string;
 }
 
 /** What a test says about one space. */
@@ -239,17 +250,67 @@ function isChosen(planting: PlantingFixture): boolean {
 }
 
 /**
+ * The day a fixture planting went in, or nothing where it is only chosen.
+ *
+ * Absent while the planting is still chosen rather than growing, because that is
+ * exactly what `planned` says in the other direction; see `plantingSchema`. A
+ * fixture that gave one a start date would be a planting the product cannot
+ * produce, and it would hide the reader that asks whether a seed has gone in.
+ *
+ * @param planting - What the test said about it.
+ * @returns The day, or undefined.
+ */
+function wentInOn(planting: PlantingFixture): string | undefined {
+  if (isChosen(planting)) return undefined;
+  return planting.startedOn ?? WENT_IN_ON;
+}
+
+/**
+ * The day a fixture planting entered the stage it stands on.
+ *
+ * Never before the day the plant went in, because no real row can be: a planting
+ * enters its first stage by being sown. A fixture stating a later start than the
+ * shared day would otherwise describe a plant that entered a stage before it
+ * existed.
+ *
+ * @param planting - What the test said about it.
+ * @param wentIn - The day it went in, or undefined where it is only chosen.
+ * @returns The day.
+ */
+function stageEnteredOn(planting: PlantingFixture, wentIn: string | undefined): string {
+  if (wentIn === undefined) return planting.chosenOn ?? STAGE_ENTERED_ON;
+  return wentIn > STAGE_ENTERED_ON ? wentIn : STAGE_ENTERED_ON;
+}
+
+/**
+ * The stage a fixture planting stands on.
+ *
+ * A plant that is chosen and not yet in the ground stands on the first stage of
+ * its own spine, which `startingStageFor` parks it on and which is `sown` for
+ * everything here, since every fixture plant is a seed. Growing is the default
+ * because most of these fixtures are drawn.
+ *
+ * @param planting - What the test said about it.
+ * @returns The stage key.
+ */
+function standingOn(planting: PlantingFixture): StageKey {
+  if (planting.stage !== undefined) return planting.stage;
+  return isChosen(planting) ? 'sown' : 'vegetative';
+}
+
+/**
  * One planting, as the schema takes it.
  *
  * Lifted out of `gardenSpaceOf` because the fill-in for one field reads another
  * field's own fill-in twice, so the whole object was one function as far as the
- * complexity gate is concerned.
+ * complexity gate is concerned. The two days and the stage are lifted out of
+ * this one for the same reason.
  *
  * @param planting - What the test said about it.
  * @returns The row.
  */
 function plantingRowOf(planting: PlantingFixture) {
-  const chosen = isChosen(planting);
+  const wentIn = wentInOn(planting);
   return {
     id: planting.id,
     container_id: planting.container,
@@ -257,18 +318,9 @@ function plantingRowOf(planting: PlantingFixture) {
     quantity: planting.quantity ?? 1,
     source: planting.source ?? 'seed',
     status: planting.status ?? 'active',
-    // A plant that is chosen and not yet in the ground stands on the first
-    // stage of its own spine, which `startingStageFor` parks it on and which
-    // is `sown` for everything here, since every fixture plant is a seed.
-    // Growing is the default because most of these fixtures are drawn.
-    current_stage_key: planting.stage ?? (chosen ? 'sown' : 'vegetative'),
-    stage_entered_on: STAGE_ENTERED_ON,
-    // Absent while the planting is still chosen rather than growing, because
-    // that is exactly what `planned` says in the other direction; see
-    // `plantingSchema`. A fixture that gave one a start date would be a
-    // planting the product cannot produce, and it would hide the reader that
-    // asks whether a seed has gone in.
-    started_on: chosen ? undefined : (planting.startedOn ?? WENT_IN_ON),
+    current_stage_key: standingOn(planting),
+    stage_entered_on: stageEnteredOn(planting, wentIn),
+    started_on: wentIn,
     planting_year_index: 1,
   };
 }

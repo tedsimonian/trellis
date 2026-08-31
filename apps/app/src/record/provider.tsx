@@ -1,9 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
+import { recordAnalytics } from '../analytics/use-analytics';
 import { now } from '../clock';
 import { ANSWER_LOG_KEY } from '../device-keys';
-import { answersFrom, stamp, withAnswer, type AnswerDraft, type AnswerLog } from './answers';
+import {
+  answersFrom,
+  settledTasks,
+  stamp,
+  withAnswer,
+  type AnswerDraft,
+  type AnswerLog,
+} from './answers';
 
 /**
  * The one copy of what the gardener has answered, for every screen behind the
@@ -114,6 +122,14 @@ export function RecordProvider({
       // be pure: React may run it more than once for a single answer, and each
       // run would stamp a different moment.
       const answer = stamp(draft, now());
+      // The one place the product measures whether the day gets answered, and it
+      // is here for the reason the stamp above is: every answer the gardener
+      // gives passes through this one call, from the day's own card and from the
+      // task detail view behind it, so nothing has to be instrumented twice and
+      // no surface can be added that quietly measures nothing. What travels is
+      // the word off the closed list in `answers.ts` and nothing else: not which
+      // job it was, not which plant, not which day.
+      recordAnalytics({ name: 'job.answered', answer: draft.answer });
       setLog((current) => withAnswer(current ?? [], answer));
       // Answering again is trying again. The log is cumulative, so the write
       // this releases carries whatever the failed one was carrying as well.
@@ -141,3 +157,22 @@ export function useRecord(): RecordHandle {
   }
   return record;
 }
+
+/**
+ * The jobs an answer has already closed, for a surface that may sit above the log.
+ *
+ * `SeasonProvider` is the one caller and it needs this to rebuild a plan without
+ * replacing a card the gardener has already finished with. It is not
+ * `useRecord`, because a season mounted with no record over it is a season
+ * nobody has answered anything in: there is no log to have answered into, so
+ * none is the true answer rather than a stand-in for one.
+ *
+ * @returns The identifiers of the settled jobs, or none.
+ */
+export function useSettledJobs(): ReadonlySet<string> {
+  const record = useContext(RecordContext);
+  return settledTasks(record?.log ?? NOTHING_ANSWERED);
+}
+
+/** The log of a screen with no record over it, which has nothing in it. */
+const NOTHING_ANSWERED: AnswerLog = [];

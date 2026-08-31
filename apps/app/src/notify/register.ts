@@ -1,6 +1,7 @@
 import { NOTIFICATION_CHANNELS, type NotificationChannel } from '@trellis/domain';
 
 import type { PermissionState } from './asking';
+import { CHANNEL_COPY } from './copy';
 
 /**
  * Getting this phone an address, and the three calls that takes.
@@ -81,6 +82,10 @@ function reasonFrom(thrown: unknown): string {
  */
 export interface ChannelSpec {
   readonly id: NotificationChannel;
+  /** What the phone's own notification list calls it. */
+  readonly name: string;
+  /** The line Android draws under that name. */
+  readonly description: string;
   readonly importance: 'low' | 'default' | 'high';
   readonly sound: boolean;
 }
@@ -94,12 +99,23 @@ export interface ChannelSpec {
  * than one. A gardener who mutes the morning message still gets the frost
  * warning, and Android is where that is actually enforced.
  *
+ * **Which is why each one carries a name and a sentence.** That list is the only
+ * per-kind control the product has, and the design system leaves it to the phone
+ * rather than drawing one of its own. A row called `frost.interrupt` is not a
+ * choice anybody can make, so the words come off `notify/copy.ts` and the
+ * behaviour off the shared table, joined here.
+ *
  * @returns Every channel, as the platform takes it.
  */
 export function channelsToCreate(): readonly ChannelSpec[] {
-  return Object.entries(NOTIFICATION_CHANNELS).map(([id, spec]) => ({
-    id: id as NotificationChannel,
-    importance: spec.androidImportance,
-    sound: spec.sound,
-  }));
+  return Object.entries(NOTIFICATION_CHANNELS).map(([id, spec]) => {
+    const channel = id as NotificationChannel;
+    return {
+      id: channel,
+      name: CHANNEL_COPY[channel].name,
+      description: CHANNEL_COPY[channel].description,
+      importance: spec.androidImportance,
+      sound: spec.sound,
+    };
+  });
 }

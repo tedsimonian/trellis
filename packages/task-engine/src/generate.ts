@@ -11,10 +11,14 @@ import {
   addDays,
   assertNever,
   canHoldAFinalPosition,
+  dayAndShortMonth,
   differenceInDays,
+  endOfLastDay,
   formatIsoDate,
   formatMeasurement,
   isFinalPosition,
+  isResting,
+  lastDayHasPassed,
   lastUsableDate,
   parseIsoDate,
   type ForecastDay,
@@ -50,7 +54,12 @@ import {
 } from './acquire.js';
 import { confirmationsDue, type ConfirmationRequest } from './confirm.js';
 import { consistencyFaultPhraseAtStage, ripenessDetail } from './crop-copy.js';
-import { resolvePlantings, type GenerationContext, type ResolvedPlanting } from './context.js';
+import {
+  passDay,
+  resolvePlantings,
+  type GenerationContext,
+  type ResolvedPlanting,
+} from './context.js';
 import { observationsDue, type ObservationRequest } from './observe.js';
 import { hardensOffIn, plantOutFields, reachesTheGround } from './planting-out.js';
 import { wasRaisedUnderCover } from './stage.js';
@@ -64,6 +73,8 @@ import {
   plantOutDate,
   type SowWindow,
 } from './dates.js';
+import { askIfFinished, type FinishedTriggers } from './finished.js';
+import { insistedIndoorSowWindow, insistedSowWindow } from './insisted.js';
 import { dateOfFirstAutumnFrost } from './frost-anchor.js';
 import { sowingOutlookFor } from './sowing-outlook.js';
 import { acquireRuleId } from './supply.js';
@@ -123,6 +134,21 @@ const FROST_URGENCY_BY_BAND: Readonly<Record<'elevated' | 'high', Urgency>> = {
   high: 5,
   elevated: 4,
 };
+
+/**
+ * The urgency a frost task raised for a band carries, or null where the band
+ * raises none.
+ *
+ * Exported because the frost interrupt asks the same question of tonight's own
+ * band rather than of the urgency frozen onto a task days earlier, and one
+ * definition of which band earns the channel is what stops the two drifting.
+ *
+ * @param band - The forecast day's frost band.
+ * @returns The urgency, or null for a band the product raises no task for.
+ */
+export function frostUrgencyForBand(band: FrostBand): Urgency | null {
+  return band === 'high' || band === 'elevated' ? FROST_URGENCY_BY_BAND[band] : null;
+}
 
 /**
  * How close the heat run has to be before the task earns the interrupt channel.
@@ -237,9 +263,25 @@ function stated(context: GenerationContext, value: number, unit: MeasurementUnit
   return formatMeasurement({ value, unit }, context.units);
 }
 
-function forecastFor(context: GenerationContext, date: Date): ForecastDay | undefined {
-  const iso = formatIsoDate(date);
-  return context.forecast.days.find((day) => day.date === iso);
+/**
+ * The forecast row for the day the pass is standing on, or nothing where the
+ * forecast does not reach it.
+ *
+ * Found by `context.today`, which is the garden's own calendar day, rather than
+ * by the UTC date of the pass instant. The two are the same date in every
+ * replay, because a replay runs each day at that day's own UTC midnight, and
+ * they are different dates for a real pass far enough from UTC: a Seoul pass at
+ * five in the morning would read the row for yesterday.
+ *
+ * `candidateId` below is deliberately not moved onto it. That one is an
+ * identity rather than a reading of the calendar, and re-keying it would mint a
+ * fresh candidate for every job in every live garden on the day it shipped.
+ *
+ * @param context - The generation context.
+ * @returns Today's forecast row, or undefined.
+ */
+function todaysForecast(context: GenerationContext): ForecastDay | undefined {
+  return context.forecast.days.find((day) => day.date === context.today);
 }
 
 function weatherRowKey(context: GenerationContext, date: string): string {
@@ -311,7 +353,10 @@ interface BandedWindow {
  * The band closes at the end of its own last day rather than at the midnight
  * that starts it. That is the same day the rules' own hold gates still offer the
  * job on, and it is the day the copy names, so the gardener keeps the whole of
- * the closing day rather than losing it to an off-by-one.
+ * the closing day rather than losing it to an off-by-one. `endOfLastDay` is that
+ * instant, and it is read from `@trellis/domain` rather than added here, because
+ * every gate that decides whether a band is over has to reach the same midnight
+ * this one clamps a card to.
  *
  * @param family - The task family, which supplies the floor and the ceiling.
  * @param start - When the window opens.
@@ -326,7 +371,7 @@ function windowWithinBand(
   bandCloses: Date,
 ): BandedWindow {
   const unclamped = windowFor(family, start, requestedDays);
-  const bandEnds = addDays(bandCloses, 1);
+  const bandEnds = endOfLastDay(bandCloses);
   if (unclamped.end.getTime() <= bandEnds.getTime()) return { ...unclamped, clamped: false };
   return { start, end: bandEnds, clamped: true };
 }
@@ -408,7 +453,15 @@ function hold(
  * answer is the useful one. The third gate, having no window left at all, is the
  * caller's, because `nextSowWindow` answers it by returning nothing.
  *
- * @param context - The generation context, which carries the clock and the climate.
+ * **A day with no soil reading stands aside rather than refusing**, which is
+ * what lets a plan reach past the forecast horizon to the autumn frost. A
+ * sowing rests on the calendar and the record; the soil is this year's
+ * correction to that, and there is no correction to make on a day the forecast
+ * does not cover. `late-sowing.test.ts` holds it, and the shortlist's own guard
+ * in `apps/app/src/onboarding/silenced-sowing.test.ts` rests on it: a crop the
+ * plant list offers has to be a crop the engine really builds a sowing for.
+ *
+ * @param context - The generation context, which carries the pass's own day and the climate.
  * @param window - The frost-anchored window computed by the caller.
  * @param soil - Today's soil temperature in degrees Celsius, or null when unknown.
  * @param minimum - The crop's germination minimum, or undefined when unpublished.
@@ -424,7 +477,7 @@ function sowDirectHold(
   minimum: number | undefined,
   lastSowingOn: string | null,
 ): HoldDecision | null {
-  if (differenceInDays(context.at, window.opens) > SOWING_LOOKAHEAD_DAYS) {
+  if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
     const anchor = window.lateAnchored
       ? ', which is the date nine years in ten have finished frosting rather than the average'
       : '';
@@ -476,7 +529,7 @@ function sowingOpensNote(opens: Date, lastSowingOn: string | null): HeldReason |
  * @returns The day, as `YYYY-MM-DD`, or null where the record states no sowing.
  */
 function lastSowingDayFor(context: GenerationContext, crop: CropRecord): string | null {
-  const outlook = sowingOutlookFor(crop, context.climate, context.at, context.space.exposure);
+  const outlook = sowingOutlookFor(crop, context.climate, passDay(context), context.space.exposure);
   if (outlook.kind !== 'available' || outlook.closes === null) return null;
   return formatIsoDate(outlook.closes);
 }
@@ -586,24 +639,25 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   if (weeks === undefined) return;
 
-  const window = nextSowWindow(crop, context.climate, context.at, weeks);
+  const window =
+    nextSowWindow(crop, context.climate, passDay(context), weeks) ??
+    insistedSowWindow(context, item, weeks);
   if (window === null) {
     hold(builder, 'sow.direct', item, sowingIsOverReason(context, crop, weeks));
     return;
   }
 
-  const today = forecastFor(context, context.at);
+  const today = todaysForecast(context);
   const facts: SowDirectFacts = {
     window,
     today,
-    soil: today?.soil_temperature_c ?? null,
     minimum: crop.sowing.soil_temp_germination_min_c,
   };
 
   const held = sowDirectHold(
     context,
     facts.window,
-    facts.soil,
+    today?.soil_temperature_c ?? null,
     facts.minimum,
     lastSowingDayFor(context, crop),
   );
@@ -642,7 +696,7 @@ function ruleSowDirect(builder: Builder, item: ResolvedPlanting): void {
  * so does a crop whose countback lands inside the band. Saying "and no later
  * sowing" would be true of the first and wrong about the other two.
  *
- * @param context - The generation context, which carries the clock and the climate.
+ * @param context - The generation context, which carries the pass's own day and the climate.
  * @param crop - The curated record.
  * @param weeks - The record's own offset from the last frost, in weeks.
  * @returns The reason, in the shape every other held reason takes.
@@ -652,7 +706,7 @@ function sowingIsOverReason(
   crop: CropRecord,
   weeks: CuratedRange,
 ): string {
-  const year = context.at.getUTCFullYear();
+  const year = passDay(context).getUTCFullYear();
   const last = lastOutdoorSowingWindow(crop, context.climate, year, weeks);
   const closed = formatIsoDate(last.closes);
   if (last.dating === 'curated_band') {
@@ -665,13 +719,24 @@ function sowingIsOverReason(
   return `the last outdoor sowing of this crop that could still be picked before the frost on ${formatIsoDate(frost)} had to go in by ${closed}`;
 }
 
-/** Everything the direct sowing task is built from, once the gates have passed. */
+/**
+ * Everything the direct sowing task is built from, once the gates have passed.
+ *
+ * The day's soil reading is deliberately not here. It is what the gate reads and
+ * it never reaches the card, so it is a local in `ruleSowDirect` rather than a
+ * fact the task is built from; `sowDirectCopy` says why that matters.
+ */
 interface SowDirectFacts {
   readonly window: SowWindow;
   /** Today's forecast row, or undefined when the forecast does not reach today. */
   readonly today: ForecastDay | undefined;
-  readonly soil: number | null;
   readonly minimum: number | undefined;
+}
+
+/** The template a direct sowing takes, and the slots that template asks for. */
+interface SowDirectCopy {
+  readonly templateId: string;
+  readonly slots: Record<string, SlotValue>;
 }
 
 /**
@@ -683,18 +748,20 @@ interface SowDirectFacts {
 function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirectFacts): void {
   const { context } = builder;
   const { crop, planting } = item;
-  const { window, today, soil, minimum } = facts;
+  const { window, today, minimum } = facts;
 
-  const start = context.at.getTime() > window.opens.getTime() ? context.at : window.opens;
+  const day = passDay(context);
+  const start = day.getTime() > window.opens.getTime() ? day : window.opens;
   const requestedDays = Math.max(1, differenceInDays(start, window.closes));
   const bounds = windowWithinBand('sow.direct', start, requestedDays, window.closes);
+  const copy = sowDirectCopy(context, crop, planting);
 
   push(builder, {
     planting_id: planting.id,
     family: 'sow.direct',
     rule_id: 'sow.direct.open_window',
-    template_id: 'sow.direct.open_window',
-    slot_values: sowDirectSlots(context, crop, planting, soil, minimum),
+    template_id: copy.templateId,
+    slot_values: copy.slots,
     weather_dependent: false,
     window_start: bounds.start,
     window_end: bounds.end,
@@ -710,28 +777,77 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
 }
 
 /**
- * The slot values the direct sowing template fills.
+ * Which of the two direct sowing templates this crop is on, and the slots that
+ * template asks for.
  *
- * Zero stands in for a figure the record does not publish. The template only
- * reaches for a slot once the sentence it belongs to has been chosen, so a
- * zero here never reaches a person as a number.
+ * **Nothing that varies day to day may reach this function, and that is what it
+ * exists to guarantee.** The card would otherwise be a card whose shape follows
+ * the vendor: the forecast decides which of two sentences a gardener reads about
+ * one job, and it decides it again on every pass. The only input is the crop
+ * record, and the record cannot move mid-season. Do not add the day's forecast
+ * as a parameter here.
+ *
+ * The duplicate rule is no longer what stops it, and that changed on 30 August
+ * 2026. `rejectForDuplicate` in `validate.ts` composed `isTheSameJob`, which
+ * folds on `workGroupOf(template_id)` rather than on the identifier, and both
+ * direct sowing templates carry `work_group: 'sow.direct'`, so a day-chosen
+ * template no longer splits one job into two. The conclusion above stands on
+ * its own without it and is the reason to keep this function on the record
+ * alone.
+ *
+ * That is also why the fuller template states the crop's own germination
+ * minimum and never the day's soil reading. The reading is the volatile figure:
+ * Open-Meteo serves `soil_temperature_0_to_7cm_mean` as null whenever it likes,
+ * and the forecast covers a week where a plan covers a season, so a card built
+ * on it is a card whose shape follows the vendor. It was built on it until 23
+ * August 2026, first as `soil ?? 0`, which put nought degrees into a slot the
+ * clause writer may state to a gardener, and then as a second template chosen
+ * by the day, which is the shape above. The soil gate itself is unchanged
+ * and still reads the day: `sowDirectHold` refuses a morning whose measured
+ * reading is below the minimum.
+ *
+ * Eight of the thirty-five curated records publish no minimum, so those crops
+ * are always on the unread template and the other twenty-seven always on the
+ * fuller one, on every day of every year.
+ *
+ * Choosing the template and filling its slots is one function on purpose. They
+ * were two, each restating the same predicate about the same two values, and a
+ * candidate is only valid while the two agree: a template whose required slots
+ * the candidate does not fill is refused by `rejectForMissingSlots`, which is
+ * the silent failure where a sowing job never appears and there is no Done to
+ * press.
+ *
+ * @param context - The generation context, which carries the space's containers.
+ * @param crop - The curated record the sowing is of.
+ * @param planting - The planting being sown.
+ * @returns The template identifier and the slot values that template asks for.
  */
-function sowDirectSlots(
+function sowDirectCopy(
   context: GenerationContext,
   crop: CropRecord,
   planting: Planting,
-  soil: number | null,
-  minimum: number | undefined,
-): Record<string, SlotValue> {
+): SowDirectCopy {
   const spacing = crop.sowing.spacing_in_row_cm;
-  return {
+  const published: Record<string, SlotValue> = {
     plant_name: crop.common_name.toLowerCase(),
     container_label: containerLabel(context, planting.container_id),
     sow_depth: crop.sowing.sow_depth_mm.max,
-    spacing: spacing?.max ?? 0,
-    soil_temp: soil ?? 0,
-    soil_temp_min: minimum ?? 0,
+    // Unreachable by construction, and `propagation-completeness` in
+    // `packages/crop-schema/src/lint.ts` is what makes it so: a record that
+    // publishes `direct_sow` and states no standing spacing is refused rather
+    // than curated. That rule holds the whole argument, including why the
+    // spacing is refused where the germination minimum below is given a template
+    // of its own instead. The branch stays because the schema marks the field
+    // optional, and leaving the slot out is still the right answer for a record
+    // that never passed `pnpm crops:validate`: the validator drops the candidate
+    // rather than the card telling a gardener to thin the row to nothing.
+    ...(spacing === undefined ? {} : { spacing: spacing.max }),
   };
+
+  const minimum = crop.sowing.soil_temp_germination_min_c;
+  return minimum === undefined
+    ? { templateId: 'sow.direct.open_window_unread', slots: published }
+    : { templateId: 'sow.direct.open_window', slots: { ...published, soil_temp_min: minimum } };
 }
 
 /**
@@ -862,7 +978,7 @@ function successionFacts(
 ): SuccessionFacts | null {
   const weeks = crop.sowing.sow_outdoor_weeks_relative_to_last_frost;
   const interval = crop.sowing.succession_interval_days;
-  const year = context.at.getUTCFullYear();
+  const year = passDay(context).getUTCFullYear();
   const maturesInTime = lastSowingThatMatures(crop, context.climate, year);
   if (weeks === undefined || interval === undefined || maturesInTime === null) return null;
 
@@ -917,13 +1033,13 @@ function chainEnd(facts: SuccessionFacts): string {
  * summer. It is offered on the day it is due and not before.
  */
 function successionHold(context: GenerationContext, facts: SuccessionFacts): string | null {
-  if (context.at.getTime() > facts.closes.getTime()) {
+  if (lastDayHasPassed(facts.closes, passDay(context))) {
     return `sowing this crop again stopped for the season on ${chainEnd(facts)}`;
   }
   if (facts.due.getTime() > facts.closes.getTime()) {
     return `the next sowing would fall on ${formatIsoDate(facts.due)}, after ${chainEnd(facts)}`;
   }
-  if (context.at.getTime() < facts.due.getTime()) {
+  if (passDay(context).getTime() < facts.due.getTime()) {
     return `the next sowing falls due on ${formatIsoDate(facts.due)}, ${String(facts.intervalDays)} days after the last one went in`;
   }
   return null;
@@ -993,7 +1109,12 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
   const { context } = builder;
   const { crop, planting } = item;
 
-  const bounds = windowWithinBand('sow.succession', context.at, facts.intervalDays, facts.closes);
+  const bounds = windowWithinBand(
+    'sow.succession',
+    passDay(context),
+    facts.intervalDays,
+    facts.closes,
+  );
 
   push(builder, {
     planting_id: planting.id,
@@ -1004,7 +1125,7 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
       plant_name: crop.common_name.toLowerCase(),
       container_label: containerLabel(context, planting.container_id),
       sow_depth: crop.sowing.sow_depth_mm.max,
-      days_since_last_sowing: differenceInDays(facts.sownOn, context.at),
+      days_since_last_sowing: differenceInDays(facts.sownOn, passDay(context)),
     },
     weather_dependent: false,
     window_start: bounds.start,
@@ -1029,7 +1150,7 @@ function pushSowSuccession(builder: Builder, item: ResolvedPlanting, facts: Succ
 /**
  * Why sowing under cover cannot happen today, or null when nothing is in the way.
  *
- * @param context - The generation context, which carries the clock.
+ * @param context - The generation context, which carries the pass's own day.
  * @param window - The window counted back from the day the plants go out.
  * @param lastSowingOn - The last day a sowing of this crop is taken here this
  *        year, or null where the record states none.
@@ -1040,7 +1161,7 @@ function sowIndoorHold(
   window: IndoorSowWindow,
   lastSowingOn: string | null,
 ): HoldDecision | null {
-  if (context.at.getTime() > window.closes.getTime()) {
+  if (lastDayHasPassed(window.closes, passDay(context))) {
     // No note. A sowing window that has shut is the ending `sowing-closed.ts`
     // already reads on the phone off the same judgement, and it draws it on the
     // chip and files it in the diary. A second copy on the wire would be a
@@ -1050,7 +1171,7 @@ function sowIndoorHold(
       note: null,
     };
   }
-  if (differenceInDays(context.at, window.opens) > SOWING_LOOKAHEAD_DAYS) {
+  if (differenceInDays(passDay(context), window.opens) > SOWING_LOOKAHEAD_DAYS) {
     return {
       reason: `the indoor sowing window opens on ${formatIsoDate(window.opens)}`,
       note: sowingOpensNote(window.opens, lastSowingOn),
@@ -1077,8 +1198,9 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
   // figure low asks for everywhere else. See `planting-out.ts`.
   if (!reachesTheGround(crop, context.space.exposure)) return;
 
-  const window = indoorSowWindow(crop, context.climate, context.at.getUTCFullYear());
-  if (window === null) return;
+  const stated = indoorSowWindow(crop, context.climate, passDay(context).getUTCFullYear());
+  if (stated === null) return;
+  const window = insistedIndoorSowWindow(context, item) ?? stated;
 
   const held = sowIndoorHold(context, window, lastSowingDayFor(context, crop));
   if (held !== null) {
@@ -1087,7 +1209,8 @@ function ruleSowIndoor(builder: Builder, item: ResolvedPlanting): void {
   }
 
   const { opens, closes, plantOut } = window;
-  const start = context.at.getTime() > opens.getTime() ? context.at : opens;
+  const day = passDay(context);
+  const start = day.getTime() > opens.getTime() ? day : opens;
   const bounds = windowWithinBand(
     'sow.indoor',
     start,
@@ -1229,10 +1352,10 @@ function hardeningHold(context: GenerationContext, facts: HardeningFacts): strin
   if (step === undefined) {
     return `all ${String(schedule.length)} days of hardening off are done, so the plants are ready to go into the ground`;
   }
-  if (chain.daysDone === 0 && context.at.getTime() < opens.getTime()) {
+  if (chain.daysDone === 0 && passDay(context).getTime() < opens.getTime()) {
     return `hardening off starts on ${formatIsoDate(opens)}, ${String(schedule.length)} days before planting out on ${formatIsoDate(plantOut)}`;
   }
-  if (chain.lastStepOn !== null && differenceInDays(chain.lastStepOn, context.at) < 1) {
+  if (chain.lastStepOn !== null && differenceInDays(chain.lastStepOn, passDay(context)) < 1) {
     return `day ${String(chain.daysDone)} of hardening off was confirmed on ${formatIsoDate(chain.lastStepOn)}, and the next one falls the day after`;
   }
   return hardeningWeatherHold(context, step);
@@ -1252,7 +1375,7 @@ function hardeningHold(context: GenerationContext, facts: HardeningFacts): strin
  * matters is frost.
  */
 function hardeningWeatherHold(context: GenerationContext, step: HardeningStep): string | null {
-  const today = forecastFor(context, context.at);
+  const today = todaysForecast(context);
   if (today === undefined) return null;
   if (step.phase === 'overnight') {
     return PROTECTIVE_FROST_BANDS.includes(today.frost_band)
@@ -1297,7 +1420,11 @@ function hardeningCopy(
   plantingOut: Date,
 ): HardeningCopy {
   const plant_name = crop.common_name.toLowerCase();
-  const planting_out_date = formatIsoDate(plantingOut);
+  // Read on the UTC day boundary every window in this engine is placed on, then
+  // said the way a gardener writes a date. The slot is filled once here and is
+  // read on whatever later day the card is still standing, so it carries the
+  // gardener's own form rather than the day key the engine reasons in.
+  const planting_out_date = dayAndShortMonth(formatIsoDate(plantingOut));
   if (step.day === 1) {
     return {
       templateId: 'harden_off.first_day',
@@ -1342,9 +1469,9 @@ function pushHardenOff(
   const { context } = builder;
   const { crop, planting } = item;
   const stepsLeft = facts.schedule.length - step.day + 1;
-  const plantingOut = projectedPlantingOut(facts.plantOut, context.at, stepsLeft);
+  const plantingOut = projectedPlantingOut(facts.plantOut, passDay(context), stepsLeft);
   const copy = hardeningCopy(crop, step, facts.schedule.length, plantingOut);
-  const bounds = windowFor('harden_off', context.at, 1);
+  const bounds = windowFor('harden_off', passDay(context), 1);
 
   push(builder, {
     planting_id: planting.id,
@@ -1358,7 +1485,7 @@ function pushHardenOff(
     justification: {
       crop_fields: ['sowing.hardening_off_days', 'sowing.transplant_weeks_relative_to_last_frost'],
       crop_version: crop.version,
-      weather_rows: [weatherRowKey(context, formatIsoDate(context.at))],
+      weather_rows: [weatherRowKey(context, context.today)],
       observations: [],
       precondition: copy.precondition,
     },
@@ -1518,7 +1645,7 @@ function transplantHold(
   if (notGrown !== null) return notGrown;
   const reason = hardeningRunHold(context, crop, planting);
   if (reason !== null) return reason;
-  if (context.at.getTime() < plantOut.getTime()) {
+  if (passDay(context).getTime() < plantOut.getTime()) {
     return `the plants go out on ${formatIsoDate(plantOut)}, once the frosts have finished`;
   }
   return null;
@@ -1622,7 +1749,7 @@ function pushTransplant(
 ): void {
   const { context } = builder;
   const { crop, planting } = item;
-  const bounds = windowFor('transplant', context.at, DAYS_PER_WEEK);
+  const bounds = windowFor('transplant', passDay(context), DAYS_PER_WEEK);
   const copy = transplantCopyFor(context, plantOut);
   push(builder, {
     planting_id: planting.id,
@@ -1730,7 +1857,7 @@ function waterFacts(
 function daysSinceWatering(context: GenerationContext, planting: Planting): number | null {
   const on = lastWateredAcross(plantingsOfTheCropInTheContainer(context.space, planting.id));
   if (on === null) return null;
-  return differenceInDays(parseIsoDate(on), context.at);
+  return differenceInDays(parseIsoDate(on), passDay(context));
 }
 
 /**
@@ -1795,7 +1922,7 @@ function pushWaterOutdoor(builder: Builder, item: ResolvedPlanting, facts: Water
   const { crop, planting } = item;
   const { cadence, needOverCadence, rainMm, horizon } = facts;
 
-  const bounds = windowFor('water.outdoor', context.at, 1);
+  const bounds = windowFor('water.outdoor', passDay(context), 1);
   const copy = wateringCopy(crop, planting);
   push(builder, {
     planting_id: planting.id,
@@ -1836,7 +1963,7 @@ function ruleThin(builder: Builder, item: ResolvedPlanting): void {
   const spacing = crop.sowing.spacing_in_row_cm;
   if (spacing === undefined) return;
 
-  const bounds = windowFor('thin', context.at, DAYS_PER_WEEK);
+  const bounds = windowFor('thin', passDay(context), DAYS_PER_WEEK);
   push(builder, {
     planting_id: planting.id,
     family: 'thin',
@@ -1857,6 +1984,74 @@ function ruleThin(builder: Builder, item: ResolvedPlanting): void {
 }
 
 /**
+ * Potting on, which is the step of a plant's route the product could not carry.
+ *
+ * `pot_on` has been a declared family since the catalogue was written and there
+ * was no template for it anywhere, so `generateCandidates` could not produce one
+ * card. A gardener raising a cherry tomato under cover was told to sow it, asked
+ * what it looked like, told to harden it off and told to plant it out, and was
+ * never once told to move it out of the seed tray it had outgrown. That is the
+ * gap the captain's decision of 25 August 2026 names when it says the whole
+ * process has to be taken account of: "they may need to start from trays to sow
+ * seedlings and then transplant them into pots".
+ *
+ * **It is dated from a curated figure and never from a lead time.** Thirteen
+ * records ask for it on a stage's own `actions`, which is the same signal
+ * `ruleThin` and `ruleSupport` are dated from and the only one that could
+ * honestly date this: no consulted extension source publishes how many days
+ * after germination a seedling wants a bigger pot, and inventing one would be
+ * inventing the number this repository refuses to invent.
+ *
+ * **Two gates, and the second is the whole of what makes it a potting on.** The
+ * stage says the plant is ready, and `wasRaisedUnderCover` says the plant is in
+ * something it can outgrow rather than in the ground. Four records name both
+ * routes and carry `pot_on` on a stage all the same, so without the second gate
+ * a basil sown straight into a bed in May would be told to lift it into a pot.
+ * It is `wasRaisedUnderCover` rather than `isUnderCover`, for the reason
+ * `ruleHardenOff` reads the same one: `isUnderCover` asks a second time whether
+ * the plant is standing at the stage a raised plant waits at, and a plant is
+ * potted on well before it gets there.
+ *
+ * Nothing stops it being offered again except the answer, through
+ * `REPEAT_BY_FAMILY` and the validator's own `rejectForSettled`, which is the
+ * road `ruleSupport` already takes. The table said `once_and_already_settled`
+ * until this landed and no record gates any stage on the family, so the card
+ * would have come back on every morning of a stage that runs up to 35 days.
+ */
+function rulePotOn(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  if (stageWanting(crop, planting, 'pot_on') === null) return;
+  if (!wasRaisedUnderCover(crop, planting)) return;
+
+  const bounds = windowFor('pot_on', passDay(context), DAYS_PER_WEEK);
+  push(builder, {
+    planting_id: planting.id,
+    family: 'pot_on',
+    rule_id: 'pot_on.into_a_bigger_pot',
+    template_id: 'pot_on.into_a_bigger_pot',
+    slot_values: {
+      plant_name: crop.common_name.toLowerCase(),
+      container_label: containerLabel(context, planting.container_id),
+    },
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      // The stage's own `actions` and nothing else, because nothing else was
+      // read. There is no size on this card, so no size is cited: the only
+      // container figure a record publishes is the final one, and the pot a
+      // seedling steps through on the way there is not curated anywhere.
+      crop_fields: ['stages.actions'],
+      crop_version: crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: 'the roots have filled the container the plant was raised in',
+    },
+  });
+}
+
+/**
  * Support, which is one physical act however long the plant stands.
  *
  * The rule is a stage gate and nothing else, which is what it always was: the
@@ -1871,7 +2066,7 @@ function ruleSupport(builder: Builder, item: ResolvedPlanting): void {
   if (stageWanting(crop, planting, 'support') === null) return;
   if (crop.suitability.support_required === 'none') return;
 
-  const bounds = windowFor('support', context.at, DAYS_PER_WEEK);
+  const bounds = windowFor('support', passDay(context), DAYS_PER_WEEK);
   push(builder, {
     planting_id: planting.id,
     family: 'support',
@@ -1915,7 +2110,7 @@ function rulePinch(builder: Builder, item: ResolvedPlanting): void {
   if (stageWanting(crop, planting, 'pinch') === null) return;
   if (crop.training === null) return;
 
-  const bounds = windowFor('prune.pinch', context.at, DAYS_PER_WEEK);
+  const bounds = windowFor('prune.pinch', passDay(context), DAYS_PER_WEEK);
   push(builder, {
     planting_id: planting.id,
     family: 'prune.pinch',
@@ -1953,7 +2148,7 @@ function rulePollinate(builder: Builder, item: ResolvedPlanting): void {
   const sexes = new Set(crop.flower_sexes);
   if (!sexes.has('male') || !sexes.has('female')) return;
 
-  const bounds = windowFor('pollinate', context.at, DAYS_PER_WEEK);
+  const bounds = windowFor('pollinate', passDay(context), DAYS_PER_WEEK);
   push(builder, {
     planting_id: planting.id,
     family: 'pollinate',
@@ -2194,28 +2389,163 @@ export function frostToleranceAtStage(crop: CropRecord, planting: Planting): Fro
 }
 
 /**
- * Offers the protection task for one frosty day, or holds it as too far out.
+ * How many nights ahead a forecast day's frost falls.
  *
- * @returns True when a task was pushed, which is what ends the search over the
- *          forecast. A held day returns false so the next day is considered.
+ * Counted between calendar days rather than between instants, because both the
+ * lookahead and the phrase the frost interrupt uses are stated in days and the
+ * forecast is keyed on the garden's own calendar dates. Measured from the
+ * instant, a pass run at six in the evening put tomorrow night six hours away,
+ * which `differenceInDays` truncates to nought: the gate then let a frost past
+ * its band's lookahead through, and the push would have called tomorrow night
+ * tonight. The card says no night at all, so nothing on it can be wrong this
+ * way; the gate above it still can.
+ *
+ * Counted from `context.today` rather than from the UTC date of the instant, so
+ * that this and `apps/engine/src/notify/interrupt.ts` count the same nights.
+ * Both are the garden's own calendar day, and until 22 August 2026 this one was
+ * not: a garden nine hours from UTC had the generator and the notifier naming
+ * two different nights for one frost.
+ *
+ * @param context - The generation context, which carries the pass's own day.
+ * @param day - The forecast day the frost falls on.
+ * @returns Whole calendar days from the pass to that night.
  */
+function nightsUntil(context: GenerationContext, day: ForecastDay): number {
+  return daysAhead(context, day.date);
+}
+
+/**
+ * How many whole days ahead of the pass a forecast date falls.
+ *
+ * The same reading `nightsUntil` takes about a frost night, said about a heat
+ * run's own two dates, and it is one function rather than three because three
+ * copies of one calendar reading is three places for them to disagree about the
+ * same morning.
+ *
+ * Counted from `context.today`, which is the garden's own calendar day, and
+ * never from `context.at`. A forecast day is keyed on the date where the bed is
+ * standing, so the UTC date of the pass instant is a different date for half the
+ * world at five in the morning. The three heat readers counted off the instant
+ * until 29 August 2026: on a Chicago pass at five, `context.at` is 10:00 UTC, so
+ * every forecast date west of UTC measured fourteen hours short and
+ * `differenceInDays` truncated the reading down a whole day. A run two days out
+ * then read as one, which is inside `HEAT_INTERRUPT_LEAD_DAYS`, so the card took
+ * the imminent band that wakes a gardener where the approaching one is right; a
+ * run four days out read as three and went out rather than being held; and
+ * `shadeDays` lost the closing day of the spell.
+ *
+ * A replay is unaffected either way, because it steps at UTC midnight and hands
+ * over the same day it built its instant from, so `context.at` and
+ * `parseIsoDate(context.today)` are one instant there. Only a pass run at a real
+ * time of day, which is `apps/engine`, could ever read the two apart.
+ *
+ * @param context - The generation context, which carries the pass's own day.
+ * @param date - A forecast date, in the garden's own calendar.
+ * @returns Whole calendar days from the pass to that date.
+ */
+function daysAhead(context: GenerationContext, date: string): number {
+  return differenceInDays(passDay(context), parseIsoDate(date));
+}
+
+/**
+ * There is no window left on the frosty day, so no card can be named for it.
+ *
+ * Only for a forecast row whose night is already behind the garden's own day,
+ * which a forecast that opens on today cannot hold. It is kept because the
+ * generator is handed whatever slice its caller sliced, and a card whose window
+ * ended before it opened is worse than no card: it is born overdue, the expiry
+ * sweep reaches it on the same pass, and `observe.confirm` then asks the
+ * gardener about a night nothing ever told them about.
+ *
+ * **It used to mean something else, and that is the defect this closes.** The
+ * window was measured from `context.at` against a day placed at UTC midnight,
+ * so a `trellis/forecast.changed` pass in a Minneapolis evening, at 20:00 local
+ * on the frosty day, which is 01:00 UTC on the day after it, asked for a window
+ * that ended before it began and the card for that same night was held.
+ * West of UTC that was every evening pass, and the gardener was told nothing
+ * about a frost they still had the whole evening to cover for. The window opens
+ * on the pass's own day now, so a night at or ahead of that day always has one.
+ */
+const NO_FROST_WINDOW_LEFT = null;
+
+/**
+ * The window a frost card carries, which closes with the night it warns about.
+ *
+ * The end of the frosty day, which is the shape `timeline-window-bar.html`
+ * draws for a weather job and the shape `apps/app/src/day/window.ts` already
+ * reads: the event is the window's final day and the hatch sits on it.
+ *
+ * **So this window is where the card states which night it is about**, and
+ * `lastUsableDate` is the one reading of it. The card says no night in words,
+ * `weather-supersession.ts` decides what a fresher warning replaces by reading
+ * this, and since 29 August 2026 `apps/engine/src/notify/interrupt.ts` names
+ * the night of its one push by reading it too. A second reading is what that
+ * module used to make, walking the forecast for its first protective row, and
+ * the two named different nights for one frost whenever the pass left a card
+ * about a later night standing.
+ *
+ * **Both ends are calendar days at their own midnight, and deliberately not
+ * instants.** Dusk is a time of day and nothing here holds one: a share of the
+ * day is what `instantWithinDay` turns into a local time, so the hour a frost
+ * window carried until 23 August 2026 was share 0.75, which is six in the
+ * evening in every timezone and roughly two hours before dark. The day's own
+ * end is the one instant that reads back as that day through `lastUsableDate`,
+ * which is read in UTC, and it is the gardener's own midnight where the app
+ * draws it.
+ *
+ * The start is the pass's own day rather than the pass's own instant, which is
+ * `passDay` and is the frame every other window in this file now opens on. It
+ * matters here more than anywhere else, because this is the one window whose
+ * end is fixed by something outside the pass: a start taken from the instant
+ * could overrun it, and did.
+ *
+ * The frosty day is a ceiling and never a length: `WINDOW_BOUNDS_BY_FAMILY`
+ * carries enough slack for the widest window the lookahead can produce, so
+ * nothing trims this to fit. It cannot be shorter than a whole day either, now
+ * that both ends sit on one, so `clamped` is false for every frost card the
+ * generator writes; the field is still filled in rather than dropped, because
+ * the waiver belongs to the window and not to the family, and the validator
+ * reads it the same way for every candidate.
+ *
+ * @param start - When the window opens, which is the pass's own day.
+ * @param frostNight - The frosty night, at its own UTC midnight.
+ * @returns The window, or null where that night is behind the pass's own day.
+ */
+function frostWindow(start: Date, frostNight: Date): BandedWindow | null {
+  const end = addDays(frostNight, 1);
+  const hours = (end.getTime() - start.getTime()) / MILLISECONDS_PER_HOUR;
+  if (hours <= 0) return NO_FROST_WINDOW_LEFT;
+  return { start, end, clamped: hours < WINDOW_BOUNDS_BY_FAMILY['frost.protect'].minHours };
+}
+
 function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: ForecastDay): boolean {
   const { context } = builder;
   const { crop, planting } = item;
   const band = day.frost_band === 'high' ? 'high' : 'elevated';
   const lookahead = FROST_BAND_LOOKAHEAD_DAYS[band];
-  const daysAway = differenceInDays(context.at, parseIsoDate(day.date));
-  if (daysAway > lookahead) {
+  const frostNight = parseIsoDate(day.date);
+  const nightsAway = nightsUntil(context, day);
+  if (nightsAway > lookahead) {
     hold(
       builder,
       'frost.protect',
       item,
-      `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is ${String(daysAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
+      `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is ${String(nightsAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
     );
     return false;
   }
 
-  const bounds = windowFor('frost.protect', context.at, 1);
+  const bounds = frostWindow(passDay(context), frostNight);
+  if (bounds === NO_FROST_WINDOW_LEFT) {
+    hold(
+      builder,
+      'frost.protect',
+      item,
+      `frost is ${String(Math.round(day.frost_probability * 100))} percent likely on ${day.date}, which is behind ${context.today}, the day this pass is standing on, so that night is already over`,
+    );
+    return false;
+  }
+
   push(builder, {
     planting_id: planting.id,
     family: 'frost.protect',
@@ -2231,6 +2561,7 @@ function pushFrostProtect(builder: Builder, item: ResolvedPlanting, day: Forecas
     weather_dependent: true,
     window_start: bounds.start,
     window_end: bounds.end,
+    window_clamped_to_band: bounds.clamped,
     justification: {
       crop_fields: [`stages.${planting.current_stage_key}.frost_tolerance_at_stage`],
       crop_version: crop.version,
@@ -2321,9 +2652,7 @@ function shadeAlreadyUp(
 ): string | null {
   const until = shadeStandingUntil(group.map((item) => item.planting));
   if (until === null) return null;
-  return until < formatIsoDate(context.at)
-    ? null
-    : `the shade over these plants is already up until ${until}`;
+  return until < context.today ? null : `the shade over these plants is already up until ${until}`;
 }
 
 /** The run the group is facing, unless the shade for it is already standing. */
@@ -2347,7 +2676,7 @@ function heatRunOver(
 function offerHeatProtect(builder: Builder, speaker: HeatSpeaker, run: HeatRun): void {
   const { context } = builder;
   const { heat } = speaker;
-  const daysAway = differenceInDays(context.at, parseIsoDate(run.startsOn));
+  const daysAway = daysAhead(context, run.startsOn);
   if (daysAway > HEAT_RUN_LOOKAHEAD_DAYS) {
     hold(
       builder,
@@ -2361,7 +2690,7 @@ function offerHeatProtect(builder: Builder, speaker: HeatSpeaker, run: HeatRun):
 }
 
 /**
- * How many days the shade has to stay up for, counted from this pass's instant.
+ * How many days the shade has to stay up for, counted from the pass's own day.
  *
  * To the end of the spell's last hot day rather than to the start of the run, so
  * one card stands for the whole spell instead of one being raised each morning
@@ -2370,9 +2699,13 @@ function offerHeatProtect(builder: Builder, speaker: HeatSpeaker, run: HeatRun):
  *
  * `WINDOW_BOUNDS_BY_FAMILY` clamps the result, and its ceiling is the forecast
  * horizon, so the window can never outlive the forecast behind it.
+ *
+ * Counted through `daysAhead`, so the garden's own calendar decides it. Read off
+ * the instant instead, a pass west of UTC lost the closing day and the cloth was
+ * asked to stand for one day fewer than the spell it covers.
  */
 function shadeDays(context: GenerationContext, run: HeatRun): number {
-  return Math.max(1, differenceInDays(context.at, parseIsoDate(run.lastHotDay)) + 1);
+  return Math.max(1, daysAhead(context, run.lastHotDay) + 1);
 }
 
 /** Emits the heat protection task for a run that is close enough to act on. */
@@ -2384,8 +2717,8 @@ function pushHeatProtect(
 ): void {
   const { context } = builder;
   const { crop, planting } = item;
-  const daysAway = differenceInDays(context.at, parseIsoDate(run.startsOn));
-  const bounds = windowFor('heat.protect', context.at, shadeDays(context, run));
+  const daysAway = daysAhead(context, run.startsOn);
+  const bounds = windowFor('heat.protect', passDay(context), shadeDays(context, run));
 
   push(builder, {
     planting_id: planting.id,
@@ -2453,7 +2786,7 @@ function ruleGreenhouseCondition(builder: Builder, item: ResolvedPlanting): void
 
   const stage = stageFor(crop, planting.current_stage_key);
   const stageDays = stage?.typical_duration_days?.max ?? 0;
-  const bounds = windowFor('greenhouse.condition', context.at, stageDays);
+  const bounds = windowFor('greenhouse.condition', passDay(context), stageDays);
 
   push(builder, {
     planting_id: planting.id,
@@ -2508,7 +2841,7 @@ function ruleHarvest(builder: Builder, item: ResolvedPlanting): void {
   if (stageWanting(crop, planting, 'harvest') === null) return;
 
   const window = harvestWindow(crop);
-  const bounds = windowFor('harvest', context.at, window.days);
+  const bounds = windowFor('harvest', passDay(context), window.days);
   // A flowering annual is cut rather than picked, and the two are different
   // jobs in different words. Everything else about the rule is the same, which
   // is why the template varies and the rule does not fork.
@@ -2586,7 +2919,7 @@ function acquisitionCopy(
   whileTheJobStands: boolean,
 ): AcquisitionCopy {
   const plant_name = need.item.crop.common_name.toLowerCase();
-  const needed_by = formatIsoDate(inHandBy);
+  const needed_by = dayAndShortMonth(formatIsoDate(inHandBy));
   if (need.supply === 'seed') {
     return {
       templateId: whileTheJobStands ? 'acquire.seed.sowing_open' : 'acquire.seed',
@@ -2597,7 +2930,7 @@ function acquisitionCopy(
   }
   if (need.supply === 'plant') {
     return {
-      templateId: 'acquire.plant',
+      templateId: whileTheJobStands ? 'acquire.plant.run_open' : 'acquire.plant',
       slots: {
         plant_name,
         plant_count: need.plantCount,
@@ -2639,18 +2972,28 @@ function acquisitionCopy(
  * Why the item is no longer worth getting, in the words of whichever deadline
  * has run out.
  *
- * Two sentences, because the two deadlines mean different things. Before the
+ * Three sentences, because the deadlines mean three different things. Before the
  * job appeared, the deadline was a promise about lead time and missing it is a
  * missed delivery. Once the job stood on the list, the deadline was the last
  * day the job itself could be done, and missing it means the chance is gone, so
  * the sentence names that day rather than a delivery date weeks behind it.
  *
+ * A bought plant is the third, and it needs its own words twice over. What ran
+ * out is the season rather than a job with a window, so "the job the plants was
+ * for" is both untrue and ungrammatical; and the day it names is the last day
+ * the run outside could still have finished, which is a figure the sentence has
+ * to explain rather than state.
+ *
+ * @param need - The need being dated, which says what ran out.
  * @param dates - The dates this need was worked out to.
  * @param label - What the item is called.
  * @returns The reason, in the shape every other held reason takes.
  */
-function acquisitionIsOverReason(dates: AcquisitionDates, label: string): string {
+function acquisitionIsOverReason(need: SupplyNeed, dates: AcquisitionDates, label: string): string {
   const by = formatIsoDate(dates.inHandBy);
+  if (need.supply === 'plant' && dates.whileTheJobStands) {
+    return `the ${label} had to be here by ${by} for the ${String(need.hardeningDays)} days outside to finish before the season ends`;
+  }
   if (dates.whileTheJobStands) {
     return `the job the ${label} was for closed on ${by}, so there is nothing left this year for it to be spent on`;
   }
@@ -2669,21 +3012,25 @@ function acquisitionIsOverReason(dates: AcquisitionDates, label: string): string
  */
 function pushAcquire(builder: Builder, need: SupplyNeed): void {
   const { context } = builder;
-  const dates = acquisitionDates(need, context.at);
+  const dates = acquisitionDates(need, passDay(context));
   const { opens, inHandBy } = dates;
   const label = supplyLabel(need);
 
-  if (differenceInDays(context.at, opens) > 0) {
+  if (differenceInDays(passDay(context), opens) > 0) {
     const reason = `the ${label} is not needed until ${formatIsoDate(need.neededOn)}, and the list for it opens ${String(ACQUISITION_LEAD_DAYS)} days before that on ${formatIsoDate(opens)}`;
     hold(builder, 'acquire', need.item, reason);
     return;
   }
-  if (context.at.getTime() > inHandBy.getTime()) {
-    hold(builder, 'acquire', need.item, acquisitionIsOverReason(dates, label));
+  // The whole of the in-hand day, because `windowWithinBand` below clamps this
+  // card to the end of that same day: a gate reading the midnight that starts it
+  // would refuse the card on the one day the clamp was written to keep.
+  if (lastDayHasPassed(inHandBy, passDay(context))) {
+    hold(builder, 'acquire', need.item, acquisitionIsOverReason(need, dates, label));
     return;
   }
 
-  const start = context.at.getTime() > opens.getTime() ? context.at : opens;
+  const day = passDay(context);
+  const start = day.getTime() > opens.getTime() ? day : opens;
   const copy = acquisitionCopy(need, inHandBy, dates.whileTheJobStands);
   const bounds = windowWithinBand(
     'acquire',
@@ -2779,7 +3126,7 @@ function ruleWaterGreenhouse(builder: Builder, item: ResolvedPlanting): void {
 function pushWaterGreenhouse(builder: Builder, item: ResolvedPlanting, facts: WaterFacts): void {
   const { context } = builder;
   const { crop, planting } = item;
-  const bounds = windowFor('water.greenhouse', context.at, 1);
+  const bounds = windowFor('water.greenhouse', passDay(context), 1);
   const depth = Number(facts.needOverCadence.toFixed(1));
 
   push(builder, {
@@ -2902,7 +3249,7 @@ function pushOrHoldVent(
     return;
   }
 
-  const bounds = windowFor('greenhouse.vent', context.at, 1);
+  const bounds = windowFor('greenhouse.vent', passDay(context), 1);
   push(builder, {
     planting_id: speaker.planting.id,
     family: 'greenhouse.vent',
@@ -2963,7 +3310,7 @@ function ruleGreenhouseRead(builder: Builder, items: readonly ResolvedPlanting[]
 /** Emits the reading request, which asks for a number and never for a judgement. */
 function pushGreenhouseRead(builder: Builder, speaker: ResolvedPlanting): void {
   const { context } = builder;
-  const bounds = windowFor('greenhouse.read', context.at, 1);
+  const bounds = windowFor('greenhouse.read', passDay(context), 1);
   push(builder, {
     planting_id: speaker.planting.id,
     family: 'greenhouse.read',
@@ -2980,6 +3327,89 @@ function pushGreenhouseRead(builder: Builder, speaker: ResolvedPlanting): void {
       observations: [],
       precondition:
         'the greenhouse still holds no reading fresher than the window one stays useful for',
+    },
+  });
+}
+
+/**
+ * How many days the question that asks whether a crop is finished stays open
+ * for.
+ *
+ * A week, which is the family's own floor in `WINDOW_BOUNDS_BY_FAMILY` and what
+ * `voice-is-it-finished.html` draws: the specimen is raised on a Friday and its
+ * status line reads *By Sunday*, so the card carries a real window rather than a
+ * confirmation's absence of one. "A crop that is finished is finished this week,
+ * and one nobody looks at goes on being watered."
+ */
+const FINISHED_QUESTION_DAYS = 7;
+
+/** The three shapes of the question, by which halves of the evidence fired. */
+const FINISHED_TEMPLATE = {
+  both: 'end_of_life.is_it_finished',
+  nothing_to_pick: 'end_of_life.is_it_finished.nothing_to_pick',
+  picking_time_over: 'end_of_life.is_it_finished.picking_time_over',
+} as const;
+
+/**
+ * Which of the three the card is written from.
+ *
+ * The card draws only the half it really saw, so the template is chosen by what
+ * fired rather than by an optional clause inside one sentence: a slot a
+ * candidate cannot fill is a slot `fill` throws on.
+ */
+function finishedTemplateFor(triggers: FinishedTriggers): string {
+  if (triggers.pickingRanOutOn === null) return FINISHED_TEMPLATE.nothing_to_pick;
+  if (triggers.emptyHanded === null) return FINISHED_TEMPLATE.picking_time_over;
+  return FINISHED_TEMPLATE.both;
+}
+
+/** The slots that shape of the question needs, and no others. */
+function finishedSlotValues(
+  crop: CropRecord,
+  triggers: FinishedTriggers,
+): Record<string, SlotValue> {
+  const slots: Record<string, SlotValue> = { plant_name: crop.common_name.toLowerCase() };
+  if (triggers.emptyHanded !== null) slots['empty_handed_count'] = triggers.emptyHanded;
+  if (triggers.pickingRanOutOn !== null) {
+    slots['picking_ran_out_on'] = dayAndShortMonth(triggers.pickingRanOutOn);
+  }
+  return slots;
+}
+
+/**
+ * The question that asks the gardener whether a crop is finished.
+ *
+ * The third of the four endings, and the only one the product cannot reach on
+ * its own. `finished.ts` holds the judgement and the reasoning behind both
+ * triggers, and `end.ts` holds the two endings nobody is ever asked about.
+ *
+ * It states nothing the record does not stand behind. Where the picking period
+ * is the reason, the figure it was read off is cited, so the validator refuses
+ * the candidate the day any record marks that field low; where the empty-handed
+ * run is the reason, the count is the gardener's own answers and no crop field is
+ * cited at all.
+ */
+function ruleAskIfFinished(builder: Builder, item: ResolvedPlanting): void {
+  const { context } = builder;
+  const { crop, planting } = item;
+  const triggers = askIfFinished(crop, planting, context.today);
+  if (triggers === null) return;
+  const bounds = windowFor('end_of_life', passDay(context), FINISHED_QUESTION_DAYS);
+  push(builder, {
+    planting_id: planting.id,
+    family: 'end_of_life',
+    rule_id: 'end_of_life.is_it_finished',
+    template_id: finishedTemplateFor(triggers),
+    slot_values: finishedSlotValues(crop, triggers),
+    weather_dependent: false,
+    window_start: bounds.start,
+    window_end: bounds.end,
+    justification: {
+      crop_fields: triggers.pickingRanOutOn === null ? [] : ['harvest.harvest_window_days'],
+      crop_version: crop.version,
+      weather_rows: [],
+      observations: [],
+      precondition: 'the plant is still standing where there is something to pick',
     },
   });
 }
@@ -3002,9 +3432,25 @@ const RULES: readonly ((builder: Builder, item: ResolvedPlanting) => void)[] = [
   ruleSowIndoor,
   ruleTransplant,
   ruleGreenhouseCondition,
+  // Above the watering and the picking it exists to end. It shares urgency 2
+  // with watering, thinning and the rest of the recoverable work, and rule order
+  // is what breaks a tie when the cap binds. It is the one rule in this list
+  // whose answer takes work away rather than adding it, so a garden crowded
+  // enough for the cap to bind is exactly the garden that needs it kept: a crop
+  // nothing can end spends a slot of that same cap every morning for the rest of
+  // the season, and then every morning of the next one. That is the shape
+  // `OBSERVATION_URGENCY` was raised for, and it is answered here by order rather
+  // than by urgency because `voice-is-it-finished.html` draws the card at
+  // `status.rest`: nothing is at risk and nothing is late.
+  ruleAskIfFinished,
   ruleWaterOutdoor,
   ruleWaterGreenhouse,
   ruleThin,
+  // Above hardening off and planting out, which is the order the plant's own
+  // route runs in: a seedling moves into a bigger pot, then meets the weather,
+  // then goes into the ground. Rule order is what breaks a tie when the cap
+  // binds, and all three sit at urgency 2.
+  rulePotOn,
   ruleSupport,
   rulePinch,
   rulePollinate,
@@ -3051,7 +3497,7 @@ function pushConfirmation(builder: Builder, request: ConfirmationRequest): void 
   const crop = planting === undefined ? undefined : context.crops.get(planting.crop_slug);
   if (planting === undefined || crop === undefined) return;
 
-  const bounds = windowFor('observe.confirm', context.at, request.windowDays);
+  const bounds = windowFor('observe.confirm', passDay(context), request.windowDays);
 
   push(builder, {
     planting_id: planting.id,
@@ -3071,7 +3517,10 @@ function pushConfirmation(builder: Builder, request: ConfirmationRequest): void 
       // and not the end instant itself: a window closing at midnight on Sunday
       // leaves the whole of Saturday and none of Sunday, so naming the end
       // instant would tell the gardener they had a day they never had.
-      closed_on: lastUsableDate(missed),
+      //
+      // Said the way a gardener writes a date, because this one goes in the
+      // middle of a sentence the gardener reads.
+      closed_on: dayAndShortMonth(lastUsableDate(missed)),
     },
     weather_dependent: false,
     window_start: bounds.start,
@@ -3131,7 +3580,7 @@ function ruleObserveStage(builder: Builder, items: readonly ResolvedPlanting[]):
 function pushObservation(builder: Builder, request: ObservationRequest): void {
   const { context } = builder;
   const { planting, crop } = request;
-  const bounds = windowFor('observe.confirm', context.at, request.windowDays);
+  const bounds = windowFor('observe.confirm', passDay(context), request.windowDays);
 
   push(
     builder,
@@ -3212,6 +3661,19 @@ const SPACE_RULES: readonly ((builder: Builder, items: readonly ResolvedPlanting
  *          for every rule that declined to produce one.
  */
 export function generateCandidates(context: GenerationContext): GenerationResult {
+  // A bed the gardener has rested produces no candidate at all, rather than
+  // producing candidates that are then filtered somewhere downstream. That is
+  // what keeps it out of the weekly count without the count having to know
+  // anything about resting: `releasedThisWeek` counts what was released, and a
+  // space that proposes nothing has nothing released. `garden-paused-space.html`
+  // states both halves as one sentence, "a resting space generates nothing and
+  // spends none of the week", and the captain settled it on 24 August 2026.
+  //
+  // Nothing is held either. A held reason is the day accounting for a job it
+  // considered and declined, and a resting bed was never considered: the band on
+  // the bed says why it is silent, and a list of reasons under it would be the
+  // product arguing with the answer the gardener just gave.
+  if (isResting(context.space)) return { candidates: [], held: [] };
   const builder: Builder = { context, candidates: [], held: [] };
   const items = resolvePlantings(context);
   for (const rule of CONTAINER_RULES) rule(builder, items);

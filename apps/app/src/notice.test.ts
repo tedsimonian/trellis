@@ -10,6 +10,9 @@ const FRESH: NoticeInput = {
   saveFailed: false,
   refusedJob: null,
   replan: null,
+  away: null,
+  offer: null,
+  comingBack: null,
 };
 
 /** What the gardener had just added, which is the sentence's second slot. */
@@ -57,14 +60,20 @@ describe('what the app says when it could not check something', () => {
     });
   });
 
-  it('says nothing where no forecast has ever reached the phone, and that is open', () => {
-    // A place the source publishes nothing for. Both weather bands name the day
-    // the app last knew something and there is no such day, so the design system
-    // has no sentence for this and none is invented here. Held as a test rather
-    // than left implicit, so that the day it is answered this fails and is
-    // rewritten instead of being missed.
-    expect(noticeFor({ ...FRESH, lastKnown: null })).toBeNull();
-    expect(noticeFor({ ...FRESH, lastKnown: null, reachability: 'unreachable' })).toBeNull();
+  it('says a garden it has never had weather for out loud, above both bands under it', () => {
+    // A place the source publishes nothing for. Both bands under this one name
+    // the day the app last knew something and there is no such day, so neither
+    // can be said at all, which is why the design system gave the case a
+    // sentence of its own on 30 August 2026 and why it is asked first here.
+    expect(noticeFor({ ...FRESH, lastKnown: null })).toEqual({ kind: 'neverKnown' });
+  });
+
+  it('says it whether or not there is signal, because it is not about the network', () => {
+    // No signal explains a stale forecast, and this garden has no forecast to be
+    // stale. So the offline band still has no day to name and this one is drawn.
+    expect(noticeFor({ ...FRESH, lastKnown: null, reachability: 'unreachable' })).toEqual({
+      kind: 'neverKnown',
+    });
   });
 
   it('says nothing while the network has not answered yet', () => {
@@ -132,5 +141,126 @@ describe('what the app says when a new space rebuilt the plan', () => {
       movedJobs: 2,
       added: ADDED_A_SPACE,
     });
+  });
+});
+
+describe('what the app says about the gardener having been away', () => {
+  /** An absence of eleven days with nothing to report about it. */
+  const ELEVEN_DAYS = {
+    kind: 'nothing_ended',
+    place: { kind: 'garden' },
+    days: 11,
+  } as const;
+
+  it('says it on the morning back', () => {
+    expect(noticeFor({ ...FRESH, away: ELEVEN_DAYS })).toStrictEqual({
+      kind: 'away',
+      away: ELEVEN_DAYS,
+    });
+  });
+
+  it('outranks the plan-moved line and both freshness bands', () => {
+    // A gardener who has been away for a fortnight always has a stale forecast,
+    // so ranking the absence under it would mean it was never drawn on the one
+    // morning it exists for.
+    const stale = { ...FRESH, lastKnown: '2026-07-30', away: ELEVEN_DAYS };
+    expect(noticeFor(stale)?.kind).toBe('away');
+    expect(noticeFor({ ...stale, reachability: 'unreachable' })?.kind).toBe('away');
+    expect(noticeFor({ ...stale, replan: REPLANNED_UNSAID })?.kind).toBe('away');
+  });
+
+  it('is outranked by an answer the record refused and by a failed save', () => {
+    // Both of those are about something the gardener has just done, and this is
+    // about the fortnight before it.
+    expect(noticeFor({ ...FRESH, away: ELEVEN_DAYS, refusedJob: 'Water the tomato' })).toEqual({
+      kind: 'refused',
+      job: 'Water the tomato',
+    });
+    expect(noticeFor({ ...FRESH, away: ELEVEN_DAYS, saveFailed: true })).toEqual({
+      kind: 'failed',
+    });
+  });
+});
+
+describe('what the app says when it is offering to rest a bed', () => {
+  /** A bed handed eleven jobs since the second of May and answered about none. */
+  const BACK_BEDS = {
+    spaceId: 'space-back',
+    spaceName: 'Back beds',
+    jobs: 11,
+    since: '2026-05-02',
+  } as const;
+
+  it('says it on the morning it is owed', () => {
+    expect(noticeFor({ ...FRESH, offer: BACK_BEDS })).toStrictEqual({
+      kind: 'offer',
+      offer: BACK_BEDS,
+    });
+  });
+
+  it('outranks the plan-moved line and both freshness bands', () => {
+    // The same argument the away band rests on, one rung further down: this is
+    // said on one morning and then not again for another four whole weeks, so a
+    // band that is said again tomorrow must not be able to take it.
+    const stale = { ...FRESH, lastKnown: '2026-07-30', offer: BACK_BEDS };
+    expect(noticeFor(stale)?.kind).toBe('offer');
+    expect(noticeFor({ ...stale, reachability: 'unreachable' })?.kind).toBe('offer');
+    expect(noticeFor({ ...stale, replan: REPLANNED_UNSAID })?.kind).toBe('offer');
+  });
+
+  it('is outranked by the morning back, by a refusal and by a failed save', () => {
+    // A gardener who has been away for a fortnight has beds that have gone
+    // quiet by arithmetic, so the welcome is the thing that morning is for.
+    const away = { kind: 'nothing_ended', place: { kind: 'garden' }, days: 11 } as const;
+    expect(noticeFor({ ...FRESH, offer: BACK_BEDS, away })?.kind).toBe('away');
+    expect(noticeFor({ ...FRESH, offer: BACK_BEDS, refusedJob: 'Water the tomato' })?.kind).toBe(
+      'refused',
+    );
+    expect(noticeFor({ ...FRESH, offer: BACK_BEDS, saveFailed: true })?.kind).toBe('failed');
+  });
+});
+
+describe('what the app says about a bed it rested while the gardener was away', () => {
+  /** The bed the product put down on the morning the gardener came back. */
+  const BACK_BEDS = {
+    spaceId: 'space-back',
+    spaceName: 'Back beds',
+    since: '2026-08-12',
+  } as const;
+
+  /** The offer, which sits one rung under this question. */
+  const OFFERED = {
+    spaceId: 'space-porch',
+    spaceName: 'Porch pots',
+    jobs: 11,
+    since: '2026-05-02',
+  } as const;
+
+  it('asks it as soon as there is a bed to ask about', () => {
+    expect(noticeFor({ ...FRESH, comingBack: BACK_BEDS })).toStrictEqual({
+      kind: 'comingBack',
+      comingBack: BACK_BEDS,
+    });
+  });
+
+  it('outranks the offer, the plan-moved line and both freshness bands', () => {
+    // This one stands until it is answered rather than expiring, so it can
+    // afford to give up a morning to the welcome above it. Every band under it
+    // is said on one morning and then spent, so none of them may take it.
+    const stale = { ...FRESH, lastKnown: '2026-07-30', comingBack: BACK_BEDS };
+    expect(noticeFor({ ...stale, offer: OFFERED })?.kind).toBe('comingBack');
+    expect(noticeFor({ ...stale, reachability: 'unreachable' })?.kind).toBe('comingBack');
+    expect(noticeFor({ ...stale, replan: REPLANNED_UNSAID })?.kind).toBe('comingBack');
+  });
+
+  it('is outranked by the morning back, by a refusal and by a failed save', () => {
+    // The welcome is what that one morning is for, and it is gone by tomorrow;
+    // this question is still there when it goes.
+    const away = { kind: 'nothing_ended', place: { kind: 'garden' }, days: 11 } as const;
+    expect(noticeFor({ ...FRESH, comingBack: BACK_BEDS, away })?.kind).toBe('away');
+    expect(
+      noticeFor({ ...FRESH, comingBack: BACK_BEDS, refusedJob: 'Water the tomato' })?.kind,
+    ).toBe('refused');
+    expect(noticeFor({ ...FRESH, comingBack: BACK_BEDS, saveFailed: true })?.kind).toBe('failed');
   });
 });

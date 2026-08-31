@@ -129,9 +129,9 @@ It is served over loopback to a browser on this machine and no build output carr
 The licence asks for the same two things regardless: the copyright notice travels with the font, which is `Roboto-OFL.txt`, and the Reserved Font Name `Roboto` is not used for a modified version.
 Nothing here modifies the file.
 
-## PGlite, used only for the immutability probes
+## PGlite, used only by the command line
 
-`pnpm db:verify` runs the Appendix A probes against [PGlite](https://pglite.dev), an in-process PostgreSQL build.
+`pnpm db:verify` runs the Appendix A probes against [PGlite](https://pglite.dev), an in-process PostgreSQL build, and `pnpm db:drift` builds one of its own to read what the repository's migrations produce.
 It is a development dependency and never reaches a running product.
 Production is Supabase, and the migrations in `supabase/migrations` are the same files both read.
 

@@ -5,11 +5,21 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { METRIC } from '../../day/season.test-helper';
 import type { QuietContainer } from '../../garden/attention';
-import { ASKING_TODAY, THIS_SPACE, spaceAspect, spaceMeta } from '../../garden/copy';
+import {
+  ASKING_TODAY,
+  START_PLANNING_AGAIN,
+  THIS_SPACE,
+  WHAT_IS_GROWING_HERE,
+  WHAT_THIS_BED_IS_FOR,
+  restingSinceLine,
+  spaceAspect,
+  spaceMeta,
+} from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import type { PlantGroup } from '../../garden/group';
 import { nameRows, type NameTarget } from '../../garden/naming';
 import { plotScene } from '../../garden/plot';
+import { settingsRowLine } from '../../garden/space-settings';
 import type { SpaceView } from '../../garden/screen';
 import { ThemeProvider } from '../../theme';
 import { drawn, styleOf, type Drawn } from '../drawn.test-helper';
@@ -138,6 +148,14 @@ const META = spaceMeta(OUTDOORS, spaceAspect(SPACE.aspect_degrees), SPACE.sun_ho
 
 /** One opened space, carrying the two surfaces this file is about and nothing else. */
 const VIEW: SpaceView = {
+  settings: settingsRowLine(),
+  folded: false,
+  foldedHeading: null,
+  foldedSentence: null,
+  crowded: [],
+  crowdedHeading: null,
+  crowdedSentence: null,
+  resting: null,
   spaceId: 'back-beds',
   name: 'Back beds',
   meta: META,
@@ -191,18 +209,23 @@ const QUIET: readonly QuietContainer[] = [
   },
 ];
 
+/** What the panel a shortlisted space folds its chips into is called here. */
+const FOLDED_HEADING = WHAT_IS_GROWING_HERE;
+
 /**
  * The same space at the rung where the drawing has become a shortlist.
  *
- * It carries no groups, because a shortlisted space has none to carry: the
- * captain dropped the chip row on this rung on 18 August 2026, `screen.ts` is
- * where that is decided and `screen.test.ts` holds it from both sides. Built the
- * way the screen builds one, so a view of a shape the product cannot produce is
- * never drawn here.
+ * It carries every group and folds them, which is `screen.ts`'s decision and is
+ * held from both sides in `screen.test.ts`. The chip row was dropped outright on
+ * this rung between 18 and 25 August 2026, which took the only way there is to
+ * reach a group with it. Built the way the screen builds one, so a view of a
+ * shape the product cannot produce is never drawn here.
  */
 const SHORTLISTED: SpaceView = {
   ...VIEW,
-  groups: [],
+  folded: true,
+  foldedHeading: FOLDED_HEADING,
+  foldedSentence: 'Four plants in two containers.',
   shortlist: '14 containers · 2 asking',
   askingCount: ASKING_COUNT,
   quiet: QUIET,
@@ -218,6 +241,8 @@ async function drawTheSpace(
   space: SpaceView = VIEW,
   onOpenGroup: ((plantingId: string) => void) | null = null,
   onOpenName: ((target: NameTarget) => void) | null = null,
+  onOpenSettings: (() => void) | null = null,
+  onStartAgain: (() => void) | null = null,
 ): Promise<void> {
   palette.scheme = scheme;
   await render(
@@ -227,6 +252,8 @@ async function drawTheSpace(
         onMark={() => undefined}
         onOpenGroup={onOpenGroup}
         onOpenName={onOpenName}
+        onOpenSettings={onOpenSettings}
+        onStartAgain={onStartAgain}
         space={space}
         units={METRIC}
       />
@@ -397,15 +424,40 @@ describe('the space whose drawing has become a shortlist', () => {
     expect(screen.queryByText(ASKING_TODAY)).toBeNull();
   });
 
-  it('draws no roll call of what is growing, in a word or in a pill', async () => {
-    // Which groups this rung carries is the screen's to decide and this proves
-    // the other half: nothing here builds a chip out of anything but the groups
-    // it was handed, so the row cannot come back from the drawing's own side.
+  it('folds the roll call away rather than dropping it, and opens it on a press', async () => {
+    // The whole of the fix of 25 August 2026. Shut, the row costs one line,
+    // which is what the captain's decision of 18 August asked for; open, every
+    // group is a chip and every chip opens the counted field, which is what
+    // that decision cost until this one. A garden of any size keeps both.
     await drawTheSpace('light', SHORTLISTED);
 
     for (const group of GROUPS) {
       expect(screen.queryByText(group.label)).toBeNull();
     }
+
+    await userEvent.press(screen.getByRole('button', { name: FOLDED_HEADING }));
+
+    for (const group of GROUPS) {
+      expect(screen.getByText(group.label)).toBeTruthy();
+    }
+  });
+
+  it('opens the counted field from a chip inside that fold', async () => {
+    // Reachable means pressed, not present. The counted field is opened from a
+    // chip and from nowhere else, so this is the acceptance the ruling of 25
+    // August 2026 is held to on a space of thirteen containers and above.
+    const opened: string[] = [];
+    await drawTheSpace('light', SHORTLISTED, (plantingId) => {
+      opened.push(plantingId);
+    });
+    await userEvent.press(screen.getByRole('button', { name: FOLDED_HEADING }));
+
+    const chip = GROUPS[0];
+    if (chip === undefined)
+      throw new Error('the shortlisted space states groups, so it states one.');
+    await userEvent.press(screen.getByText(chip.label));
+
+    expect(opened).toStrictEqual([chip.plantingId]);
   });
 
   it('draws each folded container at the head of its own row', async () => {
@@ -523,6 +575,50 @@ describe('the naming rows in the block under a space', () => {
   });
 });
 
+/**
+ * One row label, safe to put inside an alternation.
+ *
+ * A space's name and a container's label are the gardener's own words, so a
+ * fixture is free to carry a bracket or a full stop and a raw string would then
+ * match something else.
+ *
+ * @param text - The label.
+ * @returns The label with every regex character escaped.
+ */
+function escapeForRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+describe('the order of the block under a space', () => {
+  it('runs what the gardener wrote, then what the product worked out', async () => {
+    // `garden-space-settings.html` puts "the gardener's own words above the
+    // agent's", which is the name and the purpose above the row that states
+    // the three facts this bed is planned against. Which city the bed is in
+    // and how it goes were both rows here until 24 August 2026 and are on the
+    // screen the last row opens now, so this block ends where the card ends
+    // it. Nothing else in this file reads position, so a merge that reordered
+    // these rows would otherwise pass every test on the block.
+    const WITH_PURPOSE: SpaceView = {
+      ...VIEW,
+      purpose: { label: 'Something to eat', caption: WHAT_THIS_BED_IS_FOR },
+    };
+    const [firstName] = WITH_PURPOSE.names;
+    if (firstName === undefined) throw new Error('The block drew no row for the space.');
+    const expected = [firstName.label, 'Something to eat', WITH_PURPOSE.meta];
+
+    await drawTheSpace('light', WITH_PURPOSE, null, null, () => undefined);
+
+    // A regex over exactly those three, because the query answers in the order
+    // the tree draws them and that order is the whole subject of this test.
+    const anyOfThem = new RegExp(`^(${expected.map(escapeForRegex).join('|')})$`);
+    const drawnLabels = screen
+      .getAllByText(anyOfThem)
+      .map((node) => node.props['children'] as string);
+
+    expect(drawnLabels).toEqual(expected);
+  });
+});
+
 describe.each(SCHEMES)('what is in the space, in %s', (scheme) => {
   it('is stated in the heading over the rows that name what is in the space', async () => {
     // The fourth fact of the app bar, and where it went on 20 August 2026: four
@@ -555,5 +651,97 @@ describe.each(SCHEMES)('what is in the space, in %s', (scheme) => {
       color: color('text.muted', scheme),
       fontSize: tokens.type.scale.counted.size,
     });
+  });
+});
+
+describe.each(SCHEMES)('the settings row at the bottom of the block, in %s', (scheme) => {
+  /** What a screen reader calls the row, which `PickRow` builds out of both lines. */
+  const OPENING_THE_SETTINGS = `${META}, ${VIEW.settings.caption}`;
+
+  it('is the last row of the block, under everything the space has just stated', async () => {
+    // `garden-space-settings.html` puts it there and says why: the rows above it
+    // are the answers the gardener wrote, and this one is what the product
+    // worked out of them.
+    await drawTheSpace(scheme, VIEW, null, null, () => undefined);
+
+    expect(screen.getByText(VIEW.settings.caption)).toBeTruthy();
+  });
+
+  it('is a control that hands the press back, where something is wired behind it', async () => {
+    const pressed: number[] = [];
+    await drawTheSpace(scheme, VIEW, null, null, () => {
+      pressed.push(1);
+    });
+
+    await userEvent.setup().press(screen.getByRole('button', { name: OPENING_THE_SETTINGS }));
+
+    expect(pressed).toHaveLength(1);
+  });
+
+  it('is a statement where nothing has wired the screen behind it', async () => {
+    // The same rule the purpose row and the naming rows keep: the chevron and
+    // the press follow the destination, so a row that leads nowhere is a
+    // statement in the same box rather than a control that does nothing. It
+    // keeps its place instead of vanishing, because a row that vanishes teaches
+    // nothing.
+    await drawTheSpace(scheme);
+
+    expect(screen.getByText(VIEW.settings.caption)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: OPENING_THE_SETTINGS })).toBeNull();
+  });
+});
+
+describe.each(SCHEMES)('a bed the gardener has rested, in %s', (scheme) => {
+  /** The day the bed went to rest, which the band names. */
+  const SINCE = '2027-04-02';
+
+  /** The same opened space, at rest. */
+  const RESTED: SpaceView = {
+    ...VIEW,
+    resting: { line: restingSinceLine(SINCE), control: START_PLANNING_AGAIN },
+  };
+
+  it('says on a band at the top of it what is happening, and how long it has been', async () => {
+    await drawTheSpace(scheme, RESTED);
+
+    expect(screen.getByText(restingSinceLine(SINCE))).toBeTruthy();
+  });
+
+  it('draws neither the band nor the control on a bed being tended', async () => {
+    await drawTheSpace(scheme);
+
+    expect(screen.queryByText(restingSinceLine(SINCE))).toBeNull();
+    expect(screen.queryByText(START_PLANNING_AGAIN)).toBeNull();
+  });
+
+  it('stands the way back where the jobs would have been', async () => {
+    // `garden-paused-space.html`: the drawing, the chips and the panel are all
+    // still drawn, because the bed and everything in it is still there. What is
+    // gone is the work, and the control stands in its place.
+    await drawTheSpace(scheme, RESTED, null, null, null, () => undefined);
+
+    expect(screen.getByText(START_PLANNING_AGAIN)).toBeTruthy();
+    expect(screen.getByText(VIEW.containers)).toBeTruthy();
+  });
+
+  it('hands the press back to whatever is wired behind it', async () => {
+    const pressed: number[] = [];
+    await drawTheSpace(scheme, RESTED, null, null, null, () => {
+      pressed.push(1);
+    });
+
+    await userEvent.setup().press(screen.getByRole('button', { name: START_PLANNING_AGAIN }));
+
+    expect(pressed).toHaveLength(1);
+  });
+
+  it('draws no control at all where nothing is wired behind it', async () => {
+    // The same rule the settings row keeps: a control that does nothing is
+    // worse than no control, and here the band above it has already said what
+    // the state is.
+    await drawTheSpace(scheme, RESTED);
+
+    expect(screen.getByText(restingSinceLine(SINCE))).toBeTruthy();
+    expect(screen.queryByText(START_PLANNING_AGAIN)).toBeNull();
   });
 });

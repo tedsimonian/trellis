@@ -45,11 +45,14 @@ export async function stageMigrations(workdir: string): Promise<void> {
 }
 
 /**
- * Applies every migration the project has not applied, in filename order.
+ * Applies every migration the project has not applied, in version order.
  *
  * `supabase db push` is the whole of it. The order is the CLI's, and it is the
- * filename order this repository numbers its migrations in; nothing here
- * chooses which ones to send, because the project's own
+ * version each filename opens with rather than the filename itself; the two
+ * disagree once a version has five digits, because `_` is above every digit in
+ * the character set, and `byMigrationOrder` in `packages/db/src/migrations.ts`
+ * is what keeps this repository's own readers with the CLI. Nothing here chooses
+ * which ones to send, because the project's own
  * `supabase_migrations.schema_migrations` is what the CLI compares against and
  * a second opinion about that would be a second chance to be wrong.
  *

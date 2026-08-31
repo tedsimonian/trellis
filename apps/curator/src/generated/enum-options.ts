@@ -932,6 +932,13 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       'How the greenhouse sheds heat, which decides whether a ventilation task is an instruction to the user or a note that it will happen by itself.',
     options: [
       {
+        value: 'none',
+        label: 'none',
+        rationale:
+          "No vents at all, which is a real greenhouse and the answer the space's own settings screen collects when the gardener says none are fitted. Nothing can be opened, so no venting task is raised: telling somebody to open a vent that is not there is worse than saying nothing.",
+        reserved: null,
+      },
+      {
         value: 'manual_vents_only',
         label: 'manual_vents_only',
         rationale: 'Someone has to open and close them, so an excursion becomes a task.',
@@ -2450,6 +2457,14 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
         reserved: null,
       },
       {
+        value: 'graft',
+        label: 'graft',
+        rationale:
+          'Join a scion to a rootstock, after which the one plant lives where the rootstock is. It is a family of its own rather than a line in `transplant` because the two answer different questions about the same act: planting out moves a plant the gardener already has into the ground it will grow in, and this joins two plants into one and leaves it where the roots already are. It is the third family whose own act moves a plant between containers, beside potting on and planting out, and `MOVES_THE_PLANT_BY_FAMILY` is where all three are stated.',
+        reserved:
+          'Declared for the post-v1 tree-fruit pass, beside `grafted` in `propagation_method`. The template is written and the generator does not emit it: no curated record publishes a rootstock, and dating a graft would be the product inventing a figure no source states.',
+      },
+      {
         value: 'water.outdoor',
         label: 'water.outdoor',
         rationale: 'Water an outdoor planting. Rain auto-satisfies it rather than cancelling it.',
@@ -2560,8 +2575,9 @@ export const ENUM_OPTIONS: Readonly<Record<string, EnumOptionGroup>> = {
       {
         value: 'end_of_life',
         label: 'end_of_life',
-        rationale: 'The planting is finished. Clear it and record the outcome.',
-        reserved: 'Declared for slice 5, where planting outcomes are written.',
+        rationale:
+          'The planting is finished, and the gardener is the one who says so. The question this family writes is asked about a crop nothing else in the product can end: one picking ends the plants a picking takes and the first autumn frost ends a tender one, and a hardy crop nobody picked falls through both. Answering it stops the plan for that plant and offers to take it out of the garden as well, which are two different questions.',
+        reserved: null,
       },
     ],
   },

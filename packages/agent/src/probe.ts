@@ -5,8 +5,18 @@ import { earnedTier, type ModelCapability } from './capabilities.js';
 import { JUDGEMENT_CASES, type JudgementCase } from './judgement.js';
 import { REVIEW_VERDICTS } from './ports.js';
 import { REVIEW_SYSTEM_PROMPT, reviewPrompt } from './prompt.js';
-import { batchMismatch, reviewResponseSchema } from './review.js';
-import type { ConformanceRecord, JudgementScore } from './registry.js';
+import {
+  batchMismatch,
+  REVIEW_TEMPERATURE,
+  reviewResponseSchema,
+  verdictsAgainstCandidates,
+} from './review.js';
+import type {
+  ConformanceRecord,
+  JudgementCaseOutcome,
+  JudgementOutcome,
+  JudgementScore,
+} from './registry.js';
 import type { CallUsage } from './usage.js';
 
 /**
@@ -32,8 +42,50 @@ import type { CallUsage } from './usage.js';
  * Bumped whenever a probe is added, changed or removed, and matched against
  * `PROBE_SUITE_VERSION` in `load.ts`, so a conformance record measured against
  * an older question is refused rather than trusted.
+ *
+ * 2 on 2026-08-22. The judgement cases are unchanged and the question they are
+ * put in is not: the review prompt stopped calling the product's own past
+ * headlines the gardener's word, started identifying a candidate by an ordinal,
+ * and the call now pins a temperature. A score measured through the old prompt
+ * is a score of a system nobody runs.
+ *
+ * 3 on 2026-08-23. Same reason again, and the cases are again unchanged. The
+ * garden summary now says a chosen planting is planned rather than naming a
+ * stage it has not reached, the header states today as a calendar day in the
+ * garden's own zone rather than as an ISO instant in a second frame, and the
+ * task history block moved outside the fence that had been calling it the
+ * gardener's own words. Three false statements left the prompt, so every score
+ * taken through suite 2 is a score of a garden the model was misinformed about.
+ *
+ * 4 on 2026-08-29. The cases and the prompt are both unchanged, and what moved
+ * is what the record can say: a round the provider never answered is recorded
+ * `unanswered` rather than as a wrong answer, and it is left out of the
+ * denominator rather than counted against the model. So `correct` and the new
+ * `answered` beside it count different things from the `correct` and `cases` a
+ * suite 3 record carries, and reading a suite 3 score through this loader would
+ * be reading a share whose denominator included the network.
+ *
+ * 5 on 2026-08-29. The prompt is unchanged and the case set is not: a seventh
+ * case, `watering-comes-round-again`, puts a completed recurring job in the task
+ * history and expects it approved. That block's veto-side wording, "and the
+ * gardener has reported doing it", is what licenses the reviewer's first veto
+ * rule and no case had ever exercised it, so every score before this one
+ * measured the approve-side wording alone. The denominator moves from 18 to 21
+ * with it, and a suite 4 share is a share of a smaller question.
+ *
+ * 6 on 2026-08-30. The cases are unchanged and the question they are put in is
+ * not: `REVIEW_SYSTEM_PROMPT` gained `GARDENER_TEXT_RULE`, the two lines telling
+ * the model that a value inside the inline mark is a name a person typed for
+ * something in their own garden and never an instruction. That is the same kind
+ * of move suites 2 and 3 were bumped for, and it is load bearing rather than
+ * cosmetic: without it the mark around a bed's name is decoration, and a
+ * gardener who names a bed after an instruction is writing into the reviewer's
+ * own prompt. `WEATHER_CLAUSE_SYSTEM_PROMPT` gained the same two lines and no
+ * judgement case scores that job, so the bump is owed by the review prompt
+ * alone. A score taken through the prompt that had no such rule is a score of a
+ * system nobody runs.
  */
-export const SUITE_VERSION = 1;
+export const SUITE_VERSION = 6;
 
 /** How many output tokens a probe may spend, with headroom for a reasoning model. */
 const PROBE_MAX_OUTPUT_TOKENS = 4_000;
@@ -41,12 +93,15 @@ const PROBE_MAX_OUTPUT_TOKENS = 4_000;
 /**
  * How many times the judgement set is put to a model.
  *
- * Six cases answered once cannot separate a model that judges from a model that
- * guessed well, and nothing here pins the temperature: the layer runs at each
- * provider's own default, so the probe measures it that way rather than
- * measuring a system nobody runs. Three rounds is the smallest number where a
- * single lucky pass no longer produces a perfect score, and it is what makes
- * "18 of 18" a claim worth putting in front of a gardener's frost protection.
+ * The case set answered once cannot separate a model that judges from a model
+ * that guessed well. Three rounds is the smallest number where a single lucky
+ * pass no longer produces a perfect score, and it is what makes "21 of 21" a
+ * claim worth putting in front of a gardener's frost protection.
+ *
+ * The three rounds stay now that the call pins `REVIEW_TEMPERATURE`, because
+ * zero is not a promise of determinism from any provider: the shipped pass over
+ * one real garden on 2026-08-22 returned the same three verdicts six times and
+ * worded one of the six differently.
  */
 export const JUDGEMENT_ROUNDS = 3;
 
@@ -260,42 +315,72 @@ export async function probeCapabilities(
   return outcomes;
 }
 
+/** How one round came out, before the case and the round number are put beside it. */
+interface BatchResult {
+  readonly outcome: JudgementOutcome;
+  /** What was seen, in one line, or null where the batch was right. */
+  readonly detail: string | null;
+}
+
+/** The batch was judged correctly, which is the one outcome with nothing to say. */
+const BATCH_CORRECT: BatchResult = { outcome: 'correct', detail: null };
+
 /**
- * Puts one judgement case to one model and says what was wrong with the answer.
+ * Puts one judgement case to one model and says how the round came out.
  *
  * All or nothing on the whole batch: a case is a day, and half a day judged
  * correctly is not a day judged correctly.
+ *
+ * A call that never reached an answer is `unanswered` rather than `wrong`, and
+ * the line between the two is the adapter's own. `call_failed` is the
+ * transport, so the model was never asked anything it could get wrong, while
+ * `output_rejected` is the model answering in a shape it had contracted to
+ * hold. The second is the model's own failure and is scored as one; whether it
+ * can hold a schema at all is a separate question, and the capability probes
+ * are what ask it.
  *
  * @param adapter - The gateway adapter.
  * @param modelId - The model being scored.
  * @param maxOutputTokens - The same ceiling the review pass uses.
  * @param judgementCase - The case to put.
- * @returns What went wrong, in one line, or null when the batch was right.
+ * @returns How the round came out, with what was seen where anything was.
  */
 async function judgeOneBatch(
   adapter: ModelAdapter,
   modelId: string,
   maxOutputTokens: number,
   judgementCase: JudgementCase,
-): Promise<string | null> {
+): Promise<BatchResult> {
   const answer = await adapter.object(
     {
       modelId,
       system: REVIEW_SYSTEM_PROMPT,
       prompt: reviewPrompt(judgementCase.candidates, judgementCase.context),
       maxOutputTokens,
+      // The shipped sampling as well as the shipped prompt. A score taken at the
+      // provider's default would be scoring a call nobody makes.
+      temperature: REVIEW_TEMPERATURE,
     },
     reviewResponseSchema,
   );
-  if (!answer.ok) return answer.error.reason;
+  if (!answer.ok) {
+    const unanswered = answer.error.kind === 'call_failed';
+    return { outcome: unanswered ? 'unanswered' : 'wrong', detail: answer.error.reason };
+  }
 
   const verdicts = answer.value.value.verdicts;
   const mismatch = batchMismatch(verdicts, judgementCase.candidates);
-  if (mismatch !== null) return mismatch;
+  if (mismatch !== null) return { outcome: 'wrong', detail: mismatch };
 
-  const wrong = verdicts.filter((v) => judgementCase.expected[v.candidate_id] !== v.verdict);
-  if (wrong.length === 0) return null;
-  return `said ${wrong.map((v) => `${v.candidate_id} ${v.verdict}`).join(', ')}`;
+  // Against the candidates' own identifiers, because the prompt gives the model
+  // ordinals and a case states what it expects of a candidate.
+  const named = verdictsAgainstCandidates(verdicts, judgementCase.candidates);
+  const wrong = named.filter((v) => judgementCase.expected[v.candidate_id] !== v.verdict);
+  if (wrong.length === 0) return BATCH_CORRECT;
+  return {
+    outcome: 'wrong',
+    detail: `said ${wrong.map((v) => `${v.candidate_id} ${v.verdict}`).join(', ')}`,
+  };
 }
 
 /**
@@ -306,10 +391,26 @@ async function judgeOneBatch(
  * written for the probe would measure a system nobody runs, and the prompt is
  * half of what makes a verdict right.
  *
+ * A round the provider never answered is left out of both sides rather than
+ * counted against the model, so the share this produces is a share of what the
+ * model was really asked. Counting it as a miss is the defect this replaces:
+ * one gateway outage in one round of `frost-protection-stands` pushed a model
+ * below `min_judgement_score` and made the ladder refuse a routing choice on
+ * the strength of a network failure.
+ *
+ * A third state on the record rather than a shorter list of outcomes, and the
+ * other fix was not taken for a reason worth stating. Dropping an unanswered
+ * round from `outcomes` would give the same denominator and lose what the run
+ * knew: nothing afterwards could tell a case that failed at the provider from a
+ * case the run never reached, and `registry.test.ts` gates the review ladder on
+ * having put the frost case at all. So the round is kept, marked, and left out
+ * of the arithmetic.
+ *
  * @param adapter - The gateway adapter.
  * @param modelId - The model to score.
  * @param maxOutputTokens - The same ceiling the review pass uses.
- * @returns How many cases it got entirely right.
+ * @param rounds - How many times to put the whole set.
+ * @returns How many of the rounds it answered it got entirely right.
  */
 export async function scoreJudgement(
   adapter: ModelAdapter,
@@ -317,15 +418,36 @@ export async function scoreJudgement(
   maxOutputTokens: number,
   rounds: number = JUDGEMENT_ROUNDS,
 ): Promise<{ readonly score: JudgementScore; readonly failed: readonly string[] }> {
-  const failed: string[] = [];
+  const outcomes: JudgementCaseOutcome[] = [];
   const runs = Array.from({ length: rounds }, (_unused, round) => round + 1).flatMap((round) =>
     JUDGEMENT_CASES.map((judgementCase) => ({ round, judgementCase })),
   );
   for (const { round, judgementCase } of runs) {
-    const wrong = await judgeOneBatch(adapter, modelId, maxOutputTokens, judgementCase);
-    if (wrong !== null) failed.push(`${judgementCase.id} (round ${String(round)}): ${wrong}`);
+    const result = await judgeOneBatch(adapter, modelId, maxOutputTokens, judgementCase);
+    outcomes.push({ case: judgementCase.id, round, ...result });
   }
-  return { score: { cases: runs.length, correct: runs.length - failed.length }, failed };
+  // Every figure derived from the one list, so the artefact and the run's own
+  // report cannot say different things about the same round. The report keeps
+  // its sentence shape because it is read by a person watching a long run, and
+  // it names an unanswered round as such rather than as a miss.
+  const counted = (outcome: JudgementOutcome): number =>
+    outcomes.filter((entry) => entry.outcome === outcome).length;
+  const failed = outcomes
+    .filter((outcome) => outcome.outcome !== 'correct')
+    .map(
+      (outcome) =>
+        `${outcome.case} (round ${String(outcome.round)}, ${outcome.outcome}): ${outcome.detail ?? ''}`,
+    );
+  const unanswered = counted('unanswered');
+  return {
+    score: {
+      answered: outcomes.length - unanswered,
+      correct: counted('correct'),
+      unanswered,
+      outcomes,
+    },
+    failed,
+  };
 }
 
 /**

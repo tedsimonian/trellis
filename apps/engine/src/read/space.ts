@@ -55,6 +55,8 @@ function containerFrom(row: ContainerRow): Record<string, unknown> {
     quantity: row.quantity,
     ...optional('volume_l', row.volume_l),
     ...optional('growing_medium', row.growing_medium),
+    ...optional('already_filled', row.already_filled),
+    ...optional('resting_since', row.resting_since),
   };
 }
 
@@ -112,12 +114,18 @@ function plantingFrom(
     // card stops suppressing at once and the bed would be asked for again every
     // morning of the spell. See `0032_what_the_shade_is_standing_until.sql`.
     hardening_off_days_done: row.hardening_off_days_done,
+    // The run of picking jobs the gardener answered *I did not*, read back for
+    // the same reason: `askIfFinished` counts them and a run a scheduled pass
+    // could not see would never reach the threshold, which is the whole of what
+    // keeps a crop nobody is picking from generating cards for ever.
+    empty_handed_pickings: row.empty_handed_pickings,
     ...optional('cultivar', row.cultivar),
     ...optional('raised_under_cover', row.raised_under_cover),
     ...optional('started_on', startedOn),
     ...optional('last_watered_on', row.last_watered_on),
     ...optional('last_hardened_off_on', row.last_hardened_off_on),
     ...optional('shade_up_until', row.shade_up_until),
+    ...optional('still_picking_said_on', row.still_picking_said_on),
   };
 }
 
@@ -129,7 +137,7 @@ async function readSpaceRow(client: EngineClient, spaceId: string): Promise<Spac
       client
         .from('garden_spaces')
         .select(
-          'id,profile_id,name,exposure,placement,purpose,location_id,aspect_degrees,sun_hours_estimate,shade_level,grow_light',
+          'id,profile_id,name,exposure,placement,purpose,location_id,aspect_degrees,sun_hours_estimate,shade_level,grow_light,resting_since',
         )
         .eq('id', spaceId)
         .is('archived_at', null),
@@ -237,8 +245,16 @@ export async function readSpaceState(
     () =>
       client
         .from('containers')
-        .select('id,kind,label,depth_cm,volume_l,growing_medium,quantity')
+        .select(
+          'id,kind,label,depth_cm,volume_l,growing_medium,already_filled,resting_since,quantity',
+        )
         .eq('garden_space_id', spaceId)
+        // A container the gardener has taken out, the way an archived space is
+        // already left out of the pass above. Its plants were written `removed`
+        // in the same statement, so every rule is already silent about them;
+        // this is what stops the fill job being raised for a pot that is gone.
+        // See `0037_before_something_is_gone.sql`.
+        .is('archived_at', null)
         .order('id'),
     containerRowSchema,
   );
@@ -248,7 +264,7 @@ export async function readSpaceState(
       client
         .from('plantings')
         .select(
-          'id,container_id,crop_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,last_watered_on,hardening_off_days_done,last_hardened_off_on,shade_up_until,planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on)',
+          'id,container_id,crop_id,cultivar,quantity,source,status,current_stage_key,stage_entered_at,started_at,planting_year_index,raised_under_cover,last_watered_on,hardening_off_days_done,last_hardened_off_on,shade_up_until,empty_handed_pickings,still_picking_said_on,planting_supply_marks(supply,mark),planting_jobs_done(template_id,done_on)',
         )
         .eq('garden_space_id', spaceId)
         .order('id'),
@@ -280,6 +296,7 @@ export async function readSpaceState(
     plantings: plantings.map((planting) => plantingFrom(planting, slugById, location.timezone)),
     ...optional('purpose', row.purpose),
     ...optional('aspect_degrees', row.aspect_degrees),
+    ...optional('resting_since', row.resting_since),
     ...greenhouse,
   });
 

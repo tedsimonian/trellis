@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { tokens } from '@trellis/design-tokens';
 import { defaultUnitPreferences } from '@trellis/domain';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,9 +8,10 @@ import { longDate } from '../day/calendar';
 import { ANSWER_LOG_KEY, SEASON_KEY } from '../device-keys';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
-import { donePrimaryLabel, OBSERVATION_LABELS } from '../day/copy';
+import { donePrimaryLabel, NOT_TODAY, NOTHING_WRITTEN_DOWN, OBSERVATION_LABELS } from '../day/copy';
 import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
+import { styleOf, type Drawn } from '../ui/drawn.test-helper';
 import { useObservedPlantings } from '../season/use-observed';
 import { SeasonProvider, useSeasonStore } from '../use-season';
 
@@ -174,8 +176,12 @@ function BehindTheGate(): React.JSX.Element | null {
   if (store.season === null) return null;
   return (
     <TasksScreen
+      onComingBack={() => undefined}
+      onOfferRest={() => undefined}
+      onMovePlant={() => undefined}
       onOpenGarden={() => undefined}
       onOpenTask={() => undefined}
+      onTakeOut={() => undefined}
       showing
       units={UNITS}
     />
@@ -244,6 +250,33 @@ async function workThroughToTheQuestion(): Promise<void> {
     await press(DONE);
   }
   throw new Error('The day never asked about the plant.');
+}
+
+/**
+ * The card the question is drawn on, found by the boundary every card carries.
+ *
+ * Walked up from the question rather than taken at a fixed depth, because what
+ * this is asked for is containment: whether the two answers are inside the card
+ * or beside it in the day's foot. `radius.md` is the card's own corner and
+ * nothing between the two carries one.
+ *
+ * @returns The card.
+ * @throws {Error} When the question was drawn outside a card altogether.
+ */
+function theCard(): Drawn {
+  let node: Drawn | string | null = screen.getByText(PROMPT);
+  while (node !== null && typeof node !== 'string') {
+    if (styleOf(node)['borderRadius'] === tokens.radius.md) return node;
+    node = node.parent;
+  }
+  throw new Error('The question was drawn outside a card.');
+}
+
+/** The last answer the log holds, which is the one the press just filed. */
+function lastAnswer(): unknown {
+  const call = storage.setItem.mock.calls.filter(([key]) => key === ANSWER_LOG_KEY).at(-1);
+  const log = JSON.parse(call?.[1] ?? '[]') as readonly unknown[];
+  return log.at(-1);
 }
 
 beforeEach(() => {
@@ -338,5 +371,61 @@ describe('the gardener who looks and cannot see it yet', () => {
       const log = JSON.parse(call?.[1] ?? '[]') as readonly { readonly answer: string }[];
       expect(log.at(-1)).toMatchObject({ answer: 'not-yet', taskId: QUESTION.id });
     });
+  });
+});
+
+describe('where the question is drawn and what it is drawn as', () => {
+  it('puts the two answers under the card rather than inside it', async () => {
+    // The card measured what the other arrangement cost: in five of sixteen
+    // cases the pair scrolled out of sight behind a hidden scrollbar, and a
+    // gardener standing in front of the plant cannot answer a question whose
+    // answers are below the fold. So they sit where every other card's answers
+    // sit, and the card above them holds the question and nothing else.
+    await openTheDay();
+    await settled();
+    await workThroughToTheQuestion();
+
+    expect(within(theCard()).queryByText(OBSERVATION_LABELS.seen)).toBeNull();
+    expect(within(theCard()).queryByText(OBSERVATION_LABELS.notYet)).toBeNull();
+    expect(screen.getByText(OBSERVATION_LABELS.seen)).toBeTruthy();
+    expect(screen.getByText(OBSERVATION_LABELS.notYet)).toBeTruthy();
+  });
+
+  it('says the last day it can be answered rather than that nothing is written down', async () => {
+    // Going out and looking at a plant is work with a real window, so it walks
+    // the ordinary status ladder. `Nothing written down` was false about it: the
+    // record holds everything it is going to hold until somebody looks.
+    await openTheDay();
+    await settled();
+    await workThroughToTheQuestion();
+
+    expect(within(theCard()).queryByText(NOTHING_WRITTEN_DOWN)).toBeNull();
+  });
+});
+
+describe('the gardener who is not going out this morning', () => {
+  it('offers the deferral every other card offers', async () => {
+    await openTheDay();
+    await settled();
+    await workThroughToTheQuestion();
+
+    expect(screen.getByText(NOT_TODAY)).toBeTruthy();
+  });
+
+  it('takes the question off today and leaves the garden alone', async () => {
+    // A deferral is scoped to the day it was given, so it settles the card and
+    // records nothing about the plant: the gardener has not looked, and the
+    // engine asks again when the window it set runs out.
+    await openTheDay();
+    await settled();
+    await workThroughToTheQuestion();
+
+    await press(NOT_TODAY);
+
+    await waitFor(() => {
+      expect(screen.queryByText(PROMPT)).toBeNull();
+    });
+    expect(lastAnswer()).toMatchObject({ answer: 'not-today', taskId: QUESTION.id });
+    expect(lastSeasonWritten()).toBeNull();
   });
 });

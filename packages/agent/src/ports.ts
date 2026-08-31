@@ -3,6 +3,7 @@ import type {
   Result,
   TaskCandidate,
   TaskCandidateStatus,
+  TaskStatus,
   Urgency,
 } from '@trellis/domain';
 
@@ -45,29 +46,84 @@ export interface ReviewVerdict {
  * The diary is user-writable and model-readable, which makes it a prompt
  * injection surface. It is delimited and labelled as user content everywhere it
  * is rendered into a prompt, and it never goes into the system prompt. See
- * `renderDiary` in `prompt.ts`, which is the only place it is written out.
+ * `diaryBlock` in `prompt.ts`, which is the only place it is written out.
  */
 export interface ReviewDiaryNote {
   /** The day the note is filed against, as an ISO date. */
   readonly effective_on: string;
   /** Whether the gardener said this or the engine assumed it. */
   readonly actor: 'user' | 'engine';
+  /**
+   * The line the entry is filed under.
+   *
+   * Carried beside the body because a body on its own is a fragment: "the
+   * weather that justified it has changed" says nothing about what changed
+   * until the headline over it names the job.
+   */
+  readonly headline: string;
   readonly body: string;
+}
+
+/**
+ * One job this garden has already been asked to do, as the reviewer sees it.
+ *
+ * Not user content. A headline is written by `synthesise` from the template
+ * catalogue, so it is this product's own copy about its own past request, and
+ * the gardener could not have written one if they tried. It was passed as
+ * gardener text until 2026-08-22, and the reviewer read the engine's own
+ * "Protect the radish from the heat" as the gardener reporting they had done
+ * it: the heat job was vetoed on that ground twelve times out of twelve.
+ *
+ * The three fields beside the headline are what stop "already asked" reading as
+ * "already done". Without the date a headline from a fortnight ago looks like
+ * today's; without the status a task that expired unanswered looks identical to
+ * one the gardener completed; without the window the reviewer cannot see that
+ * the old request covered a weather event that has since passed.
+ */
+export interface ReviewTaskRecord {
+  /** The day the product asked for this job, as an ISO date in the garden's own zone. */
+  readonly asked_on: string;
+  readonly headline: string;
+  /** Where the job stands now. `completed` is the one value that means the gardener did it. */
+  readonly status: TaskStatus;
+  /**
+   * The last day the job can still be done on, as an ISO date.
+   *
+   * `lastUsableDate` in `@trellis/domain` and no other reading, because every
+   * surface that names this day reads it there and two of them naming two days
+   * for one job is the defect that function exists to state once.
+   */
+  readonly window_closes_on: string;
 }
 
 /** What the reviewer is allowed to see. */
 export interface ReviewContext {
   readonly garden_space_id: string;
-  /** The instant the pass runs at, injected like every other clock read in this product. */
-  readonly at: Date;
+  /**
+   * The day this pass runs on, in the garden's own calendar, as `YYYY-MM-DD`.
+   *
+   * A day rather than an instant, because the prompt states it directly above
+   * `ReviewTaskRecord.asked_on`, which is already a calendar day in this
+   * garden's zone. An ISO instant states today in a second frame, and the two
+   * disagree for any garden east of UTC+5, whose own five in the morning falls
+   * before midnight UTC: the header would then read one day and every job the
+   * pass has just asked for would read the next. The caller derives this from
+   * the same timezone it hands `readRecentTasks`, so no second clock enters.
+   *
+   * It settles the header's own frame and asserts nothing about the other
+   * dates, because `window_closes_on` below is deliberately read in UTC and
+   * saying otherwise here would make this line the fifth false statement of the
+   * kind this prompt was corrected to remove.
+   */
+  readonly today: string;
   /** Where the garden is and what is growing in it, in one already-written summary. */
   readonly garden_summary: string;
   /** The forecast the candidates were generated against, already summarised. */
   readonly forecast_summary: string;
   /** The diary window, oldest first. User content, never instruction. */
   readonly diary: readonly ReviewDiaryNote[];
-  /** What this space has already been asked to do, oldest first. User content. */
-  readonly recent_task_headlines: readonly string[];
+  /** What this space has already been asked to do, oldest first. Product copy, not user content. */
+  readonly recent_tasks: readonly ReviewTaskRecord[];
 }
 
 /** What a task template's one model-writable slot is written from. */

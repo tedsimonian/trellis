@@ -6,7 +6,7 @@ import { REPO_ROOT } from '@trellis/config';
 import { build } from 'esbuild';
 
 /**
- * Bundles the scheduler's HTTP handler for deployment.
+ * Bundles the service's HTTP handlers for deployment.
  *
  * Every workspace package here declares `"exports": { ".": "./src/index.ts" }`,
  * which is what lets Metro and `tsx` read the source directly and is the reason
@@ -26,24 +26,30 @@ import { build } from 'esbuild';
  * externalising the entry's direct dependencies and bundling the transitive
  * ones, would be a rule nobody could state.
  *
- * **`api/inngest.js` is committed and is not this script's output.** Vercel
+ * **Everything in `api/` is committed and is not this script's output.** Vercel
  * matches `api/` against the tree it cloned, before any build command runs, so a
- * generated entry there is a function the deployment never finds. The committed
+ * generated entry there is a function the deployment never finds. Each committed
  * file is two lines and re-exports what this writes.
+ *
+ * There are two routes and they are bundled separately rather than as one entry
+ * with two exports, because Vercel serves one function per file under `api/` and
+ * a shared bundle would put the whole scheduler, its function list and every
+ * package it reaches into the cold start of a route that deletes one record.
  */
-
-/** What is bundled: the handler, and every package it reaches. */
-const ENTRY = path.join(REPO_ROOT, 'apps/engine/src/handler.ts');
 
 /**
- * Where the bundle is written, which is what `api/inngest.js` re-exports.
+ * The routes Vercel serves, each with the file its own `api/` entry re-exports.
  *
- * The path is not free. `@trellis/config` resolves the repository root by
- * counting directories up from its own file, bundling inlines that count, and
- * the deployed function reads `data/models` off that root. Emitting the bundle
- * at another depth would move every path derived from it.
+ * The output paths are not free. `@trellis/config` resolves the repository root
+ * by counting directories up from its own file, bundling inlines that count, and
+ * the deployed function reads `data/models` off that root. Emitting a bundle at
+ * another depth would move every path derived from it, which is what
+ * `checkRootResolution` refuses.
  */
-const OUTFILE = path.join(REPO_ROOT, 'apps/engine/dist/inngest.js');
+const ROUTES = [
+  { entry: 'apps/engine/src/handler.ts', outfile: 'apps/engine/dist/inngest.js' },
+  { entry: 'apps/engine/src/identity/handler.ts', outfile: 'apps/engine/dist/identity.js' },
+] as const;
 
 /**
  * The module whose repository-root resolution the bundle inherits.
@@ -92,11 +98,12 @@ function depthBelowRoot(target: string): number {
 /**
  * Refuses an output path that would move the repository root the bundle resolves.
  *
+ * @param outfile - Where a bundle would be written.
  * @throws {Error} When the bundle would not sit where `@trellis/config` expects.
  */
-function checkRootResolution(): void {
+function checkRootResolution(outfile: string): void {
   const anchor = depthBelowRoot(ROOT_ANCHOR);
-  const emitted = depthBelowRoot(OUTFILE);
+  const emitted = depthBelowRoot(outfile);
   if (anchor === emitted) return;
   throw new Error(
     `The bundle would sit ${emitted} directories below the repository root and @trellis/config resolves that root from ${anchor}. ` +
@@ -105,26 +112,37 @@ function checkRootResolution(): void {
   );
 }
 
-checkRootResolution();
+/**
+ * Bundles one route and reports what it packaged.
+ *
+ * @param route - The entry to bundle and where it goes, both relative to the root.
+ */
+async function bundleRoute(route: (typeof ROUTES)[number]): Promise<void> {
+  const entry = path.join(REPO_ROOT, route.entry);
+  const outfile = path.join(REPO_ROOT, route.outfile);
+  checkRootResolution(outfile);
+  const result = await build({
+    entryPoints: [entry],
+    outfile,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: `node${NODE_MAJOR}`,
+    banner: { js: REQUIRE_SHIM },
+    // Unminified on purpose. The runtime log is the only debugger this service
+    // has once it is deployed, and a readable stack trace there is worth more
+    // than the milliseconds minification would take off a cold start.
+    minify: false,
+    metafile: true,
+    logLevel: 'warning',
+  });
+  const bytes = Object.values(result.metafile.outputs).reduce((total, out) => total + out.bytes, 0);
+  console.log(
+    `Bundled ${route.entry} into ${route.outfile}, self-contained. ` +
+      `${(bytes / BYTES_PER_KIB).toFixed(0)} KiB, targeting node${NODE_MAJOR}.`,
+  );
+}
 
-const result = await build({
-  entryPoints: [ENTRY],
-  outfile: OUTFILE,
-  bundle: true,
-  platform: 'node',
-  format: 'esm',
-  target: `node${NODE_MAJOR}`,
-  banner: { js: REQUIRE_SHIM },
-  // Unminified on purpose. The runtime log is the only debugger this service
-  // has once it is deployed, and a readable stack trace there is worth more
-  // than the milliseconds minification would take off a cold start.
-  minify: false,
-  metafile: true,
-  logLevel: 'warning',
-});
-
-const bytes = Object.values(result.metafile.outputs).reduce((total, out) => total + out.bytes, 0);
-console.log(
-  `Bundled ${path.relative(REPO_ROOT, ENTRY)} into ${path.relative(REPO_ROOT, OUTFILE)}, self-contained.`,
-);
-console.log(`${(bytes / BYTES_PER_KIB).toFixed(0)} KiB, targeting node${NODE_MAJOR}.`);
+for (const route of ROUTES) {
+  await bundleRoute(route);
+}

@@ -119,6 +119,11 @@ export const registrationCalls: RegistrationCalls = {
  * loud is a frost warning posted silently, and nothing anywhere would report
  * it.
  *
+ * The name and the sentence under it are the gardener's only per-kind control,
+ * and they are the phone's list rather than a screen in this app: see
+ * `notify/copy.ts`. They were the raw identifiers until 22 August 2026, which
+ * offered a gardener a choice between `digest.quiet` and `frost.interrupt`.
+ *
  * Nothing on iOS, which has no channels at all: there the importance travels
  * with each message, as `interruptionLevel`.
  */
@@ -126,7 +131,8 @@ export async function createNotificationChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
   for (const channel of channelsToCreate()) {
     await Notifications.setNotificationChannelAsync(channel.id, {
-      name: channel.id,
+      name: channel.name,
+      description: channel.description,
       importance: ANDROID_IMPORTANCE[channel.importance],
       sound: channel.sound ? PLATFORM_SOUND : null,
     });

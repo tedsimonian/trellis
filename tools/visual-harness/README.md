@@ -31,6 +31,15 @@ The capture commands write `<out>/<surface>.<theme>.<side>.png` at 412 by 812, i
 `shots/` is not in git.
 `pnpm shots baseline` writes exactly the same file names into `baseline/` instead, with the same code, so a pair is one file name read out of two directories.
 
+**Each picture has a `.txt` of the same name beside it, holding the words that screen was drawing when the shutter went.**
+It is read off the page rather than out of the picture, and it is the half of the comparison that can see a sentence swapped for another sentence; "What the words are" below says why one is needed and what it is blind to.
+A pair is therefore two files a side, and a capture that wrote only one of them is captured again rather than judged on half the question.
+
+**A reading opens by naming the picture it was read off, and both halves of a capture are written by one act.**
+The head is `picture sha256:<digest>` and a blank line, and the words start under it.
+That is what stops the two files coming apart: a picture refrozen without its reading, a reading refrozen without its picture, and a freeze committed half at a time are all one fault, and the comparison refuses the pair rather than judging it.
+See "The reading names the picture it was read off" below for the day that cost five surfaces and for what the head cannot do.
+
 `compare` reads those files rather than taking them again, so a reviewer captures once and compares as often as they like.
 Nothing is ever scaled: both sides are captured at the same size, and two pictures of different sizes are refused with both sizes named rather than resampled into agreement.
 
@@ -48,6 +57,30 @@ There is a third side, and it is the only one that is not that rectangle.
 `--via device` drives a real phone and writes `tasks.light.device-707dp.png`, at the phone's own size and density, one file per screen the handset has.
 See "The device route" below.
 A phone picture is evidence rather than one half of a pair, so `compare` does not read one: there is no frozen picture at a phone's own width to lay it over, and scaling one of the two to make there be one is the thing this harness refuses.
+
+## Both palettes come off one visit
+
+**A surface is reached once and photographed in every palette from that one page.**
+Each palette used to pay for the whole journey: device storage cleared, the other theme written, the page reloaded, the app repainted and the same steps pressed again.
+`signin.light` spent five seconds reaching the sign-in screen and `signin.dark` spent five more reaching the same screen a second time, and across the catalogue that second journey was around a fifth of the whole run.
+It judged nothing: the same pairs are compared, against the same frozen pictures, by the same measure.
+
+**Nothing about the checking is shared, only the journey.**
+The sentence a surface draws, the router's own title, the geometry claim, the pinned face, the frame, the scroll and the wait for a still page all run again for the second picture, so a pair carries exactly the checks it carried when each half had a page of its own.
+What one visit removes is a reload.
+
+**The palette is moved by `apps/app/src/use-theme.harness.ts`, and the reason there has to be a stand-in is that the real hook reads the stored choice once.**
+It is in an effect with an empty dependency list, so a theme written into storage underneath a running app changes nothing and reloading onto it was the only way to move it.
+The stand-in calls the real hook, keeps everything it answers, and replaces the palette with the one the harness named; where the harness has named none it returns the real handle untouched, which is what a phone gets.
+`metro.config.js` swaps it in under `TRELLIS_VISUAL_HARNESS` alone, exactly as it swaps the other stand-ins.
+
+**The switch is proved before the shutter opens, and that is the load-bearing half.**
+A switch that quietly did nothing would file two pictures of one palette under two names, which is the failure this whole harness exists to refuse.
+So the app's own frame is asked what colour it is filled with until it answers the canvas of the palette that was asked for, and a switch that never lands fails the run with both colours named.
+`src/palette.ts` is that reading and `src/palette.test.ts` holds the one claim it rests on, which is that the two canvases are different colours.
+Reading the frame also waits out the cross fade's first half, because the palette underneath swaps at the midpoint of it.
+
+The device route is untouched: it sets the palette by pressing the app's own theme row, because nothing outside the app can write the store a phone holds.
 
 ## Width is an axis, and the tiers are not decided
 
@@ -75,22 +108,22 @@ Every run prints which widths it judged and says plainly that it says nothing ab
 
 ## The flags
 
-| Flag                              | What it does                                                                                                          |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `--surface a,b,c`                 | Capture only these. Defaults to every surface the side has.                                                           |
-| `--theme light` or `--theme dark` | Capture one palette. Defaults to both.                                                                                |
-| `--out <dir>`                     | Where the pictures go. Relative paths resolve against the repository root.                                            |
-| `--list`                          | Print the surface names this side accepts, with a line on each.                                                       |
-| `--proto-dir <dir>`               | Where the prototype was pulled to. Prototype side only.                                                               |
-| `--frame <w>[x<h>],...`           | Photograph the app at these rectangles as well. `412x812` by default. Web route only.                                 |
-| `--port <n>`                      | Override the app's dev server port. 19006 by default. App side only.                                                  |
-| `--proto-port <n>`                | Override the prototype server's port. 4321 by default. Prototype and baseline only.                                   |
-| `--face-port <n>`                 | Override the pinned face server's port. 4322 by default. Both capture sides.                                          |
-| `--via web` or `--via device`     | Which app route to use. App side only, `web` by default.                                                              |
-| `--serial <id>`                   | Which phone to drive, when `adb` sees more than one. Device route only.                                               |
-| `--width <n,...>`                 | Judge only these widths. Compare only, defaults to every width it finds.                                              |
-| `--capture missing\|all`          | Take the app's pictures before judging: the absent ones, or every one of them. Only `all` re-takes one already there. |
-| `--baseline <dir>`                | Where the frozen pictures are. Compare and baseline only.                                                             |
+| Flag                              | What it does                                                                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--surface a,b,c`                 | Capture only these. Defaults to every surface the side has.                                                                                     |
+| `--theme light` or `--theme dark` | Capture one palette. Defaults to both.                                                                                                          |
+| `--out <dir>`                     | Where the pictures go. Relative paths resolve against the repository root.                                                                      |
+| `--list`                          | Print the surface names this side accepts, with a line on each.                                                                                 |
+| `--proto-dir <dir>`               | Where the prototype was pulled to. Prototype side only.                                                                                         |
+| `--frame <w>[x<h>],...`           | Photograph the app at these rectangles as well. `412x812` by default. Web route only.                                                           |
+| `--port <n>`                      | Override the app's dev server port. 19006 by default. App side only.                                                                            |
+| `--proto-port <n>`                | Override the prototype server's port. 4321 by default. Prototype and baseline only.                                                             |
+| `--face-port <n>`                 | Override the pinned face server's port. 4322 by default. Both capture sides.                                                                    |
+| `--via web` or `--via device`     | Which app route to use. App side only, `web` by default.                                                                                        |
+| `--serial <id>`                   | Which phone to drive, when `adb` sees more than one. Device route only.                                                                         |
+| `--width <n,...>`                 | Judge only these widths. Compare only, defaults to every width it finds.                                                                        |
+| `--capture missing\|all`          | Capture the app before judging: the surfaces missing a picture or a words reading, or every one of them. Only `all` re-takes one already there. |
+| `--baseline <dir>`                | Where the frozen pictures are. Compare and baseline only.                                                                                       |
 
 `SURFACES.md` beside this file lists every name and the exact prototype state behind it.
 
@@ -108,7 +141,7 @@ It proves nothing about any of the following, and a reviewer should not read it 
 - **Density.** Captures are taken at one device pixel per CSS pixel, not at the phone's three, so they are the right size and not the right sharpness.
 - **The date.** No picture is taken on the real date. Under the harness flag the app's clock is a fixed instant, so two captures a week apart carry the same words; see "The two pictures of a pair". That is what a frozen picture needs and it is also a thing the instrument is blind to: a defect that only shows on a Sunday, or on the last day a forecast covers, is a defect no capture here will ever draw.
 
-- **A running animation.** `diary-loading` is the one surface photographed while something is still moving, which is the skeleton's own shimmer, so it is the one pair that does not reproduce bit for bit: it scored colour 0.987 light and 0.980 dark on the run that proved the baseline, against a floor of 0.90. That is the whole of the instrument's own unsteadiness on this catalogue and it is stated rather than tuned away, because tightening the floor to catch it would fail the only surface that is honestly moving.
+- **A running animation.** `diary-loading` is the one surface photographed while something is still moving, which is the skeleton's own shimmer, so it is the one pair that does not reproduce bit for bit: it scored colour 0.987 light and 0.980 dark on the run that proved the baseline, against a floor of 0.90. That is the whole of the instrument's own unsteadiness on this catalogue and it is stated rather than tuned away, because tightening the floor to catch it would fail the only surface that is honestly moving. The wait before its shutter is told to allow an animation and nothing else, so it still waits for the structure and the words to settle and it counts the frames it let past; every other surface is held to a page that has genuinely stopped. Waiting on the clock there instead cost that one pair two minutes of every run and never once proved anything, because a loop that never ends can only ever run the ceiling out.
 
 For anything in that list, use the device route below.
 
@@ -147,6 +180,9 @@ So until it was closed, the shape score could not separate a layout defect from 
 Both sides load the same file rather than resolve the same name, because resolving a name is the failure being removed.
 The face is Roboto, which is what both stacks already reach on a real Android handset, and `assets/fonts/README.md` records where the file came from and why that cut.
 The serif is untouched and is the control: it was already one file on both sides, it measured 124 against 125 before, and it does not move.
+
+All of it happens in one page function: the stylesheet goes in, the faces are waited for, every loose stack is found, the rules are rewritten and the page is read a second time to prove the rewrite bit, without the page and this process taking turns.
+The second reading is the check the module exists for and it is not the thing that made this slow; the five separate commands it used to take were.
 
 None of this changes the product.
 The app gains no hardcoded family, `ds-shared.css` is the design project's own file and is not this repository's to change, and nothing on a phone reads any of it.
@@ -199,7 +235,7 @@ Before it, the drifted box read `rows 8 to 756 across the full width` on every p
 
 ## What the score is
 
-Two numbers a pair, and they answer two different questions.
+Two numbers and a reading a pair, and they answer three different questions.
 
 **Shape** is structural similarity, the Wang, Bovik, Sheikh and Simoncelli measure of 2004, computed over an Oklab lightness plane.
 An 11 by 11 Gaussian window of sigma 1.5 slides over both pictures and asks, at every pixel, whether the neighbourhood around it has the same local mean, the same local contrast and the same local structure.
@@ -216,13 +252,104 @@ Colour is measured only over the pixels where the shape already agrees.
 Asked of the whole picture it moves with the content and answers nothing the shape did not already answer, and an early version that ramped every pixel independently read one row of moved words as a colour changed outright, because this product's cream ground carries more chroma than the limit itself.
 Where less than a tenth of a picture agrees structurally there is nothing left to ask a colour question of, and the colour is reported as not measurable rather than as a number.
 
-A pair matches when the shape clears 0.86 and the colour clears 0.90, or when no colour could be measured and the shape clears its floor.
+**Words** is the third, and it is not a score at all: the two readings either say exactly the same thing or they do not.
+"What the words are" below is the whole of it.
+
+A pair matches when the shape clears 0.86, the colour clears 0.90 or could not be measured, and the two sides say the same words.
 Both figures are measurements, and `docs/visual-comparison-2026-08-14.md` is the run they were read off: 132 pairs of genuinely different screens of one product and 24 pairs that are one screen drawn twice with different content.
 Do not move either one to make a run pass.
 
 Where the difference is comes from a third figure.
 The picture is divided into 4 by 4 cells, which is the smallest distance the design system can move anything by, and a cell scoring under 0.75 is called part of the difference.
 The report prints the share of cells that drifted and the box that holds them, and the contact sheet paints them.
+
+## What the words are, and what they are blind to
+
+**The words are read off the page as words, not inferred from the picture.**
+At the moment the shutter goes, the harness asks the running app for every piece of text a person can read on the screen it just photographed, one line per text node in document order, and writes it beside the picture.
+`compare` lays the two readings over each other exactly as it lays the two pictures over each other, and a pair whose words differ has drifted whatever its shape and colour came to.
+
+**It is there because the pictures cannot see a sentence.**
+Structural similarity reads the local mean, the local contrast and the correlation between two pictures, so it is about where the blocks of type are rather than about which words are in them.
+That is the right measure for layout and it is what the floor is tuned for, and it leaves a whole class of change invisible: a line replaced by another line of about the same length in the same box moves neither mean far enough to fail a picture.
+Measured on 23 August 2026 against the frozen pictures of three changes that had already merged:
+
+| Surface                | What changed                                           | Shape | Verdict   |
+| ---------------------- | ------------------------------------------------------ | ----- | --------- |
+| `task-detail-expanded` | the whole reason sentence, replaced                    | 0.975 | `matches` |
+| `day-heat`             | `Heat before Saturday` to `Heat, up to Saturday`       | 0.995 | `matches` |
+| `day-late`             | `Still open, 1 day past` to `Still open, closed today` | 0.996 | `matches` |
+
+All three cleared the 0.86 floor comfortably, so the run printed "Nothing drifted" over a screen whose sentence had been completely replaced.
+`assets/copy-change/` holds both pictures of the first of them and `src/words.test.ts` holds the number, so that nobody tries to catch this class of change by tightening the structural floor.
+Tightening it would trade a blind check for a noisy one: the floor's own calibration run says two genuinely different screens of this product score 0.855.
+
+**It is the reading this harness was already taking, kept.**
+The readiness gate already asks the page what it is drawing and already knows which subtrees a person can read, because this app's tab navigator leaves the screen a gardener stepped off mounted and marked `aria-hidden`.
+That walk is now written once, in `src/words.ts`, and both readers use it.
+Nothing was added to the app for this and no marker was put in the product.
+
+**A copy change arrives in a pull request as a text diff.**
+The frozen readings are checked in beside the frozen pictures, so the reviewer of a change that rewords a card reads the sentence that changed rather than a score that moved.
+The comparison's own page quotes the changed lines in the row, and the terminal line counts them and quotes the first few.
+
+What it does not see, which is as much a part of it as what it does.
+
+- **Where the words are.** The reading is the text in document order and carries no geometry, so a sentence moved to the other end of the screen reads as no change at all. The picture is what sees that, and the two axes are kept apart for exactly this reason.
+- **Space at the ends of a line.** Each line is trimmed, because the browser introduces whitespace of its own around a laid-out box. A change that only adds or removes space is the picture's to catch, since the words would have moved.
+- **Anything that is not text.** A glyph, a rule, a colour, a boundary. A card whose icon changed says the same words.
+- **What a screen reader would say.** The reading is what is drawn, not the accessible name of a control, so an icon-only control contributes nothing.
+- **The width nobody captured.** The reading carries its width in its name exactly as the picture does, because copy really can depend on it: a garden index row names the crops that fit its own track and counts the rest. Today the baseline holds one width, and a run says so.
+- **A reading of one screen frozen beside a picture of another.** This one is not blindness so much as a way the whole axis can be turned off, and the section below is what closes it.
+
+## The reading names the picture it was read off
+
+**A reading and a picture are two files, and two files can be written at two different moments.**
+
+That is not a hypothetical.
+On 24 August 2026 every one of the 134 baseline readings was written sixteen commits after the picture it sits beside: `pnpm shots baseline` had been run, and only the readings were committed.
+So on every surface whose copy had moved inside those sixteen commits the frozen reading already held the new sentence, the comparison read that new sentence against a fresh reading of the same new sentence, and both agreed.
+The pictures, meanwhile, still drew the old sentence, and a sentence swapped for another sentence in the same box is exactly the change the score is blind to and the reading was added for.
+Ten pairs were stale that way, and the run judged 134 pairs, called all 134 matching and printed "Nothing drifted".
+
+`garden-allotment` and `season-sheet-garden` still drew the frost card as it read before the night came off it in #273, at shape 0.922 and 0.926 and at 0.995 in both palettes; the three account surfaces had blank paper where #262 put the Notices row, at 0.984 in both palettes.
+Five surfaces and ten pairs, every one of them read as `matches` with `words same` beside it.
+The words half could not see any of it, because on each of them the two readings were of the same day's app and the only stale artefact in the pair was the picture.
+
+`diary-loading` looks like a sixth and is not.
+It scores shape 1.000 and colour 0.985 dark and 0.994 light with its difference bounded at nowhere, which is the skeleton's own shimmer and is the instrument's own unsteadiness on the one surface that is honestly moving; "What the capture corrects" above holds it, and refreezing it does not stop it moving again.
+
+**So a reading opens by naming the picture it was read off.**
+
+```
+picture sha256:0f3c…9ab1
+
+Garden
+Allotment
+14 containers · 3 asking
+```
+
+The head is one line, then a blank line, then the reading.
+An empty line is never a piece of copy, so the body starts where the first blank line ends and neither half can be mistaken for the other.
+The picture is named by the digest of its own bytes rather than by a date or a commit: those are claims about when a file was written, and this is a claim about which bytes were on the screen when the words were read.
+`src/words.ts` writes it, and it reads the picture back off the disk to name it rather than digesting whatever the shutter believed it had written.
+
+**Three readers refuse a pair whose halves came from two moments, and each closes a different door.**
+
+`compare` reports the pair as `separate` rather than judging it, and `separate` is one of the outcomes that fails the command whether or not `--gate` was passed, alongside a missing picture and a blank one.
+Both sides are checked, so a stale `shots/` directory is caught as well as a stale `baseline/`; the run names the reading file and says to take that capture again.
+
+`src/frozen-together.test.ts` walks the checked-in baseline and fails the branch that carries a half-freeze.
+That is the one that would have caught 24 August: the comparison's refusal is only reached by somebody who runs the comparison, and `pnpm shots compare` gates nothing and is not what merges a branch.
+This runs in `pnpm test`, which CI runs on every pull request, so a baseline whose two halves came from two moments cannot be merged.
+
+`src/capture.test-helper.ts` is the third, and it is the writer's side of the same rule.
+No test builds a stamped reading by hand: a capture is written by one call, exactly as `shutter` writes one, and a test that wants two halves from two moments has to say so.
+
+**What it cannot do, said plainly.**
+It cannot stop somebody hand-writing a digest into a reading, and it does not try.
+What it stops is forgetting, which is what actually happened: a half-freeze is now a red branch rather than a green one.
+A reading written before the head existed is treated as absent rather than blessed, for the same reason: it cannot say which picture it was read off, so trusting it would be the harness inventing the evidence.
 
 ## What the score is blind to
 
@@ -231,6 +358,7 @@ A measure whose limits are not written down gets read as a guarantee.
 
 - **A large flat area repainted another flat colour.** Structural similarity scores a flat region against a flat region on its luminance term alone, and that term is forgiving by design. A fifth of the screen repainted one solid colour a different solid colour still clears the shape floor, where the same area given a texture does not. `src/measure.test.ts` holds that case so it stays written down.
 - **A small local defect.** One clipped word, one control 4dp out of place, one wrong icon. It moves neither mean far enough to fail the picture. The cell grid and the contact sheet are what surface those, and they are for a person to read rather than for the verdict to decide.
+- **A sentence swapped for another sentence.** This is the one that used to make a green run untrustworthy, and it is now the words' job rather than the score's. The section above holds the three merged copy changes that measured it. Everything else in this list is still the score's alone.
 - **Anything at a width nobody captured.** The comparison judges the pictures in front of it. Today that is one width, and the run says so every time.
 - **The phone.** Everything in the list above about the browser: native text shaping, elevation, ripple, scroll physics, insets, and density. Also the navigation bar. The design system draws a 24dp gesture pill and the captain's phone is on three-button navigation, which reserves 48dp, so the foot of every real screen is 24dp taller than the drawing and nothing in a browser capture shows that.
 - **Two screens that are both nearly empty.** The measure's weakest case, and the one that set the floor. The app's sign-in card against its own Account screen scores 0.855, which is two genuinely different screens scoring almost a pass.
@@ -265,18 +393,18 @@ Read the entry, satisfy yourself the change is the one it describes, and re-base
 The comparison's own `index.html` prints it on its front page, so a person looking at a red run has it in front of them without opening this file.
 `src/known-wrong.test.ts` holds the two in step: every surface the register names has to appear here.
 
-| Surfaces                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | What is wrong                                                                                                                                                                                                                                                                 | Waiting on                                                      |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `garden-allotment`, `garden-space`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | The app puts a sky band and a sun over the drawn scene, and rings each container that is asking for work in that container's own status colour. The garden cards draw the beds on plain ground and ring nothing.                                                              | Nobody. The captain has answered the scene: the app wins on it. |
-| `garden-space`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 34 rows between the space's meta line and the top of the scene where the card leaves 14, so everything under the scene stands 23 rows lower.                                                                                                                                  | The captain, on what the space screen's head holds.             |
-| `garden-index`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | The thumbnails draw the container kinds, so several spaces come out as pale empty boxes even where the row beneath names the crops in them. The card draws what is in each space.                                                                                             | Nobody.                                                         |
-| `onboarding-read-back`, `task-detail`, `task-detail-expanded`, `place`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | How a measurement is marked out in a figures table is unsettled: the cards mark the figure by weight and draw both cells in primary ink, and the app marks it by ink at one weight throughout. The same component reads the class's 12dp cell padding as an inter-column gap. | The captain, on hold key `onboarding-readback-figures-table`.   |
-| `onboarding-read-back`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | The verdict promises "everything on your list" and reads the whole curated catalogue instead, because at that step no list exists yet.                                                                                                                                        | The captain, on what the verdict should read.                   |
-| Every surface with a task card on it, `tasks` and `diary-filed` among them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | The task card headline is drawn at `titleLarge` everywhere. Token version 3.0.0 gave `titleMedium` a usage string naming "a task card in a list" outright, so every card in a list is one step too large.                                                                     | Nobody.                                                         |
-| `tasks`, `day-late`, `day-closing`, `day-routine`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | The kicker over a task card is held to no cap. `renderRule.kickerMaxChars` is 28 and one kicker shape measures 29 to 32, and the design system's own drawn specimen is that same sentence.                                                                                    | The captain, on the wording.                                    |
-| `day-heat`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | A heat task takes the blue the task card defines as "weather you cannot argue with", because the status palette predates the heat family.                                                                                                                                     | The design system, for a heat status hue.                       |
-| `signin`, `signin-returning`, `signin-working`, `signin-failed`, `signin-landed`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | The mark over the card is a placeholder and says so in its own file.                                                                                                                                                                                                          | A logo.                                                         |
-| Every surface a press reaches, `day-frost`, `day-unconfirmed`, `garden-crowded`, `garden-waiting`, `garden-count`, `garden-allotment-quiets`, `garden-foot`, `garden-purpose`, `garden-name`, `garden-out-of-reach`, `diary`, `diary-loading`, `you`, `place-source`, `daily-message`, `daily-message-off`, `daily-message-refused`, `notices`, `account`, `account-working`, `account-failed`, `season-sheet`, `season-sheet-garden`, `notice-replanned`, `notice-offline`, `notice-stale`, `notice-failed`, `notice-refused`, `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-question-3`, `onboarding-question-4`, `onboarding-facing`, `onboarding-purpose`, `onboarding-time`, `onboarding-shortlist`, `onboarding-plants`, `add-space-grow`, `add-space-name` and `garden` among them | The control that was pressed keeps its focus ring in the picture, because the app clears the ring on `onBlur` and React listens for `focusout`. An artefact of the harness rather than a defect in the app, and now frozen into the baseline.                                 | Nobody.                                                         |
+| Surfaces                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | What is wrong                                                                                                                                                                                                                                                                 | Waiting on                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `garden-allotment`, `garden-space`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | The app puts a sky band and a sun over the drawn scene, and rings each container that is asking for work in that container's own status colour. The garden cards draw the beds on plain ground and ring nothing.                                                              | Nobody. The captain has answered the scene: the app wins on it. |
+| `garden-space`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 34 rows between the space's meta line and the top of the scene where the card leaves 14, so everything under the scene stands 23 rows lower.                                                                                                                                  | The captain, on what the space screen's head holds.             |
+| `garden-index`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | The thumbnails draw the container kinds, so several spaces come out as pale empty boxes even where the row beneath names the crops in them. The card draws what is in each space.                                                                                             | Nobody.                                                         |
+| `onboarding-read-back`, `task-detail`, `task-detail-expanded`, `place`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | How a measurement is marked out in a figures table is unsettled: the cards mark the figure by weight and draw both cells in primary ink, and the app marks it by ink at one weight throughout. The same component reads the class's 12dp cell padding as an inter-column gap. | The captain, on hold key `onboarding-readback-figures-table`.   |
+| `onboarding-read-back`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | The verdict promises "everything on your list" and reads the whole curated catalogue instead, because at that step no list exists yet.                                                                                                                                        | The captain, on what the verdict should read.                   |
+| Every surface with a task card on it, `tasks` and `diary-filed` among them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | The task card headline is drawn at `titleLarge` everywhere. Token version 3.0.0 gave `titleMedium` a usage string naming "a task card in a list" outright, so every card in a list is one step too large.                                                                     | Nobody.                                                         |
+| `tasks`, `day-late`, `day-closing`, `day-routine`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | The kicker over a task card is held to no cap. `renderRule.kickerMaxChars` is 28 and one kicker shape measures 29 to 32, and the design system's own drawn specimen is that same sentence.                                                                                    | The captain, on the wording.                                    |
+| `day-heat`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | A heat task takes the blue the task card defines as "weather you cannot argue with", because the status palette predates the heat family.                                                                                                                                     | The design system, for a heat status hue.                       |
+| `signin`, `signin-returning`, `signin-working`, `signin-failed`, `signin-landed`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | The mark over the card is a placeholder and says so in its own file.                                                                                                                                                                                                          | A logo.                                                         |
+| Every surface a press reaches, `day-frost`, `day-unconfirmed`, `garden-crowded`, `garden-waiting`, `garden-count`, `garden-index-foot`, `garden-allotment-quiets`, `garden-foot`, `garden-purpose`, `garden-name`, `garden-settings`, `garden-resting`, `garden-out-of-reach`, `diary`, `diary-loading`, `you`, `place-source`, `time-budget`, `daily-message`, `daily-message-off`, `daily-message-refused`, `notices`, `account`, `account-working`, `account-failed`, `season-sheet`, `season-sheet-garden`, `notice-replanned`, `notice-offline`, `notice-stale`, `notice-failed`, `notice-refused`, `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-question-3`, `onboarding-question-4`, `onboarding-facing`, `onboarding-purpose`, `onboarding-time`, `onboarding-shortlist`, `onboarding-plants`, `add-space-grow`, `add-space-name` and `garden` among them | The control that was pressed keeps its focus ring in the picture, because the app clears the ring on `onBlur` and React listens for `focusout`. An artefact of the harness rather than a defect in the app, and now frozen into the baseline.                                 | Nobody.                                                         |
 
 The first four came out of the drift count of 21 August 2026, which measured the app against the design prototype and found the same places drifting that walkthrough seven had.
 Retiring that comparison does not make any of them right; it only stops the instrument reporting them.
@@ -334,6 +462,12 @@ It needs no server: open the file.
 
 It is its own file because `ci.yml` is deliberately a workflow that needs no service and no credential, and this one starts a dev server and a browser.
 
+**It runs once per change, on the pull request, and it does not run again on the merge.**
+It carried a `push` trigger on `develop` and `main` until 23 August 2026, so every merged change paid for two full captures.
+The second one re-reported on content the first had reported on minutes earlier, and this workflow gates nothing, so nobody was waiting on it.
+`ci.yml` keeps its push trigger and that is not an inconsistency: a `pull_request` run tests the branch merged into the base as the base stood when the run started, so a change that lands first makes that merge stale, and the merge run is the only one that tests what is really on `develop`.
+That argument is about a gate. A stale report is still a report, and a second one costs half an hour.
+
 **It reports and it does not gate, and the reason has changed.**
 It used to be that every pair drifted, so a job that failed on drift would be red on every pull request in this repository.
 That is over: against a frozen picture of itself every pair matches, so gating is now a check that can be green and is worth having.
@@ -348,7 +482,7 @@ But three decimal places is not byte for byte, and turning on a gate that has ne
 Issue #98 is where that is tracked, because a note in a file is not the same as a ticket somebody is going to be handed.
 
 **A run that could not do its job fails whether or not it is gating.**
-Four things count as that, and none of them is a finding about the app: a register entry that cannot be read, one whose region the two sides now agree about, a pair whose picture is missing, and a pair one of whose pictures is one flat colour.
+Four things count as that, and none of them is a finding about the app: a register entry that cannot be read, one whose region the two sides now agree about, a pair whose picture or words reading is missing, and a pair one of whose pictures is one flat colour.
 Each is the instrument being broken or the work having silently skipped, and a run that reported one while exiting 0 would be a check that passes by not having run.
 
 The last of the four was added on 18 August 2026, after a prototype picture of a state the prototype no longer has was scored eight times without anybody noticing.
@@ -363,7 +497,25 @@ The fresh side is this repository's own code, so capturing it is the whole point
 `pnpm shots baseline` refreshes the frozen side, and it is `pnpm shots app` writing into `baseline/` instead of the output directory.
 It refuses `--via device` and `--frame`, because either would write a file name no fresh capture is ever written under, which would sit in the baseline looking like coverage and be read by nothing.
 
-The workflow captures the app side with `--capture app`, which takes the app pictures that are absent and never reaches for the prototype, because the prototype is not there to reach for.
+### Never re-baseline blind
+
+`pnpm shots baseline` re-photographs the app and makes every current rendering correct by definition.
+Run without looking first, it turns every drift nobody noticed into an approved one, in a single command.
+So the refresh is a sequence rather than a command.
+
+1. Run the full compare first, and read it.
+2. Confirm that only the surfaces you expected to move have moved, by name.
+3. Refresh from there.
+4. If anything else has drifted, bring the list to whoever owns the change and do not bless it.
+
+`pnpm shots baseline` freezes the words along with the pictures, and a copy change is the one drift that needs no picture to be read: the changed lines are in the run's own output and in the diff of the `.txt` afterwards.
+Read them before blessing them, for the same reason.
+
+**Commit every file the refresh wrote, and never a subset of them.**
+A reading names the picture it was read off, so committing the readings without the pictures leaves a baseline whose halves came from two moments; that is what happened on 24 August 2026, and "The reading names the picture it was read off" above is the whole of it.
+`src/frozen-together.test.ts` fails the branch that carries one, so the half-freeze is caught rather than merged, and `git status` after a refresh is the cheaper place to notice it.
+
+The workflow captures the app side with `--capture all`, which takes every app capture afresh and never reaches for the prototype, because the prototype is not there to reach for.
 It does not skip when something is missing: a missing picture is a pair with the outcome `missing`, it is counted, and it fails the run whether or not the run is gating.
 A job that passed because it quietly captured nothing would be worse than no job at all.
 
@@ -392,7 +544,7 @@ The pictures are of whatever APK is on the handset at the moment the shutter ope
 Nothing here bundles, serves or uploads anything, and a change in the checkout reaches the pictures only once a build carrying it is installed.
 
 **`pnpm app:start` does nothing for this route unless the phone carries a `development` build.**
-The README said to run it first until 18 August 2026, and on the captain's own handset that line was inert: the installed package was the `preview` profile, which is `developmentClient: false`, so it carries `expo-updates`, has no dev launcher, loads its own embedded bundle and never asks Metro for anything.
+The README said to run it first until 18 August 2026, and on the captain's own handset that line was inert: the installed package was the `develop` profile, which is `developmentClient: false`, so it carries `expo-updates`, has no dev launcher, loads its own embedded bundle and never asks Metro for anything.
 Measured on 17 August 2026, the dev server was started and the deep link sent, and Metro logged no bundle request at all while the app came up and drew perfectly from its own bundle.
 It cost the first twenty minutes of that run.
 
@@ -583,6 +735,19 @@ The name carries a digest of the checkout, so two worktrees capturing at the sam
 Sharing one would mean the second run navigating the first one's page, and what comes back then is a white rectangle or a picture of the wrong surface rather than an error.
 Give the second run `--port` as well, because the dev server ports are the other thing two runs share.
 
+**The bridge behind it spawns `chrome-devtools-mcp@latest`, so an upstream release can end a run overnight.**
+On 25 August 2026 that package published 1.8.0 at 11:44 UTC and made `pageId` required on every tool call, which `chrome-devtools-axi` does not send.
+Every `open` then answered `refs: 0` with an `MCP error -32602` in place of a snapshot, and the harness died on its first browser command with `Unexpected token 'M', "MCP error "... is not valid JSON` and nothing else to go on.
+A cold bridge did not help and neither did a fresh session name, because the version is resolved per spawn rather than held.
+**The wrapper's own version is never the variable here**, because 0.1.29 and 0.1.30 fail identically: what moved was the unpinned dependency underneath it.
+The wrapper resolves `CHROME_DEVTOOLS_AXI_MCP_PATH` first, then a global install, then `npx chrome-devtools-mcp@latest`, so installing a known-good `chrome-devtools-mcp` globally settles it for every session with no variable to remember, and the variable is the way to pin one copy for one run.
+So a harness run that fails at the very first command is worth one check of the browser on its own before it is read as anything about this repository.
+
+**`.github/workflows/visual-comparison.yml` pins both of them, and pinning the wrapper alone protected nothing.**
+It had pinned the wrapper since the workflow was written, and a clean runner has neither the variable nor a global install, so every run took the third route and pulled whatever was newest that morning.
+The workflow installs the pinned `chrome-devtools-mcp` globally as well, where the wrapper's own auto-detection finds it, and then proves the wrapper really would spawn that copy before it takes a picture: it asks `resolveTransportSpec` rather than restating the resolution rules, and a resolution naming `npx` fails the run.
+That check is there because this failure does not read as one: `screenshot` under a server the wrapper cannot talk to prints the destination path, exits 0 and writes no file.
+
 **One checkout at a time on the app port.**
 A dev server that is already answering is reused, and the harness first asks it which checkout it is serving.
 A neighbouring worktree's server is refused by name rather than photographed, since the two serve the same app under the same address and nothing else would tell them apart.
@@ -646,23 +811,36 @@ It is a staleness guard rather than a measurement.
 What a picture is judged on is measured off the picture.
 This only refuses a capture taken against a bundle that is not the one the branch is about, which is a real failure here: Metro caches, and the figure asked for is one no palette and no hue changes, so a run that answers something else is drawing another stylesheet.
 
-Every other surface is judged against its counterpart picture, which is a stronger claim than any one figure, and none of them states one.
+Every other surface is judged against its counterpart picture and its counterpart reading, which together are a stronger claim than any one figure, and none of them states one.
+
+One more thing is proved of every surface at the shutter, and it is about the reading rather than about the drawing: the words that come back have to carry the sentence that surface draws.
+A reading that quietly answered nothing would be frozen as nothing and would then agree with nothing for ever, which is a check that passes by not having run.
 
 ## Where a run says its time went
 
 Every picture prints one line, whether it was taken or the capture failed on the way to it.
 
 ```
-garden-allotment-quiets.light  21.8s  reach 6.4s (1 look) · press Garden 2.4s (1 look) ·
-  press Allotment 2.5s (1 look) · press 11 containers are fine 2.4s (1 look) ·
-  drawn 0.5s (1 look) · still 0.9s (0 changes)
+garden-count.light  14.6s  reach 3.3s (1 look) · press Garden 1.9s (1 look) ·
+  press Back beds 1.8s (1 look) · press Lettuce 2 1.8s (1 look) · drawn 0.3s (1 look) ·
+  claim 0.0s · face 0.3s · frame 0.1s · scroll 0.3s · still 0.7s (0 changes) ·
+  shot 0.5s · words 0.3s (954 characters)
 ```
 
 Read it left to right.
 `reach` is seeding storage and reloading until the app is ready, which the section above defines.
 Each `press` is one step, and it says how many times the page had to be looked at and how many presses the page retired underneath it.
-`drawn` is the wait for the words only this surface draws.
-`still` is the wait for the page to stop changing before the shutter.
+`drawn` is the wait for the words only this surface draws, and the page's own title comes back with that same reading rather than being asked for again.
+`claim` is the geometry a surface states about itself, and it is nought on every surface that states none, because those cost no browser command at all.
+`face` is pinning the text face, which is one command however much it has to rewrite.
+`frame` is sizing the window, and `scroll` is putting the shutter where the surface asks for it.
+`still` is the wait for the page to stop changing before the shutter, and where a surface is allowed an animation it also says how many frames of it went past.
+`shot` is the picture: selecting the page this harness drives, and taking it.
+`words` is the reading taken after it, and its count is how long that screen's own copy is; a screen over 3000 characters costs one more browser command per 3000 after that, which today is `notices` and nothing else.
+
+**Every one of those spans but `still` is a browser command or two, and a browser command is a process of its own talking to the bridge.**
+So each costs about 0.3s whatever it asks for, and the part of a picture that is neither reach nor press is very nearly a count of commands.
+The way to make it smaller is to ask fewer things rather than to ask them faster, which is what `docs/visual-comparison-cost-2026-08-24.md` measures and what the spans above are shaped by.
 
 A count above one on any of those is the number worth reading.
 A press costing several looks means the page was still arriving; a press with stale presses on it means the page committed between the reference being taken and the press landing.
@@ -724,6 +902,7 @@ The comparison runs in its own workflow instead; see above.
 | `src/contact-sheet.ts` | Frozen, now and difference as one picture.                                              |
 | `src/report.ts`        | `index.html` and the sheets it links.                                                   |
 | `src/print.ts`         | What a run says on the terminal.                                                        |
+| `src/words.ts`         | The words a screen draws, and the head that ties a reading to its own picture.          |
 
 Two details are worth knowing before changing any of it.
 

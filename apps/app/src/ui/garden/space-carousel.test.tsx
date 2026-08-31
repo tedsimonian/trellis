@@ -59,6 +59,7 @@ function cardOf(id: string, name: string, current: boolean): SpaceCard {
     name,
     meta: '4 plants',
     current,
+    resting: false,
     scene: plotScene({ space, plants: new Map(), asking: new Set() }),
   };
 }
@@ -218,5 +219,51 @@ describe.each(SCHEMES)('the space carousel as it draws itself in %s', (scheme) =
 
     expect(screen.getByText(ADD_A_SPACE)).toBeTruthy();
     expect(screen.queryByText(CURRENT.name)).toBeNull();
+  });
+});
+
+describe.each(SCHEMES)('a card for a bed that is resting, in %s', (scheme) => {
+  /** The same card, at rest and not the one being looked at. */
+  const RESTING = { ...OTHER, meta: 'Resting', resting: true };
+
+  /** The same card at rest, and the one being looked at. */
+  const RESTING_CURRENT = { ...CURRENT, meta: 'Resting', resting: true };
+
+  it('draws the frame dashed, which is the whole of the mark', async () => {
+    // `garden-paused-space.html` marks it with a dashed boundary and nothing
+    // else: this is here, and it is not part of what is going on. The width is
+    // the row's own, so only the style and the colour change.
+    await drawTheRow(scheme, () => undefined, [RESTING]);
+
+    expect(styleOf(thumbnailOf(RESTING.name))).toMatchObject({
+      borderStyle: 'dashed',
+      borderColor: color('border.strong', scheme),
+      borderWidth: tokens.border.meaningful,
+    });
+  });
+
+  it('draws a bed being tended with no dash on it at all', async () => {
+    await drawTheRow(scheme);
+
+    expect(styleOf(thumbnailOf(OTHER.name))['borderStyle']).toBeUndefined();
+  });
+
+  it('says both things where the resting bed is also the one being looked at', async () => {
+    // The dash says the bed is resting and the ink says which card is open, so
+    // a card that is both has to carry both marks.
+    await drawTheRow(scheme, () => undefined, [RESTING_CURRENT]);
+
+    expect(styleOf(thumbnailOf(RESTING_CURRENT.name))).toMatchObject({
+      borderStyle: 'dashed',
+      borderColor: color('text.primary', scheme),
+    });
+  });
+
+  it('lets the name go quiet on a resting card, even the current one', async () => {
+    await drawTheRow(scheme, () => undefined, [RESTING_CURRENT]);
+
+    expect(styleOf(screen.getByText(RESTING_CURRENT.name))['color']).toBe(
+      color('text.secondary', scheme),
+    );
   });
 });

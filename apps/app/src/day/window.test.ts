@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { taskOf } from './season.test-helper';
-import { overdueSentence, spentShare, windowBar, windowFill } from './window';
+import { overdueLine, overdueSentence, spentShare, windowBar, windowFill } from './window';
 
 /** The instant a `YYYY-MM-DD` day starts at, on the engine's own boundary. */
 function at(date: string, hour = 0): Date {
@@ -102,5 +102,38 @@ describe('a late job', () => {
 
     expect(overdueSentence(task, at('2026-08-12'))).toBe('Still open, 3 days past');
     expect(overdueSentence(task, at('2026-08-10', 1))).toBe('Still open, 1 day past');
+  });
+
+  it('names the day rather than a count on the day its own window closed', () => {
+    // The only shape the day itself can reach, because `coversDay` keeps a card
+    // only while its window still touches the day being drawn. This window shuts
+    // at six in the evening and the sentence said "1 day past" from a minute
+    // later until 22 August 2026.
+    const task = taskOf({ id: 'job-dusk', from: '2026-08-09', to: '2026-08-10T18:00:00.000Z' });
+
+    expect(overdueSentence(task, at('2026-08-10', 19))).toBe('Still open, closed today');
+  });
+});
+
+describe('what a card with no bar says instead of one', () => {
+  it('says the sentence once the window really has closed', () => {
+    const task = taskOf({ id: 'job-late', from: '2026-08-09', to: '2026-08-10' });
+
+    expect(overdueLine(task, at('2026-08-12'))).toBe('Still open, 3 days past');
+  });
+
+  it('says nothing while the window is still open', () => {
+    // The case a card with no bar could not reach until 31 August 2026, when
+    // the two questions the engine asks stopped drawing one at any point in
+    // their windows. Reading the absent bar as a closed window would have put
+    // "Still open, closed today" over a question with four days left on it.
+    const question = taskOf({
+      id: 'question-shoots',
+      from: '2026-08-09',
+      to: '2026-08-16',
+      asksAboutThePlant: 'germinated',
+    });
+
+    expect(overdueLine(question, at('2026-08-10'))).toBeNull();
   });
 });

@@ -16,7 +16,9 @@ import {
   type ControlMatch,
 } from './controls.js';
 import { DRAWN_FRAME, type Frame } from './device.js';
+import { repaintSource, type Repainted } from './repaint.js';
 import { countOf } from './trace.js';
+import { PAGE_SIDES, visibleWordsSource, WORDS_CHUNK, type WordsSlice } from './words.js';
 
 /**
  * The browser, as everything this harness asks of it.
@@ -148,11 +150,15 @@ export function commandOutput(failure: unknown): string {
  * Waits, without going near the browser.
  *
  * `wait` below is a browser command, so it cannot be what a browser command
- * waits with while the bridge is down.
+ * waits with while the bridge is down. It is also what any wait that is only a
+ * wait should use: a browser command is a process of its own talking to a
+ * bridge, so asking the browser to sleep costs about a fifth of a second on top
+ * of the sleep and buys nothing, because a timer here and a timer there run out
+ * at the same moment.
  *
  * @param milliseconds - How long.
  */
-async function pause(milliseconds: number): Promise<void> {
+export async function pause(milliseconds: number): Promise<void> {
   await new Promise((next) => setTimeout(next, milliseconds));
 }
 
@@ -354,6 +360,17 @@ export interface Stillness {
  * commands. That matters on a loaded machine, which is exactly where this was
  * getting it wrong.
  *
+ * **Every surface is held to a page that has genuinely stopped, and there is no
+ * way to ask for less.** One surface used to be let through while it was still
+ * moving, because the diary lane's skeleton pulsed for as long as it was on
+ * screen and the wait could never be answered: measured on 23 August 2026,
+ * `diary-loading` paid the whole twenty seconds twice over, once a palette, and
+ * reported 1203 changes light, 1201 dark and `never went still` both times. The
+ * pulse is pinned at the source now, by `use-reduced-motion.harness.ts`, so no
+ * surface asks for the exemption and the exemption is gone with them: a screen
+ * that has quietly started moving when it should not is a defect, and a
+ * permission nothing sets is one that cannot be relied on to still work.
+ *
  * @returns How long it waited, and whether the page ever went quiet.
  */
 export async function waitUntilStill(): Promise<Stillness> {
@@ -384,6 +401,28 @@ export async function waitUntilStill(): Promise<Stillness> {
     };
     look();
   })`);
+}
+
+/**
+ * Repaints the whole page, so the picture is taken off a fresh raster rather
+ * than off one carried over from what was on the screen before it.
+ *
+ * `repaint.ts` is what it runs and why: what was measured, what the shape of it
+ * is load bearing about, and the one difference it does not close.
+ *
+ * It is asked for once a picture rather than once a palette switch, so the
+ * raster a picture is taken off is a property of the shutter rather than of how
+ * the surface was reached.
+ *
+ * The prototype route sets its palette on one page in the same way and has the
+ * same exposure. It is not called there, because that route needs a prototype
+ * pull no machine here has, and a change nothing can run is a change nothing can
+ * measure.
+ *
+ * @returns How long the fresh frame took.
+ */
+export async function repaintEverything(): Promise<Repainted> {
+  return await evaluate<Repainted>(repaintSource());
 }
 
 /** One reading of the page: what the router says, and what the page is drawing. */
@@ -455,25 +494,8 @@ const PAGE_SAMPLE = 1200;
  */
 export async function readPage(sentences: readonly string[]): Promise<PageReading> {
   return await evaluate<PageReading>(`() => {
-    const visible = [];
-    const buried = [];
-    const walk = (node, hidden) => {
-      for (const child of node.childNodes) {
-        if (child.nodeType === Node.TEXT_NODE) {
-          (hidden ? buried : visible).push(child.nodeValue);
-          continue;
-        }
-        if (child.nodeType !== Node.ELEMENT_NODE) continue;
-        const style = getComputedStyle(child);
-        const gone =
-          hidden ||
-          child.getAttribute('aria-hidden') === 'true' ||
-          style.display === 'none' ||
-          style.visibility === 'hidden';
-        walk(child, gone);
-      }
-    };
-    walk(document.body, false);
+${PAGE_SIDES}
+    const sides = sidesOfThePage();
     const wanted = ${JSON.stringify(sentences)};
     const bound = (parts) => {
       const whole = parts.join('\\n');
@@ -482,8 +504,42 @@ export async function readPage(sentences: readonly string[]): Promise<PageReadin
       const past = wanted.filter((one) => rest.includes(one.toLowerCase()));
       return past.length === 0 ? head : head + '\\n' + past.join('\\n');
     };
-    return { title: document.title, visible: bound(visible), buried: bound(buried) };
+    return {
+      title: document.title,
+      visible: bound(sides.visible),
+      buried: bound(sides.buried),
+    };
   }`);
+}
+
+/**
+ * Every word the page is drawing that a person can read.
+ *
+ * The picture's other half. `words.ts` says why the comparison needs one and
+ * what it is blind to; this is only the reading.
+ *
+ * Read in slices, because the bridge underneath will not carry a long screen in
+ * one answer. The whole length comes back with every slice, so a page that
+ * moved between two of them is a failure that names itself rather than a
+ * reading spliced together out of two screens.
+ *
+ * @returns The whole reading, one line per text node in document order.
+ * @throws {Error} When the page changed while it was being read.
+ */
+export async function readVisibleWords(): Promise<string> {
+  let words = '';
+  let total: number | null = null;
+  for (;;) {
+    const slice = await evaluate<WordsSlice>(visibleWordsSource(words.length, WORDS_CHUNK));
+    if (total !== null && slice.total !== total) {
+      throw new Error(
+        `The page was drawing ${String(total)} characters and is now drawing ${String(slice.total)}, so its words were read off two different screens. Something on it is still moving.`,
+      );
+    }
+    total = slice.total;
+    words += slice.chunk;
+    if (words.length >= slice.total) return words;
+  }
 }
 
 /**

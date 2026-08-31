@@ -28,7 +28,43 @@ import { SpaceViewBody } from '../ui/garden/space-view';
  * on the garden index, because three cards and the add card fill the carousel
  * row exactly and a space you have to scroll to find is a space you forget you
  * have.
+ *
+ * Both shapes carry the way in to adding a space, and that is the one thing
+ * neither may drop: the row holds the add card and the index holds the outlined
+ * control at its foot. Which shape is drawn is not the rung alone, because a
+ * garden whose open space cannot be found falls to the index on any rung, so
+ * neither surface may lean on the other for it.
  */
+
+/**
+ * Every screen this tab can push, as one value.
+ *
+ * The tab and the space it opens hand on exactly the same set, so it is stated
+ * once and passed on whole: two lists of the same five callbacks are two places
+ * for the next one to be added to only one of them.
+ */
+export interface GardenWaysOut {
+  /** What the purpose row in the block at the foot of a space opens. */
+  readonly onOpenPurpose: (spaceId: string) => void;
+  /** What a naming row in the same block opens. */
+  readonly onOpenName: (target: NameTarget) => void;
+  /**
+   * What the last row of the same block opens, which is what this bed is.
+   *
+   * The confirmation that takes a bed out is reached from there rather than from
+   * here as of 24 August 2026: `garden-space-settings.html` draws the block with
+   * this row last and no delete row on it, and puts deleting in that screen's
+   * own `Resting and removing` group, so the act has one door.
+   */
+  readonly onOpenSettings: (spaceId: string) => void;
+  /**
+   * What the last card in the row under the plot opens, and what the control at
+   * the foot of the index opens.
+   */
+  readonly onAddSpace: () => void;
+  /** What the control under the roll call opens. */
+  readonly onAddPlanting: (spaceId: string) => void;
+}
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -61,7 +97,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * on the space itself.
  */
 function steppable(rung: SpaceRung): boolean {
-  return rung === 'index' || rung === 'searchableIndex';
+  return rung === 'index' || rung === 'largeIndex';
 }
 
 /**
@@ -106,30 +142,24 @@ function CountedFieldSheet({
  * @param props.space - The space being looked at.
  * @param props.units - The gardener's two unit settings, which every figure is written in.
  * @param props.garden - The three ways the gardener can change any of it.
- * @param props.onOpenPurpose - What the last row of the block at the foot opens.
- * @param props.onOpenName - What a naming row in the same block opens.
- * @param props.onAddSpace - What the last card in the row opens.
- * @param props.onAddPlanting - What the control under the roll call opens.
+ * @param props.waysOut - Every screen this tab can push, carried as one value
+ *        rather than as five props, because the tab and the space it opens hand
+ *        on exactly the same set and two lists of them would drift apart.
  */
 function OpenSpace({
   screen,
   space,
   units,
   garden,
-  onOpenPurpose,
-  onOpenName,
-  onAddSpace,
-  onAddPlanting,
+  waysOut,
 }: {
   readonly screen: GardenScreenValue;
   readonly space: SpaceView;
   readonly units: UnitPreferences;
   readonly garden: GardenHandle;
-  readonly onOpenPurpose: (spaceId: string) => void;
-  readonly onOpenName: (target: NameTarget) => void;
-  readonly onAddSpace: () => void;
-  readonly onAddPlanting: (spaceId: string) => void;
+  readonly waysOut: GardenWaysOut;
 }): React.JSX.Element {
+  const { onOpenPurpose, onOpenName, onOpenSettings, onAddSpace, onAddPlanting } = waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   return (
@@ -162,6 +192,12 @@ function OpenSpace({
             onOpenPurpose={() => {
               onOpenPurpose(space.spaceId);
             }}
+            onOpenSettings={() => {
+              onOpenSettings(space.spaceId);
+            }}
+            onStartAgain={() => {
+              garden.startAgain(space.spaceId);
+            }}
             space={space}
             units={units}
           />
@@ -181,29 +217,17 @@ function OpenSpace({
  * The Garden tab.
  *
  * @param props.units - The gardener's two unit settings, which every figure is written in.
- * @param props.onOpenPurpose - What the last row of the block at the foot of a
- *        space opens, which is a screen pushed over this tab rather than a
- *        fourth shape of it.
- * @param props.onOpenName - What a naming row in the same block opens, which is
- *        a screen pushed over this tab for the same reason.
- * @param props.onAddSpace - What the last card in the row under the plot opens,
- *        which is a screen pushed over this tab for the same reason.
- * @param props.onAddPlanting - What the control under the roll call opens, which
- *        is a screen pushed over this tab for the same reason again.
+ * @param props - Every way out of the tab besides the units, which is
+ *        `GardenWaysOut`: each one is a screen pushed over this tab rather than
+ *        a further shape of it, except the confirmation, which is pushed over
+ *        the whole shell.
  */
 export function GardenScreen({
   units,
-  onOpenPurpose,
-  onOpenName,
-  onAddSpace,
-  onAddPlanting,
+  ...waysOut
 }: {
   readonly units: UnitPreferences;
-  readonly onOpenPurpose: (spaceId: string) => void;
-  readonly onOpenName: (target: NameTarget) => void;
-  readonly onAddSpace: () => void;
-  readonly onAddPlanting: (spaceId: string) => void;
-}): React.JSX.Element {
+} & GardenWaysOut): React.JSX.Element {
   const styles = useThemed(THEMES);
   const garden = useGarden(units);
   const screen = garden.screen;
@@ -213,19 +237,25 @@ export function GardenScreen({
   if (screen === null) return <View style={styles.page} />;
 
   if (screen.index !== null) {
-    return <SpaceIndex index={screen.index} onOpen={garden.open} plantings={garden.plantings} />;
+    return (
+      <SpaceIndex
+        index={screen.index}
+        onAdd={waysOut.onAddSpace}
+        onFind={garden.find}
+        onOpen={garden.open}
+        plantings={garden.plantings}
+        search={screen.search}
+      />
+    );
   }
   if (screen.space === null) return <View style={styles.page} />;
   return (
     <OpenSpace
       garden={garden}
-      onAddPlanting={onAddPlanting}
-      onAddSpace={onAddSpace}
-      onOpenName={onOpenName}
-      onOpenPurpose={onOpenPurpose}
       screen={screen}
       space={screen.space}
       units={units}
+      waysOut={waysOut}
     />
   );
 }

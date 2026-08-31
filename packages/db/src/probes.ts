@@ -7,6 +7,12 @@ import type {
   NewPlantingInSpace,
   NewSpace,
 } from './garden.js';
+import {
+  everythingUnder,
+  outlivingReferences,
+  stillHolding,
+  type LeftBehind,
+} from './left-behind.js';
 import { loadAuthShim, loadMigrations } from './migrations.js';
 
 /**
@@ -109,6 +115,18 @@ const CANDIDATE_REFUSED = 'b0000000-0000-0000-0000-000000000004';
  */
 const CANDIDATE_QUESTION = 'b0000000-0000-0000-0000-000000000005';
 
+/**
+ * The released task the gardener gives up on, which is the one they may cancel.
+ *
+ * `trellis_status_change` answers `change` for a released task going to
+ * `cancelled` with actor `user`, so this transition is the gardener's to make
+ * and stays so. What `0046_a_gardener_writes_no_diary_line.sql` narrowed is what
+ * it may carry: it takes no diary lines and files no entry, because a
+ * caller-supplied line inserted here would be arbitrary prose behind a `user`
+ * mark in the one record the product asks a gardener to trust.
+ */
+const CANDIDATE_GIVEN_UP = 'b0000000-0000-0000-0000-000000000006';
+
 /** The six copy fields promotion takes, as one SQL argument list. */
 const PROMOTION_COPY = `'Water the beetroot', 'About 1000 ml a pot.', 'Give each pot about 1000 ml at the base.', 'Watered the beetroot', 'About 1000 ml a pot.', 'The leaves lift again by evening.', 1`;
 
@@ -208,7 +226,8 @@ VALUES
   ('${CANDIDATE_CANCELLED}', '${SPACE_A}', 'water.outdoor', 'water.outdoor.dry_spell', '{"volume_ml": 1000}', 2, true, now() - interval '1 day', now() + interval '1 day', '{}', 'approved'),
   ('${CANDIDATE_DECLINED}',  '${SPACE_A}', 'water.outdoor', 'water.outdoor.dry_spell', '{"volume_ml": 1000}', 2, true, now() - interval '1 day', now() + interval '1 day', '{}', 'approved'),
   ('${CANDIDATE_REFUSED}',   '${SPACE_A}', 'water.outdoor', 'water.outdoor.dry_spell', '{"volume_ml": 1000}', 2, true, now() - interval '1 day', now() + interval '1 day', '{}', 'rejected'),
-  ('${CANDIDATE_QUESTION}',  '${SPACE_A}', 'observe.confirm', 'observe.confirm.missed_job', '{}', 2, false, now() - interval '1 day', now() + interval '1 day', '{}', 'approved');
+  ('${CANDIDATE_QUESTION}',  '${SPACE_A}', 'observe.confirm', 'observe.confirm.missed_job', '{}', 2, false, now() - interval '1 day', now() + interval '1 day', '{}', 'approved'),
+  ('${CANDIDATE_GIVEN_UP}',  '${SPACE_A}', 'water.outdoor', 'water.outdoor.dry_spell', '{"volume_ml": 1000}', 2, true, now() - interval '1 day', now() + interval '1 day', '{}', 'approved');
 
 UPDATE task_candidates SET subject_task_id = '${TASK_A}' WHERE id = '${CANDIDATE_QUESTION}';
 
@@ -777,11 +796,19 @@ async function probeStatusLattice(db: PGlite): Promise<ProbeResult[]> {
  * without both lines. A gardener saying they did not do something files nothing:
  * `diary_entry_kind.task_expired` scopes that entry to the engine, because an
  * assumption is worth writing down and a fact the gardener just stated is not.
+ *
+ * The rule is about the actor and not about the status, which is what
+ * `0046_a_gardener_writes_no_diary_line.sql` corrected: reading the status left
+ * a released task cancelled by its own gardener carrying the caller's prose into
+ * a `user`-marked entry. So a `user` call supplies neither line at any status,
+ * and a `user` call that is not a completion files no entry at all.
  */
 async function probeDiaryWrite(db: PGlite): Promise<ProbeResult[]> {
   await asEngine(db);
   await db.exec(`SELECT promote_candidate('${CANDIDATE_DECLINED}', ${PROMOTION_COPY});`);
+  await db.exec(`SELECT promote_candidate('${CANDIDATE_GIVEN_UP}', ${PROMOTION_COPY});`);
   const declined = await taskFor(db, CANDIDATE_DECLINED);
+  const givenUp = await taskFor(db, CANDIDATE_GIVEN_UP);
   const promoted = await taskFor(db, CANDIDATE_PROMOTED);
   const cancelled = await taskFor(db, CANDIDATE_CANCELLED);
 
@@ -832,6 +859,22 @@ async function probeDiaryWrite(db: PGlite): Promise<ProbeResult[]> {
     'allowed',
     `SELECT set_task_status('${declined}', 'expired', 'user', 'user_declined', NULL, now());`,
   );
+  const ownWordsOnACancel = await probe(
+    db,
+    'set_task_status: the gardener cancels with lines of their own',
+    'rejected',
+    `SELECT set_task_status('${givenUp}', 'cancelled', 'user', 'user_declined', NULL, now(), 'Mine', 'My own note.');`,
+  );
+  const givesUp = await probe(
+    db,
+    'set_task_status: the gardener cancels their own released task',
+    'allowed',
+    `SELECT set_task_status('${givenUp}', 'cancelled', 'user', 'user_declined', NULL, now());`,
+  );
+  const nothingFiledOnACancel = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM diary_entries WHERE task_id = '${givenUp}';`,
+  );
   const nothingFiled = await countRows(
     db,
     `SELECT count(*)::text AS count FROM diary_entries WHERE task_id = '${declined}';`,
@@ -880,6 +923,13 @@ async function probeDiaryWrite(db: PGlite): Promise<ProbeResult[]> {
     ownWords,
     declines,
     counted('diary_entries: a declined job writes nothing', 'rejected', nothingFiled),
+    ownWordsOnACancel,
+    givesUp,
+    counted(
+      'diary_entries: a gardener cancellation writes nothing',
+      'rejected',
+      nothingFiledOnACancel,
+    ),
     answered,
     counted('diary_entries: an answered question writes nothing', 'rejected', questionFiled),
     counted('diary_entries: the completion carries the task own two lines', 'allowed', fromTheTask),
@@ -1131,8 +1181,15 @@ function probeGarden(lastFrostDoy: number): NewGarden {
         kind: 'raised_bed',
         label: 'one raised bed',
         depth_cm: 30,
+        length_cm: null,
+        width_cm: null,
         volume_l: 320,
         growing_medium: 'raised_bed_mix',
+        // The gardener said the bed was already full when they described it,
+        // which is what stops the acquisition rule sending them for compost.
+        // Read back below, beside the fill it holds, because the two answer
+        // different questions and 0036 gives each its own column.
+        already_filled: true,
         quantity: 1,
       },
     ],
@@ -1273,6 +1330,7 @@ async function probeGardenCreation(db: PGlite): Promise<ProbeResult[]> {
         AND l.climate_cell_key = '${PROBE_CELL}'
         AND s.purpose = 'food'
         AND c.growing_medium = 'raised_bed_mix'
+        AND c.already_filled
         AND p.crop_id = '${CROP_RADISH}'
         AND p.crop_version = ${String(PUBLISHED_VERSION)}
         AND p.propagation_method = 'direct_sow';`,
@@ -1781,8 +1839,13 @@ const SECOND_BED: NewGarden = {
       kind: 'pot',
       label: 'three pots',
       depth_cm: 25,
+      length_cm: null,
+      width_cm: null,
       volume_l: 12,
       growing_medium: 'soilless_potting_mix',
+      // Nobody was asked, which is the null every container written before
+      // 0036 carries and which the engine reads as "not filled".
+      already_filled: null,
       quantity: 3,
     },
   ],
@@ -1957,8 +2020,11 @@ function probeBed(place: string): NewSpace & { readonly time_budget: string } {
         kind: 'grow_bag',
         label: 'one grow bag',
         depth_cm: 25,
+        length_cm: null,
+        width_cm: null,
         volume_l: 40,
         growing_medium: 'soilless_potting_mix',
+        already_filled: null,
         quantity: 1,
       },
     ],
@@ -2285,6 +2351,424 @@ async function probeGardenEdits(db: PGlite): Promise<ProbeResult[]> {
     counted('plantings: every other group keeps what it held', 'rejected', otherGroups),
     archivedPurpose,
     archivedCount,
+  ];
+}
+
+/**
+ * A plant moved from one container to another, which is the one thing a garden
+ * could never say about a plant it already held.
+ *
+ * `0042_a_plant_can_move.sql` is one setter, and what is proved here is the
+ * privilege model every other client-writable thing in this schema keeps, plus
+ * the two rules the column itself rests on.
+ *
+ * **Both rows are found in one predicate.** A planting is reached through the
+ * bed that holds it and the destination through that same bed, so a container
+ * naming another gardener's bed and one naming nothing at all are refused in
+ * the same words. That is what stops the two columns on a planting disagreeing
+ * about which garden it is in.
+ *
+ * **A move is not a one-way answer.** Nothing is lost by making one and the
+ * plant can be moved straight back, which is why the app asks it on an ordinary
+ * choice screen rather than through the destructive confirmation.
+ */
+async function probeMovingAPlant(db: PGlite): Promise<ProbeResult[]> {
+  const { space, planting } = await theBedWithASeedIn(db);
+  const bed = await idOf(
+    db,
+    `SELECT container_id::text AS id FROM plantings WHERE id = '${planting}';`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const added = await probe(
+    db,
+    'add_container: the gardener describes somewhere else to put a plant',
+    'allowed',
+    `SELECT add_container('${space}', '{"kind":"pot","label":"the moving pot","quantity":1,"depth_cm":25,"growing_medium":"soilless_potting_mix"}'::jsonb);`,
+  );
+  await asOwner(db);
+  const pot = await idOf(
+    db,
+    `SELECT id::text AS id FROM containers
+      WHERE garden_space_id = '${space}' AND label = 'the moving pot' LIMIT 1;`,
+  );
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_planting_container: no session at all',
+    'rejected',
+    `SELECT set_planting_container('${planting}', '${pot}');`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_planting_container: a plant belonging to somebody else',
+    'rejected',
+    `SELECT set_planting_container('${planting}', '${pot}');`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const direct = await probe(
+    db,
+    'plantings: the phone moves a plant by writing the column',
+    'rejected',
+    `UPDATE plantings SET container_id = '${pot}' WHERE id = '${planting}';`,
+  );
+  const nowhere = await probe(
+    db,
+    'set_planting_container: a plant nothing at all names',
+    'rejected',
+    `SELECT set_planting_container('${NO_SUCH_ROW}', '${pot}');`,
+  );
+  const nothingToStandIn = await probe(
+    db,
+    'set_planting_container: a container nothing at all names',
+    'rejected',
+    `SELECT set_planting_container('${planting}', '${NO_SUCH_ROW}');`,
+  );
+  const moved = await probe(
+    db,
+    'set_planting_container: the gardener moves the plant',
+    'allowed',
+    `SELECT set_planting_container('${planting}', '${pot}');`,
+  );
+  const standsInThePot = await countRows(
+    db,
+    `SELECT (container_id = '${pot}')::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+  const movedBack = await probe(
+    db,
+    'set_planting_container: the gardener moves it straight back',
+    'allowed',
+    `SELECT set_planting_container('${planting}', '${bed}');`,
+  );
+  const standsInTheBed = await countRows(
+    db,
+    `SELECT (container_id = '${bed}')::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+  const putAway = await probe(
+    db,
+    'archive_container: the gardener takes the pot out again',
+    'allowed',
+    `SELECT archive_container('${pot}', ${TAKEN_OUT_ON});`,
+  );
+  const intoAnArchivedOne = await probe(
+    db,
+    'set_planting_container: a container the gardener has put behind them',
+    'rejected',
+    `SELECT set_planting_container('${planting}', '${pot}');`,
+  );
+
+  // The pot was this probe's own fixture, so the owning role takes the row out
+  // rather than leaving it archived in the bed. `probeTakingThingsOut` reaches
+  // for the lowest-numbered container of the same space to prove the last live
+  // one cannot come out, and `archive_container` returns silently on a
+  // container that is already archived, so a row left here decides that probe
+  // by the draw of a uuid rather than by the schema.
+  await asOwner(db);
+  await db.exec(`DELETE FROM containers WHERE id = '${pot}';`);
+
+  return [
+    added,
+    anonymous,
+    stranger,
+    direct,
+    nowhere,
+    nothingToStandIn,
+    moved,
+    counted(
+      'plantings: the plant stands in the container it was moved to',
+      'allowed',
+      standsInThePot,
+    ),
+    movedBack,
+    counted('plantings: and moving it back really moves it back', 'allowed', standsInTheBed),
+    putAway,
+    intoAnArchivedOne,
+  ];
+}
+
+/**
+ * A bed at rest, and the two dates that keep the offer from repeating.
+ *
+ * `0039_a_bed_can_rest.sql` is three columns and three functions, and what is
+ * proved here is the privilege model every other client-writable thing in this
+ * schema keeps, plus the two rules the columns themselves rest on.
+ *
+ * **Resting is not forward only and the other two are.** A day rests the bed and
+ * null starts it again, so refusing to move that date backwards would refuse the
+ * gardener's own answer; the two the offer keeps answer "when did this last
+ * happen", so an older day says nothing new and is ignored rather than refused.
+ *
+ * **A bed cannot have been rested tomorrow.** Resting records something the
+ * gardener has just done, which is where it parts from `shade_up_until`.
+ */
+async function probeResting(db: PGlite): Promise<ProbeResult[]> {
+  const { space } = await theBedWithASeedIn(db);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_space_resting: no session at all',
+    'rejected',
+    `SELECT set_space_resting('${space}', CURRENT_DATE);`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_space_resting: a bed belonging to somebody else',
+    'rejected',
+    `SELECT set_space_resting('${space}', CURRENT_DATE);`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'set_space_resting: a bed nothing at all names',
+    'rejected',
+    `SELECT set_space_resting('${NO_SUCH_ROW}', CURRENT_DATE);`,
+  );
+  const direct = await probe(
+    db,
+    'garden_spaces: the phone rests a bed by writing the column',
+    'rejected',
+    `UPDATE garden_spaces SET resting_since = CURRENT_DATE WHERE id = '${space}';`,
+  );
+  const tomorrow = await probe(
+    db,
+    'set_space_resting: a day that has not happened yet',
+    'rejected',
+    `SELECT set_space_resting('${space}', CURRENT_DATE + 1);`,
+  );
+  const rested = await probe(
+    db,
+    'set_space_resting: the gardener rests the bed',
+    'allowed',
+    `SELECT set_space_resting('${space}', CURRENT_DATE);`,
+  );
+  const restingNow = await countRows(
+    db,
+    `SELECT (resting_since = CURRENT_DATE)::int::text AS count
+       FROM garden_spaces WHERE id = '${space}';`,
+  );
+  const startedAgain = await probe(
+    db,
+    'set_space_resting: the gardener starts planning for it again',
+    'allowed',
+    `SELECT set_space_resting('${space}', NULL);`,
+  );
+  const tendedNow = await countRows(
+    db,
+    `SELECT (resting_since IS NULL)::int::text AS count
+       FROM garden_spaces WHERE id = '${space}';`,
+  );
+
+  const offered = await probe(
+    db,
+    'record_rest_offer: the product says it asked today',
+    'allowed',
+    `SELECT record_rest_offer('${space}', CURRENT_DATE);`,
+  );
+  const older = await probe(
+    db,
+    'record_rest_offer: an older day arrives afterwards',
+    'allowed',
+    `SELECT record_rest_offer('${space}', CURRENT_DATE - 30);`,
+  );
+  const heldTheLaterDay = await countRows(
+    db,
+    `SELECT (rest_offered_on = CURRENT_DATE)::int::text AS count
+       FROM garden_spaces WHERE id = '${space}';`,
+  );
+  const noDay = await probe(
+    db,
+    'record_rest_offer: an offer with no day on it',
+    'rejected',
+    `SELECT record_rest_offer('${space}', NULL);`,
+  );
+  const tending = await probe(
+    db,
+    'set_still_tending: the gardener says they are still there',
+    'allowed',
+    `SELECT set_still_tending('${space}', CURRENT_DATE);`,
+  );
+  const leftItResting = await countRows(
+    db,
+    `SELECT (resting_since IS NULL)::int::text AS count
+       FROM garden_spaces WHERE id = '${space}';`,
+  );
+
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archived = await probe(
+    db,
+    'set_space_resting: a bed they have put behind them',
+    'rejected',
+    `SELECT set_space_resting('${space}', CURRENT_DATE);`,
+  );
+  await asOwner(db);
+  await db.exec(
+    `UPDATE garden_spaces
+        SET archived_at = NULL, rest_offered_on = NULL, still_tending_said_on = NULL
+      WHERE id = '${space}';`,
+  );
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    direct,
+    tomorrow,
+    rested,
+    counted('garden_spaces: the bed is now resting', 'allowed', restingNow),
+    startedAgain,
+    counted('garden_spaces: the bed is being tended again', 'allowed', tendedNow),
+    offered,
+    older,
+    counted('garden_spaces: the offer keeps the later day', 'allowed', heldTheLaterDay),
+    noDay,
+    tending,
+    counted('garden_spaces: saying so never starts a bed again', 'allowed', leftItResting),
+    archived,
+  ];
+}
+
+/**
+ * What a space lets a gardener change afterwards, and what it does not.
+ *
+ * `0040_what_a_space_lets_you_change.sql` is the six setters behind the settings
+ * screen. What is proved here is the same privilege model, and the two rules
+ * that are this migration's own: a house is the only thing that can be told what
+ * is fitted in it, and a container joins a space the caller owns or joins
+ * nothing.
+ */
+async function probeSpaceSettings(db: PGlite): Promise<ProbeResult[]> {
+  const { space } = await theBedWithASeedIn(db);
+  await asOwner(db);
+  const container = await idOf(
+    db,
+    `SELECT id::text AS id FROM containers WHERE garden_space_id = '${space}' LIMIT 1;`,
+  );
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_space_sun: no session at all',
+    'rejected',
+    `SELECT set_space_sun('${space}', 4, 'partial');`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_space_sun: a bed belonging to somebody else',
+    'rejected',
+    `SELECT set_space_sun('${space}', 4, 'partial');`,
+  );
+  const strangerAdds = await probe(
+    db,
+    'add_container: a bed belonging to somebody else',
+    'rejected',
+    `SELECT add_container('${space}', '{"kind":"pot","label":"one pot","quantity":1,"depth_cm":25,"growing_medium":"soilless_potting_mix"}'::jsonb);`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const direct = await probe(
+    db,
+    'garden_spaces: the phone writes the sun columns itself',
+    'rejected',
+    `UPDATE garden_spaces SET sun_hours_estimate = 4 WHERE id = '${space}';`,
+  );
+  const sun = await probe(
+    db,
+    'set_space_sun: the gardener corrects the sun',
+    'allowed',
+    `SELECT set_space_sun('${space}', 4, 'partial');`,
+  );
+  const bothMoved = await countRows(
+    db,
+    `SELECT (sun_hours_estimate = 4 AND shade_level = 'partial')::int::text AS count
+       FROM garden_spaces WHERE id = '${space}';`,
+  );
+  const notAHouse = await probe(
+    db,
+    'set_greenhouse_thermometer: a bed that is not under glass',
+    'rejected',
+    `SELECT set_greenhouse_thermometer('${space}', 'digital_hygrometer');`,
+  );
+  const resized = await probe(
+    db,
+    'set_container_size: the gardener measures the bed again',
+    'allowed',
+    `SELECT set_container_size('${container}', 45, NULL, NULL, 500);`,
+  );
+  const sizeMoved = await countRows(
+    db,
+    `SELECT (depth_cm = 45 AND volume_l = 500)::int::text AS count
+       FROM containers WHERE id = '${container}';`,
+  );
+  const noDepth = await probe(
+    db,
+    'set_container_size: a container with no depth to root in',
+    'rejected',
+    `SELECT set_container_size('${container}', NULL, NULL, NULL, 500);`,
+  );
+  const counting = await probe(
+    db,
+    'set_container_quantity: the gardener counts them again',
+    'allowed',
+    `SELECT set_container_quantity('${container}', 3::smallint);`,
+  );
+  const noneOfThem = await probe(
+    db,
+    'set_container_quantity: a bed holding none of a thing',
+    'rejected',
+    `SELECT set_container_quantity('${container}', 0::smallint);`,
+  );
+  const countMoved = await countRows(
+    db,
+    `SELECT (quantity = 3)::int::text AS count FROM containers WHERE id = '${container}';`,
+  );
+  const added = await probe(
+    db,
+    'add_container: the gardener describes one more thing to plant in',
+    'allowed',
+    `SELECT add_container('${space}', '{"kind":"pot","label":"one pot","quantity":1,"depth_cm":25,"growing_medium":"soilless_potting_mix"}'::jsonb);`,
+  );
+  const nowHoldsTwo = await countRows(
+    db,
+    `SELECT (count(*) > 1)::int::text AS count FROM containers
+      WHERE garden_space_id = '${space}';`,
+  );
+
+  await asOwner(db);
+  await db.exec(`DELETE FROM containers WHERE garden_space_id = '${space}' AND label = 'one pot';`);
+  await db.exec(
+    `UPDATE containers SET depth_cm = 30, volume_l = 320, quantity = 1 WHERE id = '${container}';`,
+  );
+
+  return [
+    anonymous,
+    stranger,
+    strangerAdds,
+    direct,
+    sun,
+    counted('garden_spaces: the hours and the word moved together', 'allowed', bothMoved),
+    notAHouse,
+    resized,
+    counted('containers: the bed is the size it was measured at', 'allowed', sizeMoved),
+    noDepth,
+    counting,
+    noneOfThem,
+    counted('containers: the group holds what it was counted as', 'allowed', countMoved),
+    added,
+    counted('containers: the space now holds both of them', 'allowed', nowHoldsTwo),
   ];
 }
 
@@ -2711,6 +3195,189 @@ async function probeShadeStanding(db: PGlite): Promise<ProbeResult[]> {
     longer,
     counted('plantings: a longer spell does replace it', 'allowed', movedOut),
     counted('plantings: a stranger reads how long the cloth is up', 'rejected', strangerReads),
+    archived,
+  ];
+}
+
+/**
+ * A day the gardener said the crop was still going, which is behind `now()` the
+ * way every answer about something that has already happened is.
+ */
+const STILL_PICKING_ON = "(now() - interval '2 days')::date";
+
+/** An earlier one, for the probe that the record only ever moves forward. */
+const STILL_PICKING_EARLIER = "(now() - interval '9 days')::date";
+
+/** A later one, for the probe that a fresher answer does replace the first. */
+const STILL_PICKING_LATER = "(now() - interval '1 day')::date";
+
+/**
+ * What the product saw before it asks whether a crop is finished.
+ *
+ * Two radish sowings from April 2027 were still `active` in April 2028, still
+ * being handed watering, ready-check and heat cards every morning, because a
+ * crop picked again and again has no ending the product can work out on its own.
+ * `askIfFinished` reads both of these columns to decide whether to ask, and both
+ * are on the account rather than on the device because the scheduled pass has no
+ * answer log at all and a second handset has none of the first one's.
+ *
+ * What is proved here is the privilege model, which is the one every other
+ * per-person write in this schema keeps, and the one rule each write has of its
+ * own. That the run of empty-handed trips out is a settled count and really does
+ * come back down, because a crop between flushes has not stopped and a
+ * forward-only guard would say it had. And that the day the gardener said there
+ * was more to come only ever moves forward, so a phone that was out of signal
+ * cannot re-open a question they have already answered, and that it clears the
+ * run in the same statement, because those trips out are what the answer was
+ * about.
+ */
+async function probeIsItFinished(db: PGlite): Promise<ProbeResult[]> {
+  const { space, planting } = await theBedWithASeedIn(db);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_planting_empty_handed_pickings: no session at all',
+    'rejected',
+    `SELECT set_planting_empty_handed_pickings('${planting}', 3);`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'set_planting_still_picking: a plant belonging to somebody else',
+    'rejected',
+    `SELECT set_planting_still_picking('${planting}', ${STILL_PICKING_ON});`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'set_planting_empty_handed_pickings: a plant nothing at all names',
+    'rejected',
+    `SELECT set_planting_empty_handed_pickings('${NO_SUCH_ROW}', 3);`,
+  );
+  const direct = await probe(
+    db,
+    'plantings: the phone writes the empty-handed run itself',
+    'rejected',
+    `UPDATE plantings SET empty_handed_pickings = 3 WHERE id = '${planting}';`,
+  );
+  const negative = await probe(
+    db,
+    'set_planting_empty_handed_pickings: fewer trips out than none',
+    'rejected',
+    `SELECT set_planting_empty_handed_pickings('${planting}', -1);`,
+  );
+  const ahead = await probe(
+    db,
+    'set_planting_still_picking: a day that has not happened yet',
+    'rejected',
+    `SELECT set_planting_still_picking('${planting}', (now() + interval '3 days')::date);`,
+  );
+  const wentOut = await probe(
+    db,
+    'set_planting_empty_handed_pickings: three trips out with nothing to pick',
+    'allowed',
+    `SELECT set_planting_empty_handed_pickings('${planting}', 3);`,
+  );
+  const counted3 = await countRows(
+    db,
+    `SELECT (empty_handed_pickings = 3)::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+  const pickedSomething = await probe(
+    db,
+    'set_planting_empty_handed_pickings: the next picking finds something',
+    'allowed',
+    `SELECT set_planting_empty_handed_pickings('${planting}', 0);`,
+  );
+  const backToNought = await countRows(
+    db,
+    `SELECT (empty_handed_pickings = 0)::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+
+  await db.exec(`SELECT set_planting_empty_handed_pickings('${planting}', 2);`);
+  const moreToCome = await probe(
+    db,
+    'set_planting_still_picking: the gardener says the crop is still going',
+    'allowed',
+    `SELECT set_planting_still_picking('${planting}', ${STILL_PICKING_ON});`,
+  );
+  const clearedTheRun = await countRows(
+    db,
+    `SELECT (empty_handed_pickings = 0 AND still_picking_said_on = ${STILL_PICKING_ON})::int::text
+       AS count FROM plantings WHERE id = '${planting}';`,
+  );
+  const older = await probe(
+    db,
+    'set_planting_still_picking: an older answer arrives afterwards',
+    'allowed',
+    `SELECT set_planting_still_picking('${planting}', ${STILL_PICKING_EARLIER});`,
+  );
+  const heldTheLaterDay = await countRows(
+    db,
+    `SELECT (still_picking_said_on = ${STILL_PICKING_ON})::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+  const fresher = await probe(
+    db,
+    'set_planting_still_picking: they say it again a day later',
+    'allowed',
+    `SELECT set_planting_still_picking('${planting}', ${STILL_PICKING_LATER});`,
+  );
+  const movedOn = await countRows(
+    db,
+    `SELECT (still_picking_said_on = ${STILL_PICKING_LATER})::int::text AS count
+       FROM plantings WHERE id = '${planting}';`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const strangerReads = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings
+      WHERE id = '${planting}' AND still_picking_said_on IS NOT NULL;`,
+  );
+
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`);
+  await signIn(db, PROFILE_A);
+  const archived = await probe(
+    db,
+    'set_planting_empty_handed_pickings: a plant in a bed they have put behind them',
+    'rejected',
+    `SELECT set_planting_empty_handed_pickings('${planting}', 3);`,
+  );
+  await asOwner(db);
+  await db.exec(`UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';`);
+  await db.exec(
+    `UPDATE plantings SET empty_handed_pickings = 0, still_picking_said_on = NULL
+      WHERE id = '${planting}';`,
+  );
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    direct,
+    negative,
+    ahead,
+    wentOut,
+    counted('plantings: the run of empty-handed trips out is what was said', 'allowed', counted3),
+    pickedSomething,
+    counted('plantings: a picking that found something clears the run', 'allowed', backToNought),
+    moreToCome,
+    counted(
+      'plantings: saying there is more to come clears the run with it',
+      'allowed',
+      clearedTheRun,
+    ),
+    older,
+    counted('plantings: the later day is the one that stands', 'allowed', heldTheLaterDay),
+    fresher,
+    counted('plantings: a fresher answer does replace it', 'allowed', movedOn),
+    counted('plantings: a stranger reads what somebody else is picking', 'rejected', strangerReads),
     archived,
   ];
 }
@@ -3719,78 +4386,251 @@ async function probeNotifications(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
- * The one write path for the two things the You screen states about reaching a
- * gardener.
+ * One column of a gardener's own profile that only one function may write.
  *
- * 0012 left both columns readable and unwritable and said the write "belongs
- * with the slice that first reads and writes these at run time". It also said
- * why it is not `ensure_profile`: that function creates a row and never amends
- * one, so a gardener who has changed a setting must not have it rewritten by
- * their next sign-in.
+ * Two of them exist and each is the same six claims, so the shape is described
+ * once rather than twice. Every field is a statement rather than a name, because
+ * what differs between two of these is the SQL and nothing else.
  */
-async function probeDigestPreference(db: PGlite): Promise<ProbeResult[]> {
+interface OwnColumnWriter {
+  /** The function under test, which every probe but one is titled after. */
+  readonly fn: string;
+  /** The column it writes, which the direct-write probe is titled after. */
+  readonly column: string;
+  /** The gardener's own call, moving their answer to something new. */
+  readonly call: string;
+  /** The same call with a value the column will not take. */
+  readonly refused: string;
+  /** A second gardener's call, which must reach their row and no other. */
+  readonly stranger: string;
+  /** A direct write, which the signed-in role holds no privilege for. */
+  readonly directWrite: string;
+  /** What the first gardener's row looks like once their own call has landed. */
+  readonly moved: string;
+  /** Puts the seed back, because a later stage reads it. */
+  readonly restore: string;
+}
+
+/**
+ * How many of the first gardener's rows match a claim about them.
+ *
+ * @param claim - The predicate, as SQL.
+ * @returns The query.
+ */
+function profileClaim(claim: string): string {
+  return `SELECT count(*)::text AS count FROM profiles
+       WHERE id = '${PROFILE_A}' AND ${claim};`;
+}
+
+/**
+ * The six claims a profile column with one writer is held to.
+ *
+ * 0012 left three of these columns readable and unwritable and said the write
+ * "belongs with the slice that first reads and writes these at run time". It
+ * also said why none of them is `ensure_profile`: that function creates a row
+ * and never amends one, so a gardener who has changed a setting must not have it
+ * rewritten by their next sign-in.
+ *
+ * So each one is a `SECURITY DEFINER` function that takes the profile from the
+ * session, and the six claims follow from that: nobody signed in writes nothing,
+ * the gardener moves their own answer, a value the column will not take is
+ * refused, the answer is stored, the signed-in role cannot write the column
+ * directly, and a call made while signed in as somebody else reaches only that
+ * somebody's own row.
+ *
+ * The last one is read back as the owning role, because row level security would
+ * hide the first gardener's row from the second and an empty count would then
+ * look like proof of something it does not prove.
+ *
+ * @param db - The database.
+ * @param writer - The column, its function, and the SQL each claim is made with.
+ * @returns The six results, in the order above.
+ */
+async function probeOwnColumnWriter(db: PGlite, writer: OwnColumnWriter): Promise<ProbeResult[]> {
   await signedOut(db);
   const anonymous = await probe(
     db,
-    'set_digest_preference: a caller with no session',
+    `${writer.fn}: a caller with no session`,
     'rejected',
-    `SELECT set_digest_preference(false, 9::smallint);`,
+    writer.call,
   );
 
   await signIn(db, PROFILE_A);
   const moved = await probe(
     db,
-    'set_digest_preference: the gardener moves their own hour',
+    `${writer.fn}: the gardener changes their own`,
     'allowed',
-    `SELECT set_digest_preference(false, 9::smallint);`,
+    writer.call,
   );
-  const outOfRange = await probe(
+  const refused = await probe(
     db,
-    'set_digest_preference: an hour of 24',
+    `${writer.fn}: a value the column will not take`,
     'rejected',
-    `SELECT set_digest_preference(true, 24::smallint);`,
+    writer.refused,
   );
-  const stored = await countRows(
-    db,
-    `SELECT count(*)::text AS count FROM profiles
-       WHERE id = '${PROFILE_A}' AND NOT daily_digest_enabled AND digest_hour_local = 9;`,
-  );
+  const stored = await countRows(db, profileClaim(writer.moved));
   const direct = await probe(
     db,
-    'profiles: the gardener writes the column directly',
+    `profiles: the gardener writes ${writer.column} directly`,
     'rejected',
-    `UPDATE profiles SET digest_hour_local = 11 WHERE id = '${PROFILE_A}';`,
+    writer.directWrite,
   );
 
   // Somebody else's account, through the one call that could reach it. The
-  // profile comes from the session and the function takes no profile at all,
-  // so there is nothing to aim at another row.
+  // profile comes from the session and the function takes no profile at all, so
+  // there is nothing to aim at another row.
   await signIn(db, PROFILE_B);
-  await db.exec(`SELECT set_digest_preference(true, 8::smallint);`);
+  await db.exec(writer.stranger);
 
-  // Read back as the owning role, because row level security would hide the
-  // first gardener's row from the second and an empty count would then look
-  // like proof of something it does not prove.
   await asOwner(db);
-  const unmoved = await countRows(
-    db,
-    `SELECT count(*)::text AS count FROM profiles
-       WHERE id = '${PROFILE_A}' AND digest_hour_local = 9;`,
-  );
+  const unmoved = await countRows(db, profileClaim(writer.moved));
 
-  // Put it back, because the notification stage after this reads the seeded
-  // answers and a stage that leaves the seed changed is a stage the next one
-  // has to know about.
-  await db.exec(
-    `UPDATE profiles SET daily_digest_enabled = true, digest_hour_local = 7 WHERE id = '${PROFILE_A}';`,
-  );
+  // A stage that leaves the seed changed is a stage the next one has to know
+  // about, and the notification stage after these reads the seeded answers.
+  await db.exec(writer.restore);
   return [
     anonymous,
     moved,
-    outOfRange,
-    counted('set_digest_preference: the answer is stored', 'allowed', stored),
+    refused,
+    counted(`${writer.fn}: the answer is stored`, 'allowed', stored),
     direct,
-    counted('set_digest_preference: a stranger call left the row alone', 'allowed', unmoved),
+    counted(`${writer.fn}: a stranger call left the row alone`, 'allowed', unmoved),
+  ];
+}
+
+/**
+ * The one write path for the two things the You screen states about reaching a
+ * gardener.
+ *
+ * Both columns move together, because the hour is a detail of one of the two
+ * answers rather than a second question, which is what the screen behind the row
+ * draws. The refused value is an hour of 24, which the column's own check
+ * constraint rejects.
+ */
+async function probeDigestPreference(db: PGlite): Promise<ProbeResult[]> {
+  return await probeOwnColumnWriter(db, {
+    fn: 'set_digest_preference',
+    column: 'digest_hour_local',
+    call: `SELECT set_digest_preference(false, 9::smallint);`,
+    refused: `SELECT set_digest_preference(true, 24::smallint);`,
+    stranger: `SELECT set_digest_preference(true, 8::smallint);`,
+    directWrite: `UPDATE profiles SET digest_hour_local = 11 WHERE id = '${PROFILE_A}';`,
+    moved: `NOT daily_digest_enabled AND digest_hour_local = 9`,
+    restore: `UPDATE profiles SET daily_digest_enabled = true, digest_hour_local = 7
+                WHERE id = '${PROFILE_A}';`,
+  });
+}
+
+/**
+ * The one write path for how much time a gardener says their week holds.
+ *
+ * 0012 gave `profiles.weekly_time_budget` a default and no writer a gardener
+ * could reach: `create_garden` set it while a garden was being made and nothing
+ * afterwards could change it. It is the only input in the product that changes
+ * how much work is released, so a gardener whose week changed had no way to say
+ * so, and `0034_a_week_can_be_changed.sql` is the write path the settings row
+ * needed.
+ *
+ * The refused value is a band the catalogue does not have, which the type system
+ * rejects before the function body runs: the column is a Postgres type rather
+ * than text.
+ */
+async function probeTimeBudget(db: PGlite): Promise<ProbeResult[]> {
+  return await probeOwnColumnWriter(db, {
+    fn: 'set_time_budget',
+    column: 'weekly_time_budget',
+    call: `SELECT set_time_budget('hour_plus'::weekly_time_budget);`,
+    refused: `SELECT set_time_budget('two_minutes'::weekly_time_budget);`,
+    stranger: `SELECT set_time_budget('ten_minutes'::weekly_time_budget);`,
+    directWrite: `UPDATE profiles SET weekly_time_budget = 'ten_minutes'
+                    WHERE id = '${PROFILE_A}';`,
+    moved: `weekly_time_budget = 'hour_plus'`,
+    restore: `UPDATE profiles SET weekly_time_budget = 'thirty_minutes'
+                WHERE id = '${PROFILE_A}';`,
+  });
+}
+
+/**
+ * The two unit settings: the gardener sets their own and nobody else's, and the
+ * row can still say that nobody has been asked.
+ *
+ * The setting used to be kept on the device and the columns were never written
+ * at all, so the server rendered every notification in a scale nobody chose.
+ * Migration 0035 is the write path, and what these hold is the shape that made
+ * the old defect possible in the first place: the phone cannot write the column
+ * itself, the function takes no profile so there is nothing to aim at another
+ * row, and null is a state the row can reach and stay in, which is what an
+ * account nobody has answered for looks like.
+ *
+ * It is not `probeOwnColumnWriter`, because that shape is one column with one
+ * writer and this is two columns moved by one call: the two are independent
+ * settings and a scale is meaningless without a system to read it in, so a call
+ * carrying half an answer is refused. It also holds one claim that shape cannot
+ * express, which is that an account nobody has asked says nothing rather than
+ * saying metric.
+ */
+async function probeUnitPreferences(db: PGlite): Promise<ProbeResult[]> {
+  // Nobody has been asked yet, which is what every account starts as now that
+  // the column defaults are gone.
+  await asOwner(db);
+  const unasked = await countRows(
+    db,
+    profileClaim('length_unit_system IS NULL AND temperature_unit IS NULL'),
+  );
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'set_unit_preferences: a caller with no session',
+    'rejected',
+    `SELECT set_unit_preferences('imperial'::unit_system, 'fahrenheit'::temperature_unit);`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const chosen = await probe(
+    db,
+    'set_unit_preferences: the gardener chooses their own scale',
+    'allowed',
+    `SELECT set_unit_preferences('imperial'::unit_system, 'fahrenheit'::temperature_unit);`,
+  );
+  const unanswered = await probe(
+    db,
+    'set_unit_preferences: a call that answers nothing',
+    'rejected',
+    `SELECT set_unit_preferences(NULL, 'fahrenheit'::temperature_unit);`,
+  );
+  const direct = await probe(
+    db,
+    'profiles: the gardener writes the unit column directly',
+    'rejected',
+    `UPDATE profiles SET temperature_unit = 'celsius' WHERE id = '${PROFILE_A}';`,
+  );
+  const readBack = await countRows(
+    db,
+    profileClaim(`length_unit_system = 'imperial' AND temperature_unit = 'fahrenheit'`),
+  );
+
+  // Somebody else's account, through the one call that could reach it. The
+  // profile comes from the session and the function takes no profile at all, so
+  // there is nothing to aim at another row.
+  await signIn(db, PROFILE_B);
+  await db.exec(`SELECT set_unit_preferences('metric'::unit_system, 'celsius'::temperature_unit);`);
+
+  await asOwner(db);
+  const unmoved = await countRows(db, profileClaim(`temperature_unit = 'fahrenheit'`));
+
+  // Put both accounts back to having answered nothing, because the stages after
+  // this read the seeded answers and a stage that leaves the seed changed is a
+  // stage the next one has to know about.
+  await db.exec(`UPDATE profiles SET length_unit_system = NULL, temperature_unit = NULL;`);
+  return [
+    counted('profiles: an account nobody has asked says nothing', 'allowed', unasked),
+    anonymous,
+    chosen,
+    unanswered,
+    direct,
+    counted('set_unit_preferences: the choice is stored', 'allowed', readBack),
+    counted('set_unit_preferences: a stranger call left the row alone', 'allowed', unmoved),
   ];
 }
 
@@ -3885,12 +4725,18 @@ async function probePurgeWithAgentRuns(db: PGlite): Promise<ProbeResult[]> {
        VALUES ('${AGENT_RUN_C}', '${PROFILE_C}', 'synthesis.weather_clause', now());`,
   );
 
+  // As the gardener whose account it is, which is the only caller
+  // `0037_before_something_is_gone.sql` grants it to. It ran as the owning role
+  // until that file, because until then nothing outside the migrations could
+  // call it at all.
+  await signIn(db, PROFILE_C);
   const purged = await probe(
     db,
     'purge_profile: an account that has recorded model calls',
     'allowed',
     `SELECT purge_profile('${PROFILE_C}');`,
   );
+  await asOwner(db);
   const orphaned = await countRows(
     db,
     `SELECT count(*)::text AS count FROM agent_runs
@@ -3898,6 +4744,334 @@ async function probePurgeWithAgentRuns(db: PGlite): Promise<ProbeResult[]> {
   );
 
   return [purged, counted('purge_profile: the run survives with no owner', 'allowed', orphaned)];
+}
+
+/** A second bed for the space, so a container can be taken out of one that has two. */
+const SECOND_CONTAINER = 'c0ffee00-0000-4000-8000-000000000001';
+
+/** A plant standing in it, so taking the container out has something to take with it. */
+const SECOND_PLANTING = 'c0ffee00-0000-4000-8000-000000000002';
+
+/** The day a probe says a thing came out, which has to be in the past. */
+const TAKEN_OUT_ON = "(now() - interval '1 day')";
+
+/**
+ * The three garden write paths behind the confirmation screen.
+ *
+ * `component-confirm-destructive.html` draws one card with four callers on it,
+ * and three of the four act on a garden: a space, a container and a plant.
+ * `0037_before_something_is_gone.sql` is the file, and what it is proving here
+ * is the rule that file is built around: **nothing but the account is ever
+ * really deleted.** A space and a container are put beyond reach and kept, a
+ * plant is written `removed`, and the rows the diary hangs from all survive,
+ * which is what makes the screen's own promise true.
+ *
+ * The refusals are the ones every client-writable function in this schema
+ * makes, in the same words: no session at all, somebody else's row, a row
+ * nothing names, and the phone reaching around the function to the table. The
+ * two that are this file's own are the last container in a space, which
+ * `garden-containers.html` publishes the wording for, and the repeat, because a
+ * destructive act is the one write in the product that is not queued and a
+ * phone that lost the answer has to be able to ask again.
+ */
+async function probeTakingThingsOut(db: PGlite): Promise<ProbeResult[]> {
+  const { space, planting } = await theBedWithASeedIn(db);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'remove_planting: no session at all',
+    'rejected',
+    `SELECT remove_planting('${planting}', ${TAKEN_OUT_ON});`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    'archive_garden_space: a bed belonging to somebody else',
+    'rejected',
+    `SELECT archive_garden_space('${space}');`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const nowhere = await probe(
+    db,
+    'archive_garden_space: a bed nothing at all names',
+    'rejected',
+    `SELECT archive_garden_space('${NO_SUCH_ROW}');`,
+  );
+  const direct = await probe(
+    db,
+    'garden_spaces: the phone puts a bed behind them itself',
+    'rejected',
+    `UPDATE garden_spaces SET archived_at = now() WHERE id = '${space}';`,
+  );
+  const lastOne = await probe(
+    db,
+    'archive_container: the only thing in that bed to plant in',
+    'rejected',
+    `SELECT archive_container(
+       (SELECT id FROM containers WHERE garden_space_id = '${space}' ORDER BY id LIMIT 1),
+       ${TAKEN_OUT_ON});`,
+  );
+
+  // A second container with a plant standing in it, written by the owning role
+  // because there is no client path that adds a container to a space that
+  // already exists. What is being proved is what taking one out does, and that
+  // needs a space holding two.
+  await asOwner(db);
+  await db.exec(
+    `INSERT INTO containers (id, garden_space_id, kind, label, depth_cm, volume_l, quantity)
+       VALUES ('${SECOND_CONTAINER}', '${space}', 'pot', 'the pot', 25, 12, 1);
+     INSERT INTO plantings (
+       id, garden_space_id, container_id, crop_id, crop_version, quantity,
+       propagation_method, source, current_stage_key, stage_entered_at, status
+     ) VALUES (
+       '${SECOND_PLANTING}', '${space}', '${SECOND_CONTAINER}', '${CROP_RADISH}',
+       ${String(PUBLISHED_VERSION)}, 1, 'direct_sow', 'seed', 'sown', now(), 'active'
+     );`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const takenOut = await probe(
+    db,
+    'archive_container: the gardener takes the pot out',
+    'allowed',
+    `SELECT archive_container('${SECOND_CONTAINER}', ${TAKEN_OUT_ON});`,
+  );
+  const plantCameToo = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings
+      WHERE id = '${SECOND_PLANTING}' AND status = 'removed' AND ended_at IS NOT NULL;`,
+  );
+  const askedTwice = await probe(
+    db,
+    'archive_container: the phone asks again, having lost the answer',
+    'allowed',
+    `SELECT archive_container('${SECOND_CONTAINER}', ${TAKEN_OUT_ON});`,
+  );
+  const pulled = await probe(
+    db,
+    'remove_planting: the gardener pulls the radish out',
+    'allowed',
+    `SELECT remove_planting('${planting}', ${TAKEN_OUT_ON});`,
+  );
+  const cameOut = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM plantings
+      WHERE id = '${planting}' AND status = 'removed';`,
+  );
+  const bedArchived = await probe(
+    db,
+    'archive_garden_space: the gardener deletes the bed',
+    'allowed',
+    `SELECT archive_garden_space('${space}');`,
+  );
+  const bedAskedTwice = await probe(
+    db,
+    'archive_garden_space: the phone asks again, having lost the answer',
+    'allowed',
+    `SELECT archive_garden_space('${space}');`,
+  );
+  // Nothing under it went with it, which is the whole of the sentence the
+  // screen prints: the containers, the plants and the diary entries are all
+  // still there and only the read has stopped reaching them.
+  const nothingWentWithIt = await countRows(
+    db,
+    `SELECT (
+       (SELECT count(*) FROM containers WHERE garden_space_id = '${space}') > 0
+       AND (SELECT count(*) FROM plantings WHERE garden_space_id = '${space}') > 0
+     )::int::text AS count;`,
+  );
+
+  // Back to the garden the later stages expect, which is the same undo every
+  // other probe of an archived space already makes.
+  await asOwner(db);
+  await db.exec(
+    `UPDATE garden_spaces SET archived_at = NULL WHERE id = '${space}';
+     UPDATE plantings SET status = 'planned', ended_at = NULL WHERE id = '${planting}';
+     DELETE FROM plantings WHERE id = '${SECOND_PLANTING}';
+     DELETE FROM containers WHERE id = '${SECOND_CONTAINER}';`,
+  );
+
+  return [
+    anonymous,
+    stranger,
+    nowhere,
+    direct,
+    lastOne,
+    takenOut,
+    counted('plantings: the plant in it comes out too', 'allowed', plantCameToo),
+    askedTwice,
+    pulled,
+    counted('plantings: the radish reads as pulled out', 'allowed', cameOut),
+    bedArchived,
+    bedAskedTwice,
+    counted('garden_spaces: nothing under the bed went with it', 'allowed', nothingWentWithIt),
+  ];
+}
+
+/**
+ * Deleting an account, and what is really left of the gardener afterwards.
+ *
+ * The captain's ruling of 24 August 2026: a gardener may end their account, and
+ * every piece of their gardening information goes with it and cannot be
+ * restored. `purge_profile` has been the mechanism since `0006` and was granted
+ * to nobody until `0037_before_something_is_gone.sql`, so this stage is the
+ * first time anything has called it as a gardener.
+ *
+ * The first half is why the grant needed a guard at all. `SECURITY DEFINER`
+ * bypasses row level security, so granted as it stood any signed-in caller
+ * could have purged any account whose identifier they held.
+ *
+ * The second half is the promise, restated on 25 August 2026 as "there should
+ * be nothing left existing", and **it is measured rather than listed**. Nothing
+ * in this stage names a table. Everything of the gardener's is collected by
+ * walking the references the migrations themselves wrote, and every uuid column
+ * in `public` is then asked whether it still holds one of those identifiers, so
+ * a table added six months from now is covered on the day it lands. See
+ * `left-behind.ts` for both readings and for the one thing that is written out
+ * by hand, which is the exception below.
+ *
+ * The limit is worth knowing: the sweep asks uuid columns, so a table that held
+ * a gardener's own rows under a key of another type would not be found by it.
+ * Nothing in this schema does, and `push_devices` is the near miss, keyed on
+ * the token and carrying `profile_id` beside it.
+ *
+ * It runs last because it takes the seeded gardener with it.
+ */
+/**
+ * What a gardener's deletion is allowed to pass over, and nothing else.
+ *
+ * One row in this schema is meant to outlive its owner and `0008` says why in
+ * full: a completed model call is a cost record, so the account goes and the
+ * money spent still happened. `agent_runs` keeps the run and drops both of the
+ * identifiers that said whose it was.
+ *
+ * Written out here so that it is the only part of this claim anybody had to
+ * type. Every other reference of that shape is found by reading the catalogue,
+ * so a table added six months from now with `ON DELETE SET NULL` on a
+ * gardener's own row fails this probe on the day it lands rather than being
+ * silently absent from a list.
+ */
+const OUTLIVES_A_GARDENER: readonly string[] = [
+  'agent_runs.garden_space_id',
+  'agent_runs.profile_id',
+];
+
+/**
+ * A crop correction, filed before the account goes.
+ *
+ * The probe seeds one because the leak it demonstrates is real and was the
+ * reason for `0043_what_a_deleted_account_leaves_behind.sql`: under `0003`'s
+ * reference the row survived its author, and `crop_corrections.task_id` is a
+ * bare uuid with nothing behind it, so it went on naming a task that had been
+ * deleted. Measured on 25 August 2026 with that reference put back: the sweep
+ * below reports `crop_corrections.task_id` holding one row.
+ *
+ * Written as the owner, because nothing in the product may write this table at
+ * all: `0006` granted it to nobody and the surface that would file one does not
+ * exist yet.
+ */
+const CROP_CORRECTION = `INSERT INTO crop_corrections (profile_id, crop_id, field_group, task_id, note)
+   VALUES ('${PROFILE_A}', '${CROP_RADISH}', 'sowing', '${TASK_A}', 'The spacing looks wrong to me.');`;
+
+/**
+ * Reports every place one of the gardener's identifiers was still found.
+ *
+ * The message names the table and the column rather than a total, because a
+ * total sends the next person back to the schema to work out where to look.
+ *
+ * @param found - Whatever the sweep turned up.
+ * @returns The probe result.
+ */
+function nothingLeft(found: readonly LeftBehind[]): ProbeResult {
+  const where = found
+    .map((place) => `${place.table}.${place.column} (${String(place.rows)})`)
+    .join(', ');
+  return {
+    name: 'purge_profile: no identifier of theirs is left in any table',
+    expected: 'allowed',
+    actual: found.length === 0 ? 'allowed' : 'rejected',
+    message: found.length === 0 ? 'nothing left' : `still held by: ${where}`,
+    passed: found.length === 0,
+  };
+}
+
+/**
+ * Reports whether the schema lets anything but the written exception outlive a
+ * gardener.
+ *
+ * @param found - Every such reference, read off the catalogue.
+ * @returns The probe result.
+ */
+function onlyTheExceptionOutlives(found: readonly string[]): ProbeResult {
+  const agreed = found.join(', ') === OUTLIVES_A_GARDENER.join(', ');
+  return {
+    name: 'purge_profile: only the recorded exception outlives a gardener',
+    expected: 'allowed',
+    actual: agreed ? 'allowed' : 'rejected',
+    message: `outliving references: ${found.join(', ')}`,
+    passed: agreed,
+  };
+}
+
+async function probeAccountDeletion(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  await db.exec(CROP_CORRECTION);
+
+  // Everything of theirs, worked out by walking the references the migrations
+  // themselves wrote rather than by naming tables here. It has to be read
+  // before the account goes: every table under a garden is keyed on a space,
+  // and the spaces are among the first rows deleted, so a walk taken afterwards
+  // would collect nothing at all and would pass whatever was left behind.
+  const theirs = await everythingUnder(db, PROFILE_A);
+  const outliving = await outlivingReferences(db);
+
+  await signedOut(db);
+  const anonymous = await probe(
+    db,
+    'purge_profile: no session at all',
+    'rejected',
+    `SELECT purge_profile('${PROFILE_A}');`,
+  );
+
+  await signIn(db, PROFILE_B);
+  const stranger = await probe(
+    db,
+    "purge_profile: another gardener's account",
+    'rejected',
+    `SELECT purge_profile('${PROFILE_A}');`,
+  );
+
+  await signIn(db, PROFILE_A);
+  const ownAccount = await probe(
+    db,
+    'purge_profile: the gardener deletes their own account',
+    'allowed',
+    `SELECT purge_profile('${PROFILE_A}');`,
+  );
+
+  await asOwner(db);
+  const left = await stillHolding(db, theirs);
+  const somebodyElseKeptTheirs = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM garden_spaces WHERE profile_id = '${PROFILE_B}';`,
+  );
+
+  return [
+    counted('purge_profile: the account had a garden to lose', 'allowed', theirs.length),
+    anonymous,
+    stranger,
+    ownAccount,
+    nothingLeft(left),
+    onlyTheExceptionOutlives(outliving),
+    counted(
+      'purge_profile: the other gardener still has theirs',
+      'allowed',
+      somebodyElseKeptTheirs,
+    ),
+  ];
 }
 
 /** The clock-parameterised window state function, read at four supplied times. */
@@ -3992,24 +5166,41 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeGardenEdits(db)),
       ...(await probeSupplyMarks(db)),
       ...(await probeJobsDone(db)),
+      ...(await probeMovingAPlant(db)),
+      ...(await probeResting(db)),
+      ...(await probeSpaceSettings(db)),
       ...(await probeWhatWasDoneOnTheDay(db)),
       ...(await probeShadeStanding(db)),
+      ...(await probeIsItFinished(db)),
       ...(await probeGardenNaming(db)),
       ...(await probePlantingSown(db)),
       ...(await probePlantingCover(db)),
       ...(await probePlantingStage(db)),
       ...(await probePushDevices(db)),
       ...(await probeDigestPreference(db)),
+      ...(await probeTimeBudget(db)),
+      ...(await probeUnitPreferences(db)),
       ...(await probeNotifications(db)),
       ...(await probeAgentRuns(db)),
+      ...(await probeTakingThingsOut(db)),
       ...(await probePurgeWithAgentRuns(db)),
     ];
 
+    // Both readings are taken here rather than after the last probe, because
+    // that probe purges the seeded gardener's account and `purge_profile`
+    // really does delete everything under it: the task, its window and its
+    // append-only status log go with the profile, which is the whole claim
+    // the probe makes. A reading taken afterwards would report an empty
+    // history rather than the one every probe above wrote.
+    const windowStates = await readWindowStates(db);
+    const statusEvents = await readStatusEvents(db);
+
     return {
       serverVersion: versionRow.rows[0]?.version ?? 'unknown',
-      probes: results,
-      windowStates: await readWindowStates(db),
-      statusEvents: await readStatusEvents(db),
+      // Last, because it takes the seeded gardener's whole account with it.
+      probes: [...results, ...(await probeAccountDeletion(db))],
+      windowStates,
+      statusEvents,
     };
   } finally {
     await db.close();

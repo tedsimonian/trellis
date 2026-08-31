@@ -178,13 +178,20 @@ function GroundView({
         `garden-plot.html` draws the disc in `#D9963A`, which is `earth.bloom` to
         the digit, so nothing here is picked by eye. It was filled with
         `paper-50` until 2026-08-14, which drew the sun in the colour of the page.
+
+        It stands on the arc's own track rather than across the scene's width, so
+        each end of the day sits on the foot of the path instead of a whole inset
+        outside it. A north-facing bed draws no disc at all, because the sun does
+        not cross the sky this scene shows; `garden/plot.ts` decides that.
       */}
-      <Circle
-        cx={width * layer.sunShare}
-        cy={layer.skyHeight / 2}
-        fill={tokens.color.earth.bloom}
-        r={layer.skyHeight * SUN_RADIUS_SHARE}
-      />
+      {layer.sunAlongTrack === undefined ? null : (
+        <Circle
+          cx={arc.startX + (arc.endX - arc.startX) * layer.sunAlongTrack}
+          cy={layer.skyHeight / 2}
+          fill={tokens.color.earth.bloom}
+          r={layer.skyHeight * SUN_RADIUS_SHARE}
+        />
+      )}
       {layer.glazed ? <Glazing height={height} width={width} /> : null}
     </G>
   );
@@ -449,6 +456,23 @@ function createStyles(scheme: ColorScheme) {
     picture: {
       aspectRatio: SCENE_ASPECT,
     },
+    // A bed at rest. `garden-paused-space.html` puts the dashed boundary on the
+    // box the scene is drawn into rather than inside the scene, so the scene
+    // stays one drawing at two sizes and the thumbnail carries the same mark
+    // from its own stylesheet. `radius.md` and the clip are the card's own, and
+    // they are on this style rather than on the plain picture because a picture
+    // with no boundary has no corner to round.
+    //
+    // Nothing else about the drawing moves: the card refuses lowering the
+    // scene's opacity, drawing the containers empty and greying the name, each
+    // for a reason of its own.
+    pictureResting: {
+      borderColor: color('border.strong', scheme),
+      borderRadius: tokens.radius.md,
+      borderStyle: 'dashed',
+      borderWidth: tokens.border.hairline,
+      overflow: 'hidden',
+    },
     frame: {
       alignSelf: 'stretch',
     },
@@ -534,11 +558,14 @@ export function PlotSceneView({
   needs,
   label,
   width = 'space',
+  resting = false,
 }: {
   readonly scene: PlotScene;
   readonly needs: ReadonlyMap<string, Need>;
   readonly label: string;
   readonly width?: SceneWidth;
+  /** Whether the bed is at rest, which puts the dashed boundary on the box. */
+  readonly resting?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const captions = sceneCaptions(scene);
@@ -556,7 +583,7 @@ export function PlotSceneView({
         <View
           accessibilityLabel={label}
           accessibilityRole="image"
-          style={[styles.picture, { width: box }]}
+          style={[styles.picture, resting && styles.pictureResting, { width: box }]}
         >
           <SceneDrawing needs={needs} scene={scene} />
         </View>

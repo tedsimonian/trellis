@@ -4,10 +4,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AccountProvider } from './account';
+import { useAnalyticsFlags, useAppOpened } from './analytics/use-analytics';
 import { BundledFontGate } from './bundled-fonts';
 import { useGardenCatchUp } from './garden/use-catch-up';
 import { useGardenEdits } from './garden/use-edits';
 import { useGardenRestore } from './garden/use-restore';
+import { useRestWhileAway } from './garden/use-rest-while-away';
 import { useHandsetSettled } from './garden/use-claim';
 import { hasSignedInBefore, signInWithGoogle } from './google-auth';
 import { TabShell } from './navigation';
@@ -21,6 +23,7 @@ import { takeLandingNote } from './sign-in/landing-note';
 import { useForecastRefresh } from './season/use-forecast-refresh';
 import { useGrowingPlants } from './season/use-growth';
 import { useObservedPlantings } from './season/use-observed';
+import { usePickingAnswers } from './season/use-picking';
 import { useSownPlantings } from './season/use-sown';
 import { useSettledJobs } from './season/use-once';
 import { useStockedSupplies } from './season/use-stocked';
@@ -316,6 +319,26 @@ function SettledJobs(): null {
 }
 
 /**
+ * What the gardener has just said about picking a crop, wherever they answered.
+ *
+ * A component that draws nothing, for the reason `ForecastRefresh` is one: the
+ * question is about the app rather than about a screen. A crop picked again and
+ * again through one season has no ending the product can work out for itself, so
+ * it asks, and the answer is the only thing that can end the plant; the run of
+ * trips out that produced the question is read off the same log. Until this
+ * existed nothing anywhere could end such a plant, and two radish sowings from
+ * April 2027 were still being watered, asked about and shaded in April 2028.
+ *
+ * It sits after `SettledJobs` and reads the same two stores. See
+ * `season/use-picking.ts`, which is the wiring, and `season/picking.ts`, which
+ * is the rule.
+ */
+function PickingAnswered(): null {
+  usePickingAnswers();
+  return null;
+}
+
+/**
  * The plants the gardener has just watered, wherever they answered.
  *
  * A component that draws nothing, for the reason `ForecastRefresh` is one: the
@@ -369,6 +392,26 @@ function ShadedBeds(): null {
  */
 function GrowingPlants(): null {
   useGrowingPlants();
+  return null;
+}
+
+/**
+ * The product putting a garden down that nobody has answered for a whole
+ * growing season.
+ *
+ * A component that draws nothing, for the reason `ForecastRefresh` is one: the
+ * question is about the app rather than about a screen, and a garden nobody
+ * plans for any more must not depend on which tab was opened first.
+ *
+ * It sits after `ForecastRefresh` because both follow the app's one clock and
+ * the fresher forecast is what any bed still being tended is replanned against.
+ *
+ * See `garden/use-rest-while-away.ts`, which is the wiring, and
+ * `garden/rest-while-away.ts`, which is the rule and where the threshold comes
+ * from.
+ */
+function RestWhileAway(): null {
+  useRestWhileAway();
   return null;
 }
 
@@ -457,10 +500,12 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
           <ObservedPlantings />
           <WorkedPlantings />
           <SettledJobs />
+          <PickingAnswered />
           <WateredPlants />
           <ShadedBeds />
           <GrowingPlants />
           <ForecastRefresh />
+          <RestWhileAway />
           <GardenCatchUp />
           <GardenEdits />
           <Garden />
@@ -468,6 +513,26 @@ function SignedIn({ session }: { readonly session: Session }): React.JSX.Element
       </RecordProvider>
     </AccountProvider>
   );
+}
+
+/**
+ * The product measuring itself, which draws nothing and says nothing.
+ *
+ * A component that draws nothing, for the reason `PushRegistration` is one: the
+ * question is about the app rather than about a screen. It is above the session
+ * rather than inside it because an open is an open whether or not anybody signs
+ * in afterwards, and because a flag has to be readable by a screen drawn before
+ * there is an account.
+ *
+ * On every build there has ever been this is inert: no key has been recorded, so
+ * nothing is queued, nothing is asked and every flag is off. See
+ * `analytics/analytics.ts`, which is the rule, and `analytics/use-analytics.ts`,
+ * which is the wiring.
+ */
+function Measurement(): null {
+  useAnalyticsFlags();
+  useAppOpened();
+  return null;
 }
 
 /**
@@ -495,6 +560,7 @@ function Shell(): React.JSX.Element {
   const scheme = useScheme();
   return (
     <>
+      <Measurement />
       <SystemBars scheme={scheme} />
       {/* The glass, edge to edge. Neither edge is kept clear here: each surface
           keeps its own, which is what lets the navigation rail run the whole

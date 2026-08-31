@@ -305,6 +305,87 @@ describe('the month groups', () => {
   });
 });
 
+describe('a month heading that could be two different months', () => {
+  /**
+   * A plan keeps the days behind the season the gardener is standing in, so a
+   * sheet opened a year on holds last spring's answered jobs beside this
+   * spring's. It grouped them `May`, `June`, `April`, `May` until 25 August 2026,
+   * and the order was only explicable to a reader who already knew which May was
+   * which.
+   */
+  const ACROSS_TWO_SPRINGS = seasonOfDays([
+    '2026-05-04',
+    '2026-05-06',
+    '2026-05-08',
+    '2026-06-10',
+    '2026-06-12',
+    '2026-06-14',
+    '2027-04-05',
+    '2027-04-07',
+    '2027-04-09',
+    '2027-05-11',
+    '2027-05-13',
+    '2027-05-15',
+  ]);
+
+  /** The headings of a sheet, in the order it draws them. */
+  function headingsOn(season: Season, date: string): readonly string[] {
+    return seasonSheet({
+      season,
+      date,
+      at: new Date(`${date}T07:42:00.000Z`),
+      units: METRIC,
+      log: NOTHING_ANSWERED,
+    }).groups.map((group) => group.heading);
+  }
+
+  it('names its year on every heading once the sheet spans more than one', () => {
+    expect(headingsOn(ACROSS_TWO_SPRINGS, '2027-04-06')).toEqual([
+      'May 2026',
+      'June 2026',
+      'April 2027',
+      'May 2027',
+    ]);
+  });
+
+  it('leaves a sheet inside one year exactly as it was', () => {
+    expect(headingsOn(seasonOfDays([MONDAY, '2026-05-04']), MONDAY)).toEqual(['April to May']);
+  });
+
+  it('names the year even where every job is behind, because today is the frame', () => {
+    // Nothing in 2027 at all, so the sheet's own rows agree with each other and
+    // still disagree with the reader: an `August` heading read in April 2027 is
+    // seven months ahead or five months behind depending on a year nothing says.
+    expect(headingsOn(seasonOfDays(['2026-08-04', '2026-08-06']), '2027-04-06')).toEqual([
+      'August 2026',
+    ]);
+  });
+
+  it('says one year once over a stretch of thin months inside it', () => {
+    // Three thin months in 2026, then an April 2027 holding enough to stand on
+    // its own, which is what stops the whole run collapsing into one heading.
+    const season = seasonOfDays([
+      '2026-06-10',
+      '2026-07-14',
+      '2026-08-18',
+      '2027-04-05',
+      '2027-04-07',
+      '2027-04-09',
+    ]);
+    expect(headingsOn(season, '2027-04-06')).toEqual(['June to August 2026', 'April 2027']);
+  });
+
+  it('carries both years over a stretch of thin months that crosses one', () => {
+    const season = seasonOfDays(['2026-11-10', '2026-12-14', '2027-01-18']);
+    expect(headingsOn(season, '2027-01-19')).toEqual(['November 2026 to January 2027']);
+  });
+
+  it('writes both ends out where the stretch itself crosses the year', () => {
+    const season = seasonOfDays(['2026-12-08', '2027-01-12']);
+    expect(headingsOn(season, '2027-01-13')).toEqual(['December 2026 to January 2027']);
+  });
+});
+
 describe('the head', () => {
   it('names the zone, the week of the growing season and how much is left', () => {
     // The seeded climate cell puts the median last spring frost on day 111,
@@ -378,7 +459,7 @@ describe('where each job is', () => {
     const spaceJob = { ...candidateOf(inBed('job', SECOND_BED, 'unused')), planting_id: null };
     const season: Season = {
       ...twoBeds([]),
-      days: [{ date: MONDAY, released: [spaceJob], held: [] }],
+      days: [{ date: MONDAY, released: [spaceJob], held: [], withdrawn: [] }],
     };
 
     expect(allRows(sheetOf(season))[0]?.place).toBe('The second bed');

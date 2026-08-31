@@ -1,7 +1,7 @@
 import type { UnitPreferences } from '@trellis/domain';
 
 import { deviceDateOf } from '../day/calendar';
-import { lastDate } from '../day/season';
+import { lastForecastDateBy } from '../day/season';
 import { noticeFor, type Notice } from '../notice';
 import { useReachability } from '../use-reachability';
 import { useRecord } from '../record/provider';
@@ -31,6 +31,14 @@ export interface DiaryHandle {
   readonly rows: readonly DiaryRow[] | null;
   /** What the app could not check, or null when there is nothing to say. */
   readonly notice: Notice | null;
+  /**
+   * Today, as the phone's own calendar states it.
+   *
+   * Drawn with rather than merely derived from: the freshness band names the day
+   * it was last sure of anything, and how that day is named depends on how long
+   * ago it was. See `nearDayName`.
+   */
+  readonly today: string;
   /** Tries the last failed save again. The one action the failed state offers. */
   readonly retry: () => void;
 }
@@ -52,12 +60,17 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
   const chrome = bookChrome(SEASON, today);
   const rows = log === null ? null : bookRows(SEASON, log, today, units);
 
-  // A season that runs past today is not stale; one that stops short of today
-  // is, and the book's last chapter is then older than the day it ends on.
-  const reach = lastDate(SEASON) ?? today;
   const notice = noticeFor({
     today,
-    lastKnown: reach < today ? reach : today,
+    // How far the weather reaches, measured against the forecast, which is the
+    // same reading the day takes through the same function. This measured the
+    // plan instead until 25 August 2026, and the plan runs to the autumn frost
+    // while the forecast runs about a week: on the committed seeded season the
+    // day said the weather was last known on 24 August and the book, drawing the
+    // same band off the same season, said 14 October. The band's own sentence is
+    // "I have not been able to check your weather since", so one of those two was
+    // stating the plan's reach as the weather's.
+    lastKnown: lastForecastDateBy(SEASON, today),
     reachability,
     saveFailed: record.saveFailed,
     // Null here and read on the day, which is where every answer is given and
@@ -69,7 +82,19 @@ export function useDiary(units: UnitPreferences): DiaryHandle {
     // the day says once, on the day it happened, beside the work it moved. The
     // book is a record of what has already been done and nothing in it changed.
     replan: null,
+    // Null here too. How long the gardener has been away is said on the first
+    // surface after the session opens, which is the day, and it names a bed and
+    // counts a day off a garden the book has no reading of. See `day/away.ts`.
+    away: null,
+    // Null here too. The offer is a question about work the product handed out
+    // and never answered for, and it opens a screen; the book is the record of
+    // what did happen, and nothing on it is a way in to changing the garden.
+    offer: null,
+    // Null here too, and for the same reason as the offer: it opens a screen
+    // that changes the garden, and the book changes nothing. It is also a
+    // question about what to plan next, and the book holds no plan.
+    comingBack: null,
   });
 
-  return { chrome, rows, notice, retry: record.retry };
+  return { chrome, rows, notice, today, retry: record.retry };
 }

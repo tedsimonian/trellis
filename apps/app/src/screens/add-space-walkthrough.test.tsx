@@ -17,7 +17,11 @@ import type * as PlanModule from '../entitlement/plan';
 import { ADD_A_SPACE } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { GardenTab } from '../navigation';
-import { WHERE_WILL_YOU_GROW } from '../onboarding/copy';
+import {
+  TELL_ME_WHERE_IT_WILL_BE,
+  THREE_ANSWERS_I_WILL_HOLD_YOU_TO,
+  WHERE_WILL_YOU_GROW,
+} from '../onboarding/copy';
 import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
@@ -188,7 +192,8 @@ vi.mock('../google-auth', () => ({
  *
  * None of the three is what this file is about, and the session in particular
  * cannot be built without a client. What the Garden stack actually reads is the
- * two unit settings, so that is what this answers with.
+ * two unit settings and the city a new bed would be planned against, so that is
+ * what this answers with.
  */
 vi.mock('../account', () => ({
   useAccount: () => ({
@@ -200,6 +205,8 @@ vi.mock('../account', () => ({
       setTemperature: () => undefined,
     },
     reach: { reach: null, ready: true, save: () => undefined },
+    // Nothing changed, so every screen reads the city the garden is in.
+    city: { stored: null, ready: true, change: () => undefined, saveFailed: false },
   }),
 }));
 
@@ -246,6 +253,18 @@ function storeOf(count: number): SeasonHandle {
     setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
+    rest: () => undefined,
+    restContainer: () => undefined,
+    restWhileAway: () => undefined,
+    sayRestOffered: () => undefined,
+    sayStillTending: () => undefined,
+    setSun: () => undefined,
+    setFitting: () => undefined,
+    setContainerSize: () => undefined,
+    setContainerCount: () => undefined,
+    setContainerFilled: () => undefined,
+    addContainer: () => undefined,
+    movePlanting: () => undefined,
     setCount: () => undefined,
     addPlanting: () => undefined,
     sow: () => undefined,
@@ -254,11 +273,13 @@ function storeOf(count: number): SeasonHandle {
     observe: () => undefined,
     work: () => undefined,
     settle: () => undefined,
+    pick: () => undefined,
     water: () => undefined,
     shade: () => undefined,
     grow: () => undefined,
     addSpace: () => undefined,
     refreshForecast: () => undefined,
+    remove: () => undefined,
     sayPlanMoved: () => undefined,
     saveFailed: false,
   };
@@ -285,22 +306,56 @@ async function pressTheAddCard(spaces: number): Promise<void> {
   await userEvent.press(screen.getByRole('button', { name: ADD_A_SPACE }));
 }
 
+/**
+ * A garden far past the last rung of the ladder.
+ *
+ * The count the ruling of 25 August 2026 is measured at: `largeIndex` opens at
+ * twelve and there is nothing above it, so forty is a garden the ladder has no
+ * shape of its own for and the tab has to carry the way in anyway.
+ */
+const FORTY_SPACES = 40;
+
 describe('the add card on the Garden tab', () => {
-  it('opens the first of the six steps for a garden that held every space it may', async () => {
+  it('opens the flow for a garden that held every space it may', async () => {
     await pressTheAddCard(FREE_GARDEN_SPACES);
 
-    // The question the flow opens on, and not one word about a plan. This is
-    // the exact garden that met the refusal until 18 August 2026, so it is the
-    // one press that says the gate is off rather than merely wider.
-    expect(screen.getByText(WHERE_WILL_YOU_GROW)).toBeTruthy();
+    // The screen the flow opens on, and not one word about a plan. This is the
+    // exact garden that met the refusal until 18 August 2026, so it is the one
+    // press that says the gate is off rather than merely wider. What it opens
+    // on is the screen that says what stays as you set it, which since 24
+    // August 2026 stands in front of the first question of both flows; the
+    // question itself is one press further on and is read below.
+    expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
     expect(screen.queryByText(capHeading('spaces', FREE_GARDEN_SPACES))).toBeNull();
+  });
+
+  it('reaches the first of the six steps, past the screen that says what is fixed', async () => {
+    await pressTheAddCard(FREE_GARDEN_SPACES);
+    await userEvent.press(screen.getByRole('button', { name: TELL_ME_WHERE_IT_WILL_BE }));
+
+    expect(screen.getByText(WHERE_WILL_YOU_GROW)).toBeTruthy();
   });
 
   it('opens it for a garden of one space too, which is where every gardener starts', async () => {
     await pressTheAddCard(1);
 
-    expect(screen.getByText(WHERE_WILL_YOU_GROW)).toBeTruthy();
+    expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
   });
+
+  it.each([1, 4, 12, FORTY_SPACES])(
+    'is pressed and opens the flow on a garden of %i spaces',
+    async (spaces) => {
+      // One count from each rung of the ladder, and then a garden far past the
+      // last of them. The captain's ruling of 25 August 2026 is that nothing a
+      // gardener builds is capped by a drawing, so the way in to the next space
+      // has to survive every count there is rather than the four the ladder
+      // happens to change shape at. `garden/screen.test.ts` holds the same
+      // claim over the decisions half; this is the press itself.
+      await pressTheAddCard(spaces);
+
+      expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
+    },
+  );
 
   it('opens the screen that refuses it again the moment a plan is put back in force', async () => {
     planInForce.allowances = PLAN_ALLOWANCES.free;

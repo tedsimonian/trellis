@@ -6,7 +6,7 @@ import {
 } from '@trellis/domain';
 
 /**
- * The banded answers the four questions offer, and the figure each band means.
+ * The banded answers the size questions offer, and the figure each band means.
  *
  * `scenario-four-questions.html` states the rule in three lines and every
  * decision here is one of them.
@@ -287,6 +287,67 @@ export function bandById(bands: readonly Band[], id: string): Band {
   return band;
 }
 
+/** How many decimals a size is stated to. One, because every band boundary is coarse. */
+const SIZE_DECIMALS = 1;
+
+/**
+ * A stored figure in centimetres, stated in the unit its own question is asked in.
+ *
+ * Not `figureMeasurementOf`, and the difference matters: that answers the band's
+ * own middle, which is what the product plans with, and this answers the figure
+ * the record really holds. A container's own row states the band, because
+ * pressing it re-asks the band question; the list above it states the size, and
+ * a size restated through a band would report a bed the record holds as 35 cm
+ * deep as being 45 cm deep.
+ *
+ * The unit is the band's rather than the centimetres the column keeps, so a bed
+ * a metre and a half long reads `1.5 m` and never `150 cm`. That is the same
+ * rule `figureMeasurementOf` keeps and for the same reason.
+ *
+ * @param band - The band the figure falls in, which names the unit.
+ * @param cm - The stored figure, in centimetres.
+ * @returns The figure in that band's own unit.
+ * @throws {Error} When the band has neither end, which no band here has.
+ */
+export function figureInBandUnit(band: Band, cm: number): Measurement {
+  const end = band.from ?? band.to;
+  if (end === null) throw new Error('A band with neither end.');
+  const perUnit = centimetresOf({ value: 1, unit: end.unit });
+  return { value: Number((cm / perUnit).toFixed(SIZE_DECIMALS)), unit: end.unit };
+}
+
+/**
+ * Which band a stored figure was answered as.
+ *
+ * The inverse of `figureOf`, and the reason a container's own screen can state
+ * a size back and let a gardener correct it: the row has to mark the answer that
+ * stands, and what stands is a band rather than a figure. A figure is inside a
+ * band where it is at or above the low end and below the high end, and an open
+ * end is unbounded on that side, so exactly one band holds any figure.
+ *
+ * It answers the first band where the figure is out of range of every one of
+ * them, which nothing can produce from an answer this product wrote: the figure
+ * is always a band's own middle or its boundary. A gardener who changed their
+ * unit setting between two runs is the case that gets close, and the tables are
+ * not converted copies of each other, so the answer is the nearest honest band
+ * rather than a refusal.
+ *
+ * @param bands - The table to read the figure against.
+ * @param cm - The figure the space carries, in centimetres.
+ * @returns The band that holds it.
+ * @throws {Error} When the table is empty, which no table here is.
+ */
+export function bandHolding(bands: readonly Band[], cm: number): Band {
+  const held = bands.find((band) => {
+    const low = band.from === null ? null : centimetresOf(band.from);
+    const high = band.to === null ? null : centimetresOf(band.to);
+    return (low === null || cm >= low) && (high === null || cm < high);
+  });
+  const band = held ?? bands[0];
+  if (band === undefined) throw new Error('A band table with no bands in it.');
+  return band;
+}
+
 /** Square centimetres in a square metre, for stating a growing area. */
 const SQUARE_CM_PER_SQUARE_M = 10_000;
 
@@ -315,24 +376,14 @@ export function growingArea(lengthCm: number, widthCm: number, units: UnitPrefer
   return (squareCentimetres / per).toFixed(AREA_DECIMALS);
 }
 
-/** Cubic centimetres in a litre. */
-const CUBIC_CM_PER_LITRE = 1000;
-
 /**
  * How much a bed of these three dimensions holds, in litres.
  *
- * A rectangular box, which is what a raised bed is. It is the one container
- * whose volume the product can compute rather than guess at, so it is the one
- * container this returns a volume for; `containers.volume_l` is optional in the
- * schema and absent means nobody knows, which for a pot is the truth. The card
- * says a container's volume "follows from the kind and the depth" and names no
- * relation it follows by, and inventing one would be inventing a number.
- *
- * @param lengthCm - The length figure, in centimetres.
- * @param widthCm - The width figure, in centimetres.
- * @param depthCm - The depth figure, in centimetres.
- * @returns The volume in litres.
+ * The multiplication lives in `@trellis/domain` beside its own inverse,
+ * `bedGrowingAreaCm2`, which is what the derived plant count reads. Two halves
+ * of one relation in two packages would drift, and the drift would surface as a
+ * bed offered seed for the wrong number of plants rather than as anything either
+ * file could see. It is re-exported here because this is the module onboarding
+ * reads its figures from.
  */
-export function bedVolumeLitres(lengthCm: number, widthCm: number, depthCm: number): number {
-  return (lengthCm * widthCm * depthCm) / CUBIC_CM_PER_LITRE;
-}
+export { bedVolumeLitres } from '@trellis/domain';

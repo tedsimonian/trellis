@@ -2,7 +2,7 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { bandAppearance, type QuietNotice } from '../band';
-import { weekdayName } from '../day/calendar';
+import { nearDayName } from '../day/calendar';
 import {
   FAILED_HEADING,
   REFUSED_HEADING,
@@ -10,15 +10,20 @@ import {
   FAILED_SENTENCE,
   NEXT_LABEL,
   TRY_AGAIN,
+  awayLine,
   nextThingLine,
+  neverKnownWeatherLine,
   offlineLine,
   staleWeatherLine,
 } from '../day/copy';
 import type { NextThing } from '../day/day';
+import type { FailureHue } from '../missing-answer';
 import type { Notice } from '../notice';
+import { nothingHasHappenedLine, restedWhileYouWereAwayLine } from '../garden/copy';
 import { planMovedLine } from '../onboarding/copy';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { Band } from './band';
+import { Pressable } from './pressable';
 import { ChoiceButton } from './controls';
 import { RingedCheck } from './icons';
 import { PROSE_MEASURE } from './prose';
@@ -52,14 +57,14 @@ function createStyles(scheme: ColorScheme) {
     // card that states a failure reaches for.
     //
     // The padding is the card's own `12px 16px 16px`, which is the sm step over
-    // the gutter over the md step, and the rule is the heavy weight in
-    // `status.late.base`. It was a plain hairline card until 2026-08-12, which
-    // left the failure wearing the same box as every other raised surface.
+    // the gutter over the md step, and the rule is the heavy weight. It was a
+    // plain hairline card until 2026-08-12, which left the failure wearing the
+    // same box as every other raised surface. Which hue the rule takes is the
+    // two styles below, because from 23 August 2026 one case is not a failure.
     failed: {
       alignSelf: 'stretch',
       backgroundColor: color('bg.raised', scheme),
       borderColor: color('border.hairline', scheme),
-      borderLeftColor: color('status.late.base', scheme),
       borderLeftWidth: tokens.border.heavy,
       borderRadius: tokens.radius.md,
       borderWidth: tokens.border.hairline,
@@ -71,6 +76,25 @@ function createStyles(scheme: ColorScheme) {
     failedHeading: {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
+    },
+    // The rule down the side, which is the one thing the hue axis moves. Two
+    // named styles rather than a colour worked out at the call site, which is
+    // how `Band` carries its own hue: both palettes are still built once at
+    // module load, and the drawing never joins a role name to a scheme itself.
+    failedLate: {
+      borderLeftColor: color('status.late.base', scheme),
+    },
+    failedRest: {
+      borderLeftColor: color('status.rest.base', scheme),
+    },
+    // The hue of the one thing in this system that has to be read before it is
+    // acted on. `component-confirm-destructive.html` takes it for the block
+    // saying what a deletion costs, on the same reasoning
+    // `component-states.html` gives the stale forecast band, and it is
+    // deliberately not the late rule: nothing on that screen has failed, and the
+    // gardener is about to do something on purpose.
+    failedDue: {
+      borderLeftColor: color('status.due.base', scheme),
     },
     failedSentence: {
       ...textStyle('bodyMedium'),
@@ -112,20 +136,43 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
+ * How a test finds the ruled card itself.
+ *
+ * The hue is the one thing about this card that a rendered sentence cannot
+ * report, and a hue axis nothing can read is a hue axis that goes wrong quietly.
+ * The same reason `PUSHED_SCREEN_BODY_ID` exists: it names a box carrying a
+ * figure, and it carries no label and no role of its own.
+ */
+export const FAILURE_CARD_ID = 'failure-card';
+
+/** Which rule each hue draws, so the lookup is a table and not a chain. */
+const HUE_STYLE = {
+  late: 'failedLate',
+  rest: 'failedRest',
+  due: 'failedDue',
+} as const satisfies Readonly<Record<RuledHue, string>>;
+
+/**
  * The ringed check, a sentence, and the next dated thing.
  *
  * @param props.sentence - What the day is, at the size the stage states it.
  * @param props.detail - The line under it, or null where the sentence is enough.
  * @param props.next - The next dated thing, or null when the season holds none.
+ * @param props.today - Today, which the next dated thing is named against. A
+ *        quiet day reaches as far ahead as the season does, so the day it names
+ *        is not bounded to a week and a bare weekday cannot stand for it. See
+ *        `nearDayName`.
  */
 export function Statement({
   sentence,
   detail = null,
   next,
+  today,
 }: {
   readonly sentence: string;
   readonly detail?: string | null;
   readonly next: NextThing | null;
+  readonly today: string;
 }): React.JSX.Element {
   const scheme = useScheme();
   const styles = useThemed(THEMES);
@@ -142,7 +189,9 @@ export function Statement({
       {next === null ? null : (
         <>
           <Text style={styles.nextLabel}>{NEXT_LABEL}</Text>
-          <Text style={styles.next}>{nextThingLine(weekdayName(next.date), next.headline)}</Text>
+          <Text style={styles.next}>
+            {nextThingLine(nearDayName(next.date, today), next.headline)}
+          </Text>
         </>
       )}
     </View>
@@ -170,42 +219,114 @@ export function Statement({
  * thing. That is what both the sign-in screen and the account screen do, and it
  * is also why they put the card above the control rather than under it.
  *
+ * **The rule down the side is a hue axis, and rust is what it defaults to.**
+ * Every card the app draws through this said a failure until 23 August 2026, so
+ * every one of them was ruled in the late colour and the colour was written into
+ * the shape. `timeline-task-detail.html` then settled a case that is not a
+ * failure at all: the day moving on from a job is time passing, and it takes the
+ * unconfirmed status's slate. That is one axis on this card rather than a second
+ * card, because the heading, the sentence and the absent action are the same
+ * drawing either way and only the rule is saying something different. The
+ * default is the rust, so no existing caller states a hue and none changes.
+ *
  * @param props.heading - What the agent could not do, in its own voice.
  * @param props.sentence - The reason, and what is still true.
+ * @param props.hue - Which status hue the rule is drawn in. Rust by default,
+ *        which is every failure.
  * @param props.children - The one action, where the screen does not already
  *        carry it.
  */
 export function FailureCard({
   heading,
   sentence,
+  hue = 'late',
   children = null,
 }: {
   readonly heading: string;
   readonly sentence: string;
+  readonly hue?: FailureHue;
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <View style={styles.failed}>
-      <Text style={styles.failedHeading}>{heading}</Text>
+    <RuledCard heading={heading} hue={hue} testID={FAILURE_CARD_ID}>
       <Text style={styles.failedSentence}>{sentence}</Text>
+      {children}
+    </RuledCard>
+  );
+}
+
+/** Which hue the rule down a ruled card's side takes. */
+export type RuledHue = FailureHue | 'due';
+
+/**
+ * The ruled card itself: a heading, a rule down its side, and whatever it holds.
+ *
+ * `.card.ruled.<hue>` in the design system's own stylesheet, which is one
+ * drawing with a hue axis rather than a card per state. A failure is the case it
+ * was written for and is the one below; the confirmation's block saying what a
+ * deletion costs is the second, and it holds a figures table and a sentence
+ * rather than a sentence alone, which is the whole reason the box is a component
+ * and the contents are the caller's.
+ *
+ * @param props.heading - The card's own heading, in the agent's voice.
+ * @param props.hue - Which rule it takes. Late by default, which is the failure.
+ * @param props.children - Everything under the heading, in the order it is drawn.
+ * @param props.testID - What a test finds it by, where the caller has one.
+ */
+export function RuledCard({
+  heading,
+  hue = 'late',
+  children,
+  testID,
+}: {
+  readonly heading: string;
+  readonly hue?: RuledHue;
+  readonly children: React.ReactNode;
+  readonly testID?: string;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <View style={[styles.failed, styles[HUE_STYLE[hue]]]} testID={testID}>
+      <Text style={styles.failedHeading}>{heading}</Text>
       {children}
     </View>
   );
 }
 
+/** The sentence a ruled card's body is drawn in, which is the caller's to write. */
+export function RuledSentence({ children }: { readonly children: string }): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return <Text style={styles.failedSentence}>{children}</Text>;
+}
+
 /**
  * The quiet strip at the top of the day, and the two cards that replace it.
  *
- * @param props.notice - Which of the five applies.
+ * @param props.notice - Which of the eight applies.
+ * @param props.today - Today, which the two freshness bands name their day
+ *        against. Neither is bounded to a week: a forecast last reached ten
+ *        months ago used to read "since Monday". See `nearDayName`.
  * @param props.onRetry - What the one action on the failed state does.
+ * @param props.onOffer - What the offer band opens, or null where nothing is
+ *        wired behind it. The same rule every other mark in this app keeps: a
+ *        band that promises a screen is drawn as a control only where the screen
+ *        exists, and without one it is still an honest statement.
+ * @param props.onComingBack - What the band asking about a bed the product
+ *        rested opens, under the same rule.
  */
 export function NoticeStrip({
   notice,
+  today,
   onRetry,
+  onOffer = null,
+  onComingBack = null,
 }: {
   readonly notice: Notice;
+  readonly today: string;
   readonly onRetry: () => void;
+  readonly onOffer?: (() => void) | null;
+  readonly onComingBack?: (() => void) | null;
 }): React.JSX.Element {
   // The ruled late card carries at most one action, and a refusal has none: the
   // lattice has spoken and pressing anything would ask it the same question
@@ -222,23 +343,82 @@ export function NoticeStrip({
     );
   }
 
-  // The three remaining states are the one band component, which carries the
+  // The remaining states are the one band component, which carries the
   // boundary and the mark the strip used to be drawn without. Which hue and which
   // mark is `band.ts`'s table rather than a choice made here.
   const { hue, mark } = bandAppearance(notice);
-  return <Band hue={hue} mark={mark} sentence={quietLine(notice)} />;
+  const band = <Band hue={hue} mark={mark} sentence={quietLine(notice, today)} />;
+  const press = pressFor(notice, onOffer, onComingBack);
+  if (press === null) return band;
+  return (
+    <Pressable accessibilityRole="button" onPress={press}>
+      {band}
+    </Pressable>
+  );
 }
 
 /**
- * What the quiet strip says, for the three states that are a statement rather
- * than a card.
+ * What pressing a band does, for the two bands that are a way through rather
+ * than a statement.
+ *
+ * `scenario-offer-to-pause.html` draws the offer as "a band on the day, in the
+ * resting hue, which opens a screen", so the press is on the band rather than on
+ * a control beside it: a second control would put an answer on the strip, and the
+ * answers belong on the screen behind it where the reasoning is. The question
+ * about a bed the product rested is the same shape and takes the same drawing.
+ *
+ * @param notice - Which band is being drawn.
+ * @param onOffer - What the offer opens, or null.
+ * @param onComingBack - What the coming-back question opens, or null.
+ * @returns The press, or null where the band is a statement.
+ */
+function pressFor(
+  notice: QuietNotice,
+  onOffer: (() => void) | null,
+  onComingBack: (() => void) | null,
+): (() => void) | null {
+  if (notice.kind === 'offer') return onOffer;
+  if (notice.kind === 'comingBack') return onComingBack;
+  return null;
+}
+
+/** What one band's own sentence is written from. */
+type QuietWording<K extends QuietNotice['kind']> = (
+  notice: Extract<QuietNotice, { kind: K }>,
+  today: string,
+) => string;
+
+/**
+ * Which sentence each band draws.
+ *
+ * A table rather than a chain, which is the shape `CARRIED_BY_BED_KIND` already
+ * takes and for the same two reasons: a band added to the strip fails to compile
+ * until somebody has said what it says, and a chain of seven tests is one
+ * function well over the complexity ceiling.
+ *
+ * Not one of the seven writes its own words. Each one names the module that owns
+ * the sentence, so the strip states what the day, the garden and setting up
+ * already say rather than a second spelling of any of them.
+ */
+const QUIET_WORDING: { readonly [K in QuietNotice['kind']]: QuietWording<K> } = {
+  away: (notice) => awayLine(notice.away),
+  comingBack: (notice) => restedWhileYouWereAwayLine(notice.comingBack.spaceName),
+  offer: (notice) => nothingHasHappenedLine(notice.offer.spaceName),
+  neverKnown: () => neverKnownWeatherLine(),
+  offline: (notice, today) => offlineLine(nearDayName(notice.lastKnown, today)),
+  replanned: (notice) => planMovedLine(notice.movedJobs, notice.added),
+  stale: (notice, today) => staleWeatherLine(nearDayName(notice.lastKnown, today)),
+};
+
+/**
+ * What the quiet strip says, for the seven states that are a band rather than a
+ * card.
  *
  * @param notice - Which one applies.
+ * @param today - Today, which the two freshness bands name their day against.
  * @returns The line.
  */
-function quietLine(notice: QuietNotice): string {
-  if (notice.kind === 'replanned') return planMovedLine(notice.movedJobs, notice.added);
-  return notice.kind === 'offline'
-    ? offlineLine(weekdayName(notice.lastKnown))
-    : staleWeatherLine(weekdayName(notice.lastKnown));
+function quietLine(notice: QuietNotice, today: string): string {
+  const wording = QUIET_WORDING[notice.kind] as QuietWording<QuietNotice['kind']>;
+  return wording(notice, today);
 }

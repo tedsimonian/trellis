@@ -1,3 +1,4 @@
+import { isContainerResting, parseIsoDate } from '@trellis/domain';
 import type {
   ClimateCell,
   Forecast,
@@ -26,6 +27,23 @@ export interface GenerationContext {
    * argument-less `new Date()` inside this package.
    */
   readonly at: Date;
+  /**
+   * The calendar day that instant falls on, in the garden's own timezone.
+   *
+   * `YYYY-MM-DD`, and the one answer to "which day is the pass standing on".
+   * Injected for the reason the clock is, and separately from it because the two
+   * are not the same fact: a forecast row and a frost band are keyed on the
+   * garden's own calendar date, and the UTC date of the instant is a different
+   * date for half the world at five in the morning. A Seoul pass at 05:00 local
+   * runs at 20:00 UTC the day before, so a frost that night counted as a night
+   * away and the card named it by the weekday after the one it fell on.
+   *
+   * `Intl` is what turns an instant into a garden's own day and Hermes does not
+   * ship it everywhere, which is why this arrives already answered rather than
+   * being worked out here. Every caller that walks a season a day at a time
+   * already has the date in hand.
+   */
+  readonly today: string;
   /**
    * The gardener's two unit settings, injected for the same reason the clock is.
    *
@@ -81,6 +99,42 @@ export interface GenerationContext {
   readonly releasedThisWeek: number;
 }
 
+/**
+ * The day the pass is standing on, at the midnight every window bound sits on.
+ *
+ * **This is the one reading of "now" the generator makes.** Every date this
+ * engine reasons about is a calendar day placed at its own UTC midnight: a
+ * forecast row, a frost band, a sowing window, a planting date and both ends of
+ * every task window. That placement is a label rather than an instant, and it
+ * is what makes a season replayable; `lastUsableDate` reads it back the same
+ * way. So the pass's own position has to be stated in the same frame, and the
+ * garden's own calendar day is the only thing that can state it.
+ *
+ * `context.at` is the other thing, and it is a real instant. The two agree in
+ * every replay, because a walk steps at UTC midnight and hands over the day it
+ * built that instant from, and they disagree in `apps/engine`, which runs at a
+ * real time of day. Every defect this closes is a comparison that mixed them.
+ * A Chicago pass at five in the morning is 10:00 UTC, so `windowFor` gave a
+ * one-day job a window ending at 10:00 UTC tomorrow and `lastUsableDate` named
+ * tomorrow for a job the replay names today; and a `trellis/forecast.changed`
+ * pass in a Minneapolis evening is already past the UTC end of the garden's own
+ * day, so the frost window for that same night closed before it opened and the
+ * card was held.
+ *
+ * Two things in the engine still read `context.at` and both are right to.
+ * `candidateId` keys a candidate's identity on the UTC date of the instant,
+ * which is an identity rather than a reading of the calendar; re-keying it
+ * would mint a fresh candidate for every job in every live garden, so it is
+ * deliberately left alone. And the greenhouse thermometer's own age is measured
+ * in hours between two real timestamps, which is not a calendar question at all.
+ *
+ * @param context - The generation context, which carries the pass's own day.
+ * @returns That day, at its own UTC midnight.
+ */
+export function passDay(context: GenerationContext): Date {
+  return parseIsoDate(context.today);
+}
+
 /** A planting paired with the crop record it points at, once existence is proved. */
 export interface ResolvedPlanting {
   readonly planting: Planting;
@@ -88,20 +142,42 @@ export interface ResolvedPlanting {
 }
 
 /**
- * Pairs each planting with its crop record.
+ * Pairs each planting with its crop record, and leaves out the ones no rule may
+ * speak for.
  *
- * A planting whose crop is missing is dropped here rather than being carried
- * into generation and rejected later, because a generator that cannot see the
- * crop cannot produce a candidate about it in the first place. The validator's
- * entity-existence check still runs, and covers the case where a candidate
- * names a planting or container that is not in the space at all.
+ * Two reasons a planting is dropped here rather than being carried into
+ * generation and rejected later.
+ *
+ * A planting whose crop is missing, because a generator that cannot see the crop
+ * cannot produce a candidate about it in the first place. The validator's
+ * entity-existence check still runs, and covers the case where a candidate names
+ * a planting or container that is not in the space at all.
+ *
+ * And a planting standing in a container the gardener has rested. This is the
+ * one seam resting a container needs and it is the same argument
+ * `generateCandidates` makes for a resting bed one line further up: the plants
+ * in it propose nothing rather than proposing work that is filtered somewhere
+ * downstream, which is what keeps them out of the weekly count without the count
+ * having to know anything about resting. Every rule reads what this returns,
+ * including the two that reason over a container rather than over one planting
+ * and the acquisition that raises a fill job, so there is nothing for any of
+ * them to be told.
+ *
+ * Nothing is held for either, for the reason a resting bed holds nothing: a held
+ * reason is the day accounting for a job it considered and declined, and neither
+ * of these was ever considered.
  *
  * @param context - The assembled context.
- * @returns Only the plantings whose crop record is present.
+ * @returns Only the plantings whose crop record is present and whose container
+ *          the gardener is still tending.
  */
 export function resolvePlantings(context: GenerationContext): readonly ResolvedPlanting[] {
+  const resting = new Set(
+    context.space.containers.filter(isContainerResting).map((container) => container.id),
+  );
   const resolved: ResolvedPlanting[] = [];
   for (const planting of context.space.plantings) {
+    if (resting.has(planting.container_id)) continue;
     const crop = context.crops.get(planting.crop_slug);
     if (crop !== undefined) resolved.push({ planting, crop });
   }

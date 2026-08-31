@@ -9,6 +9,7 @@ import { METRIC, taskOf } from '../day/season.test-helper';
 import { HIDE_THE_REASON, SHOW_THE_REASON } from '../garden/copy';
 import { colourOf, gardenSpaceOf } from '../garden/garden.test-helper';
 import { plotScene } from '../garden/plot';
+import { settingsRowLine } from '../garden/space-settings';
 import type { GardenIndex } from '../garden/rows';
 import type { SpaceCard, SpaceView } from '../garden/screen';
 import type { ContainerSpec } from '../garden/spec';
@@ -331,7 +332,14 @@ const SPACE = gardenSpaceOf({
 const SCENE = plotScene({ space: SPACE, plants: new Map(), asking: new Set() });
 
 const CARDS: readonly SpaceCard[] = [
-  { spaceId: 'back-beds', name: SPACE_NAME, meta: '4 plants', current: true, scene: SCENE },
+  {
+    spaceId: 'back-beds',
+    name: SPACE_NAME,
+    meta: '4 plants',
+    current: true,
+    resting: false,
+    scene: SCENE,
+  },
 ];
 
 const INDEX: GardenIndex = {
@@ -344,16 +352,27 @@ const INDEX: GardenIndex = {
       need: { role: 'late', word: 'Late' },
       next: null,
       nextDate: null,
+      resting: false,
     },
   ],
   quiet: [],
+  resting: [],
   summary: null,
+  spaces: 1,
 };
 
 /** What the panel of folded containers on an opened space is called here. */
 const QUIET_HEADING = '2 more containers';
 
 const VIEW: SpaceView = {
+  settings: settingsRowLine(),
+  folded: false,
+  foldedHeading: null,
+  foldedSentence: null,
+  crowded: [],
+  crowdedHeading: null,
+  crowdedSentence: null,
+  resting: null,
   spaceId: 'back-beds',
   name: SPACE_NAME,
   meta: 'Outdoors · south · 6 h sun',
@@ -513,7 +532,16 @@ const CONTROLS: readonly ControlCase[] = [
   },
   {
     what: 'a space row in the garden index',
-    surface: <SpaceIndex index={INDEX} onOpen={() => undefined} plantings={4} />,
+    surface: (
+      <SpaceIndex
+        index={INDEX}
+        onAdd={() => undefined}
+        onFind={() => undefined}
+        onOpen={() => undefined}
+        plantings={4}
+        search={null}
+      />
+    ),
     find: () => screen.getByRole('button', { name: new RegExp(SPACE_NAME, 'u') }),
   },
   {

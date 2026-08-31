@@ -7,8 +7,8 @@ import {
 } from '@trellis/domain';
 
 import { dateOfDayOfYear, dayAndMonth } from '../day/calendar';
-import type { Season } from '../day/season';
 import { measured, type TableFigure } from '../figures';
+import type { AccountCity } from './city';
 import {
   COLDEST_NIGHT,
   EARLIER_THAN_THAT,
@@ -16,7 +16,9 @@ import {
   GROWING_SEASON,
   LAST_FROST,
   LATER_THAN_THAT,
+  WHAT_A_CITY_PLANS,
   ZONE_FROM,
+  bedsKeepTheirCity,
   recordSourceText,
   seasonDaysFigure,
   soilWarmEnoughLine,
@@ -24,7 +26,7 @@ import {
 } from './copy';
 
 /**
- * What the place screen states, read off the climate cell and nothing else.
+ * What the city screen states, read off the climate cell and nothing else.
  *
  * The same seam `day/detail.ts` is for one job: the screen takes this and draws
  * it, and every decision about what a gardener is told lives here where it can
@@ -39,10 +41,12 @@ import {
  * was resolved rather than from a day number that might not resolve.
  */
 
-/** Everything the place screen draws. */
+/** Everything the city screen draws. */
 export interface PlaceDetail {
-  /** Where the garden is, as the space's own location names it. */
+  /** The city, as the place the gardener chose names it. */
   readonly where: string;
+  /** What that city is for, which is the line under it. */
+  readonly what: string;
   /** The zone, as the You tab already states it. */
   readonly zone: string;
   /** Which map or record named that zone. */
@@ -53,6 +57,8 @@ export interface PlaceDetail {
   readonly warning: string | null;
   /** Where every figure above came from, which is what the disclosure opens. */
   readonly sourceNote: string;
+  /** What changing it would and would not do, at the foot of the screen. */
+  readonly foot: string;
 }
 
 /**
@@ -125,25 +131,35 @@ function figuresOf(
 }
 
 /**
- * What the place screen says today.
+ * What the city screen says today.
  *
- * @param season - The gardener's own season, which carries the climate cell and
- *        the space the location came off.
+ * **It reads the city and never the garden.** The city a new bed is planned
+ * against is the account's own answer, and `you/city.ts` is where it comes
+ * from: before a gardener has ever changed it that is the place their garden is
+ * in, and afterwards it is the place they chose. Reading the first space
+ * instead would have the screen state a city the gardener had already replaced.
+ *
+ * @param city - The city a new bed is planned against.
  * @param today - The date the phone thinks it is, in `YYYY-MM-DD` form.
  * @param units - The gardener's two unit settings, which every figure is written in.
+ * @param beds - How many spaces the gardener has, which the foot sentence counts.
  * @returns Everything the screen draws.
  */
-export function placeDetail(season: Season, today: string, units: UnitPreferences): PlaceDetail {
-  const { climate } = season;
+export function placeDetail(
+  city: AccountCity,
+  today: string,
+  units: UnitPreferences,
+  beds: number,
+): PlaceDetail {
+  const { climate } = city;
   return {
-    // The first space, because where a garden is is an account fact rather than
-    // a bed's: `garden-plot.html` states it as the reason a second space is
-    // never asked for a postcode. Every space carries the same location.
-    where: season.spaces[0].location.label,
+    where: city.location.label,
+    what: WHAT_A_CITY_PLANS,
     zone: zoneLine(climate.hardiness_zone),
     zoneFrom: ZONE_FROM[climate.zone_source],
     figures: figuresOf(climate, today, units),
-    warning: season.climateWarning,
+    warning: city.climateWarning,
     sourceNote: recordSourceText(CLIMATE_NORMAL_PERIOD_YEARS, climate.source_note),
+    foot: bedsKeepTheirCity(beds, city.location.label),
   };
 }

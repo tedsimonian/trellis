@@ -1,47 +1,78 @@
-import type { ContainerKind, Exposure } from '@trellis/domain';
+import { isBedKind, type ContainerKind, type Exposure } from '@trellis/domain';
 
 import {
   ABOVE_LABEL,
+  ALREADY_FILLED_LABEL,
+  ALREADY_GROWING_LABEL,
   ANYTHING_OVER_BODY,
   ANYTHING_OVER_THE_TOP,
   ANYTHING_TALL_BESIDE_IT,
   ANYTHING_TALL_BODY,
   BESIDE_LABEL,
+  IF_IT_NEEDS_FILLING,
+  IF_SOMETHING_IS_GROWING,
+  IS_ANYTHING_GROWING_IN_IT,
+  IS_THERE_SOIL_IN_IT_ALREADY,
   CONTAINER_CHOICE_LABEL,
-  COUNT_LABEL,
   HOW_DEEP_IS_THE_SOIL,
   HOW_LONG_IS_EACH,
   HOW_MANY_OF_THEM,
+  HOW_MUCH_SUN_DOES_IT_GET,
   HOW_WIDE_IS_EACH,
   NEAR_ENOUGH_IS_FINE,
+  NEAR_ENOUGH_ON_A_BRIGHT_DAY,
   PICK_THE_ONE_THAT_FITS,
   SHADED_FROM_OUTSIDE,
   SHADED_FROM_OUTSIDE_BODY,
+  SUN_HOURS_LABEL,
   WHAT_WILL_YOU_PLANT_IN,
 } from './copy';
-import { ABOVE_ANSWERS, BESIDE_ANSWERS } from './answers';
+import {
+  ABOVE_ANSWERS,
+  ALREADY_FILLED_ANSWERS,
+  ALREADY_GROWING_ANSWERS,
+  BESIDE_ANSWERS,
+  SUN_HOURS_ANSWERS,
+  type OnboardingAnswers,
+} from './answers';
 
 /**
  * Step 3, as a table rather than as sixteen screens.
  *
- * `scenario-four-questions.html` draws four questions and states the count as a
- * contract: "Four questions, and never a fifth. Anything a fifth question would
- * gather is either computable, or belongs to a later step, or is not needed to
- * plan a first season." Two of the four take more than one screen, and the
- * kicker holds still across them, so a question and a screen are different
- * things and this file names both.
+ * `scenario-four-questions.html` drew four and stated the count as a contract:
+ * "Four questions, and never a fifth." It has been overruled twice, and both
+ * times for the same reason, which is that the product was holding a figure it
+ * had never asked anybody for.
+ *
+ * **The captain overruled it on 24 August 2026** for question six, because
+ * whether the container already holds its fill is neither computable nor
+ * deferrable, and the engine reads it to decide whether the gardener is told to
+ * fill the bed before anything is sown.
+ *
+ * **The captain overruled it again on 25 August 2026** for question three, how
+ * much sun the bed gets. Every space was written `ASSUMED_SUN_HOURS` and the
+ * facing screen printed a promise to correct that as things grew; nothing
+ * anywhere could, and the shortlist narrowed every garden in the product
+ * against the same six hours. So setting up a space asks six questions, and a
+ * gardener under cover is asked five of them.
+ *
+ * One of the six takes more than one screen, and the kicker holds still across
+ * them, so a question and a screen are different things and this file names
+ * both.
  *
  * Which screens step 3 has depends on two earlier answers, which is why it is a
- * function rather than a constant. A greenhouse drops question four, because
+ * function rather than a constant. A greenhouse drops question five, because
  * the card says a greenhouse is by definition covered. A container that is not
  * a bed drops length and width, because the card says "a container asks only
  * for its depth". A navigator cannot hold a route list that changes shape, so
  * the flow holds one route and an index into this list.
  *
- * **The total is what will actually be asked.** A greenhouse reads "1 of 3",
- * not "1 of 4". The card numbers the questions by identity so its own prose can
- * name them, and a count that promised four and stopped at three would break
- * the same promise the seven-step bar exists to keep.
+ * **The total is what will actually be asked.** A greenhouse reads "1 of 5",
+ * not "1 of 6". The card numbers the questions by identity so its own prose can
+ * name them, and a count that promised six and stopped at five would break the
+ * same promise the seven-step bar exists to keep. The ordinals a place under
+ * cover carries are therefore one, two, three, four and six, and `askedNumber`
+ * is what turns that into a rank of one through five.
  *
  * Nothing here draws anything, and nothing here writes a sentence. Every title
  * and every label comes out of `copy.ts`.
@@ -49,7 +80,16 @@ import { ABOVE_ANSWERS, BESIDE_ANSWERS } from './answers';
 
 /** Which answer a screen sets, which is also its key in `OnboardingAnswers`. */
 export type QuestionId =
-  'containerKind' | 'count' | 'lengthBandId' | 'widthBandId' | 'depthBandId' | 'beside' | 'above';
+  | 'containerKind'
+  | 'count'
+  | 'lengthBandId'
+  | 'widthBandId'
+  | 'depthBandId'
+  | 'alreadyFilled'
+  | 'alreadyGrowing'
+  | 'sunHours'
+  | 'beside'
+  | 'above';
 
 /** One answer a gardener can press. */
 export interface ChoiceOption {
@@ -62,15 +102,25 @@ export interface ChoiceOption {
 /** Which band table a size screen draws, which decides its boundaries and its unit. */
 export type Dimension = 'length' | 'width' | 'depth';
 
-/** How a screen is answered: from a fixed list, or from the band table for a dimension. */
+/**
+ * How a screen is answered: from a fixed list, from the band table for a
+ * dimension, or by counting.
+ *
+ * A count is its own kind rather than a list of numbers, because a list of
+ * numbers has to stop somewhere and the number of beds a gardener owns does
+ * not. `component-inputs.html` draws the counting panel once and says what it
+ * is for in as many words: "the product's answer to every count a gardener
+ * owns". How many containers there are is one of those counts.
+ */
 export type Answered =
   | { readonly kind: 'choice'; readonly options: readonly ChoiceOption[] }
-  | { readonly kind: 'band'; readonly dimension: Dimension };
+  | { readonly kind: 'band'; readonly dimension: Dimension }
+  | { readonly kind: 'count' };
 
 /** One screen of step 3. */
 export interface Question {
   readonly id: QuestionId;
-  /** Which of the four it belongs to, counting from one. */
+  /** Which of the six it belongs to, counting from one. */
   readonly question: number;
   readonly title: string;
   /** The line under the title, or null where the card draws none. */
@@ -102,40 +152,148 @@ const CONTAINERS_BY_EXPOSURE: Readonly<Record<Exposure, readonly ContainerKind[]
  * where the gardener can see two sides of a rectangle and the product cannot
  * work them out from anything.
  */
-const BEDS: readonly ContainerKind[] = ['ground', 'raised_bed'];
-
-/** Whether this container is a bed, so its length and width are asked. */
-export function isBed(kind: ContainerKind): boolean {
-  return BEDS.includes(kind);
-}
+/**
+ * Whether this container is a bed, so its length and width are asked.
+ *
+ * `isBedKind` in `@trellis/domain` is the one definition, because the same
+ * answer decides whether a volume is written for the container and whether that
+ * volume can be divided back into the growing area the plant count is derived
+ * from. Two definitions would let this flow write a figure the reader refused to
+ * read.
+ */
+export const isBed = isBedKind;
 
 /**
- * Whether question four is asked at all.
+ * Whether the question about what is above it is asked at all.
  *
  * "Question four is not asked at all, because a greenhouse is by definition
- * covered." The same sentence is true of indoors for the same reason, so the
- * rule is written once against being under cover rather than twice against two
- * values.
+ * covered." That was the card's own ordinal for it, and the sun question now
+ * stands where it did, so what is above the bed is question five and is still
+ * the one question a place under cover is never asked. The same sentence is
+ * true of indoors for the same reason, so the rule is written once against
+ * being under cover rather than twice against two values.
  */
 function isUnderCover(exposure: Exposure): boolean {
   return exposure !== 'outdoor';
 }
 
-/** The count answers, as options over the numbers they set. */
-const COUNT_OPTIONS: readonly ChoiceOption[] = COUNT_LABEL.map((label, index) => ({
-  value: String(index + 1),
-  label,
+/**
+ * The fewest of a thing a gardener can describe, which is one.
+ *
+ * A container nobody has is not described at all, so this is the floor the
+ * counting panel's own decrement is shut at, exactly as the counted field on
+ * the garden is shut at one plant.
+ */
+const FEWEST_CONTAINERS = 1;
+
+/**
+ * What the count stands at before anybody has touched it.
+ *
+ * The floor. A stepper states the count it is on, so it has to open on a real
+ * number, and one is both the commonest answer and the smallest thing that can
+ * be described. Pressing on without touching it therefore records one, which is
+ * exactly what the answer `One` recorded before the panel replaced the list.
+ */
+export const COUNT_OPENS_AT = FEWEST_CONTAINERS;
+
+/** The two answers to whether it already holds its fill, in the card's order. */
+const ALREADY_FILLED_OPTIONS: readonly ChoiceOption[] = ALREADY_FILLED_ANSWERS.map((value) => ({
+  value,
+  label: ALREADY_FILLED_LABEL[value],
 }));
 
 /**
- * How many of the count answers name an exact number.
+ * Question six: whether there is anything in the container to plant into.
  *
- * The last one does not: `Four or more` is open ended, and it is stored as the
- * number it opens at. That matters to the ceiling below, because an open ended
- * answer claims more than any finite ceiling can hold, so it is the first one
- * to go the moment a plan sets one.
+ * The captain settled it on 24 August 2026 and it supersedes the card's own
+ * four-question contract. It is asked of every place and every container,
+ * because a pot on a sill needs compost exactly as a raised bed needs soil, and
+ * `fillVolume` in the engine reads the answer whatever the container is.
  */
-const EXACT_COUNT_ANSWERS = COUNT_LABEL.length - 1;
+const FILLED_QUESTION: Question = {
+  id: 'alreadyFilled',
+  question: 6,
+  title: IS_THERE_SOIL_IN_IT_ALREADY,
+  body: IF_IT_NEEDS_FILLING,
+  answered: { kind: 'choice', options: ALREADY_FILLED_OPTIONS },
+};
+
+/** The two answers to whether anything is in it already, in the card's order. */
+const ALREADY_GROWING_OPTIONS: readonly ChoiceOption[] = ALREADY_GROWING_ANSWERS.map((value) => ({
+  value,
+  label: ALREADY_GROWING_LABEL[value],
+}));
+
+/**
+ * Question six's second screen: whether anything is growing in it already.
+ *
+ * `garden-containers.html` draws question six as two screens and only the first
+ * of them was built until now, which
+ * `docs/design-requests/2026-08-24-what-a-space-lets-you-change.md` named as the
+ * one thing the cards ask for and the app does not. A gardener describing a bed
+ * that already had plants in it was handed seed to buy and seed to sow for what
+ * was already in the ground.
+ *
+ * **It carries question six's own ordinal rather than a seventh.** The two
+ * screens are one question about what is in the container, which is what
+ * `QUESTION_LABEL` already calls it, so the kicker holds still across them
+ * exactly as it does across question one's two screens and question two's three.
+ * A seventh question would move the count a gardener was promised on the first
+ * screen of the flow.
+ *
+ * **Saying yes opens a list rather than moving the flow on**, which is the one
+ * thing about this screen that no other question here does. The flow does not
+ * branch for it: the answer is recorded like any other, and the surface that
+ * drew it opens the plant list over the top. See `garden/already-growing.ts`.
+ */
+const GROWING_QUESTION: Question = {
+  id: 'alreadyGrowing',
+  question: 6,
+  title: IS_ANYTHING_GROWING_IN_IT,
+  body: IF_SOMETHING_IS_GROWING,
+  answered: { kind: 'choice', options: ALREADY_GROWING_OPTIONS },
+};
+
+/** The five answers to how much sun it gets, in the band table's own order. */
+const SUN_OPTIONS: readonly ChoiceOption[] = SUN_HOURS_ANSWERS.map((value) => ({
+  value,
+  label: SUN_HOURS_LABEL[value],
+}));
+
+/**
+ * Question three: how much sun the bed gets.
+ *
+ * The captain settled it on 25 August 2026. Until then the product assumed six
+ * hours on every route, printed a promise to correct that as things grew, and
+ * had nothing anywhere that could: `ASSUMED_SUN_HOURS` was written onto every
+ * space and read back by nobody.
+ *
+ * It is asked of every place and every container, for the reason question six
+ * is: a windowsill gets a share of the day exactly as a bed does, and
+ * `struggleFor` reads the answer whatever the container is.
+ *
+ * **It leads the three questions about the light**, which are this, what is
+ * beside the bed and what is over it. The gardener's own observation is the
+ * headline and the other two describe the surroundings the figure sits in, so
+ * the observation is asked first and `garden/sun.ts` reopens the three in this
+ * same order behind a row that says how much sun the bed gets. Asking the
+ * fences first would land that row on a question about fences.
+ *
+ * The two are not two readings of one fact and neither replaces the other. The
+ * hours are `garden_spaces.sun_hours_estimate`, which is what the shortlist
+ * narrows on; the pair are `garden_spaces.shade_level`, which
+ * `data/enums/shade_level.yaml` defines as "how much the space is shaded by
+ * things the sun-hours estimate does not already capture". That definition was
+ * aspirational while the hours were a constant and is true now that they are an
+ * answer.
+ */
+const SUN_QUESTION: Question = {
+  id: 'sunHours',
+  question: 3,
+  title: HOW_MUCH_SUN_DOES_IT_GET,
+  body: NEAR_ENOUGH_ON_A_BRIGHT_DAY,
+  answered: { kind: 'choice', options: SUN_OPTIONS },
+};
 
 /** The four answers to what is beside it, in the card's order. */
 const BESIDE_OPTIONS: readonly ChoiceOption[] = BESIDE_ANSWERS.map((value) => ({
@@ -195,12 +353,12 @@ function sizeQuestions(kind: ContainerKind): readonly Question[] {
   ];
 }
 
-/** Question three, which asks the same fact in two ways depending on the place. */
+/** Question four, which asks the same fact in two ways depending on the place. */
 function besideQuestion(exposure: Exposure): Question {
   const underCover = isUnderCover(exposure);
   return {
     id: 'beside',
-    question: 3,
+    question: 4,
     title: underCover ? SHADED_FROM_OUTSIDE : ANYTHING_TALL_BESIDE_IT,
     body: underCover ? SHADED_FROM_OUTSIDE_BODY : ANYTHING_TALL_BODY,
     answered: { kind: 'choice', options: BESIDE_OPTIONS },
@@ -230,7 +388,7 @@ export function questionsFor(
       question: 1,
       title: HOW_MANY_OF_THEM,
       body: null,
-      answered: { kind: 'choice', options: COUNT_OPTIONS },
+      answered: { kind: 'count' },
     },
   ];
   if (containerKind === null) return opening;
@@ -240,54 +398,123 @@ export function questionsFor(
         besideQuestion(exposure),
         {
           id: 'above',
-          question: 4,
+          question: 5,
           title: ANYTHING_OVER_THE_TOP,
           body: ANYTHING_OVER_BODY,
           answered: { kind: 'choice', options: ABOVE_OPTIONS },
         },
       ];
-  return [...opening, ...sizeQuestions(containerKind), ...closing];
+  return [
+    ...opening,
+    ...sizeQuestions(containerKind),
+    SUN_QUESTION,
+    ...closing,
+    FILLED_QUESTION,
+    GROWING_QUESTION,
+  ];
 }
 
 /**
- * The answers one question offers, once the plan's own ceiling has had its say.
+ * The question a flow standing at this cursor is asking, or null where the
+ * answers cannot say yet.
  *
- * Only the count question is ever narrowed, because it is the only one that
- * asks for a quantity: every other answer here describes the place rather than
- * how much of it there is, and a plan has nothing to say about which way a bed
- * faces. It is applied where the answers are drawn rather than inside
- * `questionsFor`, so the number of questions the gardener was promised does not
- * move when a ceiling does.
+ * The one lookup, so the screen that draws a question and the frame that
+ * decides what goes under it cannot come to disagree about which question is on
+ * the display. Null before the gardener has said where they will grow, because
+ * which screens step 3 has depends on that answer.
  *
- * An answer is offered when the plan holds what it claims. `Four or more`
- * claims an unbounded number, so it stands only where the plan sets no ceiling
- * at all. That leaves three as the largest exact answer this question can give,
- * which is exactly what the free tier holds today; a ceiling above three would
- * need the question itself to offer more answers, and that is the design
- * system's to write rather than this file's to invent.
+ * @param answers - Everything the gardener has said so far.
+ * @param index - Which of step 3's screens the flow stands on, counting from nought.
+ * @returns The question, or null.
+ */
+export function questionAt(answers: OnboardingAnswers, index: number): Question | null {
+  if (answers.exposure === null) return null;
+  return questionsFor(answers.exposure, answers.containerKind)[index] ?? null;
+}
+
+/**
+ * The count a press lands on, once the plan's own ceiling has had its say.
  *
- * @param question - The question being drawn.
- * @param options - The answers it would offer with no ceiling on it.
+ * Only the count is ever bounded, because it is the only answer here that is a
+ * quantity: every other one describes the place rather than how much of it
+ * there is, and a plan has nothing to say about which way a bed faces. It is
+ * applied where the answer is drawn rather than inside `questionsFor`, so the
+ * number of questions the gardener was promised does not move when a ceiling
+ * does.
+ *
+ * **A ceiling narrows a count and never stops one being expressed.** The
+ * question used to offer four answers, of which the top one was open ended, and
+ * `Four or more` was stored as the four it opened at: a gardener with seven
+ * pots described four, and any ceiling at all took the open answer away and
+ * left three as the largest number this question could say. The counting panel
+ * has no such end, so what a plan holds is now a bound on the panel rather than
+ * the shape of the question, and no plan sets one today.
+ *
+ * The floor wins over a ceiling of nought, because a flow that could describe
+ * no container at all is refused before it is opened rather than here; see
+ * `heldFromAddingASpace` in `entitlement/caps.ts`.
+ *
+ * @param count - The count the press would land on.
  * @param containersLeft - How many more containers the plan holds, or null
  *        where it sets no ceiling.
- * @returns The answers to draw.
+ * @returns The count to record.
  */
-export function offeredWithin(
-  question: Question,
-  options: readonly ChoiceOption[],
-  containersLeft: number | null,
-): readonly ChoiceOption[] {
-  if (question.id !== 'count' || containersLeft === null) return options;
-  const highest = Math.min(containersLeft, EXACT_COUNT_ANSWERS);
-  return options.filter((option) => Number(option.value) <= highest);
+export function countWithin(count: number, containersLeft: number | null): number {
+  const capped = containersLeft === null ? count : Math.min(count, containersLeft);
+  return Math.max(capped, FEWEST_CONTAINERS);
 }
+
+/**
+ * Whether the plan holds nothing above the count the panel already states.
+ *
+ * What the increment reads, so a ceiling shuts that one target rather than
+ * taking an answer off a list, and what the note over the panel is drawn from,
+ * so the reason is stated at the moment the target goes quiet rather than
+ * standing over a question no ceiling has touched.
+ *
+ * @param count - The count the panel is on.
+ * @param containersLeft - How many more containers the plan holds, or null.
+ * @returns True where one more is more than the plan holds.
+ */
+export function countIsCapped(count: number, containersLeft: number | null): boolean {
+  return containersLeft !== null && count >= containersLeft;
+}
+
+/** How many questions a place in the open sky is asked. */
+const QUESTIONS_OUTDOORS = 6;
+
+/** How many a place under cover is asked, which is one fewer. */
+const QUESTIONS_UNDER_COVER = QUESTIONS_OUTDOORS - 1;
 
 /**
  * How many questions this branch asks, which is what the kicker counts to.
  *
  * @param exposure - Where the gardener said they would grow.
- * @returns Four outdoors, three under cover.
+ * @returns Six outdoors, five under cover.
  */
 export function totalQuestions(exposure: Exposure): number {
-  return isUnderCover(exposure) ? 3 : 4;
+  return isUnderCover(exposure) ? QUESTIONS_UNDER_COVER : QUESTIONS_OUTDOORS;
+}
+
+/**
+ * Which of the questions really being asked this one is, counting from one.
+ *
+ * The ordinal on a question is its identity, so the two cards can name it in
+ * their own prose and `QUESTION_LABEL` can hold one word for it wherever it is
+ * asked. What the kicker prints is a rank, because a place under cover is never
+ * asked what is above it: there its five questions carry the ordinals one, two,
+ * three, four and six, and printing the ordinal would read "6 of 5".
+ *
+ * A question spans more than one screen and the kicker holds still across them,
+ * which is why the rank is taken over the distinct ordinals rather than over the
+ * screens.
+ *
+ * @param questions - Every screen this branch will show, in order.
+ * @param question - The ordinal of the question being drawn.
+ * @returns Its place among the questions this branch asks.
+ */
+export function askedNumber(questions: readonly Question[], question: number): number {
+  const asked: number[] = [];
+  for (const one of questions) if (!asked.includes(one.question)) asked.push(one.question);
+  return asked.indexOf(question) + 1;
 }

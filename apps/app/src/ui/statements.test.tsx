@@ -42,6 +42,9 @@ vi.mock('../use-theme', () => ({
 const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
 
 /** What the quiet day says, which is also how the statement is found. */
+/** The day the statement is drawn on. Nothing here is dated, so it only has to be a day. */
+const TODAY = '2026-08-12';
+
 const SENTENCE = 'Nothing needs you today.';
 
 /**
@@ -53,7 +56,7 @@ async function drawTheStatement(scheme: ColorScheme): Promise<void> {
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
-      <Statement next={null} sentence={SENTENCE} />
+      <Statement next={null} sentence={SENTENCE} today={TODAY} />
     </ThemeProvider>,
   );
 }

@@ -1,4 +1,4 @@
-import type { NewGarden } from '@trellis/db/garden';
+import type { NewGarden, NewSpace } from '@trellis/db/garden';
 import { defaultUnitPreferences } from '@trellis/domain';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
@@ -31,7 +31,32 @@ import { useOnboarding } from './use-onboarding';
 /** The one call to the outside world this test stands in for. */
 const postGarden = vi.fn<(garden: NewGarden) => Promise<{ error: { message: string } | null }>>();
 
-vi.mock('./post-garden', () => ({ postGarden: (garden: NewGarden) => postGarden(garden) }));
+/** The other write, which is a bed joining a place the account already holds. */
+const postSpace = vi.fn<(space: NewSpace) => Promise<{ error: { message: string } | null }>>();
+
+vi.mock('./post-garden', () => ({
+  postGarden: (garden: NewGarden) => postGarden(garden),
+  postSpace: (space: NewSpace) => postSpace(space),
+}));
+
+/**
+ * What this handset already calls the garden it holds.
+ *
+ * The real store is device storage and what it keeps is proved in
+ * `garden/identity-store.test.ts`. What matters here is the one question
+ * `handOver` puts to it: is there a place a new bed could join.
+ */
+const identities = vi.hoisted<{ place: string | null }>(() => ({ place: null }));
+
+vi.mock('../garden/identity-store', () => ({
+  readIdentities: () =>
+    Promise.resolve(
+      identities.place === null
+        ? {}
+        : { 'space-1': { space: 'space-1', location: identities.place, containers: {} } },
+    ),
+  rememberSpace: () => Promise.resolve(),
+}));
 
 /**
  * The measurements this handset kept, replaced by one value.
@@ -119,6 +144,7 @@ const ANSWERED: Partial<OnboardingAnswers> = {
   containerKind: 'pot',
   count: 1,
   depthBandId: depthBands(UNITS.length)[DEEP_ENOUGH]?.id ?? '',
+  sunHours: '6h_to_8h',
   beside: 'one_side',
   above: 'open_sky',
   aspect: 'south',
@@ -150,15 +176,19 @@ const ANSWERED_AGAIN: Partial<OnboardingAnswers> = Object.fromEntries(
 
 /** A flow with every question answered by one press, and a control that ends it. */
 function Probe({
-  again = false,
+  again,
+  gardenCell,
 }: {
   /** Whether this is the flow that adds a second space to a garden. */
-  readonly again?: boolean;
+  readonly again: boolean;
+  /** The cell the garden this handset holds was planned against. */
+  readonly gardenCell: string | null;
 }): React.JSX.Element {
   const flow = useOnboarding({
     units: UNITS,
     kind: again ? 'another-space' : 'first-garden',
     carried: again ? { place: CARRIED, timeBudget: 'thirty_minutes' } : null,
+    gardenCell,
     room: ROOM,
   });
   return (
@@ -176,7 +206,10 @@ function Probe({
 }
 
 /** Draws the probe over a store that records what it was handed. */
-async function drawProbe(again = false): Promise<void> {
+async function drawProbe(
+  again = false,
+  gardenCell: string | null = again ? CARRIED.climate.cell_key : null,
+): Promise<void> {
   await render(
     <ThemeProvider>
       <SeasonContextForTests.Provider
@@ -187,6 +220,18 @@ async function drawProbe(again = false): Promise<void> {
           setPurpose: () => undefined,
           setSpaceName: () => undefined,
           setContainerLabel: () => undefined,
+          rest: () => undefined,
+          restContainer: () => undefined,
+          restWhileAway: () => undefined,
+          sayRestOffered: () => undefined,
+          sayStillTending: () => undefined,
+          setSun: () => undefined,
+          setFitting: () => undefined,
+          setContainerSize: () => undefined,
+          setContainerCount: () => undefined,
+          setContainerFilled: () => undefined,
+          addContainer: () => undefined,
+          movePlanting: () => undefined,
           setCount: () => undefined,
           addPlanting: () => undefined,
           sow: () => undefined,
@@ -195,24 +240,29 @@ async function drawProbe(again = false): Promise<void> {
           observe: () => undefined,
           work: () => undefined,
           settle: () => undefined,
+          pick: () => undefined,
           water: () => undefined,
           shade: () => undefined,
           grow: () => undefined,
           addSpace: () => undefined,
           refreshForecast: () => undefined,
+          remove: () => undefined,
           sayPlanMoved: () => undefined,
           saveFailed: false,
         }}
       >
-        <Probe again={again} />
+        <Probe again={again} gardenCell={gardenCell} />
       </SeasonContextForTests.Provider>
     </ThemeProvider>,
   );
 }
 
 /** Answers everything and presses the control that ends the flow. */
-async function finishTheGarden(again = false): Promise<void> {
-  await drawProbe(again);
+async function finishTheGarden(
+  again = false,
+  gardenCell: string | null = again ? CARRIED.climate.cell_key : null,
+): Promise<void> {
+  await drawProbe(again, gardenCell);
   await fireEvent.press(screen.getByTestId(ANSWER));
   await fireEvent.press(screen.getByTestId(FINISH));
 }
@@ -220,6 +270,9 @@ async function finishTheGarden(again = false): Promise<void> {
 beforeEach(() => {
   planted.length = 0;
   postGarden.mockReset();
+  postSpace.mockReset();
+  postSpace.mockResolvedValue({ error: null });
+  identities.place = null;
   readMeasuredCell.mockReset();
   readMeasuredCell.mockResolvedValue(PLACE.climate);
 });
@@ -271,6 +324,34 @@ describe('finishing setting up', () => {
     // is reach the account carrying a cell nothing measured.
     expect(postGarden).not.toHaveBeenCalled();
     expect(screen.getByTestId(PHASE)).not.toHaveTextContent('failed');
+  });
+
+  it('joins the place the account holds, where the bed is in the city the garden is in', async () => {
+    postGarden.mockResolvedValue({ error: null });
+    identities.place = 'location-1';
+
+    await finishTheGarden(true);
+
+    // `add_space` takes no cell, and none is needed: the bed is in the place the
+    // account already holds, so one `locations` row still describes the garden.
+    expect(postSpace).toHaveBeenCalledTimes(1);
+    expect(postGarden).not.toHaveBeenCalled();
+  });
+
+  it('writes a place of its own for a bed in the city the gardener has changed to', async () => {
+    postGarden.mockResolvedValue({ error: null });
+    identities.place = 'location-1';
+
+    // The carried place is the account's city and the garden was planned against
+    // another one, which is exactly what a change to the city leaves behind.
+    await finishTheGarden(true, 'somewhere.else');
+
+    // `add_space` would file this bed under the old city's climate, because it
+    // takes no cell at all. So the bed takes the write that mints a place.
+    expect(postSpace).not.toHaveBeenCalled();
+    expect(postGarden).toHaveBeenCalledTimes(1);
+    const [garden] = postGarden.mock.calls[0] ?? [];
+    expect(garden?.climate_cell.cell_key).toBe(PLACE.climate.cell_key);
   });
 
   it('never asks the database for a garden the device could not hold', async () => {

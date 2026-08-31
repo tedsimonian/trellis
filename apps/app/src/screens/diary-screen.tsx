@@ -96,18 +96,38 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.layout.screenGutter,
       paddingTop: tokens.space['2xs'],
     },
-    stripMonth: {
-      ...textStyle('labelSmall'),
+    // One chip. A share of the strip rather than its own width, so the row is
+    // always six equal shares of the block whatever the months are called.
+    stripChip: {
       borderRadius: tokens.radius.xs,
-      color: color('text.muted', scheme),
       flexBasis: 0,
       flexGrow: 1,
       paddingVertical: tokens.space['2xs'],
+    },
+    stripChipCurrent: {
+      backgroundColor: color('action.primaryFill', scheme),
+    },
+    stripMonth: {
+      ...textStyle('labelSmall'),
+      color: color('text.muted', scheme),
       textAlign: 'center',
     },
     stripMonthCurrent: {
-      backgroundColor: color('action.primaryFill', scheme),
       color: color('action.primaryLabel', scheme),
+    },
+    // The year, on a line of its own under the month, and drawn only where the
+    // strip spans more than one. The elided form is what fits: a chip is 29dp
+    // at the 360dp floor once the strip holds eight months, and `Aug '26` is
+    // 49.65dp of that where `'26` alone is 19.29dp against the narrowest month's
+    // 24.57dp, so the year line can never be what decides how wide a chip is.
+    //
+    // It is the same stack the lane below draws in its own date margin, which is
+    // why the year is elided rather than bare: `26` under a month reads as the
+    // twenty-sixth of it, and that is exactly what the margin's own numeral is.
+    stripYear: {
+      ...textStyle('labelSmall'),
+      color: color('text.muted', scheme),
+      textAlign: 'center',
     },
     // The title is `displayMedium`, which is the step the system states for a
     // screen title on a narrative surface and the exact size it draws an app bar
@@ -129,12 +149,16 @@ function MonthStrip({ months }: { readonly months: readonly StripMonth[] }): Rea
   return (
     <View style={styles.strip}>
       {months.map((month) => (
-        <Text
-          key={month.key}
-          style={[styles.stripMonth, month.current && styles.stripMonthCurrent]}
-        >
-          {month.label}
-        </Text>
+        <View key={month.key} style={[styles.stripChip, month.current && styles.stripChipCurrent]}>
+          <Text style={[styles.stripMonth, month.current && styles.stripMonthCurrent]}>
+            {month.label}
+          </Text>
+          {month.year === null ? null : (
+            <Text style={[styles.stripYear, month.current && styles.stripMonthCurrent]}>
+              {month.year}
+            </Text>
+          )}
+        </View>
       ))}
     </View>
   );
@@ -182,17 +206,20 @@ function keyOf(row: DiaryRow, index: number): string {
  * @param props.chrome - The title's own line and the strip, both known already.
  * @param props.rows - The lane, or null while device storage is being read.
  * @param props.notice - What the app could not check, or null.
+ * @param props.today - Today, which the freshness band names its day against.
  * @param props.onRetry - What the failed state's one action does.
  */
 function BookView({
   chrome,
   rows,
   notice,
+  today,
   onRetry,
 }: {
   readonly chrome: DiaryChrome;
   readonly rows: readonly DiaryRow[] | null;
   readonly notice: Notice | null;
+  readonly today: string;
   readonly onRetry: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
@@ -202,12 +229,12 @@ function BookView({
       <ContentBlock style={styles.block}>
         <View style={styles.bar}>
           <Text style={styles.title}>{DIARY_TITLE}</Text>
-          <Text style={styles.meta}>{seasonProgressLine(chrome.weeksIn)}</Text>
+          <Text style={styles.meta}>{seasonProgressLine(chrome.week)}</Text>
         </View>
         <MonthStrip months={chrome.strip} />
         {notice === null ? null : (
           <View style={styles.notice}>
-            <NoticeStrip notice={notice} onRetry={onRetry} />
+            <NoticeStrip notice={notice} onRetry={onRetry} today={today} />
           </View>
         )}
         <ScrollView contentContainerStyle={styles.lane}>
@@ -230,6 +257,12 @@ function BookView({
 export function DiaryScreen({ units }: { readonly units: UnitPreferences }): React.JSX.Element {
   const diary = useDiary(units);
   return (
-    <BookView chrome={diary.chrome} notice={diary.notice} onRetry={diary.retry} rows={diary.rows} />
+    <BookView
+      chrome={diary.chrome}
+      notice={diary.notice}
+      onRetry={diary.retry}
+      rows={diary.rows}
+      today={diary.today}
+    />
   );
 }

@@ -1,0 +1,93 @@
+# The development pipeline. Refreshes the installed develop build from what has
+# landed on `develop`, when a person asks it to.
+#
+# A build is either a develop one or a production one. Nothing here is called
+# `preview` any more, except the EAS environment named below, which is not a
+# build at all; eas.json says why that one name survives.
+#
+# It declares no trigger at all, and that absence is the point of the file.
+# An EAS build costs credits, automatic building spent them faster than the
+# work justified, and the captain's direction of 18 August 2026 is that a
+# person decides when a build is worth spending, once enough has landed on
+# `develop`. So nothing may start this: no push, no pull request, no schedule
+# and no tag. Reconnecting automatic building is a captain decision rather than
+# a convenience, and `apps/app/eas-workflows.test.ts` fails the suite the
+# moment a trigger of any kind reappears here.
+#
+# Run it from a terminal:
+#
+#   pnpm eas workflow:run .eas/workflows/develop-android.yml
+#
+# The Expo GitHub connection was removed on 22 August 2026, so `--ref develop`
+# no longer resolves against anything and the command it used to appear in
+# fails. Without it, `eas workflow:run` packages the entire local project
+# directory and uploads that, so what gets built is this working copy and
+# nobody but the person running it can check that. Make the local copy exactly
+# what is on `develop` first, with a clean `git status`. This file is kept
+# rather than deleted while the connection is off: it is the record of the
+# pipeline's shape and it becomes runnable from a branch again the day a
+# connection is restored. What to weigh before spending a build is written
+# once, in AGENTS.md under "Shipping a build is a deliberate act".
+#
+# The shape inside the run is unchanged, because the cost control the captain
+# asked for is on the trigger and not on the pipeline: fingerprint the native
+# project, look for a build that already matches, and build only when none
+# does. A run whose changes are JavaScript alone therefore costs an
+# over-the-air update rather than an Android build, which is the whole reason
+# `expo-updates` is installed.
+#
+# production-android.yml is the same shape against `main`, and the two differ
+# only in the environment, profile and update branch they name, and in the git
+# branch a person runs them against. Change one and change the other.
+#
+# Android only, for the reason given in e2e-test-android.yml.
+name: Develop (Android)
+
+jobs:
+  fingerprint:
+    name: Fingerprint the native project
+    # The environment is needed even here: `app.config.ts` validates the public
+    # environment before it will return a config, and the fingerprint is taken
+    # from that config.
+    #
+    # It is the one thing in this pipeline still called `preview`, because an
+    # EAS environment is a store of values rather than a build, and EAS gives a
+    # project three of those by default. It holds the develop values; eas.json
+    # states it in full.
+    environment: preview
+    type: fingerprint
+
+  get_android_build:
+    name: Look for a build that already matches
+    needs: [fingerprint]
+    type: get-build
+    params:
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      profile: develop
+
+  build_android:
+    name: Build a new develop APK
+    needs: [get_android_build]
+    # No matching build, so the native side moved and an update could not reach
+    # the installed app anyway.
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: develop
+
+  publish_android_update:
+    name: Publish the update
+    needs: [get_android_build]
+    # A matching build exists, so the change is JavaScript and the installed app
+    # can take it as an update.
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    environment: preview
+    type: update
+    params:
+      platform: android
+      # The update branch, which is not a git branch. It carries the same name
+      # as the channel the `develop` profile names in eas.json, and EAS links a
+      # channel to the branch of its own name. A production build is on the
+      # `production` channel and so cannot see anything published here.
+      branch: develop

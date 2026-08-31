@@ -11,10 +11,21 @@ import {
 } from './season.test-helper';
 import { loadSeason } from './season';
 import type { AnswerLog, AnswerRecord, Answers } from '../record/answers';
+import { asksWhen } from './completion';
 import { dayScreen, type DayInput } from './state';
 
 /** The day every test below stands on, and the day it gives its answers on. */
 const TODAY = '2026-08-09';
+
+/**
+ * A morning the gardener came back on, weeks after the plan stopped.
+ *
+ * Far enough past the season's own last day that the design system's backstop
+ * bounds the list of days rather than the job's own window; the same shape as
+ * the 20 April 2028 return the defect was measured on, at the scale these
+ * hand-built seasons work at.
+ */
+const RETURN_DAY = '2026-09-20';
 
 /** One answer, given on the day being shown. */
 function recordOf(taskId: string, answer: Answers[string]): AnswerRecord {
@@ -92,6 +103,7 @@ function inputOf(overrides: Partial<DayInput> = {}): DayInput {
     reachability: 'reachable',
     saveFailed: false,
     refusedJob: null,
+    away: null,
     ...overrides,
   };
 }
@@ -170,22 +182,61 @@ describe('the day progress row', () => {
   });
 });
 
-describe('which day is shown', () => {
-  it('is today whenever the season knows about today', () => {
-    expect(dayScreen(inputOf()).date).toBe('2026-08-09');
-  });
+describe('the day the screen is about', () => {
+  it('is today on every day the season reaches', () => {
+    const screen = dayScreen(inputOf());
 
-  it('falls back to the last day the season knows, and says so', () => {
-    const screen = dayScreen(inputOf({ today: '2026-09-20' }));
-
-    expect(screen.date).toBe('2026-08-09');
-    expect(screen.notice).toStrictEqual({ kind: 'stale', lastKnown: '2026-08-09' });
-  });
-
-  it('derives every window state at the time of day it is now, on the day being shown', () => {
-    const screen = dayScreen(inputOf({ clock: new Date(2026, 7, 9, 9, 30, 0) }));
-
+    expect(screen.date).toBe(TODAY);
     expect(screen.at.toISOString()).toBe('2026-08-09T09:30:00.000Z');
+  });
+
+  it('is still today once the plan has run out, and never the last day it reached', () => {
+    const screen = dayScreen(inputOf({ today: RETURN_DAY, clock: localMorningOf(RETURN_DAY) }));
+
+    // The whole of the captain's first ruling of 24 August 2026. The screen drew
+    // 2026-08-09 here, rendered at the right time of day with nothing marked
+    // late, however far past the plan the gardener came back.
+    expect(screen.date).toBe(RETURN_DAY);
+    expect(screen.at.toISOString()).toBe(`${RETURN_DAY}T09:30:00.000Z`);
+    // The forecast is what has gone stale, and the band is what says so.
+    expect(screen.notice).toStrictEqual({ kind: 'stale', lastKnown: TODAY });
+  });
+
+  it('is today at any distance past the plan, on every one of the four days measured', () => {
+    for (const day of ['2026-09-20', '2027-01-14', '2027-08-09', '2028-04-20']) {
+      const screen = dayScreen(inputOf({ today: day, clock: localMorningOf(day) }));
+
+      expect(screen.date).toBe(day);
+      expect(screen.at.toISOString()).toBe(`${day}T09:30:00.000Z`);
+    }
+  });
+
+  it('carries no job at all once the plan has run out, so none can look open', () => {
+    const screen = dayScreen(inputOf({ today: RETURN_DAY, clock: localMorningOf(RETURN_DAY) }));
+
+    // The second half of what showing today closes. A job whose window shut in
+    // August is not on a September screen at all, so there is nothing to press
+    // Done on and nothing to file a diary entry against.
+    expect(screen.stage.kind).toBe('rest');
+    expect(screen.progress).toStrictEqual([]);
+  });
+
+  it('asks which day the work happened on where a job the day still carries has closed', () => {
+    // The reading that used to differ between the two instants, taken now from
+    // the one. A job whose window shut at midday is still on this evening's day,
+    // and pressing Done on it has to ask which day the work really happened.
+    const closedToday = seasonOf([
+      {
+        date: TODAY,
+        released: [
+          candidateOf({ id: 'job-late', from: '2026-08-08', to: `${TODAY}T12:00:00.000Z` }),
+        ],
+      },
+    ]);
+    const screen = dayScreen(inputOf({ season: closedToday, clock: new Date(2026, 7, 9, 23, 30) }));
+    const onStage = screen.stage.kind === 'working' ? screen.stage.task : null;
+
+    expect(onStage === null ? null : asksWhen(onStage, screen.at)).toBe(true);
   });
 });
 
@@ -238,15 +289,16 @@ describe('what the app says it could not check', () => {
     expect(screen.notice).toStrictEqual({ kind: 'stale', lastKnown: '2026-08-08' });
   });
 
-  it('says nothing where no forecast has ever reached the phone, which is an open question', () => {
-    // A place the source publishes nothing for. Both weather bands name the day
-    // the app last knew something and there is no such day here, so there is no
-    // sentence in the design system to draw and this app writes none. See
-    // `notice.ts`, which is where that is recorded.
+  it('says out loud that it has never had weather for this garden', () => {
+    // A place the source publishes nothing for. Both weather bands under this
+    // one name the day the app last knew something and there is no such day
+    // here, so the strip says the third weather sentence instead. The weather
+    // line itself still draws nothing, because there is no row to write one
+    // from, which is the whole reason the band is owed. See `notice.ts`.
     const screen = dayScreen(inputOf({ season: forecastCovering([]) }));
 
     expect(screen.weather).toBeNull();
-    expect(screen.notice).toBeNull();
+    expect(screen.notice).toStrictEqual({ kind: 'neverKnown' });
   });
 
   it('puts a failed save above both, because it is the one the gardener can act on', () => {

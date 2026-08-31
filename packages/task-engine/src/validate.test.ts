@@ -453,7 +453,17 @@ describe('synthesis', () => {
     const { context, candidate } = await firstSowCandidate();
     const task = synthesise(candidate, context.at, METRIC_UNITS);
 
-    expect(task.instructions).toContain('The ground is warm enough now');
+    // The clause states the crop record's own germination minimum and never the
+    // day's soil reading, which is what keeps the card the same card on a
+    // morning the forecast serves no reading.
+    expect(task.instructions).toContain('It wants the ground at 4\u00b0C');
+    expect(task.instructions).not.toContain('{soil_temp}');
+    // And it closes on the verdict rather than on the requirement. A clause
+    // that names a condition and leaves it hanging reads as a hold on the one
+    // card that is only ever raised once the condition is met. The verdict is
+    // the agent's own decision rather than a reading of the soil, so it is true
+    // on a pass that had no reading to take.
+    expect(task.instructions).toContain('I am not holding the sowing back.');
   });
 
   it('throws rather than emitting a sentence with a hole in it', async () => {

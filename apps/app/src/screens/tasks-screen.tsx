@@ -3,26 +3,41 @@ import type { Task, UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { weekdayName } from '../day/calendar';
+import { nearDayName } from '../day/calendar';
 import type { CompletionDay } from '../day/completion';
 import {
   LAST_OF_IT,
   LOOK_AT_THE_GARDEN,
   NOT_TODAY,
+  PUT_IT_SOMEWHERE_ELSE,
   REST_SENTENCE,
   countedLine,
   donePrimaryLabel,
+  FINISHED_ANSWERS,
   filedOnLine,
   finishedSentence,
 } from '../day/copy';
 import type { NextThing } from '../day/day';
+import { asksIfFinished, takingOutAfter } from '../day/finished';
 import { offersTheLastOfIt } from '../day/last-of-it';
+import { moveOfferedBy } from '../day/moving';
 import type { Season } from '../day/season';
+import type { Removal } from '../removal/ask';
 import type { DayScreen, Stage } from '../day/state';
-import { confirmationOf, type Confirmation, type ConfirmationDegree } from '../day/confirmation';
+import {
+  confirmationOf,
+  degreesInTheFoot,
+  degreesOnTheCard,
+  type Confirmation,
+  type ConfirmationDegree,
+} from '../day/confirmation';
 import { useAnswering, type Answering } from '../day/use-answering';
 import { useDay, type DayHandle } from '../day/use-day';
 import { usePlanMoved } from '../day/use-plan-moved';
+import { useRestOffered } from '../day/use-rest-offered';
+import type { ComingBack } from '../garden/coming-back';
+import type { RestOffer } from '../garden/offer-to-rest';
+import type { Notice } from '../notice';
 import { textStyle, useThemed } from '../theme';
 import type { SeasonSheet } from '../season/sheet';
 import { ContentBlock } from '../ui/block';
@@ -99,6 +114,11 @@ function createStyles(scheme: ColorScheme) {
     },
     // The footer. One primary action, one quiet one, and the counted line under
     // both of them and outside the stage.
+    // `voice-is-it-finished.html` draws its two answers as a pair and then puts
+    // `Not today` 4dp further down, which is the one place in this footer that
+    // parts from the even stack: the pair are the two answers to the question
+    // and the deferral is not a third.
+    deferralUnderAPair: { marginTop: tokens.space.xs },
     footer: {
       gap: tokens.touch.gap,
       paddingBottom: tokens.space.md,
@@ -125,34 +145,58 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
- * The card on the stage: a question with its degrees, or a job that opens.
+ * True where the card on the stage leads nowhere, which is every question.
  *
- * A question leads nowhere, so it is drawn without the handler rather than with
- * one that opens nothing. The task detail view explains a job and offers the
- * same primary control as the card; a question has neither, and a card that
- * reported itself as a button and then did nothing would be exactly the control
- * this product refuses to draw.
+ * A question is drawn without the handler rather than with one that opens
+ * nothing. The task detail view explains a job and offers the same primary
+ * control as the card; a question has neither, and a card that reported itself
+ * as a button and then did nothing would be exactly the control this product
+ * refuses to draw.
+ *
+ * **All three of the engine's questions lead nowhere, and only one of them is
+ * drawn as a gap in the record.** The question about a crop being finished and
+ * the question about what a plant looks like both carry a real window and a real
+ * status line, so each is an ordinary card in every way but this;
+ * `day/finished.ts` and `day/confirmation.ts` say why they lead nowhere anyway.
+ *
+ * @param question - The question the job on the stage is, or null on work.
+ * @param asksIfCropIsFinished - True where the job is the third of the three.
+ * @returns True where the card opens nothing.
  */
+function leadsNowhere(question: Confirmation | null, asksIfCropIsFinished: boolean): boolean {
+  return asksIfCropIsFinished || question !== null;
+}
+
+/** The card on the stage: a question, or a job that opens the detail view. */
 function StageCard({
   task,
   at,
   units,
-  confirmation,
+  opens,
+  degrees,
   onOpenTask,
   onAnswerDegree,
 }: {
   readonly task: Task;
   readonly at: Date;
   readonly units: UnitPreferences;
-  readonly confirmation: Confirmation | null;
+  /** True where the card is the way into the task detail view. */
+  readonly opens: boolean;
+  /**
+   * The answers drawn inside the card, which is the question about a job alone.
+   *
+   * Empty on every other card, the other two questions included: theirs are in
+   * the day's foot. `day/confirmation.ts` decides which of the two it is.
+   */
+  readonly degrees: readonly ConfirmationDegree[];
   readonly onOpenTask: (taskId: string) => void;
   readonly onAnswerDegree: (degree: ConfirmationDegree) => void;
 }): React.JSX.Element {
-  if (confirmation !== null) {
+  if (!opens) {
     return (
       <TaskCard
         at={at}
-        degrees={confirmation.degrees}
+        degrees={degrees}
         onAnswer={onAnswerDegree}
         surface="day"
         task={task}
@@ -176,19 +220,29 @@ function StageCard({
 /** The stage: a job, a confirmation, or the statement that there is no job. */
 function StageView({
   stage,
+  asksIfCropIsFinished,
   at,
   next,
   filed,
   restReason,
+  today,
   units,
   onOpenTask,
   confirmation,
   onAnswerDegree,
 }: {
   readonly stage: Stage;
+  /** True where the job on the stage is the question about a crop being finished. */
+  readonly asksIfCropIsFinished: boolean;
   readonly at: Date;
   readonly next: NextThing | null;
   readonly filed: string | null;
+  /**
+   * Today, which the day a late answer was filed on and the next dated thing are
+   * both named against. Neither is bounded to a week: the picker offers a
+   * fortnight back and the season reaches to the autumn frost.
+   */
+  readonly today: string;
   /** Why nothing is needed, on a quiet day the app holds a reason for. */
   readonly restReason: string | null;
   readonly units: UnitPreferences;
@@ -201,9 +255,10 @@ function StageView({
     return (
       <StageCard
         at={at}
-        confirmation={confirmation}
+        degrees={degreesOnTheCard(confirmation)}
         onAnswerDegree={onAnswerDegree}
         onOpenTask={onOpenTask}
+        opens={!leadsNowhere(confirmation, asksIfCropIsFinished)}
         task={stage.task}
         units={units}
       />
@@ -212,13 +267,83 @@ function StageView({
   if (stage.kind === 'finished') {
     return (
       <Statement
-        detail={filed === null ? null : filedOnLine(weekdayName(filed))}
+        detail={filed === null ? null : filedOnLine(nearDayName(filed, today))}
         next={next}
         sentence={finishedSentence(stage.heldBack)}
+        today={today}
       />
     );
   }
-  return <Statement detail={restReason} next={next} sentence={REST_SENTENCE} />;
+  return <Statement detail={restReason} next={next} sentence={REST_SENTENCE} today={today} />;
+}
+
+/**
+ * Everything the footer needs to hand one job over, which two components share.
+ *
+ * One type rather than two lists of the same twelve, because `FooterView`
+ * forwards every one of them to `WorkingFooter` and a props list written twice
+ * is a props list that drifts the first time either is edited.
+ */
+interface AnswerControls {
+  readonly asking: boolean;
+  /**
+   * True when the job on the stage is the question about a job.
+   *
+   * Its two degrees are drawn inside the card, which `voice-confirmation.html`
+   * states outright, so the footer has nothing to offer beside them. A primary
+   * here would be a third answer competing with the two real ones, and the quiet
+   * one would be a deferral of a question that costs nothing to leave: the card
+   * is explicit that missing a confirmation costs nothing except that the record
+   * stays open. The card's own quiet control is the unsure route, which is a
+   * photograph and is not built.
+   *
+   * It reads the question rather than the presence of degrees, because the other
+   * question the engine asks carries degrees too and draws them here.
+   */
+  readonly asksAboutAJob: boolean;
+  /**
+   * The answers to the question about what a plant looks like, or none.
+   *
+   * They are in the footer, where every other card's answers are, because that
+   * question is work with a real window rather than a gap in the record.
+   * `day/confirmation.ts` decides which question is which and holds the words.
+   */
+  readonly observationDegrees: readonly ConfirmationDegree[];
+  /**
+   * True where the job on the stage is the question about a crop being finished.
+   *
+   * It carries its own two answers instead of the ordinary trio, which is why
+   * this is a state of the footer rather than another control in it. Decided by
+   * `day/finished.ts` off the family the template belongs to, never here.
+   */
+  readonly asksIfCropIsFinished: boolean;
+  /**
+   * True where the gardener can say this harvest was the last of it.
+   *
+   * Decided by `day/last-of-it.ts` off the crop's own record, never here: this
+   * draws the control and holds no rule about which crops carry it.
+   */
+  readonly offersLastOfIt: boolean;
+  /**
+   * True where the job on the stage moves the plant to another container.
+   *
+   * Decided by `day/moving.ts` off the family the template belongs to, never
+   * here: this draws the control and holds no rule about which cards carry it.
+   * It never coincides with `offersLastOfIt`, because the families that move a
+   * plant and the family that is picked again and again are different families.
+   */
+  readonly offersMove: boolean;
+  /** True once the job on the stage is past its own window, which renames the primary. */
+  readonly windowClosed: boolean;
+  readonly onDone: () => void;
+  readonly onFinish: () => void;
+  readonly onMove: () => void;
+  readonly onFinished: () => void;
+  readonly onMoreToCome: () => void;
+  readonly onDefer: () => void;
+  readonly onAnswerWhen: (answer: CompletionDay) => void;
+  readonly onPickADay: () => void;
+  readonly onAnswerDegree: (degree: ConfirmationDegree) => void;
 }
 
 /**
@@ -231,61 +356,14 @@ function StageView({
  */
 function FooterView({
   stage,
-  asking,
-  asksDegrees,
-  offersLastOfIt,
-  windowClosed,
-  onDone,
-  onFinish,
-  onDefer,
-  onAnswerWhen,
-  onPickADay,
   onOpenGarden,
-}: {
+  ...answers
+}: AnswerControls & {
   readonly stage: Stage;
-  readonly asking: boolean;
-  /**
-   * True when the job on the stage is a question.
-   *
-   * The two degrees are drawn inside the card, which `voice-confirmation.html`
-   * states outright, so the footer has nothing to offer beside them. A primary
-   * here would be a third answer competing with the two real ones, and the quiet
-   * one would be a deferral of a question that costs nothing to leave: the card
-   * is explicit that missing a confirmation costs nothing except that the record
-   * stays open. The card's own quiet control is the unsure route, which is a
-   * photograph and is not built.
-   */
-  readonly asksDegrees: boolean;
-  /**
-   * True where the gardener can say this harvest was the last of it.
-   *
-   * Decided by `day/last-of-it.ts` off the crop's own record, never here: this
-   * draws the control and holds no rule about which crops carry it.
-   */
-  readonly offersLastOfIt: boolean;
-  /** True once the job on the stage is past its own window, which renames the primary. */
-  readonly windowClosed: boolean;
-  readonly onDone: () => void;
-  readonly onFinish: () => void;
-  readonly onDefer: () => void;
-  readonly onAnswerWhen: (answer: CompletionDay) => void;
-  readonly onPickADay: () => void;
   readonly onOpenGarden: () => void;
 }): React.JSX.Element | null {
   if (stage.kind === 'working') {
-    return (
-      <WorkingFooter
-        asking={asking}
-        asksDegrees={asksDegrees}
-        offersLastOfIt={offersLastOfIt}
-        onAnswerWhen={onAnswerWhen}
-        onDefer={onDefer}
-        onDone={onDone}
-        onFinish={onFinish}
-        onPickADay={onPickADay}
-        windowClosed={windowClosed}
-      />
-    );
+    return <WorkingFooter {...answers} />;
   }
   if (stage.kind === 'rest')
     return <ChoiceButton label={LOOK_AT_THE_GARDEN} onPress={onOpenGarden} />;
@@ -306,32 +384,142 @@ function FooterView({
  */
 function WorkingFooter({
   asking,
-  asksDegrees,
+  asksAboutAJob,
+  asksIfCropIsFinished,
+  observationDegrees,
+  onAnswerDegree,
+  onAnswerWhen,
+  onDefer,
+  onFinished,
+  onMoreToCome,
+  onPickADay,
+  ...work
+}: AnswerControls): React.JSX.Element | null {
+  if (asking) return <WhenQuestion onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
+  if (asksAboutAJob) return null;
+  if (observationDegrees.length > 0)
+    return (
+      <ObservationAnswers
+        degrees={observationDegrees}
+        onAnswer={onAnswerDegree}
+        onDefer={onDefer}
+      />
+    );
+  if (asksIfCropIsFinished)
+    return (
+      <FinishedAnswers onDefer={onDefer} onFinished={onFinished} onMoreToCome={onMoreToCome} />
+    );
+  return <WorkAnswers {...work} onDefer={onDefer} />;
+}
+
+/**
+ * The ordinary trio, which is what a card asks for when it is asking for work.
+ *
+ * Its own component so that `WorkingFooter` stays a list of which state the
+ * footer is in, rather than that list plus one state drawn inline.
+ */
+function WorkAnswers({
   offersLastOfIt,
+  offersMove,
   windowClosed,
   onDone,
   onFinish,
+  onMove,
   onDefer,
-  onAnswerWhen,
-  onPickADay,
 }: {
-  readonly asking: boolean;
-  readonly asksDegrees: boolean;
   readonly offersLastOfIt: boolean;
+  readonly offersMove: boolean;
   readonly windowClosed: boolean;
   readonly onDone: () => void;
   readonly onFinish: () => void;
+  readonly onMove: () => void;
   readonly onDefer: () => void;
-  readonly onAnswerWhen: (answer: CompletionDay) => void;
-  readonly onPickADay: () => void;
-}): React.JSX.Element | null {
-  if (asking) return <WhenQuestion onAnswer={onAnswerWhen} onPickADay={onPickADay} />;
-  if (asksDegrees) return null;
+}): React.JSX.Element {
   return (
     <>
       <PrimaryButton label={donePrimaryLabel(windowClosed)} onPress={onDone} />
       {offersLastOfIt ? <OutlineButton label={LAST_OF_IT} onPress={onFinish} /> : null}
+      {offersMove ? <OutlineButton label={PUT_IT_SOMEWHERE_ELSE} onPress={onMove} /> : null}
       <QuietButton label={NOT_TODAY} onPress={onDefer} />
+    </>
+  );
+}
+
+/**
+ * The footer under the question about what a plant looks like.
+ *
+ * Both answers are choice controls rather than a primary and a quiet one,
+ * because neither of them is the answer the screen is asking for: the gardener
+ * is being asked to go and look, and what they come back with is a fact about
+ * the plant rather than a job done or not done. `component-controls.html` puts
+ * exactly that on the choice control, and the pair `day/confirmation.ts` holds
+ * is drawn in its own order rather than reordered here.
+ *
+ * `Not today` sits under both in the same 4dp step the other pair takes, and for
+ * the same reason: the two answers are the answers and the deferral is not a
+ * third. It costs the gardener nothing, because the engine asks again when the
+ * window it set runs out.
+ */
+function ObservationAnswers({
+  degrees,
+  onAnswer,
+  onDefer,
+}: {
+  readonly degrees: readonly ConfirmationDegree[];
+  readonly onAnswer: (degree: ConfirmationDegree) => void;
+  readonly onDefer: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      {degrees.map((degree) => (
+        <ChoiceButton
+          key={degree.label}
+          label={degree.label}
+          onPress={() => {
+            onAnswer(degree);
+          }}
+        />
+      ))}
+      <View style={styles.deferralUnderAPair}>
+        <QuietButton label={NOT_TODAY} onPress={onDefer} />
+      </View>
+    </>
+  );
+}
+
+/**
+ * The footer under the question about a crop being finished.
+ *
+ * `voice-is-it-finished.html` draws it as a pair and then the deferral: the ink
+ * primary is the answer the screen is asking for, the quiet one beside it is the
+ * answer that leaves everything as it was, and `Not today` under both is the
+ * deferral every card in this product carries.
+ *
+ * It replaces the ordinary trio rather than adding to it, because there is no
+ * `Done` to give: the job is going out to look, and *It is finished* and *There
+ * is more to come* are the two things the gardener can come back and say. It is
+ * the footer rather than the card, unlike a confirmation's degrees, because that
+ * is where the card draws it, and because this job carries a real window and a
+ * real status line and is an ordinary card in every other way.
+ */
+function FinishedAnswers({
+  onFinished,
+  onMoreToCome,
+  onDefer,
+}: {
+  readonly onFinished: () => void;
+  readonly onMoreToCome: () => void;
+  readonly onDefer: () => void;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  return (
+    <>
+      <PrimaryButton label={FINISHED_ANSWERS.finished} onPress={onFinished} />
+      <QuietButton label={FINISHED_ANSWERS.moreToCome} onPress={onMoreToCome} />
+      <View style={styles.deferralUnderAPair}>
+        <QuietButton label={NOT_TODAY} onPress={onDefer} />
+      </View>
     </>
   );
 }
@@ -385,6 +573,13 @@ interface DayViewProps {
   readonly units: UnitPreferences;
   readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
+  readonly onTakeOut: (removal: Removal) => void;
+  /** Pushes the screen the offer band opens, which asks about one bed. */
+  readonly onOfferRest: (offer: RestOffer) => void;
+  /** Pushes the screen the coming-back band opens, which asks about one bed. */
+  readonly onComingBack: (question: ComingBack) => void;
+  /** Pushes the screen that asks where a plant the job moved is standing now. */
+  readonly onMovePlant: (taskId: string) => void;
 }
 
 /** The job on the stage, or null in every other state. */
@@ -410,6 +605,48 @@ function confirmationOn(stage: Stage, season: Season, units: UnitPreferences): C
 }
 
 /**
+ * What pressing the strip does, which is nothing on six of the eight bands.
+ *
+ * The offer is one of the two that open a screen, and the bed it opens it about
+ * is named on the notice itself rather than looked up again: the band and the
+ * screen behind it have to be about one bed, and a second reading of which bed
+ * is owed an offer could answer differently on the frame after it was drawn.
+ *
+ * @param notice - What the strip is saying.
+ * @param onOfferRest - What the offer band opens.
+ * @returns The press, or null.
+ */
+function offerPress(notice: Notice, onOfferRest: (offer: RestOffer) => void): (() => void) | null {
+  if (notice.kind !== 'offer') return null;
+  const offer = notice.offer;
+  return () => {
+    onOfferRest(offer);
+  };
+}
+
+/**
+ * The same again for the band that asks about a bed the product rested.
+ *
+ * The question travels on the notice for the reason the offer does: the band and
+ * the screen behind it have to name one bed, and the words the gardener pressed
+ * are the words they should arrive at.
+ *
+ * @param notice - What the strip is saying.
+ * @param onComingBack - What the coming-back band opens.
+ * @returns The press, or null.
+ */
+function comingBackPress(
+  notice: Notice,
+  onComingBack: (question: ComingBack) => void,
+): (() => void) | null {
+  if (notice.kind !== 'comingBack') return null;
+  const question = notice.comingBack;
+  return () => {
+    onComingBack(question);
+  };
+}
+
+/**
  * Draws the whole screen from one reading of the day.
  *
  * Answering lives here rather than a layer up, because this is the first place
@@ -423,6 +660,10 @@ function DayView({
   units,
   onOpenGarden,
   onOpenTask,
+  onTakeOut,
+  onOfferRest,
+  onComingBack,
+  onMovePlant,
 }: DayViewProps): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
@@ -430,6 +671,7 @@ function DayView({
   const onStage = taskOn(screen.stage);
   const confirmation = confirmationOn(screen.stage, day.season, units);
   const answering = useAnswering(onStage, screen.at, day.today, undefined, confirmation);
+  const aboutBeingFinished = asksIfFinished(onStage);
   const counted = countedLine(screen.heldBack, screen.heldBackHorizon);
 
   const openSeason = (): void => {
@@ -449,9 +691,16 @@ function DayView({
         <DayCount label={screen.countLine} />
         <View style={styles.stage}>
           {screen.notice === null ? null : (
-            <NoticeStrip notice={screen.notice} onRetry={day.retry} />
+            <NoticeStrip
+              notice={screen.notice}
+              onComingBack={comingBackPress(screen.notice, onComingBack)}
+              onOffer={offerPress(screen.notice, onOfferRest)}
+              onRetry={day.retry}
+              today={day.today}
+            />
           )}
           <StageView
+            asksIfCropIsFinished={aboutBeingFinished}
             at={screen.at}
             confirmation={confirmation}
             filed={answering.filed}
@@ -460,6 +709,7 @@ function DayView({
             onOpenTask={onOpenTask}
             restReason={screen.restReason}
             stage={screen.stage}
+            today={day.today}
             units={units}
           />
           {screen.afterLine === null ? null : <Text style={styles.after}>{screen.afterLine}</Text>}
@@ -467,12 +717,31 @@ function DayView({
         <View style={styles.footer}>
           <FooterView
             asking={answering.asking}
-            asksDegrees={confirmation !== null}
+            asksAboutAJob={confirmation?.asks === 'job'}
+            asksIfCropIsFinished={aboutBeingFinished}
+            observationDegrees={degreesInTheFoot(confirmation)}
             offersLastOfIt={offersTheLastOfIt(onStage, day.season)}
+            offersMove={moveOfferedBy(onStage, day.season) !== null}
+            onAnswerDegree={answering.answerDegree}
             onAnswerWhen={answering.answerWhen}
             onDefer={answering.defer}
             onDone={answering.done}
             onFinish={answering.finish}
+            onFinished={() => {
+              answering.sayFinished();
+              // The second question, and it is a second question rather than the
+              // app refusing to believe the first answer: a gardener who leaves a
+              // bolted crop standing for the seed says yes here and no there, and
+              // both answers are correct. `voice-is-it-finished.html` states it,
+              // and taking a plant out is destructive, so it goes through the one
+              // confirmation every destructive act in this product goes through.
+              const takingOut = onStage === null ? null : takingOutAfter(onStage);
+              if (takingOut !== null) onTakeOut(takingOut);
+            }}
+            onMove={() => {
+              if (onStage !== null) onMovePlant(onStage.id);
+            }}
+            onMoreToCome={answering.sayMoreToCome}
             onOpenGarden={onOpenGarden}
             onPickADay={answering.pickADay}
             stage={screen.stage}
@@ -504,11 +773,41 @@ export function TasksScreen({
   units,
   onOpenGarden,
   onOpenTask,
+  onTakeOut,
+  onOfferRest,
+  onComingBack,
+  onMovePlant,
   showing,
 }: {
   readonly units: UnitPreferences;
   readonly onOpenGarden: () => void;
   readonly onOpenTask: (taskId: string) => void;
+  /** Pushes the screen the offer band opens, which asks about one bed. */
+  readonly onOfferRest: (offer: RestOffer) => void;
+  /**
+   * Pushes the screen the coming-back band opens, which asks about one bed.
+   *
+   * A second door of the same shape rather than a widening of the one above,
+   * because the two bands carry different things and open different screens.
+   */
+  readonly onComingBack: (question: ComingBack) => void;
+  /**
+   * Pushes the screen that asks where a plant the job moved is standing now.
+   *
+   * Passed in for the reason every other route is: no screen in this app knows
+   * it is in a navigator. It carries the job's own identifier rather than the
+   * plant, because the screen behind it reads the day again to find out which
+   * plant that job is about and whether it still moves one.
+   */
+  readonly onMovePlant: (taskId: string) => void;
+  /**
+   * Opens the confirmation over this screen, about one plant.
+   *
+   * The one door this screen has into the destructive surface, and it is the
+   * fourth caller of it rather than a second pattern. Passed in for the reason
+   * every other route is: no screen in this app knows it is in a navigator.
+   */
+  readonly onTakeOut: (removal: Removal) => void;
   /**
    * Whether this is the screen in front of the gardener.
    *
@@ -525,6 +824,10 @@ export function TasksScreen({
   // rebuilt plan is said once, on the first day the day is seen after it, so
   // the day that draws it is the day that writes it down. See `use-plan-moved.ts`.
   usePlanMoved(screen?.notice ?? null, day.today, showing);
+  // The same thing again for the offer band, and the reason it is separate is
+  // that the two write different fields on different rows: one is the season's
+  // own note that the plan-moved line was said, and this is a date on one bed.
+  useRestOffered(screen?.notice ?? null, day.today, showing);
 
   // No skeleton, ever. The plan and the forecast are cached, so this screen
   // opens on the day it already had; the only read is what the gardener
@@ -534,8 +837,12 @@ export function TasksScreen({
   return (
     <DayView
       day={day}
+      onComingBack={onComingBack}
+      onMovePlant={onMovePlant}
+      onOfferRest={onOfferRest}
       onOpenGarden={onOpenGarden}
       onOpenTask={onOpenTask}
+      onTakeOut={onTakeOut}
       screen={screen}
       units={units}
     />

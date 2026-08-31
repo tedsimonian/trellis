@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SEEDED_SPACE } from '../garden/garden.test-helper';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
-import { reforecastSeason, replannedSeason } from './replan';
+import { reforecastSeason, replannedSeason, restedSeason } from './replan';
 import { REPLAN_BUDGET, SECOND_BED, dayAt, secondBed, seededCrops } from './season.test-helper';
 
 /**
@@ -52,6 +52,7 @@ function planned(
       crops: seededCrops(),
       forecast: wire.forecast,
       today,
+      answered: new Set(),
       added: { noun: 'space', count: 1 },
     }),
   };
@@ -88,18 +89,24 @@ function releasedIn(season: WireSeededSeason, spaceId: string): number {
 }
 
 /**
- * How many jobs the first week of a plan released, across every space.
+ * How many jobs the first week of a plan handed the gardener, across every space.
  *
- * Exactly `WEEKLY_RELEASE_WINDOW_DAYS`, because that is the trailing window the
- * cap is counted across, so one week of the plan is one whole spend of it.
+ * Exactly `WEEKLY_RELEASE_WINDOW_DAYS` days, because that is the trailing window
+ * the cap is counted across, so one week of the plan is one whole spend of it.
+ *
+ * Both halves of each day, because both spent the week. A card the same walk
+ * later took back went out, stood on the day screen and took its slot; the
+ * ledger the cap is counted against never loses it, so a count that read
+ * `released` alone would report the week as underspent and say the cap had not
+ * been reached.
  *
  * @param season - The plan.
  * @returns The count.
  */
-function releasedInFirstWeek(season: WireSeededSeason): number {
+function handedOverInFirstWeek(season: WireSeededSeason): number {
   return season.days
     .slice(0, WEEKLY_RELEASE_WINDOW_DAYS)
-    .reduce((total, day) => total + day.released.length, 0);
+    .reduce((total, day) => total + day.released.length + day.withdrawn.length, 0);
 }
 
 /** Every job a plan released from a day onward, keyed by the day it landed on. */
@@ -139,7 +146,7 @@ describe('adding a space to a plan already under way', () => {
     // captain settled on 13 August 2026, so counting the whole run would be
     // measuring every week at once. Two beds under one cap release no more than
     // one bed did.
-    expect(releasedInFirstWeek(after)).toBe(cap);
+    expect(handedOverInFirstWeek(after)).toBe(cap);
     expect(fromDay(after, ADDED_ON)).not.toStrictEqual(fromDay(before, ADDED_ON));
   });
 
@@ -253,6 +260,7 @@ describe('a plan rebuilt on a fresher forecast', () => {
       crops: seededCrops(),
       forecast: soaked(wire),
       today: ADDED_ON,
+      answered: new Set(),
     });
   }
 
@@ -279,5 +287,190 @@ describe('a plan rebuilt on a fresher forecast', () => {
     const told = planned(baseline(), [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
 
     expect(reforecast(told).replan).toStrictEqual(told.replan);
+  });
+});
+
+/**
+ * A frost card a fresher forecast overtook, on the device.
+ *
+ * The retirement itself is `supersededWeatherTasks` and is proved in the task
+ * engine. What is proved here is the half only the caller can do: the day the
+ * stale card was released on is behind today, so the replay never emits it and
+ * the rebuild has to take the card out of it. That, and the one card it must
+ * never take out.
+ */
+describe('a frost card a fresher forecast overtook', () => {
+  /** Two days into the plan, which is one night ahead of the rebuild. */
+  const FROSTY_NIGHT = dayAt(2);
+
+  /**
+   * The committed forecast with one frosty night in it, at a stated band.
+   *
+   * @param wire - The season whose forecast is being chilled.
+   * @param band - The band that night carries.
+   * @param probability - How likely the frost is.
+   * @returns The forecast.
+   */
+  function frosty(
+    wire: WireSeededSeason,
+    band: 'elevated' | 'high',
+    probability: number,
+  ): Forecast {
+    return {
+      ...wire.forecast,
+      days: wire.forecast.days.map((day) =>
+        day.date === FROSTY_NIGHT
+          ? { ...day, frost_probability: probability, frost_band: band, temperature_min_c: -1 }
+          : day,
+      ),
+    };
+  }
+
+  /**
+   * One rebuild against a stated band, on a stated day.
+   *
+   * @param wire - The plan as it stands.
+   * @param band - The band the fresh forecast carries.
+   * @param probability - How likely the frost is.
+   * @param today - The day the rebuild happens on.
+   * @param answered - The jobs the gardener has already settled.
+   * @returns The plan to store.
+   */
+  function chilled(
+    wire: WireSeededSeason,
+    band: 'elevated' | 'high',
+    probability: number,
+    today: string,
+    answered: ReadonlySet<string> = new Set(),
+  ): WireSeededSeason {
+    return reforecastSeason({
+      wire,
+      spaces: wire.spaces,
+      crops: seededCrops(),
+      forecast: frosty(wire, band, probability),
+      today,
+      answered,
+    });
+  }
+
+  /** The frost card one day of a plan released, where it released one. */
+  function frostCardOn(wire: WireSeededSeason, date: string) {
+    return wire.days
+      .find((day) => day.date === date)
+      ?.released.find((candidate) => candidate.family === 'frost.protect');
+  }
+
+  /** The plan that first warned about the night, at the elevated band. */
+  const warned = chilled(SEEDED_SEASON, 'elevated', 0.45, FIRST_DAY);
+
+  it('warns about the night on the day it first sees it', () => {
+    expect(frostCardOn(warned, FIRST_DAY)?.urgency).toBe(4);
+  });
+
+  it('takes the stale card off the day it was released on', () => {
+    // That day is behind today, so the replay never emits it and nothing under
+    // `replaySeason` can drop the card. Left in, the gardener would read a
+    // warning naming one band beside its replacement naming another.
+    const sharper = chilled(warned, 'high', 0.75, ADDED_ON);
+
+    expect(frostCardOn(sharper, FIRST_DAY)).toBeUndefined();
+    expect(frostCardOn(sharper, ADDED_ON)?.urgency).toBe(5);
+  });
+
+  it('keeps a card the gardener has already answered, wherever it sits', () => {
+    // The failure this stands against is silent and cannot be undone: the diary
+    // is written from the cards on the days behind today, so dropping one takes
+    // an entry for work the gardener really did off the book for good.
+    const card = frostCardOn(warned, FIRST_DAY);
+    const sharper = chilled(warned, 'high', 0.75, ADDED_ON, new Set([card?.id ?? '']));
+
+    expect(frostCardOn(sharper, FIRST_DAY)?.id).toBe(card?.id);
+  });
+});
+
+describe('a bed the gardener has rested, against the one week they have', () => {
+  /**
+   * The same rebuild resting takes, which is the whole garden and says nothing.
+   *
+   * `restedSeason` is `quietlyRebuilt`, so there is no moved-jobs line to read
+   * and nothing to assert about one: what a rested bed costs the plan is the
+   * work the other beds get back, and that is counted off the days.
+   *
+   * @param wire - The plan as it stands.
+   * @param spaces - Every space the new plan covers, resting ones included.
+   * @param today - The day it is being rebuilt on.
+   * @returns The plan to store.
+   */
+  function rested(
+    wire: WireSeededSeason,
+    spaces: readonly GardenSpace[],
+    today: string,
+  ): WireSeededSeason {
+    return restedSeason({
+      wire,
+      spaces,
+      crops: seededCrops(),
+      forecast: wire.forecast,
+      today,
+      answered: new Set(),
+    });
+  }
+
+  /** The second bed, resting since the day it was rested on. */
+  function atRest(): GardenSpace {
+    return { ...secondBed(), resting_since: ADDED_ON };
+  }
+
+  it('releases nothing at all for it, on any day of the season', () => {
+    const both = planned(baseline(), [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
+    const after = rested(both, [...SEEDED_SEASON.spaces, atRest()], ADDED_ON);
+
+    // The days behind the rebuild keep what they released, because a rebuild
+    // never rewrites a day the gardener has lived through, so the count is
+    // taken from the day the bed went to rest.
+    const stillAsking = after.days
+      .filter((day) => day.date >= ADDED_ON)
+      .flatMap((day) => day.released)
+      .filter((candidate) => candidate.garden_space_id === SECOND_BED);
+    expect(stillAsking).toEqual([]);
+    expect(releasedIn(both, SECOND_BED)).toBeGreaterThan(0);
+  });
+
+  it('gives the week it was spending back to the bed still being tended', () => {
+    // The captain's sentence has two halves and this is the second: "a resting
+    // space generates nothing and spends none of the weekly time budget". The
+    // first half alone would be satisfied by a bed that went quiet and went on
+    // holding a share of the cap, which is exactly what a gardener who rested a
+    // bed would notice and could not name.
+    const both = planned(baseline(), [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
+    const after = rested(both, [...SEEDED_SEASON.spaces, atRest()], ADDED_ON);
+    const tended = SEEDED_SPACE.id;
+
+    const sharing = both.days
+      .filter((day) => day.date >= ADDED_ON)
+      .flatMap((day) => day.released)
+      .filter((candidate) => candidate.garden_space_id === tended).length;
+    const alone = after.days
+      .filter((day) => day.date >= ADDED_ON)
+      .flatMap((day) => day.released)
+      .filter((candidate) => candidate.garden_space_id === tended).length;
+
+    expect(alone).toBeGreaterThan(sharing);
+  });
+
+  it('is the same rebuild in the other direction when the bed starts again', () => {
+    // Nothing about resting is a state the plan has to remember: what makes a
+    // bed rest is a field on the space, and this is the plan drawn on the garden
+    // as it now stands. So starting again is the same call with the field gone.
+    const both = planned(baseline(), [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
+    const asleep = rested(both, [...SEEDED_SEASON.spaces, atRest()], ADDED_ON);
+    const awake = rested(asleep, [...SEEDED_SEASON.spaces, secondBed()], ADDED_ON);
+
+    expect(
+      awake.days
+        .filter((day) => day.date >= ADDED_ON)
+        .flatMap((day) => day.released)
+        .filter((candidate) => candidate.garden_space_id === SECOND_BED).length,
+    ).toBeGreaterThan(0);
   });
 });

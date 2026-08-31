@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  ADDING_A_SPACE_IS_PAID,
-  CONTAINER_ROOM_NOTE,
-  PLANTING_ROOM_NOTE,
-  capHeading,
-  roomHeading,
-} from './copy';
+import * as COPY from './copy';
+import { capHeading, roomHeading } from './copy';
 
 /**
  * Every sentence the caps say, held to the voice rules.
@@ -18,11 +13,27 @@ import {
  * and a shop outright.
  */
 
-/** Every sentence this module can say, with the numbers filled in. */
+/**
+ * Every sentence this module can say, with the numbers filled in.
+ *
+ * The fixed ones are swept off the module rather than listed, so a sentence
+ * added to `copy.ts` is gated by the fact of being exported. It was a hand-kept
+ * list until 25 August 2026 and `GROWING_MORE_IS_PAID` had been off it since the
+ * day it was written, so the plant flow's own refusal was ungated for nine days;
+ * the container one added beside it would have gone the same way.
+ *
+ * The two that take a figure cannot be swept, because a function has no sentence
+ * until it is called, so each is called at every ceiling this product sets.
+ *
+ * The namespace is widened to `unknown` first because every fixed sentence is a
+ * literal type, so the union of what this module exports is those literals and
+ * the two functions rather than `string`, and a `value is string` guard cannot
+ * narrow that.
+ */
+const EXPORTED: readonly unknown[] = Object.values(COPY);
+
 const EVERY_SENTENCE: readonly string[] = [
-  ADDING_A_SPACE_IS_PAID,
-  CONTAINER_ROOM_NOTE,
-  PLANTING_ROOM_NOTE,
+  ...EXPORTED.filter((value): value is string => typeof value === 'string'),
   capHeading('spaces', 1),
   capHeading('containers', 3),
   capHeading('plantings', 10),

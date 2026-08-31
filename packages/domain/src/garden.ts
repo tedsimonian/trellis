@@ -292,6 +292,91 @@ export function mediaForContainer(
   return MEDIA_BY_CONTAINER_KIND[kind].filter((medium) => allowed.includes(medium));
 }
 
+/**
+ * The container kinds whose recorded volume is a box the product measured.
+ *
+ * Onboarding asks a bed for a length and a width and asks no other kind for
+ * either, because a bed is the one container whose volume follows from figures
+ * a gardener can state; `bedVolumeLitres` below is that multiplication and
+ * `bedGrowingAreaCm2` is the same relation read back the other way. A pot is
+ * round and tapered and a bag slumps, so neither states a volume at all and
+ * neither has a growing area anything here could recover from one.
+ *
+ * Open ground is a bed on the same reading: the gardener states how much of it
+ * they are gardening, and that rectangle is what the plants stand in.
+ */
+export const BED_CONTAINER_KINDS: readonly ContainerKind[] = ['ground', 'raised_bed'];
+
+/**
+ * Whether this kind of container is a box, so its length and width are asked
+ * and its volume is those two multiplied by its depth.
+ *
+ * One definition, read by onboarding to decide which questions to ask and by
+ * `bedGrowingAreaCm2` to decide whether a recorded volume can be divided back
+ * into an area. Two definitions would let the flow write a volume the reader
+ * refused to read.
+ *
+ * @param kind - The kind of container.
+ * @returns Whether it is a bed.
+ */
+export function isBedKind(kind: ContainerKind): boolean {
+  return BED_CONTAINER_KINDS.includes(kind);
+}
+
+/** Cubic centimetres in a litre. */
+const CUBIC_CM_PER_LITRE = 1000;
+
+/**
+ * How much a bed of these three dimensions holds, in litres.
+ *
+ * A rectangular box, which is what a raised bed is. It is the one container
+ * whose volume the product can compute rather than guess at, so it is the one
+ * container a volume is written for; `containers.volume_l` is optional in the
+ * schema and absent means nobody knows, which for a pot is the truth. The
+ * design system's card says a container's volume "follows from the kind and the
+ * depth" and names no relation it follows by, and inventing one would be
+ * inventing a number.
+ *
+ * @param lengthCm - The length figure, in centimetres.
+ * @param widthCm - The width figure, in centimetres.
+ * @param depthCm - The depth figure, in centimetres.
+ * @returns The volume in litres.
+ */
+export function bedVolumeLitres(lengthCm: number, widthCm: number, depthCm: number): number {
+  return (lengthCm * widthCm * depthCm) / CUBIC_CM_PER_LITRE;
+}
+
+/**
+ * The ground a container offers plants, in square centimetres, or null where the
+ * record states nothing that could answer.
+ *
+ * The exact inverse of `bedVolumeLitres`, which is what makes this a reading of
+ * the container's own dimensions rather than an estimate: the volume written for
+ * a bed is its length by its width by its depth, so dividing that volume by that
+ * same depth gives back the length by the width and nothing has been guessed at
+ * on the way. It is multiplied by `quantity` because one record stands for as
+ * many identical containers as the gardener said, exactly as `fillVolume` in the
+ * task engine already reads it.
+ *
+ * Null for every other kind of container, and for a bed that carries no volume.
+ * A pot's volume is not a box, so dividing it by the depth would give a rim area
+ * nobody measured, and a container that states no volume states no area either.
+ * Null means "the product cannot read this", never nought.
+ *
+ * @param container - The container.
+ * @returns The area in square centimetres, or null.
+ */
+export function bedGrowingAreaCm2(container: {
+  readonly kind: ContainerKind;
+  readonly depth_cm: number;
+  readonly volume_l?: number | undefined;
+  readonly quantity: number;
+}): number | null {
+  if (!isBedKind(container.kind)) return null;
+  if (container.volume_l === undefined) return null;
+  return ((container.volume_l * CUBIC_CM_PER_LITRE) / container.depth_cm) * container.quantity;
+}
+
 /** The thing the plants are in: what it is, how deep it is, and what fills it. */
 export const containerSchema = z.strictObject({
   id: z.string().min(1),
@@ -303,6 +388,23 @@ export const containerSchema = z.strictObject({
    * rather than a warning: a radish in a 5 cm tray does not grow a radish.
    */
   depth_cm: z.number().positive(),
+  /**
+   * How long one of these is, in centimetres, or absent where nobody was asked.
+   *
+   * Onboarding has always asked how long and how wide a bed is, multiplied both
+   * by the depth into `volume_l` and thrown the two answers away, so no surface
+   * could state a size back to a gardener and no surface could let them correct
+   * one. `garden-containers.html` draws a row for each of the three, so the two
+   * that were discarded are kept from 24 August 2026.
+   *
+   * Optional, and absent means nobody was asked rather than meaning nothing: a
+   * pot and a grow bag are never asked, because neither is a box a length and a
+   * width describe, and no container described before that day was either. That
+   * is the same reading `already_filled` below takes.
+   */
+  length_cm: z.number().positive().optional(),
+  /** How wide one of these is, in centimetres, on the same terms as the length. */
+  width_cm: z.number().positive().optional(),
   volume_l: z.number().positive().optional(),
   /**
    * What the container is actually filled with.
@@ -313,9 +415,91 @@ export const containerSchema = z.strictObject({
    * on the container where a wrong assumption costs the crop.
    */
   growing_medium: growingMediumSchema.optional(),
+  /**
+   * Whether the container already holds its fill, as the gardener answered when
+   * they added it.
+   *
+   * A different question from `growing_medium`, which says *what* is in it. A
+   * gardener knows perfectly well whether the bed is full and very often could
+   * not name the mix, so asking for the value in order to learn the fact would
+   * be asking the harder question to answer the easier one. The captain's
+   * decision of 24 August 2026 asks for the fact: "Whether a container is
+   * already filled. Asked when the container is added, correctable afterwards.
+   * Today this is a constant, which is why the app asks a gardener to fill a bed
+   * that is already full."
+   *
+   * Optional, and absent means nobody has said. That is what every container
+   * written before this field existed carries, and it resolves to exactly the
+   * behaviour those gardens already had: the fill job is raised, because a
+   * container the product has never been told about is a container it cannot
+   * claim is full. Defaulting it either way would be the product inventing user
+   * context, which is the same refusal `growing_medium` above makes.
+   *
+   * `fillVolume` in the task engine is the one reader, and it reads this beside
+   * the medium: a container that records what is in it is a container that is
+   * filled, and a container that says it is filled is one too.
+   */
+  already_filled: z.boolean().optional(),
+  /**
+   * The day the gardener rested this container, or absent while they are
+   * tending it.
+   *
+   * The same field `garden_spaces.resting_since` is, one level down, and it
+   * means exactly the same thing: nothing standing in it is planned for, and
+   * none of the gardener's week is spent on it. The captain settled it on 25
+   * August 2026, because a gardener with one bed of eight containers who has
+   * finished with two of them had no way at all to say so.
+   *
+   * `resolvePlantings` in the task engine is the one reader that matters. It
+   * drops every planting standing here before a single rule runs, so a resting
+   * container proposes nothing rather than proposing work that is filtered
+   * somewhere downstream, which is what keeps it out of the weekly count without
+   * the count having to know about resting. That is the same argument
+   * `isResting` makes for the bed.
+   *
+   * It is not archiving. `archived_at` writes the plants out as `removed` and
+   * cannot take the last container in a bed; this moves nothing and refuses
+   * nothing, and one press starts it again.
+   */
+  resting_since: z.string().min(1).optional(),
   quantity: z.number().int().positive(),
 });
 export type Container = z.infer<typeof containerSchema>;
+
+/**
+ * Whether the product is planning anything for this container.
+ *
+ * One reading of the container's own `resting_since`, so nothing anywhere else
+ * compares that field against `undefined` for itself. It is deliberately not the
+ * same function as `isResting`: the two fields sit on different rows, a bed can
+ * rest while its containers do not, and reading one through the other is how two
+ * surfaces come to disagree about which of them the gardener rested.
+ *
+ * @param container - The container.
+ * @returns True where the gardener has rested it.
+ */
+export function isContainerResting(container: Pick<Container, 'resting_since'>): boolean {
+  return container.resting_since !== undefined;
+}
+
+/**
+ * The container, rested from a day, or being tended again.
+ *
+ * Takes the day rather than only ever moving forward, for the reason
+ * `withResting` does: a gardener rests a container in May, starts it again in
+ * June and may rest it again in August, and each of those is the true answer at
+ * the time.
+ *
+ * @param container - The container.
+ * @param on - The day it was rested, as `YYYY-MM-DD`, or null to tend it again.
+ * @returns The container, or the same one where nothing moved.
+ */
+export function withContainerResting(container: Container, on: string | null): Container {
+  const next = on ?? undefined;
+  if (container.resting_since === next) return container;
+  if (next === undefined) return withoutTheKey(container, 'resting_since');
+  return { ...container, resting_since: next };
+}
 
 /**
  * What the user told us about their greenhouse.
@@ -525,6 +709,53 @@ export const plantingSchema = z.strictObject({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
+  /**
+   * How many picking jobs in a row the gardener has answered *I did not*.
+   *
+   * On a picking job that answer means the gardener went out to pick and there
+   * was nothing to pick, so a run of them is the gardener saying so more than
+   * once. `voice-is-it-finished.html` makes three of them in a row one of the
+   * two triggers for asking whether the crop is finished, and the captain
+   * settled the figure on 24 August 2026: **three, counted by the gardener's own
+   * answers rather than by elapsed time**. One would fire on a bad week, and a
+   * count of days would fire on a crop between flushes.
+   *
+   * In a row, so a picking the gardener really did pick something on puts it
+   * back to nought. Zero is the normal state and means the last trip out was not
+   * empty-handed, which is also what a plant nobody has picked from yet carries.
+   *
+   * It is stored rather than counted off the answer log because the log is a
+   * fact about a device and the rules are asked on a server: `GenerationContext`
+   * carries no answers at all, and the account is the only thing both a scheduled
+   * pass and a second handset can read. That is the same argument
+   * `hardening_off_days_done` above makes for the same shape.
+   *
+   * `plantings.empty_handed_pickings` is where it lives, as of
+   * `0038_when_a_crop_is_finished.sql`.
+   */
+  empty_handed_pickings: z.number().int().nonnegative().default(0),
+  /**
+   * The day the gardener last answered *There is more to come*, as a calendar
+   * date. Absent means they have never been asked, or have never said it.
+   *
+   * **One date moving one way**, which is the shape `voice-is-it-finished.html`
+   * asks for by name: "a gardener who says a crop is still going and is asked
+   * again three days later has been told the product was not listening." So the
+   * answer is kept rather than being a press that settles one card, and it is
+   * what silences the picking-period trigger for good: the calendar has nothing
+   * further to say about a crop the gardener has already contradicted it about.
+   * The empty-handed run is what can ask again, and it starts again from nought.
+   *
+   * Forward only, like `last_watered_on` above and for the same reason: an
+   * answer log replayed in any order has to land on one day.
+   *
+   * `plantings.still_picking_said_on` is where it lives, as of
+   * `0038_when_a_crop_is_finished.sql`.
+   */
+  still_picking_said_on: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
   /** Which year of a perennial's life this is. Always 1 for an annual. */
   planting_year_index: z.number().int().positive().default(1),
   /**
@@ -683,6 +914,87 @@ export function withShadeUp(planting: Planting, until: string): Planting {
   return { ...planting, shade_up_until: until };
 }
 
+/**
+ * The planting with the settled length of its empty-handed run on it.
+ *
+ * A run of trips out with nothing to pick is one of the two triggers for asking
+ * whether the crop is finished; see `empty_handed_pickings` above for the
+ * captain's figure and why it is a count of answers rather than of days.
+ *
+ * **The settled figure and never an increment**, which is the rule
+ * `set_hardening_progress` already keeps for the other count on this row: the
+ * device folds its whole append-only answer log into one number and states it,
+ * so replaying that log lands where a morning at a time lands and a send that
+ * did not reach the account leaves nothing double-counted.
+ *
+ * **In a row is the whole of the measure**, so the fold behind this puts it back
+ * to nought on a picking the gardener really picked something on. A crop between
+ * flushes is exactly the case the captain's decision names, and it is that reset
+ * which keeps it from being read as a crop that has stopped.
+ *
+ * Unbounded on purpose. The trigger reads *at least* the threshold, so a
+ * gardener who goes on answering while the question waits on the day's caps is
+ * still counted honestly, and nothing has to decide what a count past the
+ * threshold would mean.
+ *
+ * @param planting - The planting the count sits on.
+ * @param run - How many trips out in a row found nothing, as the log states it.
+ * @returns The planting, or the same one where it already held that figure.
+ */
+export function withEmptyHandedRun(planting: Planting, run: number): Planting {
+  if (planting.empty_handed_pickings === run) return planting;
+  return { ...planting, empty_handed_pickings: run };
+}
+
+/**
+ * The planting with the day the gardener said there was more to come on it.
+ *
+ * Forward only, like `withWatering` and `withShadeUp` above, and it puts the
+ * empty-handed run back to nought in the same move: the gardener has just said
+ * the crop is still going, so the three trips out that produced the question
+ * have been answered and counting them again would ask the same question twice
+ * off the same evidence.
+ *
+ * @param planting - The planting the day sits on.
+ * @param on - The day the gardener said it, as a calendar date.
+ * @returns The planting, or the same one where it already knew a later day.
+ */
+export function withMorePickingToCome(planting: Planting, on: string): Planting {
+  if (on <= (planting.still_picking_said_on ?? '')) return planting;
+  return { ...planting, still_picking_said_on: on, empty_handed_pickings: 0 };
+}
+
+/**
+ * The planting standing in another container.
+ *
+ * The whole of what moving a crop writes. `container_id` is the one column that
+ * says where a plant lives, so every rule that reads the container reads it
+ * through this field and nothing has to be told twice: the watering card states
+ * a depth over the container the plant is in, the frost card names the container
+ * it covers, `plantCountFor` divides the container's own ground between the
+ * plantings standing in it, and the fill job is raised against the container a
+ * crop is about to go into.
+ *
+ * **A move is not an ending and it is not destructive**, which is why nothing
+ * else on the row moves with it. The plant is the same plant: it keeps its
+ * status, its stage, the day it was sown, the day it was last watered, how far
+ * its hardening-off run has come and everything the gardener has ever said about
+ * it. Only where it is standing has changed, and it can be moved again.
+ *
+ * A move to the container it is already in hands the same planting back, which
+ * is the rule every writer on this row keeps: an answer that changes nothing
+ * writes nothing, so a replayed answer log and a request that landed twice both
+ * cost nothing.
+ *
+ * @param planting - The planting being moved.
+ * @param containerId - The container it now stands in.
+ * @returns The planting, or the same one where it was already there.
+ */
+export function withContainer(planting: Planting, containerId: string): Planting {
+  if (planting.container_id === containerId) return planting;
+  return { ...planting, container_id: containerId };
+}
+
 export function withSupplyMark(
   planting: Planting,
   supply: SupplyKind,
@@ -728,6 +1040,66 @@ const spaceShapeSchema = z.strictObject({
   grow_light: growLightSchema,
   greenhouse: greenhouseProfileSchema.optional(),
   greenhouse_readings: z.array(greenhouseReadingSchema).default([]),
+  /**
+   * The day the gardener rested this bed, or absent while they are tending it.
+   *
+   * The captain's decision of 24 August 2026: "a paused space generates nothing
+   * and spends none of the weekly time budget". `garden-paused-space.html` calls
+   * that resting, because a gardener rests a bed and a product pauses a record,
+   * and it is emphatic about the three things resting is not: not archiving, not
+   * deleting and not hiding. The bed is drawn everywhere a bed is drawn, the
+   * plants in it go on growing, and the diary keeps everything that happened.
+   * The only thing that stops is the product asking anything of it.
+   *
+   * One date and not a flag, so every surface reads one field and no two of them
+   * can disagree about the state; the band on the bed states the day, which is
+   * what a gardener who does not remember doing it needs. `generateCandidates`
+   * is the one reader that matters: a resting space produces no candidate at
+   * all rather than producing candidates that are then filtered, which is what
+   * keeps it out of the weekly count without the count having to know about
+   * resting.
+   */
+  resting_since: z.string().min(1).optional(),
+  /**
+   * The day the product last offered to rest this bed, or absent where it never
+   * has.
+   *
+   * `scenario-offer-to-pause.html`: the offer is drawn on the first day the
+   * condition is met and then not again, "in the same one-value-moving-one-way
+   * shape the plan-moved line uses". A gardener who ignores it has answered *not
+   * now*, and the offer comes back only after another whole stretch of silence
+   * measured from this day.
+   */
+  rest_offered_on: z.string().min(1).optional(),
+  /**
+   * The day the gardener last said they are still tending this bed, or absent
+   * where they never have.
+   *
+   * Stored because keeping a bed is an answer rather than the absence of one:
+   * "a gardener who says they are still tending a bed and is asked again seven
+   * days later has been told the product was not listening."
+   */
+  still_tending_said_on: z.string().min(1).optional(),
+  /**
+   * The day the product rested this bed itself, or absent where the rest is the
+   * gardener's own.
+   *
+   * The captain asked for it on 25 August 2026: after a long enough absence the
+   * product may rest a bed rather than go on planning against a garden nobody
+   * has looked at, "and then you will need follow up questions after an unpause,
+   * to make sure we leave off where the current state of the garden is".
+   *
+   * A rest the product chose and a rest the gardener chose are the same silence
+   * and not the same answer, so this is what tells them apart on every surface
+   * that draws one. It carries the second half too: while it is here the gardener
+   * has not yet said what they came back to, so the day still owes them the
+   * question. Answering it either way clears this and leaves `resting_since`
+   * saying whatever the answer made true.
+   *
+   * `rest-while-away.ts` in the app is the whole of the rule, and
+   * `0044_resting_one_container_and_coming_back.sql` is the column.
+   */
+  rested_while_away_on: z.string().min(1).optional(),
   containers: z.array(containerSchema).min(1),
   plantings: z.array(plantingSchema).default([]),
 });
@@ -795,4 +1167,132 @@ function checkPlantingContainers(space: RefinedSpace, ctx: z.RefinementCtx): voi
       });
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// A bed at rest.
+// ---------------------------------------------------------------------------
+
+/**
+ * Whether the product is planning anything for this bed.
+ *
+ * One reading of `resting_since`, so nothing anywhere else compares that field
+ * against `undefined` for itself. The generator, the drawing, the index row, the
+ * carousel card and the offer all ask this.
+ *
+ * @param space - The garden space.
+ * @returns True where the gardener has rested it.
+ */
+export function isResting(space: Pick<GardenSpace, 'resting_since'>): boolean {
+  return space.resting_since !== undefined;
+}
+
+/**
+ * The bed, rested from a day, or being tended again.
+ *
+ * Resting is the one answer on a space that really does move both ways, which
+ * is why this takes the day rather than only ever moving forward like the two
+ * below it: a gardener rests a bed in May, starts it again in June and may rest
+ * it again in August, and each of those is the true answer at the time.
+ *
+ * @param space - The garden space.
+ * @param on - The day it was rested, as `YYYY-MM-DD`, or null to tend it again.
+ * @returns The space, or the same one where nothing moved.
+ */
+export function withResting<T extends GardenSpace>(space: T, on: string | null): T {
+  const next = on ?? undefined;
+  // The gardener has answered, so the rest is theirs whichever way they answered
+  // it and the product's own mark goes with the answer. This is the device's
+  // half of what `set_space_resting` does in one statement; see the migration.
+  // Asked first rather than stripped unconditionally, because a bed with no mark
+  // on it and no day to move has to be handed straight back: the same answer
+  // arriving twice must change nothing at all, which is what stops a second send
+  // rebuilding the whole season.
+  const answered = wasRestedWhileAway(space) ? withoutTheKey(space, 'rested_while_away_on') : space;
+  if (answered.resting_since === next) return answered;
+  if (next === undefined) return withoutTheKey(answered, 'resting_since');
+  return { ...answered, resting_since: next };
+}
+
+/**
+ * Whether the product rested this bed itself and has not been told what the
+ * gardener came back to.
+ *
+ * One reading of `rested_while_away_on`, and the only question any surface asks
+ * of that field. It says two things at once and both of them are the same fact:
+ * the rest was the product's rather than the gardener's, and the coming-back
+ * question is still owed.
+ *
+ * @param space - The garden space.
+ * @returns True where the product rested it and nobody has answered since.
+ */
+export function wasRestedWhileAway(space: Pick<GardenSpace, 'rested_while_away_on'>): boolean {
+  return space.rested_while_away_on !== undefined;
+}
+
+/**
+ * The bed, rested by the product on a day the gardener was not there.
+ *
+ * **A bed that is already resting is handed straight back**, which is the guard
+ * that makes this safe to run on every launch and is the same guard
+ * `record_rest_while_away` keeps: a bed the gardener rested in May keeps their
+ * day and stays theirs, and a bed the product has already rested is not
+ * re-dated by a second run.
+ *
+ * @param space - The garden space.
+ * @param on - The day the product rested it, as `YYYY-MM-DD`.
+ * @returns The bed, or the same one where it was already resting.
+ */
+export function withRestedWhileAway<T extends GardenSpace>(space: T, on: string): T {
+  if (isResting(space)) return space;
+  return { ...space, resting_since: on, rested_while_away_on: on };
+}
+
+/**
+ * The same object with one optional key gone rather than set to nothing.
+ *
+ * Absent and `undefined` are two different things here: every garden shape is a
+ * strict schema with `exactOptionalPropertyTypes` over it, so a key present and
+ * holding nothing fails to parse where an absent one is simply unanswered.
+ * Rebuilding the object is what removes it, because a destructured rest binding
+ * leaves a name nothing reads and mutating the argument would be worse.
+ *
+ * @param held - The object.
+ * @param key - The key to leave out.
+ * @returns The object without it.
+ */
+function withoutTheKey<T extends object>(held: T, key: string): T {
+  return Object.fromEntries(Object.entries(held).filter(([name]) => name !== key)) as T;
+}
+
+/**
+ * The bed, with the day the product last offered to rest it.
+ *
+ * Forward only, for the reason `withShadeUp` is: the offer is said once and
+ * comes back only after another whole stretch counted from this day, so an
+ * earlier day arriving late must not pull the reckoning back and ask again.
+ *
+ * @param space - The garden space.
+ * @param on - The day the offer was drawn, as `YYYY-MM-DD`.
+ * @returns The space, or the same one where it already knew a later day.
+ */
+export function withRestOffered<T extends GardenSpace>(space: T, on: string): T {
+  if (on <= (space.rest_offered_on ?? '')) return space;
+  return { ...space, rest_offered_on: on };
+}
+
+/**
+ * The bed, with the day the gardener last said they are still tending it.
+ *
+ * Forward only, for the same reason the day above is. Keeping a bed is an
+ * answer rather than the absence of one, and this is what stops the offer coming
+ * back next week to a gardener who has already said they are still there.
+ *
+ * @param space - The garden space.
+ * @param on - The day they said so, as `YYYY-MM-DD`.
+ * @returns The space, or the same one where it already knew a later day.
+ */
+export function withStillTending<T extends GardenSpace>(space: T, on: string): T {
+  if (on <= (space.still_tending_said_on ?? '')) return space;
+  return { ...space, still_tending_said_on: on };
 }

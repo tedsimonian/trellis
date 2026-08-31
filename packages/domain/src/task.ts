@@ -42,6 +42,29 @@ export interface Justification {
 export type SlotValue = string | number | boolean;
 
 /**
+ * The slots whose value a person supplied rather than this product writing it.
+ *
+ * Every other slot is a figure off a curated crop record, a date, a count, or a
+ * name off the catalogue: `plant_name` is `crop.common_name`, which only
+ * `pnpm crops:publish` writes. `container_label` is the gardener's own, written
+ * through `set_container_label`, and the generator copies it onto a candidate
+ * for every sowing, watering, thinning and picking job it raises.
+ *
+ * It is stated here beside `SlotValue` because it is a fact about what a slot
+ * carries rather than about any one reader of it, and both readers are outside
+ * this package: `packages/agent` marks these values where it writes them into a
+ * prompt, and the generator in `packages/task-engine` is what fills them.
+ *
+ * A list rather than a total record, because slot names are open: a template
+ * declares its own and no closed vocabulary bounds them. What keeps the list
+ * honest is a sweep rather than the compiler, in
+ * `apps/engine/src/pipeline/gardener-text-is-marked.test.ts`, which runs the
+ * real generator over a garden whose every gardener-owned field carries a
+ * sentinel and refuses to find one outside a mark.
+ */
+export const GARDENER_TYPED_SLOTS: ReadonlySet<string> = new Set(['container_label']);
+
+/**
  * What the deterministic generator produces.
  *
  * A candidate carries no language at all: a template identifier, slot values
@@ -75,7 +98,10 @@ export interface TaskCandidate {
    * A claim rather than a note: the validator waives the family's window floor
    * for a candidate that carries it, and enforces the floor for one that does
    * not. A sowing job offered two days before its sowing window shuts carries a
-   * two-day window and says so here; every other job omits the field.
+   * two-day window and says so here, and a frost card raised inside the last
+   * `WINDOW_BOUNDS_BY_FAMILY['frost.protect'].minHours` of the day the frost
+   * falls on carries whatever is left of that day; every other job omits the
+   * field.
    *
    * See `MIN_BAND_CLAMPED_WINDOW_HOURS` for why the shorter job is offered at
    * all rather than withheld.
@@ -93,11 +119,7 @@ export interface JudgedCandidate {
 }
 
 /**
- * A released task.
- *
- * Immutable except for `status` and `status_changed_at`, enforced in the
- * database by a column grant, a row trigger and an append-only event log rather
- * than by convention in application code.
+ * The words one task is drawn in.
  *
  * Six copy fields, because the product draws the task in four places. The
  * headline and the card body are the task card, and the design system caps the
@@ -115,17 +137,15 @@ export interface JudgedCandidate {
  * The sixth belongs to the detail view, which is the fourth place, and it is the
  * only one that describes the future: what the gardener should be able to see
  * once the job has worked.
+ *
+ * **It is a shape rather than a store**, which is the whole of amendment A6
+ * said about a task. Every one of the six is written from a template and the
+ * task's own `slot_values`, so any of them can be written again from the same
+ * figures at the moment somebody is told it. `tasks` carries a copy of all six
+ * because `promote_candidate` writes them, and that copy is a record of what a
+ * card said rather than the source of what it says.
  */
-export interface Task {
-  readonly id: string;
-  readonly garden_space_id: string;
-  readonly planting_id: string | null;
-  /** The task this one asks about, or null. See `TaskCandidate.subject_task_id`. */
-  readonly subject_task_id: string | null;
-  readonly candidate_id: string;
-  readonly template_id: string;
-  readonly slot_values: Readonly<Record<string, SlotValue>>;
-  readonly crop_version: number | null;
+export interface TaskCopy {
   /** The card's first line, under `renderRule.taskHeadlineMaxChars`. */
   readonly headline: string;
   /** The one line of instruction the card shows, under `renderRule.cardBodyMaxChars`. */
@@ -153,6 +173,36 @@ export interface Task {
    * and no window bar, card body or diary line answers that.
    */
   readonly success_criterion: string;
+}
+
+/**
+ * The figures a task's own words are written from. Anything task-shaped will do.
+ *
+ * The pair `retell` in `@trellis/task-engine` reads, and the pair a released
+ * task carries alongside the sentences those two produced. A caller that has
+ * these two has everything it needs to say what the job is, so it never has to
+ * reach for the stored sentence.
+ */
+export interface TaskFigures {
+  readonly template_id: string;
+  readonly slot_values: Readonly<Record<string, SlotValue>>;
+}
+
+/**
+ * A released task.
+ *
+ * Immutable except for `status` and `status_changed_at`, enforced in the
+ * database by a column grant, a row trigger and an append-only event log rather
+ * than by convention in application code.
+ */
+export interface Task extends TaskCopy, TaskFigures {
+  readonly id: string;
+  readonly garden_space_id: string;
+  readonly planting_id: string | null;
+  /** The task this one asks about, or null. See `TaskCandidate.subject_task_id`. */
+  readonly subject_task_id: string | null;
+  readonly candidate_id: string;
+  readonly crop_version: number | null;
   readonly urgency: Urgency;
   readonly weather_dependent: boolean;
   readonly window_start: Date;

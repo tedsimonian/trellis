@@ -115,6 +115,13 @@ jobs:
       - name: Check the generated third-party notices
         run: pnpm run notices:check
 
+      # Every season-simulator figure the repository quotes in prose, re-measured
+      # against the arms that produce it. The instrument had no way to say a
+      # figure had gone stale, so three of them did, silently, and one of those
+      # was stale on the day it was written down. See `tools/simulator-figures`.
+      - name: Check the quoted simulator figures
+        run: pnpm run figures:check
+
       - name: Typecheck
         run: pnpm run typecheck
 

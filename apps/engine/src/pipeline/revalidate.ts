@@ -1,5 +1,12 @@
-import type { Task, TaskCandidate } from '@trellis/domain';
-import { TEMPLATES_BY_ID, type HeldCandidate } from '@trellis/task-engine';
+import type { GardenSpace, StatusReason, Task, TaskCandidate } from '@trellis/domain';
+import {
+  TEMPLATES_BY_ID,
+  frostNightHasGone,
+  supersededWeatherTasks,
+  supersessionsHonoured,
+  unjustifiedWeatherTasks,
+  type HeldCandidate,
+} from '@trellis/task-engine';
 
 /**
  * Window revalidation: re-testing every open task's own precondition against
@@ -11,41 +18,56 @@ import { TEMPLATES_BY_ID, type HeldCandidate } from '@trellis/task-engine';
  * and immutability forbids rewording it, so the only honest move is to cancel
  * it and let a later pass issue a new one.
  *
- * **Nothing here re-implements a rule.** The test of whether a precondition
- * still holds is the generator run the pass has already done: the generator is a
- * pure function of the assembled context, so running it against today's
- * forecast asks exactly "would this job be proposed now". A weather-dependent
- * task the generator no longer proposes has lost the weather that justified it.
- * The generator reads nothing about which tasks are open, so a task cannot
- * suppress its own re-proposal and cancel itself.
+ * **Nothing here re-implements a rule**, and since 29 August 2026 nothing here
+ * holds either of the two judgements. Both live in the task engine, because the
+ * device replay has to reach the same garden with no `tasks` table to cancel
+ * anything in, and two spellings of one question is how the two ends come apart.
  *
- * Only weather-dependent tasks are tested, which is section 5.4's own table:
- * every weather-independent family's "invalidated by" column reads "nothing
- * weather-related", so re-testing one would cancel a sowing job because the
- * gardener moved a planting on.
+ * `unjustifiedWeatherTasks` is the first of them: a weather-dependent task the
+ * generator no longer proposes has lost the weather that justified it. Only
+ * weather-dependent tasks are tested, which is section 5.4's own table.
+ *
+ * **A job can also stop being justified in the shape it was written**, which is
+ * the second judgement and is the two weather interrupts. A frost window closes
+ * on the frosty night and a heat window on the last hot day, so one card spans
+ * the whole event and cannot be reworded; a card whose event or band has moved
+ * under it is retired here and the fresh one is promoted in the same pass.
+ * `supersededWeatherTasks` is that judgement.
+ *
+ * **What comes out of here is a proposal and never a write.** The gardener must
+ * never hold two cards about one night, and never fewer than one, so a
+ * supersession may only be filed once its replacement is really on their
+ * screen: `cancellationsToFile` is where that is settled, after promotion, and
+ * a replacement that did not survive leaves the stale card standing and files
+ * nothing.
  */
 
 /** What the diary says when the generator held the rule and gave no reason of its own. */
 const UNSTATED_REASON = 'the weather that justified it has changed';
+
+/** What the log records for a frost card a sharper one replaced. */
+const SUPERSEDED_REASON = 'the forecast moved, so a newer warning names the night';
 
 /** One open task the pass has decided is no longer justified. */
 export interface Cancellation {
   readonly task: Task;
   /** The generator's own words for why it declined to propose the job today. */
   readonly reason: string;
+  /**
+   * The typed fact behind it, which is what the cancel rate is counted on.
+   *
+   * Two of them, and they are different events rather than two words for one.
+   * `precondition_false` is a job that stopped being needed and the diary says
+   * the work was cancelled. `superseded_by_new_task` is a job that is still
+   * needed and is being restated, so the book must not release the gardener
+   * from doing it; see `supersededLines`.
+   */
+  readonly statusReason: Extract<StatusReason, 'precondition_false' | 'superseded_by_new_task'>;
 }
 
 /** The family a template belongs to, or null where the catalogue has never heard of it. */
 function familyOf(templateId: string): string | null {
   return TEMPLATES_BY_ID.get(templateId)?.family ?? null;
-}
-
-/** Whether today's candidates still hold this job for this planting. */
-function stillProposed(task: Task, candidates: readonly TaskCandidate[]): boolean {
-  return candidates.some(
-    (candidate) =>
-      candidate.planting_id === task.planting_id && candidate.template_id === task.template_id,
-  );
 }
 
 /** What the generator said when it declined to propose this job, in its own words. */
@@ -63,23 +85,104 @@ function heldReasonFor(task: Task, held: readonly HeldCandidate[]): string {
  *
  * A task whose window has already closed is left alone. It is not a task the
  * forecast can invalidate any more, it is a task nobody answered, and the expiry
- * sweep is what says so.
+ * sweep is what says so. A frost card whose night has gone is that same task
+ * even where its window has hours of UTC left on it, which is what `today` is
+ * read for.
  *
+ * @param space - The space both the tasks and the candidates belong to.
  * @param openTasks - Every task still released in the space.
  * @param candidates - What the generator proposes today, before validation.
  * @param held - Every rule that declined to propose today, and why.
  * @param at - The instant the pass is running at.
+ * @param today - The garden's own calendar day, as `YYYY-MM-DD`.
  * @returns The tasks to cancel, with the reason to file against each.
  */
 export function revalidate(
+  space: GardenSpace,
   openTasks: readonly Task[],
   candidates: readonly TaskCandidate[],
   held: readonly HeldCandidate[],
   at: Date,
+  today: string,
 ): readonly Cancellation[] {
-  const stillOpen = openTasks.filter((task) => task.window_end.getTime() >= at.getTime());
-  const lost = stillOpen.filter(
-    (task) => task.weather_dependent && !stillProposed(task, candidates),
+  // Two readings of "still open" and both have to hold, because the instant one
+  // cannot see the end of a frost card's night. A frost window ends at the UTC
+  // end of the frosty day while this pass runs at five where the garden is, so
+  // west of UTC+5 the instant is already past the window's end and the spent
+  // card drops out on its own, and from UTC+5 east it is not and the card sat
+  // here claiming to be live. Both of the retirements below then reached it: the
+  // forecast no longer justifies last night's frost, so it was cancelled as a
+  // precondition that stopped holding, and where another frost was coming it
+  // was retired in favour of that one instead. The gardener may well have
+  // covered the plants, and either retirement takes the question of whether
+  // they did away with the card.
+  const stillOpen = openTasks.filter(
+    (task) => task.window_end.getTime() >= at.getTime() && !frostNightHasGone(task, today),
   );
-  return lost.map((task) => ({ task, reason: heldReasonFor(task, held) }));
+  const lost = unjustifiedWeatherTasks(space, stillOpen, candidates, today);
+  // Screened through this module's own lookup, which answers null rather than
+  // raising. A stored task can name a template the catalogue no longer holds,
+  // which is what that lookup exists to say, and this judgement is made before
+  // any write in the pass, so one such row would end the whole pass with
+  // nothing done.
+  const known = stillOpen.filter((task) => familyOf(task.template_id) !== null);
+  const superseded = supersededWeatherTasks(space, known, candidates);
+  return [
+    ...lost.map((task) => ({
+      task,
+      reason: heldReasonFor(task, held),
+      statusReason: 'precondition_false' as const,
+    })),
+    ...superseded.map((task) => ({
+      task,
+      reason: SUPERSEDED_REASON,
+      statusReason: 'superseded_by_new_task' as const,
+    })),
+  ];
+}
+
+/**
+ * The open tasks a pass is replacing rather than cancelling outright.
+ *
+ * Read twice, once on each side of promotion. Before it the validator is told,
+ * because the caller has already taken these out of the open set so the
+ * replacement is not refused as a duplicate of the very card it replaces, and
+ * naming them is what then stops the volume cap withholding it. After it they
+ * are what `cancellationsToFile` checks landed.
+ *
+ * @param proposals - What `revalidate` proposed.
+ * @returns The tasks being replaced.
+ */
+export function supersededTasks(proposals: readonly Cancellation[]): readonly Task[] {
+  return proposals
+    .filter((proposal) => proposal.statusReason === 'superseded_by_new_task')
+    .map((proposal) => proposal.task);
+}
+
+/**
+ * The cancellations this pass may actually file, once it knows what got out.
+ *
+ * A `precondition_false` cancellation stands on its own: the job stopped being
+ * needed, and nothing has to replace it. A supersession does not, because it is
+ * one half of a correction to a card the gardener is already holding. Filing it
+ * with no replacement behind it would take the warning off their screen on the
+ * night it mattered, which is strictly worse than a card naming the wrong night.
+ *
+ * @param space - The space both the proposals and the released tasks belong to.
+ * @param proposals - What `revalidate` proposed, before anything was promoted.
+ * @param released - The tasks this pass actually promoted.
+ * @returns The proposals to write, in the order they were made.
+ */
+export function cancellationsToFile(
+  space: GardenSpace,
+  proposals: readonly Cancellation[],
+  released: readonly Task[],
+): readonly Cancellation[] {
+  const honoured = new Set(
+    supersessionsHonoured(space, supersededTasks(proposals), released).map((task) => task.id),
+  );
+  return proposals.filter(
+    (proposal) =>
+      proposal.statusReason !== 'superseded_by_new_task' || honoured.has(proposal.task.id),
+  );
 }

@@ -92,11 +92,14 @@ export const COMPLETION_WORDS_BY_FAMILY: Readonly<Record<TaskFamily, CompletionW
   harden_off: { asked: 'harden it off', claimed: 'hardened it off' },
   // "Plant out the {plant_name}". The gardener's word for it, not the schema's.
   transplant: { asked: 'plant it out', claimed: 'planted it out' },
+  // "Graft the {plant_name} onto the rootstock". The gardener's own word for
+  // it, and the one act both halves of the phrase name.
+  graft: { asked: 'graft it', claimed: 'grafted it' },
   'water.outdoor': { asked: 'water it', claimed: 'watered it' },
   'water.indoor': { asked: 'water it', claimed: 'watered it' },
   'water.greenhouse': { asked: 'water it', claimed: 'watered it' },
-  // "Cover the {plant_name} tonight". The family also covers moving a plant, and
-  // the card that was drawn is what says which; this names the common one.
+  // "Cover the {plant_name}". The family also covers moving a plant, and the
+  // card that was drawn is what says which; this names the common one.
   'frost.protect': { asked: 'cover it', claimed: 'covered it' },
   // "Protect the {plant_name} from the heat", which is the template's own verb.
   'heat.protect': { asked: 'protect it from the heat', claimed: 'protected it from the heat' },

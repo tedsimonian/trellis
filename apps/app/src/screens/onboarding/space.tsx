@@ -3,37 +3,38 @@ import type { Exposure, GreenhouseStructure } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
-  BAND_JOINER,
   CHANGE_SOMETHING,
-  DEEPER_THAN,
   GREENHOUSE_STRUCTURE_BODY,
   GREENHOUSE_STRUCTURE_LABEL,
   GREENHOUSE_STRUCTURE_QUESTION,
   HERE_IS_WHAT_I_HAVE,
   INDOORS,
   IN_A_GREENHOUSE,
-  LONGER_THAN,
+  NEXT,
   OUTDOORS,
   START_WITH_ONE,
   THAT_IS_RIGHT,
-  UNDER,
   WHERE_WILL_YOU_GROW,
-  WIDER_THAN,
   questionCount,
   QUESTION_LABEL,
 } from '../../onboarding/copy';
-import { CONTAINER_ROOM_NOTE, roomHeading } from '../../entitlement/copy';
-import { bandLabel, depthBands, lengthBands } from '../../onboarding/bands';
+import { opensTheGrowingList } from '../../garden/already-growing';
+import { dayStartOf, deviceDateOf } from '../../day/calendar';
 import {
-  offeredWithin,
+  askedNumber,
+  COUNT_OPENS_AT,
+  countWithin,
   questionsFor,
   totalQuestions,
   type Question as Step3Question,
 } from '../../onboarding/questions';
-import { readBackRows } from '../../onboarding/read-back';
+import { readBackFrom } from '../../onboarding/facts';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { textStyle, useScheme, useThemed } from '../../theme';
+import { useClock } from '../../use-clock';
 import { CHOICE_GLYPH_SIZE, ChoiceButton, OutlineButton, PrimaryButton } from '../../ui/controls';
+import { BandAnswers } from '../../ui/band-answers';
+import { CountAnswer } from '../../ui/count-answer';
 import { FiguresTable } from '../../ui/figures-table';
 import { BedIcon, PotIcon, WindowIcon } from '../../ui/icons';
 import { Card, Question } from '../../ui/onboarding';
@@ -52,11 +53,6 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     answers: {
       gap: tokens.space.xs,
-      marginTop: tokens.space.md,
-    },
-    // The note about what the plan has room for, held off the question above it
-    // by the same step the answers are held off whatever precedes them.
-    capped: {
       marginTop: tokens.space.md,
     },
     kicker: {
@@ -156,23 +152,6 @@ export function GreenhouseScreen({ flow }: { readonly flow: OnboardingHandle }):
   );
 }
 
-/** What an open end of a band is called, per dimension. */
-const OPEN_HIGH = { length: LONGER_THAN, width: WIDER_THAN, depth: DEEPER_THAN } as const;
-
-/** The answers a band question offers, in the gardener's own units. */
-function bandChoices(
-  question: Step3Question,
-  units: UnitPreferences,
-): readonly { readonly value: string; readonly label: string }[] {
-  if (question.answered.kind !== 'band') return question.answered.options;
-  const { dimension } = question.answered;
-  const table = dimension === 'depth' ? depthBands(units.length) : lengthBands(units.length);
-  return table.map((band) => ({
-    value: band.id,
-    label: bandLabel(band, units, UNDER, OPEN_HIGH[dimension], BAND_JOINER),
-  }));
-}
-
 /**
  * Step 3: one of the questions about the space.
  *
@@ -192,62 +171,105 @@ export function QuestionScreen({
   const questions = questionsFor(answers.exposure, answers.containerKind);
   const question = questions[cursor.question];
   if (question === undefined) return <></>;
-  const answered = answers[question.id];
-  const room = flow.room.containers;
-  const choices = bandChoices(question, units);
   return (
     <>
       <Text style={styles.kicker}>
-        {`${questionCount(question.question, totalQuestions(answers.exposure))} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
+        {`${questionCount(askedNumber(questions, question.question), totalQuestions(answers.exposure))} · ${QUESTION_LABEL[question.question - 1] ?? ''}`}
       </Text>
       <Question above="label" body={question.body} title={question.title} />
-      <ContainerRoom choices={choices} question={question} room={room} />
-      <View style={styles.answers}>
-        {offeredWithin(question, choices, room).map((option) => (
-          <ChoiceButton
-            key={option.value}
-            label={option.label}
-            onPress={() => {
-              flow.choose({ [question.id]: valueOf(question, option.value) });
-            }}
-            selected={String(answered) === option.value}
-          />
-        ))}
-      </View>
+      <QuestionAnswers flow={flow} question={question} units={units} />
     </>
   );
 }
 
 /**
- * What the agent says over a question the plan has narrowed.
+ * The answers to one question, which are a list on four of the five and a
+ * counting panel on the other.
  *
- * Above the answers and never under them, which is the placement rule the
- * failure card sets: the answers are what the note is about, and a reason
- * printed after them is a reason read too late. It is drawn only where the plan
- * actually took an answer away, so a question no ceiling touched carries
- * nothing extra.
+ * The panel is the count's, and it is the one answer on this screen that does
+ * not move the flow on: a press records how many there are and the gardener
+ * presses on when the number is right. Every other question is answered by
+ * choosing, and choosing is the whole act, which is why those carry no Next.
+ * See `QuestionFoot`.
  *
+ * @param props.flow - The flow.
  * @param props.question - The question being drawn.
- * @param props.choices - What it would offer with no ceiling on it.
- * @param props.room - How many containers the plan has room for, or null.
+ * @param props.units - The gardener's own units, which pick the band table.
  */
-function ContainerRoom({
+function QuestionAnswers({
+  flow,
   question,
-  choices,
-  room,
+  units,
 }: {
+  readonly flow: OnboardingHandle;
   readonly question: Step3Question;
-  readonly choices: readonly { readonly value: string; readonly label: string }[];
-  readonly room: number | null;
-}): React.JSX.Element | null {
-  const styles = useThemed(THEMES);
-  if (room === null || offeredWithin(question, choices, room).length === choices.length) {
-    return null;
+  readonly units: UnitPreferences;
+}): React.JSX.Element {
+  const { answers } = flow.state;
+  if (question.answered.kind === 'count') {
+    return (
+      <CountAnswer
+        count={answers.count}
+        kind={answers.containerKind}
+        onCount={(count) => {
+          flow.answer({ count });
+        }}
+        room={flow.room.containers}
+      />
+    );
   }
   return (
-    <View style={styles.capped}>
-      <Card body={CONTAINER_ROOM_NOTE} heading={roomHeading('containers', room)} />
-    </View>
+    <BandAnswers
+      onAnswer={(value) => {
+        // A choice is its own way forward everywhere on this screen but one:
+        // saying something is already growing opens the list of what, which is
+        // drawn over this question rather than being a step of its own. So that
+        // one answer records and opens, and the control at the foot of the list
+        // is what moves the flow on. `opensTheGrowingList` is the one rule, read
+        // by adding a container to an existing bed as well.
+        const stored = valueOf(question, value);
+        if (opensTheGrowingList(question.id, String(stored))) {
+          flow.answer({ [question.id]: stored });
+          flow.openGrowing(true);
+          return;
+        }
+        flow.choose({ [question.id]: stored });
+      }}
+      question={question}
+      standing={String(answers[question.id] ?? '')}
+      units={units}
+    />
+  );
+}
+
+/**
+ * The one control under step 3, and it is drawn on one of the five questions.
+ *
+ * A choice is its own way forward, so four of the five need nothing here. The
+ * count is answered by a panel that records without moving, so it is the one
+ * that does. Returning nothing rather than a disabled control is deliberate:
+ * the frame draws no foot at all where a route has none, and a control that is
+ * always shut is furniture.
+ *
+ * **The press is what records the count, whether or not the panel was touched.**
+ * The panel opens on a number and that number is on the screen, so a gardener
+ * with one bed reads *1 container* and presses on; recording only what the two
+ * targets moved would leave that gardener's answer unsaid, and the whole flow
+ * then has no bed to describe. It records what the panel is showing, which is
+ * `countWithin` over the same two figures the panel draws it from, so the
+ * answer and the number are one reading rather than two.
+ *
+ * @param props.flow - The flow.
+ */
+export function QuestionFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  const { count } = flow.state.answers;
+  return (
+    <PrimaryButton
+      label={NEXT}
+      onPress={() => {
+        flow.choose({ count: countWithin(count ?? COUNT_OPENS_AT, flow.room.containers) });
+      }}
+    />
   );
 }
 
@@ -270,8 +292,14 @@ function valueOf(question: Step3Question, value: string): string | number {
  * The read-back both step-3 routes end on.
  *
  * "A number the product will plan with is never held back from the person whose
- * garden it is." Every row is a figure this app computed, and the one under
- * them is read off whichever curated record roots deepest.
+ * garden it is." Every row is a figure this app computed, and the one under them
+ * is read off whichever of the crops this space would really be offered roots
+ * deepest.
+ *
+ * It reads the clock for the same reason step 7 does: which crops are on offer
+ * is a fact about the day as well as about the space, so a screen that read it
+ * for itself is how two surfaces come to disagree about which crops the year has
+ * run down past.
  *
  * @param props.flow - The flow.
  * @param props.units - The gardener's own units.
@@ -285,7 +313,7 @@ export function ReadBackScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const { answers } = flow.state;
-  const read = readBackRows(answers, units, flow.catalogue);
+  const read = readBackFrom(answers, units, flow.catalogue, dayStartOf(deviceDateOf(useClock())));
   if (read === null) return <></>;
   return (
     <Card heading={HERE_IS_WHAT_I_HAVE} rule="growth">
@@ -294,7 +322,13 @@ export function ReadBackScreen({
           it here. Equal shares because the card's two widest cells are near
           enough equal; see `COLUMNS` in `ui/figures-table.tsx`. */}
       <FiguresTable columns="even" rows={read.rows} />
-      <Text style={styles.verdict}>{read.depthLine}</Text>
+      {/* Only where there is a verdict to give. The comparison is against the
+          crops this space would really be offered, and a space that is offered
+          none has no deepest crop to measure against, so the line is empty
+          rather than wrong. An empty `Text` is not nothing: it keeps its own
+          line height and the step above it, so it would draw a gap under the
+          table that reads as a sentence that failed to load. */}
+      {read.depthLine === '' ? null : <Text style={styles.verdict}>{read.depthLine}</Text>}
     </Card>
   );
 }

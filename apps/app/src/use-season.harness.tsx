@@ -91,6 +91,43 @@ const HARNESS_HANDLE: SeasonHandle = {
   setContainerLabel: () => {
     // The same, for what they call the thing the plants are in.
   },
+  rest: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  restContainer: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  restWhileAway: () => {
+    // Nothing: the harness pins its own clock, so no absence is ever measured.
+  },
+  sayRestOffered: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  sayStillTending: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  setSun: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  setFitting: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  setContainerSize: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  setContainerCount: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  setContainerFilled: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  addContainer: () => {
+    // Nothing: the harness draws a fixture and answers nothing.
+  },
+  movePlanting: () => {
+    // The same. The move screen is photographed by naming it, so a run reaches
+    // it without ever moving a plant.
+  },
   setCount: () => {
     // The same, for the count on a group. The counted field is photographed by
     // opening it, and a run never has to see the number move.
@@ -127,6 +164,11 @@ const HARNESS_HANDLE: SeasonHandle = {
     // nothing, so no stake is ever recorded as driven in and no card is retired
     // part way through a capture.
   },
+  pick: () => {
+    // The same again, for what the gardener said about picking a crop. A run
+    // answers nothing, so no crop is ever recorded as finished and the question
+    // never leaves a card part way through a capture.
+  },
   water: () => {
     // The same again, for a plant that has just been watered. A run answers
     // nothing, so no plant is ever recorded as watered and no watering card
@@ -149,6 +191,10 @@ const HARNESS_HANDLE: SeasonHandle = {
   refreshForecast: () => {
     // Nothing, and this one is not a photograph at all: the harness has no
     // network, so a run must never wait on a forecast that cannot arrive.
+  },
+  remove: () => {
+    // Nothing. Every removal surface is reached by naming it rather than by
+    // pressing the act, so no fixture garden ever gets smaller under a shutter.
   },
   sayPlanMoved: () => {
     // Nothing either. The plan-moved band is photographed by naming the state,

@@ -78,7 +78,13 @@ export const FROST_LOW_C = -2;
  * that can state a figure below freezing.
  *
  * Its forecast low is the one slot a test sets, because that figure is what the
- * marking is decided on.
+ * marking is decided on. It takes nothing from the job itself: the card named
+ * its own night until 23 August 2026 and that was derived from the window here,
+ * and now that it names none there is nothing left on a frost card that the
+ * job's own dates decide.
+ *
+ * @param lowC - Its forecast low, in Celsius.
+ * @returns The template and the slot values that go with it.
  */
 function frostTemplate(lowC: number) {
   return {
@@ -152,7 +158,9 @@ const QUESTION_TEMPLATE = {
     job: 'water it',
     plant_name: 'tomato',
     container_label: 'two pots on the bench',
-    closed_on: '2026-08-08',
+    // The day the window shut, in the form the generator writes every date
+    // slot in, which is the form the row beside the card is drawn in.
+    closed_on: '8 Aug',
   },
 } as const;
 
@@ -306,7 +314,7 @@ export function seasonOf(days: readonly DaySpec[]): Season {
   const season = loadSeason();
   return {
     ...season,
-    days: days.map((day) => ({ ...day, held: day.held ?? [] })),
+    days: days.map((day) => ({ ...day, held: day.held ?? [], withdrawn: [] })),
     forecast: forecastOver(
       season,
       days.map((day) => day.date),

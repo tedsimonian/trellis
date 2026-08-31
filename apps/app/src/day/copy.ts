@@ -8,6 +8,9 @@ import {
 } from '@trellis/domain';
 import { COMPLETION_WORDS_BY_FAMILY } from '@trellis/task-engine';
 
+import type { Away, AwayPlace } from './away';
+import { dayAndMonth, monthName } from './calendar';
+
 /**
  * Every sentence this slice writes for a gardener, in one file.
  *
@@ -170,20 +173,24 @@ export function daysLeftSentence(days: number): string {
  * says the same two things: a deadline inside a day of now is not a weekday any
  * more, so naming one there would have the kicker and the bar under it
  * disagreeing about which day the gardener is looking at.
+ *
+ * Exported so `kicker-length.test.ts` can hold a weather card away from both of
+ * them by name rather than by retyping the sentences it is checking against.
  */
-const TODAY_IS_THE_LAST_DAY = 'Today is the last day';
-const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
+export const TODAY_IS_THE_LAST_DAY = 'Today is the last day';
+export const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
 
 /**
  * The kicker over a card that is not late: when the job runs out.
  *
- * Four shapes, all of them the design system's own. Weather is stated as a day
- * to be ahead of and it is named in words, because frost and heat share one hue
- * and a glyph cannot carry the difference between them: "Before Thursday" left
- * the flake and the flame to say which, and the icon set allows a glyph to
- * replace a word only for back, close and camera. Naming the weather also puts
- * the warning somewhere a converted figure cannot lose it, since minus two
- * reads as 28 to a Fahrenheit gardener and 28 carries no alarm at all.
+ * Five shapes. Weather is stated as a span up to the day it falls on while a
+ * day remains, and as the last day for it once none does, and either way it is
+ * named in words, because frost and heat share one hue and a glyph cannot carry
+ * the difference between them: "Before Thursday" left the flake and the flame to
+ * say which, and the icon set allows a glyph to replace a word only for back,
+ * close and camera. Naming the weather also puts the warning somewhere a
+ * converted figure cannot lose it, since minus two reads as 28 to a Fahrenheit
+ * gardener and 28 carries no alarm at all.
  *
  * Everything else is stated as a span, because a routine job can be done on any
  * day of its window and stating a single day would invent a deadline the
@@ -191,7 +198,36 @@ const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
  * same reason `daysLeftSentence` does: a weekday two weeks out is ambiguous.
  *
  * Inside a day of the deadline the weekday is dropped, because "before
- * Wednesday" said on a Wednesday morning reads as already too late.
+ * Wednesday" said on a Wednesday morning reads as already too late. **Weather
+ * keeps its word there rather than losing it with the weekday.** The last-day
+ * shapes below carry no weather at all, so a frost card on the night of the
+ * frost read "Today is the last day" and left the flake to carry the whole
+ * difference between frost and heat, which is the one thing
+ * `component-status-line.html` is most emphatic that a glyph may never do. The
+ * captain settled the pair on 22 August 2026: `{Weather}, last day for it`, the
+ * same construction the passed status uses, so the three weather lines read as
+ * one family. Read off the card as well as counted, on the pinned Roboto and in
+ * the 235.00dp box at the container floor: the frost shape measures 164.63dp
+ * and the heat one 155.84, against the 218.28 the widest sentence in the set
+ * takes.
+ *
+ * **An extension to the design system, marked as one.** The system publishes
+ * `{Weather} before {weekday}` for the days before the deadline, and that day is
+ * `lastUsableDate`, which is the last day the job can still be done: on a frost
+ * card it is the night of the frost itself, so the kicker read `Frost before
+ * Saturday` over a headline that then read `Cover the tomato on Saturday night`;
+ * the headline names no night at all since 23 August 2026, so this line and the
+ * window bar beside it are the whole of what says when the job has to be done. The
+ * shape was unreachable for a frost card until the window was corrected on 22
+ * August 2026, which is why it survived. Making the fact fit the words was
+ * rejected outright, because naming a later day than the frost is the worse of
+ * the two errors by a long way, so the captain settled the words instead:
+ * `{Weather}, up to {weekday}`, which is the `{Weather}, {when}` family the last
+ * day already uses carrying the inclusive sense the span one row down states in
+ * the design system's own words. `Frost, up to Wednesday` is the widest of them
+ * at 22 characters and 178.77dp of the same box.
+ * `docs/design-requests/2026-08-22-a-weather-deadline-that-reads-inclusively.md`
+ * is what the system is asked to settle.
  *
  * **The long span reads "within" rather than "in the next".** The captain
  * settled it on 15 August 2026: "Any time in the next {n} weeks" reached 32
@@ -208,9 +244,10 @@ const TOMORROW_IS_THE_LAST_DAY = 'Tomorrow is the last day';
  * @returns The phrase the kicker carries, at the kicker step and in the status ink.
  */
 export function deadlineKicker(days: number, day: string, weather: string | null): string {
+  if (weather !== null)
+    return days <= 0 ? `${weather}, last day for it` : `${weather}, up to ${day}`;
   if (days <= 0) return TODAY_IS_THE_LAST_DAY;
   if (days === 1) return TOMORROW_IS_THE_LAST_DAY;
-  if (weather !== null) return `${weather} before ${day}`;
   if (days >= WEEKS_FROM_DAYS) {
     return `Any time within ${countWord(Math.floor(days / DAYS_PER_WEEK))} weeks`;
   }
@@ -220,12 +257,43 @@ export function deadlineKicker(days: number, day: string, weather: string | null
 /**
  * What an overdue card says where its bar would have been.
  *
- * @param days - Whole days since the window closed.
+ * Both shapes open on "Still open", because the whole point of the line is that
+ * the job can still be done: `timeline-window-bar.html` titles this state
+ * "Closed and still open" and puts the sentence where the bar would have been.
+ *
+ * **A window that closed earlier today is nought days past, not one.** The
+ * sentence floored at a day until 22 August 2026, so a window that shut at six
+ * in the evening said "Still open, 1 day past" within the hour.
+ *
+ * On the day that is the only case there is, which is why the floor was worth
+ * finding: `coversDay` in `./day` keeps a card only while its window still
+ * touches the day being drawn, so a job whose window closed yesterday is gone
+ * by this morning and a late one is always a job that ran out during today. The
+ * counted shape is kept because it is the line
+ * `component-status-line.html` publishes for a list of cards, which is a
+ * surface the app does not draw yet.
+ *
+ * @param days - Whole days since the window closed, which may be nought.
  * @returns The sentence, which states that the job is still open.
  */
 export function daysPastSentence(days: number): string {
-  return days <= 1 ? 'Still open, 1 day past' : `Still open, ${String(days)} days past`;
+  if (days <= 0) return CLOSED_TODAY_AND_STILL_OPEN;
+  return days === 1 ? 'Still open, 1 day past' : `Still open, ${String(days)} days past`;
 }
+
+/**
+ * What the same line says on the day the window itself closed.
+ *
+ * Named rather than written inline because it is the one shape in this pair
+ * that states a day instead of counting them, and because the count it replaces
+ * is the thing that was wrong.
+ *
+ * "Closed" against "still open" is the window bar card's own pairing rather than
+ * a contradiction: it titles this state "Closed and still open", where the job
+ * is what stays open and the window is what closed. Measured at 188.47dp of the
+ * 235.00dp box on the pinned Roboto, which is one row with 46.53 to spare.
+ */
+const CLOSED_TODAY_AND_STILL_OPEN = 'Still open, closed today';
 
 /**
  * How the weather line opens on a day that goes below freezing.
@@ -736,6 +804,32 @@ export function jobPrimaryLabel(family: TaskFamily): string {
  */
 export const LAST_OF_IT = 'That was the last of it';
 
+/**
+ * The answer that says where the plant went, on a job that moves one.
+ *
+ * The captain's instruction of 24 August 2026: a card that calls for a move
+ * offers the move. Planting out, potting on and grafting all put a plant
+ * somewhere else, and until now the account went on holding it wherever it was
+ * first written, so every figure read off the container was read off the wrong
+ * one.
+ *
+ * It is the boundary control for the reason `LAST_OF_IT` beside it is: Done is
+ * what the screen is asking for, and this is a second true answer rather than
+ * the expected one. The two never appear together, because the families that
+ * move a plant and the family that is picked again and again are different
+ * families; `day/moving.ts` and `day/last-of-it.ts` are what decide each.
+ *
+ * The gardener's own words, a claim about the past, and it states the fact
+ * rather than the consequence, exactly as the two labels around it do. Which
+ * container it went into is the screen behind it and not this label, because a
+ * bed is something the gardener names and a control cannot carry free text.
+ *
+ * **An extension to the design system, marked as one**, and staged with the
+ * screen it opens in
+ * `docs/design-requests/2026-08-24-moving-a-plant-from-the-card-that-asks.md`.
+ */
+export const PUT_IT_SOMEWHERE_ELSE = 'I put it somewhere else';
+
 /** The quiet action beside it. Deferral is the pressure valve, so it is always there. */
 export const NOT_TODAY = 'Not today';
 
@@ -981,6 +1075,8 @@ export const WINDOW_NAME_BY_FAMILY: Readonly<Record<TaskFamily, string>> = {
   harden_off: 'Hardening-off window',
   // "Plant out the {plant_name}". The gardener's word for it, not the schema's.
   transplant: 'Planting-out window',
+  // "Graft the {plant_name} onto the rootstock", and the verb is "graft it".
+  graft: 'Grafting window',
   // One name for all three, because the gardener is being given a window to
   // water in and where the water lands is the template's business.
   'water.outdoor': 'Watering window',
@@ -1048,6 +1144,71 @@ export const WEATHER_TAGS: Readonly<Partial<Record<TaskFamily, string>>> = {
 };
 
 /**
+ * What the app says about how long the gardener has been away.
+ *
+ * `scenario-coming-back.html` publishes all three, and every one of them opens
+ * on the same clause and closes on whichever second half is true. The opening
+ * clause is replaced rather than qualified, because a reassurance with an
+ * exception after it is not a reassurance.
+ *
+ * **The count is spelled by rule 3 of `voice-rules.html` and not by the card's
+ * own specimen.** That rule is the published one: "inside a sentence a count of
+ * things is a word up to nine and digits from ten", which is what `countWord`
+ * already writes everywhere else in this app. The card draws "eleven days" in
+ * one specimen and "34 days" in the next, so the two disagree at exactly the
+ * range between them; the rule wins over a card's literal, as the type scale
+ * does, and the difference is raised back to the system.
+ *
+ * **The bed's own name heads the clause, which is the card's rule.** It names
+ * one bed and it names the one the sentence is about, and it names the garden
+ * where more than one bed was being tended, because a list of beds grows without
+ * limit. A space name is the gardener's own text, so a singular one reads against
+ * the plural verb the card publishes; that is a correction owed to the system
+ * rather than a wording this app may invent, and it is raised in
+ * `docs/design-requests/2026-08-25-coming-back-after-being-away.md`.
+ *
+ * @param away - Which of the three shapes is true, from `day/away.ts`.
+ * @returns The sentence the band states.
+ */
+export function awayLine(away: Away): string {
+  const opening = awayOpening(away.place);
+  if (away.kind === 'season_turned') {
+    return `${opening} since ${monthName(away.since)}. ${SEASON_IS_OVER}`;
+  }
+  const clause = `${opening} for ${countWord(away.days)} days.`;
+  return away.kind === 'nothing_ended'
+    ? `${clause} ${NOTHING_HAS_GONE_WRONG}`
+    : `${clause} ${didNotMakeIt(away.ending.crop, away.ending.on)}`;
+}
+
+/** The opening clause, which names the bed or the garden and nothing else. */
+function awayOpening(place: AwayPlace): string {
+  return place.kind === 'space'
+    ? `Your ${place.name} have been on their own`
+    : 'Your garden has been on its own';
+}
+
+/** The second half where every plant that was standing is still standing. */
+const NOTHING_HAS_GONE_WRONG = 'Nothing has gone wrong.';
+
+/** The second half past a whole season, which says where everything went. */
+const SEASON_IS_OVER = 'That season is over and it is all in your diary.';
+
+/**
+ * The second half where a plant came to nothing.
+ *
+ * The gardener's own phrase. `died` is not what a person says about their own
+ * basil and `failed` is banned outright by `voice-rules.html`.
+ *
+ * @param crop - The crop's common name, lowered.
+ * @param on - The day it ended, in `YYYY-MM-DD` form.
+ * @returns The sentence.
+ */
+function didNotMakeIt(crop: string, on: string): string {
+  return `The ${crop} did not make it through the frost on ${dayAndMonth(on)}.`;
+}
+
+/**
  * What the app says when it is showing weather it could not check.
  *
  * Not an error and never the word. It states what is true, timestamps it, and
@@ -1065,6 +1226,48 @@ export function staleWeatherLine(day: string): string {
 export function offlineLine(day: string): string {
   return `No signal here. This is what I knew on ${day}.`;
 }
+
+/**
+ * What the app says about a garden it has never had a forecast for.
+ *
+ * The one weather sentence that names no day, because there is no day to name:
+ * a place the source publishes nothing for has never had a forecast reach the
+ * phone, which is exactly why neither of the two sentences above it can be said
+ * here. It takes no argument for that reason.
+ *
+ * `scenario-add-space.html`'s own words, published on 30 August 2026 and
+ * transcribed rather than composed. The second half is there because the first
+ * on its own says what the app could not do and not what that costs the
+ * gardener, and what it costs is that nothing in front of them is weather.
+ *
+ * @returns The sentence.
+ */
+export function neverKnownWeatherLine(): string {
+  return 'I have never been able to check the weather here. Nothing on this day is read off a forecast.';
+}
+
+/**
+ * What the task detail view says when the day it is drawn from has moved on.
+ *
+ * The screen is opened on one job off the day's own stage, and the app's one
+ * clock reads again on two events by design: the app coming back to the
+ * foreground, and the phone's calendar turning over. Either can rebuild the day
+ * so the stage is a different job, with nothing answered and therefore nothing
+ * to close the screen with. It drew an empty canvas until 23 August 2026, with
+ * the bar and the way back inside the branch that was not taken.
+ *
+ * `timeline-task-detail.html` settles both halves of what is said here, under
+ * "When the day has moved on from the job", and both are transcribed rather
+ * than composed. It is a statement about time passing rather than about
+ * anything going wrong, which is why the card it goes on is ruled in the
+ * unconfirmed status's slate rather than in the rust of a failure. See
+ * `missing-answer.ts`.
+ */
+export const DAY_MOVED_ON_HEADING = 'The day has moved on from this job';
+
+/** The line under it: what happened to the job, and what is still true. */
+export const DAY_MOVED_ON_SENTENCE =
+  'This job was on an earlier day, and the day I am holding now does not carry it. Anything you had already told me about it is written down, and the rest of your day is untouched.';
 
 /** The heading on the one state where something genuinely went wrong. */
 export const FAILED_HEADING = 'I could not save that';
@@ -1131,6 +1334,33 @@ export const CONFIRMATION_LABELS = {
 export const OBSERVATION_LABELS = {
   seen: 'I can see it',
   notYet: 'Not yet',
+} as const;
+
+/**
+ * The two answers to whether a crop is finished, most to least.
+ *
+ * `voice-is-it-finished.html`'s own strings, approved by the captain on 24
+ * August 2026, at 13 and 21 characters. The card states the rule behind them
+ * outright: "both answers are claims about the plant rather than instructions to
+ * the app, which is what the gardener is in a position to say". So neither is
+ * *Remove it* and neither is *Keep it*, because the gardener is answering about
+ * their garden rather than telling the product what to do with a record.
+ *
+ * The first is the ink primary and the second is the quiet one, which the card
+ * draws and which the three weights in `component-controls.html` explain: the
+ * question on the screen is whether the crop is finished, so the answer it is
+ * asking for takes the fill, and the answer that leaves everything as it was
+ * takes the weight every other way out of a card takes. Neither one is a
+ * boundary control, because neither is a second true answer to a question whose
+ * first answer is expected: they are the two answers.
+ *
+ * `Not today` is drawn under them and is imported from the pair above, because
+ * it is the deferral every card in this product carries and nothing about this
+ * question changes it.
+ */
+export const FINISHED_ANSWERS = {
+  finished: 'It is finished',
+  moreToCome: 'There is more to come',
 } as const;
 
 /** The four destinations, in the order the tab bar draws them. */

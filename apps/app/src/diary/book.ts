@@ -1,24 +1,28 @@
 import {
   formatIsoDate,
-  parseIsoDate,
   type GardenSpace,
   type Planting,
+  type Task,
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import { endOfTheGrowingSeason, synthesise } from '@trellis/task-engine';
+import { endOfTheGrowingSeason, seasonYearOf, synthesise } from '@trellis/task-engine';
 
-import { daysBetween, monthKey, monthName } from '../day/calendar';
+import { crossesAYear, monthKey, monthName, shortYear } from '../day/calendar';
 import { freezingFigures } from '../day/frost';
-import { candidatesById, placeOf, type Season } from '../day/season';
+import { candidatesById, placeOf, seasonPosition, type Season } from '../day/season';
+import { chosenAnyway } from '../garden/chosen-anyway';
 import { sowingClosedOn } from '../garden/sowing-closed';
 import { completions, type AnswerLog, type Completion } from '../record/answers';
 import {
   NOTHING_FILED,
   NOTHING_WRITTEN,
+  PLANNED_IT_ANYWAY,
   STOPPED_PLANNING_A_SOWING,
   STOPPED_PLANNING_WORK,
   chapterCount,
+  choseItAnyway,
+  choseItAnywayNote,
   nothingCameOf,
   nothingCameOfNote,
   sowingTimeRanOut,
@@ -69,9 +73,6 @@ import {
  * The whole book is a pure function of the season, the answer log and a day, so
  * every rule below is testable without a device or a renderer.
  */
-
-/** Days in a week, for saying how far into the season the gardener is. */
-const DAYS_PER_WEEK = 7;
 
 /**
  * The rule the product changed after a *job* went wrong, keyed by that job.
@@ -195,6 +196,27 @@ export type DiaryRow =
 export interface StripMonth {
   readonly key: string;
   readonly label: string;
+  /**
+   * Its year in the elided form, or null where the strip does not span more than
+   * one.
+   *
+   * A second line under the month rather than words beside it, and the room is
+   * what settles that: at the 360dp floor a strip of eight chips gives each one
+   * 29dp, a three-letter month is already 27.48dp of it and `Aug '26` is
+   * 49.65dp, so no inline form fits at any width the strip is drawn at. The
+   * elided year is 19.29dp against the narrowest month's 24.57dp, so the year
+   * line can never be what decides how wide a chip has to be. Measured through
+   * `layout/text-advance.ts` on the face the visual harness pins; `book.test.ts`
+   * holds both figures.
+   *
+   * The apostrophe carries the whole of the meaning. A bare `26` under a month
+   * reads as the twenty-sixth of it, and the diary draws exactly that stack in
+   * its own date margin one row below this strip.
+   *
+   * Null on every chip of a strip inside one year, so a book that has never
+   * crossed one is drawn exactly as it was.
+   */
+  readonly year: string | null;
   readonly current: boolean;
 }
 
@@ -207,8 +229,38 @@ export interface StripMonth {
  */
 export interface DiaryChrome {
   readonly strip: readonly StripMonth[];
-  /** Whole weeks since the season's first day, counting from one. */
-  readonly weeksIn: number;
+  /**
+   * Which week of the growing season today falls in, counting from one.
+   *
+   * `seasonPosition`'s answer and never a second count. It was whole weeks since
+   * `season.days[0].date` until 25 August 2026, which is the plan's own first day
+   * rather than the season's: on the committed seeded season at 2027-04-15 the
+   * book read `49 weeks in` on the same morning the season sheet read `week 1 of
+   * 26` off the frost bands, and both numbers were drawn from one stored season.
+   */
+  readonly week: number;
+}
+
+/**
+ * The two lines a task files, or null for the one family that files none.
+ *
+ * That family is `observe.confirm`, which carries no diary pair at all.
+ * Answering a question is not something that happened in the garden: it is how
+ * the record of something else gets settled, and the entry it settles is the
+ * missed job's own, filed on the day the gardener named. A book that also wrote
+ * "checked the beetroot" beside "watered the beetroot" would be the log the
+ * design system's diary card says a diary must not become.
+ *
+ * Lifted out of `entryFor` so the pair is narrowed once rather than tested in
+ * one place and read in another, which is also what keeps that function under
+ * the complexity gate.
+ *
+ * @param task - The synthesised task.
+ * @returns Its headline and note, or null.
+ */
+function diaryLines(task: Task): { readonly headline: string; readonly note: string } | null {
+  if (task.diary_headline === null || task.diary_note === null) return null;
+  return { headline: task.diary_headline, note: task.diary_note };
 }
 
 /**
@@ -220,12 +272,7 @@ export interface DiaryChrome {
  * because inventing a sentence for it would be exactly the thing the template
  * catalogue exists to prevent.
  *
- * The second is `observe.confirm`, which carries no diary pair at all. Answering
- * a question is not something that happened in the garden: it is how the record
- * of something else gets settled, and the entry it settles is the missed job's
- * own, filed on the day the gardener named. A book that also wrote "checked the
- * beetroot" beside "watered the beetroot" would be the log the design system's
- * diary card says a diary must not become.
+ * The second is a family that files nothing at all, which is `diaryLines`.
  */
 function entryFor(
   completion: Completion,
@@ -239,13 +286,14 @@ function entryFor(
   // diary does not read. The window's own start is the honest value to hand it:
   // it is a property of the job rather than a clock this module went looking for.
   const task = synthesise(candidate, candidate.window_start, units);
-  if (task.diary_headline === null || task.diary_note === null) return null;
+  const lines = diaryLines(task);
+  if (lines === null) return null;
   return {
     entry: {
       id: completion.taskId,
       date: completion.effectiveOn,
-      headline: task.diary_headline,
-      note: task.diary_note,
+      headline: lines.headline,
+      note: lines.note,
       freezing: freezingFigures(task, units),
       place: placeOf(season, candidate),
       firstOfYear: FIRSTS_OF_THE_YEAR.has(completion.taskId),
@@ -264,8 +312,7 @@ function entryFor(
 const ENDING_KEY = ':came-to-nothing';
 
 /**
- * The day the season ends for the garden being read, or null where there is no
- * season to read it off.
+ * The day the season ends for one plant, which is the day it was ended on.
  *
  * **The engine's own date and never a second one.** `endOfTheGrowingSeason` is
  * the median first autumn frost, which is the day `replaySeason` walks its plan
@@ -273,16 +320,22 @@ const ENDING_KEY = ':came-to-nothing';
  * tender plant on. Reading it here rather than storing a day beside the status
  * is what stops the book and the plan disagreeing about when a season stopped.
  *
- * The year is the season's own first day rather than today, so a book opened in
- * January still dates last autumn's endings in last autumn.
+ * **The year is the plant's own and never the plan's.** It was read off
+ * `season.days[0].date` until 24 August 2026, which agreed with `seasonYearOf`
+ * in `packages/task-engine/src/end.ts` only while the plan kept every day it had
+ * ever held. Two things move that first day into a later year: the restore path,
+ * which plans from a fresh forecast, and the trim in `season/trim.ts`, which
+ * keeps only the current season's plan days. Under either one a plant that died
+ * in the autumn of 2027 was dated by the 2028 frost, so the book carried nothing
+ * at all for the whole of 2028 and then filed an entry a year after the plant
+ * died. There is one reading of it now and it is the engine's.
  *
- * @param season - The season.
- * @returns The day, as `YYYY-MM-DD`, or null.
+ * @param season - The season, for the climate cell it was planned against.
+ * @param planting - The plant whose ending is being dated.
+ * @returns The day, as `YYYY-MM-DD`.
  */
-function seasonEndsOn(season: Season): string | null {
-  const first = season.days[0]?.date;
-  if (first === undefined) return null;
-  return formatIsoDate(endOfTheGrowingSeason(season.climate, parseIsoDate(first).getUTCFullYear()));
+function seasonEndsOn(season: Season, planting: Planting): string {
+  return formatIsoDate(endOfTheGrowingSeason(season.climate, seasonYearOf(planting)));
 }
 
 /**
@@ -290,22 +343,26 @@ function seasonEndsOn(season: Season): string | null {
  *
  * Null where the crop has no curated record, which is the same refusal every
  * other surface makes for the same reason: there is no name to put in the
- * sentence, and that is not a reason to drop the rest of the book.
+ * sentence, and that is not a reason to drop the rest of the book. Null too
+ * where the plant's own season has not ended yet, because the garden's status
+ * and the app's clock are settled by two different hooks and a book that stated
+ * a plant would come to nothing would be a prediction.
  *
  * @param planting - The planting the season left `failed`.
  * @param space - The space it stood in, which is the line under the note.
- * @param season - The season, for the curated record behind the crop.
- * @param on - The day the season ended, as `YYYY-MM-DD`.
+ * @param season - The season, for the curated record and the climate cell.
+ * @param today - The day the book ends on, as `YYYY-MM-DD`.
  * @returns The entry and the rule that changed, or null.
  */
 function endingOf(
   planting: Planting,
   space: GardenSpace,
   season: Season,
-  on: string,
+  today: string,
 ): BookEntry | null {
   const crop = season.crops.get(planting.crop_slug);
-  if (crop === undefined) return null;
+  const on = seasonEndsOn(season, planting);
+  if (crop === undefined || on > today) return null;
   return {
     entry: {
       id: `${planting.id}${ENDING_KEY}`,
@@ -344,16 +401,14 @@ function endingOf(
  * @returns One entry per plant that came to nothing, in no particular order.
  */
 function endingsOf(season: Season, today: string): readonly BookEntry[] {
-  const on = seasonEndsOn(season);
-  if (on === null || on > today) return [];
-  return season.spaces.flatMap((space) => endingsIn(space, season, on));
+  return season.spaces.flatMap((space) => endingsIn(space, season, today));
 }
 
 /** The endings in one space, which is where a planting finds its place line. */
-function endingsIn(space: GardenSpace, season: Season, on: string): readonly BookEntry[] {
+function endingsIn(space: GardenSpace, season: Season, today: string): readonly BookEntry[] {
   return space.plantings
     .filter((planting) => planting.status === 'failed')
-    .map((planting) => endingOf(planting, space, season, on))
+    .map((planting) => endingOf(planting, space, season, today))
     .filter((book): book is BookEntry => book !== null);
 }
 
@@ -406,6 +461,71 @@ function closingOf(
     },
     changed: STOPPED_PLANNING_A_SOWING,
   };
+}
+
+/**
+ * What the identifier of a crop taken anyway is built from.
+ *
+ * The same shape `CLOSED_SOWING_KEY` has and for the same reason: a crop is
+ * chosen once, so the pair is stable across every rebuild of the book, and the
+ * suffix keeps it out of the task identifiers, the endings and the closings.
+ */
+const CHOSEN_ANYWAY_KEY = ':chosen-anyway';
+
+/**
+ * One plant the gardener was warned about and took, as the entry that says so.
+ *
+ * Null on every plant that was simply offered, which is nearly all of them, and
+ * on one already in the ground; `chosen-anyway.ts` holds both refusals and the
+ * reason for the second.
+ *
+ * @param planting - The planting.
+ * @param space - The space it went into, which is the line under the note.
+ * @param season - The season, for the curated record and the climate cell.
+ * @param units - The gardener's two unit settings, which every figure is written in.
+ * @returns The entry and the rule that changed, or null.
+ */
+function chosenAnywayOf(
+  planting: Planting,
+  space: GardenSpace,
+  season: Season,
+  units: UnitPreferences,
+): BookEntry | null {
+  const crop = season.crops.get(planting.crop_slug);
+  const struggle = chosenAnyway(planting, crop, space, season.climate, units);
+  if (crop === undefined || struggle === null) return null;
+  return {
+    entry: {
+      id: `${planting.id}${CHOSEN_ANYWAY_KEY}`,
+      // The day the crop was chosen, which is the day the gardener read the
+      // reason. `scenario-plant-list.html` names that day rather than leaving it
+      // to the book: "files the reason in the diary on the day it was chosen".
+      date: planting.stage_entered_on,
+      headline: choseItAnyway(crop.common_name.toLowerCase()),
+      note: choseItAnywayNote(struggle.reason),
+      // The figures in the reason are counts of days, which the units layer does
+      // not render, and there is no temperature in it to mark.
+      freezing: [],
+      place: space.name,
+      firstOfYear: false,
+    },
+    changed: PLANNED_IT_ANYWAY,
+  };
+}
+
+/**
+ * Every plant the gardener took against the advice, as the entries that say so.
+ *
+ * @param season - The season, which carries the garden and its climate cell.
+ * @param units - The gardener's two unit settings.
+ * @returns One entry per plant that carried a reason when it was chosen.
+ */
+function chosenAnywaysOf(season: Season, units: UnitPreferences): readonly BookEntry[] {
+  return season.spaces.flatMap((space) =>
+    space.plantings
+      .map((planting) => chosenAnywayOf(planting, space, season, units))
+      .filter((book): book is BookEntry => book !== null),
+  );
 }
 
 /**
@@ -478,7 +598,11 @@ function entriesOf(
   const answered = completions(log)
     .map((completion) => entryFor(completion, candidates, season, units))
     .filter((book): book is BookEntry => book !== null);
-  const unasked = [...endingsOf(season, today), ...closingsOf(season, today)];
+  const unasked = [
+    ...endingsOf(season, today),
+    ...closingsOf(season, today),
+    ...chosenAnywaysOf(season, units),
+  ];
   return [...answered, ...unasked].sort((left, right) =>
     left.entry.date.localeCompare(right.entry.date),
   );
@@ -533,28 +657,35 @@ function chapterRows(
   return rows;
 }
 
-/** The months the season spans, which is what the strip across the top states. */
+/** The first day of a month, which is what every form of its name is read off. */
+function firstOfMonth(key: string): string {
+  return `${key}-01`;
+}
+
+/**
+ * The months the season spans, which is what the strip across the top states.
+ *
+ * **A chip names its own year wherever the strip spans more than one.** The plan
+ * keeps the days behind the season the gardener is standing in, so a book opened
+ * a year on drew `May Jun Apr May` with two chips twelve months apart and
+ * nothing to tell them apart. Today's own month is part of the span as well as
+ * the plan's days, because the year a reader measures every chip against is the
+ * year they are standing in.
+ */
 function stripOf(season: Season, today: string): readonly StripMonth[] {
   const dates = season.days.map((day) => day.date);
   const spanned = new Set([...dates.map(monthKey), monthKey(today)]);
   const currentKey = monthKey(today);
-  return [...spanned]
-    .sort((left, right) => left.localeCompare(right))
-    .map((key) => ({
-      key,
-      // Three letters, which is what the strip has room for. The step's own case
-      // transform does the rest, so the label is never shouted here.
-      label: monthName(`${key}-01`).slice(0, 'MAR'.length),
-      current: key === currentKey,
-    }));
-}
-
-/** Whole weeks since the season's first day, counting the current one from one. */
-function weeksInto(season: Season, today: string): number {
-  const first = season.days[0]?.date;
-  if (first === undefined) return 1;
-  const days = daysBetween(first, today) ?? 0;
-  return Math.floor(Math.max(0, days) / DAYS_PER_WEEK) + 1;
+  const keys = [...spanned].sort((left, right) => left.localeCompare(right));
+  const named = crossesAYear(keys.map(firstOfMonth));
+  return keys.map((key) => ({
+    key,
+    // Three letters, which is what the strip has room for. The step's own case
+    // transform does the rest, so the label is never shouted here.
+    label: monthName(firstOfMonth(key)).slice(0, 'MAR'.length),
+    year: named ? shortYear(firstOfMonth(key)) : null,
+    current: key === currentKey,
+  }));
 }
 
 /**
@@ -562,10 +693,10 @@ function weeksInto(season: Season, today: string): number {
  *
  * @param season - The seeded season.
  * @param today - The day the book ends on, in `YYYY-MM-DD` form.
- * @returns The strip and how far into the season this is.
+ * @returns The strip and where in the season this is.
  */
 export function bookChrome(season: Season, today: string): DiaryChrome {
-  return { strip: stripOf(season, today), weeksIn: weeksInto(season, today) };
+  return { strip: stripOf(season, today), week: seasonPosition(season, today).week };
 }
 
 /**

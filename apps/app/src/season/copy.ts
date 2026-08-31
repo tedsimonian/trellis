@@ -141,3 +141,24 @@ export function whenInPartOfMonth(part: MonthPart, month: string): string {
 export function monthRange(first: string, last: string): string {
   return `${first} to ${last}`;
 }
+
+/**
+ * The same heading where the whole run falls in one year the sheet has to name.
+ *
+ * `June to August 2026`. The year is said once rather than on each end, because
+ * the design system's heading is `June to August` and appending one year is the
+ * smallest edit to it; a run that really crosses a year cannot use this and
+ * writes both ends out through `monthRange` instead.
+ *
+ * **An extension to the design system, marked as one.** The system publishes no
+ * year on any surface, because until now none of them could span one. See
+ * `docs/design-requests/2026-08-25-a-month-that-crosses-a-year.md`.
+ *
+ * @param first - The first month of the run.
+ * @param last - The last month of it.
+ * @param year - The year both of them fall in.
+ * @returns The heading, `June to August 2026`.
+ */
+export function monthRangeInYear(first: string, last: string, year: string): string {
+  return `${monthRange(first, last)} ${year}`;
+}

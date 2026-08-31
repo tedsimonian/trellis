@@ -1,9 +1,12 @@
 import type {
   Container,
   GardenSpace,
+  GreenhouseThermometer,
+  GreenhouseVentilation,
   Planting,
   PlantingStatus,
   ReadinessMark,
+  ShadeLevel,
   SpacePurpose,
   StageKey,
   SupplyKind,
@@ -158,6 +161,15 @@ export type GardenEdit =
       readonly label: string;
     }
   | {
+      readonly kind: 'filled';
+      /** The space that holds it, which is what names the row. */
+      readonly spaceId: string;
+      /** The container the answer lives on, by the identifier the device knows it by. */
+      readonly containerId: string;
+      /** Whether it already holds its fill. */
+      readonly filled: boolean;
+    }
+  | {
       readonly kind: 'purpose';
       /** The space it is about, by the identifier the device knows it by. */
       readonly spaceId: string;
@@ -170,6 +182,22 @@ export type GardenEdit =
       /** The planting the count lives on, by the identifier the device knows it by. */
       readonly plantingId: string;
       readonly count: number;
+    }
+  | {
+      readonly kind: 'moved';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The plant that moved, by the identifier the device knows it by. */
+      readonly plantingId: string;
+      /**
+       * The container it now stands in, by the identifier the device knows it by.
+       *
+       * A container of the same space and never another one, which the account
+       * checks for itself: `set_planting_container` finds the destination
+       * through the space that already holds the plant, so a plant cannot be
+       * moved into another bed by a request that names one.
+       */
+      readonly containerId: string;
     }
   | {
       readonly kind: 'cover';
@@ -296,6 +324,44 @@ export type GardenEdit =
       readonly until: string;
     }
   | {
+      readonly kind: 'emptyHanded';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The plant the picking jobs named. */
+      readonly plantingId: string;
+      /**
+       * How many picking jobs in a row were answered *I did not*.
+       *
+       * The settled figure and never a step, which is what
+       * `set_planting_empty_handed_pickings` takes and the same rule the
+       * hardening-off count keeps: the device folds its whole answer log into one
+       * number, so a send that did not land leaves the account behind by nothing
+       * once the next one does.
+       *
+       * It is the one figure on this road that really does go down as well as up.
+       * A run is in a row, so a picking that found something puts it back to
+       * nought, and a guard refusing that would leave a crop between flushes
+       * counted as a crop that had stopped.
+       */
+      readonly run: number;
+    }
+  | {
+      readonly kind: 'stillPicking';
+      /** The space the plant stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The plant the gardener answered about. */
+      readonly plantingId: string;
+      /**
+       * The day they said there was more to come, as `YYYY-MM-DD`.
+       *
+       * Forward only, because saying no has to mean something: it is what stops
+       * the same question coming back off the crop's own published picking
+       * period, and a phone that was out of signal must not be able to re-open a
+       * question the gardener has already answered.
+       */
+      readonly on: string;
+    }
+  | {
       readonly kind: 'stage';
       /** The space the plant stands in, which is what names the row. */
       readonly spaceId: string;
@@ -322,6 +388,105 @@ export type GardenEdit =
       readonly status: PlantingStatus;
       /** The day it ended, as `YYYY-MM-DD`. */
       readonly on: string;
+    }
+  | {
+      readonly kind: 'resting';
+      /** The bed it is about, by the identifier the device knows it by. */
+      readonly spaceId: string;
+      /**
+       * The day it was rested, as `YYYY-MM-DD`, or null where it is being
+       * tended again.
+       *
+       * Both directions on one edit, because they are one answer to one
+       * question and the row on the space screen is one press either way.
+       */
+      readonly since: string | null;
+    }
+  | {
+      readonly kind: 'containerResting';
+      /** The bed it stands in, which is what names the row. */
+      readonly spaceId: string;
+      /** The container it is about, by the identifier the device knows it by. */
+      readonly containerId: string;
+      /**
+       * The day it was rested, as `YYYY-MM-DD`, or null where it is being
+       * tended again.
+       *
+       * Both directions on one edit, for the reason the bed's own answer takes
+       * one: they are one answer to one question and the row on the container's
+       * settings is one press either way.
+       */
+      readonly since: string | null;
+    }
+  | {
+      readonly kind: 'restedWhileAway';
+      /** The bed it is about, by the identifier the device knows it by. */
+      readonly spaceId: string;
+      /**
+       * The day the product rested it, as `YYYY-MM-DD`.
+       *
+       * One direction only, which is where this parts from `resting` beside it:
+       * this edit is the product saying it rested a bed itself, and the way back
+       * out of that is the gardener answering, which is a `resting` edit. So
+       * there is no "not rested by the product" to send, and the account clears
+       * its own mark when `set_space_resting` runs.
+       */
+      readonly on: string;
+    }
+  | {
+      readonly kind: 'restOffered';
+      /** The bed it is about, by the identifier the device knows it by. */
+      readonly spaceId: string;
+      /** The day the offer was drawn, as `YYYY-MM-DD`. */
+      readonly on: string;
+    }
+  | {
+      readonly kind: 'stillTending';
+      /** The bed it is about, by the identifier the device knows it by. */
+      readonly spaceId: string;
+      /** The day the gardener said so, as `YYYY-MM-DD`. */
+      readonly on: string;
+    }
+  | {
+      readonly kind: 'sun';
+      /** The bed it is about, by the identifier the device knows it by. */
+      readonly spaceId: string;
+      /** How many hours of sun it gets. */
+      readonly hours: number;
+      /** What the gardener called that, which is the word the figure came from. */
+      readonly shade: ShadeLevel;
+    }
+  | {
+      readonly kind: 'thermometer';
+      /** The house it is about, by the identifier the device knows it by. */
+      readonly spaceId: string;
+      /** What is fitted in there to read the temperature with. */
+      readonly thermometer: GreenhouseThermometer;
+    }
+  | {
+      readonly kind: 'vents';
+      /** The house it is about, by the identifier the device knows it by. */
+      readonly spaceId: string;
+      /** How it lets the heat out. */
+      readonly ventilation: GreenhouseVentilation;
+    }
+  | {
+      readonly kind: 'containerSize';
+      /** The space that holds it, which is what names the row. */
+      readonly spaceId: string;
+      /** The container that changed size, by the identifier the device knows it by. */
+      readonly containerId: string;
+      /** How big it is, which is the three answers and the volume they make. */
+      readonly size: ContainerSize;
+    }
+  | {
+      readonly kind: 'containerCount';
+      /** The space that holds them, which is what names the row. */
+      readonly spaceId: string;
+      /** The container group, by the identifier the device knows it by. */
+      readonly containerId: string;
+      /** How many real containers this one record stands for. */
+      readonly quantity: number;
     };
 
 /** The answers a garden states about itself, which a row is written whole with. */
@@ -336,10 +501,31 @@ export interface GardenAnswers {
    * a garden written before the identities existed is recognised by it.
    */
   readonly names: Readonly<Record<string, string>>;
+  /**
+   * Whether each container was last known to be already filled, where anything
+   * knew.
+   *
+   * A row really is written whole with this one, so it belongs beside `covers`
+   * rather than among the answers only a send can establish: `add_space` carries
+   * the field for every container whose gardener was asked. An entry is absent
+   * on a container written before the question existed, which is silence rather
+   * than an answer.
+   */
+  readonly filled: Readonly<Record<string, boolean>>;
   /** What each space was last known to be for. */
   readonly purposes: Readonly<Record<string, SpacePurpose>>;
   /** How many plants each group was last known to hold. */
   readonly counts: Readonly<Record<string, number>>;
+  /**
+   * Which container each plant was last known to stand in.
+   *
+   * A row really is written whole with this one, so it belongs beside `counts`
+   * rather than among the answers only a send can establish: every flow that
+   * writes a planting names the container it goes into, because the column is
+   * not nullable. So a plant the record has never held owes nothing, and a plant
+   * it has held owes one send the day a card moves it.
+   */
+  readonly containers: Readonly<Record<string, string>>;
   /**
    * Where each plant was last known to have been started, where anything knew.
    *
@@ -350,10 +536,135 @@ export interface GardenAnswers {
    * a plant the account already holds.
    */
   readonly covers: Readonly<Record<string, boolean>>;
+  /**
+   * How much sun each bed was last known to get, as the figure and the word
+   * together.
+   *
+   * The pair rather than either half, because onboarding asks one question and
+   * writes both, and a bed holding a figure and a word that disagree is a bed
+   * whose settings screen argues with itself. `set_space_sun` writes both for
+   * the same reason.
+   */
+  readonly sun: Readonly<Record<string, SunAnswer>>;
+  /** What each house was last known to have fitted to read the temperature. */
+  readonly thermometers: Readonly<Record<string, GreenhouseThermometer>>;
+  /** How each house was last known to let the heat out. */
+  readonly vents: Readonly<Record<string, GreenhouseVentilation>>;
+  /** How big each container was last known to be. */
+  readonly containerSizes: Readonly<Record<string, ContainerSize>>;
+  /** How many real containers each record was last known to stand for. */
+  readonly containerCounts: Readonly<Record<string, number>>;
+}
+
+/** How much sun a bed gets, as the two halves of the one answer. */
+export interface SunAnswer {
+  /** The figure, in hours. */
+  readonly hours: number;
+  /** The word the gardener chose, which is where the figure came from. */
+  readonly shade: ShadeLevel;
+}
+
+/**
+ * How big a container is, as the answers a size is made of.
+ *
+ * Four figures rather than one volume, because the volume is derived from three
+ * of them and a gardener corrects the answers rather than the derivation. A
+ * container whose own shape is not a box carries null for all three of the
+ * others: a pot and a grow bag are asked how deep they are and nothing else.
+ */
+export interface ContainerSize {
+  /** How deep a plant can root in it, in centimetres. */
+  readonly depthCm: number;
+  /** How long one of them is in centimetres, or null where nobody was asked. */
+  readonly lengthCm: number | null;
+  /** How wide one of them is in centimetres, or null where nobody was asked. */
+  readonly widthCm: number | null;
+  /** How much it holds in litres, or null where its own shape states none. */
+  readonly volumeL: number | null;
+}
+
+/**
+ * How big one container the gardener holds is.
+ *
+ * @param container - The container.
+ * @returns Its size.
+ */
+export function sizeOfContainer(container: Container): ContainerSize {
+  return {
+    depthCm: container.depth_cm,
+    lengthCm: container.length_cm ?? null,
+    widthCm: container.width_cm ?? null,
+    volumeL: container.volume_l ?? null,
+  };
+}
+
+/**
+ * Whether two sizes are the same size.
+ *
+ * Lifted out of `containerOwes` because four comparisons in one expression is
+ * four branches, and four is the ceiling anything unexported here is held to.
+ *
+ * @param one - One size.
+ * @param other - The other.
+ * @returns True where every figure agrees.
+ */
+function sameSize(one: ContainerSize, other: ContainerSize): boolean {
+  return (
+    one.depthCm === other.depthCm &&
+    one.lengthCm === other.lengthCm &&
+    one.widthCm === other.widthCm &&
+    one.volumeL === other.volumeL
+  );
+}
+
+/**
+ * What the account is known to hold about one bed being at rest.
+ *
+ * A pair rather than one day, because two fields on `garden_spaces` carry it and
+ * the two really do come apart. `since` is the day it has been resting from, and
+ * `whileAway` is the day the product rested it itself and has not been told what
+ * the gardener came back to. A gardener answering "leave it resting" moves the
+ * second and not the first, so a single day would leave that answer owing
+ * nothing and the account marked as the product's for good; see the migration.
+ */
+export interface RestingAnswer {
+  /** The day the account holds it as resting since, or null where it is tended. */
+  readonly since: string | null;
+  /** The day the product rested it, or null where the rest is the gardener's. */
+  readonly whileAway: string | null;
 }
 
 /** What the account is known to hold, by the device's own identifiers. */
 export interface PublishedAnswers extends GardenAnswers {
+  /**
+   * What each bed's rest is known to be in the account, where anything is known.
+   *
+   * Never taken from the garden, only from a send that landed, and an entry that
+   * is absent means the account holds the bed as being tended: every bed is
+   * written into the account tended, whichever flow wrote it, so nothing but a
+   * send can put one down. A pair holding two nulls is stored rather than
+   * absent once a bed has been started again, because that too is something a
+   * send established.
+   */
+  readonly resting: Readonly<Record<string, RestingAnswer>>;
+  /**
+   * The same, for each thing in a bed rather than for the bed.
+   *
+   * Never taken from the garden, for the reason above: a container is written
+   * into the account being tended whichever flow wrote it, so nothing but a send
+   * can put one down.
+   */
+  readonly containerResting: Readonly<Record<string, string | null>>;
+  /**
+   * The day the offer to rest was last known to have been recorded on, for each
+   * bed it was made about.
+   *
+   * Never taken from the garden, for the reason above, and forward only on both
+   * sides: `record_rest_offer` refuses to move the day backwards.
+   */
+  readonly restOffered: Readonly<Record<string, string>>;
+  /** The same, for the day the gardener last said they are still tending it. */
+  readonly stillTending: Readonly<Record<string, string>>;
   /**
    * The day each plant is known to have gone into the ground, where one has.
    *
@@ -434,6 +745,27 @@ export interface PublishedAnswers extends GardenAnswers {
    */
   readonly shaded: Readonly<Record<string, string>>;
   /**
+   * How many picking jobs in a row each plant is known to have been answered
+   * *I did not* on.
+   *
+   * Never taken from the garden, only from a send that landed, for the reason
+   * the days above are not: every planting is written into the account with no
+   * trips out counted, whichever flow wrote it.
+   *
+   * The settled figure stands, in both directions. See `withEmptyHandedRun` in
+   * the domain and `set_planting_empty_handed_pickings` in
+   * `0038_when_a_crop_is_finished.sql`.
+   */
+  readonly emptyHanded: Readonly<Record<string, number>>;
+  /**
+   * The day each plant is known to have last been said to have more to come.
+   *
+   * Never taken from the garden, only from a send that landed, for the same
+   * reason. The furthest day stands, which is `withMorePickingToCome` in the
+   * domain and `set_planting_still_picking` keeping one rule.
+   */
+  readonly stillPicking: Readonly<Record<string, string>>;
+  /**
    * Which of the three terminal values each plant is known to have ended at.
    *
    * Never taken from the garden, only from a send that landed, for the reason
@@ -482,9 +814,20 @@ function jobDoneKey(plantingId: string, templateId: string): string {
 /** Nothing known, which is what a run that has never seen the garden starts with. */
 export const NOTHING_PUBLISHED: PublishedAnswers = {
   names: {},
+  filled: {},
   purposes: {},
   counts: {},
+  containers: {},
   covers: {},
+  sun: {},
+  thermometers: {},
+  vents: {},
+  containerSizes: {},
+  containerCounts: {},
+  resting: {},
+  containerResting: {},
+  restOffered: {},
+  stillTending: {},
   sown: {},
   stages: {},
   marks: {},
@@ -492,6 +835,8 @@ export const NOTHING_PUBLISHED: PublishedAnswers = {
   watered: {},
   hardened: {},
   shaded: {},
+  emptyHanded: {},
+  stillPicking: {},
   endings: {},
 };
 
@@ -513,6 +858,15 @@ export function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
         ...space.containers.map((container) => [container.id, container.label] as const),
       ]),
     ),
+    filled: Object.fromEntries(
+      spaces.flatMap((space) =>
+        space.containers.flatMap((container) =>
+          container.already_filled === undefined
+            ? []
+            : [[container.id, container.already_filled] as const],
+        ),
+      ),
+    ),
     purposes: Object.fromEntries(
       spaces.flatMap((space) =>
         space.purpose === undefined ? [] : [[space.id, space.purpose] as const],
@@ -523,6 +877,11 @@ export function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
         space.plantings.map((planting) => [planting.id, planting.quantity] as const),
       ),
     ),
+    containers: Object.fromEntries(
+      spaces.flatMap((space) =>
+        space.plantings.map((planting) => [planting.id, planting.container_id] as const),
+      ),
+    ),
     covers: Object.fromEntries(
       spaces.flatMap((space) =>
         space.plantings.flatMap((planting) =>
@@ -530,6 +889,32 @@ export function answersIn(spaces: readonly GardenSpace[]): GardenAnswers {
             ? []
             : [[planting.id, planting.raised_under_cover] as const],
         ),
+      ),
+    ),
+    sun: Object.fromEntries(
+      spaces.map(
+        (space) =>
+          [space.id, { hours: space.sun_hours_estimate, shade: space.shade_level }] as const,
+      ),
+    ),
+    thermometers: Object.fromEntries(
+      spaces.flatMap((space) =>
+        space.greenhouse === undefined ? [] : [[space.id, space.greenhouse.thermometer] as const],
+      ),
+    ),
+    vents: Object.fromEntries(
+      spaces.flatMap((space) =>
+        space.greenhouse === undefined ? [] : [[space.id, space.greenhouse.ventilation] as const],
+      ),
+    ),
+    containerSizes: Object.fromEntries(
+      spaces.flatMap((space) =>
+        space.containers.map((container) => [container.id, sizeOfContainer(container)] as const),
+      ),
+    ),
+    containerCounts: Object.fromEntries(
+      spaces.flatMap((space) =>
+        space.containers.map((container) => [container.id, container.quantity] as const),
       ),
     ),
   };
@@ -588,6 +973,38 @@ function labelOwed(
 }
 
 /**
+ * Whether one container is filled, where the account has not heard the answer
+ * that stands.
+ *
+ * The same two refusals `purposeOwed` below makes, and for the same reasons. A
+ * container the record has never held was written whole by the flow that added
+ * it, so restating its answer here would be a second write of something the
+ * account already carries. And a container the gardener has never been asked
+ * about owes nothing at all: silence is not an answer, and sending one would be
+ * the app deciding on their behalf.
+ *
+ * @param space - The space that holds it, which is what names the row.
+ * @param container - The container.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function filledOwed(
+  space: GardenSpace,
+  container: Container,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const answer = container.already_filled;
+  if (answer === undefined) return null;
+  const held = known.filled[container.id];
+  if (held === answer) return null;
+  // Unseen is a container that has just appeared, which was written whole. It is
+  // told apart from unanswered by the names record, which carries an entry for
+  // every container the account has been told about.
+  if (known.names[container.id] === undefined) return null;
+  return { kind: 'filled', spaceId: space.id, containerId: container.id, filled: answer };
+}
+
+/**
  * The purpose this space owes the account, or nothing.
  *
  * @param space - The space.
@@ -622,6 +1039,33 @@ function countOwed(
     spaceId: space.id,
     plantingId: planting.id,
     count: planting.quantity,
+  };
+}
+
+/**
+ * The container this plant owes the account, or nothing.
+ *
+ * The same refusal `countOwed` makes, and for the same reason: a plant the
+ * record has never held was written whole by the flow that added it, and every
+ * one of those names the container the plant goes into.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function movedOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const held = known.containers[planting.id];
+  if (held === undefined || held === planting.container_id) return null;
+  return {
+    kind: 'moved',
+    spaceId: space.id,
+    plantingId: planting.id,
+    containerId: planting.container_id,
   };
 }
 
@@ -881,6 +1325,57 @@ function shadedOwed(
 }
 
 /**
+ * The run of empty-handed pickings this plant owes the account, or nothing.
+ *
+ * Never taken as read from the garden, for the reason a shade day is not: every
+ * planting is written into the account with no trips out counted, so the account
+ * holding a figure is something only a send establishes.
+ *
+ * Nought is owed as readily as three, and that is the point: a picking that
+ * found something is what ends a run, and an account left holding the old figure
+ * would go on asking whether a crop that is still producing is finished.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant the picking jobs named.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function emptyHandedOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const run = planting.empty_handed_pickings;
+  const held = known.emptyHanded[planting.id];
+  // Nought on a plant the account has never been told about owes nothing, because
+  // that is the figure every planting is written with. Anything else is owed.
+  if (held === undefined ? run === 0 : held === run) return null;
+  return { kind: 'emptyHanded', spaceId: space.id, plantingId: planting.id, run };
+}
+
+/**
+ * The day the gardener said there was more to come, or nothing.
+ *
+ * The same shape as `shadedOwed` above, and forward only for the same reason:
+ * the device only ever moves this on, so any day the account does not hold is a
+ * later one, and `set_planting_still_picking` refuses a nearer one anyway.
+ *
+ * @param space - The space it stands in.
+ * @param planting - The plant the gardener answered about.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function stillPickingOwed(
+  space: GardenSpace,
+  planting: Planting,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const on = planting.still_picking_said_on;
+  if (on === undefined || known.stillPicking[planting.id] === on) return null;
+  return { kind: 'stillPicking', spaceId: space.id, plantingId: planting.id, on };
+}
+
+/**
  * The ending this plant owes the account, or nothing.
  *
  * Only a plant that is really over, which is one of the three terminal values
@@ -943,11 +1438,25 @@ function plantOwes(
     coverOwed(space, planting, known),
     stageOwed(space, planting, known),
     countOwed(space, planting, known),
+    // Where it is standing, beside the count and for the same reason: both are
+    // corrections to a plant the account already holds rather than news about
+    // one. It comes after the count because a card that moves a plant is
+    // answered about a plant that is already there, and before what the
+    // gardener did on the day because those three are things done to a plant
+    // standing where this says it is.
+    movedOwed(space, planting, known),
     ...marksOwed(space, planting, known),
     ...jobsDoneOwed(space, planting, known),
     wateredOwed(space, planting, known),
     hardeningOwed(space, planting, known),
     shadedOwed(space, planting, known),
+    // What the gardener said about picking it, ahead of the ending because the
+    // ending is what one of those answers produced: a run of trips out with
+    // nothing to pick is what raised the question, and the day they said there
+    // was more to come is what silenced it. Both are true of a plant that has
+    // finished as much as of one still producing.
+    emptyHandedOwed(space, planting, known),
+    stillPickingOwed(space, planting, known),
     // Last of all, because it is the last thing that happened to the plant and
     // because the account refuses an ending on a plant it still holds as only
     // chosen. Everything above it is true of a plant that has finished as much
@@ -958,7 +1467,204 @@ function plantOwes(
 }
 
 /**
- * Whichever of the thirteen a space owes, in the order a garden is read in.
+ * How much sun this bed owes the account, or nothing.
+ *
+ * Both halves are compared, because both are written by the one call and a bed
+ * whose word moved without its figure is still a bed the account has wrong.
+ *
+ * @param space - The space.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function sunOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
+  const held = known.sun[space.id];
+  if (held === undefined) return null;
+  if (held.hours === space.sun_hours_estimate && held.shade === space.shade_level) return null;
+  return {
+    kind: 'sun',
+    spaceId: space.id,
+    hours: space.sun_hours_estimate,
+    shade: space.shade_level,
+  };
+}
+
+/**
+ * What the gardener has fitted in this house, or nothing.
+ *
+ * Two edits rather than one, because a thermometer and a set of vents really are
+ * two pieces of hardware fitted on two different days, and the two setters that
+ * take them are separate for the same reason.
+ *
+ * @param space - The space.
+ * @param known - What the account is known to hold.
+ * @returns The edits, or nothing.
+ */
+function fittingsOwed(space: GardenSpace, known: PublishedAnswers): readonly (GardenEdit | null)[] {
+  const glass = space.greenhouse;
+  if (glass === undefined) return [];
+  const thermometer = known.thermometers[space.id];
+  const vents = known.vents[space.id];
+  return [
+    thermometer === undefined || thermometer === glass.thermometer
+      ? null
+      : { kind: 'thermometer', spaceId: space.id, thermometer: glass.thermometer },
+    vents === undefined || vents === glass.ventilation
+      ? null
+      : { kind: 'vents', spaceId: space.id, ventilation: glass.ventilation },
+  ];
+}
+
+/**
+ * What this container owes the account about its own size and count.
+ *
+ * The same refusal every answer written whole makes: a container the record has
+ * never held was written by the flow that added it, so restating either figure
+ * would be a second write of something the account already carries.
+ *
+ * @param space - The space that holds it.
+ * @param container - The container.
+ * @param known - What the account is known to hold.
+ * @returns The edits, or nothing.
+ */
+function containerOwes(
+  space: GardenSpace,
+  container: Container,
+  known: PublishedAnswers,
+): readonly (GardenEdit | null)[] {
+  const known_size = known.containerSizes[container.id];
+  const count = known.containerCounts[container.id];
+  const size = sizeOfContainer(container);
+  return [
+    known_size === undefined || sameSize(known_size, size)
+      ? null
+      : { kind: 'containerSize', spaceId: space.id, containerId: container.id, size },
+    count === undefined || count === container.quantity
+      ? null
+      : {
+          kind: 'containerCount',
+          spaceId: space.id,
+          containerId: container.id,
+          quantity: container.quantity,
+        },
+  ];
+}
+
+/**
+ * The pair of dates on a bed, as the record states them.
+ *
+ * Both are stated as null rather than left absent, because that is what the
+ * record holds for a bed nobody has rested, and the two answers have to be
+ * comparable before either can be said to be owed.
+ *
+ * @param space - The space.
+ * @returns The pair.
+ */
+function restingAnswerOf(space: GardenSpace): RestingAnswer {
+  return {
+    since: space.resting_since ?? null,
+    whileAway: space.rested_while_away_on ?? null,
+  };
+}
+
+/**
+ * What the account holds for a bed no send has said anything about.
+ *
+ * Every flow that writes a bed writes it being tended, so an entry the record
+ * does not hold is the account holding it that way rather than the account
+ * holding nothing. Stated as a value so the comparison below has two answers of
+ * one shape to put side by side, which is the same `?? null` this function
+ * replaced, one field wider.
+ */
+const ACCOUNT_HOLDS_IT_TENDED: RestingAnswer = { since: null, whileAway: null };
+
+/**
+ * Whether the account already holds this answer about a bed at rest.
+ *
+ * @param held - What the account is known to hold, or undefined for nothing.
+ * @param answer - What the bed says now.
+ * @returns Whether the two agree.
+ */
+function restingIsPublished(held: RestingAnswer | undefined, answer: RestingAnswer): boolean {
+  const account = held ?? ACCOUNT_HOLDS_IT_TENDED;
+  return account.since === answer.since && account.whileAway === answer.whileAway;
+}
+
+/**
+ * Whether this bed is resting, where the account has that wrong.
+ *
+ * **Which of two calls it owes is read off the bed rather than passed in**,
+ * which is the device's half of the rule the migration keeps with two write
+ * doors: who rested a bed is a property of the write path, so a bed carrying the
+ * product's own mark is sent through `record_rest_while_away` and one carrying
+ * none through `set_space_resting`, which clears that mark as it writes. There
+ * is no way for the device to claim the product rested a bed the gardener
+ * rested, or the reverse.
+ *
+ * @param space - The space.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function restingOwed(space: GardenSpace, known: PublishedAnswers): GardenEdit | null {
+  const answer = restingAnswerOf(space);
+  if (restingIsPublished(known.resting[space.id], answer)) return null;
+  return answer.whileAway === null
+    ? { kind: 'resting', spaceId: space.id, since: answer.since }
+    : { kind: 'restedWhileAway', spaceId: space.id, on: answer.whileAway };
+}
+
+/**
+ * Whether this thing in a bed is resting, where the account has that wrong.
+ *
+ * The same rule `restingOwed` keeps one level up, and for the same reason: every
+ * flow that writes a container writes it being tended, so an entry the record
+ * does not hold is the account holding it that way.
+ *
+ * @param space - The space that holds it.
+ * @param container - The container.
+ * @param known - What the account is known to hold.
+ * @returns The edit, or null.
+ */
+function containerRestingOwed(
+  space: GardenSpace,
+  container: Container,
+  known: PublishedAnswers,
+): GardenEdit | null {
+  const since = container.resting_since ?? null;
+  const held = known.containerResting[container.id] ?? null;
+  if (held === since) return null;
+  return { kind: 'containerResting', spaceId: space.id, containerId: container.id, since };
+}
+
+/**
+ * The two dates the offer to rest keeps, where the account has either behind.
+ *
+ * Both move one way, so an account already holding the same day or a later one
+ * is owed nothing.
+ *
+ * @param space - The space.
+ * @param known - What the account is known to hold.
+ * @returns The edits, or nothing.
+ */
+function offerDatesOwed(
+  space: GardenSpace,
+  known: PublishedAnswers,
+): readonly (GardenEdit | null)[] {
+  const offered = space.rest_offered_on;
+  const tending = space.still_tending_said_on;
+  const heldOffer = known.restOffered[space.id];
+  const heldTending = known.stillTending[space.id];
+  return [
+    offered === undefined || (heldOffer !== undefined && heldOffer >= offered)
+      ? null
+      : { kind: 'restOffered', spaceId: space.id, on: offered },
+    tending === undefined || (heldTending !== undefined && heldTending >= tending)
+      ? null
+      : { kind: 'stillTending', spaceId: space.id, on: tending },
+  ];
+}
+
+/**
+ * Whichever of them a space owes, in the order a garden is read in.
  *
  * What the gardener calls the bed first, then what they call each thing in it,
  * then what the bed is for, then the plants. The two names lead because they are
@@ -970,9 +1676,24 @@ function plantOwes(
 function owedBy(space: GardenSpace, known: PublishedAnswers): readonly (GardenEdit | null)[] {
   return [
     nameOwed(space, known),
-    ...space.containers.map((one) => labelOwed(space, one, known)),
+    ...space.containers.flatMap((one) => [
+      labelOwed(space, one, known),
+      filledOwed(space, one, known),
+      ...containerOwes(space, one, known),
+      // Last of the four a container owes, because resting it is an answer about
+      // the whole of it and the three above are answers about what it is. It is
+      // the same order the bed's own answers are read in one level up.
+      containerRestingOwed(space, one, known),
+    ]),
     purposeOwed(space, known),
+    sunOwed(space, known),
+    ...fittingsOwed(space, known),
     ...space.plantings.flatMap((one) => plantOwes(space, one, known)),
+    // Last of all, because resting a bed is an answer about the whole of it and
+    // everything above is an answer about something inside it. The two dates the
+    // offer keeps go with it for the same reason.
+    restingOwed(space, known),
+    ...offerDatesOwed(space, known),
   ];
 }
 
@@ -1005,14 +1726,18 @@ type Recorded<K extends GardenEdit['kind']> = (
 /**
  * Where each kind of landed answer goes.
  *
- * Thirteen one-line writes, each the same sentence with three words changed, so
- * they are a table rather than a thirteen-armed switch. The mapped key is what
- * keeps it exhaustive: a new kind of edit with no entry here fails to compile,
+ * One short write per kind, each the same sentence with three words changed, so
+ * they are a table rather than a switch with an arm for every one of them. The
+ * mapped key is what keeps it exhaustive: a new kind of edit with no entry here fails to compile,
  * which is the job the switch's own exhaustive return was doing.
  */
 const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
   name: (known, edit) => ({ ...known, names: { ...known.names, [edit.spaceId]: edit.name } }),
   label: (known, edit) => ({ ...known, names: { ...known.names, [edit.containerId]: edit.label } }),
+  filled: (known, edit) => ({
+    ...known,
+    filled: { ...known.filled, [edit.containerId]: edit.filled },
+  }),
   purpose: (known, edit) => ({
     ...known,
     purposes: { ...known.purposes, [edit.spaceId]: edit.purpose },
@@ -1020,6 +1745,10 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
   count: (known, edit) => ({
     ...known,
     counts: { ...known.counts, [edit.plantingId]: edit.count },
+  }),
+  moved: (known, edit) => ({
+    ...known,
+    containers: { ...known.containers, [edit.plantingId]: edit.containerId },
   }),
   cover: (known, edit) => ({
     ...known,
@@ -1045,6 +1774,14 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
     ...known,
     watered: { ...known.watered, [edit.plantingId]: edit.on },
   }),
+  emptyHanded: (known, edit) => ({
+    ...known,
+    emptyHanded: { ...known.emptyHanded, [edit.plantingId]: edit.run },
+  }),
+  stillPicking: (known, edit) => ({
+    ...known,
+    stillPicking: { ...known.stillPicking, [edit.plantingId]: edit.on },
+  }),
   hardened: (known, edit) => ({
     ...known,
     hardened: { ...known.hardened, [edit.plantingId]: edit.days },
@@ -1056,6 +1793,50 @@ const RECORDED_BY_KIND: { readonly [K in GardenEdit['kind']]: Recorded<K> } = {
   ended: (known, edit) => ({
     ...known,
     endings: { ...known.endings, [edit.plantingId]: edit.status },
+  }),
+  // Both of these record the pair, because each names one of the two write doors
+  // and each door writes both columns: `set_space_resting` takes the day and
+  // clears the product's mark, and `record_rest_while_away` sets both to the day
+  // it is given. So what the account holds after either is known exactly.
+  resting: (known, edit) => ({
+    ...known,
+    resting: { ...known.resting, [edit.spaceId]: { since: edit.since, whileAway: null } },
+  }),
+  restedWhileAway: (known, edit) => ({
+    ...known,
+    resting: { ...known.resting, [edit.spaceId]: { since: edit.on, whileAway: edit.on } },
+  }),
+  containerResting: (known, edit) => ({
+    ...known,
+    containerResting: { ...known.containerResting, [edit.containerId]: edit.since },
+  }),
+  restOffered: (known, edit) => ({
+    ...known,
+    restOffered: { ...known.restOffered, [edit.spaceId]: edit.on },
+  }),
+  stillTending: (known, edit) => ({
+    ...known,
+    stillTending: { ...known.stillTending, [edit.spaceId]: edit.on },
+  }),
+  sun: (known, edit) => ({
+    ...known,
+    sun: { ...known.sun, [edit.spaceId]: { hours: edit.hours, shade: edit.shade } },
+  }),
+  thermometer: (known, edit) => ({
+    ...known,
+    thermometers: { ...known.thermometers, [edit.spaceId]: edit.thermometer },
+  }),
+  vents: (known, edit) => ({
+    ...known,
+    vents: { ...known.vents, [edit.spaceId]: edit.ventilation },
+  }),
+  containerSize: (known, edit) => ({
+    ...known,
+    containerSizes: { ...known.containerSizes, [edit.containerId]: edit.size },
+  }),
+  containerCount: (known, edit) => ({
+    ...known,
+    containerCounts: { ...known.containerCounts, [edit.containerId]: edit.quantity },
   }),
 };
 
@@ -1124,9 +1905,29 @@ export function knownAfter(
   const now = answersIn(spaces);
   return sent.reduce(withPublishedEdit, {
     names: { ...now.names, ...known.names },
+    filled: { ...now.filled, ...known.filled },
     purposes: { ...now.purposes, ...known.purposes },
     counts: { ...now.counts, ...known.counts },
+    // Written whole by the flow that added the plant, for the reason above:
+    // every one of them names the container the plant goes into.
+    containers: { ...now.containers, ...known.containers },
     covers: { ...coversOfUnseenPlants(now, known), ...known.covers },
+    // Written whole by the flow that added the bed, so a bed the record has
+    // never held needs no send to be known: `add_space` carries the sun, the
+    // greenhouse profile and every container's size and count.
+    sun: { ...now.sun, ...known.sun },
+    thermometers: { ...now.thermometers, ...known.thermometers },
+    vents: { ...now.vents, ...known.vents },
+    containerSizes: { ...now.containerSizes, ...known.containerSizes },
+    containerCounts: { ...now.containerCounts, ...known.containerCounts },
+    // Never seeded from the garden. Every bed is written into the account being
+    // tended, whichever flow wrote it, so the account holding one at rest, or
+    // holding either of the two dates the offer keeps, is something only a send
+    // says.
+    resting: known.resting,
+    containerResting: known.containerResting,
+    restOffered: known.restOffered,
+    stillTending: known.stillTending,
     // Never seeded from the garden, only from a send that landed. A plant is
     // written into the account `planned` whichever flow wrote it, so the
     // account holding a seed in the ground is something only a send says.
@@ -1155,6 +1956,13 @@ export function knownAfter(
     // is written into the account with no shade over it, so the account holding
     // a day is something only a send says.
     shaded: known.shaded,
+    // And again, for what the gardener said about picking it. A plant is written
+    // into the account with no trips out counted and nothing said about there
+    // being more to come, so the account holding either is something only a send
+    // says. It is what keeps a run owed on the next launch when this one had no
+    // signal, which is the same reason `jobsDone` is never seeded.
+    emptyHanded: known.emptyHanded,
+    stillPicking: known.stillPicking,
     // And again. A plant is written into the account `planned`, so the account
     // holding one as over is something only a send says.
     endings: known.endings,

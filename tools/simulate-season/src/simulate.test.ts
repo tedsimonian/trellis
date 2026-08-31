@@ -164,6 +164,7 @@ function raisedGarden(space: GardenSpace): GardenSpace {
       hardening_off_days_done: 0,
       supply_marks: [],
       jobs_done: [],
+      empty_handed_pickings: 0,
       raised_under_cover: true,
     })),
   };
@@ -270,11 +271,18 @@ describe('what became of each task', () => {
     // Plan section 5.10 step 3: silence inside the window is the engine
     // assuming, so it is written with the engine as the actor and never the
     // gardener. Counting these is how often the product is talking to itself.
+    //
+    // Three outcomes rather than one, because a card nobody answers stands in
+    // the open set long enough for a fresher pass to reach it: it can be
+    // replaced by a correction or taken back for want of the weather that
+    // justified it, and both of those are the engine speaking too.
     for (const entry of result.resolutions) {
       if (entry.outcome === null) continue;
-      expect(entry.outcome).toBe('expired');
+      expect(['expired', 'superseded', 'withdrawn']).toContain(entry.outcome);
       expect(entry.actor).toBe('engine');
     }
+    // And the assumption is still what the great majority of them are.
+    expect(result.resolutions.some((entry) => entry.outcome === 'expired')).toBe(true);
   });
 
   it('leaves the realistic gardener between the two', () => {

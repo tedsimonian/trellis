@@ -29,11 +29,12 @@ import {
   whatYouCall,
 } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
-import { SCREEN_HAD_NOTHING_TO_DRAW } from '../garden/missing-answer';
+import { SCREEN_HAD_NOTHING_TO_DRAW } from '../missing-answer';
 import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
 import {
   askWhatYouCall,
   SPACE_NOUN,
+  THREE_ANSWERS_I_WILL_HOLD_YOU_TO,
   WHAT_IS_THIS_BED_FOR,
   WHERE_WILL_YOU_GROW,
 } from '../onboarding/copy';
@@ -161,7 +162,7 @@ vi.mock('../google-auth', () => ({
   signOut: () => Promise.reject(new Error('The walk never signs out.')),
 }));
 
-/** The account, of which these routes read the two unit settings and nothing else. */
+/** The account, of which these routes read the two unit settings and the city. */
 vi.mock('../account', () => ({
   useAccount: () => ({
     session: null,
@@ -172,14 +173,25 @@ vi.mock('../account', () => ({
       setTemperature: () => undefined,
     },
     reach: { reach: null, ready: true, save: () => undefined },
+    // Nothing changed, so every screen reads the city the garden is in.
+    city: { stored: null, ready: true, change: () => undefined, saveFailed: false },
   }),
 }));
 
 /** Every line the app wrote for a maintainer while one case ran. */
 let logged: string[] = [];
 
-/** Every screen a route asked to be taken back to, in the order it asked. */
+/**
+ * Every screen a route asked to be taken back to, in the order it asked.
+ *
+ * A route that jumps records the destination it named. A route that takes one
+ * step records `ONE_STEP_BACK`, because the stack it would pop is what decides
+ * where that lands and there is no stack in this runner.
+ */
 let leftFor: string[] = [];
+
+/** What a route that steps back rather than jumping records. */
+const ONE_STEP_BACK = 'back';
 
 beforeEach(() => {
   logged = [];
@@ -245,6 +257,18 @@ function storeOf(season: Season): SeasonHandle {
     setPurpose: () => undefined,
     setSpaceName: () => undefined,
     setContainerLabel: () => undefined,
+    rest: () => undefined,
+    restContainer: () => undefined,
+    restWhileAway: () => undefined,
+    sayRestOffered: () => undefined,
+    sayStillTending: () => undefined,
+    setSun: () => undefined,
+    setFitting: () => undefined,
+    setContainerSize: () => undefined,
+    setContainerCount: () => undefined,
+    setContainerFilled: () => undefined,
+    addContainer: () => undefined,
+    movePlanting: () => undefined,
     setCount: () => undefined,
     addPlanting: () => undefined,
     sow: () => undefined,
@@ -253,11 +277,13 @@ function storeOf(season: Season): SeasonHandle {
     observe: () => undefined,
     work: () => undefined,
     settle: () => undefined,
+    pick: () => undefined,
     water: () => undefined,
     shade: () => undefined,
     grow: () => undefined,
     addSpace: () => undefined,
     refreshForecast: () => undefined,
+    remove: () => undefined,
     sayPlanMoved: () => undefined,
     saveFailed: false,
   };
@@ -269,9 +295,16 @@ function storeOf(season: Season): SeasonHandle {
  *
  * Untyped here and given its route's own type by the three below, because a
  * stack navigation object is dozens of methods and every route in this file
- * calls exactly one of them. What is asserted is that `popTo` was reached with
- * the garden's own name: that, and a drawn control to reach it with, is the
- * whole of what "the gardener can get off this screen" means.
+ * calls one of two. What is asserted is which one, and where: that, and a drawn
+ * control to reach it with, is the whole of what "the gardener can get off this
+ * screen" means.
+ *
+ * Four of the five routes jump to the garden's own name, because each is opened
+ * from the garden and from nowhere else. The naming route takes one step
+ * instead, because it is the one screen in this stack opened from two depths: a
+ * bed's own row opens it from the Garden and a container's row opens it from
+ * Garden, Settings, Containers, Container. It jumped until 25 August 2026, and
+ * from the deeper of those two callers that threw three screens away.
  *
  * @param name - The route's own name.
  * @param params - What it was opened with, or nothing for a route that takes
@@ -286,6 +319,9 @@ function stackProps(
     navigation: {
       popTo: (destination: string) => {
         leftFor.push(destination);
+      },
+      goBack: () => {
+        leftFor.push(ONE_STEP_BACK);
       },
     },
     route: { key: name, name, params },
@@ -495,7 +531,7 @@ describe('what one bed is for', () => {
 });
 
 describe('a route whose answers are all there', () => {
-  it('opens the first of the six questions that add a space', async () => {
+  it('opens the flow that adds a space, rather than a card about a missing answer', async () => {
     await render(
       on(
         seasonOf({ timeBudget: 'thirty_minutes' }),
@@ -503,7 +539,9 @@ describe('a route whose answers are all there', () => {
       ),
     );
 
-    expect(screen.getByText(WHERE_WILL_YOU_GROW)).toBeTruthy();
+    // The flow opens on the screen that says what stays as you set it, which
+    // since 24 August 2026 stands in front of the first question of both flows.
+    expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
     expect(screen.queryByText(NO_WEEK_HEADING)).toBeNull();
     expect(logged).toStrictEqual([]);
   });
@@ -553,7 +591,9 @@ describe('what the gardener calls something', () => {
 
     await pressTheWayBack(BACK_FROM_NAME);
 
-    expect(leftFor).toStrictEqual([THE_GARDEN]);
+    // One step rather than the jump the four routes above make, because this
+    // screen is reached from two depths and only one of them is the garden.
+    expect(leftFor).toStrictEqual([ONE_STEP_BACK]);
     expect(logged).toContain(loggedLine(NO_SPACE_REASON));
   });
 
@@ -576,7 +616,7 @@ describe('what the gardener calls something', () => {
 
     await pressTheWayBack(BACK_FROM_NAME);
 
-    expect(leftFor).toStrictEqual([THE_GARDEN]);
+    expect(leftFor).toStrictEqual([ONE_STEP_BACK]);
     expect(logged).toContain(loggedLine(NO_NAME_REASON));
   });
 

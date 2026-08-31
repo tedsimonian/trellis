@@ -46,8 +46,20 @@ import { z } from 'zod';
  * a device. `record/provider` is the storage and the hook.
  */
 
+/**
+ * Every answer a gardener can give one job.
+ *
+ * A list rather than a bare union, for the reason `FLOW_KINDS` in
+ * `onboarding/steps.ts` is one: something outside this module has to be able to
+ * walk them, and a second list written out where it walks is a second list to
+ * keep in step. `analytics/events.ts` is that reader, and what it needs is the
+ * closed set of words an answer can be, so that the measurement of whether the
+ * day gets answered carries a word off this list and can carry nothing else.
+ */
+export const ANSWERS = ['done', 'declined', 'not-today', 'not-yet'] as const;
+
 /** How the gardener answered one job. Every answer advances the stack. */
-export type Answer = 'done' | 'declined' | 'not-today' | 'not-yet';
+export type Answer = (typeof ANSWERS)[number];
 
 /** A calendar date, which is the only form the day the work happened is kept in. */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
@@ -269,9 +281,37 @@ const SETTLES: Readonly<Record<Answer, boolean>> = {
  * @returns The identifiers of the jobs that day no longer has to ask about.
  */
 export function settledBefore(log: AnswerLog, date: string): ReadonlySet<string> {
+  return settledWhere(log, (record) => record.answeredOn < date);
+}
+
+/**
+ * Every job an answer has closed, whenever it was closed.
+ *
+ * The reading a rebuild takes, where `settledBefore` is the reading a day
+ * takes. A rebuild asks which cards the gardener is still holding, and one they
+ * answered this morning is as finished as one they answered last week; the day
+ * asks which cards to draw, and that one has to stay on the day that answered
+ * it. `replaySeason` reads this to keep an answered job out of its own open
+ * set, which is the device's half of the scheduled pass's `status = 'released'`.
+ *
+ * @param log - The whole log.
+ * @returns The identifiers of the jobs nothing is still asking about.
+ */
+export function settledTasks(log: AnswerLog): ReadonlySet<string> {
+  return settledWhere(log, EVERY_ANSWER);
+}
+
+/** Every standing answer counts, which is what a rebuild asks for. */
+const EVERY_ANSWER = (): boolean => true;
+
+/** The settled jobs the caller's own reading keeps. */
+function settledWhere(
+  log: AnswerLog,
+  keep: (record: AnswerRecord) => boolean,
+): ReadonlySet<string> {
   const settled = new Set<string>();
   for (const record of latestByTask(log).values()) {
-    if (SETTLES[record.answer] && record.answeredOn < date) settled.add(record.taskId);
+    if (SETTLES[record.answer] && keep(record)) settled.add(record.taskId);
   }
   return settled;
 }
@@ -307,9 +347,22 @@ export function answersOn(log: AnswerLog, date: string): Answers {
  * @returns The completions, in the order they were recorded.
  */
 export function completions(log: AnswerLog): readonly Completion[] {
+  return standingAnswers(log).filter((record): record is Completion => record.answer === 'done');
+}
+
+/**
+ * Every answer that still stands, in the order they were given.
+ *
+ * The log is append-only and a gardener can answer the same job twice, so the
+ * last answer about a job is the one that is true and the ones before it are how
+ * they got there. `completions` is this narrowed to one answer; `season/picking.ts`
+ * needs three of the four, because a run of trips out with nothing to pick is
+ * counted from declines and ended by completions.
+ *
+ * @param log - The whole log.
+ * @returns The standing answers, oldest first.
+ */
+export function standingAnswers(log: AnswerLog): readonly AnswerRecord[] {
   const standing = latestByTask(log);
-  return log.filter(
-    (record): record is Completion =>
-      record.answer === 'done' && standing.get(record.taskId) === record,
-  );
+  return log.filter((record) => standing.get(record.taskId) === record);
 }

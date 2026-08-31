@@ -2,10 +2,16 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { Task, UnitPreferences } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { STATUS_BASE_ROLE, STATUS_INK_ROLE, statusKicker, statusRole } from '../day/card';
-import type { ConfirmationDegree } from '../day/confirmation';
+import {
+  STATUS_BASE_ROLE,
+  STATUS_INK_ROLE,
+  statusKicker,
+  statusRole,
+  type StatusRole,
+} from '../day/card';
+import { isConfirmation, type ConfirmationDegree } from '../day/confirmation';
 import { freezingFigures, markFreezing } from '../day/frost';
-import { overdueSentence, windowBar } from '../day/window';
+import { overdueLine, windowBar } from '../day/window';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { ChoiceButton } from './controls';
 import { elevation } from './elevation';
@@ -98,9 +104,15 @@ function createStyles(scheme: ColorScheme) {
     },
     // The confirmation's own box, which `voice-confirmation.html` draws as a
     // dashed 2dp border in `border.strong` in place of the solid hairline and
-    // the 4dp status rule. Dashed because a question is not a job: the card is
-    // stating that the record has a gap in it rather than that something is
-    // due, and every other card in the product is solid.
+    // the 4dp status rule. Dashed because a question about a job is not a job:
+    // the card is stating that the record has a gap in it rather than that
+    // something is due, and every other card in the product is solid.
+    //
+    // The engine's other question does not take it. Asking what a plant looks
+    // like is work with a real window, so `voice-what-does-it-look-like.html`
+    // draws it as an ordinary card and puts its answers in the day's foot; the
+    // box follows the answers, because a dashed box with nothing in it would be
+    // the card promising a question it no longer holds.
     questionRule: {
       borderColor: color('border.strong', scheme),
       borderLeftWidth: tokens.border.meaningful,
@@ -139,6 +151,96 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
+ * The answers to a question, where the card is the one that draws them.
+ *
+ * Its own component so that `TaskCard` reads as the five things a card is,
+ * rather than those five plus one of them assembled inline. Empty on every other
+ * card, and empty on the question about a plant, whose answers are in the day's
+ * foot; `day/confirmation.ts` decides which of the two a question is.
+ *
+ * @param props.degrees - The answers, in the order the day decided them.
+ * @param props.onAnswer - What one of them being pressed hands back.
+ */
+function CardAnswers({
+  degrees,
+  onAnswer,
+}: {
+  readonly degrees: readonly ConfirmationDegree[];
+  readonly onAnswer: ((degree: ConfirmationDegree) => void) | undefined;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (degrees.length === 0) return null;
+  return (
+    <View style={styles.degrees}>
+      {degrees.map((degree) => (
+        <ChoiceButton
+          key={degree.label}
+          label={degree.label}
+          onPress={() => {
+            onAnswer?.(degree);
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+/**
+ * What sits under the prose: the window bar, a closed window's sentence, or none.
+ *
+ * Three states rather than two, and the third became reachable on 31 August
+ * 2026. Neither of the engine's questions draws a bar at any point in its
+ * window: a confirmation is about a job that has already been and gone, so a bar
+ * counting down the question would be measuring the wrong thing, and an
+ * observation carries urgency 3, which the urgency table draws no bar at. Before
+ * that the only bar-less card in a list was one whose window had closed, so the
+ * sentence could be stated wherever the bar was absent; stating it over a
+ * question with four days left would be the card inventing a deadline it has
+ * just refused to draw, which is what `overdueLine` answers null for.
+ *
+ * @param props.task - The released task.
+ * @param props.at - The instant the day is being drawn at.
+ * @param props.onTheDay - True on the day, where the kicker carries the deadline.
+ * @param props.role - The status hue, which writes the sentence.
+ * @param props.kickerPhrase - What the kicker above already said, or null.
+ */
+function CardFoot({
+  task,
+  at,
+  onTheDay,
+  role,
+  kickerPhrase,
+}: {
+  readonly task: Task;
+  readonly at: Date;
+  readonly onTheDay: boolean;
+  readonly role: StatusRole;
+  readonly kickerPhrase: string | null;
+}): React.JSX.Element | null {
+  const scheme = useScheme();
+  const styles = useThemed(THEMES);
+  const bar = isConfirmation(task) ? null : windowBar(task, at);
+  if (bar !== null) {
+    return (
+      <View style={styles.window}>
+        {/* The kicker and the bar's legend answer the same question, and on the
+            last day or two of a window they answer it with the same sentence.
+            The kicker keeps it, because it is the line the eye reaches first. */}
+        <WindowBar bar={bar} statedAbove={kickerPhrase === bar.sentence} />
+      </View>
+    );
+  }
+  // A late job has no bar to draw, and on the day the kicker above the headline
+  // has already said how many days past. Saying it twice on one card would be
+  // the card arguing with itself.
+  const late = onTheDay ? null : overdueLine(task, at);
+  if (late === null) return null;
+  return (
+    <Text style={[styles.status, { color: color(STATUS_INK_ROLE[role], scheme) }]}>{late}</Text>
+  );
+}
+
+/**
  * Which surface a card is on.
  *
  * `day` is the season screen, where one job is shown at a time. `elsewhere` is
@@ -175,13 +277,18 @@ export function TaskCard({
   readonly surface?: TaskCardSurface;
   readonly onPress?: () => void;
   /**
-   * The answers to a question, or empty on every other card.
+   * The answers to the question about a job, or empty on every other card.
    *
-   * `voice-confirmation.html` draws them inside the job card rather than in the
-   * footer, so they are a state of this component rather than a component of
-   * their own: "three 56dp controls stacked vertically with 8dp between them,
-   * inside the task card on the day stage". `day/confirmation.ts` is what decides
-   * there are two of them and what each one settles.
+   * `voice-confirmation.html` draws that one question's answers inside the card
+   * rather than in the footer, so they are a state of this component rather than
+   * a component of their own: "three 56dp controls stacked vertically with 8dp
+   * between them, inside the task card on the day stage". `day/confirmation.ts`
+   * is what decides there are two of them and what each one settles.
+   *
+   * The engine's other two questions leave this empty and draw their answers in
+   * the day's foot, which is where every other card's answers are. Which of them
+   * a question is decides where the answers go, and it is decided once, in
+   * `day/confirmation.ts`.
    */
   readonly degrees?: readonly ConfirmationDegree[];
   readonly onAnswer?: (degree: ConfirmationDegree) => void;
@@ -191,11 +298,6 @@ export function TaskCard({
   const onTheDay = surface === 'day';
   const role = statusRole(task, at);
   const asking = degrees.length > 0;
-  // A question draws no window bar. Its own window is how long the gardener has
-  // to answer, and the design system's confirmation card states it nowhere: what
-  // the card is about is the job that has already been and gone, and a bar
-  // counting down the question would be measuring the wrong thing.
-  const bar = asking ? null : windowBar(task, at);
   const kicker = onTheDay ? statusKicker(task, at) : null;
   const box = asking
     ? [styles.card, styles.questionRule]
@@ -213,37 +315,14 @@ export function TaskCard({
         runs={markFreezing(task.card_body, freezingFigures(task, units))}
         style={styles.body}
       />
-      {degrees.length === 0 ? null : (
-        <View style={styles.degrees}>
-          {degrees.map((degree) => (
-            <ChoiceButton
-              key={degree.label}
-              label={degree.label}
-              onPress={() => {
-                onAnswer?.(degree);
-              }}
-            />
-          ))}
-        </View>
-      )}
-      {bar === null ? (
-        // A late job has no bar to draw, and on the day the kicker above the
-        // headline has already said how many days past. Saying it twice on one
-        // card would be the card arguing with itself.
-        onTheDay ? null : (
-          <Text style={[styles.status, { color: color(STATUS_INK_ROLE[role], scheme) }]}>
-            {overdueSentence(task, at)}
-          </Text>
-        )
-      ) : (
-        <View style={styles.window}>
-          {/* The kicker and the bar's legend answer the same question, and on
-              the last day or two of a window they answer it with the same
-              sentence. The kicker keeps it, because it is the line the eye
-              reaches first. */}
-          <WindowBar bar={bar} statedAbove={kicker?.phrase === bar.sentence} />
-        </View>
-      )}
+      <CardAnswers degrees={degrees} onAnswer={onAnswer} />
+      <CardFoot
+        at={at}
+        kickerPhrase={kicker?.phrase ?? null}
+        onTheDay={onTheDay}
+        role={role}
+        task={task}
+      />
     </>
   );
 

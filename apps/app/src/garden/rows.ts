@@ -3,6 +3,7 @@ import { tokens } from '@trellis/design-tokens';
 import {
   containerCount,
   containersNamed,
+  isResting,
   uniformContainerKind,
   type GardenSpace,
   type Task,
@@ -20,6 +21,7 @@ import {
   sentenceCase,
   shortlistMeta,
   NOTHING_DATED,
+  RESTING,
   TALLY_JOINER,
 } from './copy';
 import { plantsByContainer } from './planting';
@@ -52,14 +54,44 @@ export interface SpaceRow {
   readonly next: string | null;
   /** The same date unformatted, which is what the quiet group is sorted on. */
   readonly nextDate: string | null;
+  /**
+   * True where the gardener has rested the bed.
+   *
+   * It is a fact about the row rather than a third value of `need`, because the
+   * drawing reads it twice and for two different things: the word on the right,
+   * and the dashed boundary the thumbnail's own box takes.
+   */
+  readonly resting: boolean;
 }
 
-/** The index, in the two groups it draws. */
+/** The index, in the three groups it draws. */
 export interface GardenIndex {
   readonly asking: readonly SpaceRow[];
   readonly quiet: readonly SpaceRow[];
+  /**
+   * The beds the gardener has rested, which are last and their own group.
+   *
+   * `garden-paused-space.html` gives them a heading rather than sorting them to
+   * the bottom of the quiet one, and the argument is the same one the two
+   * existing groups rest on: a heading says why these rows are together, and a
+   * resting bed is not a bed that happens to want nothing today.
+   *
+   * They leave the other two groups entirely rather than being counted in both,
+   * so the sentence under the rows keeps meaning what it says: a resting bed is
+   * not one of the others that "are fine and I will move them up".
+   */
+  readonly resting: readonly SpaceRow[];
   /** The sentence under the rows, or null where nothing is asking. */
   readonly summary: string | null;
+  /**
+   * How many spaces the gardener has, which is what the bar over the rows states.
+   *
+   * It is carried rather than counted off the three groups, because the field
+   * that finds one bed takes rows out of them and the bar is a fact about the
+   * garden rather than about the list: a gardener who has typed four letters has
+   * not stopped having forty spaces. `find.ts` keeps it as it was.
+   */
+  readonly spaces: number;
 }
 
 /** One space and the jobs open in it today. */
@@ -313,8 +345,15 @@ function rowOf(
   nextDate: string | null,
   trackWidth: number,
 ): SpaceRow {
-  const need = needIn(entry.tasks, at);
-  const next = nextDate === null ? null : nextOn(dayAndShortMonth(nextDate));
+  // A resting bed states one word and no date, whatever the plan behind it still
+  // holds. The engine proposes nothing for one, so a job open in it is work
+  // released before the gardener rested it, and a row saying `Late` about a bed
+  // the product has stopped asking anything of would be the product contradicting
+  // its own promise. The word is the trailing slot's own, so it costs the line
+  // under the name exactly what a date costs it.
+  const resting = isResting(entry.space);
+  const need = resting ? null : needIn(entry.tasks, at);
+  const next = restingNext(resting, nextDate);
   return {
     spaceId: entry.space.id,
     name: entry.space.name,
@@ -332,8 +371,21 @@ function rowOf(
     ),
     need,
     next,
-    nextDate,
+    nextDate: resting ? null : nextDate,
+    resting,
   };
+}
+
+/**
+ * What a row says in its trailing slot, which is one word where the bed rests.
+ *
+ * @param resting - Whether the gardener has rested it.
+ * @param nextDate - When it will next want something, or null.
+ * @returns The words, or null where it has none.
+ */
+function restingNext(resting: boolean, nextDate: string | null): string | null {
+  if (resting) return RESTING;
+  return nextDate === null ? null : nextOn(dayAndShortMonth(nextDate));
 }
 
 /**
@@ -377,7 +429,15 @@ export function gardenIndex(
   const rows = spaces.map((entry) =>
     rowOf(entry, crops, at, nextDates.get(entry.space.id) ?? null, trackWidth),
   );
-  const asking = rows.filter((row) => row.need !== null).sort(compareAsking);
-  const quiet = rows.filter((row) => row.need === null).sort(compareQuiet);
-  return { asking, quiet, summary: indexSummary(asking.length, quiet.length) };
+  const resting = rows.filter((row) => row.resting);
+  const awake = rows.filter((row) => !row.resting);
+  const asking = awake.filter((row) => row.need !== null).sort(compareAsking);
+  const quiet = awake.filter((row) => row.need === null).sort(compareQuiet);
+  return {
+    asking,
+    quiet,
+    resting,
+    summary: indexSummary(asking.length, quiet.length),
+    spaces: rows.length,
+  };
 }

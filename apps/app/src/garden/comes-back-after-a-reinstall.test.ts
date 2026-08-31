@@ -64,9 +64,14 @@ import {
   type AdvancePlantingStageCall,
   type EditWriteSteps,
   type EndPlantingCall,
+  type SetContainerFilledCall,
+  type SetContainerRestingCall,
   type SetContainerLabelCall,
   type SetHardeningProgressCall,
+  type SetEmptyHandedPickingsCall,
   type SetPlantingShadeUpCall,
+  type SetStillPickingCall,
+  type SetPlantingContainerCall,
   type SetPlantingCountCall,
   type SetPlantingCoverCall,
   type SetPlantingWateredCall,
@@ -75,6 +80,15 @@ import {
   type SetPlantingSownCall,
   type SetSpaceNameCall,
   type SetSpacePurposeCall,
+  type RecordRestWhileAwayCall,
+  type SetSpaceRestingCall,
+  type SetSpaceSunCall,
+  type SetStillTendingCall,
+  type SetGreenhouseThermometerCall,
+  type SetGreenhouseVentilationCall,
+  type SetContainerSizeCall,
+  type SetContainerQuantityCall,
+  type RecordRestOfferCall,
 } from './publish-edit';
 import { withMeasuredCell, NO_MEASURED_CELLS, type MeasuredCells } from './measured-cells';
 import {
@@ -286,6 +300,105 @@ function setPurposeOver(db: ProbeDatabase): SetSpacePurposeCall {
   };
 }
 
+/** `set_space_sun`, called the way the phone calls it. */
+function setSunOver(db: ProbeDatabase): SetSpaceSunCall {
+  return async (spaceId, hours, shade) => {
+    await db.query(`SELECT set_space_sun($1::uuid, $2::real, $3::shade_level);`, [
+      spaceId,
+      hours,
+      shade,
+    ]);
+    return { error: null };
+  };
+}
+
+/** `set_greenhouse_thermometer`, called the way the phone calls it. */
+function setThermometerOver(db: ProbeDatabase): SetGreenhouseThermometerCall {
+  return async (spaceId, thermometer) => {
+    await db.query(`SELECT set_greenhouse_thermometer($1::uuid, $2::greenhouse_thermometer);`, [
+      spaceId,
+      thermometer,
+    ]);
+    return { error: null };
+  };
+}
+
+/** `set_greenhouse_ventilation`, called the way the phone calls it. */
+function setVentsOver(db: ProbeDatabase): SetGreenhouseVentilationCall {
+  return async (spaceId, ventilation) => {
+    await db.query(`SELECT set_greenhouse_ventilation($1::uuid, $2::greenhouse_ventilation);`, [
+      spaceId,
+      ventilation,
+    ]);
+    return { error: null };
+  };
+}
+
+/** `set_container_size`, called the way the phone calls it. */
+function setContainerSizeOver(db: ProbeDatabase): SetContainerSizeCall {
+  return async (containerId, size) => {
+    await db.query(`SELECT set_container_size($1::uuid, $2::real, $3::real, $4::real, $5::real);`, [
+      containerId,
+      size.depthCm,
+      size.lengthCm,
+      size.widthCm,
+      size.volumeL,
+    ]);
+    return { error: null };
+  };
+}
+
+/** `set_container_quantity`, called the way the phone calls it. */
+function setContainerCountOver(db: ProbeDatabase): SetContainerQuantityCall {
+  return async (containerId, quantity) => {
+    await db.query(`SELECT set_container_quantity($1::uuid, $2::smallint);`, [
+      containerId,
+      quantity,
+    ]);
+    return { error: null };
+  };
+}
+
+/** `set_space_resting`, called the way the phone calls it. */
+function setRestingOver(db: ProbeDatabase): SetSpaceRestingCall {
+  return async (spaceId, since) => {
+    await db.query(`SELECT set_space_resting($1::uuid, $2::date);`, [spaceId, since]);
+    return { error: null };
+  };
+}
+
+/** `record_rest_while_away`, called the way the phone calls it. */
+function recordRestWhileAwayOver(db: ProbeDatabase): RecordRestWhileAwayCall {
+  return async (spaceId, on) => {
+    await db.query(`SELECT record_rest_while_away($1::uuid, $2::date);`, [spaceId, on]);
+    return { error: null };
+  };
+}
+
+/** `set_container_resting`, called the way the phone calls it. */
+function setContainerRestingOver(db: ProbeDatabase): SetContainerRestingCall {
+  return async (containerId, since) => {
+    await db.query(`SELECT set_container_resting($1::uuid, $2::date);`, [containerId, since]);
+    return { error: null };
+  };
+}
+
+/** `record_rest_offer`, called the way the phone calls it. */
+function recordRestOfferOver(db: ProbeDatabase): RecordRestOfferCall {
+  return async (spaceId, on) => {
+    await db.query(`SELECT record_rest_offer($1::uuid, $2::date);`, [spaceId, on]);
+    return { error: null };
+  };
+}
+
+/** `set_still_tending`, called the way the phone calls it. */
+function setStillTendingOver(db: ProbeDatabase): SetStillTendingCall {
+  return async (spaceId, on) => {
+    await db.query(`SELECT set_still_tending($1::uuid, $2::date);`, [spaceId, on]);
+    return { error: null };
+  };
+}
+
 /** `set_space_name`, called the way the phone calls it. */
 function setSpaceNameOver(db: ProbeDatabase): SetSpaceNameCall {
   return async (spaceId, name) => {
@@ -302,6 +415,17 @@ function setContainerLabelOver(db: ProbeDatabase): SetContainerLabelCall {
   };
 }
 
+/** `set_container_already_filled`, called the way the phone calls it. */
+function setContainerFilledOver(db: ProbeDatabase): SetContainerFilledCall {
+  return async (containerId, filled) => {
+    await db.query(`SELECT set_container_already_filled($1::uuid, $2::boolean);`, [
+      containerId,
+      String(filled),
+    ]);
+    return { error: null };
+  };
+}
+
 /** `set_planting_quantity`, called the way the phone calls it. */
 function setCountOver(db: ProbeDatabase): SetPlantingCountCall {
   return async (plantingId, count) => {
@@ -309,6 +433,14 @@ function setCountOver(db: ProbeDatabase): SetPlantingCountCall {
       plantingId,
       String(count),
     ]);
+    return { error: null };
+  };
+}
+
+/** `set_planting_container`, called the way the phone calls it. */
+function setContainerOver(db: ProbeDatabase): SetPlantingContainerCall {
+  return async (plantingId, containerId) => {
+    await db.query(`SELECT set_planting_container($1::uuid, $2::uuid);`, [plantingId, containerId]);
     return { error: null };
   };
 }
@@ -408,6 +540,25 @@ function setShadedOver(db: ProbeDatabase): SetPlantingShadeUpCall {
 }
 
 /** `end_planting`, called the way the phone calls it. */
+/** The run of empty-handed pickings, through the real function. */
+function setEmptyHandedOver(db: ProbeDatabase): SetEmptyHandedPickingsCall {
+  return async (plantingId, run) => {
+    await db.query(`SELECT set_planting_empty_handed_pickings($1::uuid, $2::integer);`, [
+      plantingId,
+      run,
+    ]);
+    return { error: null };
+  };
+}
+
+/** The day the gardener said there was more to come, through the real function. */
+function setStillPickingOver(db: ProbeDatabase): SetStillPickingCall {
+  return async (plantingId, on) => {
+    await db.query(`SELECT set_planting_still_picking($1::uuid, $2::date);`, [plantingId, on]);
+    return { error: null };
+  };
+}
+
 function setEndedOver(db: ProbeDatabase): EndPlantingCall {
   return async (plantingId, status, endedAt) => {
     await db.query(`SELECT end_planting($1::uuid, $2::planting_status, $3::timestamptz);`, [
@@ -463,6 +614,10 @@ const SPACES_SQL = `
          s.aspect_degrees, s.sun_hours_estimate,
          s.shade_level::text AS shade_level, s.grow_light::text AS grow_light,
          to_jsonb(s.created_at) #>> '{}' AS created_at,
+         to_jsonb(s.resting_since) #>> '{}' AS resting_since,
+         to_jsonb(s.rest_offered_on) #>> '{}' AS rest_offered_on,
+         to_jsonb(s.still_tending_said_on) #>> '{}' AS still_tending_said_on,
+         to_jsonb(s.rested_while_away_on) #>> '{}' AS rested_while_away_on,
          jsonb_build_object(
            'id', l.id::text,
            'label', l.label, 'latitude', l.latitude, 'longitude', l.longitude,
@@ -471,7 +626,11 @@ const SPACES_SQL = `
          coalesce((SELECT jsonb_agg(jsonb_build_object(
                      'id', c.id::text, 'kind', c.kind::text, 'label', c.label,
                      'depth_cm', c.depth_cm, 'volume_l', c.volume_l,
+                     'length_cm', c.length_cm, 'width_cm', c.width_cm,
                      'growing_medium', c.growing_medium::text,
+                     'already_filled', c.already_filled,
+                     'resting_since', to_jsonb(c.resting_since) #>> '{}',
+                     'archived_at', to_jsonb(c.archived_at) #>> '{}',
                      'quantity', c.quantity))
                    FROM containers c WHERE c.garden_space_id = s.id), '[]'::jsonb) AS containers,
          coalesce((SELECT jsonb_agg(jsonb_build_object(
@@ -487,6 +646,8 @@ const SPACES_SQL = `
                      'hardening_off_days_done', p.hardening_off_days_done,
                      'last_hardened_off_on', p.last_hardened_off_on,
                      'shade_up_until', p.shade_up_until,
+                     'empty_handed_pickings', p.empty_handed_pickings,
+                     'still_picking_said_on', p.still_picking_said_on,
                      'crops', jsonb_build_object('slug', k.slug),
                      'planting_supply_marks',
                        coalesce((SELECT jsonb_agg(jsonb_build_object(
@@ -844,16 +1005,30 @@ function unreachable(device: Device): EditWriteSteps {
     forgetAccountName: device.forgetAccountName,
     setName: refused,
     setLabel: refused,
+    setFilled: refused,
+    setContainerResting: refused,
     setPurpose: refused,
     setCount: refused,
+    setContainer: refused,
     setSown: refused,
     setStage: refused,
     setCover: refused,
     setMark: refused,
     setJobDone: refused,
+    setSun: refused,
+    setThermometer: refused,
+    setVents: refused,
+    setContainerSize: refused,
+    setContainerCount: refused,
+    setResting: refused,
+    recordRestWhileAway: refused,
+    recordRestOffer: refused,
+    setStillTending: refused,
     setWatered: refused,
     setHardened: refused,
     setShaded: refused,
+    setEmptyHanded: refused,
+    setStillPicking: refused,
     setEnded: refused,
   };
 }
@@ -905,8 +1080,11 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     forgetAccountName: device.forgetAccountName,
     setName: setSpaceNameOver(db),
     setLabel: setContainerLabelOver(db),
+    setFilled: setContainerFilledOver(db),
+    setContainerResting: setContainerRestingOver(db),
     setPurpose: setPurposeOver(db),
     setCount: setCountOver(db),
+    setContainer: setContainerOver(db),
     setSown: setSownOver(db),
     setStage: advanceStageOver(db),
     setCover: setCoverOver(db),
@@ -915,7 +1093,18 @@ function editStepsOver(db: ProbeDatabase, device: Device): EditWriteSteps {
     setWatered: setWateredOver(db),
     setHardened: setHardenedOver(db),
     setShaded: setShadedOver(db),
+    setEmptyHanded: setEmptyHandedOver(db),
+    setStillPicking: setStillPickingOver(db),
     setEnded: setEndedOver(db),
+    setSun: setSunOver(db),
+    setThermometer: setThermometerOver(db),
+    setVents: setVentsOver(db),
+    setContainerSize: setContainerSizeOver(db),
+    setContainerCount: setContainerCountOver(db),
+    setResting: setRestingOver(db),
+    recordRestWhileAway: recordRestWhileAwayOver(db),
+    recordRestOffer: recordRestOfferOver(db),
+    setStillTending: setStillTendingOver(db),
   };
 }
 
@@ -968,7 +1157,8 @@ type RestoredGarden = Extract<GardenRestoreOutcome, { kind: 'restored' }>;
  */
 function restoredBy(outcome: GardenRestoreOutcome): RestoredGarden {
   if (outcome.kind !== 'restored') {
-    throw new Error(`The read answered ${outcome.kind} rather than with a garden.`);
+    const because = outcome.kind === 'out-of-reach' ? `: ${outcome.reason}` : '';
+    throw new Error(`The read answered ${outcome.kind} rather than with a garden${because}`);
   }
   return outcome;
 }
@@ -1085,6 +1275,7 @@ function wateringMorningsOver(space: GardenSpace, from: string): readonly string
       .slice(0, ISO_DATE_LENGTH);
     const context: GenerationContext = {
       at: new Date(`${date}T09:00:00.000Z`),
+      today: date,
       units: defaultUnitPreferences('US'),
       space,
       crops: CROPS,
@@ -2495,5 +2686,194 @@ describe('a bed described after setting up', () => {
     );
     expect(again.wire.spaces.map((held) => held.name)).toContain(third.name);
     expect(again.wire.spaces).toHaveLength(3);
+  });
+});
+
+describe('what the gardener takes out', () => {
+  beforeAll(async () => {
+    // Every garden the cases above wrote is put behind its gardener, for the
+    // reason every block here does it: none of it is this case's, and a
+    // whole-garden read finds every space a gardener owns.
+    await db.exec(`RESET ROLE;`);
+    await db.exec(`UPDATE garden_spaces SET archived_at = now() WHERE archived_at IS NULL;`);
+  });
+
+  /** A bed and a pot in one space, so a container can be taken out of it. */
+  function spaceOfTwo(id: string, name: string): GardenSpace {
+    return gardenSpaceOf({
+      id,
+      name,
+      purpose: FIRST_PURPOSE,
+      containers: [
+        { id: `${id}-bed`, label: 'The long bed' },
+        { id: `${id}-pot`, kind: 'pot', label: 'The pot by the door' },
+      ],
+      plantings: [
+        { id: `${id}-in-the-bed`, container: `${id}-bed`, crop: RADISH.slug, status: 'planned' },
+        { id: `${id}-in-the-pot`, container: `${id}-pot`, crop: RADISH.slug, status: 'planned' },
+      ],
+    });
+  }
+
+  /**
+   * The row identifier the account minted for one container.
+   *
+   * Found by the space as well as by the label, because every case in this file
+   * writes a garden of its own into one database and two of them describe a pot
+   * by the same name.
+   *
+   * @param space - What the gardener calls the space it stands in.
+   * @param label - What they call the container.
+   * @returns The identifier.
+   */
+  async function containerIn(space: string, label: string): Promise<string> {
+    const rows = await db.query<{ id: string }>(
+      `SELECT c.id::text AS id FROM containers c
+         JOIN garden_spaces s ON s.id = c.garden_space_id
+        WHERE s.name = $1 AND c.label = $2 AND c.archived_at IS NULL;`,
+      [space, label],
+    );
+    const [row] = rows.rows;
+    if (row === undefined) throw new Error('The account holds no container by that name.');
+    return row.id;
+  }
+
+  it('leaves an archived container and its plants out of the garden that comes back', async () => {
+    // Nothing is deleted here: the container keeps its row and its plants are
+    // written `removed`, which is the account's memory of what went. What makes
+    // the bed stay gone on the next handset is the read, not a deletion.
+    await signIn(db, gardenerA);
+    const space = spaceOfTwo('space-with-a-pot', 'The bed and the pot');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const pot = await containerIn(space.name, 'The pot by the door');
+
+    await db.query(`SELECT archive_container($1::uuid, $2::timestamptz);`, [
+      pot,
+      NOW.toISOString(),
+    ]);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(space.name);
+    expect(restored.containers.map((held) => held.label)).toStrictEqual(['The long bed']);
+    // One plant, and it is the one that was standing in the bed. A plant left
+    // behind in a container that has gone would draw a chip on nothing.
+    expect(restored.plantings).toHaveLength(1);
+  });
+
+  it('brings back a garden whose archived container held a plant that had finished', async () => {
+    // `archive_container` writes out the plants that had not already finished,
+    // which is what its own `status NOT IN ('harvested','failed','removed')`
+    // says: a plant that was picked keeps the record of having been picked. So a
+    // container that goes can leave a `harvested` plant behind still naming it,
+    // and the read has to drop that plant against the container rather than
+    // against its status alone. Reading the status alone answered `out-of-reach`
+    // for the whole garden, because `gardenSpaceSchema` refuses a planting whose
+    // container is not in the space: the gardener met the bed-out-of-reach
+    // screen with a garden standing perfectly well behind it.
+    await signIn(db, gardenerA);
+    const space = gardenSpaceOf({
+      id: 'space-a-picked-plant-left',
+      name: 'The bed a picked plant left',
+      purpose: FIRST_PURPOSE,
+      containers: [
+        { id: 'picked-bed', label: 'The long bed' },
+        { id: 'picked-pot', kind: 'pot', label: 'The pot that was picked' },
+      ],
+      plantings: [
+        { id: 'picked-in-the-bed', container: 'picked-bed', crop: RADISH.slug, status: 'planned' },
+        {
+          id: 'picked-in-the-pot',
+          container: 'picked-pot',
+          crop: RADISH.slug,
+          status: 'harvested',
+        },
+      ],
+    });
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const pot = await containerIn(space.name, 'The pot that was picked');
+
+    await db.query(`SELECT archive_container($1::uuid, $2::timestamptz);`, [
+      pot,
+      NOW.toISOString(),
+    ]);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(space.name);
+    expect(restored.containers.map((held) => held.label)).toStrictEqual(['The long bed']);
+    // The picked plant goes with the container it stood in, exactly as the plant
+    // that was still growing beside it did.
+    expect(restored.plantings).toHaveLength(1);
+  });
+
+  it('refuses the last thing in a space there is to plant in', async () => {
+    // A space with nothing to plant in is a space the flow that adds a plant
+    // cannot use, so the account refuses it rather than the app talking the
+    // gardener out of it.
+    await signIn(db, gardenerA);
+    const space = spaceOf('space-with-one-bed', 'The bed on its own');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const only = await containerIn(space.name, CONTAINER_LABEL);
+
+    await expect(
+      db.query(`SELECT archive_container($1::uuid, $2::timestamptz);`, [only, NOW.toISOString()]),
+    ).rejects.toThrow(/only thing in that space to plant in/u);
+  });
+
+  it('leaves a plant that came out of the garden that comes back', async () => {
+    await signIn(db, gardenerA);
+    const space = spaceOfTwo('space-a-plant-left', 'The bed a plant left');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, space);
+    const rows = await db.query<{ id: string }>(
+      `SELECT p.id::text AS id FROM plantings p
+         JOIN containers c ON c.id = p.container_id
+         JOIN garden_spaces s ON s.id = p.garden_space_id
+        WHERE s.name = $1 AND c.label = 'The pot by the door';`,
+      [space.name],
+    );
+    const [pulled] = rows.rows;
+    if (pulled === undefined) throw new Error('The account holds no plant in the pot.');
+
+    await db.query(`SELECT remove_planting($1::uuid, $2::timestamptz);`, [
+      pulled.id,
+      NOW.toISOString(),
+    ]);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const restored = await restoredSpace(space.name);
+    // The plant is gone and the pot it stood in is not: taking a plant out is
+    // not taking the container out.
+    expect(restored.plantings).toHaveLength(1);
+    expect(restored.containers).toHaveLength(2);
+  });
+
+  it('leaves an archived space out of the garden that comes back', async () => {
+    await signIn(db, gardenerA);
+    const kept = spaceOf('space-that-stays', 'The bed that stays');
+    const going = spaceOf('space-that-goes', 'The bed that goes');
+    const phone = deviceOver(db);
+    await setUpGarden(db, phone, kept);
+    await describeAnotherBed(db, phone, going);
+    const minted = phone.held().spaces[going.id];
+    if (minted === undefined) throw new Error('The handset never wrote down the second bed.');
+
+    await db.query(`SELECT archive_garden_space($1::uuid);`, [minted.space]);
+
+    phone.reinstall();
+    expect(await settleHandset(phone.claim, gardenerA)).toBe('kept');
+    const outcome = restoredBy(
+      await restoreGarden(readStepsOver(db), { now: NOW, catalogue: CROP_CATALOGUE }),
+    );
+    // Stated as what came back rather than as the whole list, because every
+    // case in this block leaves its own garden standing behind it.
+    const names = outcome.wire.spaces.map((held) => held.name);
+    expect(names).toContain(kept.name);
+    expect(names).not.toContain(going.name);
   });
 });

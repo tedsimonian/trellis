@@ -147,8 +147,12 @@ function BehindTheGate({ showing }: { readonly showing: boolean }): React.JSX.El
   if (store.season === null) return null;
   return (
     <TasksScreen
+      onComingBack={() => undefined}
+      onOfferRest={() => undefined}
+      onMovePlant={() => undefined}
       onOpenGarden={() => undefined}
       onOpenTask={() => undefined}
+      onTakeOut={() => undefined}
       showing={showing}
       units={UNITS}
     />
@@ -175,11 +179,16 @@ async function openTheDay(showing = true): Promise<void> {
   );
 }
 
-/** The season in the most recent write, or null where nothing was written. */
+/**
+ * The season in the most recent write of it, or null where none was written.
+ *
+ * Narrowed to the season's own key rather than taking whatever was written last,
+ * because the day mounts more than one store: the record of the gardener's last
+ * visit is written from the same screen, and it is often the later of the two.
+ */
 function lastWritten(): WireSeededSeason | null {
-  const call = storage.setItem.mock.calls.at(-1);
+  const call = storage.setItem.mock.calls.filter(([key]) => key === SEASON_KEY).at(-1);
   if (call === undefined) return null;
-  expect(call[0]).toBe(SEASON_KEY);
   return JSON.parse(call[1]) as WireSeededSeason;
 }
 
@@ -212,8 +221,10 @@ describe('the plan-moved line, on the first day the day is opened after the rebu
     // Once, and once only. The season read off the device is never written
     // straight back, so this one write is the date going down, and the value
     // moving one way is what keeps it to one: a second would mean the day the
-    // line belongs to had been rewritten under the gardener.
-    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    // line belongs to had been rewritten under the gardener. Counted over the
+    // season's own key, because the record of the last visit is written from
+    // this same screen and is a write of its own.
+    expect(storage.setItem.mock.calls.filter(([key]) => key === SEASON_KEY)).toHaveLength(1);
   });
 
   it('is not spent on a day the gardener has left behind another tab', async () => {

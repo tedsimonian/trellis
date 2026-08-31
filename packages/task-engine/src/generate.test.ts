@@ -1,7 +1,10 @@
 import {
   WINDOW_BOUNDS_BY_FAMILY,
+  addDays,
   formatIsoDate,
+  lastUsableDate,
   parseIsoDate,
+  weekdayName,
   type StageKey,
   type TaskFamily,
 } from '@trellis/domain';
@@ -11,6 +14,7 @@ import type { GenerationContext } from './context.js';
 import { dateFromLastFrost } from './frost-anchor.js';
 import { generateCandidates } from './generate.js';
 import { synthesise } from './synthesise.js';
+import { validateCandidates } from './validate.js';
 import {
   APRIL_DATES,
   IMPERIAL_UNITS,
@@ -24,6 +28,9 @@ import {
 
 /** Milliseconds in one hour, for asserting a window against its family's bounds. */
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
+
+/** Days in a week, which is how many the weekday sweep below has to spell. */
+const DAYS_IN_A_WEEK = 7;
 
 describe('the frost anchor', () => {
   it('offsets a hardy crop from the average last frost', () => {
@@ -142,8 +149,11 @@ describe('sow.indoor', () => {
   });
 
   it('holds after the window has closed, naming the date', async () => {
+    // Chosen in February, so the gardener really was offered this sowing and did
+    // not take it. A crop chosen after the window shut is the other case and is
+    // offered the sowing anyway; see `insisted-sowing.test.ts`.
     const context = await contextAt('2027-04-15', [
-      planting({ id: 'p1', crop_slug: 'cherry-tomato' }),
+      planting({ id: 'p1', crop_slug: 'cherry-tomato', stage_entered_on: '2027-02-01' }),
     ]);
     const { held } = generateCandidates(context);
 
@@ -341,6 +351,215 @@ describe('frost protection', () => {
 
     expect(frost?.urgency).toBe(5);
     expect(frost?.slot_values['frost_probability_percent']).toBe(75);
+  });
+
+  it('names no night on the card, in the headline or in the body', async () => {
+    // The inverse of the gate that stood here until 23 August 2026, which held
+    // the card to naming its own night in both sentences. Naming it was
+    // reversed: a slot is filled at generation and frozen into the task at
+    // promotion, so a phrase on a stored card is read on whatever later day the
+    // card is still standing, and released task content never changes. The
+    // design system's own urgency-5 frost specimen names no night either.
+    //
+    // Two nights out on the high band, which is the furthest that band reaches,
+    // so a template that had kept the night would say a weekday here and could
+    // not slip through on "tonight" reading as ordinary prose.
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        forecast: forecastFrom(APRIL_DATES, [
+          {},
+          {},
+          { frost_probability: 0.7, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
+    const card = synthesise(frost!, context.at, METRIC_UNITS);
+
+    // Swept rather than typed, so a weekday cannot come back under a name this
+    // list forgot. Thursday the fifteenth, so the night in question is Saturday.
+    const everyWeekday = Array.from({ length: DAYS_IN_A_WEEK }, (_unused, day) =>
+      weekdayName(addDays(parseIsoDate('2027-04-12'), day)),
+    );
+    for (const sentence of [card.headline, card.card_body]) {
+      expect(sentence).not.toContain('tonight');
+      for (const weekday of everyWeekday) expect(sentence).not.toContain(weekday);
+    }
+    expect(card.card_body).toContain('Frost is likely, at about 70 percent');
+  });
+
+  it('counts the nights from the day the garden is having, not the UTC date', async () => {
+    // Three in the Chicago afternoon is already the next day four hours later in
+    // UTC. Counted from the instant, tomorrow night is four hours away, which
+    // truncates to nought nights, and the window would then close with today
+    // rather than with the night it is about. Counted from the garden's own
+    // calendar day it is one night out and the window reaches that night. The
+    // card says no night either way, so the window is the whole claim here.
+    const chicagoAfternoon = new Date('2027-04-15T20:00:00.000Z');
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        at: chicagoAfternoon,
+        forecast: forecastFrom(APRIL_DATES, [
+          {},
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost?.window_end.toISOString()).toBe('2027-04-17T00:00:00.000Z');
+  });
+
+  it('reads a garden east of UTC on its own day too, where the UTC date is yesterday', async () => {
+    // The mirror of the case above. Five in the Seoul morning is the previous
+    // day in UTC, so the frost falls on the night the garden is already having
+    // and the window has to close with that night rather than a day later.
+    const seoulMorning = new Date('2027-04-15T20:00:00.000Z');
+    const context = await contextAt(
+      '2027-04-16',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        at: seoulMorning,
+        forecast: forecastFrom(APRIL_DATES, [
+          {},
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost?.window_end.toISOString()).toBe('2027-04-17T00:00:00.000Z');
+  });
+
+  it('gives a pass that runs late in the frosty day the whole of that day', async () => {
+    // The `trellis/forecast.changed` pass runs at whatever instant the event
+    // fires, so a Minneapolis garden reaches this every afternoon. The window
+    // opens on the pass's own day rather than on the pass's own instant, so
+    // what is left of the frosty day is never what the card is measured by:
+    // the job is the whole of the day the frost falls on, and the gardener's
+    // own position inside it is what the window bar draws rather than what the
+    // window states.
+    const lateInTheDay = new Date('2027-04-15T20:00:00.000Z');
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        at: lateInTheDay,
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates } = generateCandidates(context);
+    const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost?.window_start.toISOString()).toBe('2027-04-15T00:00:00.000Z');
+    expect(frost?.window_end.toISOString()).toBe('2027-04-16T00:00:00.000Z');
+    expect(lastUsableDate(frost!)).toBe('2027-04-15');
+    expect(frost?.window_clamped_to_band).toBe(false);
+  });
+
+  it('draws the card for tonight in an evening pass west of UTC', async () => {
+    // This is the case the guard used to hold, and holding meant no card at
+    // all. The latest instant `calendarDayIn` still answers the fifteenth for a
+    // Minneapolis garden is five in the morning on the sixteenth in UTC terms,
+    // which is past the UTC end of the day the window used to be measured
+    // against, so an evening `trellis/forecast.changed` pass asked for a window
+    // that ended before it began and every garden west of UTC was told nothing
+    // about a frost it still had the evening to cover for.
+    //
+    // The window opens on `passDay` now, so the card is the whole of the
+    // garden's own fifteenth and it still names the fifteenth.
+    const theGardensOwnEvening = new Date('2027-04-16T02:00:00.000Z');
+    const context = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        at: theGardensOwnEvening,
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates, held } = generateCandidates(context);
+    const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
+
+    expect(frost?.window_end.toISOString()).toBe('2027-04-16T00:00:00.000Z');
+    expect(lastUsableDate(frost!)).toBe('2027-04-15');
+    expect(held.some((entry) => entry.family === 'frost.protect')).toBe(false);
+  });
+
+  it('holds a night already behind the day the pass is standing on', async () => {
+    // The guard the case above used to fall into, restated as the one thing it
+    // can still mean. A forecast that opens on today cannot hold such a row, so
+    // this is the generator being handed a slice its caller sliced; the card is
+    // held rather than written, because a window that ended before it opened is
+    // born overdue and the expiry sweep reaches it on the same pass.
+    const context = await contextAt(
+      '2027-04-16',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        at: new Date('2027-04-16T10:00:00.000Z'),
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const { candidates, held } = generateCandidates(context);
+
+    expect(candidates.filter((candidate) => candidate.family === 'frost.protect')).toEqual([]);
+    expect(held.find((entry) => entry.family === 'frost.protect')?.reason).toContain(
+      'which is behind 2027-04-16, the day this pass is standing on',
+    );
   });
 
   it('never fires for a hardy crop, whatever the forecast says', async () => {
@@ -565,7 +784,51 @@ describe('frost protection', () => {
     const { candidates } = generateCandidates(context);
     const frost = candidates.find((candidate) => candidate.family === 'frost.protect');
 
-    expect(frost?.window_end.toISOString()).toBe('2027-04-15T18:00:00.000Z');
+    expect(frost?.window_end.toISOString()).toBe('2027-04-16T00:00:00.000Z');
+  });
+
+  it('is one card a night, because a later pass overlaps the morning card', async () => {
+    // The whole of what stops a second card for one night, and it is checked
+    // rather than assumed. Every window on one night ends at that night's own
+    // end, whatever instant the pass ran at, so the morning card and any later
+    // candidate always overlap and `rejectForDuplicate` refuses the later one.
+    // No guard of its own is needed and none is written.
+    const morning = await contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+        }),
+      ],
+      {
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+      },
+    );
+    const raised = generateCandidates(morning).candidates.find(
+      (candidate) => candidate.family === 'frost.protect',
+    );
+    const open = synthesise(raised!, morning.at, morning.units);
+
+    const afternoon = {
+      ...morning,
+      at: new Date('2027-04-15T19:00:00.000Z'),
+      openTasks: [open],
+    };
+    const { candidates } = generateCandidates(afternoon);
+    const again = candidates.find((candidate) => candidate.family === 'frost.protect');
+    const { validated, judged } = validateCandidates(afternoon, candidates);
+    const verdict = judged.find((entry) => entry.candidate.family === 'frost.protect');
+
+    expect(again?.window_end.toISOString()).toBe(open.window_end.toISOString());
+    expect(validated.filter((candidate) => candidate.family === 'frost.protect')).toEqual([]);
+    expect(verdict?.reason).toBe(
+      'a frost.protect task for this planting is already open in an overlapping window',
+    );
   });
 });
 

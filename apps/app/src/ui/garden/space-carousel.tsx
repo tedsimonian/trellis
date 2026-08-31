@@ -118,6 +118,24 @@ function createStyles(scheme: ColorScheme) {
     thumbCurrent: {
       borderColor: color('text.primary', scheme),
     },
+    // A bed at rest, which `garden-paused-space.html` marks with a dashed
+    // boundary on the drawing and nothing else: "this is here, and it is not
+    // part of what is going on". The mark this system already spends on the
+    // folded panel of quiet containers, on the confirmation card and on a plant
+    // that is chosen and not yet in the ground, rather than a new one.
+    //
+    // The width is this surface's own and only the style and the colour change,
+    // so a resting card is the same card with a different edge. The card writes
+    // `1px dashed` inline where the row it is drawn on is already two, which
+    // reads as the card naming the change rather than restating the width.
+    //
+    // It composes with `thumbCurrent` rather than replacing it: the dash says
+    // the bed is resting and the ink says which card is open, and a resting card
+    // that is also the current one has to say both.
+    thumbResting: {
+      borderColor: color('border.strong', scheme),
+      borderStyle: 'dashed',
+    },
   });
 }
 
@@ -153,10 +171,23 @@ function SpaceCardView({
       <SpaceThumbnail
         height={width / tokens.layout.drawnBoxAspect}
         scene={card.scene}
-        style={[styles.thumb, card.current && styles.thumbCurrent]}
+        style={[
+          styles.thumb,
+          card.resting && styles.thumbResting,
+          card.current && styles.thumbCurrent,
+        ]}
         width={width}
       />
-      <Text numberOfLines={NAME_LINES} style={[styles.name, card.current && styles.nameCurrent]}>
+      {/*
+        The name goes quiet on a resting card even where that card is the one
+        being looked at, which is what the card draws: `font-weight:500` and
+        secondary ink, the same treatment a quiet row on the index gets. The
+        drawing carries which card is open, and the two marks are read together.
+      */}
+      <Text
+        numberOfLines={NAME_LINES}
+        style={[styles.name, card.current && !card.resting && styles.nameCurrent]}
+      >
         {card.name}
       </Text>
       <Text numberOfLines={1} style={styles.meta}>

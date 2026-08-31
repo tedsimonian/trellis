@@ -3,6 +3,9 @@ import {
   WEEKLY_RELEASE_WINDOW_DAYS,
   formatIsoDate,
   fromDayOfYear,
+  type Forecast,
+  type ForecastDay,
+  type FrostBand,
   type GardenSpace,
 } from '@trellis/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -15,6 +18,7 @@ import {
   planting,
   realCrops,
 } from './fixtures.test-helper.js';
+import { settledSpace } from './end.js';
 import { replaySeason, type SeededDay, type SeasonInput } from './replay.js';
 
 /**
@@ -228,6 +232,143 @@ describe('a replay that starts part way through a season', () => {
   });
 });
 
+/**
+ * A frost card the fresh forecast overtook, which is the one job a replay
+ * replaces rather than repeats.
+ *
+ * `supersededWeatherTasks` is where the judgement lives and where the argument for
+ * it is written. What only the replay can say is that the card really does leave
+ * the ledger, so the fresh one is no longer refused as a duplicate and the
+ * caller is told which day of its own history to drop it from.
+ */
+describe('a frost card the fresh forecast overtook', () => {
+  /** The night both forecasts warn about, from either side of it. */
+  const FROST_NIGHT = '2027-04-17';
+
+  /** The day the first plan raised its card, and the day the rebuild starts from. */
+  const RAISED_ON = '2027-04-15';
+  const REBUILT_FROM = '2027-04-16';
+
+  /** One bed of basil, which is tender at every stage its record names. */
+  function basilBed(): readonly GardenSpace[] {
+    return [
+      outdoorSpaceNamed(FIRST_BED, [
+        planting({
+          id: 'basil-one',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+          stage_entered_on: '2027-04-10',
+          started_on: '2027-04-05',
+        }),
+      ]),
+    ];
+  }
+
+  /** The same days, with one frosty night in them at a stated band. */
+  function withFrost(dates: readonly string[], band: FrostBand, probability: number): Forecast {
+    const overrides: Partial<ForecastDay>[] = dates.map((date) =>
+      date === FROST_NIGHT
+        ? { frost_probability: probability, frost_band: band, temperature_min_c: -1 }
+        : {},
+    );
+    return forecastFrom(dates, overrides);
+  }
+
+  /** A plan over the given days, against a forecast the caller states. */
+  function plan(forecast: Forecast, carried: readonly SeededDay[] = []) {
+    return replaySeason({
+      spaces: basilBed(),
+      crops,
+      climate: MINNEAPOLIS,
+      forecast,
+      carried,
+    });
+  }
+
+  /** The frost card a day of a plan released, where it released one. */
+  function frostCardOn(season: ReturnType<typeof plan>, date: string) {
+    return season.days
+      .find((day) => day.date === date)
+      ?.released.find((candidate) => candidate.family === 'frost.protect');
+  }
+
+  it('drops the card out of the ledger and names it for the caller', () => {
+    const stored = plan(withFrost(APRIL_DATES, 'elevated', 0.45));
+    const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
+    const card = frostCardOn(stored, RAISED_ON);
+    expect(card?.urgency).toBe(4);
+
+    const rebuilt = plan(
+      withFrost(APRIL_DATES.slice(1), 'high', 0.75),
+      raisedOn === undefined ? [] : [raisedOn],
+    );
+
+    // Retired rather than repeated: the band the card was minted at is the one
+    // thing that decides whether the interrupt breaks through.
+    expect(rebuilt.withdrawn).toEqual([card?.id]);
+    expect(frostCardOn(rebuilt, REBUILT_FROM)?.urgency).toBe(5);
+  });
+
+  it('never retires a card the gardener has already answered', () => {
+    // The device's own reading of the `status = 'released'` clause the
+    // scheduled pass gets for free. A job somebody has answered is not a card
+    // they are holding, and retiring it takes their answer, and the diary entry
+    // written from it, off the record with no way to get either back.
+    const stored = plan(withFrost(APRIL_DATES, 'elevated', 0.45));
+    const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
+    const card = frostCardOn(stored, RAISED_ON);
+    expect(card).toBeDefined();
+
+    const rebuilt = replaySeason({
+      spaces: basilBed(),
+      crops,
+      climate: MINNEAPOLIS,
+      forecast: withFrost(APRIL_DATES.slice(1), 'high', 0.75),
+      carried: raisedOn === undefined ? [] : [raisedOn],
+      answered: card === undefined ? [] : [card.id],
+    });
+
+    expect(rebuilt.withdrawn).toEqual([]);
+  });
+
+  it('repeats nothing where the forecast says what it said before', () => {
+    const stored = plan(withFrost(APRIL_DATES, 'elevated', 0.45));
+    const raisedOn = stored.days.find((day) => day.date === RAISED_ON);
+
+    const rebuilt = plan(
+      withFrost(APRIL_DATES.slice(1), 'elevated', 0.45),
+      raisedOn === undefined ? [] : [raisedOn],
+    );
+
+    expect(rebuilt.withdrawn).toEqual([]);
+    expect(frostCardOn(rebuilt, REBUILT_FROM)).toBeUndefined();
+  });
+
+  it('never replaces a card whose own night has already gone', () => {
+    // A walk steps day by day at UTC midnight and a frost window ends at that
+    // same midnight, so on the morning after a frost the card for last night is
+    // still in the open set. The generator's first protective night has moved on
+    // to the next one by then, so a supersession keyed on the night alone
+    // retired a card that was correct and was shown, and the caller then dropped
+    // it from the day it was released on.
+    const twoNights = forecastFrom(
+      APRIL_DATES,
+      APRIL_DATES.map((date) =>
+        date === '2027-04-17' || date === '2027-04-19'
+          ? { frost_probability: 0.45, frost_band: 'elevated' as const, temperature_min_c: -1 }
+          : {},
+      ),
+    );
+    const season = plan(twoNights);
+
+    expect(season.withdrawn).toEqual([]);
+    // Both nights still got their own card, so nothing was lost to the guard.
+    expect(frostCardOn(season, '2027-04-15')).toBeDefined();
+    expect(frostCardOn(season, '2027-04-18')).toBeDefined();
+  });
+});
+
 describe('a garden with nothing in it', () => {
   it('is refused rather than replayed into an empty season', () => {
     expect(() => replay({ spaces: [] })).toThrow(/at least one garden space/);
@@ -302,5 +443,77 @@ describe('a plan whose plants grow while it is being made', () => {
     // Nothing is generated from a stage at all, because `stageWanting` refuses a
     // planting that is not `active`, and the whole plan is the sowing job.
     expect(stagesCited(replay({ spaces: [chosen] }))).toStrictEqual([]);
+  });
+});
+
+describe('a plan that outlives one of its own plants', () => {
+  /**
+   * The 2027 median first autumn frost in the fixture cell, which is day 287.
+   *
+   * The same day `planningDays` walks the plan to and the same day `end.ts` reads
+   * to finish a tender plant.
+   */
+  const FIRST_AUTUMN_FROST = '2027-10-14';
+
+  /**
+   * A bed holding one basil the frost catches before its picking stage opens.
+   *
+   * Vegetative on 15 September, and the record enters `harvest` 42 days later on
+   * 27 October, so the calendar alone would carry a plant that died on 14 October
+   * into a stage it never reached.
+   */
+  function bedOfOneLateBasil(): GardenSpace {
+    return outdoorSpaceNamed(FIRST_BED, [
+      planting({
+        id: 'basil-late',
+        crop_slug: 'basil',
+        status: 'active',
+        current_stage_key: 'vegetative',
+        stage_entered_on: '2027-09-15',
+        started_on: '2027-08-01',
+        raised_under_cover: false,
+      }),
+    ]);
+  }
+
+  /**
+   * Which garden the plan hands `runDay` on a given day.
+   *
+   * This is the call the loop in `replaySeason` makes, and it makes it from
+   * `input.spaces` rather than from the space the day before left, because
+   * `settledSpace` is derived rather than accumulated. So every day of a plan
+   * asks the stored garden the same question about a different day, and each
+   * answer has to be the same one about a plant whose season has already stopped.
+   */
+  function gardenThePlanUses(on: string): string {
+    const settled = settledSpace(bedOfOneLateBasil(), crops, MINNEAPOLIS, on);
+    const plant = settled.plantings[0];
+    return `${plant?.status} at ${plant?.current_stage_key}`;
+  }
+
+  it('reaches one garden on every day after the plant stopped', () => {
+    const asked = [FIRST_AUTUMN_FROST, '2027-10-15', '2027-10-28', '2027-11-14'].map(
+      gardenThePlanUses,
+    );
+
+    // 27 October is the day the record would have carried it into `harvest`, so
+    // the two days either side of it are the whole of the claim.
+    expect(new Set(asked)).toStrictEqual(new Set(['failed at vegetative']));
+  });
+
+  it('plans no work at all for it when it is rebuilt the following spring', () => {
+    // A plan walks to the end of its own growing season, so an ordinary season
+    // stops on the frost day itself and never asks about a day beyond it. Where
+    // the plan does meet a plant whose season has already stopped is the rebuild:
+    // the restore path and `season/refresh.ts` both replay from a fresh forecast
+    // on the day the gardener came back, and every day of that plan is after the
+    // frost that ended last year's plants.
+    const season = replay({
+      spaces: [bedOfOneLateBasil()],
+      forecast: forecastFrom(['2028-04-20', '2028-04-21', '2028-04-22']),
+    });
+
+    expect(season.days.every((day) => day.date > FIRST_AUTUMN_FROST)).toBe(true);
+    expect(season.days.flatMap((day) => day.released)).toStrictEqual([]);
   });
 });

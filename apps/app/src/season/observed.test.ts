@@ -78,6 +78,7 @@ function observed(wire: WireSeededSeason, log: AnswerLog): WireSeededSeason {
     crops: seededCrops(),
     forecast: moved.forecast,
     today: FIRST_DAY,
+    answered: new Set(),
   });
 }
 

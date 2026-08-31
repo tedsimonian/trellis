@@ -16,7 +16,7 @@ import {
   type WireCandidate,
   type WireSeededSeason,
 } from '../generated/seeded-season';
-import type { AnswerLog } from '../record/answers';
+import { settledTasks, type AnswerLog } from '../record/answers';
 
 import { withGrowth } from './grown';
 import { observationsFrom, withObservations } from './observed';
@@ -153,6 +153,7 @@ function oneBedPlanned(
         hardening_off_days_done: 0,
         supply_marks: [],
         jobs_done: [],
+        empty_handed_pickings: 0,
       },
     ],
   };
@@ -174,6 +175,8 @@ function oneBedPlanned(
     crops: new Map(Object.entries(chosen.crops)),
     forecast: chosen.forecast,
     today: FIRST_DAY,
+    // Nobody has answered anything on the morning the garden is set up.
+    answered: new Set(),
   });
 }
 
@@ -258,6 +261,9 @@ function bridging<T>(
       crops: new Map(Object.entries(written.crops)),
       forecast: written.forecast,
       today,
+      // The same reading `SeasonProvider` hands a rebuild, so a walk cannot
+      // replace a card this scripted gardener has already answered.
+      answered: settledTasks(log),
     });
   };
 }

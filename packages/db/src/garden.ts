@@ -87,8 +87,13 @@ export interface ContainerColumns {
   readonly kind: string;
   readonly label: string;
   readonly depth_cm: number;
+  /** Null where nobody was asked, which a pot never is; see `containerSchema`. */
+  readonly length_cm: number | null;
+  readonly width_cm: number | null;
   readonly volume_l: number | null;
   readonly growing_medium: string | null;
+  /** Null where nobody has said, which is what the engine reads as "not filled". */
+  readonly already_filled: boolean | null;
   readonly quantity: number;
 }
 
@@ -103,8 +108,11 @@ export function containerColumns(container: Container): ContainerColumns {
     kind: container.kind,
     label: container.label,
     depth_cm: container.depth_cm,
+    length_cm: container.length_cm ?? null,
+    width_cm: container.width_cm ?? null,
     volume_l: container.volume_l ?? null,
     growing_medium: container.growing_medium ?? null,
+    already_filled: container.already_filled ?? null,
     quantity: container.quantity,
   };
 }
@@ -648,9 +656,32 @@ export const heldContainerSchema = z.object({
   kind: z.string().min(1),
   label: z.string(),
   depth_cm: z.number(),
+  /** Null on every container described before 24 August 2026, and on every pot. */
+  length_cm: z.number().nullable(),
+  width_cm: z.number().nullable(),
   volume_l: z.number().nullable(),
   growing_medium: z.string().nullable(),
+  /** Null on every container written before the column existed, which is an answer. */
+  already_filled: z.boolean().nullable(),
+  /**
+   * The day the gardener rested this container, or null while they tend it.
+   *
+   * Read back for the reason the bed's own day is: nothing standing in a resting
+   * container is planned for, so a garden that came back without it would start
+   * handing out work for a container the gardener put down. See
+   * `0044_resting_one_container_and_coming_back.sql`.
+   */
+  resting_since: z.string().nullable(),
   quantity: z.number().int(),
+  /**
+   * When the gardener took this container out, or null while they still have it.
+   *
+   * Read rather than filtered away in the query, because what a gardener still
+   * has is a decision and every decision in this app is testable without a
+   * network behind it. `garden/restore.ts` is the one reader; see
+   * `0037_before_something_is_gone.sql`.
+   */
+  archived_at: z.string().nullable(),
 });
 
 /** One `plantings` row, with the slug of the crop it names. */
@@ -688,6 +719,23 @@ export const heldPlantingSchema = z.object({
    * `0032_what_the_shade_is_standing_until.sql`.
    */
   shade_up_until: z.string().nullable(),
+  /**
+   * How many picking jobs in a row the gardener answered *I did not*.
+   *
+   * A run of them is one of the two triggers for asking whether the crop is
+   * finished, and the count is what a scheduled pass reads: the answer log is a
+   * fact about a device and `GenerationContext` carries none. Nought on every
+   * plant nobody has been out for empty handed; see
+   * `0038_when_a_crop_is_finished.sql`.
+   */
+  empty_handed_pickings: z.number().int(),
+  /**
+   * The day the gardener last said there was more to come, or null where they
+   * never have.
+   *
+   * A `date` column, so it comes back as the `YYYY-MM-DD` the domain states.
+   */
+  still_picking_said_on: z.string().nullable(),
   /**
    * The embedded `planting_supply_marks` rows, which PostgREST hands over as an
    * array.
@@ -773,6 +821,27 @@ export const heldSpaceSchema = heldSpaceIdentitySchema.extend({
   grow_light: z.string().min(1),
   /** When the space was written, which is the order a garden's spaces are in. */
   created_at: z.string().min(1),
+  /**
+   * The day the bed was rested, or null while it is being tended.
+   *
+   * Read back because a rested bed produces no candidate at all, so a garden
+   * that came back without it would start planning for a bed the gardener put
+   * down. See `0039_a_bed_can_rest.sql`.
+   */
+  resting_since: z.string().nullable(),
+  /** The day the offer to rest was last made, or null. */
+  rest_offered_on: z.string().nullable(),
+  /** The day the gardener last said they are still tending it, or null. */
+  still_tending_said_on: z.string().nullable(),
+  /**
+   * The day the product rested this bed itself, or null.
+   *
+   * Read back because it is what makes the coming-back question survive a
+   * reinstall: a gardener who was rested for and then signed in on another
+   * handset would otherwise be handed a bed that is resting with nothing
+   * anywhere to say why or to start it again.
+   */
+  rested_while_away_on: z.string().nullable(),
   /** The embedded `locations` row, which PostgREST hands over as an object. */
   locations: heldLocationSchema,
   containers: z.array(heldContainerSchema),
@@ -865,8 +934,12 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
     label: row.label,
     depth_cm: row.depth_cm,
     quantity: row.quantity,
+    ...optional('length_cm', row.length_cm),
+    ...optional('width_cm', row.width_cm),
     ...optional('volume_l', row.volume_l),
     ...optional('growing_medium', row.growing_medium),
+    ...optional('already_filled', row.already_filled),
+    ...optional('resting_since', row.resting_since),
   };
 }
 
@@ -901,6 +974,13 @@ function containerFrom(row: z.infer<typeof heldContainerSchema>): unknown {
  * crop in one container and stays silent while today is inside it, so a day that
  * did not come back would ask a gardener to shade a bed they already shaded
  * every morning of the spell. See `0032_what_the_shade_is_standing_until.sql`.
+ *
+ * `empty_handed_pickings` and `still_picking_said_on` are the seventh and
+ * eighth, and they are columns for the same reason again. Without them a
+ * gardener who reinstalled would be asked to go out for a finished crop three
+ * more times before the question came back, and one who had already said there
+ * was more to come would be asked the whole question again on the next handset.
+ * See `0038_when_a_crop_is_finished.sql`.
  */
 function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
   return {
@@ -914,12 +994,14 @@ function plantingFrom(row: z.infer<typeof heldPlantingSchema>): unknown {
     stage_entered_on: dayOf(row.stage_entered_at),
     planting_year_index: row.planting_year_index,
     hardening_off_days_done: row.hardening_off_days_done,
+    empty_handed_pickings: row.empty_handed_pickings,
     ...optional('cultivar', row.cultivar),
     ...optional('raised_under_cover', row.raised_under_cover),
     ...optional('started_on', row.started_at === null ? null : dayOf(row.started_at)),
     ...optional('last_watered_on', row.last_watered_on),
     ...optional('last_hardened_off_on', row.last_hardened_off_on),
     ...optional('shade_up_until', row.shade_up_until),
+    ...optional('still_picking_said_on', row.still_picking_said_on),
     supply_marks: row.planting_supply_marks.map((held) => ({
       supply: held.supply,
       mark: held.mark,
@@ -980,6 +1062,10 @@ export function gardenSpaceFrom(space: HeldSpace, greenhouse: HeldGreenhouse | n
     plantings: [...space.plantings].sort(byId).map(plantingFrom),
     ...optional('purpose', space.purpose),
     ...optional('aspect_degrees', space.aspect_degrees),
+    ...optional('resting_since', space.resting_since),
+    ...optional('rest_offered_on', space.rest_offered_on),
+    ...optional('still_tending_said_on', space.still_tending_said_on),
+    ...optional('rested_while_away_on', space.rested_while_away_on),
     ...(greenhouse === null ? {} : { greenhouse: greenhouseFrom(greenhouse) }),
   });
 }

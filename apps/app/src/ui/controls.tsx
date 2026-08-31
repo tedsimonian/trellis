@@ -209,12 +209,20 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('titleMedium'),
       color: color('action.secondaryLabel', scheme),
     },
-    // The label of a marked row that keeps its glyph. It takes whatever is left
+    // The words of a marked row that keeps its glyph. They take whatever is left
     // over once the glyph and the words have had theirs, which puts the tick
-    // after it at the far end: the same geometry the card writes as
+    // after them at the far end: the same geometry the card writes as
     // `margin-left:auto` on the tick, expressed on the sibling that yields the
     // room rather than as a size this file would have to name.
-    choiceLabelWide: {
+    //
+    // **It goes on the row the body lays out and never on the text inside it.**
+    // The room is left over in `choiceBody`, so only a direct child of that row
+    // can absorb it. It sat on the `Text` from 24 August 2026, when the words
+    // gained the wrapper that holds the working pips, and a `flexGrow` one level
+    // down absorbs nothing: the wrapper sized itself to its words and the tick
+    // stood against them instead of at the far end, 137 pixels in from where the
+    // card draws it. `purpose-choices.test.tsx` is the guard.
+    choiceWordsWide: {
       flexGrow: 1,
     },
     // The label starting at the leading edge rather than in the middle of the
@@ -242,6 +250,27 @@ function createStyles(scheme: ColorScheme) {
     choiceSelected: {
       borderColor: color('action.primaryFill', scheme),
       borderWidth: SELECTED_OUTLINE_WIDTH,
+    },
+    // Mid-act. A boundary control has no fill to step, so it steps along the
+    // paper ramp instead, which is the same rule `outlineWorking` above keeps
+    // and the one `component-controls.html` writes down for both of them.
+    // `component-confirm-destructive.html` is the surface that needed it here:
+    // the act on that screen is a choice control, because there is no screen in
+    // this product with two filled buttons on it.
+    choiceWorking: {
+      backgroundColor: color('bg.sunken', scheme),
+    },
+    // Shut. The same sunken ground under the disabled ink the primary takes,
+    // and the boundary drops to the hairline weight so the control reads as
+    // closed rather than as an outline nobody is answering. It is drawn on one
+    // control in the product: the way back, while the write it would have
+    // cancelled is already in the air.
+    choiceShut: {
+      backgroundColor: color('bg.sunken', scheme),
+      borderColor: color('border.hairline', scheme),
+    },
+    choiceShutLabel: {
+      color: color('text.disabled', scheme),
     },
     // Two answers of equal weight, side by side. The gap is the system's own
     // floor for two independent targets, so neither can be hit by mistake.
@@ -562,6 +591,16 @@ export function PrimaryButton({
  * @param props.leading - Whether the label starts at the leading edge. The
  *        design system decides this per screen rather than from what the choice
  *        carries, so the caller says and names the card it read.
+ * @param props.working - Whether it is doing the thing it was pressed for. The
+ *        label becomes the state, three static pips stand after it and the
+ *        surface steps along the paper ramp, which is the same drawing the
+ *        outlined control already carries and the one
+ *        `component-confirm-destructive.html` asks for on the act.
+ * @param props.disabled - Whether it is shut. Rare, and on this control it is
+ *        drawn rather than merely refused: the way back on the confirmation is
+ *        shut while the write is in the air, because it is the one control in
+ *        the product where a press during the write would be answering a
+ *        question that has already been sent.
  */
 export function ChoiceButton({
   label,
@@ -569,43 +608,142 @@ export function ChoiceButton({
   icon = null,
   selected = false,
   leading = false,
+  working = false,
+  disabled = false,
 }: ControlProps & {
   readonly icon?: React.ReactNode;
   readonly selected?: boolean;
   readonly leading?: boolean;
+  readonly working?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const scheme = useScheme();
-  const tick = <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />;
-  // Where the tick goes. A choice carrying a glyph keeps it and takes the tick
-  // at the far end; a choice carrying none takes the tick in the glyph's own
-  // place. See the note on `selected` above.
-  const wide = selected && icon !== null;
-  const ticked = selected && icon === null;
+  const drawing = choiceDrawing({ selected, marked: icon !== null, working, disabled });
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ busy: working, disabled: disabled || working, selected }}
+      disabled={disabled || working}
       onPress={onPress}
       style={({ pressed }) => [
         styles.choice,
         leading && styles.choiceLeading,
         selected && styles.choiceSelected,
         pressed && styles.choicePressed,
+        drawing.shut && styles.choiceShut,
+        working && styles.choiceWorking,
       ]}
     >
-      <View
-        style={[
-          styles.choiceBody,
-          ticked && styles.choiceBodyTicked,
-          wide && styles.choiceBodyWide,
-        ]}
-      >
-        {ticked ? tick : icon}
-        <Text style={[styles.choiceLabel, wide && styles.choiceLabelWide]}>{label}</Text>
-        {wide ? tick : null}
-      </View>
+      <ChoiceFace drawing={drawing} icon={icon} label={label} />
     </Pressable>
+  );
+}
+
+/**
+ * Which of the choice's drawings it is on, decided once.
+ *
+ * Three readings the surface, the body and the words each need, and each is a
+ * judgement rather than a style: taking them together is what stops one of them
+ * being answered differently in two places on the same control.
+ *
+ * @param props.selected - Whether the gardener has marked it.
+ * @param props.marked - Whether it already opens with a glyph of its own.
+ * @param props.working - Whether it is doing the thing it was pressed for.
+ * @param props.disabled - Whether it is shut.
+ * @returns Where the tick goes, and whether the control reads as closed.
+ */
+function choiceDrawing({
+  selected,
+  marked,
+  working,
+  disabled,
+}: {
+  readonly selected: boolean;
+  readonly marked: boolean;
+  readonly working: boolean;
+  readonly disabled: boolean;
+}): {
+  readonly shut: boolean;
+  readonly wide: boolean;
+  readonly ticked: boolean;
+  readonly working: boolean;
+} {
+  return {
+    // The same reading `PrimaryButton` takes: a control cannot be both mid-act
+    // and shut, and the act is the more recent fact about it.
+    shut: disabled && !working,
+    // Where the tick goes. A choice carrying a glyph keeps it and takes the tick
+    // at the far end; a choice carrying none takes the tick in the glyph's own
+    // place. See the note on `selected` above.
+    wide: selected && marked,
+    ticked: selected && !marked,
+    // Carried through rather than re-read, so the words and the surface cannot
+    // disagree about whether the control is mid-act.
+    working,
+  };
+}
+
+/** What one of the three readings above says about the control. */
+type ChoiceDrawing = ReturnType<typeof choiceDrawing>;
+
+/**
+ * The choice's face: whatever mark it opens with, its words, and its tick.
+ *
+ * @param props.drawing - Which of the drawings the control is on.
+ * @param props.icon - The glyph the caller gave it, or null.
+ * @param props.label - The words.
+ */
+function ChoiceFace({
+  drawing,
+  icon,
+  label,
+}: {
+  readonly drawing: ChoiceDrawing;
+  readonly icon: React.ReactNode;
+  readonly label: string;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const scheme = useScheme();
+  const tick = <CheckIcon color={color('action.primaryFill', scheme)} size={CHOICE_TICK_SIZE} />;
+  return (
+    <View
+      style={[
+        styles.choiceBody,
+        drawing.ticked && styles.choiceBodyTicked,
+        drawing.wide && styles.choiceBodyWide,
+      ]}
+    >
+      {drawing.ticked ? tick : icon}
+      <ChoiceWords drawing={drawing} label={label} />
+      {drawing.wide ? tick : null}
+    </View>
+  );
+}
+
+/**
+ * The choice's words, and the pips that stand after them while it works.
+ *
+ * This row is what the body lays out beside the glyph and the tick, so it is
+ * also what takes the room left over on a marked choice that keeps its glyph:
+ * `choiceWordsWide` says why that has to be here rather than on the text inside.
+ *
+ * @param props.drawing - Which of the drawings the control is on.
+ * @param props.label - The words, which the caller has already made the state
+ *        while the control is mid-act.
+ */
+function ChoiceWords({
+  drawing,
+  label,
+}: {
+  readonly drawing: ChoiceDrawing;
+  readonly label: string;
+}): React.JSX.Element {
+  const styles = useThemed(THEMES);
+  const scheme = useScheme();
+  return (
+    <View style={[WORKING_LABEL_ROW, drawing.wide && styles.choiceWordsWide]}>
+      <Text style={[styles.choiceLabel, drawing.shut && styles.choiceShutLabel]}>{label}</Text>
+      {drawing.working ? <WorkingPips ink={color('action.secondaryLabel', scheme)} /> : null}
+    </View>
   );
 }
 

@@ -1,13 +1,7 @@
-import {
-  differenceInDays,
-  formatIsoDate,
-  parseIsoDate,
-  type Planting,
-  type StageKey,
-} from '@trellis/domain';
+import { differenceInDays, parseIsoDate, type Planting, type StageKey } from '@trellis/domain';
 import type { CropRecord, CropStage } from '@trellis/crop-schema/pure';
 
-import type { GenerationContext, ResolvedPlanting } from './context.js';
+import { passDay, type GenerationContext, type ResolvedPlanting } from './context.js';
 import { standingOn } from './stage.js';
 
 /**
@@ -273,7 +267,7 @@ function requestFor(
   const before = daysBeforeAsking(standing);
   if (before === null) return { planting, reason: NO_BAND };
 
-  const waitingDays = differenceInDays(parseIsoDate(waiting.enteredOn), context.at);
+  const waitingDays = differenceInDays(parseIsoDate(waiting.enteredOn), passDay(context));
   if (waitingDays < before) {
     return { planting, reason: tooSoonReason(crop, waiting.stageKey, before - waitingDays) };
   }
@@ -323,7 +317,7 @@ export function observationsDue(
   context: GenerationContext,
   items: readonly ResolvedPlanting[],
 ): ObservationPass {
-  const on = formatIsoDate(context.at);
+  const on = context.today;
   const due: ObservationRequest[] = [];
   const held: ObservationHold[] = [];
   for (const item of items) {

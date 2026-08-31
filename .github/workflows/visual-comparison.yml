@@ -24,12 +24,32 @@ name: Visual comparison
 # this comment.
 #
 # A run that could not do its job still fails, with or without `--gate`: an
-# unreadable register entry, a stale one, or a pair whose picture is missing.
-# This job cannot pass by having skipped.
+# unreadable register entry, a stale one, a pair whose picture is missing, and a
+# pair whose reading was not read off the picture beside it. This job cannot pass
+# by having skipped.
+#
+# That last one is the whole of what this workflow can say about a half-frozen
+# baseline, and it is not enough on its own, because this workflow gates nothing
+# and is not what merges a branch. `tools/visual-harness/src/frozen-together.test.ts`
+# runs in `ci.yml` and is what actually refuses one.
 #
 # It runs where it can say something: a change to the app is a change to one
 # side of the comparison, and a change to the harness is a change to the
 # instrument. Anything else leaves both sides where they were.
+#
+# **It runs once per change, on the pull request, and never again on the merge.**
+# A merge to `develop` re-reported on content the pull request had already
+# reported on minutes earlier, and this workflow gates nothing, so the second run
+# bought a report nobody was waiting on at the price of a full capture. That is
+# the whole of the saving and it needs no new machinery.
+#
+# `ci.yml` keeps its push trigger and the difference is not a preference. A
+# `pull_request` run tests the branch merged into the base as the base stood when
+# the run started, so a change that lands first makes that merge stale; the merge
+# run is the only one that tests what is really on `develop`. On 23 August 2026 a
+# branch six commits behind `develop` merged cleanly and the combined result
+# failed three tests. That argument is about a gate, and this workflow is not
+# one: a stale report is a report, and a second one costs half an hour.
 on:
   pull_request:
     paths:
@@ -37,12 +57,6 @@ on:
       - 'packages/design-tokens/**'
       - 'tools/visual-harness/**'
       - '.github/workflows/visual-comparison.yml'
-  push:
-    branches: [develop, main]
-    paths:
-      - 'apps/app/**'
-      - 'packages/design-tokens/**'
-      - 'tools/visual-harness/**'
   workflow_dispatch:
 
 concurrency:
@@ -53,9 +67,29 @@ permissions:
   contents: read
 
 env:
-  # Pinned so a release of the browser wrapper cannot change a picture without a
-  # commit here, which is the same reason `ci.yml` pins fallow.
+  # **Two versions stand between a commit and a picture, and both are pinned
+  # here.** `chrome-devtools-axi` is the wrapper the harness spawns by name, and
+  # `chrome-devtools-mcp` is the browser server the wrapper actually talks to.
+  # Pinning the wrapper alone was never sufficient and never protected anything
+  # that draws a picture: the wrapper resolves its server per spawn, in the order
+  # `CHROME_DEVTOOLS_AXI_MCP_PATH`, then a global install, then
+  # `npx -y chrome-devtools-mcp@latest`, and on a clean runner neither of the
+  # first two exists, so every run took the last one and pulled whatever was
+  # newest that morning.
+  #
+  # That is not a theoretical hole. `chrome-devtools-mcp@1.8.0` published on
+  # 25 August 2026 at 11:44 UTC and made `pageId` required on every tool call,
+  # which the wrapper does not send. `snapshot` then fails loudly with
+  # `MCP error -32602`, and `screenshot` fails silently: it prints the
+  # destination path, exits 0 and writes no file at all. Wrapper 0.1.29 and
+  # 0.1.30 fail identically, so the wrapper version was never the variable.
+  #
+  # So the server is pinned the same way and installed globally below, where the
+  # wrapper's own auto-detection finds it and the npx route is never reached.
+  # 1.7.0 is the version proven to work. This is the same reason `ci.yml` pins
+  # fallow: a picture has to be reproducible from a commit.
   CHROME_DEVTOOLS_AXI_VERSION: 0.1.29
+  CHROME_DEVTOOLS_MCP_VERSION: 1.7.0
   # A runner's Chrome has no user namespace to sandbox itself into, and its
   # /dev/shm is small enough that a page of this size exhausts it.
   CHROME_DEVTOOLS_AXI_CHROME_ARGS: '--no-sandbox --disable-dev-shm-usage'
@@ -90,8 +124,55 @@ jobs:
       - name: Install the browser wrapper
         run: npm install -g chrome-devtools-axi@"$CHROME_DEVTOOLS_AXI_VERSION"
 
-      - name: Check the browser wrapper answers
-        run: chrome-devtools-axi --version
+      # The same idiom and the same reason, one layer down. Nothing spawns this
+      # by name: the wrapper auto-detects a global install at
+      # `$(npm prefix -g)/lib/node_modules/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js`,
+      # so putting the pinned copy there is the whole of the wiring and there is
+      # no variable to remember.
+      - name: Install the browser server
+        run: npm install -g chrome-devtools-mcp@"$CHROME_DEVTOOLS_MCP_VERSION"
+
+      # **Proved rather than assumed.** Falling through to `npx -y
+      # chrome-devtools-mcp@latest` is the exact failure this pinning exists to
+      # prevent, and it is a failure that reads as a picture rather than as an
+      # error, so it is checked before a single picture is taken.
+      #
+      # The check asks the wrapper's own resolver rather than restating its
+      # rules, so it cannot drift from what the bridge really does. Reaching into
+      # the wrapper's `dist` is a coupling that a pinned version makes safe: the
+      # module path is a fact about 0.1.29 rather than a guess, and a bump that
+      # moved it would fail here loudly, which is the right place to find out.
+      - name: Check the wrapper answers, and prove it will spawn the pinned server
+        run: |
+          set -euo pipefail
+          chrome-devtools-axi --version
+
+          prefix="$(npm prefix -g)"
+          expected="$prefix/lib/node_modules/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js"
+
+          installed="$(node -p "require('$prefix/lib/node_modules/chrome-devtools-mcp/package.json').version")"
+          if [ "$installed" != "$CHROME_DEVTOOLS_MCP_VERSION" ]; then
+            echo "The global chrome-devtools-mcp is $installed and the pin is $CHROME_DEVTOOLS_MCP_VERSION." >&2
+            exit 1
+          fi
+
+          NPM_PREFIX="$prefix" EXPECTED="$expected" node --input-type=module -e '
+            const bridge = process.env.NPM_PREFIX
+              + "/lib/node_modules/chrome-devtools-axi/dist/src/bridge.js";
+            const { resolveTransportSpec } = await import(bridge);
+            const spec = resolveTransportSpec();
+            const script = spec.args[0];
+            if (spec.command === "npx" || script !== process.env.EXPECTED) {
+              console.error("The wrapper would spawn:", spec.command, ...spec.args);
+              console.error("It has to spawn the pinned server at:", process.env.EXPECTED);
+              console.error(
+                "An `npx` command here means the run fell through to "
+                  + "chrome-devtools-mcp@latest, which is what this pin exists to prevent.",
+              );
+              process.exit(1);
+            }
+            console.log("The wrapper will spawn the pinned server:", script);
+          '
 
       # One side is captured here and the other is checked in. The fresh side is
       # this repository's own code at the commit under test, because a comparison

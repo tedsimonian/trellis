@@ -63,7 +63,9 @@ const QUIET = 4;
 const INDEX: GardenIndex = {
   asking: [],
   quiet: [],
+  resting: [],
   summary: indexSummary(ASKING, QUIET),
+  spaces: ASKING + QUIET,
 };
 
 /** How much sun the space in the bar below is reckoned to get. */
@@ -127,7 +129,14 @@ describe('the sentence under the index rows', () => {
   it('opens on a capitalised count', async () => {
     await render(
       <ThemeProvider>
-        <SpaceIndex index={INDEX} onOpen={() => undefined} plantings={0} />
+        <SpaceIndex
+          index={INDEX}
+          onAdd={() => undefined}
+          onFind={() => undefined}
+          onOpen={() => undefined}
+          plantings={0}
+          search={null}
+        />
       </ThemeProvider>,
     );
     expect(screen.getByText(/^Four spaces want something this week\./u)).toBeTruthy();

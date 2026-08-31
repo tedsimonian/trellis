@@ -418,6 +418,7 @@ export default tseslint.config(
     // The TypeScript that writes prose a gardener reads. See NO_FOLK_MEASURES
     // above. Add a file here the moment the product speaks from a new one.
     files: [
+      'packages/task-engine/src/frost-night.ts',
       'packages/task-engine/src/templates.ts',
       'packages/task-engine/src/verbs.ts',
       'packages/climate/src/frost-confidence.ts',
@@ -593,8 +594,11 @@ export default tseslint.config(
     // first surface anybody sees promises, every sentence the seven steps
     // between that surface and a garden say, what the agent says when a
     // gardener reaches what their plan holds, the frame the notices screen puts
-    // around the terms it quotes, and every sentence the product says about a
-    // job the engine decided not to raise.
+    // around the terms it quotes, every sentence the product says about a job
+    // the engine decided not to raise, and what the phone's own notification
+    // list calls each of the three channels, which is prose the product writes
+    // and a screen it does not draw, and every word the product says before it
+    // takes something out of a garden or ends an account.
     files: [
       'apps/app/src/day/copy.ts',
       'apps/app/src/diary/copy.ts',
@@ -602,7 +606,9 @@ export default tseslint.config(
       'apps/app/src/garden/copy.ts',
       'apps/app/src/held/spoken.ts',
       'apps/app/src/notices/copy.ts',
+      'apps/app/src/notify/copy.ts',
       'apps/app/src/onboarding/copy.ts',
+      'apps/app/src/removal/copy.ts',
       'apps/app/src/season/copy.ts',
       'apps/app/src/sign-in/copy.ts',
       'apps/app/src/you/copy.ts',

@@ -141,12 +141,16 @@ interface Run {
   readonly names: [string, string][];
   /** Every container the account was told what it is called, in that order. */
   readonly labels: [string, string][];
+  /** Every container the account was told whether it is already filled, in that order. */
+  readonly fills: [string, boolean][];
   /** Every thing whose older name the ledger has been told to drop. */
   readonly forgotten: string[];
   /** Every bed the account was told about, in the order it was told. */
   readonly purposes: [string, SpacePurpose][];
   /** Every group the account was told about, in the order it was told. */
   readonly counts: [string, number][];
+  /** Every move, as the plant and the container it went into. */
+  readonly moves: [string, string][];
   /** Every plant the account was told is in the ground, in the order it was told. */
   readonly sowings: [string, string][];
   /** Every plant the account was told where it was raised, in the order it was told. */
@@ -162,6 +166,10 @@ interface Run {
   /** Every run the account was told how far it has come, in that order. */
   readonly hardenings: [string, number, string][];
   readonly shadings: [string, string][];
+  /** Every plant the account was told how many trips out found nothing, in that order. */
+  readonly emptyHanded: [string, number][];
+  /** Every plant the account was told still has more to come, in that order. */
+  readonly stillPicking: [string, string][];
   /** Every plant the account was told is over, in the order it was told. */
   readonly endings: [string, string, string][];
   /** How many times the gardener's own spaces were asked for. */
@@ -184,9 +192,11 @@ const REFUSAL = 'the network is not there';
 function runOver(answers: Answers): Run {
   const names: [string, string][] = [];
   const labels: [string, string][] = [];
+  const fills: [string, boolean][] = [];
   const forgotten: string[] = [];
   const purposes: [string, SpacePurpose][] = [];
   const counts: [string, number][] = [];
+  const moves: [string, string][] = [];
   const sowings: [string, string][] = [];
   const covers: [string, boolean][] = [];
   const stages: [string, string, string][] = [];
@@ -195,6 +205,8 @@ function runOver(answers: Answers): Run {
   const waterings: [string, string][] = [];
   const hardenings: [string, number, string][] = [];
   const shadings: [string, string][] = [];
+  const emptyHanded: [string, number][] = [];
+  const stillPicking: [string, string][] = [];
   const endings: [string, string, string][] = [];
   let ledger = answers.identities ?? NO_LEDGER;
   let reads = 0;
@@ -202,6 +214,7 @@ function runOver(answers: Answers): Run {
     names.length +
     labels.length +
     purposes.length +
+    fills.length +
     counts.length +
     sowings.length +
     covers.length +
@@ -214,9 +227,11 @@ function runOver(answers: Answers): Run {
   return {
     names,
     labels,
+    fills,
     forgotten,
     purposes,
     counts,
+    moves,
     sowings,
     covers,
     stages,
@@ -225,6 +240,8 @@ function runOver(answers: Answers): Run {
     waterings,
     hardenings,
     shadings,
+    emptyHanded,
+    stillPicking,
     endings,
     reads: () => reads,
     steps: {
@@ -235,6 +252,16 @@ function runOver(answers: Answers): Run {
         ledger = withoutAccountName(ledger, id);
         return Promise.resolve();
       },
+      setSun: () => Promise.resolve({ error: null }),
+      setThermometer: () => Promise.resolve({ error: null }),
+      setVents: () => Promise.resolve({ error: null }),
+      setContainerSize: () => Promise.resolve({ error: null }),
+      setContainerCount: () => Promise.resolve({ error: null }),
+      setContainerResting: () => Promise.resolve({ error: null }),
+      setResting: () => Promise.resolve({ error: null }),
+      recordRestWhileAway: () => Promise.resolve({ error: null }),
+      recordRestOffer: () => Promise.resolve({ error: null }),
+      setStillTending: () => Promise.resolve({ error: null }),
       setName: (spaceId, name) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         names.push([spaceId, name]);
@@ -243,6 +270,11 @@ function runOver(answers: Answers): Run {
       setLabel: (containerId, label) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         labels.push([containerId, label]);
+        return Promise.resolve({ error: null });
+      },
+      setFilled: (containerId, filled) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        fills.push([containerId, filled]);
         return Promise.resolve({ error: null });
       },
       readSpaces: () => {
@@ -262,6 +294,11 @@ function runOver(answers: Answers): Run {
       setCount: (plantingId, count) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         counts.push([plantingId, count]);
+        return Promise.resolve({ error: null });
+      },
+      setContainer: (plantingId, containerId) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        moves.push([plantingId, containerId]);
         return Promise.resolve({ error: null });
       },
       setSown: (plantingId, startedAt) => {
@@ -302,6 +339,16 @@ function runOver(answers: Answers): Run {
       setShaded: (plantingId, until) => {
         if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
         shadings.push([plantingId, until]);
+        return Promise.resolve({ error: null });
+      },
+      setEmptyHanded: (plantingId, run) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        emptyHanded.push([plantingId, run]);
+        return Promise.resolve({ error: null });
+      },
+      setStillPicking: (plantingId, on) => {
+        if (refuse()) return Promise.resolve({ error: { message: REFUSAL } });
+        stillPicking.push([plantingId, on]);
         return Promise.resolve({ error: null });
       },
       setEnded: (plantingId, status, endedAt) => {

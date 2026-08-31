@@ -172,6 +172,52 @@ function grownCrops(
   return grown;
 }
 
+/**
+ * The status of a plant the gardener has taken out.
+ *
+ * `removed` alone, and never the other two terminal values. A plant that
+ * finished or came to nothing is still in the bed and the product has words for
+ * both: the chip says the season for it is over and the drawing shows it spent.
+ * A plant that was pulled is not there at all, which is the whole difference
+ * `voice-is-it-finished.html` spends a rule on.
+ */
+const PULLED_OUT = 'removed';
+
+/**
+ * One space with everything the gardener no longer has taken out of it.
+ *
+ * The containers they took out and the plants they pulled. Both are kept in the
+ * database rather than deleted, because `component-confirm-destructive.html`
+ * promises the diary keeps everything that happened there and the book is
+ * written from rows that hang off these; see `0037_before_something_is_gone.sql`
+ * for why nothing but the account is ever really deleted. So the read is what
+ * decides they are gone, exactly as an archived space has always been left out
+ * of `readSpaces` rather than removed from the table.
+ *
+ * **A plant is read against the container it stood in as well as its own
+ * status.** `archive_container` writes out only the plants that had not already
+ * finished, so a crop the gardener harvested and then took the pot out from
+ * behind keeps `harvested` and comes back naming a container this read has just
+ * left out. That is not a chip drawn on nothing: `gardenSpaceSchema` refuses a
+ * planting whose container is not in the space, so the whole read failed and the
+ * gardener was shown the garden-out-of-reach screen with no way back to a garden
+ * that was still there. The device already reads it this way, because
+ * `withoutContainer` in `removal/gone.ts` drops every plant standing in the
+ * container whatever state it was in, so this is the two halves agreeing rather
+ * than a rule of its own.
+ */
+function withoutWhatIsGone(space: HeldSpace): HeldSpace {
+  const containers = space.containers.filter((row) => row.archived_at === null);
+  const live = new Set(containers.map((row) => row.id));
+  return {
+    ...space,
+    containers,
+    plantings: space.plantings.filter(
+      (row) => row.status !== PULLED_OUT && live.has(row.container_id),
+    ),
+  };
+}
+
 /** One space with only the plants the app can draw left standing in it. */
 function withKnownCrops(space: HeldSpace, grown: ReadonlyMap<string, CropRecord>): HeldSpace {
   return { ...space, plantings: space.plantings.filter((row) => grown.has(row.crops.slug)) };
@@ -317,8 +363,13 @@ async function plannedFrom(
   request: GardenRestoreRequest,
   steps: GardenReadSteps,
 ): Promise<GardenRestoreOutcome> {
-  const grown = grownCrops(garden.spaces, request.catalogue);
-  const spaces = spacesFrom(garden.spaces, garden.greenhouses, grown);
+  // Everything the gardener has taken out is dropped before anything reads the
+  // rows, so no later step has to remember: the crops the app has to carry, the
+  // spaces it draws and the identities it writes down are all built from the
+  // same garden.
+  const held = garden.spaces.map(withoutWhatIsGone);
+  const grown = grownCrops(held, request.catalogue);
+  const spaces = spacesFrom(held, garden.greenhouses, grown);
   const forecast = await steps.readForecast(garden.place, request.now);
   const planned = plannedSeason({
     spaces,
@@ -332,7 +383,7 @@ async function plannedFrom(
   return {
     kind: 'restored',
     wire: wireOf({ spaces, crops: grown, planned }),
-    identities: identitiesFor(garden.spaces),
+    identities: identitiesFor(held),
     measured: garden.cell,
   };
 }

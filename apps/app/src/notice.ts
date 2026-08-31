@@ -1,9 +1,12 @@
+import type { Away } from './day/away';
+import type { ComingBack } from './garden/coming-back';
+import type { RestOffer } from './garden/offer-to-rest';
 import type { WireReplan, WireReplanAdded } from './generated/seeded-season';
 
 /**
  * The quiet strip at the top of the day, and everything it can say.
  *
- * Five states, and none of them is an error. Each one states what is true, says
+ * Nine states, and none of them is an error. Each one states what is true, says
  * when it was true, and gets out of the way. The word error never appears and
  * neither does a code: the agent is the one that knows what it is doing, so a
  * failure is its problem to report and to fix.
@@ -14,8 +17,23 @@ import type { WireReplan, WireReplanAdded } from './generated/seeded-season';
  * this rule would eventually disagree about which.
  */
 
-/** Which of the five applies. */
+/** Which of the nine applies. */
 export type Notice =
+  /**
+   * A garden the app has never had a forecast for at all.
+   *
+   * The ninth, published on `scenario-add-space.html` on 30 August 2026, and the
+   * one weather band that names no day: a place the source publishes nothing for
+   * has no day the app last knew something, which is exactly why neither of the
+   * two bands under it could be said. It carries no payload for that reason,
+   * because there is no date to state.
+   *
+   * Above both of those in the order below rather than beside them, because both
+   * of them name that missing day. The card gives it the hue staleness takes and
+   * the mark being offline takes: no two bands share both, and this one asks to
+   * be read for the same reason staleness does.
+   */
+  | { readonly kind: 'neverKnown' }
   | { readonly kind: 'offline'; readonly lastKnown: string }
   | { readonly kind: 'stale'; readonly lastKnown: string }
   | { readonly kind: 'failed' }
@@ -50,7 +68,58 @@ export type Notice =
       readonly kind: 'replanned';
       readonly movedJobs: number;
       readonly added: WireReplanAdded;
-    };
+    }
+  /**
+   * The gardener has been away, and this is the morning they came back.
+   *
+   * The sixth, and the one the design system had written and never drawn.
+   * `scenario-coming-back.html` puts it here: it belongs to the first surface
+   * after the session opens, which is the day, because that is the only surface
+   * that has both the garden and the clock.
+   *
+   * It is a band on this strip rather than a second band beside it, because the
+   * design system draws one strip and because the shape it keeps is the
+   * plan-moved line's: said on one morning, standing for the whole of it, and
+   * gone by itself the next. What it says is `day/away.ts`'s, which takes the
+   * garden and answers one of three shapes.
+   */
+  | { readonly kind: 'away'; readonly away: Away }
+  /**
+   * The product offering to rest a bed nobody has answered anything about.
+   *
+   * The seventh, and the one band on this strip that opens a screen.
+   * `scenario-offer-to-pause.html` puts it here rather than on a card: "The
+   * day's cards are the gardening, and the cap on them is a promise about how
+   * much the product asks of somebody in one morning. This is a question about
+   * the product's own behaviour, so it goes where the plan-moved line, the
+   * offline line and the stale-forecast line already go, above the day's work
+   * and outside its count."
+   *
+   * It is never a notification, for the reason the same card gives: sending a
+   * push about a bed somebody has been ignoring for a month is the product
+   * interrupting a person to point out something they did not do.
+   */
+  | { readonly kind: 'offer'; readonly offer: RestOffer }
+  /**
+   * The product asking what a gardener came back to, before it plans anything.
+   *
+   * The eighth, and the second band on this strip that opens a screen. The
+   * captain asked for it on 25 August 2026: an unpause is its own moment with its
+   * own questions, and the plan is rebuilt from the answers rather than from
+   * where it was when the gardener left.
+   *
+   * It is the other end of `rested_while_away_on`. That one date says the product
+   * rested the bed and says the question is still owed, so this band is drawn
+   * from the garden itself and needs nothing stored beside it: every answer clears
+   * the mark, and a gardener who never answers is asked again rather than having
+   * the product decide a second time.
+   *
+   * An extension, like every word on it. `garden-paused-space.html` draws a bed at
+   * rest and `scenario-offer-to-pause.html` draws the product asking to rest one,
+   * and neither draws it being picked back up;
+   * `docs/design-requests/2026-08-25-resting-one-thing-in-a-bed.md` stages the lot.
+   */
+  | { readonly kind: 'comingBack'; readonly comingBack: ComingBack };
 
 /** Whether the app could reach anything the last time it tried. */
 export type Reachability = 'reachable' | 'unreachable' | 'unknown';
@@ -64,7 +133,7 @@ export interface NoticeInput {
    *
    * Null is a season that has never had a forecast reach the phone for the day
    * being shown, which is what a place the source publishes nothing for looks
-   * like. See the constant below for why that draws no band today.
+   * like. It is its own band rather than an absence; see `freshnessNotice`.
    */
   readonly lastKnown: string | null;
   readonly reachability: Reachability;
@@ -86,6 +155,30 @@ export interface NoticeInput {
    * notice go away on its own.
    */
   readonly replan: WireReplan | null;
+  /**
+   * How long the gardener has been away, or null where there is nothing to say.
+   *
+   * Decided in `day/away.ts` from the garden and the record of the last visit,
+   * and passed in rather than derived here, because this module holds no season
+   * and the diary has no absence to report: the sentence is the day's alone.
+   */
+  readonly away: Away | null;
+  /**
+   * The bed the product is offering to rest, or null where it is offering none.
+   *
+   * Decided in `garden/offer-to-rest.ts` from the days the plan handed each bed
+   * work, the answer log and two dates on the space, and passed in for the
+   * reason the absence is: this module holds no garden.
+   */
+  readonly offer: RestOffer | null;
+  /**
+   * The bed the product rested while the gardener was away, or null where it
+   * rested none it has not since been answered about.
+   *
+   * Decided in `garden/coming-back.ts` off one date on each space, and passed in
+   * for the reason the offer is: this module holds no garden.
+   */
+  readonly comingBack: ComingBack | null;
 }
 
 /**
@@ -94,11 +187,26 @@ export interface NoticeInput {
  * A refusal first, because it is the only one that is already final: the answer
  * the gardener gave is not the answer the record holds, and no amount of waiting
  * or retrying changes that. Then a failed save, which is the only one they can
- * act on. Then a rebuilt plan, because it is the only one the gardener has never
- * been told and the only one that goes away on its own. Then no signal,
- * because it explains the staleness underneath it. Staleness last, and it is
- * said out loud rather than left to be inferred: a frost warning silently
- * resting on an old forecast is the worst failure in the product.
+ * act on. Then the absence, because it is said on one morning of a season and it
+ * is what somebody who has been away is actually worried about; the two under
+ * it are said again tomorrow and this one is not, and a gardener back from a
+ * fortnight away always has a stale forecast, so ranking it under one would
+ * mean it was never drawn at all. Then the question about a bed the product
+ * rested while they were away, because it is the one band that stands until it
+ * is answered rather than expiring: it can afford to wait a morning for the
+ * welcome above it, and everything under it cannot, since each of those is said
+ * on one morning and then spent. Then the offer to rest a bed, on the same
+ * argument one rung further down: it is said on one morning and, if it is
+ * ignored, not again for another four whole weeks, so a band that is said again
+ * tomorrow must not be able to take the one morning it has. Then a rebuilt plan,
+ * because it is the only
+ * other one the gardener has never been told and the only other one that goes
+ * away on its own. Then the garden the app has never had weather for, which is
+ * above both bands under it because each of those names the day the app last
+ * knew something and this garden has none. Then no signal, because it explains
+ * the staleness underneath it. Staleness last, and it is said out loud rather
+ * than left to be inferred: a frost warning silently resting on an old forecast
+ * is the worst failure in the product.
  *
  * @param input - The day, the season's reach, the network, the save, the record
  *        and the last rebuild.
@@ -107,6 +215,12 @@ export interface NoticeInput {
 export function noticeFor(input: NoticeInput): Notice | null {
   if (input.refusedJob !== null) return { kind: 'refused', job: input.refusedJob };
   if (input.saveFailed) return { kind: 'failed' };
+  const away = input.away;
+  if (away !== null) return { kind: 'away', away };
+  const comingBack = input.comingBack;
+  if (comingBack !== null) return { kind: 'comingBack', comingBack };
+  const offer = input.offer;
+  if (offer !== null) return { kind: 'offer', offer };
   return replanNotice(input) ?? freshnessNotice(input);
 }
 
@@ -150,26 +264,23 @@ function stillOwed(replan: WireReplan, today: string): boolean {
 }
 
 /**
- * A season the app knows no weather for at all, which neither band can state.
+ * What the app has to say about how fresh what it is drawing is.
  *
- * Both weather bands name the day the app last knew something, and a season with
- * no forecast row reaching the day being shown has no such day. The design
- * system publishes five states for this strip on `scenario-add-space.html` and
- * not one of them is written for a garden the product has never had weather
- * for, so there is no sentence to draw and this app does not write one: the
- * words a gardener reads are the design system's.
+ * A garden the app has never had weather for is asked about first, which is the
+ * rank the design system publishes and is the same reading the two bands under
+ * it force anyway: each of those names the day the app last knew something, and
+ * this garden has no such day, so neither of them can be said at all. It was
+ * asked first while the case was still silent, so nothing about the order moved
+ * when the sentence arrived.
  *
- * **Open with the captain, and deliberately silent until it is answered.**
- * Recorded here rather than left as arithmetic, because the silence used to be
- * an accident of measuring the forecast's last row against the day shown, and an
- * accident is not something a later reader can tell from a decision.
+ * That case is a place the source publishes nothing for, and it is not a garden
+ * whose weather has run out: a season carrying rows that all sit behind today
+ * still has a day to name, so `lastForecastDateBy` answers with the last of them
+ * and the stale band is drawn instead.
  */
-const NO_WEATHER_HAS_ITS_OWN_SENTENCE_TO_BE_WRITTEN = null;
-
-/** What the app has to say about how fresh what it is drawing is. */
 function freshnessNotice(input: NoticeInput): Notice | null {
   const lastKnown = input.lastKnown;
-  if (lastKnown === null) return NO_WEATHER_HAS_ITS_OWN_SENTENCE_TO_BE_WRITTEN;
+  if (lastKnown === null) return { kind: 'neverKnown' };
   if (input.reachability === 'unreachable') return { kind: 'offline', lastKnown };
   return lastKnown === input.today ? null : { kind: 'stale', lastKnown };
 }

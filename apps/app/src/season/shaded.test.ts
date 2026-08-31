@@ -77,17 +77,26 @@ describe('one radish bed sowing a succession, over the whole committed recording
     // the gardener being asked to shade a bed they shaded yesterday, and it is
     // what this season was full of: eighteen of the twenty-three cards one
     // radish batch was ever handed were this one sentence.
+    //
+    // No plant is handed two at all since 29 August 2026, so the shortest gap
+    // is null rather than a number. A card the pass replaced or took back
+    // leaves the plan the phone draws, so the two rows one spell used to leave
+    // behind are now one standing card; see the claim under this one.
     const gap = shortestGapForOnePlant(WITH, 'heat.protect');
 
-    expect(gap).not.toBeNull();
-    expect(gap).toBeGreaterThan(1);
+    expect(gap === null || gap > 1).toBe(true);
   });
 
-  it('asks any one bed for cover a handful of times in a season, not a hundred', () => {
+  it('asks any one bed for cover once per spell, and never twice for one', () => {
     // Per plant, because the chain sows a fresh batch every ten days and each
-    // batch stands through its own share of the summer. Two is what the hottest
-    // of them is asked, which is two spells rather than two mornings.
-    expect(mostToOnePlant(WITH, 'heat.protect')).toBeLessThan(4);
+    // batch stands through its own share of the summer. One is what the hottest
+    // of them is asked, which is one card standing over one spell.
+    //
+    // The claim that stops the gap above being vacuous. Read together they say
+    // the season really does ask for cover, five times over five batches, and
+    // that no batch is ever asked twice.
+    expect(cardsOf(WITH, 'heat.protect')).toBeGreaterThan(1);
+    expect(mostToOnePlant(WITH, 'heat.protect')).toBe(1);
   });
 
   it('leaves the picking alone, because picking is not shading', () => {

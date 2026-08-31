@@ -16,10 +16,12 @@ import {
   FORECAST_HORIZON_DAYS,
   HARDENING_FULL_DAY_HOURS,
   HEAT_RELIEF_VALUES,
+  dayAndShortMonth,
   parseIsoDate,
 } from '@trellis/domain';
 
 import type { GenerationContext } from './context.js';
+import { EMPTY_HANDED_PICKINGS_BEFORE_ASKING } from './finished.js';
 import { heatReliefSteps, type TaskTemplate } from './templates.js';
 
 /**
@@ -168,6 +170,8 @@ export function planting(
     last_hardened_off_on: undefined,
     supply_marks: [],
     jobs_done: [],
+    empty_handed_pickings: 0,
+    still_picking_said_on: undefined,
     ...overrides,
   };
 }
@@ -255,6 +259,7 @@ export async function contextAt(
 ): Promise<GenerationContext> {
   return {
     at: parseIsoDate(isoDate),
+    today: isoDate,
     units: METRIC_UNITS,
     space: outdoorSpace(plantings),
     crops: await realCrops(),
@@ -291,7 +296,6 @@ export async function contextAt(
 const TEMPLATE_SLOT_VALUES: Readonly<Record<string, SlotValue>> = {
   sow_depth: 6,
   spacing: 45,
-  soil_temp: 14,
   soil_temp_min: 10,
   weeks_to_planting_out: 6,
   days_since_last_sowing: 10,
@@ -304,11 +308,12 @@ const TEMPLATE_SLOT_VALUES: Readonly<Record<string, SlotValue>> = {
   // The most hours a day of the run can ever ask for, which is where the ramp
   // stops climbing.
   outdoor_hours: HARDENING_FULL_DAY_HOURS.max,
-  // A date slot as the generator actually writes one, which is an ISO date and
-  // not a friendlier short form. Measuring the short form would let a template
-  // pass a length gate and overflow the card in the simulator.
-  planting_out_date: '2027-05-12',
-  needed_by: '2027-04-19',
+  // A date slot as the generator actually writes one, which is the day and the
+  // short month. Both dates below are a two-digit day, which is the widest a
+  // short month can ever render, so a template measured against them cannot
+  // overflow the card on some other day of the year.
+  planting_out_date: dayAndShortMonth('2027-05-12'),
+  needed_by: dayAndShortMonth('2027-04-19'),
   // Every plant of one crop in a space, because the acquisition task counts
   // across plantings rather than per planting. Forty is the largest planting
   // quantity in the committed fixture gardens.
@@ -337,8 +342,18 @@ const TEMPLATE_SLOT_VALUES: Readonly<Record<string, SlotValue>> = {
   onset_temperature: 26.7,
   relief_steps: heatReliefSteps(HEAT_RELIEF_VALUES),
   // The day the missed job's window closed, written the way the generator
-  // writes every other date slot, which is an ISO date.
-  closed_on: '2027-04-19',
+  // writes every other date slot, and on a two-digit day for the reason those
+  // two are.
+  closed_on: dayAndShortMonth('2027-04-19'),
+  // The empty-handed run behind the question that asks whether a crop is
+  // finished. The captain's threshold, which is the smallest figure a card the
+  // gardener can reach ever carries; the run is unbounded above it, and the
+  // agreement gate renders every count at one and at three for itself.
+  empty_handed_count: EMPTY_HANDED_PICKINGS_BEFORE_ASKING,
+  // The day that question says the picking period ran out on, written the way
+  // the generator writes every other date slot and on a two-digit day for the
+  // reason the two above are.
+  picking_ran_out_on: dayAndShortMonth('2027-08-12'),
   // The three a gate that measures length reads from the curated records
   // instead. Stated here so a gate that does not care about length still has
   // something to render, and so a template that gains one of them fails on the

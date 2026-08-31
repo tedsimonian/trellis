@@ -90,6 +90,7 @@ const ANSWERED: OnboardingAnswers = {
   lengthBandId: lengthBands(UNITS.length)[1]?.id ?? '',
   widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
   depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
+  sunHours: '6h_to_8h',
   beside: 'one_side',
   above: 'open_sky',
   aspect: 'south',
@@ -136,6 +137,7 @@ function Probe(): React.JSX.Element {
     units: UNITS,
     kind: 'first-garden',
     carried: null,
+    gardenCell: null,
     room: { containers: null, plantings: null },
   });
   return (

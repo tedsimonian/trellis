@@ -1,6 +1,9 @@
 import type {
+  GreenhouseThermometer,
+  GreenhouseVentilation,
   PlantingStatus,
   ReadinessMark,
+  ShadeLevel,
   SpacePurpose,
   StageKey,
   SupplyKind,
@@ -8,26 +11,41 @@ import type {
 
 import { supabase } from '../supabase';
 
+import type { ContainerSize } from './edits';
 import type {
   AdvancePlantingStageCall,
   EndPlantingCall,
+  RecordRestOfferCall,
+  SetContainerFilledCall,
+  SetContainerRestingCall,
+  SetEmptyHandedPickingsCall,
+  SetContainerQuantityCall,
+  SetContainerSizeCall,
   SetContainerLabelCall,
   SetHardeningProgressCall,
+  SetPlantingContainerCall,
   SetPlantingCountCall,
   SetPlantingCoverCall,
   SetPlantingShadeUpCall,
   SetPlantingSownCall,
   SetPlantingWateredCall,
   SetJobDoneCall,
+  SetStillPickingCall,
+  SetGreenhouseThermometerCall,
+  SetGreenhouseVentilationCall,
   SetSpaceNameCall,
   SetSpacePurposeCall,
+  RecordRestWhileAwayCall,
+  SetSpaceRestingCall,
+  SetSpaceSunCall,
+  SetStillTendingCall,
   SetSupplyMarkCall,
 } from './publish-edit';
 
 /**
- * The thirteen calls a change to a garden makes, against the real database.
+ * Every call a change to a garden makes, against the real database.
  *
- * All thirteen are `SECURITY DEFINER` functions that take the profile from the
+ * All of them are `SECURITY DEFINER` functions that take the profile from the
  * session, because the signed-in role holds no UPDATE privilege on
  * `garden_spaces`, `containers` or `plantings` at all. The phone therefore does not write a
  * row; it names one and the function decides, checking in the same statement
@@ -42,11 +60,12 @@ import type {
  * `0024_how_a_planting_was_started.sql`, `0025_what_a_gardener_calls_a_bed.sql`,
  * `0026_what_a_plant_looks_like.sql`, `0030_a_job_done_once_stays_done.sql`,
  * `0031_what_the_gardener_did_on_the_day.sql` and
- * `0032_what_the_shade_is_standing_until.sql`.
+ * `0032_what_the_shade_is_standing_until.sql` and
+ * `0036_whether_a_container_is_already_filled.sql`.
  */
 
 /**
- * How long any of the thirteen may take before it is abandoned.
+ * How long any of the sixteen may take before it is abandoned.
  *
  * The same ten seconds the garden write, the plant write and the town lookup are
  * given, because all of them are one round trip to the same hosted service over
@@ -93,6 +112,23 @@ export const postContainerLabel: SetContainerLabelCall = async (
 };
 
 /**
+ * Tells the account whether one thing in a bed already holds its fill.
+ *
+ * @param containerId - The `containers` row, by the identity the database minted.
+ * @param filled - The answer that stands.
+ * @returns Whatever Supabase said about it.
+ */
+export const postContainerFilled: SetContainerFilledCall = async (
+  containerId: string,
+  filled: boolean,
+) => {
+  const { error } = await supabase
+    .rpc('set_container_already_filled', { p_container: containerId, p_filled: filled })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
  * Tells the account what one bed is for.
  *
  * The parameter names are the function's own, so the call is checked by Postgres
@@ -125,6 +161,23 @@ export const postPlantingCount: SetPlantingCountCall = async (
 ) => {
   const { error } = await supabase
     .rpc('set_planting_quantity', { p_planting: plantingId, p_quantity: count })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account which thing in a bed one plant now stands in.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param containerId - The `containers` row it moved into, the same way.
+ * @returns Whatever Supabase said about it.
+ */
+export const postPlantingContainer: SetPlantingContainerCall = async (
+  plantingId: string,
+  containerId: string,
+) => {
+  const { error } = await supabase
+    .rpc('set_planting_container', { p_planting: plantingId, p_container: containerId })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };
@@ -227,6 +280,55 @@ export const postSupplyMark: SetSupplyMarkCall = async (
       p_planting: plantingId,
       p_supply: supply,
       p_mark: mark,
+    })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account how many trips out in a row found nothing to pick.
+ *
+ * One of the two triggers for asking whether a crop is finished, and the
+ * account is the only place both the phone and the scheduled pass can read it:
+ * `GenerationContext` carries no answer log at all, so a run that stayed on the
+ * handset would mean the question was never raised for a gardener whose plan is
+ * made on a server, and a reinstall would put it back to nought.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param run - How many in a row, as the device's own answer log states it.
+ * @returns Whatever Supabase said about it.
+ */
+export const postEmptyHandedPickings: SetEmptyHandedPickingsCall = async (
+  plantingId: string,
+  run: number,
+) => {
+  const { error } = await supabase
+    .rpc('set_planting_empty_handed_pickings', {
+      p_planting: plantingId,
+      p_count: run,
+    })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account the day the gardener said a crop is still going.
+ *
+ * The answer that stops the question coming back off the crop's own published
+ * picking period. A gardener who says a crop is still going and is asked again
+ * three days later has been told the product was not listening, and without this
+ * every handset but the one they answered on would do exactly that. The day, as
+ * the calendar day the column holds; see `0038_when_a_crop_is_finished.sql`.
+ *
+ * @param plantingId - The `plantings` row, by the identity the database minted.
+ * @param on - The day they said it, as `YYYY-MM-DD`.
+ * @returns Whatever Supabase said about it.
+ */
+export const postStillPicking: SetStillPickingCall = async (plantingId: string, on: string) => {
+  const { error } = await supabase
+    .rpc('set_planting_still_picking', {
+      p_planting: plantingId,
+      p_on: on,
     })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
@@ -371,6 +473,201 @@ export const postPlantingShadeUp: SetPlantingShadeUpCall = async (
       p_planting: plantingId,
       p_until: until,
     })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account how much sun a bed gets.
+ *
+ * Both halves in one call, because `set_space_sun` writes both: the figure is
+ * what the engine plans against and the word is what the gardener chose, and a
+ * bed holding two that disagree is a bed whose settings screen argues with
+ * itself.
+ *
+ * @param spaceId - The `garden_spaces` row, by the identity the database minted.
+ * @param hours - How many hours of sun it gets.
+ * @param shade - The word the figure came from.
+ * @returns Whatever Supabase said about it.
+ */
+export const postSpaceSun: SetSpaceSunCall = async (
+  spaceId: string,
+  hours: number,
+  shade: ShadeLevel,
+) => {
+  const { error } = await supabase
+    .rpc('set_space_sun', { p_space: spaceId, p_hours: hours, p_shade: shade })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account what the gardener has fitted in a house to read it with.
+ *
+ * @param spaceId - The `garden_spaces` row, by the identity the database minted.
+ * @param thermometer - What is fitted.
+ * @returns Whatever Supabase said about it.
+ */
+export const postGreenhouseThermometer: SetGreenhouseThermometerCall = async (
+  spaceId: string,
+  thermometer: GreenhouseThermometer,
+) => {
+  const { error } = await supabase
+    .rpc('set_greenhouse_thermometer', { p_space: spaceId, p_thermometer: thermometer })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account how a house lets the heat out.
+ *
+ * @param spaceId - The `garden_spaces` row, by the identity the database minted.
+ * @param ventilation - How it vents.
+ * @returns Whatever Supabase said about it.
+ */
+export const postGreenhouseVentilation: SetGreenhouseVentilationCall = async (
+  spaceId: string,
+  ventilation: GreenhouseVentilation,
+) => {
+  const { error } = await supabase
+    .rpc('set_greenhouse_ventilation', { p_space: spaceId, p_ventilation: ventilation })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account how big one thing in a bed is.
+ *
+ * The volume may be null and the depth may never be, which is the shape the
+ * column already has: a pot is round and a bag slumps, so neither states a
+ * volume a box divides out of.
+ *
+ * @param containerId - The `containers` row, by the identity the database minted.
+ * @param size - How big it is, which is the three answers and the volume they make.
+ * @returns Whatever Supabase said about it.
+ */
+export const postContainerSize: SetContainerSizeCall = async (
+  containerId: string,
+  size: ContainerSize,
+) => {
+  const { error } = await supabase
+    .rpc('set_container_size', {
+      p_container: containerId,
+      p_depth_cm: size.depthCm,
+      p_length_cm: size.lengthCm,
+      p_width_cm: size.widthCm,
+      p_volume_l: size.volumeL,
+    })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account how many real containers one record stands for.
+ *
+ * @param containerId - The `containers` row, by the identity the database minted.
+ * @param quantity - How many there are.
+ * @returns Whatever Supabase said about it.
+ */
+export const postContainerQuantity: SetContainerQuantityCall = async (
+  containerId: string,
+  quantity: number,
+) => {
+  const { error } = await supabase
+    .rpc('set_container_quantity', { p_container: containerId, p_quantity: quantity })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account that one thing in a bed is resting, or is being tended again.
+ *
+ * One call for both directions, for the reason the bed's own takes one. Null is
+ * the group being tended, which is exactly what the column means.
+ *
+ * @param containerId - The `containers` row, by the identity the database minted.
+ * @param since - The day it was rested, or null.
+ * @returns Whatever Supabase said about it.
+ */
+export const postContainerResting: SetContainerRestingCall = async (
+  containerId: string,
+  since: string | null,
+) => {
+  const { error } = await supabase
+    .rpc('set_container_resting', { p_container: containerId, p_since: since })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account that a bed is resting, or that it is being tended again.
+ *
+ * One call for both directions, because they are one answer to one question and
+ * the row on the space screen is one press either way. Null is the bed being
+ * tended, which is exactly what the column means.
+ *
+ * @param spaceId - The `garden_spaces` row, by the identity the database minted.
+ * @param since - The day it was rested, or null.
+ * @returns Whatever Supabase said about it.
+ */
+export const postSpaceResting: SetSpaceRestingCall = async (
+  spaceId: string,
+  since: string | null,
+) => {
+  const { error } = await supabase
+    .rpc('set_space_resting', { p_space: spaceId, p_since: since })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account that the product rested a bed itself, on a day the gardener
+ * was not there.
+ *
+ * A different call from `postSpaceResting` rather than a flag on it, because who
+ * rested a bed is a property of the write path: this one leaves the product's
+ * own mark on the row and that one clears it. The account refuses a bed that is
+ * already resting, and refuses it silently, so a gardener's own rest is never
+ * re-dated and never re-attributed by a run that raced it.
+ *
+ * @param spaceId - The `garden_spaces` row, by the identity the database minted.
+ * @param on - The day it was rested, as `YYYY-MM-DD`.
+ * @returns Whatever Supabase said about it.
+ */
+export const postRestWhileAway: RecordRestWhileAwayCall = async (spaceId: string, on: string) => {
+  const { error } = await supabase
+    .rpc('record_rest_while_away', { p_space: spaceId, p_on: on })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account the day the offer to rest a bed was drawn.
+ *
+ * A calendar day rather than an instant, like `set_job_done` and the three
+ * beside it, because the column is a `date`.
+ *
+ * @param spaceId - The `garden_spaces` row, by the identity the database minted.
+ * @param on - The day, as `YYYY-MM-DD`.
+ * @returns Whatever Supabase said about it.
+ */
+export const postRestOffer: RecordRestOfferCall = async (spaceId: string, on: string) => {
+  const { error } = await supabase
+    .rpc('record_rest_offer', { p_space: spaceId, p_on: on })
+    .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
+  return { error };
+};
+
+/**
+ * Tells the account the day the gardener said they are still tending a bed.
+ *
+ * @param spaceId - The `garden_spaces` row, by the identity the database minted.
+ * @param on - The day, as `YYYY-MM-DD`.
+ * @returns Whatever Supabase said about it.
+ */
+export const postStillTending: SetStillTendingCall = async (spaceId: string, on: string) => {
+  const { error } = await supabase
+    .rpc('set_still_tending', { p_space: spaceId, p_on: on })
     .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
   return { error };
 };

@@ -425,3 +425,108 @@ describe('a row too narrow for every crop in it', () => {
     expect(drawnTextWidth(line, 'bodyMedium')).toBeLessThanOrEqual(track);
   });
 });
+
+/**
+ * A bed the gardener has rested, on the index.
+ *
+ * `garden-paused-space.html` draws a third group, last, under a heading of its
+ * own: "The index is sorted by what needs the gardener, and a resting bed needs
+ * nothing, so it sits under everything that does. Its own group heading is what
+ * stops it reading as the quietest of the quiet beds, which is a different thing
+ * and is the group above it."
+ */
+describe('a bed at rest on the index', () => {
+  /** The same bed, resting since the second of the month. */
+  function restingSpace(id: string, name: string) {
+    return { ...spaceWith(id, name), resting_since: '2027-04-02' };
+  }
+
+  it('is a group of its own rather than one of the quiet beds', () => {
+    const index = gardenIndex(
+      [
+        { space: restingSpace('rested', 'Back beds'), tasks: [] },
+        { space: spaceWith('quiet', 'Greenhouse'), tasks: [] },
+      ],
+      CROPS,
+      AT,
+      NOTHING_AHEAD,
+      REFERENCE_TRACK,
+    );
+    expect(index.resting.map((row) => row.name)).toStrictEqual(['Back beds']);
+    expect(index.quiet.map((row) => row.name)).toStrictEqual(['Greenhouse']);
+  });
+
+  it('says so where a quiet bed says when it will next want something', () => {
+    const index = gardenIndex(
+      [{ space: restingSpace('rested', 'Back beds'), tasks: [] }],
+      CROPS,
+      AT,
+      new Map([['rested', '2027-04-20']]),
+      REFERENCE_TRACK,
+    );
+    expect(index.resting[0]?.next).toBe('Resting');
+    // And nothing else on the row claims a date, because the plan is not
+    // running for this bed and a date would be a promise it has not made.
+    expect(index.resting[0]?.nextDate).toBeNull();
+  });
+
+  /**
+   * The rule the card states as "Nothing from a resting bed reaches" the day.
+   *
+   * A bed carrying an open job and then rested must not go on wearing a status
+   * word, because the pill is the pressure ladder and a resting bed is off it.
+   */
+  it('wears no status word, even where a job was still open when it was rested', () => {
+    const index = gardenIndex(
+      [
+        {
+          space: restingSpace('rested', 'Back beds'),
+          tasks: [
+            taskOf({
+              id: 'job',
+              from: '2027-04-01',
+              to: '2027-04-10',
+              planting: 'rested-planting',
+            }),
+          ],
+        },
+      ],
+      CROPS,
+      AT,
+      NOTHING_AHEAD,
+      REFERENCE_TRACK,
+    );
+    expect(index.asking).toStrictEqual([]);
+    expect(index.resting[0]?.need).toBeNull();
+  });
+
+  /**
+   * The sentence under the rows counts what is asking and what is fine, and a
+   * resting bed is neither: it is not asking for anything, and calling it fine
+   * would be the product speaking for a bed it has stopped planning for.
+   */
+  it('is counted in neither half of the sentence under the rows', () => {
+    const index = gardenIndex(
+      [
+        { space: restingSpace('rested', 'Back beds'), tasks: [] },
+        { space: spaceWith('quiet', 'Greenhouse'), tasks: [] },
+        {
+          space: spaceWith('asking', 'Porch step'),
+          tasks: [
+            taskOf({
+              id: 'job',
+              from: '2027-04-15',
+              to: '2027-04-18',
+              planting: 'asking-planting',
+            }),
+          ],
+        },
+      ],
+      CROPS,
+      AT,
+      NOTHING_AHEAD,
+      REFERENCE_TRACK,
+    );
+    expect(index.summary).toContain('other one is fine');
+  });
+});

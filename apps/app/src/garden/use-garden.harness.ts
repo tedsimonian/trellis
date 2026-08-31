@@ -128,6 +128,7 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
   const [openSpaceId, setOpenSpaceId] = useState<string | null>(null);
   const [atIndex, setAtIndex] = useState(false);
   const [counting, setCounting] = useState<string | null>(null);
+  const [finding, setFinding] = useState('');
 
   const trackWidth = useContainerWidth();
   const garden = harnessGardenFor(which);
@@ -150,6 +151,9 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
       // The real reading, so a photograph of the index is a photograph of what
       // the phone the harness is imitating would actually name.
       trackWidth,
+      // Real, so the field over a large index is the field the app draws. No
+      // fixture garden reaches the rung that draws one today.
+      finding,
     }),
     plantings,
     open: (spaceId: string) => {
@@ -158,6 +162,9 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
     },
     openIndex: () => {
       setAtIndex(true);
+    },
+    find: (typed: string) => {
+      setFinding(typed);
     },
     mark: () => {
       // The fixture garden is a constant and the mark now lives on the planting
@@ -176,6 +183,10 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
       // The fixture garden is a constant, so a press moves nothing. The counted
       // field is photographed by opening it, and a run never has to see the
       // number move; the same stub the season store's own stand-in carries.
+    },
+    startAgain: () => {
+      // The same stub, for the same reason: a resting bed is photographed by the
+      // fixture that states one, and a run never has to see it wake up.
     },
   };
 }

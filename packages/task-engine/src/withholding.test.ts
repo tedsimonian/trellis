@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { GenerationContext } from './context.js';
 import { generateCandidates } from './generate.js';
+import { synthesise } from './synthesise.js';
 import { validateCandidates } from './validate.js';
 import { APRIL_DATES, contextAt, forecastFrom, planting } from './fixtures.test-helper.js';
 
@@ -194,8 +195,14 @@ describe('a week that overflows', () => {
       timeBudget: 'ten_minutes',
       releasedThisWeek: WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes,
     });
+    // Every acquisition is out of it rather than the seed alone, because an
+    // acquisition inherits the answer of the job it funds: a bed's fill pays for
+    // the same sowings the seed does, so both are released beside them. It
+    // excluded `acquire.seed` by name until 25 August 2026, which held only
+    // while the fill job for this bed happened to be dated against a chance
+    // that had already gone.
     const optional = releasedOn(context).filter(
-      (one) => WITHHOLDING_COST_BY_FAMILY[one.family] === 'a_day' && one.rule_id !== 'acquire.seed',
+      (one) => WITHHOLDING_COST_BY_FAMILY[one.family] === 'a_day' && one.family !== 'acquire',
     );
 
     expect(optional).toStrictEqual([]);
@@ -239,5 +246,56 @@ describe('a watering, which the cap still holds exactly as it did', () => {
     });
 
     expect(releasedOn(context)).toStrictEqual([]);
+  });
+});
+
+describe('a frost card the pass is replacing', () => {
+  /** One tender plant in a bed with a hard frost tomorrow, on a week already spent. */
+  async function frostyWeekend(): Promise<GenerationContext> {
+    return contextAt(
+      '2027-04-15',
+      [
+        planting({
+          id: 'p1',
+          crop_slug: 'basil',
+          status: 'active',
+          current_stage_key: 'vegetative',
+          stage_entered_on: '2027-04-12',
+          started_on: '2027-04-05',
+        }),
+      ],
+      {
+        forecast: forecastFrom(APRIL_DATES, [
+          { frost_probability: 0.75, frost_band: 'high', temperature_min_c: -1 },
+        ]),
+        timeBudget: 'ten_minutes',
+        releasedThisWeek: WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.ten_minutes,
+      },
+    );
+  }
+
+  it('is withheld like any other weather job when it replaces nothing', async () => {
+    // The control for the claim below. `frost.protect` answers
+    // `the_plant_but_the_week_costs_more`, so an ordinary frost card is capped.
+    const context = await frostyWeekend();
+    const { candidates } = generateCandidates(context);
+    const { validated } = validateCandidates(context, candidates);
+
+    expect(countOf(candidates, 'frost.protect')).toBe(1);
+    expect(countOf(validated, 'frost.protect')).toBe(0);
+  });
+
+  it('is released anyway where it stands in for a card already retired', async () => {
+    // The gardener must never hold two cards about one night, and never fewer
+    // than one. The stale card is retired on the strength of this one going
+    // out, so withholding it would leave them holding nothing at all about a
+    // night they were warned about a moment ago.
+    const context = await frostyWeekend();
+    const { candidates } = generateCandidates(context);
+    const fresh = candidates.find((one) => one.family === 'frost.protect');
+    const stale = synthesise(fresh!, context.at, context.units);
+    const { validated } = validateCandidates(context, candidates, [stale]);
+
+    expect(countOf(validated, 'frost.protect')).toBe(1);
   });
 });

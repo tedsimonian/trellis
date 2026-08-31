@@ -178,7 +178,9 @@ export interface AppSurface {
    * Which screen of onboarding to open on, where this is an onboarding surface.
    *
    * The route's own name, and a question index after a colon for step three:
-   * `Question:2` is the third of the four questions. `use-onboarding.harness.ts`
+   * `Question:2` is the third **screen** of that step rather than its third
+   * question, because two of the questions take more than one screen and the
+   * count the gardener reads holds still across them. `use-onboarding.harness.ts`
    * reads it and states the format.
    *
    * A surface that names one is drawn with no season on the device, because
@@ -220,6 +222,22 @@ export interface AppSurface {
    * which is what a fresh one holds.
    */
   readonly reachAt?: 'on' | 'off';
+
+  /**
+   * What the account says the gardener's week holds, where this surface is
+   * about it.
+   *
+   * The vocabulary's own three values, so a surface and the answer it stands on
+   * are one word rather than two kept in step by hand.
+   * `apps/app/src/you/time-budget-account.harness.ts` answers the column, for
+   * the reason the reach stand-in answers its two: the session the harness seeds
+   * is a stub the real project would refuse, and a live read would leave the
+   * third row of `Your garden` off every picture of the tab.
+   *
+   * A surface that leaves it off gets the lowest band, which is what a fresh
+   * account holds.
+   */
+  readonly timeBudgetAt?: 'ten_minutes' | 'thirty_minutes' | 'hour_plus';
 
   /**
    * Whether the phone will let anything through, where this surface is about
@@ -279,11 +297,16 @@ export interface AppSurface {
    * standing-in rows the design system draws on `component-states.html` cannot
    * be photographed by being quick. `apps/app/src/diary/use-diary.harness.ts`
    * withholds the read instead.
+   *
+   * It used to say a second thing, which was that the shutter could open on this
+   * one page while it was still moving. `use-reduced-motion.harness.ts` pins the
+   * skeleton's pulse now, so this surface is held to a page that has stopped like
+   * every other and the field says only which read is withheld.
    */
   readonly diaryLoading?: boolean;
 
   /**
-   * Which of the quiet strip's five states the day is drawn with, where this
+   * Which of five of the quiet strip's states the day is drawn with, where this
    * surface is about one of them.
    *
    * The surface's own name, which is what `apps/app/src/notice.harness.ts` reads
@@ -447,7 +470,7 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
   },
   {
     name: 'onboarding-3-read-back',
-    summary: 'Onboarding, the read-back the four questions end on.',
+    summary: 'Onboarding, the read-back the questions end on.',
     state: { flow: 'onboarding', step: 3.8 },
   },
   {
@@ -509,6 +532,16 @@ const CROWDED_SPACE = 'Twelve beds';
 
 /** The heading over the quiet group of the index, which only the index draws. */
 const GROWING_QUIETLY = 'Growing quietly';
+
+/**
+ * The control at the foot of the garden index, which is one of the two ways
+ * into adding a space.
+ *
+ * The other is the card at the end of the row under the plot, and both read the
+ * same words, so this is only ever asked for on a surface the row is not drawn
+ * on. `garden-index-foot` is that surface.
+ */
+const ADD_A_SPACE = 'Add a space';
 
 /** A container the allotment lists only once its quiet panel is open. */
 const QUIET_ROW = 'The strawberry row';
@@ -589,8 +622,24 @@ const CONTINUE_WITH_GOOGLE = 'Continue with Google';
 /** The account row on the You tab, which is what opens the account screen. */
 const ACCOUNT_ROW = 'Account';
 
-/** The notices row on the same tab, which is what opens the notices screen. */
+/**
+ * The notices row, which is on the account screen and no longer on the You tab.
+ *
+ * It was a row on that tab until 22 August 2026, under a group called `The app`.
+ * The four groups the list has now are sorted by what an answer changes, and a
+ * licence document answers nothing, so it reads under the build it is a
+ * property of instead.
+ */
 const NOTICES_ROW = 'Notices';
+
+/**
+ * The weekly time budget row on the You tab, which is what opens its screen.
+ *
+ * The row states the band rather than naming a setting, which is the tab's own
+ * rule, so what it is called is the answer the account holds. The surfaces below
+ * name that answer through `timeBudgetAt`, so the two cannot disagree.
+ */
+const TIME_BUDGET_ROW = 'About 30 minutes a week';
 
 /**
  * What the notices screen says above its list, which nothing else draws.
@@ -603,11 +652,12 @@ const NOTICES_LEAD =
   "Trellis is built on other people's work, and carries some of it inside the app.";
 
 /**
- * The zone row on the You tab, which is what opens the place screen.
+ * The first row under "Your garden" on the You tab, which opens the city screen.
  *
- * The row's own heading is the zone the seeded season carries, so this names
- * the word in front of it and `clickByName` matches the rest. Naming the zone
- * itself would tie the harness to the garden the app happens to ship with.
+ * The row leads with the city and states the zone under it, as of the captain's
+ * decision of 24 August 2026, so this names the word in front of the zone and
+ * `clickByName` matches the rest. Naming the city or the zone itself would tie
+ * the harness to the garden the app happens to ship with.
  */
 const ZONE_ROW = 'Zone';
 
@@ -663,6 +713,32 @@ const PURPOSE_ROW = 'What this bed is for';
 const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
 
 /**
+ * The settings row at the foot of a space, which is what opens the bed's own
+ * settings.
+ *
+ * The line under it rather than the heading, for the reason `PURPOSE_ROW` gives:
+ * the heading is the three facts this bed is planned against, so naming it would
+ * tie the harness to whichever garden the app ships with.
+ */
+const SETTINGS_ROW = 'What I plan this bed against';
+
+/**
+ * The last group of that screen, which nothing else in the product draws.
+ *
+ * There is deliberately no second picture of this screen scrolled to its foot,
+ * the way there is of a space: on the app's own garden the whole of it fits one
+ * page, so the two captures came out byte-identical and a second surface would
+ * be one picture filed under two names.
+ */
+const RESTING_AND_REMOVING = 'Resting and removing';
+
+/** The row that opens the resting screen while the bed is still being tended. */
+const BEING_TENDED_ROW = 'Being tended';
+
+/** The question that screen asks, which nothing beneath it asks. */
+const AM_I_PLANNING_FOR_THIS_BED = 'Am I planning for this bed?';
+
+/**
  * The naming row for the space itself, at the head of the same block.
  *
  * The caption rather than the heading, for the reason `PURPOSE_ROW` gives: the
@@ -681,8 +757,8 @@ const SPACE_NAME_ROW = 'What you call this space';
  */
 const CALL_IT_THAT = 'Call it that';
 
-/** The kicker over the place, which only the place screen draws. */
-const YOUR_GARDEN_IS_IN = 'Your garden is in';
+/** What the city is for, under it, which only the city screen draws. */
+const WHAT_A_CITY_PLANS = 'This is what I plan a new bed against.';
 
 /** The legend over the address, which only the account screen draws. */
 const SIGNED_IN_AS = 'Signed in as';
@@ -691,7 +767,7 @@ const SIGNED_IN_AS = 'Signed in as';
 const SIGN_OUT = 'Sign out';
 
 /**
- * What each of the quiet strip's five states says, which nothing else draws.
+ * What each of the five quiet-strip states the harness photographs says, which nothing else draws.
  *
  * The band's own sentence rather than a word off the screen behind it, because
  * the strip is the whole subject of these five pictures and the day under it is
@@ -790,7 +866,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     summary: 'The day, on a job past its own window. The late status.',
     signedIn: true,
     titledWhen: 'Tasks',
-    drawnWhen: 'Still open, 1 day past',
+    drawnWhen: 'Still open, closed today',
     steps: [],
     fixtureGarden: 'status-late',
   },
@@ -799,7 +875,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     summary: 'The day, on a job a frost closes. The frost status.',
     signedIn: true,
     titledWhen: 'Tasks',
-    drawnWhen: 'Frost before Saturday',
+    drawnWhen: 'Frost, up to Saturday',
     steps: [],
     fixtureGarden: 'status-frost',
   },
@@ -808,7 +884,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     summary: 'The day, on a job a run of hot days closes. The heat status.',
     signedIn: true,
     titledWhen: 'Tasks',
-    drawnWhen: 'Heat before Saturday',
+    drawnWhen: 'Heat, up to Saturday',
     steps: [],
     fixtureGarden: 'status-heat',
   },
@@ -974,6 +1050,21 @@ export const APP_SURFACES: readonly AppSurface[] = [
     fixtureGarden: 'prototype',
   },
   {
+    name: 'garden-index-foot',
+    summary:
+      'The foot of the garden index: the sentence that closes the list, and the way in to adding a space.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    // The control itself, which is the whole reason this surface is separate
+    // from `garden-index`: on a garden of eight spaces the foot of the list is
+    // below the fold, so the picture of the index above shows neither the
+    // sentence that closes it nor the way in to adding another space.
+    drawnWhen: ADD_A_SPACE,
+    steps: ['Garden'],
+    scrolledTo: 'foot',
+    fixtureGarden: 'prototype',
+  },
+  {
     name: 'garden-space',
     summary: 'Garden, one space drawn: ground, containers and plant glyphs.',
     signedIn: true,
@@ -1085,8 +1176,17 @@ export const APP_SURFACES: readonly AppSurface[] = [
     name: 'you',
     summary: 'The You tab.',
     signedIn: true,
+    // No band named, so the stand-in answers the lowest one, which is what a
+    // fresh account holds and what the real account answers on a phone. Naming
+    // one would take this surface off the device route, and the whole list is
+    // what it photographs rather than any one row's answer.
     titledWhen: 'You',
-    drawnWhen: 'The app',
+    // The sentence under the newest row, which waits on the account and is
+    // therefore the last thing on the list to be drawn. The two group headings
+    // that wait on a read are both above it, and the one below waits on nothing.
+    // It was the heading `The app` until 22 August 2026, when that group was
+    // split into what an answer changes and what it is about.
+    drawnWhen: 'How many jobs I hand you in a week',
     steps: ['You'],
   },
   {
@@ -1116,6 +1216,28 @@ export const APP_SURFACES: readonly AppSurface[] = [
     steps: ['Garden', PURPOSE_ROW],
   },
   {
+    name: 'garden-settings',
+    summary: "A bed's own settings: what it is planned against, and what of that can be changed.",
+    signedIn: true,
+    // Pushed over the Garden tab for the reason the purpose screen is, and told
+    // apart from the space beneath it by the innermost focused route.
+    titledWhen: 'Settings',
+    // The last group, which nothing beneath this screen draws. The three facts
+    // at the head of it are the space's own row above, so naming those would
+    // pass on the screen this one was opened from.
+    drawnWhen: RESTING_AND_REMOVING,
+    steps: ['Garden', SETTINGS_ROW],
+  },
+  {
+    name: 'garden-resting',
+    summary:
+      'Whether the product plans for one bed at all, asked as two answers and no confirmation.',
+    signedIn: true,
+    titledWhen: 'Resting',
+    drawnWhen: AM_I_PLANNING_FOR_THIS_BED,
+    steps: ['Garden', SETTINGS_ROW, BEING_TENDED_ROW],
+  },
+  {
     name: 'garden-name',
     summary: 'What the gardener calls a bed, on the screen the row above the purpose one opens.',
     signedIn: true,
@@ -1127,13 +1249,14 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'place',
-    summary: 'Where the garden is and what its climate record says, one step behind the You tab.',
+    summary:
+      'Which city a new bed is planned against, what its climate record says, and the way to change it.',
     signedIn: true,
     // The place is a screen pushed over the You tab rather than a fifth
     // destination, and the browser title is the innermost focused route, so this
     // is what tells a picture of it from a picture of the list beneath.
     titledWhen: 'Place',
-    drawnWhen: YOUR_GARDEN_IS_IN,
+    drawnWhen: WHAT_A_CITY_PLANS,
     steps: ['You', ZONE_ROW],
   },
   {
@@ -1143,6 +1266,20 @@ export const APP_SURFACES: readonly AppSurface[] = [
     titledWhen: 'Place',
     drawnWhen: 'Hide where they come from',
     steps: ['You', ZONE_ROW, 'Where these numbers come from'],
+  },
+  {
+    name: 'time-budget',
+    summary: 'How much time the gardener\u2019s week holds, one step behind the You tab.',
+    signedIn: true,
+    timeBudgetAt: 'thirty_minutes',
+    // The screen is registered as `Time` in the You stack, and the browser title
+    // is the innermost focused route.
+    titledWhen: 'Time',
+    // The question, which is the heading and which setting up's step 6 asks in
+    // the same words. The two are photographed side by side and are meant to be
+    // the same screen with the counter taken off.
+    drawnWhen: 'How much time do you have?',
+    steps: ['You', TIME_BUDGET_ROW],
   },
   {
     name: 'daily-message',
@@ -1187,7 +1324,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // browser title is what tells a picture of it from the list beneath.
     titledWhen: 'Notices',
     drawnWhen: NOTICES_LEAD,
-    steps: ['You', NOTICES_ROW],
+    steps: ['You', ACCOUNT_ROW, NOTICES_ROW],
   },
   {
     name: 'account',
@@ -1287,8 +1424,10 @@ export const APP_SURFACES: readonly AppSurface[] = [
     steps: [],
     gardenReadAt: 'no-garden',
     // The second screen of question one, and the one surface a plan's own
-    // ceiling changes: the free tier holds three containers, so this screen
-    // offers three answers and says why rather than offering four.
+    // ceiling changes. It is the counting panel since 25 August 2026, so what
+    // a ceiling changes here is the plus target and the card over it rather
+    // than how many answers are offered; no plan sets one today, so this
+    // picture is the panel with both targets open.
     onboardingAt: 'Question:1',
   },
   {
@@ -1303,23 +1442,36 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'onboarding-question-3',
-    summary: 'Onboarding, step three, question three: what is beside it.',
+    summary: 'Onboarding, step three, question three: how much sun it gets.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'How much sun does it get?',
+    steps: [],
+    gardenReadAt: 'no-garden',
+    // The only question here whose answers are figures rather than
+    // descriptions, and the one place the vague answer is drawn, so it is
+    // photographed for the labels as much as for the layout.
+    onboardingAt: 'Question:5',
+  },
+  {
+    name: 'onboarding-question-4',
+    summary: 'Onboarding, step three, question four: what is beside it.',
     signedIn: true,
     titledWhen: 'Trellis',
     drawnWhen: 'Is anything tall right next to it?',
     steps: [],
     gardenReadAt: 'no-garden',
-    onboardingAt: 'Question:5',
+    onboardingAt: 'Question:6',
   },
   {
-    name: 'onboarding-question-4',
-    summary: 'Onboarding, step three, question four: what is over the top of it.',
+    name: 'onboarding-question-5',
+    summary: 'Onboarding, step three, question five: what is over the top of it.',
     signedIn: true,
     titledWhen: 'Trellis',
     drawnWhen: 'Is anything over the top of it?',
     steps: [],
     gardenReadAt: 'no-garden',
-    onboardingAt: 'Question:6',
+    onboardingAt: 'Question:7',
   },
   {
     name: 'onboarding-read-back',
@@ -1380,6 +1532,16 @@ export const APP_SURFACES: readonly AppSurface[] = [
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Plants',
+  },
+  {
+    name: 'onboarding-growing',
+    summary: "What is already growing in it, the list behind question six's second screen.",
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'What is growing in it',
+    steps: [],
+    gardenReadAt: 'no-garden',
+    onboardingAt: 'Growing',
   },
   {
     name: 'add-space-grow',

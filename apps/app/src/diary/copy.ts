@@ -38,11 +38,22 @@ const EVERYWHERE = 'Everything, everywhere.';
 /**
  * How far into the season the gardener is, and what the book covers.
  *
- * @param weeks - Whole weeks since the season's first day, counting from one.
+ * **The figure is `seasonPosition`'s and the sentence is unchanged.** The week it
+ * states is now the week of the growing season, counted off the climate cell's
+ * own frost bands, which is the same pair of numbers the season sheet's `week 17
+ * of 26` comes off. It was whole weeks since the plan's first day until 25 August
+ * 2026, so a gardener returning a year on read `49 weeks in` here on the morning
+ * the sheet told them they were in week 1 of 26.
+ *
+ * Only the number moved. `N weeks in` is the design system's own line and the
+ * ordinal idiom it uses matches the sheet's `week N`: the second week of a season
+ * has always read `2 weeks in` here.
+ *
+ * @param week - Which week of the growing season today falls in, counting from one.
  * @returns The line under the title.
  */
-export function seasonProgressLine(weeks: number): string {
-  return weeks <= 1 ? `Your first week. ${EVERYWHERE}` : `${weeks} weeks in. ${EVERYWHERE}`;
+export function seasonProgressLine(week: number): string {
+  return week <= 1 ? `Your first week. ${EVERYWHERE}` : `${week} weeks in. ${EVERYWHERE}`;
 }
 
 /**
@@ -198,3 +209,72 @@ export function sowingTimeRanOutNote(on: string): string {
  * went quiet would be a wider statement than the code makes.
  */
 export const STOPPED_PLANNING_A_SOWING = 'We stopped planning a sowing for it.';
+
+/**
+ * The headline of the entry that says a crop was taken anyway.
+ *
+ * **The design system asks for this entry by name.**
+ * `scenario-plant-list.html` writes it under the specimen that carries the
+ * control: "Choosing it plants the crop and files the reason in the diary on the
+ * day it was chosen, so when the frost takes it in October the diary already
+ * says why. That is the product being honest twice rather than being right
+ * once."
+ *
+ * Past tense and no article at the front, which is the register the other two
+ * second-voice headlines are written in. The verb is the gardener's own act
+ * rather than anything about the plant, because nothing has happened to the
+ * plant yet: it was chosen, and that is the whole of what the day holds.
+ *
+ * Nobody is scolded and nothing is called a mistake. Plenty of gardeners sow
+ * late on purpose, and the row that carried this reason offered the control
+ * beside it rather than a warning.
+ *
+ * @param cropName - The crop's own name, as a gardener would say it.
+ * @returns The headline.
+ */
+export function choseItAnyway(cropName: string): string {
+  return `Chose the ${cropName} anyway`;
+}
+
+/**
+ * What is added after the row's own reason, and it is an extension.
+ *
+ * The design system publishes the reason and asks for it to be filed, and it
+ * publishes no closing sentence for the entry it is filed in. This is that
+ * sentence, marked as an extension and staged in
+ * `docs/design-requests/2026-08-25-a-crop-taken-anyway.md`.
+ *
+ * Two facts and no advice. The plan really does carry the crop, which is the
+ * half a gardener cannot see from the plant list and the half that makes the
+ * control real. And the crop may still come to nothing, which is what "will
+ * struggle here" meant and is said plainly here so it is never said again.
+ * `nothingCameOf` is the lane's own phrase for that ending, so the sentence
+ * borrows it rather than coining a second way of saying it.
+ */
+const IN_THE_PLAN_ALL_THE_SAME = 'It is in the plan all the same, and it may come to nothing.';
+
+/**
+ * The note under that headline, which is the reason the gardener was shown.
+ *
+ * **Word for word, and never reworded.** The plant list's own rule for the group
+ * that carries this control says a reason may not be restated: "The same
+ * sentence the shortlist gave. Never reworded, or it reads as a different crop."
+ * So the row's sentence is carried whole and the product adds one clause of its
+ * own after it.
+ *
+ * @param reason - The struggle's own sentence, as the row drew it.
+ * @returns The note.
+ */
+export function choseItAnywayNote(reason: string): string {
+  return `${reason} ${IN_THE_PLAN_ALL_THE_SAME}`;
+}
+
+/**
+ * The rule that changed, on that entry.
+ *
+ * The mirror of `STOPPED_PLANNING_A_SOWING` above, and it is a rule the product
+ * really changed on the day: a crop chosen after every window for it had shut is
+ * offered its sowing from the day it was chosen, which no other crop is. See
+ * `insisted.ts` in the task engine.
+ */
+export const PLANNED_IT_ANYWAY = 'We planned it anyway.';

@@ -1,32 +1,43 @@
 import type { Session } from '@supabase/supabase-js';
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { TemperatureUnit, UnitSystem } from '@trellis/domain';
+import type { TemperatureUnit, UnitSystem, WeeklyTimeBudget } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 
-import { NOTICES_CAPTION } from '../notices/copy';
+import { FAILED_HEADING } from '../day/copy';
+import { loadSeason } from '../day/season';
+import { NOTICES_TITLE } from '../notices/copy';
+import { TIME_BUDGET_ANSWER } from '../onboarding/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { SeededSeasonProvider } from '../use-season.test-helper';
 import { styleOf } from '../ui/drawn.test-helper';
 import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import {
   ACCOUNT,
+  BRIGHT_LIGHT,
+  BRIGHT_LIGHT_ANSWER,
   HOW_I_REACH_YOU,
+  HOW_I_SHOW_IT,
+  HOW_MANY_JOBS_A_WEEK,
   NOTIFICATIONS_ARE_OFF,
   MEASUREMENTS,
   SEE_THE_GARDEN,
   SIGN_OUT,
   TEMPERATURE,
   THEME,
-  THE_APP,
   TURN_THEM_ON_IN_YOUR_PHONE_SETTINGS,
+  YOUR_ACCOUNT,
   YOUR_GARDEN,
   YOU_TITLE,
+  couldNotSaveUnitsSentence,
   digestCaption,
   digestLine,
 } from '../you/copy';
+import { cityOf } from '../you/city';
 import { ACCOUNT_DEFAULT_REACH, type Reach } from '../you/reach';
+import { ACCOUNT_DEFAULT_TIME_BUDGET } from '../you/time-budget';
 import type { ReachHandle } from '../you/use-reach';
+import type { TimeBudgetHandle } from '../you/use-time-budget';
 import { YouScreen } from './you-screen';
 
 /**
@@ -34,9 +45,15 @@ import { YouScreen } from './you-screen';
  * from it.
  *
  * The screen was a centred block of three rows and a button until this file
- * existed. What it is now is a scrolling list under an app bar, in the three
- * labelled groups the card draws, and what this file watches is that the three
+ * existed. What it is now is a scrolling list under an app bar, in the four
+ * labelled groups the card draws, and what this file watches is that the
  * settings rows still do exactly what they did.
+ *
+ * **The four groups are sorted by what an answer changes**, which is the rule
+ * `component-surfaces.html` states and the third group was renamed for on
+ * 22 August 2026. What this file holds is the consequence a rename cannot be
+ * proved by on its own: the notices are not on this list at all, because a
+ * licence document answers nothing and so has no group.
  *
  * **The way out is not on this screen and this file proves that too.**
  * `component-sign-out.html` moved it onto the Account screen the account row
@@ -65,8 +82,11 @@ vi.mock('../notify/use-permission', () => ({
   refreshNotificationPermission: () => undefined,
 }));
 
-/** What the theme row was told to become, so a press can be read back. */
-const chosen = vi.hoisted<{ value: string | null }>(() => ({ value: null }));
+/** What the two palette rows were told to become, so a press can be read back. */
+const chosen = vi.hoisted<{ theme: string | null; brightLight: string | null }>(() => ({
+  theme: null,
+  brightLight: null,
+}));
 
 /**
  * The theme, fixed rather than resolved.
@@ -78,10 +98,14 @@ const chosen = vi.hoisted<{ value: string | null }>(() => ({ value: null }));
 vi.mock('../use-theme', () => ({
   useTheme: () => ({
     choice: 'system',
+    brightLight: 'switches_to_light',
     scheme: palette.scheme,
     ready: true,
     setChoice: (value: string) => {
-      chosen.value = value;
+      chosen.theme = value;
+    },
+    setBrightLight: (value: string) => {
+      chosen.brightLight = value;
     },
   }),
 }));
@@ -110,8 +134,33 @@ function reachHandle(reach: Reach = ACCOUNT_DEFAULT_REACH, ready = true): ReachH
   };
 }
 
+/**
+ * What the account says the gardener's week holds, already read.
+ *
+ * A plain object for the reason `reachHandle` is one, and carrying `ready` for
+ * the same reason: it is what the third row of the first group waits on.
+ *
+ * @param budget - The stored band.
+ * @param ready - Whether the account has answered yet.
+ * @returns The handle.
+ */
+function timeBudgetHandle(
+  budget: WeeklyTimeBudget = ACCOUNT_DEFAULT_TIME_BUDGET,
+  ready = true,
+): TimeBudgetHandle {
+  return { budget, ready, saveFailed: false, setBudget: () => undefined };
+}
+
 /** The address the account row states. */
 const ADDRESS = 'gardener@trellis.invalid';
+
+/**
+ * The city the first garden row leads with.
+ *
+ * Read off the season rather than typed, because it is the seeded garden's own
+ * place and this file is not the place to restate it.
+ */
+const CITY = cityOf(loadSeason(), null).location.label;
 
 /** A signed-in session, narrowed to the one field this screen reads. */
 const SESSION = {
@@ -123,11 +172,13 @@ const SESSION = {
  *
  * @param length - The length system the rows open on.
  * @param temperature - The temperature scale they open on.
+ * @param saveFailed - Whether the last change did not reach the account.
  * @returns The handle, and what each setter was last given.
  */
 function unitsHandle(
   length: UnitSystem = 'metric',
   temperature: TemperatureUnit = 'celsius',
+  saveFailed = false,
 ): { handle: UnitPreferencesHandle; set: { length: string | null; temperature: string | null } } {
   const set: { length: string | null; temperature: string | null } = {
     length: null,
@@ -137,6 +188,7 @@ function unitsHandle(
     handle: {
       preferences: { length, temperature },
       ready: true,
+      saveFailed,
       setLength: (value) => {
         set.length = value;
       },
@@ -156,6 +208,7 @@ function unitsHandle(
  * @param leads - Where each of the five rows that lead somewhere goes.
  * @param reach - What the account says about being reached.
  * @param notifications - What the phone says about letting messages through.
+ * @param timeBudget - What the account says the gardener's week holds.
  */
 async function draw(
   scheme: ColorScheme,
@@ -165,25 +218,29 @@ async function draw(
     readonly garden?: () => void;
     readonly account?: () => void;
     readonly message?: () => void;
-    readonly notices?: () => void;
+    readonly time?: () => void;
   } = {},
   reach: ReachHandle = reachHandle(),
   notifications: 'granted' | 'denied' = 'granted',
+  timeBudget: TimeBudgetHandle = timeBudgetHandle(),
 ): Promise<void> {
   palette.scheme = scheme;
-  chosen.value = null;
+  chosen.theme = null;
+  chosen.brightLight = null;
   platform.permission = notifications;
   await render(
     <ThemeProvider>
       <SeededSeasonProvider>
         <YouScreen
+          city={cityOf(loadSeason(), null)}
           onOpenAccount={leads.account ?? (() => undefined)}
           onOpenGarden={leads.garden ?? (() => undefined)}
           onOpenMessage={leads.message ?? (() => undefined)}
-          onOpenNotices={leads.notices ?? (() => undefined)}
           onOpenPlace={leads.place ?? (() => undefined)}
+          onOpenTime={leads.time ?? (() => undefined)}
           reach={reach}
           session={SESSION}
+          timeBudget={timeBudget}
           units={units}
         />
       </SeededSeasonProvider>
@@ -203,17 +260,37 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
     });
   });
 
-  it('draws the three groups the design system labels, and no fourth', async () => {
+  it('draws the four groups the design system labels, and no fifth', async () => {
     await draw(scheme);
 
     expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
     expect(screen.getByText(HOW_I_REACH_YOU)).toBeTruthy();
-    expect(screen.getByText(THE_APP)).toBeTruthy();
-    // The account is the last row of "The app", which is how both the card and
-    // the prototype draw it. A kicker of its own would be product voice the
-    // design system does not define.
+    expect(screen.getByText(HOW_I_SHOW_IT)).toBeTruthy();
+    expect(screen.getByText(YOUR_ACCOUNT)).toBeTruthy();
     expect(screen.getByText(ACCOUNT)).toBeTruthy();
-    expect(screen.queryByText(ACCOUNT.toUpperCase())).toBeNull();
+  });
+
+  it('leads the first garden row with the city, and puts the zone under it', async () => {
+    await draw(scheme);
+
+    // The row led with the zone until 24 August 2026, which is something the
+    // product worked out rather than something the gardener said, and it is why
+    // somebody who has moved could not find where to say so. The city is the
+    // answer they gave; the zone is what follows from it.
+    expect(screen.getByText(CITY)).toBeTruthy();
+    expect(screen.getByText(/^Zone /u)).toBeTruthy();
+    expect(screen.getByRole('button', { name: new RegExp(`^${CITY}, Zone `, 'u') })).toBeTruthy();
+  });
+
+  it('keeps the notices off the list, because a licence document answers nothing', async () => {
+    await draw(scheme);
+
+    // They were a row under a group called "The app" until 22 August 2026, and
+    // that group is what the four-group rule replaced: there is no question you
+    // can ask of a document that puts it in one of these four. It reads on the
+    // Account screen instead, under the build it is a property of, which
+    // `account-screen.test.tsx` holds.
+    expect(screen.queryByText(NOTICES_TITLE)).toBeNull();
   });
 
   it('states what the account says about being reached, rather than a written-down hour', async () => {
@@ -249,23 +326,22 @@ describe('what leads somewhere, and what does not', () => {
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the place from the row that states the zone', async () => {
+  it('opens the city from the row that names it', async () => {
     const opened = vi.fn();
     await draw('light', unitsHandle().handle, { place: opened });
 
-    await userEvent.press(screen.getByRole('button', { name: /^Zone /u }));
+    await userEvent.press(screen.getByRole('button', { name: new RegExp(`^${CITY}`, 'u') }));
 
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it('opens the notices from the row that names them', async () => {
-    // `docs/licensing.md` makes a screen listing what the app carries a gate on
-    // any public release, and a screen nobody can reach closes nothing. This is
-    // the reaching.
+  it('opens the weekly time budget from the row that states it', async () => {
     const opened = vi.fn();
-    await draw('light', unitsHandle().handle, { notices: opened });
+    await draw('light', unitsHandle().handle, { time: opened });
 
-    await userEvent.press(screen.getByRole('button', { name: new RegExp(NOTICES_CAPTION, 'u') }));
+    await userEvent.press(
+      screen.getByRole('button', { name: new RegExp(HOW_MANY_JOBS_A_WEEK, 'u') }),
+    );
 
     expect(opened).toHaveBeenCalledTimes(1);
   });
@@ -303,11 +379,16 @@ describe('what leads somewhere, and what does not', () => {
   });
 });
 
-describe('the three settings rows, which must do exactly what they did before', () => {
+describe('the four settings rows, which must do exactly what they did before', () => {
   it('states each answer in words rather than carrying a switch', async () => {
     await draw('light', unitsHandle('imperial', 'fahrenheit').handle);
 
     expect(screen.getByRole('button', { name: `${THEME}, System` })).toBeTruthy();
+    expect(
+      screen.getByRole('button', {
+        name: `${BRIGHT_LIGHT}, ${BRIGHT_LIGHT_ANSWER.switches_to_light}`,
+      }),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: `${MEASUREMENTS}, Imperial` })).toBeTruthy();
     expect(screen.getByRole('button', { name: `${TEMPERATURE}, Fahrenheit` })).toBeTruthy();
   });
@@ -317,7 +398,24 @@ describe('the three settings rows, which must do exactly what they did before', 
 
     await userEvent.press(screen.getByRole('button', { name: `${THEME}, System` }));
 
-    expect(chosen.value).toBe('light');
+    expect(chosen.theme).toBe('light');
+  });
+
+  it('moves the bright-light rule on to the other answer, and never the theme', async () => {
+    // `foundations-dark-theme.html` draws the row in both of its answers and
+    // says one press moves it between them, "which is the whole choice". It is
+    // its own setting: a gardener refusing to be overruled has not changed the
+    // palette they asked for.
+    await draw('light');
+
+    await userEvent.press(
+      screen.getByRole('button', {
+        name: `${BRIGHT_LIGHT}, ${BRIGHT_LIGHT_ANSWER.switches_to_light}`,
+      }),
+    );
+
+    expect(chosen.brightLight).toBe('keeps_your_theme');
+    expect(chosen.theme).toBeNull();
   });
 
   it('moves each unit setting on to the other one, and never the other setting', async () => {
@@ -345,10 +443,58 @@ describe('the three settings rows, which must do exactly what they did before', 
 
     // Whole or not at all: a row that arrived a moment after the ones beside it
     // would state a stored answer the gardener had already read as something
-    // else. The two groups above it are known before any read and are drawn.
-    expect(screen.queryByText(THE_APP)).toBeNull();
+    // else. The groups either side of it need no read and stay drawn.
+    expect(screen.queryByText(HOW_I_SHOW_IT)).toBeNull();
     expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
     expect(screen.getByText(HOW_I_REACH_YOU)).toBeTruthy();
+    expect(screen.getByText(YOUR_ACCOUNT)).toBeTruthy();
+  });
+});
+
+describe('the weekly time budget, which is the one row of its group on the account', () => {
+  it('states the band in the words setting up offered it in', async () => {
+    await draw('light', unitsHandle().handle, {}, reachHandle(), 'granted', {
+      ...timeBudgetHandle(),
+      budget: 'thirty_minutes',
+    });
+
+    expect(screen.getByText(TIME_BUDGET_ANSWER.thirty_minutes)).toBeTruthy();
+    expect(screen.getByText(HOW_MANY_JOBS_A_WEEK)).toBeTruthy();
+  });
+
+  it('joins the two rows above it rather than holding them back', async () => {
+    await draw('light', unitsHandle().handle, {}, reachHandle(), 'granted', {
+      ...timeBudgetHandle(),
+      ready: false,
+    });
+
+    // The zone and the count of spaces come off a season already on the device
+    // and are the only thing on this tab a gardener with no signal can be told,
+    // so the heading stands over them while the account is still answering.
+    // What the whole-or-nothing rule is about is a heading over nothing.
+    expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
+    expect(screen.getByText(SEE_THE_GARDEN)).toBeTruthy();
+    expect(screen.queryByText(HOW_MANY_JOBS_A_WEEK)).toBeNull();
+  });
+});
+
+describe('a unit change that did not reach the account', () => {
+  it('says so over the two rows, in the words they still state', async () => {
+    await draw('light', unitsHandle('metric', 'celsius', true).handle);
+
+    expect(screen.getByText(FAILED_HEADING)).toBeTruthy();
+    expect(
+      screen.getByText(couldNotSaveUnitsSentence({ length: 'metric', temperature: 'celsius' })),
+    ).toBeTruthy();
+    // The rows have not moved, because nothing is marked until it is stored, and
+    // they are the retry the card offers rather than a second control inside it.
+    expect(screen.getByRole('button', { name: `${MEASUREMENTS}, Metric` })).toBeTruthy();
+  });
+
+  it('says nothing at all while every change is landing', async () => {
+    await draw('light');
+
+    expect(screen.queryByText(FAILED_HEADING)).toBeNull();
   });
 });
 
@@ -382,7 +528,7 @@ describe.each(SCHEMES)('a group heading with nothing under it, in %s', (scheme) 
     // The groups either side of it are known before any read and stay drawn, so
     // the screen is short of one group rather than blank.
     expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
-    expect(screen.getByText(THE_APP)).toBeTruthy();
+    expect(screen.getByText(HOW_I_SHOW_IT)).toBeTruthy();
   });
 
   it('draws no empty heading when the read never answers at all', async () => {
@@ -398,7 +544,8 @@ describe.each(SCHEMES)('a group heading with nothing under it, in %s', (scheme) 
     );
 
     expect(screen.queryByText(HOW_I_REACH_YOU)).toBeNull();
-    expect(screen.queryByText(THE_APP)).toBeNull();
+    expect(screen.queryByText(HOW_I_SHOW_IT)).toBeNull();
     expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
+    expect(screen.getByText(YOUR_ACCOUNT)).toBeTruthy();
   });
 });

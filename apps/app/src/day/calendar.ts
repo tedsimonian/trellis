@@ -1,3 +1,11 @@
+import {
+  dayAndShortMonth,
+  MONTH_SHORT_NAMES,
+  shortYear,
+  WEEKDAY_NAMES,
+  yearOf,
+} from '@trellis/domain';
+
 /**
  * Calendar dates, as the gardener's own day rather than as an instant.
  *
@@ -25,16 +33,14 @@
  */
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
-/** The same days spelled out, which is how a sentence names one. */
-const WEEKDAY_LONG = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-] as const;
+/**
+ * The same days spelled out, which is how a sentence names one.
+ *
+ * Read off `@trellis/domain` rather than written out again, because the engine
+ * names a frost's own night from the same seven words and two copies of one
+ * list eventually stop agreeing.
+ */
+const WEEKDAY_LONG = WEEKDAY_NAMES;
 
 /**
  * The same months in their three-letter form, which is how a part of a month is
@@ -42,21 +48,12 @@ const WEEKDAY_LONG = [
  *
  * `Early Jun`, `Late Sep`. The season sheet says a month this way once a job is
  * far enough out that naming a week would be a false precision.
+ *
+ * Read off `@trellis/domain` rather than written out again, for the reason
+ * `WEEKDAY_LONG` is: the engine writes a date into a task card's own words from
+ * the same twelve words.
  */
-const MONTH_SHORT = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-] as const;
+const MONTH_SHORT = MONTH_SHORT_NAMES;
 
 /** The month names, in the order `Date.getUTCMonth` returns them. */
 const MONTH_NAMES = [
@@ -247,6 +244,28 @@ export function dayBounds(date: string): { readonly from: Date; readonly to: Dat
 }
 
 /**
+ * The instant inside one calendar day the gardener has actually reached.
+ *
+ * `instantWithinDay` is the whole rule and this is the one fallback under it:
+ * the clock itself, where the string is not a date and there is no day to place
+ * it inside. There are two cases and not three, because `instantWithinDay` and
+ * `dayBounds` both answer null on exactly the condition `utcMidnight` answers
+ * null on, so a midnight fallback between them could never be reached.
+ *
+ * It sits here rather than beside either caller because three days read it: the
+ * Tasks screen's shown day and the day being lived, and the Garden tab's own
+ * shown day. Two spellings of one fallback would be two screens free to
+ * disagree about what a shown day's instant is.
+ *
+ * @param date - The day, in `YYYY-MM-DD` form.
+ * @param clock - The instant the phone read off its own clock.
+ * @returns The instant inside that day, or the clock where the string names none.
+ */
+export function instantOn(date: string, clock: Date): Date {
+  return instantWithinDay(date, clock) ?? clock;
+}
+
+/**
  * Whole days from one calendar date to another.
  *
  * @param from - The earlier date, in `YYYY-MM-DD` form.
@@ -305,6 +324,64 @@ export function monthName(date: string): string {
   const parts = partsOf(date);
   return parts === null ? date : (MONTH_NAMES[parts.month - 1] ?? date);
 }
+
+/**
+ * The month a date falls in, spelled out and carrying its own year.
+ *
+ * `August 2026`. The form a month takes on a surface that can span more than one
+ * of them, which is the season sheet's heading: a plan keeps the days behind the
+ * season the gardener is standing in, so a sheet opened a year on grouped its
+ * rows `May`, `June`, `April`, `May` and the order was only explicable to a
+ * reader who already knew which May was which.
+ *
+ * The join is here because this is where every month form the app draws already
+ * lives, and the year it joins is `@trellis/domain`'s, for the reason
+ * `dayAndShortMonth` is read from there: a year stated on two sides of the
+ * product has to be one year.
+ *
+ * @param date - A date in `YYYY-MM-DD` form.
+ * @returns The month and year, or the string unchanged when it is not a date.
+ */
+export function monthNameWithYear(date: string): string {
+  const year = yearOf(date);
+  return year === null ? date : `${monthName(date)} ${year}`;
+}
+
+/**
+ * Whether a run of days falls in more than one calendar year.
+ *
+ * The one question both timelines ask before they name a month. The rule is the
+ * one this module already keeps one level down in `nearDayName`, that a weekday
+ * names a date only where the surface it sits on is bounded to a week: a bare
+ * month names a month only where the surface cannot span a year.
+ *
+ * Asked of the whole run rather than of each label, so a surface is either all
+ * years or none of them. A strip that annotated only the chips whose year
+ * differed from today's would leave every other chip's year to be inferred,
+ * which is the same riddle in a quieter form.
+ *
+ * Anything that is not a date is ignored rather than counted as a year of its
+ * own, because every other function here hands a bad string back unchanged and a
+ * surface must not start naming years because one date failed to parse.
+ *
+ * @param dates - The days being drawn, each in `YYYY-MM-DD` form.
+ * @returns True where two of them fall in different years.
+ */
+export function crossesAYear(dates: readonly string[]): boolean {
+  const years = new Set(dates.map(yearOf).filter((year): year is string => year !== null));
+  return years.size > 1;
+}
+
+/**
+ * The year a date falls in, and the same year elided to the two digits a narrow
+ * surface has room for.
+ *
+ * `2026` and `'26`. Read off `@trellis/domain` rather than written again here,
+ * and re-exported for the reason `dayAndShortMonth` is: a screen reads every
+ * date form off this module, and the one definition lives beside the rest of
+ * the product's date vocabulary.
+ */
+export { shortYear, yearOf };
 
 /** Months in a year, for stepping off the end of one into the next. */
 const MONTHS_PER_YEAR = 12;
@@ -369,14 +446,13 @@ export function dayAndMonth(date: string): string {
  * two different Tuesdays. A quiet row reaches as far ahead as the season does,
  * where a weekday says nothing and a repeated day of the month is ambiguous.
  *
- * @param date - A date in `YYYY-MM-DD` form.
- * @returns The day and short month, or the string unchanged when it is not a date.
+ * The one definition lives in `@trellis/domain` and is re-exported here, so
+ * that a screen reads it off this module beside every other calendar rule while
+ * the engine fills a task card's own date slots from the very same function.
+ * Two definitions of one form is how a card came to say `2027-04-19` on a
+ * screen where every row around it said `19 Apr`.
  */
-export function dayAndShortMonth(date: string): string {
-  const parts = partsOf(date);
-  if (parts === null) return date;
-  return `${String(parts.day)} ${MONTH_SHORT[parts.month - 1] ?? ''}`;
-}
+export { dayAndShortMonth };
 
 /** The suffixes an English ordinal takes, indexed by the last digit. */
 const ORDINAL_SUFFIXES = ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'] as const;
@@ -459,6 +535,32 @@ export function longDate(date: string): string {
 export function weekdayName(date: string): string {
   const instant = utcMidnight(date);
   return instant === null ? date : (WEEKDAY_LONG[instant.getUTCDay()] ?? date);
+}
+
+/**
+ * A day named the way a surface bounded to a week may name one, and by its date
+ * once it is further off than that.
+ *
+ * The weekday alone is how a sentence names a day inside the same week, which is
+ * what `Thursday` reads as. Past a week it stops being a name and becomes a
+ * riddle: a forecast last checked ten months ago reads as "since Monday" beside
+ * specimens written as "yesterday morning", and a gardener has no way to tell
+ * that Monday from the one three days ago.
+ *
+ * So the rule this app already keeps for a date ahead is kept for one behind as
+ * well: "a weekday names a date only where the surface it sits on is bounded to
+ * a week", and anything reaching further takes the day and the short month.
+ * Seven days is where it turns, because seven days ago is the same weekday as
+ * today and there is no gap at which the two readings could both be right.
+ *
+ * @param date - The day being named, in `YYYY-MM-DD` form.
+ * @param from - The day it is being named from, which is today.
+ * @returns The weekday inside the week, and the day and short month outside it.
+ */
+export function nearDayName(date: string, from: string): string {
+  const days = daysBetween(date, from);
+  if (days === null) return date;
+  return Math.abs(days) < DAYS_PER_WEEK ? weekdayName(date) : dayAndShortMonth(date);
 }
 
 /**

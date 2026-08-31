@@ -7,6 +7,7 @@ import { GroupsView } from '../ui/garden/space-view';
 import type { PlantGroup } from '../garden/group';
 import { PlantsBody, ShortlistBody, type NarrowingProps } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
+import { RouteBody } from './onboarding/route';
 
 /**
  * One question, asked on the space the gardener is already looking at.
@@ -43,6 +44,14 @@ export interface AddPlantingScreenProps {
   readonly roomLeft: number | null;
   /** What is already growing here, as the space's own chips state it. */
   readonly groups: readonly PlantGroup[];
+  /**
+   * Today's soil reading off the season's own forecast, or null where it has none.
+   *
+   * The season is already on the screen this one is pushed over, so the reading
+   * is carried in rather than fetched: a second read of the same day's weather
+   * would be a second answer to how warm the ground is.
+   */
+  readonly soilTemperatureC: number | null;
   /** What landing back on the space does, which both ways out call. */
   readonly onLeave: () => void;
 }
@@ -59,32 +68,66 @@ export function AddPlantingScreen(props: AddPlantingScreenProps): React.JSX.Elem
     timeBudget: props.timeBudget,
     units: props.units,
     roomLeft: props.roomLeft,
+    soilTemperatureC: props.soilTemperatureC,
     onFinished: props.onLeave,
   });
-  const narrowing = narrowingFrom(flow, props);
+  const back = flow.backFromRoute;
   return (
     <PushedScreen
       backLabel={BACK}
-      foot={
-        flow.plantsOpen ? null : (
-          <FlowFoot
-            onFinish={flow.finish}
-            state={{ kind: 'a-plant-here', picks: flow.picks.length, phase: flow.phase }}
-          />
-        )
-      }
+      foot={footOf(flow)}
       listed
       onBack={() => {
-        // The escape route is drawn over the shortlist rather than beside it, so
-        // the way back off it is closing it. The same rule the flow frame keeps.
-        if (flow.plantsOpen) flow.openPlants(false);
+        // Three ways off this screen and each undoes exactly the last thing the
+        // gardener did: a route question steps back through the questions, the
+        // escape route is drawn over the shortlist so the way back off it is
+        // closing it, and the shortlist itself leaves the flow.
+        if (back !== null) back();
+        else if (flow.plantsOpen) flow.openPlants(false);
         else props.onLeave();
       }}
       title={props.space.name}
     >
-      {flow.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />}
+      <Body flow={flow} props={props} />
     </PushedScreen>
   );
+}
+
+/**
+ * The control at the foot, which two of the three bodies do not have one.
+ *
+ * A route question is answered by pressing one of its own choices, so there is
+ * nothing for a control at the foot to do; the escape route has never had one.
+ *
+ * @param flow - The flow.
+ * @returns The control, or nothing.
+ */
+function footOf(flow: AddPlantingHandle): React.JSX.Element | null {
+  if (flow.plantsOpen || flow.routeAsked !== null) return null;
+  return (
+    <FlowFoot
+      onFinish={flow.finish}
+      state={{ kind: 'a-plant-here', picks: flow.picks.length, phase: flow.phase }}
+    />
+  );
+}
+
+/**
+ * Whichever of the three the gardener is looking at.
+ *
+ * @param input - The flow and what the screen was opened with.
+ * @returns The body.
+ */
+function Body(input: {
+  readonly flow: AddPlantingHandle;
+  readonly props: AddPlantingScreenProps;
+}): React.JSX.Element {
+  const { flow, props } = input;
+  if (flow.routeAsked !== null) {
+    return <RouteBody asked={flow.routeAsked} onChoose={flow.chooseRoute} />;
+  }
+  const narrowing = narrowingFrom(flow, props);
+  return flow.plantsOpen ? <PlantsBody {...narrowing} /> : <ShortlistBody {...narrowing} />;
 }
 
 /**

@@ -116,7 +116,6 @@ const DIRECT_SOWING: DetailSpec = {
     container_label: 'the back raised bed',
     sow_depth: 12.7,
     spacing: 10.2,
-    soil_temp: 18,
     soil_temp_min: 4.4,
   },
   cropFields: [

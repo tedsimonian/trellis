@@ -18,13 +18,23 @@ import { reviewCandidates } from './review.js';
 
 const AT = new Date('2027-04-16T10:00:00Z');
 
+/**
+ * `AT` as this garden's own calendar day.
+ *
+ * Derived, not read off the instant: `calendarDayIn('America/Chicago', AT)` is
+ * `2027-04-16`, because Minneapolis is UTC-5 in April and ten in the morning
+ * UTC is five in the morning there. Written as a literal because the agent
+ * package names no timezone and must not learn one to run its own tests.
+ */
+const TODAY = '2027-04-16';
+
 const CONTEXT: ReviewContext = {
   garden_space_id: SPACE_ID,
-  at: AT,
+  today: TODAY,
   garden_summary: 'One raised bed in Minneapolis.',
   forecast_summary: 'Four dry days.',
   diary: [],
-  recent_task_headlines: [],
+  recent_tasks: [],
 };
 
 /** The run row a stub reports, which the pass appends whichever way the call went. */

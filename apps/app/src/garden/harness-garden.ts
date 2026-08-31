@@ -2,6 +2,7 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   BASE_URGENCY_BY_FAMILY,
   formatIsoDate,
+  parseIsoDate,
   type ForecastDay,
   type HeldNote,
   type StageKey,
@@ -579,6 +580,8 @@ function dayAhead(date: string, plantings: readonly string[]): SeededDay {
     date,
     // Nothing declined here: this day is written to hold exactly what it names.
     held: [],
+    // Nothing taken back either: no fixture garden is ever rebuilt.
+    withdrawn: [],
     released: plantings.map((planting) =>
       candidateOf({
         id: `${planting}-${date}`,
@@ -666,7 +669,12 @@ export const HARNESS_SEASON: Season = {
   spaces: GARDEN_SPACES,
   crops: GARDEN_CROPS,
   days: [
-    { date: HARNESS_TODAY, released: OPEN_TODAY.map((spec) => candidateOf(spec)), held: [] },
+    {
+      date: HARNESS_TODAY,
+      released: OPEN_TODAY.map((spec) => candidateOf(spec)),
+      held: [],
+      withdrawn: [],
+    },
     ...Object.entries(AHEAD).map(([date, plantings]) => dayAhead(date, plantings)),
   ],
 };
@@ -826,9 +834,18 @@ const STATUS_JOBS: Readonly<Record<StatusFixture, CandidateSpec>> = {
   // very top of the day leaves every instant of the day but that first
   // millisecond drawing it late.
   late: { id: 'status-late-job', from: '2027-04-11', to: '2027-04-15T00:00:00.001Z' },
-  // A night that kills, closing on the Saturday. The frost template is what
-  // `frostLowC` asks for.
-  frost: { id: 'status-frost-job', from: '2027-04-15', to: '2027-04-18', frostLowC: FROST_LOW_C },
+  // A night that kills, closing with the Saturday, which is the shape
+  // `pushFrostProtect` emits: a frost window runs to the end of the night the
+  // frost falls on, so the event is the window's own final day. The card names
+  // no night of its own, so the window is the only thing that says when the job
+  // has to be done and the kicker and the bar both read it. The frost template
+  // is what `frostLowC` asks for.
+  frost: {
+    id: 'status-frost-job',
+    from: '2027-04-15',
+    to: '2027-04-18T00:00:00.000Z',
+    frostLowC: FROST_LOW_C,
+  },
   // A run of hot days, on the same window, so the two weather cards differ by
   // exactly the thing the design system says has to tell them apart.
   heat: { id: 'status-heat-job', from: '2027-04-15', to: '2027-04-18', weather: true },
@@ -864,9 +881,14 @@ const STATUS_JOBS: Readonly<Record<StatusFixture, CandidateSpec>> = {
  * whole capture run.
  */
 export const STATUS_KICKERS: Readonly<Record<StatusFixture, string>> = {
-  late: 'Still open, 1 day past',
-  frost: 'Frost before Saturday',
-  heat: 'Heat before Saturday',
+  // Every late card the day can draw says this, and not only this fixture's.
+  // `coversDay` keeps a card only while its window still touches the day being
+  // drawn, so a job whose window closed yesterday is gone by this morning and a
+  // late one is always a job that ran out during today. The counted shape
+  // beside it is for a list of cards, which the app does not yet draw.
+  late: 'Still open, closed today',
+  frost: 'Frost, up to Saturday',
+  heat: 'Heat, up to Saturday',
   closing: 'Tomorrow is the last day',
   routine: 'Any day up to Wednesday',
   unconfirmed: 'Nothing written down',
@@ -957,6 +979,7 @@ export function statusSeason(status: StatusFixture): Season {
           }),
         ],
         held: [],
+        withdrawn: [],
       },
     ],
   };
@@ -1075,10 +1098,11 @@ const SOWING_SOIL_MIN_C = curatedFigure(
  * What the soil reads on the day the fixture is drawn.
  *
  * The bottom of the crop's own curated germination optimum, rather than a
- * temperature chosen to look plausible. It is the figure the reason behind the
- * job quotes against the minimum above, so a fixture that stated a colder soil
- * would have the app explain that the ground is warm enough while the two
- * numbers said it was not.
+ * temperature chosen to look plausible, so the day the picture is taken on is a
+ * day the soil gate really would let this sowing through. The card itself never
+ * states it: `sowDirectCopy` in the engine fills the crop record's own minimum
+ * and no reading at all, so a fixture that put one in a slot would be
+ * photographing a card the generator does not build.
  */
 const SOWING_DAY_SOIL_C = curatedFigure(
   'sowing.soil_temp_germination_optimal_c',
@@ -1135,7 +1159,6 @@ const SOWING_JOB: TaskCandidate = {
     container_label: SOWING_BED.label,
     sow_depth: SOWING_DEPTH_MM,
     spacing: SOWING_SPACING_CM,
-    soil_temp: SOWING_DAY_SOIL_C,
     soil_temp_min: SOWING_SOIL_MIN_C,
   },
   urgency: BASE_URGENCY_BY_FAMILY['sow.direct'],
@@ -1195,7 +1218,7 @@ export const HARNESS_SOWING_SEASON: Season = {
   forecast: { ...loadSeason().forecast, days: [sowingWeather()] },
   spaces: SOWING_SPACES,
   crops: SOWING_CROPS,
-  days: [{ date: HARNESS_TODAY, released: [SOWING_JOB], held: [] }],
+  days: [{ date: HARNESS_TODAY, released: [SOWING_JOB], held: [], withdrawn: [] }],
 };
 
 /**
@@ -1252,7 +1275,7 @@ const WAITING_CROPS = curatedCropsIn(WAITING_SPACES);
  */
 function waitingHold(): HeldNote {
   const crop = curatedCrop(CANTALOUPE);
-  const outlook = sowingOutlookFor(crop, HARNESS_CLIMATE, HARNESS_CLOCK, 'outdoor');
+  const outlook = sowingOutlookFor(crop, HARNESS_CLIMATE, parseIsoDate(HARNESS_TODAY), 'outdoor');
   if (outlook.kind !== 'available' || outlook.opens === null || outlook.closes === null) {
     throw new Error(
       `The ${CANTALOUPE} record no longer leaves a sowing ahead of ${HARNESS_TODAY}, so the waiting garden has nothing to say. Point the fixture at a crop that does.`,
@@ -1286,7 +1309,7 @@ export const HARNESS_WAITING_SEASON: Season = {
   ...loadSeason(),
   spaces: WAITING_SPACES,
   crops: WAITING_CROPS,
-  days: [{ date: HARNESS_TODAY, released: [], held: [waitingHold()] }],
+  days: [{ date: HARNESS_TODAY, released: [], held: [waitingHold()], withdrawn: [] }],
 };
 /**
  * The stage the resting garden's one radish stands on.
@@ -1406,5 +1429,5 @@ export const HARNESS_RESTING_SEASON: Season = {
   forecast: { ...loadSeason().forecast, days: [restingWeather()] },
   spaces: RESTING_SPACES,
   crops: RESTING_CROPS,
-  days: [{ date: HARNESS_TODAY, released: [], held: [restingHold()] }],
+  days: [{ date: HARNESS_TODAY, released: [], held: [restingHold()], withdrawn: [] }],
 };

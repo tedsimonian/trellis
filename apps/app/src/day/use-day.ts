@@ -1,4 +1,4 @@
-import type { TaskStatus, UnitPreferences } from '@trellis/domain';
+import type { Task, TaskStatus, UnitPreferences } from '@trellis/domain';
 import { synthesise } from '@trellis/task-engine';
 
 import type { Reachability } from '../notice';
@@ -9,9 +9,12 @@ import { useOutbox } from '../record/use-outbox';
 import { seasonSheet, type SeasonSheet } from '../season/sheet';
 import { useClock } from '../use-clock';
 import { useSeason } from '../use-season';
+import { awayFor, type AwayRecord } from './away';
 import { deviceDateOf } from './calendar';
+import { jobsOn } from './day';
 import { candidatesById, type Season } from './season';
 import { dayScreen, type DayScreen } from './state';
+import { useAway } from './use-away';
 
 /**
  * The day the gardener is working through.
@@ -47,6 +50,22 @@ export interface DayHandle {
    * about which day it is or about what has been answered.
    */
   readonly sheet: SeasonSheet | null;
+  /**
+   * Every job the day is still asking for, or null until device storage has
+   * been read.
+   *
+   * `jobsOn` rather than the stack behind the screen, and the two are different
+   * questions. The stack is capped at `dayMaxCards` and the stage is the first
+   * unanswered job in it, so a job at position 1 and a job the cap held back are
+   * both carried by the day and on neither. This is what a surface asking "does
+   * the day still carry this work" has to read, and the task detail view is that
+   * surface.
+   *
+   * Built here for the reason the sheet above it is: from the same season, the
+   * same day, the same instant and the same answer log the screen came out of,
+   * so two readings of one day cannot disagree.
+   */
+  readonly openJobs: readonly Task[] | null;
   /** Today, as the phone's own calendar states it. */
   readonly today: string;
   /**
@@ -153,22 +172,25 @@ interface ReadingInput {
   readonly saveFailed: boolean;
   /** The headline of the most recently refused answer, or null. */
   readonly refusedJob: string | null;
+  /** What the device remembers about the last visit, or null while it is read. */
+  readonly awayRecord: AwayRecord | null;
 }
 
 /**
- * The day and the season sheet over it, or a pair of nulls until the log is in.
+ * The day, the season sheet over it and the jobs it is still asking for, or
+ * three nulls until the log is in.
  *
- * The two are built together because the sheet is derived from the day rather
- * than from the clock: the day the screen settled on is the day the sheet is
- * about, so a season that does not reach today shows its last known day on both.
- * Deriving them apart is what would let them disagree.
+ * The three are built together because both of the others are derived from the
+ * day rather than from the clock: the day the screen settled on is the day they
+ * are about, so a season that does not reach today shows its last known day on
+ * all three. Deriving them apart is what would let them disagree.
  *
  * @param input - The season, the log, the instant and the gardener's settings.
- * @returns The screen and the sheet.
+ * @returns The screen, the sheet and the day's open jobs.
  */
-function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'sheet'> {
+function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'sheet' | 'openJobs'> {
   const { season, log, today, clock, units, reachability, saveFailed, refusedJob } = input;
-  if (log === null) return { screen: null, sheet: null };
+  if (log === null) return { screen: null, sheet: null, openJobs: null };
 
   const screen = dayScreen({
     season,
@@ -179,10 +201,12 @@ function readingOf(input: ReadingInput): Pick<DayHandle, 'screen' | 'sheet'> {
     reachability,
     saveFailed,
     refusedJob,
+    away: awayFor(season, input.awayRecord, today),
   });
   return {
     screen,
     sheet: seasonSheet({ season, date: screen.date, at: screen.at, units, log }),
+    openJobs: jobsOn({ season, date: screen.date, today, at: screen.at, units, log }),
   };
 }
 
@@ -199,6 +223,10 @@ export function useDay(units: UnitPreferences): DayHandle {
   const reachability = useReachability();
   const record = useRecord();
   const log = record.log;
+  // Read and brought up to date here rather than at the screen, because the
+  // sentence it feeds is one of the day's own notices and the day is the only
+  // surface that draws it. See `scenario-coming-back.html`.
+  const awayRecord = useAway(today);
 
   // The outbox drains from here because this is the first place with both halves
   // of what it needs: the log, and the season that says where the season came
@@ -221,6 +249,7 @@ export function useDay(units: UnitPreferences): DayHandle {
     reachability,
     saveFailed: record.saveFailed,
     refusedJob,
+    awayRecord,
   });
 
   return { ...reading, today, season: SEASON, answer: record.append, retry: record.retry };

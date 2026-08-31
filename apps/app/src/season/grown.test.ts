@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { addDays, formatIsoDate, parseIsoDate } from '@trellis/domain';
+import { endOfTheGrowingSeason, seasonYearOf } from '@trellis/task-engine';
+
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 
 import { withGrowth } from './grown';
@@ -88,5 +91,78 @@ describe('withGrowth', () => {
     // device holds was built with these plants growing into it.
     expect(grown.days).toBe(SEEDED_SEASON.days);
     expect(grown.forecast).toBe(SEEDED_SEASON.forecast);
+  });
+});
+
+/**
+ * The plant the frost took, and the stage the product records it at.
+ *
+ * The device fold is where this bites hardest, because it is the one walker that
+ * really jumps: `replaySeason` and the season simulator step a day at a time,
+ * and a phone put down in October and picked up in April asks about one day six
+ * months past the last one it saw. Until 25 August 2026 the answer depended on
+ * which of those two mornings it was asked on.
+ */
+describe('a plant the first autumn frost ended', () => {
+  /**
+   * The committed garden with its basil put out too late to be picked from.
+   *
+   * The seeded basil enters `vegetative` on 14 July, and the record opens its
+   * `harvest` stage 42 days later on 25 August, which is inside the season. Moved
+   * to 15 September that gate falls on 27 October, thirteen days past the frost
+   * that ends the plant, so the calendar alone would carry a dead plant into a
+   * stage it never reached. Basil is the only curated record whose picking stage
+   * is entered by time alone; see `packages/task-engine/src/end.test.ts`.
+   */
+  function gardenOfOneLateBasil(): WireSeededSeason {
+    return {
+      ...SEEDED_SEASON,
+      spaces: SEEDED_SEASON.spaces.map((space) => ({
+        ...space,
+        plantings: space.plantings.map((planting) =>
+          planting.crop_slug === 'basil'
+            ? { ...planting, stage_entered_on: '2026-09-15' }
+            : planting,
+        ),
+      })),
+    };
+  }
+
+  /** How that one plant reads, as the status and the stage together. */
+  function basilOf(wire: WireSeededSeason): string {
+    const basil = wire.spaces
+      .flatMap((space) => space.plantings)
+      .find((planting) => planting.crop_slug === 'basil');
+    if (basil === undefined) throw new Error('The seeded garden grows no basil.');
+    return `${basil.status} at ${basil.current_stage_key}`;
+  }
+
+  it('reads the same on the morning after the frost and on the spring the gardener came back', () => {
+    const wire = gardenOfOneLateBasil();
+    const basil = wire.spaces
+      .flatMap((space) => space.plantings)
+      .find((planting) => planting.crop_slug === 'basil')!;
+    // The cell's own median first autumn frost for the plant's own season, which
+    // is the one date the engine, the diary and this fold all read.
+    const frostDay = formatIsoDate(endOfTheGrowingSeason(wire.climate, seasonYearOf(basil)));
+
+    const theMorningAfter = basilOf(
+      withGrowth(wire, formatIsoDate(addDays(parseIsoDate(frostDay), 1))),
+    );
+    const theFollowingSpring = basilOf(withGrowth(wire, '2027-04-20'));
+
+    // `endingsOf` in `diary/book.ts` files a "nothing came of it" entry off this
+    // status, and `withGrowth` runs on every device day, so an answer that moves
+    // is an entry that appears in October and is gone by the spring.
+    expect(theFollowingSpring).toBe(theMorningAfter);
+    expect(theMorningAfter).toBe('failed at vegetative');
+  });
+
+  it('leaves a plant that really was being picked recorded as harvested', () => {
+    // The committed dates, where the same gate falls on 25 August and the plant
+    // stood at `harvest` for seven weeks before the night that took it.
+    const settled = withGrowth(SEEDED_SEASON, '2027-04-20');
+
+    expect(basilOf(settled)).toBe('harvested at harvest');
   });
 });

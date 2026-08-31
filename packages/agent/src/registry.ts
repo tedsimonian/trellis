@@ -57,13 +57,104 @@ export const probeOutcomeSchema = z.object({
   detail: z.string().min(1),
 });
 
+/**
+ * How one round of one judgement case came out.
+ *
+ * Three states rather than a boolean, and the third is the whole of why: a
+ * round the provider never answered is not a wrong answer. The adapter already
+ * draws that line, between a `call_failed` transport failure and an
+ * `output_rejected` answer that broke its own contract, and until suite 4 the
+ * scorer collapsed both into `correct: false`. So a gateway outage during one
+ * round of the frost case pushed a model below the bar and made the ladder
+ * refuse a routing choice on the strength of a network failure.
+ *
+ * `wrong` covers everything the model itself got wrong, the schema included: a
+ * model that answered unusably did answer, and whether it can hold the shape at
+ * all is what the capability probes measure separately.
+ */
+export const JUDGEMENT_OUTCOMES = ['correct', 'wrong', 'unanswered'] as const;
+
+export type JudgementOutcome = (typeof JUDGEMENT_OUTCOMES)[number];
+
+/**
+ * What one model did on one judgement case in one round.
+ *
+ * The scorer has always known this and the record has always thrown it away,
+ * so which case a model missed survived only as a sentence somebody wrote in
+ * `README.md` and in the bar's own comment afterwards. Prose a reader has to
+ * trust is what let the bar's justification drift from what was measured, and
+ * a bar nobody can check is a bar that gets re-litigated every time it is read.
+ * Recorded here at the one moment it costs nothing, which is while the run
+ * still holds it.
+ */
+export const judgementCaseOutcomeSchema = z.object({
+  /** The case, as `JUDGEMENT_CASES` names it. */
+  case: z.string().min(1),
+  /** Which round put it, because a case is put more than once and one flake is not a failure. */
+  round: z.number().int().positive(),
+  /** Whether every candidate in the batch got the verdict the case expects, and if not, why not. */
+  outcome: z.enum(JUDGEMENT_OUTCOMES),
+  /**
+   * What was seen, in one line, or null where the batch was right.
+   *
+   * On `wrong` it is what the model said instead; on `unanswered` it is the
+   * provider's own reason, which is what makes an outage readable months later
+   * rather than a hole in a table.
+   */
+  detail: z.string().min(1).nullable(),
+});
+
+export type JudgementCaseOutcome = z.infer<typeof judgementCaseOutcomeSchema>;
+
 /** How a model scored on the judgement cases, where the purpose asks for a score at all. */
 export const judgementScoreSchema = z.object({
-  cases: z.number().int().positive(),
+  /**
+   * The rounds the provider answered, which is the denominator.
+   *
+   * Nonnegative rather than positive: a model every round of which failed at
+   * the provider has a record worth committing, because the outcomes below say
+   * why, and it is the router that reads a denominator of nought as an
+   * unmeasured model rather than the schema refusing the whole file.
+   */
+  answered: z.number().int().nonnegative(),
   correct: z.number().int().nonnegative(),
+  /**
+   * The rounds the provider never answered, kept out of both sides.
+   *
+   * Out of both sides rather than counted against the model, which is the
+   * distinction `README.md` already draws about the four-arm experiment: "A run
+   * that failed at the provider is left out of both sides of its arm rather
+   * than counted as a veto", which is why one of its arms is stated over nine
+   * runs rather than twelve. The scorer draws it now too.
+   */
+  unanswered: z.number().int().nonnegative(),
+  /**
+   * Every round put, answered or not, in the order they were put.
+   *
+   * The three figures above are this list counted, and they stay because every
+   * reader of a score reads them. Nothing derives them from here, so a record
+   * whose totals disagree with its own outcomes is a record that was
+   * hand-edited, which is the one thing they cannot hide.
+   */
+  outcomes: z.array(judgementCaseOutcomeSchema),
 });
 
 export type JudgementScore = z.infer<typeof judgementScoreSchema>;
+
+/**
+ * The share of answered rounds a model judged correctly, or null where nothing
+ * was answered.
+ *
+ * One function rather than a division at each reader, because the denominator
+ * is the thing this change moved and two copies of it is two places for a bar
+ * to mean two things.
+ *
+ * @param score - The committed score.
+ * @returns The share, or null where the provider answered no round at all.
+ */
+export function judgementShare(score: JudgementScore): number | null {
+  return score.answered === 0 ? null : score.correct / score.answered;
+}
 
 /** What one probe run measured about one model. */
 export const conformanceRecordSchema = z.object({

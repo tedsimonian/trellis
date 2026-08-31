@@ -73,7 +73,13 @@ interface Workflow {
 interface Pipeline {
   /** The workflow file, under `.eas/workflows`. */
   readonly file: string;
-  /** The EAS environment its jobs read the app's public values from. */
+  /**
+   * The EAS environment its jobs read the app's public values from.
+   *
+   * Not a build name, which is why the develop pipeline's is still `preview`:
+   * EAS gives a project three environments by default and this repository does
+   * not own their names. `apps/app/eas.json` states it in full.
+   */
   readonly environment: string;
   /** The build profile in `eas.json` it builds and searches under. */
   readonly profile: string;
@@ -87,15 +93,17 @@ interface Pipeline {
  * Both are named here rather than discovered, so that deleting a pipeline fails
  * this suite instead of quietly halving what it covers. Which git branch a
  * person runs each one against is no longer a property of the file, because
- * neither reads a branch to start itself; it is the `--ref` on the command,
- * and AGENTS.md holds it.
+ * neither reads a branch to start itself. Since the Expo GitHub connection was
+ * removed on 22 August 2026 a run uploads the working copy rather than reading
+ * a branch at all, so it is the branch a person checks out before running the
+ * command, and AGENTS.md holds it.
  */
 const PIPELINES: readonly Pipeline[] = [
   {
-    file: 'preview-android.yml',
+    file: 'develop-android.yml',
     environment: 'preview',
-    profile: 'preview',
-    updateBranch: 'preview',
+    profile: 'develop',
+    updateBranch: 'develop',
   },
   {
     file: 'production-android.yml',

@@ -10,7 +10,7 @@ import {
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { sourceForPick } from '../garden/add-planting';
+import { sourceForPick } from './space';
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
@@ -90,6 +90,7 @@ function answersFor(exposure: Exposure): OnboardingAnswers {
     lengthBandId: lengthBands(UNITS.length)[1]?.id ?? '',
     widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
     depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
+    sunHours: '6h_to_8h',
     beside: 'one_side',
     above: exposure === 'outdoor' ? 'open_sky' : null,
     greenhouseStructure: exposure === 'greenhouse' ? 'freestanding_glass' : null,
@@ -270,7 +271,7 @@ describe('a crop whose record states nothing but a direct sowing', () => {
     const struggle = struggleIn('greenhouse', '2027-06-01', 'radish')?.struggle ?? null;
 
     expect(struggle).toBeNull();
-    expect(sourceForPick(CATALOGUE['radish']!, struggle)).toBe('seed');
+    expect(sourceForPick(CATALOGUE['radish'], struggle)).toBe('seed');
   });
 });
 

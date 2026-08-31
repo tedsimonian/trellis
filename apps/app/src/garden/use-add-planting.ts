@@ -1,13 +1,27 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { ClimateCell, GardenSpace, UnitPreferences, WeeklyTimeBudget } from '@trellis/domain';
+import type { StartingRoute } from '@trellis/task-engine';
 import { useState } from 'react';
 
 import { dayStartOf, deviceDateOf } from '../day/calendar';
 import { refusesPick } from '../entitlement/caps';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { togglePick, withPick, type AspectAnswer } from '../onboarding/answers';
+import {
+  togglePick,
+  withPick,
+  type AspectAnswer,
+  type StartingAnswer,
+} from '../onboarding/answers';
 import { refusesGrowAnyway, type GrowOutcome } from '../onboarding/grow-anyway';
 import { COULD_NOT_FINISH } from '../onboarding/copy';
+import {
+  routeChosen,
+  routeAsk,
+  routesAfterPicks,
+  routesToAsk,
+  type RouteJudgement,
+  type RouteAsk,
+} from '../onboarding/route';
 import { forecastFor } from '../onboarding/season-for';
 import type { Shortlist, ShortlistRow } from '../onboarding/shortlist';
 import type { Phase } from '../onboarding/use-onboarding';
@@ -69,6 +83,18 @@ export interface AddPlantingHandle {
   readonly grow: (row: ShortlistRow) => GrowOutcome;
   /** Opens or closes the screen behind the escape route. */
   readonly openPlants: (open: boolean) => void;
+  /**
+   * The route question on screen, or null while the shortlist is.
+   *
+   * Null also where the crop being asked about has no curated record at all,
+   * which the screen draws as the ruled card rather than as nothing; that is the
+   * same rule every pushed screen in this app keeps. See `missing-answer.ts`.
+   */
+  readonly routeAsked: RouteAsk | null;
+  /** Records how the crop on screen is started, and moves to the next question. */
+  readonly chooseRoute: (route: StartingRoute) => void;
+  /** The way back off a route question, or null where the shortlist is on screen. */
+  readonly backFromRoute: (() => void) | null;
   /** Writes the plants and rebuilds the plan around them. */
   readonly finish: () => void;
 }
@@ -85,6 +111,17 @@ export interface AddPlantingOptions {
   readonly units: UnitPreferences;
   /** How many more plantings the plan holds, or null where it sets no ceiling. */
   readonly roomLeft: number | null;
+  /**
+   * Today's soil reading off the season's own forecast, or null where it has none.
+   *
+   * The third thing the route recommendation reads, beside the crop record and
+   * the guarded cell. Null is nobody having measured rather than cold ground, so
+   * the sentence about the soil is withheld rather than written as a warning;
+   * see `soilSentence` in `onboarding/route.ts`. Open-Meteo serves this field as
+   * null whenever it likes and a forecast reaches seven days, so a plan that
+   * reaches past the recording is a plan with no reading on most of its days.
+   */
+  readonly soilTemperatureC: number | null;
   /** What landing back on the space does. */
   readonly onFinished: () => void;
 }
@@ -103,6 +140,8 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
   const [picks, setPicks] = useState<readonly string[]>([]);
   const [plantsOpen, setPlantsOpen] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: 'asking' });
+  const [routes, setRoutes] = useState<readonly StartingAnswer[]>([]);
+  const [asking, setAsking] = useState<number | null>(null);
   const clock = useClock();
   const store = useSeasonStore();
   const today = deviceDateOf(clock);
@@ -114,6 +153,23 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     units,
     today: dayStartOf(today),
   });
+  // The three things a recommendation reads, gathered in one place so the
+  // question the gardener is asked and the answer written onto the planting are
+  // built from the same reading. The bed already answered where it is and what
+  // is over it, so nothing here is asked twice.
+  //
+  // The day rather than the instant, which is the same frame the shortlist above
+  // is asked in and the frame every window bound in the engine sits on.
+  // `startingRoutesFor` asks whether each way of starting the crop has shut, and
+  // a raw device instant compared against a window placed at a UTC midnight
+  // calls the whole of the gardener's own closing day gone from the evening
+  // onward west of UTC.
+  const judgement: RouteJudgement = {
+    climate,
+    exposure: space.exposure,
+    at: dayStartOf(today),
+    soilTemperatureC: options.soilTemperatureC,
+  };
 
   /**
    * Writes the plants to the device and rebuilds the plan around them.
@@ -131,9 +187,16 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
    *
    * The database write is last and is outside the guard above, so a failure
    * there cannot set a phase on a screen the gardener has already left.
+   *
+   * The settled routes are handed in rather than read off the state, because
+   * this runs from the press that answered the last of them and that answer is
+   * not in React's own copy yet. It is the same reason `setCount` on the season
+   * store is handed a function rather than a total.
+   *
+   * @param settled - How the gardener said each crop is started.
    */
-  const plant = async (): Promise<void> => {
-    const chosen = plantingsFor(space, picks, shortlist, today);
+  const plant = async (settled: readonly StartingAnswer[]): Promise<void> => {
+    const chosen = plantingsFor(space, picks, shortlist, today, settled);
     if (chosen.plantings.length === 0) {
       setPhase({ kind: 'failed', message: COULD_NOT_FINISH });
       return;
@@ -167,10 +230,45 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     );
   };
 
-  /** Whichever crops are ticked afterwards, with any stale failure cleared. */
+  /**
+   * Whichever crops are ticked afterwards, with any stale failure cleared.
+   *
+   * The routes are settled here rather than when the question is reached, so a
+   * crop unticked and ticked again keeps the answer the gardener already gave
+   * and a crop with one plannable route is never asked about at all.
+   *
+   * @param next - What is ticked now.
+   */
   const ticked = (next: readonly string[]): void => {
     setPicks(next);
     setPhase({ kind: 'asking' });
+    setRoutes(routesAfterPicks({ held: routes, picks: next, catalogue: CATALOGUE, judgement }));
+  };
+
+  /** The route question on screen, or null while the shortlist is. */
+  const askedNow = (): RouteAsk | null => {
+    if (asking === null) return null;
+    const answer = routesToAsk(routes)[asking];
+    return answer === undefined ? null : routeAsk(answer, CATALOGUE, judgement);
+  };
+
+  /**
+   * Records how one crop is started, then asks about the next or writes them.
+   *
+   * @param route - What the gardener pressed.
+   */
+  const choose = (route: StartingRoute): void => {
+    if (asking === null) return;
+    const asked = routesToAsk(routes);
+    const answer = asked[asking];
+    if (answer === undefined) return;
+    const next = routeChosen(routes, answer.slug, route);
+    setRoutes(next);
+    if (asking + 1 < asked.length) setAsking(asking + 1);
+    else {
+      setAsking(null);
+      void plant(next);
+    }
   };
 
   return {
@@ -193,8 +291,21 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
       return 'picked';
     },
     openPlants: setPlantsOpen,
+    routeAsked: askedNow(),
+    chooseRoute: choose,
+    backFromRoute:
+      asking === null
+        ? null
+        : () => {
+            setAsking(asking > 0 ? asking - 1 : null);
+          },
     finish: () => {
-      void plant();
+      // A crop the product could plan more than one way is the gardener's call,
+      // so the shortlist's own control steps to the first of those questions
+      // rather than writing the plants. A garden of radishes and lettuce has
+      // none and finishes exactly as it did before.
+      if (routesToAsk(routes).length > 0) setAsking(0);
+      else void plant(routes);
     },
   };
 }

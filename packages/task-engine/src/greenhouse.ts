@@ -244,6 +244,10 @@ export function heaterCoversNight(profile: GreenhouseProfile, outdoorMinC: numbe
  * somebody to open vents that opened themselves is the kind of task that gets a
  * product ignored.
  *
+ * A house with no vents at all answers false for a different reason and the
+ * predicate needs no arm for it: there is nothing to open, so there is nothing
+ * to ask for, and asking would be worse than saying nothing.
+ *
  * @param profile - What the gardener told us about their greenhouse.
  * @returns True when a person has to do it.
  */

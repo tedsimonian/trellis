@@ -27,11 +27,20 @@ import {
 
 describe('nothing said yet', () => {
   it('holds every answer at null, so no default is standing in for one', () => {
+    // Three of them are lists rather than answers, and empty is the absence for
+    // all three: `picks` is what the gardener has ticked, `routes` is how each of
+    // those is started, which is one entry per pick and none before there are
+    // any, and `growing` is what they named as already in the container. None
+    // can be null, so none can hold a default standing in for an answer, which
+    // is what the sweep below is guarding.
+    const lists = new Set(['picks', 'routes', 'growing']);
     for (const [name, value] of Object.entries(NO_ANSWERS)) {
-      if (name === 'picks') continue;
-      expect(value).toBeNull();
+      if (lists.has(name)) continue;
+      expect(value, name).toBeNull();
     }
     expect(NO_ANSWERS.picks).toEqual([]);
+    expect(NO_ANSWERS.routes).toEqual([]);
+    expect(NO_ANSWERS.growing).toEqual([]);
   });
 });
 
@@ -77,20 +86,33 @@ describe('which way it faces', () => {
     expect(aspectDegreesFrom('not_sure')).toBeNull();
   });
 
-  it('reads the three bearings clockwise from north', () => {
+  it('reads the four bearings clockwise from north', () => {
+    expect(aspectDegreesFrom('north')).toBe(0);
     expect(aspectDegreesFrom('east')).toBe(90);
     expect(aspectDegreesFrom('south')).toBe(180);
     expect(aspectDegreesFrom('west')).toBe(270);
   });
 
-  it('offers not sure as one of the four answers rather than as a way out', () => {
+  it('offers the four bearings in compass order, and not sure last', () => {
+    expect(ASPECT_ANSWERS).toEqual(['north', 'east', 'south', 'west', 'not_sure']);
+  });
+
+  it('offers not sure as one of the five answers rather than as a way out', () => {
     expect(ASPECT_ANSWERS).toContain('not_sure');
   });
 
   it('reads a stored bearing back as the answer that wrote it', () => {
-    for (const answer of ['east', 'south', 'west'] as const) {
+    for (const answer of ['north', 'east', 'south', 'west'] as const) {
       expect(bearingFromDegrees(aspectDegreesFrom(answer) ?? undefined)).toBe(answer);
     }
+  });
+
+  // North stores nought degrees, which is an answer and a falsy one, so a reader
+  // taking it with `||` would read it back as a bed nobody was asked about.
+  it('tells a north-facing bed from a bed that was never asked', () => {
+    expect(aspectDegreesFrom('north')).not.toBeNull();
+    expect(bearingFromDegrees(0)).toBe('north');
+    expect(bearingFromDegrees(undefined)).toBeNull();
   });
 
   it('names no bearing for a space that was never asked, or answered off the compass', () => {

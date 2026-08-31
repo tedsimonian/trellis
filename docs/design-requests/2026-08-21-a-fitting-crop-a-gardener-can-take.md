@@ -38,20 +38,25 @@ They are the same act and the app draws them the same way, but the shortlist is 
 Second, what the fitting group's rows should carry once every one of them is a control.
 The struggling group is short and the fitting group is most of the catalogue, so a control on every row of it is the change a gardener will notice most.
 
-## 2. A ticked crop that was never offered carries a row that says nothing about when
+## 2. A ticked crop that was never offered carried a row that said nothing about when
 
 The plant-list card asks that a ticked crop keep "the same sentence the shortlist gave. Never reworded, or it reads as a different crop".
 The app keeps that rule by carrying the shortlist's own row across when a ticked crop was one the shortlist offered.
 
 A crop taken off the fitting group was never offered, so there is no such row to carry, and what the gardener keeps is the fitting group's own sentence.
-That sentence says how long the crop takes and why it was left off, and it says nothing about when it will be sown.
+That sentence said how long the crop takes and why it was left off, and it said nothing about when it will be sown.
 
 The sentence used to be there.
 It was taken back off on 21 August 2026, on the argument that the row carried no tick and the shortlist had not offered the crop, so a date on it was a plan with no way for either party to take it up.
 The first half of that argument stopped being true the same day.
 
-**What the system needs to settle:** whether the fitting group's row should state the sowing window again now that the row can be taken.
-The app has not put it back, because that is a decision about wording and the audit owns it.
+**Settled: the captain answered yes on 24 August 2026.**
+A row a crop can be taken from is a row a choice is made on, so it carries the same two days the shortlist row above it carries.
+The app has put the sentence back on every row of the fitting group, in the shortlist's own words: `sowingWindowFor` in `apps/app/src/onboarding/shortlist.ts` is the one function that writes it, and both lists reach it, so a crop that appears on both reads alike on both.
+Nothing else about the row moved, and no new component, colour, spacing step or piece of voice was added; `notSownUntilLine` is the sentence the shortlist has published since 20 August.
+`apps/app/src/onboarding/narrow-window.test.ts` holds the acceptance.
+
+A fitting row can never carry a day that has already gone, which is a property of the narrowing rather than a case anything checks for: a crop whose every sowing window has shut is moved onto the struggling group one step earlier, where the row says "Past its sowing window", names the day it shut, and keeps its "Grow it anyway".
 
 ## 3. The melon is what that costs, and it is not a new defect
 
@@ -71,5 +76,6 @@ So this is a door that was already open, widened.
 Today it says nothing at any point: not on the row, not when the window opens, not when it shuts.
 The engine writes a true sentence for every one of those days and no surface draws it.
 
-This is not the same question as item 2 and should not be answered by it.
-A date on the row would tell a gardener that the window is three days wide; it would not tell them that the window passed.
+This is not the same question as item 2 and was not answered by it.
+Item 2 is settled and the row now tells a gardener that the window is three days wide; it still does not tell them that the soil will probably be too cold on all three.
+Saying that would need the day a Minneapolis cell reaches 18.3 C, and no curated figure anywhere states it, so this stays open.

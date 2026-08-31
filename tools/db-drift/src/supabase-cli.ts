@@ -203,29 +203,18 @@ function linkProject(workdir: string, target: DriftTarget): void {
 }
 
 /**
- * Asks one hosted project which migration versions it has applied.
+ * Asks the project a linked directory points at which migration versions it has applied.
  *
  * `supabase migration list` is the whole of the answer, and it is asked rather
  * than inferred: the project's own `supabase_migrations.schema_migrations` is
  * the only record of what was really run against it, and probing for a function
  * a migration declares tests one symptom of being behind rather than the fact.
  *
- * @param target - The project to ask.
- * @returns The versions it has applied.
- * @throws {Error} When the project cannot be reached, or the CLI refuses.
- */
-export async function readAppliedVersions(target: DriftTarget): Promise<readonly string[]> {
-  return withLinkedProject(target, (workdir) =>
-    Promise.resolve(listAppliedVersions(workdir, target)),
-  );
-}
-
-/**
- * Asks the project an already-linked directory points at what it has applied.
- *
- * The same one call as above, without the directory. A command that applies
- * migrations asks this twice inside one link, before and after, so the second
- * answer is proof about the same connection rather than about a fresh one.
+ * It takes a directory rather than linking one of its own, because every caller
+ * asks something else of the same project in the same breath: `pnpm db:drift`
+ * goes on to ask what the schema holds, and `pnpm db:migrate` asks this again
+ * after it has pushed, so the second answer is proof about the same connection
+ * rather than about a fresh one.
  *
  * @param workdir - A directory already linked to the project.
  * @param target - The project it is linked to.

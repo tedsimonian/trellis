@@ -100,6 +100,38 @@ export const FROST_BAND_LOOKAHEAD_DAYS: Readonly<Record<Exclude<FrostBand, 'none
 };
 
 /**
+ * The furthest ahead a frost the product protects against is ever acted on, in
+ * days.
+ *
+ * `PROTECTIVE_FROST_BANDS` in the task engine walks the forecast for the
+ * elevated and high bands alone, so those two are what this reads; the watch
+ * band narrows a sowing window and never produces a task. Derived from the
+ * table above rather than restated, so widening a band's lookahead widens the
+ * frost window bound with it.
+ */
+const FURTHEST_PROTECTIVE_FROST_DAYS = Math.max(
+  FROST_BAND_LOOKAHEAD_DAYS.elevated,
+  FROST_BAND_LOOKAHEAD_DAYS.high,
+);
+
+/**
+ * How many whole days a frost window may hold beyond the lookahead itself.
+ *
+ * Two, and each of them is a day a real window covers. The window closes at the
+ * end of the frosty day rather than at its start, which is one; and it is
+ * measured in UTC while the nights are counted on the garden's own calendar,
+ * which is the other, because a garden's own day and the UTC day the window is
+ * measured in are at most a whole day apart.
+ *
+ * It is slack on the ceiling and never a length anything asks for. What a frost
+ * card carries is the frosty day's own end, exactly; this is only what stops
+ * `WINDOW_BOUNDS_BY_FAMILY` refusing the widest one of those the lookahead can
+ * produce, which is a garden fourteen hours east of UTC warned three nights
+ * out.
+ */
+const FROST_WINDOW_SLACK_DAYS = 2;
+
+/**
  * The temperature offset applied to an unheated greenhouse's night minimum, in
  * degrees Celsius.
  *
@@ -402,8 +434,11 @@ export const HARDENING_MINIMUM_OUTDOOR_TEMPERATURE_C = 7.2;
 // Windows
 // ---------------------------------------------------------------------------
 
-/** Hours in one day, so window tables can be written in the unit each family is stated in. */
-const HOURS_PER_DAY = 24;
+/**
+ * Hours in one day, so window tables can be written in the unit each family is
+ * stated in, and so a reader of those tables can state its own answer in days.
+ */
+export const HOURS_PER_DAY = 24;
 
 /**
  * How far ahead a sowing window may open before a task is offered for it.
@@ -448,9 +483,24 @@ export interface WindowBounds {
  * bounds, which is what makes this a guarantee rather than a convention.
  */
 export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>> = {
-  // The frost event itself. Long enough to act this evening, short enough that
-  // it cannot survive the forecast that justified it.
-  'frost.protect': { minHours: 6, maxHours: 18 },
+  // The frost event itself. The window ends with the night the frost falls on,
+  // which is what `timeline-window-bar.html` draws for a weather job: the event
+  // is the window's own final day and the closing hatch sits on it.
+  //
+  // Measured from the pass instead, the window was eighteen hours whatever
+  // night the frost was on, so the hatch was drawn on today for a frost three
+  // nights out and the card told the gardener to cover the plants tonight.
+  //
+  // The ceiling is the furthest ahead a protective band is ever acted on, plus
+  // the slack above, so a window can reach the far side of the elevated band's
+  // third night and no further. It is a bound the generator is held to rather
+  // than a length it asks for: `frostWindow` names the frosty day's own end and
+  // never trims it to fit. The floor is unchanged and still says what it said:
+  // long enough to act this evening.
+  'frost.protect': {
+    minHours: 6,
+    maxHours: (FURTHEST_PROTECTIVE_FROST_DAYS + FROST_WINDOW_SLACK_DAYS) * HOURS_PER_DAY,
+  },
   // The heat spell, which is the longest window any weather-dependent family
   // gets, and for the reason the trigger is a run rather than a night: the job
   // is one sheet of shade cloth over a bed, put up before the run starts and
@@ -481,6 +531,10 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
   harden_off: { minHours: HOURS_PER_DAY, maxHours: HOURS_PER_DAY },
   // Soil-temperature climatology plus the last-frost band.
   transplant: { minHours: 5 * HOURS_PER_DAY, maxHours: 10 * HOURS_PER_DAY },
+  // Joining a scion to a rootstock. The same window planting out gets, because
+  // it is the same kind of job: a move with a few days of leeway either side and
+  // nothing that makes one morning better than the next.
+  graft: { minHours: 5 * HOURS_PER_DAY, maxHours: 10 * HOURS_PER_DAY },
   // The vision's own example: sow these seeds any time in the next two weeks.
   // Three weeks is the ceiling because the frost band itself is that wide.
   'sow.direct': { minHours: 7 * HOURS_PER_DAY, maxHours: 21 * HOURS_PER_DAY },
@@ -529,11 +583,13 @@ export const WINDOW_BOUNDS_BY_FAMILY: Readonly<Record<TaskFamily, WindowBounds>>
  * The floor a window that has been cut short by its own calendar band is held
  * to instead, in hours.
  *
- * Four families take their window from a band the season itself closes: the two
- * sowing windows, the succession chain, and the day a bought thing has to be in
- * hand by. A job offered near the close of one of those bands used to be given
- * the family's own floor regardless, so the product could put a due date on a
- * sowing after the day it had itself decided was too late. The window is now
+ * Five families take their window from a band something outside them closes:
+ * the two sowing windows, the succession chain, the day a bought thing has to
+ * be in hand by, and the frost warning, whose band is the frosty day itself. A
+ * job offered near the close of one of those bands used to be given the
+ * family's own floor regardless, so the product could put a due date on a
+ * sowing after the day it had itself decided was too late, and could leave a
+ * frost card standing on a day after the night it names. The window is now
  * clamped to the band, and this is what the floor becomes when the two
  * disagree.
  *
@@ -672,13 +728,40 @@ export type WithholdingCost =
    * The old note promised the flip would follow the grouping and change nothing
    * else. It was re-measured on the new grouping rather than carried over on the
    * older figure, over a whole 2027 Minneapolis season with a diligent gardener
-   * at thirty minutes a week, and it changes plenty:
+   * at thirty minutes a week, and it changes plenty. Every figure in the four
+   * bullets is that day's reading, 21 August 2026:
    *
    * - `minneapolis-greenhouse`: frost 19 to 41, watering 8 to 0, venting 26 to
    *   20, condition 37 to 25.
    * - `minneapolis-nine-crop-greenhouse`: frost 11 to 43, watering 30 to 14.
    * - `minneapolis-direct-sown`: frost 15 to 44, picking 130 to 113.
    * - Uncapped: nothing moves anywhere, on any fixture.
+   *
+   * **Two of those baseline figures have moved since, so the bullets they sit in
+   * are no longer one reading and must not be quoted as a pair.** The capped
+   * half of each was re-taken on 29 August 2026 over the same recording and
+   * profile; the exempt half beside it is still the measurement of 21 August
+   * 2026, eight days behind it, because the exempt arm cannot be taken without
+   * flipping this table again. What the re-take found:
+   * `minneapolis-greenhouse` reads 18 frost cards rather than 19, which is the
+   * slot the `pot_on` family spent on the day it arrived, and
+   * `minneapolis-nine-crop-greenhouse` reads 16 waterings rather than 30, which
+   * is `c86f16a` giving the kale its insisted sowing so that its harvests
+   * displace twelve waterings, and then the same `pot_on` arrival taking two
+   * more.
+   *
+   * **The captain declined the re-stake on 29 August 2026**, so the two halves
+   * stay eight days apart and the decision stands as taken. It stands because
+   * the argument below turns on a direction rather than on a number: uncapped
+   * moving nothing is the point, and a season of covering with no watering in it
+   * is not a season whether the capped season handed over 19 frost cards or 18.
+   * Nothing since has moved that direction the other way. The frost gap on
+   * `minneapolis-greenhouse` is wider at 18 than it was at 19, and
+   * `heat.protect` supersession has raised heat releases substantially on two
+   * fixtures since, so exempting the two interrupts would displace more work now
+   * than it did in August rather than less. Re-open it only if the reasoning
+   * ever comes to rest on a figure, and re-stake the pair before relying on it
+   * if it does.
    *
    * Uncapped moving nothing is the point: the whole of the effect is the cap
    * handing a week to one family, and a season of covering with no watering in
@@ -734,12 +817,14 @@ export const WITHHOLDING_COST_BY_FAMILY: Readonly<Record<TaskFamily, Withholding
   pollinate: 'a_day',
   'light.adjust': 'a_day',
   // Planting out and potting on are both a move the plant is ready for rather
-  // than a day it cannot miss. The window runs from the frost-anchored date to
+  // than a day it cannot miss. Planting out runs from the frost-anchored date to
   // the end of the season, the card comes back tomorrow carrying the same job,
-  // and the frost anchor is what stops the move happening too early. A week of
-  // them costs a week of the growing season, which is days.
+  // and the frost anchor is what stops the move happening too early. Potting on
+  // runs for as long as the stage that asks for it, and a plant left in a small
+  // pot a week longer is a plant with a week less root. Both cost days.
   transplant: 'a_day',
   pot_on: 'a_day',
+  graft: 'a_day',
   // A picking put off is a picking. Some crops go over, which is a day of
   // quality rather than a plant.
   harvest: 'a_day',
@@ -835,10 +920,11 @@ export type JobSubject =
    * The frost interrupt, and it is one grain coarser than the two above because
    * the sheet is coarser: fleece thrown over a bed lands on the radish and the
    * basil alike, and it does not ask what is under it before it keeps the frost
-   * off. Both frost templates already say so in the words the gardener reads,
-   * "cover the {container_label} before dusk", so the act the card asks for was
-   * always scoped to the container while the card it was asked on was scoped to
-   * the crop.
+   * off. Both frost templates already say so in the words the gardener reads:
+   * the outdoor card body is "Cover the {container_label}", and the greenhouse
+   * instructions are "cover the plants in the {container_label} with fleece
+   * before dusk". So the act the card asks for was always scoped to the
+   * container while the card it was asked on was scoped to the crop.
    *
    * **The container and not the structure over it**, which is the choice this
    * value records. A greenhouse is not a cover: plan section 6.6 says a
@@ -898,6 +984,7 @@ export const JOB_SUBJECT_BY_FAMILY: Readonly<Record<TaskFamily, JobSubject>> = {
   'sow.succession': 'the_planting',
   harden_off: 'the_planting',
   transplant: 'the_planting',
+  graft: 'the_planting',
   pot_on: 'the_planting',
   thin: 'the_planting',
   support: 'the_planting',
@@ -985,17 +1072,38 @@ export const REPEAT_BY_FAMILY: Readonly<Record<TaskFamily, JobRepeat>> = {
   // success criterion is a bed with room on every side, which is a state rather
   // than a chore.
   thin: 'once_per_planting',
-  // The plant is finished and the bed is cleared. Reserved, and no rule raises
-  // it yet.
-  end_of_life: 'once_per_planting',
+  // Asking whether the crop is finished. It genuinely can apply again: a
+  // gardener who answers *There is more to come* is telling the product the
+  // plant is still producing, and a bed that then stops producing a fortnight
+  // later has to be asked again. What stops it repeating is the two triggers in
+  // `askIfFinished`, which are a fresh run of empty-handed pickings and a
+  // picking window nobody has answered about, rather than a fact about the
+  // plant that a job being done once would settle.
+  end_of_life: 'as_often_as_it_applies',
   // A seed goes in once, and a sown planting is no longer `planned`, which is
   // what the two sowing rules read.
   'sow.indoor': 'once_and_already_settled',
   'sow.direct': 'once_and_already_settled',
-  // The move into a final position, and the move into a bigger pot before it.
-  // Each one enters the stage the record gates on it.
+  // The move into a final position, which enters the stage the record gates on
+  // it: twenty-one of the thirty-five records carry
+  // `{ kind: task_completed, family: transplant }` on a stage, so answering the
+  // card is what moves the plant past it and the rule stops firing.
   transplant: 'once_and_already_settled',
-  pot_on: 'once_and_already_settled',
+  // Grafting settles itself the same way planting out does, and by the same
+  // reading: the answer moves the plant into the container the rootstock stands
+  // in, and `MOVES_THE_PLANT_BY_FAMILY` is what makes that a fact a rule reads.
+  graft: 'once_and_already_settled',
+  // Potting on is one-time and settles nothing by itself, which is where it
+  // parts from the two above it. It read `once_and_already_settled` until
+  // 25 August 2026, under the same comment `transplant` carries, and the claim
+  // was false: swept over the catalogue on that day, not one record gates any
+  // stage on `{ kind: task_completed, family: pot_on }`, so answering the card
+  // moved the plant nowhere and nothing anywhere read the answer. Aubergine's
+  // `seedling` stage runs 21 to 35 days and its `germinated` stage another 14
+  // to 21, and the card would have come back on every morning of both. So it
+  // goes on the `planting_jobs_done` road the staking job already takes, which
+  // needs no code of its own: `rejectForSettled` reads this table.
+  pot_on: 'once_per_planting',
   // Getting hold of something, settled per kind of supply by `supply_marks`.
   acquire: 'once_and_already_settled',
   // Everything below is a new job every time its rule fires.
@@ -1069,6 +1177,7 @@ export const WATERS_THE_PLANT_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> =
   pot_on: false,
   harden_off: false,
   transplant: false,
+  graft: false,
   'frost.protect': false,
   'heat.protect': false,
   thin: false,
@@ -1127,6 +1236,7 @@ export const PUTS_SHADE_UP_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
   'sow.succession': false,
   harden_off: false,
   transplant: false,
+  graft: false,
   pot_on: false,
   thin: false,
   support: false,
@@ -1155,6 +1265,79 @@ export const PUTS_SHADE_UP_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
  */
 export function putsShadeUp(family: TaskFamily): boolean {
   return PUTS_SHADE_UP_BY_FAMILY[family];
+}
+
+/**
+ * Which families call for the plant to be moved into another container.
+ *
+ * The captain settled it on 24 August 2026: "for a garden a user can swap
+ * containers if a task asks for it, such as transplanting or grafting". So the
+ * card that calls for the move is what offers it, and this is the one
+ * declaration of which cards those are.
+ *
+ * **Three of them, and each one moves the plant for a different reason.**
+ * Planting out takes a plant raised under cover and puts it in the ground it
+ * will grow in. Potting on takes a seedling that has outgrown what it is in and
+ * puts it in something larger, still under cover. A graft joins a scion to a
+ * rootstock, after which the one plant lives where the rootstock already is,
+ * which is why the destination on that card is a container something is already
+ * standing in rather than an empty one.
+ *
+ * **Everything else answers false, and the interesting rows are the two that
+ * look like moves and are not.** `harden_off` carries a plant outside for a few
+ * hours and carries it back in, so the plant sleeps where it slept; a run of
+ * fourteen of those that each asked where the plant now lives would be the
+ * product asking a question it already knows the answer to. `frost.protect` and
+ * `heat.protect` say "cover, move or otherwise protect", and the move they mean
+ * is a pot carried under a porch for one night rather than a plant given a new
+ * home; the card's own answer is a sheet over the bed, and `PUTS_SHADE_UP_BY_FAMILY`
+ * is where the fact it settles is declared.
+ *
+ * A total record and not a set, so it is the compile that refuses to forget one:
+ * a value added to `data/enums/task_family.yaml` has to state whether it moves
+ * the plant before `pnpm typecheck` passes. That is the same argument
+ * `WATERS_THE_PLANT_BY_FAMILY` and `PUTS_SHADE_UP_BY_FAMILY` above make, and it
+ * is the only one that holds: a set of the three that do is a set nobody is
+ * forced to revisit.
+ */
+export const MOVES_THE_PLANT_BY_FAMILY: Readonly<Record<TaskFamily, boolean>> = {
+  transplant: true,
+  pot_on: true,
+  graft: true,
+  // Everything else. See the note above for the two that read like moves.
+  harden_off: false,
+  'frost.protect': false,
+  'heat.protect': false,
+  'sow.indoor': false,
+  'sow.direct': false,
+  'sow.succession': false,
+  thin: false,
+  support: false,
+  'prune.pinch': false,
+  pollinate: false,
+  'light.adjust': false,
+  'water.outdoor': false,
+  'water.indoor': false,
+  'water.greenhouse': false,
+  'greenhouse.condition': false,
+  'greenhouse.vent': false,
+  'greenhouse.read': false,
+  harvest: false,
+  acquire: false,
+  'observe.confirm': false,
+  end_of_life: false,
+};
+
+/**
+ * Whether a job of this family calls for the plant to be moved.
+ *
+ * The reader beside the table, so nothing outside this file indexes it by hand.
+ *
+ * @param family - The family of the job on the surface.
+ * @returns True where the card offers the gardener somewhere to move the plant to.
+ */
+export function movesThePlant(family: TaskFamily): boolean {
+  return MOVES_THE_PLANT_BY_FAMILY[family];
 }
 
 /**
@@ -1214,6 +1397,7 @@ export const CONFIRMATION_GRACE_DAYS_BY_FAMILY: Readonly<Record<TaskFamily, numb
   'sow.indoor': 3,
   'sow.succession': 3,
   transplant: 3,
+  graft: 3,
   pot_on: 3,
   thin: 3,
   support: 3,
@@ -1323,6 +1507,10 @@ export const BASE_URGENCY_BY_FAMILY: Readonly<Record<TaskFamily, Urgency>> = {
   'sow.direct': 3,
   'sow.indoor': 3,
   transplant: 3,
+  // The same rung planting out sits on, because it is the same shape of job:
+  // a move with a comfortable window that costs a day of the season when it
+  // slips and nothing when it is done a morning later.
+  graft: 3,
   harvest: 3,
   // The design system draws the acquisition card at urgency 3, which is where
   // a closing window sits. That is what this is: the window closes on the day

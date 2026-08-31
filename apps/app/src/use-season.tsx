@@ -1,10 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type {
+  Container,
   Forecast,
   GardenSpace,
+  GreenhouseThermometer,
+  GreenhouseVentilation,
   Planting,
   ReadinessMark,
+  ShadeLevel,
   SpacePurpose,
   SupplyKind,
 } from '@trellis/domain';
@@ -13,29 +17,52 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   seasonFromWire,
   storedSeasonFrom,
+  withContainerAdded,
+  withContainerFilled,
   withContainerLabel,
+  withContainerQuantity,
+  withContainerResting,
+  withContainerSize,
+  withGreenhouseFitting,
   withPlanMovedSaid,
   withPlantingCount,
+  withPlantingMoved,
+  withRestedWhileAway,
+  withRestOffered,
   withSpaceName,
   withSpacePurpose,
+  withSpaceResting,
+  withSpaceSun,
+  withStillTending,
   withSupplyMarked,
   type Season,
 } from './day/season';
 import { SEASON_KEY } from './device-keys';
+import { useSettledJobs } from './record/provider';
 import type { WireSeededSeason } from './generated/seeded-season';
 import { withGrowth } from './season/grown';
 import { withObservations, type Observation } from './season/observed';
 import { withOneTimeJobs, type OneTimeJob } from './season/once';
+import { withPickingAnswers, type PickingAnswers } from './season/picking';
+import type { Removal } from './removal/ask';
+import { withoutRemoved } from './removal/gone';
+import type { ContainerSize } from './garden/edits';
 import {
+  recontainedSeason,
+  refittedSeason,
   reforecastSeason,
+  removedSeason,
+  repickedSeason,
   replannedSeason,
   resettledSeason,
   resownSeason,
   restagedSeason,
+  restedSeason,
   restockedSeason,
   reshadedSeason,
   rewateredSeason,
   reworkedSeason,
+  type ReplanInput,
 } from './season/replan';
 import { withStockings, type Stocking } from './season/stocked';
 import { forecastStillReaches, withSowings, type Sown } from './season/sown';
@@ -245,6 +272,22 @@ export interface SeasonHandle {
    */
   readonly settle: (jobs: readonly OneTimeJob[], today: string) => void;
   /**
+   * Records what the gardener's picking answers settled, and rebuilds the plan.
+   *
+   * The write behind the question that ends a crop nothing else can end. Three
+   * things reach the garden through it: how many trips out in a row found
+   * nothing to pick, the day the gardener last said there was more to come, and
+   * the crop being over. Until it existed nothing anywhere in the product could
+   * end a plant picked again and again, so two radish sowings from April 2027
+   * were still being watered and asked about in April 2028.
+   *
+   * The same two steps `sow` takes, in the same order and for the same reasons.
+   * See `season/picking.ts` and `repickedSeason`.
+   *
+   * `season/use-picking.ts` is the only caller.
+   */
+  readonly pick: (answers: readonly PickingAnswers[], today: string) => void;
+  /**
    * Records the day a plant was watered, and rebuilds the plan around it.
    *
    * The one write behind the largest family in the product. Both watering rules
@@ -305,6 +348,201 @@ export interface SeasonHandle {
    */
   readonly refreshForecast: (refreshed: RefreshedForecast) => void;
   /**
+   * Takes something out of the garden, and rebuilds the plan without it.
+   *
+   * The one write on this handle that makes a garden smaller, and the one the
+   * caller must not reach until the account has answered:
+   * `component-confirm-destructive.html` refuses an optimistic update here,
+   * because a deletion that stands on the phone and never reached the account is
+   * a garden that comes back on the next handset. See `removal/write.ts`, which
+   * is what waits, and `removal/use-removal.ts`, which is the only caller.
+   *
+   * The whole garden is replanned, for the reason adding a space replans the
+   * whole garden: the hour a week is the gardener's rather than the bed's. The
+   * stored forecast rather than a fresh one, for the reason `sow` takes one.
+   *
+   * The account is not one of the four here. Deleting it takes the session with
+   * it, and the third act of `performSignOut` is what clears this handset.
+   */
+  readonly remove: (removal: Removal, today: string) => void;
+  /**
+   * Rests one of the gardener's beds, or starts planning for it again.
+   *
+   * The captain settled it on 24 August 2026: a resting space generates nothing
+   * and spends none of the weekly time budget. Both halves are the engine's
+   * already, so this is the answer reaching it, and the plan is rebuilt across
+   * the whole garden because the hour a week is the gardener's rather than the
+   * bed's. See `garden/resting.ts` and `restedSeason`.
+   *
+   * One setter for both directions, because they are one answer to one question
+   * and the row that opens the screen is one press either way.
+   *
+   * The stored forecast rather than a fresh one, for the reason `sow` takes one.
+   */
+  readonly rest: (spaceId: string, since: string | null, today: string) => void;
+  /**
+   * Rests one thing in one of the gardener's beds, or starts planning for it
+   * again.
+   *
+   * The captain settled it on 25 August 2026: resting reaches a container as
+   * well as a bed, because a gardener who has finished with two of eight
+   * containers had no way to say so at all. `resolvePlantings` in the engine is
+   * the one seam behind it, so both halves the bed already has hold one level
+   * down: a plant in a resting container proposes nothing, and the weekly cap
+   * counts what was released, so none of the week is spent on it.
+   *
+   * The whole garden is rebuilt, for the reason resting a bed rebuilds it: the
+   * hour a week is the gardener's rather than the bed's, so work the container
+   * stops asking for is work the rest of the garden can now be offered.
+   *
+   * The bed's own answer is untouched. A bed whose every container is resting is
+   * not a resting bed; see `garden/resting.ts`.
+   */
+  readonly restContainer: (
+    spaceId: string,
+    containerId: string,
+    since: string | null,
+    today: string,
+  ) => void;
+  /**
+   * Rests every bed the gardener was still tending, because they have been away
+   * a whole growing season.
+   *
+   * The captain asked for it on 25 August 2026: the product can put a garden
+   * down itself where nobody has answered for a long time. `rest-while-away.ts`
+   * is the whole of the judgement, including where the threshold comes from, and
+   * it is deliberately not the same act as `rest` above: this rest is the
+   * product's rather than the gardener's, it leaves the product's own mark on
+   * each bed, and the same morning asks the gardener what they came back to.
+   *
+   * The whole garden in one call rather than one bed at a time, because that is
+   * one answer about the garden and one rebuild rather than one per bed.
+   *
+   * A garden where no bed moved leaves the season exactly as it stands and
+   * nothing is rebuilt, which is what makes this safe to run on the morning the
+   * gardener opens the app twice.
+   */
+  readonly restWhileAway: (spaceIds: readonly string[], today: string) => void;
+  /**
+   * Records that the product offered to rest a bed, on the day it offered.
+   *
+   * The plan is not rebuilt, because nothing about the garden moved: the offer
+   * is the product accounting for itself, and this is the day it did so. What it
+   * buys is that a gardener asked once is not asked again until another whole
+   * four weeks of silence have gone by. See `garden/offer-to-rest.ts`.
+   */
+  readonly sayRestOffered: (spaceId: string, today: string) => void;
+  /**
+   * Records that the gardener said they are still tending a bed the product
+   * offered to rest.
+   *
+   * A separate answer from the offer above, because only one of the two is the
+   * gardener's, and the plan is not rebuilt for the same reason: the bed was
+   * never rested, so nothing about it changed.
+   */
+  readonly sayStillTending: (spaceId: string, today: string) => void;
+  /**
+   * Records how much sun the gardener says one of their beds really gets.
+   *
+   * The plan is deliberately not rebuilt, and that is a fact about what reads
+   * this rather than a limit: no rule in `packages/task-engine` reads either
+   * column, and the crop shortlist, which does, reads it off the season every
+   * time it is drawn. A rebuild would replay the whole summer to produce the
+   * same plan.
+   *
+   * Both fields together, because onboarding writes both and a bed holding a
+   * figure and a word that disagree is a bed neither surface can state. See
+   * `withSpaceSun`.
+   */
+  readonly setSun: (spaceId: string, hours: number, shade: ShadeLevel) => void;
+  /**
+   * Records what the gardener has fitted in one of their greenhouses.
+   *
+   * Hardware arrives after the house does, and both fittings are read by the
+   * engine: a house with a thermometer gets the cautious end of the published
+   * rise because the gardener can correct it, and the ventilation answer is what
+   * the venting card tells them to open. So the plan is rebuilt. See
+   * `refittedSeason`.
+   */
+  readonly setFitting: (
+    spaceId: string,
+    fitted:
+      | { readonly thermometer: GreenhouseThermometer }
+      | { readonly ventilation: GreenhouseVentilation },
+    today: string,
+  ) => void;
+  /**
+   * Records how big one container really is, and rebuilds the plan around it.
+   *
+   * A depth decides which crops the bed can hold and a length and a width decide
+   * how many plants a sowing card hands out, so this is a change to what the
+   * garden can grow. See `recontainedSeason`.
+   */
+  readonly setContainerSize: (
+    spaceId: string,
+    containerId: string,
+    size: ContainerSize,
+    today: string,
+  ) => void;
+  /**
+   * Records how many containers one group stands for, and rebuilds the plan.
+   *
+   * A group of identical containers is one record with a count on it, so a
+   * gardener who takes one of two beds away changes this rather than removing
+   * anything. See `garden-containers.html` and `recontainedSeason`.
+   */
+  readonly setContainerCount: (
+    spaceId: string,
+    containerId: string,
+    quantity: number,
+    today: string,
+  ) => void;
+  /**
+   * Records whether one container already holds its fill, and rebuilds the plan.
+   *
+   * `fillVolume` in the engine raises no filling job for a container answering
+   * either way, so this is the one answer on that screen that can take a job off
+   * the gardener's list outright. See `recontainedSeason`.
+   */
+  readonly setContainerFilled: (
+    spaceId: string,
+    containerId: string,
+    filled: boolean,
+    today: string,
+  ) => void;
+  /**
+   * Adds one more thing to plant in, to a bed that already exists.
+   *
+   * The container arrives already carrying its identity, because the account is
+   * what mints one and the device writes down what it turned out to be called.
+   * The plan is rebuilt for the reason `setContainerSize` rebuilds it: there is
+   * more growing here than there was. See `recontainedSeason`.
+   *
+   * The plants the gardener says are already in it arrive with it rather than
+   * through `addPlanting`, because they are one fact about one bed and two calls
+   * would rebuild the plan twice, the first of them for a bed the product had
+   * just been told is empty. See `withContainerAdded`.
+   */
+  readonly addContainer: (added: AddedContainer) => void;
+  /**
+   * Records that a plant now stands in a different container, and rebuilds.
+   *
+   * The captain's instruction of 24 August 2026: a card that calls for a move
+   * offers the move, and everything downstream follows the crop to its new home.
+   * The rebuild is what makes that true rather than a claim: the container is
+   * what a watering depth is measured over, what the plant counts are drawn from
+   * and what the filling job is raised against, so a move that left the plan
+   * alone would go on watering the bed the plant has left. See
+   * `recontainedSeason`, which is the same rebuild every other change to what a
+   * space holds takes.
+   */
+  readonly movePlanting: (
+    spaceId: string,
+    plantingId: string,
+    containerId: string,
+    today: string,
+  ) => void;
+  /**
    * Records the day the plan-moved line was first said.
    *
    * The one value behind that line, and it moves one way: never said, then said
@@ -336,6 +574,26 @@ export interface AddedPlantings {
   readonly crops: ReadonlyMap<string, CropRecord>;
   /** A fresh forecast for the garden, reaching forward from today. */
   readonly forecast: Forecast;
+  /** Today, as the phone's own calendar states it. */
+  readonly today: string;
+}
+
+/** One more thing to plant in, and whatever the gardener says is already in it. */
+export interface AddedContainer {
+  /** Which of their spaces it is joining. */
+  readonly spaceId: string;
+  /** The container, already carrying the identity it was minted with. */
+  readonly container: Container;
+  /**
+   * What the gardener says is already growing in it, which is usually nothing.
+   *
+   * Already `active`, because a plant somebody can see is not a plant anybody is
+   * going to sow. `garden/already-growing.ts` holds that reading and what it
+   * costs.
+   */
+  readonly growing: readonly Planting[];
+  /** The curated record behind each of those crops, keyed by slug. */
+  readonly crops: ReadonlyMap<string, CropRecord>;
   /** Today, as the phone's own calendar states it. */
   readonly today: string;
 }
@@ -410,6 +668,24 @@ export function SeasonProvider({
   const [wire, setWire] = useState<WireSeededSeason | null>(null);
   const [reading, setReading] = useState(true);
   const [saveFailed, setSaveFailed] = useState(false);
+  // What the gardener has already finished with, which every rebuild below is
+  // handed. It is read here rather than folded, because it is an input to the
+  // plan and not part of it: the season is what this provider holds, and what
+  // was answered belongs to the log above it.
+  const settled = useSettledJobs();
+  // The same reading, through a ref, because a fold can run long after the
+  // render that handed it out. A forecast refresh is three attempts at a five
+  // second ceiling, and its two triggers are the day turning over and the app
+  // coming back to the gardener's hand, which is the moment a gardener answers
+  // the card they opened the app for; the hook that starts it calls back with
+  // the function it captured when the fetch began. A fold reading the render's
+  // own set would rebuild the plan as though that card were still open, and
+  // both guards that keep an answered card on the day it was released on read
+  // this one value. See `withoutTheCardsTakenBack` in `season/replan.ts`.
+  const answered = useRef(settled);
+  useEffect(() => {
+    answered.current = settled;
+  }, [settled]);
   // What was on the device when the app opened. Everything after it is a season
   // somebody wrote, which is the only thing worth storing again.
   const opened = useRef<WireSeededSeason | null>(null);
@@ -481,11 +757,15 @@ export function SeasonProvider({
   // this render was drawn with would plan against a garden that had already
   // moved on.
   const addSpace = (added: AddedSpace): void => {
-    setWire((current) => (current === null ? current : withSpace(current, added)));
+    setWire((current) =>
+      current === null ? current : withSpace(current, added, answered.current),
+    );
   };
 
   const addPlanting = (added: AddedPlantings): void => {
-    setWire((current) => (current === null ? current : withPlantings(current, added)));
+    setWire((current) =>
+      current === null ? current : withPlantings(current, added, answered.current),
+    );
   };
 
   // Folded in the same way, and this is the one where the fold does the work
@@ -494,7 +774,9 @@ export function SeasonProvider({
   // that crossed in an earlier tick has to be left alone here rather than moved
   // again. `withSowings` is what refuses it. See `season/sown.ts`.
   const sow = (sown: Sown, today: string): void => {
-    setWire((current) => (current === null ? current : withSown(current, sown, today)));
+    setWire((current) =>
+      current === null ? current : withSown(current, sown, today, answered.current),
+    );
   };
 
   // Folded in the same way, and for the reason `sow` is: the stockings were
@@ -502,7 +784,187 @@ export function SeasonProvider({
   // carrying the mark has to be left alone here rather than re-marked and
   // re-planned. `withStockings` is what hands the same season back.
   const stock = (stockings: readonly Stocking[], today: string): void => {
-    setWire((current) => (current === null ? current : withStocked(current, stockings, today)));
+    setWire((current) =>
+      current === null ? current : withStocked(current, stockings, today, answered.current),
+    );
+  };
+
+  // Folded in the same way, and for the reason `sow` is: the removal was decided
+  // from the season this render was drawn with, so a thing an earlier tick has
+  // already taken out has to leave the season alone here rather than be taken
+  // out twice. `withoutRemoved` is what hands the same season back.
+  const remove = (removal: Removal, today: string): void => {
+    setWire((current) =>
+      current === null ? current : withRemoved(current, removal, today, answered.current),
+    );
+  };
+
+  // Folded in the same way, and for the reason `sow` is: the answer was decided
+  // from the season this render was drawn with, so a bed an earlier tick has
+  // already rested has to leave the season alone here rather than be rested
+  // twice. `withSpaceResting` is what hands the same season back.
+  const rest = (spaceId: string, since: string | null, today: string): void => {
+    setWire((current) =>
+      current === null
+        ? current
+        : rebuiltAround(current, withSpaceResting(current, spaceId, since), today, restedSeason),
+    );
+  };
+
+  // Folded and rebuilt exactly as `rest` is, and through the same rebuild: what
+  // stops a container being planned for is a field on the container, and this is
+  // the plan being drawn on the garden as it now stands.
+  const restContainer = (
+    spaceId: string,
+    containerId: string,
+    since: string | null,
+    today: string,
+  ): void => {
+    setWire((current) =>
+      current === null
+        ? current
+        : rebuiltAround(
+            current,
+            withContainerResting(current, spaceId, containerId, since),
+            today,
+            restedSeason,
+          ),
+    );
+  };
+
+  // Folded and rebuilt exactly as `rest` is. `withRestedWhileAway` hands the
+  // same season back where no bed moved, which is what stops the morning back
+  // rebuilding the plan a second time when the app is opened again before lunch.
+  const restWhileAway = (spaceIds: readonly string[], today: string): void => {
+    setWire((current) => {
+      if (current === null) return current;
+      const rested = withRestedWhileAway(current, spaceIds, today);
+      return rested === current ? current : rebuiltAround(current, rested, today, restedSeason);
+    });
+  };
+
+  // No rebuild: the offer is the product accounting for itself and the garden
+  // did not move. Folded the same way so a second bed offered in the same tick
+  // keeps its own day too.
+  const sayRestOffered = (spaceId: string, today: string): void => {
+    setWire((current) => (current === null ? current : withRestOffered(current, spaceId, today)));
+  };
+
+  const sayStillTending = (spaceId: string, today: string): void => {
+    setWire((current) => (current === null ? current : withStillTending(current, spaceId, today)));
+  };
+
+  // No rebuild either, and for a different reason: no rule in the engine reads
+  // the sun, and the one surface that does reads it off the season each time it
+  // is drawn.
+  const setSun = (spaceId: string, hours: number, shade: ShadeLevel): void => {
+    setWire((current) =>
+      current === null ? current : withSpaceSun(current, spaceId, hours, shade),
+    );
+  };
+
+  const setFitting = (
+    spaceId: string,
+    fitted:
+      | { readonly thermometer: GreenhouseThermometer }
+      | { readonly ventilation: GreenhouseVentilation },
+    today: string,
+  ): void => {
+    setWire((current) =>
+      current === null
+        ? current
+        : rebuiltAround(
+            current,
+            withGreenhouseFitting(current, spaceId, fitted),
+            today,
+            refittedSeason,
+          ),
+    );
+  };
+
+  const setContainerSize = (
+    spaceId: string,
+    containerId: string,
+    size: ContainerSize,
+    today: string,
+  ): void => {
+    setWire((current) =>
+      current === null
+        ? current
+        : rebuiltAround(
+            current,
+            withContainerSize(current, spaceId, containerId, size),
+            today,
+            recontainedSeason,
+          ),
+    );
+  };
+
+  const setContainerCount = (
+    spaceId: string,
+    containerId: string,
+    quantity: number,
+    today: string,
+  ): void => {
+    setWire((current) =>
+      current === null
+        ? current
+        : rebuiltAround(
+            current,
+            withContainerQuantity(current, spaceId, containerId, quantity),
+            today,
+            recontainedSeason,
+          ),
+    );
+  };
+
+  const setContainerFilled = (
+    spaceId: string,
+    containerId: string,
+    filled: boolean,
+    today: string,
+  ): void => {
+    setWire((current) =>
+      current === null
+        ? current
+        : rebuiltAround(
+            current,
+            withContainerFilled(current, spaceId, containerId, filled),
+            today,
+            recontainedSeason,
+          ),
+    );
+  };
+
+  const addContainer = (added: AddedContainer): void => {
+    setWire((current) =>
+      current === null
+        ? current
+        : rebuiltAround(
+            current,
+            withContainerAdded(current, added.spaceId, added.container, added.growing, added.crops),
+            added.today,
+            recontainedSeason,
+          ),
+    );
+  };
+
+  const movePlanting = (
+    spaceId: string,
+    plantingId: string,
+    containerId: string,
+    today: string,
+  ): void => {
+    setWire((current) =>
+      current === null
+        ? current
+        : rebuiltAround(
+            current,
+            withPlantingMoved(current, spaceId, plantingId, containerId),
+            today,
+            recontainedSeason,
+          ),
+    );
   };
 
   // Folded in the same way, so a gardener who marks two cards inside one tick
@@ -523,7 +985,9 @@ export function SeasonProvider({
   // already moved on has to be left alone here rather than moved twice.
   // `withObservations` is what refuses it. See `season/observed.ts`.
   const observe = (observations: readonly Observation[], today: string): void => {
-    setWire((current) => (current === null ? current : withObserved(current, observations, today)));
+    setWire((current) =>
+      current === null ? current : withObserved(current, observations, today, answered.current),
+    );
   };
 
   // Folded in the same way, and for the reason `observe` is: the work was read
@@ -531,7 +995,9 @@ export function SeasonProvider({
   // moved has to be left alone here rather than moved twice. `withWorkDone` is
   // what refuses it. See `season/worked.ts`.
   const work = (done: readonly WorkDone[], today: string): void => {
-    setWire((current) => (current === null ? current : withWorked(current, done, today)));
+    setWire((current) =>
+      current === null ? current : withWorked(current, done, today, answered.current),
+    );
   };
 
   // Folded in the same way, and for the reason `stock` is: the jobs were read
@@ -539,7 +1005,21 @@ export function SeasonProvider({
   // recorded has to be left alone here rather than re-recorded and re-planned.
   // `withOneTimeJobs` is what hands the same season back. See `season/once.ts`.
   const settle = (jobs: readonly OneTimeJob[], today: string): void => {
-    setWire((current) => (current === null ? current : withSettled(current, jobs, today)));
+    setWire((current) =>
+      current === null ? current : withSettled(current, jobs, today, answered.current),
+    );
+  };
+
+  // Folded in the same way, and for the reason `settle` is: the answers were read
+  // off the season this render was drawn with, so a plant an earlier tick already
+  // moved has to be left alone here rather than moved twice. `withPickingAnswers`
+  // is what hands the same season back, and every figure it writes is the settled
+  // one rather than a step, so a log read twice lands in one place. See
+  // `season/picking.ts`.
+  const pick = (answers: readonly PickingAnswers[], today: string): void => {
+    setWire((current) =>
+      current === null ? current : withPicked(current, answers, today, answered.current),
+    );
   };
 
   // Folded in the same way, and for the reason `settle` is: the waterings were
@@ -549,7 +1029,9 @@ export function SeasonProvider({
   // `withWatering` in the domain only ever moves the day forward. See
   // `season/watered.ts`.
   const water = (waterings: readonly Watering[], today: string): void => {
-    setWire((current) => (current === null ? current : withWatered(current, waterings, today)));
+    setWire((current) =>
+      current === null ? current : withWatered(current, waterings, today, answered.current),
+    );
   };
 
   // Folded in the same way, and for the reason `water` is: the cover jobs were
@@ -559,7 +1041,9 @@ export function SeasonProvider({
   // `withShadeUp` in the domain only ever moves the day forward. See
   // `season/shaded.ts`.
   const shade = (shadings: readonly Shading[], today: string): void => {
-    setWire((current) => (current === null ? current : withShaded(current, shadings, today)));
+    setWire((current) =>
+      current === null ? current : withShaded(current, shadings, today, answered.current),
+    );
   };
 
   // Folded in the same way, so a plant crossing a stage in the same tick a
@@ -573,7 +1057,9 @@ export function SeasonProvider({
   // plan is a function of the whole season, and a fetch takes long enough that
   // the gardener can have answered something while it was in the air.
   const refreshForecast = (refreshed: RefreshedForecast): void => {
-    setWire((current) => (current === null ? current : withForecast(current, refreshed)));
+    setWire((current) =>
+      current === null ? current : withForecast(current, refreshed, answered.current),
+    );
   };
 
   // Folded in the same way, though this one is a date rather than a garden: the
@@ -595,6 +1081,18 @@ export function SeasonProvider({
         setPurpose,
         setSpaceName,
         setContainerLabel,
+        rest,
+        restContainer,
+        restWhileAway,
+        sayRestOffered,
+        sayStillTending,
+        setSun,
+        setFitting,
+        setContainerSize,
+        setContainerCount,
+        setContainerFilled,
+        addContainer,
+        movePlanting,
         setCount,
         addSpace,
         addPlanting,
@@ -604,8 +1102,10 @@ export function SeasonProvider({
         observe,
         work,
         settle,
+        pick,
         water,
         shade,
+        remove,
         grow,
         refreshForecast,
         sayPlanMoved,
@@ -624,7 +1124,11 @@ export function SeasonProvider({
  * @param added - The space, its crops, a fresh forecast and today.
  * @returns The season to store.
  */
-function withSpace(current: WireSeededSeason, added: AddedSpace): WireSeededSeason {
+function withSpace(
+  current: WireSeededSeason,
+  added: AddedSpace,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
   return replannedSeason({
     wire: current,
     spaces: [...current.spaces, added.space],
@@ -634,6 +1138,7 @@ function withSpace(current: WireSeededSeason, added: AddedSpace): WireSeededSeas
     crops: new Map([...Object.entries(current.crops), ...added.crops]),
     forecast: added.forecast,
     today: added.today,
+    answered,
     added: { noun: 'space', count: 1 },
   });
 }
@@ -654,7 +1159,11 @@ function withSpace(current: WireSeededSeason, added: AddedSpace): WireSeededSeas
  * @param added - The plants, their records, a fresh forecast and today.
  * @returns The season to store.
  */
-function withPlantings(current: WireSeededSeason, added: AddedPlantings): WireSeededSeason {
+function withPlantings(
+  current: WireSeededSeason,
+  added: AddedPlantings,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
   const spaces = current.spaces.map((space) =>
     space.id === added.spaceId
       ? { ...space, plantings: [...space.plantings, ...added.plantings] }
@@ -667,6 +1176,7 @@ function withPlantings(current: WireSeededSeason, added: AddedPlantings): WireSe
     crops: new Map([...Object.entries(current.crops), ...added.crops]),
     forecast: added.forecast,
     today: added.today,
+    answered,
     added: { noun: 'plant', count: added.plantings.length },
   });
 }
@@ -691,7 +1201,12 @@ function withPlantings(current: WireSeededSeason, added: AddedPlantings): WireSe
  * @param today - Today, as the phone's own calendar states it.
  * @returns The season to store.
  */
-function withSown(current: WireSeededSeason, sown: Sown, today: string): WireSeededSeason {
+function withSown(
+  current: WireSeededSeason,
+  sown: Sown,
+  today: string,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
   const planted = withSowings(current, sown);
   if (planted === current || !forecastStillReaches(planted, today)) return planted;
   return resownSeason({
@@ -700,6 +1215,7 @@ function withSown(current: WireSeededSeason, sown: Sown, today: string): WireSee
     crops: new Map(Object.entries(planted.crops)),
     forecast: planted.forecast,
     today,
+    answered,
   });
 }
 
@@ -725,6 +1241,7 @@ function withStocked(
   current: WireSeededSeason,
   stockings: readonly Stocking[],
   today: string,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const stocked = withStockings(current, stockings);
   if (stocked === current || !forecastStillReaches(stocked, today)) return stocked;
@@ -734,6 +1251,7 @@ function withStocked(
     crops: new Map(Object.entries(stocked.crops)),
     forecast: stocked.forecast,
     today,
+    answered,
   });
 }
 
@@ -760,6 +1278,7 @@ function withObserved(
   current: WireSeededSeason,
   observations: readonly Observation[],
   today: string,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const moved = withObservations(current, observations);
   if (moved === current || !forecastStillReaches(moved, today)) return moved;
@@ -769,6 +1288,7 @@ function withObserved(
     crops: new Map(Object.entries(moved.crops)),
     forecast: moved.forecast,
     today,
+    answered,
   });
 }
 
@@ -796,6 +1316,7 @@ function withWorked(
   current: WireSeededSeason,
   done: readonly WorkDone[],
   today: string,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const moved = withWorkDone(current, done);
   if (moved === current || !forecastStillReaches(moved, today)) return moved;
@@ -805,6 +1326,7 @@ function withWorked(
     crops: new Map(Object.entries(moved.crops)),
     forecast: moved.forecast,
     today,
+    answered,
   });
 }
 
@@ -832,6 +1354,7 @@ function withSettled(
   current: WireSeededSeason,
   jobs: readonly OneTimeJob[],
   today: string,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const settled = withOneTimeJobs(current, jobs);
   if (settled === current || !forecastStillReaches(settled, today)) return settled;
@@ -841,6 +1364,45 @@ function withSettled(
     crops: new Map(Object.entries(settled.crops)),
     forecast: settled.forecast,
     today,
+    answered,
+  });
+}
+
+/**
+ * The season with everything the picking answers settled on it, and the plan
+ * rebuilt around it.
+ *
+ * The same two steps `withSettled` takes, and the second is allowed to fail to
+ * happen for the same reason: what the gardener answered is a fact about a day
+ * that has already happened and survives whatever else is true, while a rebuild
+ * needs weather reaching forward from today. A season whose forecast has run out
+ * therefore comes back with the answers on the plants and its old plan still
+ * standing, and the next fresh forecast rebuilds around it.
+ *
+ * Nothing to do leaves the season exactly as it was, which is what stops a write
+ * and a rebuild firing on an answer that settled nothing. That is every answer
+ * about a job that is not a picking and is not the question.
+ *
+ * @param current - The season as it stands.
+ * @param answers - What the answer log says about picking each plant.
+ * @param today - Today, as the phone's own calendar states it.
+ * @returns The season to store.
+ */
+function withPicked(
+  current: WireSeededSeason,
+  answers: readonly PickingAnswers[],
+  today: string,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
+  const picked = withPickingAnswers(current, answers);
+  if (picked === current || !forecastStillReaches(picked, today)) return picked;
+  return repickedSeason({
+    wire: picked,
+    spaces: picked.spaces,
+    crops: new Map(Object.entries(picked.crops)),
+    forecast: picked.forecast,
+    today,
+    answered,
   });
 }
 
@@ -869,6 +1431,7 @@ function withWatered(
   current: WireSeededSeason,
   waterings: readonly Watering[],
   today: string,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const watered = withWaterings(current, waterings);
   if (watered === current || !forecastStillReaches(watered, today)) return watered;
@@ -878,6 +1441,7 @@ function withWatered(
     crops: new Map(Object.entries(watered.crops)),
     forecast: watered.forecast,
     today,
+    answered,
   });
 }
 
@@ -903,6 +1467,7 @@ function withShaded(
   current: WireSeededSeason,
   shadings: readonly Shading[],
   today: string,
+  answered: ReadonlySet<string>,
 ): WireSeededSeason {
   const shaded = withShadings(current, shadings);
   if (shaded === current || !forecastStillReaches(shaded, today)) return shaded;
@@ -912,6 +1477,7 @@ function withShaded(
     crops: new Map(Object.entries(shaded.crops)),
     forecast: shaded.forecast,
     today,
+    answered,
   });
 }
 
@@ -927,13 +1493,18 @@ function withShaded(
  * @param refreshed - The fresh forecast and today.
  * @returns The season to store.
  */
-function withForecast(current: WireSeededSeason, refreshed: RefreshedForecast): WireSeededSeason {
+function withForecast(
+  current: WireSeededSeason,
+  refreshed: RefreshedForecast,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
   return reforecastSeason({
     wire: current,
     spaces: current.spaces,
     crops: new Map(Object.entries(current.crops)),
     forecast: refreshed.forecast,
     today: refreshed.today,
+    answered,
   });
 }
 
@@ -961,4 +1532,78 @@ export function useSeasonStore(): SeasonHandle {
   const handle = useContext(SeasonContext);
   if (handle === null) throw new Error('useSeasonStore outside SeasonProvider.');
   return handle;
+}
+
+/**
+ * The season with one thing out of the garden, and the plan rebuilt without it.
+ *
+ * The same two steps `withStocked` takes, and the second is allowed not to
+ * happen for the same reason: what the gardener took out is a fact about their
+ * garden and survives whatever else is true, while a rebuild needs weather
+ * reaching forward from today. A season whose forecast has run out therefore
+ * comes back smaller with its old plan still standing, and the next fresh
+ * forecast rebuilds around it.
+ *
+ * Nothing to take out leaves the season exactly as it was, which is what stops a
+ * write and a rebuild firing on a thing the garden had already lost.
+ *
+ * @param current - The season as it stands.
+ * @param removal - What the gardener took out.
+ * @param today - Today, as the phone's own calendar states it.
+ * @param answered - The jobs the gardener has already settled.
+ * @returns The season to store.
+ */
+function withRemoved(
+  current: WireSeededSeason,
+  removal: Removal,
+  today: string,
+  answered: ReadonlySet<string>,
+): WireSeededSeason {
+  const left = withoutRemoved(current, removal);
+  if (left === current || !forecastStillReaches(left, today)) return left;
+  return removedSeason({
+    wire: left,
+    spaces: left.spaces,
+    crops: new Map(Object.entries(left.crops)),
+    forecast: left.forecast,
+    today,
+    answered,
+  });
+}
+
+/**
+ * The season with one change folded in, and the plan drawn on the garden that
+ * change made.
+ *
+ * The two steps every write on this road takes, and the second is allowed not to
+ * happen for the reason `withRemoved` states: what the gardener answered is a
+ * fact about their garden and survives whatever else is true, while a rebuild
+ * needs weather reaching forward from today. A season whose forecast has run out
+ * therefore keeps the answer and keeps its old plan, and the next fresh forecast
+ * rebuilds around it.
+ *
+ * A change that changed nothing hands the same season back, which is what stops
+ * a write and a rebuild firing on an answer the garden already held.
+ *
+ * @param current - The season as it stands.
+ * @param changed - The same season with the gardener's answer folded in.
+ * @param today - Today, as the phone's own calendar states it.
+ * @param rebuild - Which of the rebuilds in `season/replan.ts` this cause takes.
+ * @returns The season to store.
+ */
+function rebuiltAround(
+  current: WireSeededSeason,
+  changed: WireSeededSeason,
+  today: string,
+  rebuild: (input: ReplanInput) => WireSeededSeason,
+): WireSeededSeason {
+  if (changed === current || !forecastStillReaches(changed, today)) return changed;
+  return rebuild({
+    wire: changed,
+    spaces: changed.spaces,
+    crops: new Map(Object.entries(changed.crops)),
+    forecast: changed.forecast,
+    today,
+    answered: new Set<string>(),
+  });
 }

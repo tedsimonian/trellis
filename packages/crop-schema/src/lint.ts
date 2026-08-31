@@ -1086,19 +1086,67 @@ function underCoverOnlyGate(condition: CropStage['entry_condition']): boolean {
   );
 }
 
-/** Every propagation method the record claims needs the fields that method uses. */
-function checkPropagationCompleteness(record: CropRecord, push: Push): void {
+/**
+ * What a record has to publish before it may claim it can be sown where it will
+ * grow.
+ *
+ * Both figures are refused here rather than allowed for downstream, and the
+ * standing spacing is the one worth explaining, because the record beside it in
+ * `sowDirectCopy` takes the opposite treatment and the difference is the point.
+ *
+ * A crop that publishes no germination minimum gets a template of its own,
+ * `sow.direct.open_window_unread`, which is the same job with the figure and the
+ * half-sentence stating it removed. That variant is right there because the
+ * absence is real: eight of the thirty-five records publish no minimum, no
+ * consulted source states one for those crops, and a sowing still stands
+ * honestly on the calendar without it.
+ *
+ * A standing spacing is not that. All thirty-five records publish it, every
+ * source that names a crop names it, and it is the one spacing figure this
+ * product ever states to anybody. It is also not decoration on the direct
+ * sowing card: the body is "Sow thinly ... then thin the seedlings to
+ * {spacing} apart" and the instruction repeats it, so a direct sowing without
+ * it is a row of seed the product cannot say what to thin to. It is load
+ * bearing past the card as well, since `plantCountFor` derives how many plants
+ * a container holds from it and `ruleThin` has nothing to ask for without it.
+ *
+ * So the two ways of getting it wrong are not equivalent. A template variant
+ * would let the record exist and stay silent about the thinning; this refuses to
+ * let the record exist at all, which is right where the figure is always
+ * curatable and is what the rest of the product counts with. It costs no data
+ * change, because every record already satisfies it.
+ *
+ * What it closes is the silence itself. `spacing` is a required slot on both
+ * direct sowing templates, so a record omitting the figure produced a candidate
+ * `rejectForMissingSlots` dropped: the crop was chosen, no sowing card was ever
+ * offered, and there was no Done to press. Nothing surfaces a validator
+ * rejection to a gardener, so it was silent in both directions.
+ */
+function checkDirectSowFields(record: CropRecord, push: Push): void {
   const { sowing } = record;
-  const methods = new Set(sowing.propagation_methods);
+  if (!sowing.propagation_methods.includes('direct_sow')) return;
 
-  if (methods.has('direct_sow') && sowing.sow_outdoor_weeks_relative_to_last_frost === undefined) {
+  if (sowing.sow_outdoor_weeks_relative_to_last_frost === undefined) {
     push(
       'propagation-completeness',
       'sowing.sow_outdoor_weeks_relative_to_last_frost',
       'The crop can be direct sown but states no outdoor sowing window, so no sow.direct task can be generated.',
     );
   }
-  if (!methods.has('sow_indoor_transplant')) return;
+  if (sowing.spacing_in_row_cm === undefined) {
+    push(
+      'propagation-completeness',
+      'sowing.spacing_in_row_cm',
+      'The crop can be direct sown but states no standing spacing, which both direct sowing templates require and both state twice, so every sow.direct candidate would be dropped by the validator and the crop would be chosen and never sown.',
+    );
+  }
+}
+
+/** Every propagation method the record claims needs the fields that method uses. */
+function checkPropagationCompleteness(record: CropRecord, push: Push): void {
+  const { sowing } = record;
+  checkDirectSowFields(record, push);
+  if (!sowing.propagation_methods.includes('sow_indoor_transplant')) return;
 
   if (sowing.sow_indoor_weeks_before_transplant === undefined) {
     push(

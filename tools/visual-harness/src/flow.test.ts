@@ -174,6 +174,27 @@ function documents(flow: string): { config: unknown; commands: unknown } {
 }
 
 /**
+ * Every text a flow waits for, read back through the YAML.
+ *
+ * A matcher is escaped twice on its way into a flow: once for the regular
+ * expression, and once by the double-quoted scalar it is written into. Reading
+ * it back undoes the second, so a test comparing against the first is comparing
+ * against what Maestro will really be handed.
+ *
+ * @param flow - The generated text.
+ * @returns The `extendedWaitUntil` matchers, in the order they are written.
+ */
+function waits(flow: string): readonly string[] {
+  const { commands } = documents(flow);
+  if (!Array.isArray(commands)) return [];
+  return commands.flatMap((item: unknown) => {
+    const wait = (item as { extendedWaitUntil?: { visible?: { text?: unknown } } } | null)
+      ?.extendedWaitUntil;
+    return typeof wait?.visible?.text === 'string' ? [wait.visible.text] : [];
+  });
+}
+
+/**
  * The part of a flow that presses one of the surface's own steps.
  *
  * The generator heads each one with a comment naming the step, which is what a
@@ -326,9 +347,12 @@ describe('a generated flow', () => {
   });
 
   it('waits for the words only this surface draws', () => {
-    expect(flow('place', 'dark')).toContain(
-      `text: "(?i).*${literal(surface('place').drawnWhen)}.*"`,
-    );
+    // Read back through the YAML rather than out of the string: a name carrying
+    // a regular-expression character is escaped once for the matcher and again
+    // by the double-quoted scalar it is written into, so comparing against the
+    // matcher alone would be asserting the wrong half of the escaping.
+    const drawn = surface('place').drawnWhen;
+    expect(waits(flow('place', 'dark'))).toContain(`(?i).*${literal(drawn)}.*`);
   });
 
   it('proves a destination is the current one where the surface is a destination', () => {

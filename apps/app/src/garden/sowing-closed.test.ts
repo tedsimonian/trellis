@@ -33,6 +33,17 @@ const INSIDE_THE_MELON_WINDOW = '2027-05-04';
 /** A day well past it, and the day the Garden tab was measured saying otherwise. */
 const HALLOWEEN = '2027-10-31';
 
+/**
+ * The day these plants were chosen, which is before every window named here.
+ *
+ * A gardener who chooses a crop **after** its last window has shut is insisting,
+ * and from 25 August 2026 the engine honours that by offering the sowing from
+ * the day they chose it. So this judgement has to stay silent about that plant,
+ * and every plant here that is meant to lose a window has to have been chosen
+ * while one was still open. The kale's is the earliest, in February.
+ */
+const CHOSEN_IN_JANUARY = '2027-01-05';
+
 /** One planned planting of a crop, in a bed of the given exposure. */
 function plantingOf(
   slug: string,
@@ -40,6 +51,7 @@ function plantingOf(
     readonly status?: 'planned' | 'active';
     readonly source?: 'seed' | 'seedling';
     readonly exposure?: 'outdoor' | 'indoor';
+    readonly chosenOn?: string;
   } = {},
 ) {
   const space = gardenSpaceOf({
@@ -51,6 +63,7 @@ function plantingOf(
         container: DEEP_BED.id,
         crop: slug,
         id: `planting-${slug}`,
+        chosenOn: overrides.chosenOn ?? CHOSEN_IN_JANUARY,
         source: overrides.source ?? 'seed',
         status: overrides.status ?? 'planned',
       },
@@ -105,6 +118,13 @@ describe('a chosen plant whose every way of starting has run out', () => {
     // Both sowing rules take a planting only where its source is seed, so a
     // sowing window is not a fact about a bought courgette at all.
     expect(closedOn('cantaloupe', HALLOWEEN, { source: 'seedling' })).toBeNull();
+  });
+
+  it('says nothing about a plant the gardener chose after the door had shut', () => {
+    // `Grow it anyway` is a real control, so that plant is offered its sowing
+    // from the day it was chosen. A chip reading `Past its sowing window` would
+    // stand on the Garden tab arguing with the card on the Tasks screen.
+    expect(closedOn('cantaloupe', HALLOWEEN, { chosenOn: '2027-10-30' })).toBeNull();
   });
 
   it('says nothing about a crop the catalogue has no record for', () => {

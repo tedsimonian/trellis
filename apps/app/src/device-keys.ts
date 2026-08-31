@@ -8,11 +8,9 @@
  *
  * **The two owners are the whole rule.** A `gardener` key holds something one
  * person told the product, or something built from what they told it: their
- * season, their answers, what they own, what has been sent, and the two unit
- * settings, which are `profiles.length_unit_system` and
- * `profiles.temperature_unit` kept on the device until the slice that first
- * writes them at run time exists. A `handset` key describes this phone rather
- * than the person holding it, so it survives a sign-out and is right for
+ * season, their answers, what they own, what has been sent, and the copy of the
+ * two unit settings the account holds. A `handset` key describes this phone
+ * rather than the person holding it, so it survives a sign-out and is right for
  * whoever signs in next.
  *
  * **The signed-in Supabase session is not in this list.** Its key is named by
@@ -111,13 +109,70 @@ export const OUTBOX_KEY = 'trellis.outbox.v1';
 export const MEASURED_CELLS_KEY = 'trellis.measured-cells.v1';
 
 /**
- * Where the two unit settings are kept.
+ * Where the city a new bed is planned against is kept.
  *
- * A stored shape that changes gets a new key rather than a migration, because the
- * value is a preference a gardener can restate in one tap and not data worth
- * rescuing.
+ * The gardener's, because it is the one place they said they garden in. Version
+ * 1, and a shape that changes gets a version 2 rather than a migration: throwing
+ * this away puts the city back to the one the garden itself is in, which is
+ * where it stands before a gardener has ever changed it. See `you/city.ts`.
+ *
+ * **It is not on the account yet, and that is named rather than excused.** The
+ * account has no column for it and no write path, so a city changed on one
+ * handset is not read back on another and a reinstall reads the garden's own
+ * place again. The bed already written keeps its own city either way, which is
+ * the half of the captain's decision the account does hold.
+ */
+export const ACCOUNT_CITY_KEY = 'trellis.account-city.v1';
+
+/**
+ * Where the copy of the two unit settings is kept.
+ *
+ * A copy and not the answer. `profiles.length_unit_system` and
+ * `profiles.temperature_unit` are where the choice lives, because the server
+ * renders every notification from them; this is what the app draws with before
+ * the account has answered, and it is what lets a phone with no signal still
+ * write a number in the scale its owner reads.
+ *
+ * A stored shape that changes gets a new key rather than a migration, because
+ * the value is a copy of something the account will state again.
  */
 export const UNIT_PREFERENCES_KEY = 'trellis.unit-preferences.v1';
+
+/**
+ * Where a press the account has not heard yet is kept.
+ *
+ * The gardener's, and it is deliberately not the key above it. That one is a
+ * copy of what the account holds, and this is an answer on its way there: a
+ * gardener presses a unit row standing over a bed with no signal, and the press
+ * has to be a fact on this phone until a bar of signal comes back. Holding it in
+ * the copy instead would make the copy claim the account had taken something it
+ * had never heard, which is the split brain the account settings exist to
+ * remove.
+ *
+ * It is the same split `ANSWER_LOG_KEY` and `OUTBOX_KEY` keep one level up,
+ * with the log's own half already covered by the row on the screen: what is
+ * here is the transport bookkeeping, and it is emptied the moment the account
+ * says it has the answer.
+ *
+ * Version 1, and a shape that changes gets a version 2 rather than a migration.
+ * Throwing this away costs one press, which is exactly what the store lost
+ * before this key existed.
+ */
+export const UNIT_PRESS_KEY = 'trellis.unit-press.v1';
+
+/**
+ * Where the record of the gardener's last visit is kept.
+ *
+ * The last day the app was opened, and the absence the day is speaking for. The
+ * gardener's, because it is a fact about their own visits: the next person to
+ * sign in on this handset has never been away from this garden, and counting
+ * them as having been would be the product inventing an absence.
+ *
+ * Version 1, and a shape that changes gets a version 2 rather than a migration.
+ * Throwing this away costs one sentence on one morning, which is a sentence
+ * about a gap the record can no longer measure anyway.
+ */
+export const AWAY_KEY = 'trellis.away.v1';
 
 /**
  * Where the chosen theme is kept.
@@ -129,16 +184,59 @@ export const UNIT_PREFERENCES_KEY = 'trellis.unit-preferences.v1';
 export const THEME_CHOICE_KEY = 'trellis.theme-choice.v1';
 
 /**
+ * Where the answer about being overruled by bright light is kept.
+ *
+ * Beside the theme and owned by the same side of the line, because it is an
+ * answer about this phone's own behaviour rather than about the gardener: it
+ * says whether the light falling on this handset may take the palette off the
+ * setting above it. Version 1, and a shape that changes gets a new key rather
+ * than a migration, for the reason the two beside it give.
+ */
+export const BRIGHT_LIGHT_KEY = 'trellis.bright-light.v1';
+
+/**
+ * Where the name this installation is measured under is kept.
+ *
+ * The handset's, and the two reasons are worth keeping apart.
+ *
+ * The first is what it is. It names an installation of this app rather than a
+ * person: it is drawn from nothing the gardener told the product, it is not
+ * derived from the account, and two gardeners who sign in on one handset one
+ * after the other are measured under it as one installation, which is what the
+ * word means and is less than a per-person name would say rather than more.
+ *
+ * The second is what has to stay true when an account goes. `purge_profile` is
+ * the one act in this product that deletes anything, and what it deletes is a
+ * gardener's whole account. The measurements this name sits on have to survive
+ * that carrying nobody, so the name must not be reachable from anything the
+ * deletion removes and must not be removed with it. A `gardener` key would fail
+ * both halves: it is cleared by `forgetGardenerState`, so the next launch would
+ * mint a second name and the record of one installation would read as two.
+ *
+ * Version 1, and a shape that changes gets a version 2 rather than a migration.
+ * Throwing this away costs one installation being counted as two, which is the
+ * cheapest thing on this list to lose.
+ */
+export const ANALYTICS_INSTALLATION_KEY = 'trellis.installation.v1';
+
+/**
  * Every key, with its owner.
  *
  * The unit settings are the one classification worth stating outright: they read
- * as a phone setting and are not one. They are account settings by scope, which
- * is what design system amendment A6 means by account, and they land in two
- * `profiles` columns, so they leave with the gardener who chose them.
+ * as a phone setting and are not one. They are the gardener's, they live in two
+ * `profiles` columns, and what is here is a copy of those. Clearing the copy on
+ * sign out costs nothing, because the next sign in reads the choice back off the
+ * account; before the account held it, signing out erased it.
  *
  * The theme is the other way round. Nothing in `profiles` records it, and the
  * palette is decided by measured illuminance rather than by taste, so the choice
- * is an override of this phone's own behaviour and belongs to the phone.
+ * is an override of this phone's own behaviour and belongs to the phone. The
+ * bright-light answer is the same fact one step further out: it says whether
+ * that measurement is allowed to decide anything on this handset at all.
+ *
+ * The installation's name is the handset's for a reason of its own, and it is
+ * the one entry here where the classification is load bearing rather than tidy.
+ * See its own note above.
  */
 export const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: SEASON_KEY, owner: 'gardener' },
@@ -146,8 +244,13 @@ export const DEVICE_KEYS: readonly DeviceKey[] = [
   { key: GARDEN_IDENTITIES_KEY, owner: 'gardener' },
   { key: OUTBOX_KEY, owner: 'gardener' },
   { key: MEASURED_CELLS_KEY, owner: 'gardener' },
+  { key: ACCOUNT_CITY_KEY, owner: 'gardener' },
   { key: UNIT_PREFERENCES_KEY, owner: 'gardener' },
+  { key: UNIT_PRESS_KEY, owner: 'gardener' },
+  { key: AWAY_KEY, owner: 'gardener' },
   { key: THEME_CHOICE_KEY, owner: 'handset' },
+  { key: BRIGHT_LIGHT_KEY, owner: 'handset' },
+  { key: ANALYTICS_INSTALLATION_KEY, owner: 'handset' },
 ];
 
 /** Everything one gardener told this phone, which a sign-out takes away. */

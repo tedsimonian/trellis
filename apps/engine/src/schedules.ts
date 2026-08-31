@@ -1,55 +1,226 @@
 import process from 'node:process';
 
+import { loadEngineEnv } from './env.js';
+
 /**
- * Which environment the two hourly crons are stood down in.
+ * Which environments the two hourly crons are stood down in.
  *
- * Production, and the word is Vercel's own rather than one this repository
- * invents. `VERCEL_ENV` is set by the platform on every deployment it makes: it
- * reads `production` on the production deployment, `preview` on a branch one,
- * `development` under `vercel dev`, and is absent under `pnpm engine:dev`,
- * which is what `inngest-cli dev` attaches to and where the pipeline is
- * actually being proved.
+ * The words are Vercel's own rather than ones this repository invents. The
+ * platform sets `VERCEL_ENV` on every deployment it makes, reading `production`
+ * on the production deployment, `preview` on every branch one and `development`
+ * under `vercel dev`, and it sets `VERCEL_TARGET_ENV` beside it holding the same
+ * three words or the name of a custom environment. Neither is set under `pnpm
+ * engine:dev`, which is what `inngest-cli dev` attaches to and where the
+ * pipeline is actually being proved.
  *
- * That name is also the axis the platform scopes environment variables on, so
- * the deployment this stands down is exactly the deployment Vercel hands the
- * production Supabase credentials to. The condition and the database it is
- * about therefore cannot drift apart, which no other signal available here can
- * promise.
+ * That pair is also the axis the platform scopes environment variables on, so a
+ * name written here is exactly the set of deployments Vercel hands one set of
+ * values to: production is the deployment holding the production Supabase
+ * credentials, and preview is the one it hands none. A name and the database it
+ * is about therefore cannot drift apart, which no other signal available here
+ * can promise.
  *
- * It reads those three values and nothing else. A custom environment, which is
- * what a push to `develop` deploys into, may not be called Production and
- * carries its own name in `VERCEL_TARGET_ENV` instead, so it is never mistaken
- * for this one.
+ * The list is read against `VERCEL_TARGET_ENV` first, because that is the only
+ * one of the two that tells a custom environment from an ordinary preview: the
+ * `develop` lane is a custom environment and every deployment of it reads
+ * `preview` in `VERCEL_ENV`, the same word a pull request's deployment reads.
+ * Falling back to `VERCEL_ENV` where the platform sets no target is the safe
+ * direction of the two, because a preview that stopped naming itself would
+ * still be stood down.
+ *
+ * That fallback leaves one silent direction open, and it is the only one this
+ * condition introduces. Both of these are Vercel system environment variables,
+ * so where the platform stops setting `VERCEL_TARGET_ENV` while it still sets
+ * `VERCEL_ENV`, the `develop` lane reads `preview` and is stood down with it.
+ * Nothing reports that: `refuseUnrunnableSchedules` below returns early because
+ * there is no cron left to check, the deploy stays green, and the hourly pass
+ * and the daily digest simply stop. That is the opposite direction to the
+ * failure this was written to fix and it is exactly as quiet. The fallback
+ * stays this way round even so, because a preview that stopped naming itself
+ * has to stay stood down, and the cost of the other direction was about eleven
+ * thousand failed calls a day.
+ *
+ * Where the platform sets neither name, which is *Automatically expose System
+ * Environment Variables* switched off, the answer is one per environment rather
+ * than one for all three, because that setting gates the `VERCEL_*` names and
+ * never a project's own values such as `SUPABASE_URL`. A preview reads no name
+ * so it keeps its crons, and it holds no credentials either, so the check below
+ * refuses it out loud. The `develop` lane reads no name, keeps its crons and
+ * holds its credentials, so it runs, which is what the lane wants anyway.
+ * Production reads no name too, so it keeps the two crons it was stood down
+ * for, and it does hold credentials, so nothing refuses it: it would quietly
+ * start running the daily pass and the daily digest again and nothing here
+ * could see it. That is a limit of the check below rather than something it
+ * covers, because reading a credential is evidence about whether the work can
+ * be done and never about whether it should be. It is older than this
+ * condition, which neither widens it nor closes it.
  */
-const STOOD_DOWN_ENVIRONMENT = 'production';
+const STOOD_DOWN_ENVIRONMENTS: readonly string[] = ['production', 'preview'];
+
+/**
+ * What one of the platform's two variables names, where it names anything.
+ *
+ * A value present and blank is the same fact as an absent one: nothing named
+ * this deployment. Reading a blank as the name `''` instead would carry it past
+ * a stand-down list that holds real names only, so a preview whose target
+ * arrived empty would register both crons and then lose the whole route to the
+ * refusal below.
+ *
+ * @param source - The environment to read.
+ * @param variable - Which of the two to read.
+ * @returns The name it carries, or undefined where it carries none.
+ */
+function namedIn(source: NodeJS.ProcessEnv, variable: string): string | undefined {
+  const named = source[variable]?.trim();
+  return named === '' ? undefined : named;
+}
+
+/**
+ * The environment this deployment is running in, as the platform names it.
+ *
+ * @param source - The environment to read.
+ * @returns The name, or undefined where neither variable named one.
+ */
+function deployedEnvironment(source: NodeJS.ProcessEnv): string | undefined {
+  return namedIn(source, 'VERCEL_TARGET_ENV') ?? namedIn(source, 'VERCEL_ENV');
+}
 
 /**
  * Whether this deployment runs the daily pass and the daily digest.
  *
- * **Production is stood down**, by the captain's decision of 19 August 2026.
- * The production project has a schema and nothing in it: no crop catalogue, no
- * profile and no garden space. Both crons therefore completed every hour over
- * zero gardeners and wrote nothing, and an hourly green tick for a no-op is
- * worse than the failure it replaced, because it is the signal a person would
- * otherwise trust.
+ * Two environments are stood down and each one is its own decision.
  *
- * It is deferred rather than declined, so nothing is deleted. Both functions
- * are untouched, the schema is untouched, and the only thing production does
- * differently is hand Inngest a shorter list: Inngest archives a function it
- * stops being told about and restores it the next time it is told again.
- * **Deleting this condition is the whole of turning them back on**, and the day
- * to do it is the day production has a crop catalogue and a gardener in it.
+ * **Production**, by the captain's decision of 19 August 2026. The production
+ * project has a schema and nothing in it: no crop catalogue, no profile and no
+ * garden space. Both crons therefore completed every hour over zero gardeners
+ * and wrote nothing, and an hourly green tick for a no-op is worse than the
+ * failure it replaced, because it is the signal a person would otherwise trust.
  *
- * It names the one environment that stops rather than listing the ones that
- * carry on, because a list is the shape that stands a machine down the day it
- * gains a name nobody thought to add to it. A deployment that says nothing about
- * itself keeps running, which is the direction that cannot silence a developer's
- * own machine by accident.
+ * **Preview**, by the captain's decision of 22 August 2026. A preview
+ * deployment holds no database credentials, so both crons failed on their first
+ * line every hour in every open pull request at once: 433 HTTP 500s in the hour
+ * measured that morning, against 8 successes on the `develop` lane, across 51
+ * branches that had each registered a scheduler app of their own.
+ *
+ * Both are deferred rather than declined, so nothing is deleted. All three
+ * functions are untouched, the schema is untouched, and the only thing a stood
+ * down deployment does differently is hand Inngest a shorter list: Inngest
+ * archives a function it stops being told about and restores it the next time
+ * it is told again.
+ *
+ * **Naming what stops rather than what carries on is still the shape**, and
+ * preview does not break that argument. The argument is that a list of the
+ * environments that carry on stands a machine down the day it gains a name
+ * nobody thought to add, and that a deployment which says nothing about itself
+ * should keep running, because that is the direction which cannot silence a
+ * developer's own machine by accident. Preview is not a name that was
+ * forgotten. It is the one environment on this platform that structurally
+ * cannot hold a credential: the whole point of it is that it is built from an
+ * unreviewed branch, and giving it the development database would put every open
+ * pull request on an hourly write schedule against real gardens, which is worse
+ * than the noise it would quiet. So preview is named for what it is rather than
+ * for having been overlooked, and everything else, including a custom
+ * environment added next month, still carries on until somebody decides
+ * otherwise.
  *
  * @param source - The environment to read. Defaults to the real one.
  * @returns Whether the two hourly crons belong in this deployment's function
  *   list.
  */
 export function hourlySchedulesRunIn(source: NodeJS.ProcessEnv = process.env): boolean {
-  return source['VERCEL_ENV'] !== STOOD_DOWN_ENVIRONMENT;
+  const environment = deployedEnvironment(source);
+  if (environment === undefined) return true;
+  return !STOOD_DOWN_ENVIRONMENTS.includes(environment);
+}
+
+/**
+ * What can be done about a deployment that would register a cron it cannot run.
+ *
+ * The two cases are what the process can actually tell apart, and each is
+ * offered only the remedies that exist for it. A deployment that named an
+ * environment is a real deployment holding no credentials, so both remedies are
+ * open to it. Where nothing named an environment, this cannot tell a
+ * developer's own machine from a Vercel deployment whose system environment
+ * variables are unexposed, so it names both and says which belongs to which.
+ * Neither case is offered the development credentials for a preview, because
+ * that is the cure this stand-down exists to avoid.
+ *
+ * @param environment - The name the platform gave this deployment, where it
+ *   gave one.
+ * @returns The sentences to say after the reason.
+ */
+function remediesFor(environment: string | undefined): string {
+  if (environment !== undefined) {
+    return (
+      `This deployment names itself ${environment}, so it is a deployment holding no credentials: ` +
+      `either give that environment the credentials it needs, or add ${environment} to ` +
+      'STOOD_DOWN_ENVIRONMENTS in apps/engine/src/schedules.ts.'
+    );
+  }
+  return (
+    'Nothing named this deployment, so it is either your own machine or a Vercel deployment whose ' +
+    'system environment variables are unexposed. ' +
+    'On your own machine, write the repository .env that packages/config reads. ' +
+    'On a Vercel deployment, switch Automatically expose System Environment Variables back on, so the ' +
+    'deployment names itself and is stood down by name rather than by credentials; do not hand it the ' +
+    'development credentials, because that is the cure this stand-down exists to avoid.'
+  );
+}
+
+/**
+ * Refuses to hand Inngest a cron this deployment could never run.
+ *
+ * Inngest learns a function list by calling a deployment's own `/api/inngest`
+ * once, then fires against the URL it learned for as long as that app lives. So
+ * a deployment that registers a cron it cannot serve does not fail once: it
+ * fails every hour, for ever, in an environment nobody is watching. That is what
+ * happened between 19 and 22 August 2026, and it cost about eleven thousand
+ * failed calls a day.
+ *
+ * The condition above is what decides which deployments carry the crons, and
+ * this is the independent check that the deployment can actually do the work. It
+ * asks the credentials the pass itself asks for, so a deployment holding none
+ * refuses the registration with the same reason its first run would have died
+ * of. Reading them is the check rather than reading the environment's name a
+ * second time, because a name can be wrong in ways this file cannot see: a
+ * custom environment created next year carries a name nobody here has heard of,
+ * and *Automatically expose System Environment Variables* switched off leaves a
+ * deployment naming itself nothing at all, so it looks exactly like a
+ * developer's laptop. What stops here is
+ * whichever of those arrives holding no credentials behind the crons it would
+ * register, which is the preview case. That is not all of them, and the list
+ * above is where the exposure-off case is walked environment by environment,
+ * including the one this check cannot speak for.
+ *
+ * It throws where the handler is built rather than inside a request, so there is
+ * no state in which the sync succeeds and the work does not. What that buys is
+ * the sync failing rather than the deploy: a module-scope throw in the bundled
+ * entry runs on the function's first invocation and not during the Vercel build,
+ * so the deployment still reports Ready, and it is Inngest's own `PUT
+ * /api/inngest` that takes the 500. Inngest then reports a failed sync and never
+ * learns the app, which is the property worth having, because an app it never
+ * learned holds no cron and fires none. Nobody reading the deployment list alone
+ * sees any of it.
+ *
+ * @param source - The environment to read. Defaults to the real one.
+ * @param readCredentials - Reads the engine's own credentials. Defaults to the
+ *   real reader, which layers the repository's file under the process
+ *   environment so a developer's machine answers as it always has.
+ * @throws {Error} When this deployment would register a cron it cannot run.
+ */
+export function refuseUnrunnableSchedules(
+  source: NodeJS.ProcessEnv = process.env,
+  readCredentials: () => unknown = loadEngineEnv,
+): void {
+  if (!hourlySchedulesRunIn(source)) return;
+  try {
+    readCredentials();
+  } catch (cause) {
+    throw new Error(
+      'This deployment would register the daily pass and the daily digest, and it cannot read the credentials a pass needs, ' +
+        'so every hourly run would fail from the moment Inngest learned about it. ' +
+        remediesFor(deployedEnvironment(source)),
+      { cause },
+    );
+  }
 }

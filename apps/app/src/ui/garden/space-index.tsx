@@ -1,13 +1,16 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { StatusRole } from '../../day/card';
+import type { IndexSearch } from '../../garden/find';
 import {
+  ADD_A_SPACE,
   GARDEN_HEADING,
   GROWING_QUIETLY,
   AT_THE_INDEX,
   NEEDS_YOU_TODAY,
   NOTHING_DATED,
+  RESTING,
   gardenMeta,
 } from '../../garden/copy';
 import {
@@ -19,9 +22,11 @@ import {
 import { textStyle, useScheme, useThemed } from '../../theme';
 import { AppBar, UpPill } from '../app-bar';
 import { ContentBlock } from '../block';
+import { OutlineButton } from '../controls';
 import { GridIcon } from '../icons';
 import { Pressable } from '../pressable';
 import { useTabBottomInset } from '../screen-edges';
+import { TextField } from '../text-field';
 import { SpaceThumbnail } from './space-thumbnail';
 import { PROSE_MEASURE } from '../prose';
 
@@ -48,6 +53,13 @@ import { PROSE_MEASURE } from '../prose';
  *
  * Nothing on this screen is alphabetical, and there are no folders, tags or
  * nesting. A garden is not a filing system.
+ *
+ * The way into adding a space is on this screen and not only under the plot.
+ * The index and the space are the two shapes of one tab, and from four spaces
+ * up the tab opens on this one: the row of cards goes with the space it sat
+ * under, and until 22 August 2026 the only add card in the app went with it, so
+ * a garden that reached four spaces could never reach five. See
+ * `garden/add-entry.ts` for the whole rule and what it cost.
  */
 
 /** The colour role each status hue writes its word in. */
@@ -147,6 +159,28 @@ function createStyles(scheme: ColorScheme) {
     needWord: {
       ...textStyle('label'),
     },
+    // The way in to adding a space, under the sentence that closes the list, in
+    // the step the space's own column puts between its blocks. That column is
+    // where the other add control in this tab stands, so the two are drawn the
+    // same distance off what they add to.
+    addSpace: {
+      paddingTop: tokens.space.lg,
+    },
+    // The field over the rows, held off them by the step the groups are held
+    // apart by, so it reads as one more thing on the list rather than as chrome.
+    find: {
+      paddingBottom: tokens.space.md,
+    },
+    // What the screen says where nothing answers to what was typed: a heading
+    // and one line, in the shape a space with nothing in it already draws.
+    missing: {
+      gap: tokens.space['2xs'],
+      paddingTop: tokens.space.md,
+    },
+    missingHeading: {
+      ...textStyle('titleMedium'),
+      color: color('text.primary', scheme),
+    },
     // The one block the index is drawn in: the bar and every row take the same
     // left edge and the same width, and the block fills. The index is a list at
     // every width and never a grid: a second region is the widest band's own
@@ -207,11 +241,14 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.secondary', scheme),
       fontWeight: QUIET_NAME_WEIGHT,
     },
+    // `.index .sum` is `margin: 12px 0 0`, which is `space.sm`. It stood at
+    // `space.lg` from the day this screen was drawn, which put the sentence
+    // 12dp further off the last row than the card draws it.
     summary: {
       ...textStyle('bodyLarge'),
       ...PROSE_MEASURE,
       color: color('text.secondary', scheme),
-      paddingTop: tokens.space.lg,
+      paddingTop: tokens.space.sm,
     },
     // The frame around a row's drawing. A hairline, where the carousel card's is
     // two: this box is a fifth of the area and the heavier line would be most of
@@ -222,6 +259,16 @@ function createStyles(scheme: ColorScheme) {
       borderRadius: tokens.radius.sm,
       borderWidth: tokens.border.hairline,
       overflow: 'hidden',
+    },
+    // A bed at rest. `.index .sp.resting .thumb` is `1px dashed
+    // var(--border-strong)`, which is this row's own width with the style and
+    // the colour changed and nothing else: the dash is the mark this system
+    // already spends on a thing that is present and set apart, so nothing new is
+    // minted for resting. Nothing is greyed and nothing is dimmed, because the
+    // bed has not gone anywhere.
+    thumbResting: {
+      borderColor: color('border.strong', scheme),
+      borderStyle: 'dashed',
     },
   });
 }
@@ -255,7 +302,7 @@ function SpaceRowView({
       <SpaceThumbnail
         height={THUMBNAIL_HEIGHT}
         scene={row.scene}
-        style={styles.thumb}
+        style={[styles.thumb, row.resting && styles.thumbResting]}
         width={INDEX_THUMBNAIL_WIDTH}
       />
       <View style={styles.rowBody}>
@@ -321,19 +368,35 @@ function GroupView({
  * @param props.index - The two groups and the sentence under them.
  * @param props.plantings - How many plantings there are across the whole garden.
  * @param props.onOpen - What tapping a space does.
+ * @param props.onAdd - What the control at the foot opens, which is the six
+ *        steps that describe one more space.
  */
 export function SpaceIndex({
   index,
   plantings,
+  search,
   onOpen,
+  onAdd,
+  onFind,
 }: {
   readonly index: GardenIndex;
   readonly plantings: number;
+  /** The field over the rows, or null on a rung that draws none. */
+  readonly search: IndexSearch | null;
   readonly onOpen: (spaceId: string) => void;
+  readonly onAdd: () => void;
+  /** What typing into that field does. */
+  readonly onFind: (typed: string) => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
-  const spaces = index.asking.length + index.quiet.length;
+  // Every space the gardener has, resting ones included: the card's own table
+  // says the count of a gardener's spaces counts a resting bed, "because it is
+  // still theirs".
+  //
+  // The index's own figure and never the rows on the screen, because the field
+  // takes rows out of the three groups and this is a fact about the garden.
+  const spaces = index.spaces;
 
   return (
     <View style={[styles.page, { paddingBottom: tabInset }]}>
@@ -345,11 +408,103 @@ export function SpaceIndex({
           trailing={<UpPill glyph={GridIcon} label={AT_THE_INDEX} onPress={null} />}
         />
         <ScrollView contentContainerStyle={styles.pageContent}>
+          <FindField onFind={onFind} search={search} />
           <GroupView heading={NEEDS_YOU_TODAY} onOpen={onOpen} quiet={false} rows={index.asking} />
           <GroupView heading={GROWING_QUIETLY} onOpen={onOpen} quiet rows={index.quiet} />
+          {/*
+            Third, last, and under a heading of its own.
+            `garden-paused-space.html`: "The index is sorted by what needs the
+            gardener, and a resting bed needs nothing, so it sits under
+            everything that does. Its own group heading is what stops it reading
+            as the quietest of the quiet beds, which is a different thing and is
+            the group above it."
+
+            It is drawn `quiet`, because the card sets a resting row's name in
+            exactly the weight and ink a quiet row's takes.
+          */}
+          <GroupView heading={RESTING} onOpen={onOpen} quiet rows={index.resting} />
+          <NothingFound search={search} />
           {index.summary === null ? null : <Text style={styles.summary}>{index.summary}</Text>}
+          {/*
+            Last, under the sentence that closes the list, for the reason the
+            other add control in this tab is drawn under the roll call it adds
+            to: the rows are what the gardener opened this screen to read, and a
+            control over them would put the rare job above the frequent one.
+
+            The outlined control, which `component-controls.html` gives one
+            meaning: this is worth doing on its own. Not the primary, because
+            the subject of this screen is the space that is asking and an ink
+            fill here would outrank it; not the quiet control, which means a way
+            out; and not a row, because every row on this screen is a place and
+            a control shaped like one would say that adding a space is a space.
+            An icon in the bar is ruled out too: the controls card permits an
+            icon-only control for back, close and camera and nothing else, and
+            the trailing slot already states which shape the tab is in.
+          */}
+          <View style={styles.addSpace}>
+            <OutlineButton label={ADD_A_SPACE} onPress={onAdd} />
+          </View>
         </ScrollView>
       </ContentBlock>
+    </View>
+  );
+}
+
+/**
+ * The field that finds one bed, on the rung that draws one and nowhere else.
+ *
+ * The list narrows as the gardener types, so the keyboard's own key has nothing
+ * left to run and puts itself away instead. There is no control beside the
+ * field for the same reason: what the typing did is already on the screen.
+ *
+ * @param props.search - The field, or null on a rung that draws none.
+ * @param props.onFind - What typing does.
+ */
+function FindField({
+  search,
+  onFind,
+}: {
+  readonly search: IndexSearch | null;
+  readonly onFind: (typed: string) => void;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (search === null) return null;
+  return (
+    <View style={styles.find}>
+      <TextField
+        label={search.label}
+        onChange={onFind}
+        onSubmit={() => {
+          Keyboard.dismiss();
+        }}
+        value={search.typed}
+      />
+    </View>
+  );
+}
+
+/**
+ * What stands where the rows would be when nothing answers to the typing.
+ *
+ * A heading and one line, which is the shape a space with nothing in it draws,
+ * and no control: the field is the way out and a second offer of it would be
+ * two. It stands under the three empty groups rather than in place of them,
+ * because a group with no rows draws nothing at all.
+ *
+ * @param props.search - The field, or null on a rung that draws none.
+ */
+function NothingFound({
+  search,
+}: {
+  readonly search: IndexSearch | null;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  if (search === null) return null;
+  if (search.missingHeading === null || search.missingSentence === null) return null;
+  return (
+    <View style={styles.missing}>
+      <Text style={styles.missingHeading}>{search.missingHeading}</Text>
+      <Text style={styles.summary}>{search.missingSentence}</Text>
     </View>
   );
 }

@@ -60,6 +60,14 @@ export const spaceRowSchema = z.object({
   sun_hours_estimate: z.number(),
   shade_level: shadeLevelSchema,
   grow_light: growLightSchema,
+  /**
+   * The day the gardener rested this bed, or null while it is being tended.
+   *
+   * Read because `generateCandidates` returns nothing at all for a rested bed,
+   * so a pass that did not carry it would plan a whole day's work for a bed the
+   * gardener has put down. See `0039_a_bed_can_rest.sql`.
+   */
+  resting_since: z.string().nullable(),
 });
 export type SpaceRow = z.infer<typeof spaceRowSchema>;
 
@@ -76,12 +84,18 @@ export const locationRowSchema = z.object({
 });
 export type LocationRow = z.infer<typeof locationRowSchema>;
 
-/** The profile that owns the space, for the two settings the pass reads off it. */
+/**
+ * The profile that owns the space, for the two settings the pass reads off it.
+ *
+ * Both unit columns are nullable, which is migration 0035: null is what the row
+ * says when nobody has answered yet, and `unitPreferencesOf` is the one place
+ * that answer is filled in.
+ */
 export const profileRowSchema = z.object({
   id: z.uuid(),
   timezone: z.string().min(1),
-  length_unit_system: unitSystemSchema,
-  temperature_unit: temperatureUnitSchema,
+  length_unit_system: unitSystemSchema.nullable(),
+  temperature_unit: temperatureUnitSchema.nullable(),
   weekly_time_budget: weeklyTimeBudgetSchema,
 });
 export type ProfileRow = z.infer<typeof profileRowSchema>;
@@ -93,6 +107,17 @@ export const containerRowSchema = z.object({
   depth_cm: z.number(),
   volume_l: z.number().nullable(),
   growing_medium: growingMediumSchema.nullable(),
+  /** Null on every container written before the column existed, which is an answer. */
+  already_filled: z.boolean().nullable(),
+  /**
+   * The day the gardener rested this container, or null while they tend it.
+   *
+   * Read for the reason the bed's own day is read: `resolvePlantings` drops
+   * every planting standing in a resting container before a rule runs, so a pass
+   * that did not carry it would hand out a morning's work for a container the
+   * gardener put down. See `0044_resting_one_container_and_coming_back.sql`.
+   */
+  resting_since: z.string().nullable(),
   quantity: z.number().int(),
 });
 export type ContainerRow = z.infer<typeof containerRowSchema>;
@@ -133,6 +158,24 @@ export const plantingRowSchema = z.object({
    * See `0032_what_the_shade_is_standing_until.sql`.
    */
   shade_up_until: daySchema.nullable(),
+  /**
+   * How many picking jobs in a row the gardener answered *I did not*.
+   *
+   * One of the two triggers for asking whether the crop is finished, and it has
+   * to be read rather than derived: the answer log is a fact about a device and
+   * a scheduled pass has none of it. Nought on every plant nobody has been out
+   * for empty handed. See `0038_when_a_crop_is_finished.sql`.
+   */
+  empty_handed_pickings: z.number().int(),
+  /**
+   * The day the gardener last said there was more to come, or null where they
+   * never have.
+   *
+   * A `date` column, like the four above it. It is what stops the picking-window
+   * trigger asking the same question again the next morning: the gardener has
+   * answered it once and the window has not moved.
+   */
+  still_picking_said_on: daySchema.nullable(),
   /**
    * The embedded `planting_supply_marks` rows, which PostgREST hands over as an
    * array.

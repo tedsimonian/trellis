@@ -4,6 +4,7 @@ import { replaySeason } from '@trellis/task-engine';
 
 import { jobKey } from '../day/day';
 import { seasonFromWire } from '../day/season';
+import { trimmedSeason } from './trim';
 import type {
   WireCandidate,
   WireReplanAdded,
@@ -68,6 +69,15 @@ export interface ReplanInput {
   readonly forecast: Forecast;
   /** Today, in the garden's own timezone, as `YYYY-MM-DD`. */
   readonly today: string;
+  /**
+   * The jobs the gardener has already answered, by identifier.
+   *
+   * Off the answer log through `useSettledJobs`, and handed to the replay so a
+   * card that is finished with is not one the rebuild can replace. See
+   * `SeasonInput.answered`, which is the device's own reading of the
+   * `status = 'released'` clause the scheduled pass gets from the database.
+   */
+  readonly answered: ReadonlySet<string>;
 }
 
 /**
@@ -168,6 +178,30 @@ function fromToday(forecast: Forecast, today: string): Forecast {
 }
 
 /**
+ * Whether a forecast has anything left in it for a rebuild to plan against.
+ *
+ * The exact question `fromToday` above answers by slicing, asked before the
+ * slice rather than after it, because a slice that comes back empty is not a
+ * shorter plan: `planningDays` in `packages/task-engine/src/replay.ts` starts
+ * from the first row of the forecast it is handed and returns nothing at all
+ * when there is none, so a rebuild carried out on weather entirely behind today
+ * replaces the gardener's whole season with a plan that reaches nothing.
+ * Measured on the committed season: 58 planned days become 9, none of them at
+ * or after the day of the rebuild.
+ *
+ * Two calendar days compared as the labels they are, so this reads no clock and
+ * answers the same on a phone standing anywhere. See
+ * `rebuild-past-the-forecast.test.ts`, which asks it from both ends of the day.
+ *
+ * @param forecast - Whatever the caller fetched or the season already held.
+ * @param today - The first day being planned, as `YYYY-MM-DD`.
+ * @returns True when the rebuild can be carried.
+ */
+export function forecastCarriesARebuild(forecast: Forecast, today: string): boolean {
+  return forecast.days.some((day) => day.date >= today);
+}
+
+/**
  * The forecast the rebuilt season carries, which is both halves spliced at today.
  *
  * The fresh one reaches forward and the stored one holds the days behind it, and
@@ -185,6 +219,155 @@ function fromToday(forecast: Forecast, today: string): Forecast {
 function splicedForecast(stored: Forecast, ahead: Forecast, today: string): Forecast {
   const behind: readonly ForecastDay[] = stored.days.filter((day) => day.date < today);
   return { ...ahead, days: [...behind, ...ahead.days] };
+}
+
+/**
+ * A plan with every card the rebuild took back moved off the days that drew it.
+ *
+ * Two judgements reach this, and both are the engine's rather than the app's. A
+ * superseded card is one a fresher candidate replaced, which is a warning whose
+ * event or band moved under it; a withdrawn card is one the fresh generator no
+ * longer proposes at all, because the frost walked back out of the forecast or
+ * the rain covered the watering. Either way the gardener must not go on reading
+ * it: left in, they would hold a warning naming one night beside its replacement
+ * naming another, or one naming a night the forecast no longer has.
+ *
+ * The days behind today are kept verbatim and the replay never emits them, so
+ * nothing under `replaySeason` can move one and the caller has to.
+ *
+ * **The card is moved rather than deleted, and that is the whole shape of this
+ * function.** It goes from `released`, which every screen reads, to `withdrawn`,
+ * which no screen reads and `carriedTasks` counts: the card really did go out,
+ * it was on the gardener's stage and it spent a slot of their week, so
+ * `releasedInTheWeekBefore` must go on counting it. Deleting it instead handed
+ * that slot back, which is the account's own answer through
+ * `countReleasedThisWeek` and the season simulator's through its ledger, and it
+ * made the device the odd one out.
+ *
+ * **A card the gardener has answered is never moved**, wherever it sits.
+ * `replaySeason` already keeps an answered job out of its own open set, so it
+ * cannot propose one for retirement; this is the second guard on the same rule,
+ * at the point the plan is written rather than at the point it is read. The
+ * failure it stands against is silent and cannot be undone: the diary is
+ * written from the cards on the days behind today, so dropping one takes an
+ * entry for work the gardener really did off the book for good.
+ *
+ * @param days - The whole plan, both halves already spliced at today.
+ * @param takenBack - The identities the rebuild retired or withdrew.
+ * @param answered - The jobs the gardener has already settled.
+ * @returns The same days, each with those cards moved across.
+ */
+function withoutTheCardsTakenBack(
+  days: readonly WireSeededDay[],
+  takenBack: readonly string[],
+  answered: ReadonlySet<string>,
+): readonly WireSeededDay[] {
+  const gone = new Set(takenBack.filter((id) => !answered.has(id)));
+  if (gone.size === 0) return days;
+  return days.map((day) => {
+    const moved = day.released.filter((candidate) => gone.has(candidate.id));
+    if (moved.length === 0) return day;
+    return {
+      ...day,
+      released: day.released.filter((candidate) => !gone.has(candidate.id)),
+      withdrawn: [...day.withdrawn, ...moved],
+    };
+  });
+}
+
+/** Everything a card can still be about, out of the garden as it now stands. */
+interface HeldSubjects {
+  /** Every space the gardener still has. */
+  readonly spaces: ReadonlySet<string>;
+  /** Every plant still standing in one of them. */
+  readonly plantings: ReadonlySet<string>;
+}
+
+/**
+ * What the garden still holds, as the two identities a candidate names.
+ *
+ * @param spaces - The garden as it now stands.
+ * @returns The spaces and the plants a card may still speak for.
+ */
+function heldSubjects(spaces: readonly GardenSpace[]): HeldSubjects {
+  return {
+    spaces: new Set(spaces.map((space) => space.id)),
+    plantings: new Set(spaces.flatMap((space) => space.plantings.map((planting) => planting.id))),
+  };
+}
+
+/**
+ * Whether the garden still holds what one card speaks for.
+ *
+ * The space and the plant, which are the two identities every candidate carries
+ * and the whole of what a card can be about. The container is not one of them
+ * and needs to be: a container that goes takes its plants with it, in
+ * `withoutContainer` on the device and in `archive_container`'s own statement on
+ * the account, so a card about a container that has gone is a card about a plant
+ * the garden no longer holds.
+ *
+ * @param candidate - The card.
+ * @param held - What the garden still holds.
+ * @returns Whether it still has a subject.
+ */
+function stillInTheGarden(candidate: WireCandidate, held: HeldSubjects): boolean {
+  if (!held.spaces.has(candidate.garden_space_id)) return false;
+  return candidate.planting_id === null || held.plantings.has(candidate.planting_id);
+}
+
+/**
+ * A plan with the work promised for something the garden no longer holds taken
+ * out of the days behind today.
+ *
+ * The days ahead of today need none of this, because they are thrown away and
+ * planned again from the garden as it now stands. The days behind today are kept
+ * verbatim, and that is what lets a card outlive its own subject: a job is handed
+ * to every day its window covers, so a watering card released on Tuesday for a
+ * bed the gardener took out on Wednesday was still on Thursday morning's screen,
+ * stating a depth of water over a container that is not there. It also went on
+ * spending the week, because the days behind today are handed to `replaySeason`
+ * as the work the garden is already carrying and `releasedInTheWeekBefore` counts
+ * every one of them: the bed that went was still taking its share of the one hour
+ * the gardener has, from beds that are still being tended.
+ *
+ * **A card the gardener has answered is never taken out**, wherever it sits, for
+ * the reason `withoutTheCardsTakenBack` gives above: the diary is written from the cards
+ * on the days behind today, so dropping one takes an entry for work the gardener
+ * really did off the book for good. A gardener who watered a bed on Tuesday
+ * watered it, whatever they did with the bed on Wednesday.
+ *
+ * It runs on every rebuild rather than on the ones that make a garden smaller,
+ * and it costs nothing where nothing went: a plan whose every card still has a
+ * subject is handed straight back. One reading rather than one per cause is what
+ * stops the next thing that can take a plant out of a garden forgetting it.
+ *
+ * @param days - The whole plan, oldest first.
+ * @param spaces - The garden as it now stands.
+ * @param today - Today, as `YYYY-MM-DD`.
+ * @param answered - The jobs the gardener has already settled.
+ * @returns The same days, each less whatever it promised for something gone.
+ */
+function withoutWorkForWhatIsGone(
+  days: readonly WireSeededDay[],
+  spaces: readonly GardenSpace[],
+  today: string,
+  answered: ReadonlySet<string>,
+): readonly WireSeededDay[] {
+  const held = heldSubjects(spaces);
+  const kept = days.map((day) => {
+    if (day.date >= today) return day;
+    const stands = (candidate: WireCandidate): boolean =>
+      answered.has(candidate.id) || stillInTheGarden(candidate, held);
+    const released = day.released.filter(stands);
+    // The withdrawn list is read for the count of the gardener's week, so a card
+    // for a bed that has gone has to leave it too or that bed goes on taking a
+    // share of the one hour there is.
+    const withdrawn = day.withdrawn.filter(stands);
+    return released.length === day.released.length && withdrawn.length === day.withdrawn.length
+      ? day
+      : { ...day, released, withdrawn };
+  });
+  return kept.every((day, at) => day === days[at]) ? days : kept;
 }
 
 /** A candidate on its way back to the shape the device stores. */
@@ -216,6 +399,29 @@ interface Rebuilt {
 }
 
 /**
+ * The season a refused rebuild hands back, which is the garden and the standing
+ * plan.
+ *
+ * The garden the caller was given, because that half is a fact the gardener
+ * stated: a bed they described, a plant they chose, a crop record the garden now
+ * names. It survives whatever else is true. The plan is the half that cannot be
+ * rebuilt, so it stays exactly as it stood and the next fresh forecast rebuilds
+ * around it, which is the sentence `withStocked`, `withRemoved` and
+ * `rebuiltAround` in `use-season.tsx` each already say in their own words.
+ *
+ * The forecast is not touched either. A forecast that cannot carry a rebuild is
+ * not one worth storing over the one the season already has: the stored one is
+ * what dates the stale-weather band, and replacing it with something further
+ * behind would make that band say something less true.
+ *
+ * @param input - The rebuild that was refused.
+ * @returns The season to store.
+ */
+function withoutRebuilding(input: ReplanInput): WireSeededSeason {
+  return { ...input.wire, spaces: input.spaces, crops: Object.fromEntries(input.crops) };
+}
+
+/**
  * The plan rebuilt from today, and what it moved.
  *
  * Everything before today is kept exactly as it was. A day that has already
@@ -228,14 +434,34 @@ interface Rebuilt {
  * It says nothing about itself. What the day is told is the caller's answer,
  * because the two callers have two different answers to give.
  *
+ * **A rebuild the weather cannot carry is refused rather than carried out.**
+ * The engine plans the days of the forecast it is handed, so weather that is
+ * entirely behind today plans no days at all and the gardener is left holding a
+ * season that reaches nothing while the day screen goes on drawing cards carried
+ * forward from earlier days. Ten of the callers already asked
+ * `forecastStillReaches` before reaching this function, which is a rule kept by
+ * convention at every door rather than by the room; this is the same rule made
+ * total, on the argument `fromToday` above already makes about the slice it
+ * takes for itself. Refusing here says nothing to the gardener on purpose: the
+ * season keeps the weather it had, so the day's own quiet strip already writes
+ * "I have not been able to check your weather since {day}", and a second
+ * sentence would be the product explaining itself twice. See
+ * `useForecastRefresh`, which says the same about a fetch that failed.
+ *
  * @param input - The stored season, every space, the crops, the weather and today.
- * @returns The season, carrying whatever account of a rebuild it already had.
+ * @returns The season, carrying whatever account of a rebuild it already had, or
+ *          null where the weather could not carry the rebuild.
  */
-function rebuiltSeason(input: ReplanInput): Rebuilt {
+function rebuiltSeason(input: ReplanInput): Rebuilt | null {
   const { wire, today } = input;
+  if (!forecastCarriesARebuild(input.forecast, today)) return null;
   const ahead = fromToday(input.forecast, today);
-  const before = wire.days.filter((day) => day.date < today);
-  const carried = seasonFromWire(wire).days.filter((day) => day.date < today);
+  // Settled before either reading of the past is taken, because both of them
+  // carry a stale card forward: `before` puts it back on the gardener's screen
+  // and `carried` spends their week on it. See `withoutWorkForWhatIsGone`.
+  const kept = withoutWorkForWhatIsGone(wire.days, input.spaces, today, input.answered);
+  const before = kept.filter((day) => day.date < today);
+  const carried = seasonFromWire({ ...wire, days: kept }).days.filter((day) => day.date < today);
 
   const replayed = replaySeason({
     spaces: input.spaces,
@@ -246,25 +472,39 @@ function rebuiltSeason(input: ReplanInput): Rebuilt {
     forecast: ahead,
     timeBudget: wire.timeBudget,
     carried,
+    answered: [...input.answered],
   });
 
-  const days: readonly WireSeededDay[] = [
-    ...before,
-    ...replayed.days.map((day) => ({
-      date: day.date,
-      released: day.released.map(toWire),
-      held: day.held,
-    })),
-  ];
+  const days: readonly WireSeededDay[] = withoutTheCardsTakenBack(
+    [
+      ...before,
+      ...replayed.days.map((day) => ({
+        date: day.date,
+        released: day.released.map(toWire),
+        held: day.held,
+        withdrawn: day.withdrawn.map(toWire),
+      })),
+    ],
+    replayed.withdrawn,
+    input.answered,
+  );
 
   return {
-    wire: {
-      ...wire,
-      spaces: input.spaces,
-      crops: Object.fromEntries(input.crops),
-      forecast: splicedForecast(wire.forecast, ahead, today),
-      days,
-    },
+    // Trimmed after the replay rather than before it, because the days behind
+    // today are what the engine was just handed as the work the garden is
+    // already carrying. Cutting them first would take the gardener's spent week
+    // out of the count that the plan above was built against.
+    wire: trimmedSeason({
+      wire: {
+        ...wire,
+        spaces: input.spaces,
+        crops: Object.fromEntries(input.crops),
+        forecast: splicedForecast(wire.forecast, ahead, today),
+        days,
+      },
+      today,
+      answered: input.answered,
+    }),
     movedJobs: movedJobsBetween(wire.days, days, today),
   };
 }
@@ -284,6 +524,9 @@ function rebuiltSeason(input: ReplanInput): Rebuilt {
  */
 export function replannedSeason(input: GrownGardenInput): WireSeededSeason {
   const rebuilt = rebuiltSeason(input);
+  // A refused rebuild moved nothing, so it has nothing to say and must not
+  // overwrite the account of the last rebuild that did move something.
+  if (rebuilt === null) return withoutRebuilding(input);
   return {
     ...rebuilt.wire,
     replan: { saidOn: null, movedJobs: rebuilt.movedJobs, added: input.added },
@@ -308,7 +551,10 @@ export function replannedSeason(input: GrownGardenInput): WireSeededSeason {
  * @returns The season to store, carrying whatever account of a rebuild it had.
  */
 function quietlyRebuilt(input: ReplanInput): WireSeededSeason {
-  return { ...rebuiltSeason(input).wire, replan: input.wire.replan };
+  const rebuilt = rebuiltSeason(input);
+  return rebuilt === null
+    ? withoutRebuilding(input)
+    : { ...rebuilt.wire, replan: input.wire.replan };
 }
 
 /**
@@ -535,5 +781,138 @@ export function rewateredSeason(input: ReplanInput): WireSeededSeason {
  * @returns The season to store.
  */
 export function reshadedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
+ * The plan rebuilt around a crop the gardener has just answered about.
+ *
+ * The ninth rebuild, and the shape of it is the eighth's. `askIfFinished` reads
+ * the empty-handed run and the day the gardener said there was more to come, and
+ * `settledSpace` reads the status, so an answer that reached the garden and not
+ * the plan would leave the gardener holding tomorrow morning's question about a
+ * crop they said was finished last night, and every watering and picking card
+ * behind it. That is the whole of what this fixes: two radish sowings from April
+ * 2027 were still being planned for in April 2028.
+ *
+ * The whole garden, the stored forecast and nothing said about it, for the three
+ * reasons `rewateredSeason` above gives.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function repickedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
+ * The plan rebuilt around a garden the gardener has just taken something out of.
+ *
+ * The tenth rebuild, and the first that makes a garden smaller. The whole
+ * garden, for the reason adding a space is the whole garden: a gardener has one
+ * hour a week rather than one hour per bed, so the work a deleted bed stops
+ * asking for is work another bed can now be offered. Rebuilding the remaining
+ * spaces alone would leave the week spent on jobs nothing is going to do.
+ *
+ * The stored forecast rather than a fresh one, for the reason `resownSeason`
+ * takes one: the act is answered wherever the gardener is standing.
+ *
+ * Nothing is said about it, and that is the drawing rather than an omission.
+ * `component-confirm-destructive.html`: "The screen closes onto the surface the
+ * thing used to be on, and the thing is not there. That is the receipt." A band
+ * counting what moved would be the product narrating a loss the gardener chose
+ * and had just been shown the figures for.
+ *
+ * @param input - The stored season, every space that is left, the crops, its own
+ *        weather and today.
+ * @returns The season to store.
+ */
+export function removedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
+ * The plan rebuilt around a bed the gardener has just rested, or started again,
+ * or one thing in a bed.
+ *
+ * One rebuild for both, because they are one act on two grains and the engine
+ * answers each the same way: a resting bed is refused outright by
+ * `generateCandidates` and a plant standing in a resting container is left out
+ * by `resolvePlantings`, so in both cases the work stops being proposed rather
+ * than being filtered somewhere downstream. Splitting them would be two exports
+ * differing in nothing but their prose.
+ *
+ * The tenth rebuild, and the one that changes what the product is willing to
+ * ask for at all. `generateCandidates` refuses a resting space outright, so the
+ * bed proposes nothing; and because the weekly cap counts what was released
+ * rather than what was considered, the work it stops asking for is work the
+ * other beds can now be offered. The captain settled both halves as one
+ * sentence on 24 August 2026: "a resting space generates nothing and spends
+ * none of the weekly time budget."
+ *
+ * The whole garden, for the reason adding a space is the whole garden: a
+ * gardener has one hour a week rather than one hour per bed. Starting a bed
+ * again is the same rebuild in the other direction, and it is the same call:
+ * what makes a bed rest is a field on the space, and this is the plan being
+ * drawn on the garden as it now stands.
+ *
+ * The stored forecast rather than a fresh one, for the reason `resownSeason`
+ * takes one: the act is answered wherever the gardener is standing.
+ *
+ * Nothing is said about what moved. `garden-paused-space.html` gives the
+ * resting bed its own band and the day nothing at all, and the plan-moved
+ * sentence has a noun for a space that was added and none for one that stopped
+ * asking. Writing one here would be this file answering a question that is the
+ * design system's; see `quietlyRebuilt`.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function restedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
+ * The plan rebuilt around a greenhouse that has just been fitted with something.
+ *
+ * A thermometer and a set of vents are hardware, and hardware arrives after the
+ * house does. Both are read by the engine and both make it speak more precisely
+ * rather than differently: `greenhouseCeiling` takes the cautious end of the
+ * published rise where there is a thermometer to correct it with and the other
+ * end where there is nothing to read, and the ventilation rule states what to
+ * open. So a house that gains a thermometer is a house the venting card can
+ * name a real figure on, and the plan it was built for no longer exists.
+ *
+ * The stored forecast rather than a fresh one, and nothing said about it, for
+ * the reasons `restedSeason` above takes both.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function refittedSeason(input: ReplanInput): WireSeededSeason {
+  return quietlyRebuilt(input);
+}
+
+/**
+ * The plan rebuilt around what there is in a bed to plant in.
+ *
+ * One rebuild for all four of the answers a container carries, because they are
+ * one fact from the engine's side: how much growing there is here. A depth
+ * decides which crops the bed can hold at all, a length and a width decide how
+ * many plants a sowing card hands out through `plantCountFor`, a count decides
+ * how many of the thing there are, and whether it is already filled decides
+ * whether the gardener is asked to buy compost for it. Splitting them would be
+ * four exports differing in nothing but their prose.
+ *
+ * A container added is the same rebuild, for the same reason: it is more of the
+ * same fact.
+ *
+ * The stored forecast rather than a fresh one, and nothing said about it, for
+ * the reasons `restedSeason` above takes both.
+ *
+ * @param input - The stored season, every space, the crops, its own weather and today.
+ * @returns The season to store.
+ */
+export function recontainedSeason(input: ReplanInput): WireSeededSeason {
   return quietlyRebuilt(input);
 }

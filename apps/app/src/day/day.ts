@@ -7,7 +7,7 @@ import {
   type TaskCandidate,
   type UnitPreferences,
 } from '@trellis/domain';
-import { synthesise } from '@trellis/task-engine';
+import { synthesise, workGroupOf } from '@trellis/task-engine';
 
 import { HELD_SENTENCE } from '../held/spoken';
 import { answersOn, settledBefore, type AnswerLog } from '../record/answers';
@@ -121,10 +121,31 @@ export type JobIdentity = Pick<TaskCandidate, 'template_id' | 'planting_id' | 'g
  * What tells one job from another across days.
  *
  * A watering job re-issued every morning is one job the gardener still has to
- * do, not five. The engine keys a candidate on the day it was generated, so the
- * template and the planting are what identify the work itself. A job with no
+ * do, not five. The engine keys a candidate on the day it was generated, so what
+ * identifies the work itself is the piece of work and the plant. A job with no
  * planting behind it belongs to a space, and the space is what separates two of
  * them.
+ *
+ * **The piece of work and not the template it was written from.** Several
+ * families re-issue one job under a second template as the day changes around
+ * it: a hardening-off run walks four of them over a fortnight, an acquisition
+ * takes `acquire.seed.sowing_open` the morning its sowing arrives, an outdoor
+ * watering flips to `keep_it_even` the day the plant reaches a stage its record
+ * names a consistency fault at, and *is it finished* takes the combined body
+ * once its second trigger fires. Keyed on the template, every one of those
+ * changed identity overnight while the gardener went on holding one job: the
+ * sheet drew a run as four rows, the counted line reported it as work still held
+ * back while the gardener was looking at that very card, and the task detail view
+ * told a gardener the day had moved on from a card that day was showing. `workGroupOf` is the catalogue's own statement of which templates
+ * are one job, and it is the same statement `isTheSameJob` reads in the engine.
+ *
+ * **It is the plant and not the subject grain the engine folds on.** A frost card
+ * is about a container and a watering card about a crop in one, so two of them
+ * naming two plants in one bed are one job to the validator and two here. That is
+ * the older difference and it is left standing rather than closed in passing:
+ * every reader here holds a candidate and no space, and moving the fold would
+ * change what the sheet, the counted line and the removal count each say about a
+ * bed. See `jobSubjectKey` in the engine.
  *
  * Exported because the season sheet counts rows the same way. The sheet's own
  * count and the counted line under the day are answers to two different
@@ -135,7 +156,7 @@ export type JobIdentity = Pick<TaskCandidate, 'template_id' | 'planting_id' | 'g
  * @returns The key the work itself is identified by.
  */
 export function jobKey(job: JobIdentity): string {
-  return `${job.template_id}|${job.planting_id ?? job.garden_space_id}`;
+  return `${workGroupOf(job.template_id)}|${job.planting_id ?? job.garden_space_id}`;
 }
 
 /** Everything one reading of the open jobs is taken from. */

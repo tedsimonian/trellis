@@ -43,6 +43,11 @@ import {
 
 import { dayOffset, skipsForTheWeekend, willDo, type BehaviourName } from './behaviour.js';
 
+// `SeasonRun.behaviour` is a field of this package's own entry point, so the
+// type naming its values has to be reachable from here or no caller outside
+// this directory can state one.
+export type { BehaviourName };
+
 /**
  * A whole season, walked one day at a time with a scripted gardener in it.
  *
@@ -56,8 +61,14 @@ import { dayOffset, skipsForTheWeekend, willDo, type BehaviourName } from './beh
  * which is what makes a run reproducible from its seed and its dates alone.
  */
 
-/** What one status change was, and who decided it. */
-export type Outcome = 'completed' | 'expired';
+/**
+ * What one status change was, and who decided it.
+ *
+ * Four, because a card the pass took back is neither answered nor still standing
+ * and both of the other two readings would be a false measurement. See
+ * `Resolution.outcome` for what each one is counted as.
+ */
+export type Outcome = 'completed' | 'expired' | 'superseded' | 'withdrawn';
 
 /** One task and what became of it. */
 export interface Resolution {
@@ -75,7 +86,37 @@ export interface Resolution {
   readonly ruleId: string | null;
   /** The day it was released. */
   readonly releasedOn: string;
-  /** What became of it, or null while its window is still open at the end of the run. */
+  /**
+   * What became of it, or null while its window is still open at the end of the run.
+   *
+   * **A card the pass took back is a third thing, and neither of the other
+   * two.** It is not completed, because nobody did the work and every answer-rate
+   * share in the report is built on that count. It is not expired either: an
+   * engine expiry is plan section 5.10's measure of the product talking to
+   * itself, a window that closed with nothing said, and this is the opposite of
+   * silence, because the engine spoke; a user expiry is `user_declined`, a fact
+   * the gardener stated, and nobody stated anything here. Adding it to either
+   * would report a cadence problem, or a gardener declining work, where there is
+   * neither.
+   *
+   * **Two of the four are that third thing, and they are different events.** The
+   * scheduled pass has a word for each and `Cancellation.statusReason` is
+   * emphatic they are not one: `superseded` is `superseded_by_new_task`, which
+   * `data/enums/status_reason.yaml` defines as a later task covering the same
+   * work, so the job is still needed and is being restated; `withdrawn` is
+   * `precondition_false`, which is the job no longer being needed at all,
+   * because the frost walked back out of the forecast or the rain covered the
+   * watering. Counting them as one would hide which of the two a run really did.
+   *
+   * **The row stays, rather than being dropped.** `replaySeason` moves such a
+   * task off the plan it draws, because a card the product took back must not be
+   * drawn. This ledger is a record of what a season did, and what it did was
+   * release the card: it went out, it was on the gardener's screen, and it spent
+   * a slot of that week. Deleting the row would take it out of `tasks released`
+   * and out of the per-family counts, which are the figures this tool exists to
+   * produce, and would hand the week's budget back days after it was really
+   * spent. `SeededDay.withdrawn` in the engine is the same answer on the plan.
+   */
   readonly outcome: Outcome | null;
   /**
    * Who decided, in the vocabulary `task_status_events.actor` already uses.
@@ -86,6 +127,10 @@ export interface Resolution {
    * talking to itself. A user expiry is a fact the gardener stated, which is
    * `user_declined` in `data/enums/status_reason.yaml` and the thing the
    * `observe.confirm` family exists to hear.
+   *
+   * A supersession and a withdrawal are always the engine, because the
+   * judgements behind them are `supersededWeatherTasks` and
+   * `unjustifiedWeatherTasks` and a gardener is never asked about either.
    */
   readonly actor: 'user' | 'engine' | null;
   /** The day the outcome landed. */
@@ -169,7 +214,17 @@ function windowDays(task: Task): number {
   return Math.max(1, Math.round(span));
 }
 
-/** A task still worth suppressing a duplicate against, and still worth answering. */
+/**
+ * A task still worth suppressing a duplicate against, and still worth answering.
+ *
+ * Any outcome at all takes a row out, which is what makes recording a
+ * supersession one write rather than four: the retired card leaves `openIn`, so
+ * it stops refusing its own replacement as a duplicate; it leaves the set
+ * `applyAnswers` walks, so the scripted gardener cannot answer a card that is no
+ * longer on any screen; and `unanswered` and `expireClosed` read the same
+ * `outcome === null`, so no confirmation is asked about a withdrawn card and no
+ * engine expiry is filed for one.
+ */
 function stillOpen(entry: Resolution, at: Date): boolean {
   return entry.outcome === null && entry.task.window_end.getTime() >= at.getTime();
 }
@@ -181,7 +236,16 @@ function openIn(resolutions: readonly Resolution[], spaceId: string, at: Date): 
     .map((entry) => entry.task);
 }
 
-/** How many tasks were released in the trailing week, which is what the budget counts. */
+/**
+ * How many tasks were released in the trailing week, which is what the budget counts.
+ *
+ * Every row released inside the window, whatever became of it, which is the
+ * account's own reading: `countReleasedThisWeek` in `apps/engine/src/read/tasks.ts`
+ * counts `tasks` rows by `created_at` and asks nothing about their status. So a
+ * superseded card goes on spending the week it spent, exactly as a completed or
+ * an expired one does, and the tool cannot come to disagree with the product
+ * about how much of a gardener's week has gone.
+ */
 function releasedInTheWeekBefore(resolutions: readonly Resolution[], at: Date): number {
   const from = addDays(at, -WEEKLY_RELEASE_WINDOW_DAYS).getTime();
   return resolutions.filter((entry) => entry.task.created_at.getTime() > from).length;
@@ -708,6 +772,105 @@ function recordRejections(
   }
 }
 
+/**
+ * Marks every card this pass took back, in place.
+ *
+ * Two callers and one body, because what the ledger does with a retired row is
+ * the same either way and only the word differs. See `Resolution.outcome` for
+ * why the two words are kept apart.
+ *
+ * A row that already carries an outcome is left exactly as it is. Writing over
+ * a completion would take the gardener's answer off the record, which is the
+ * failure `DayInput.answered` exists to prevent, and this walk cannot reach it
+ * anyway because `openIn` drops a card the moment it is answered. It is one line
+ * and it keeps that a property of the ledger rather than of the caller.
+ *
+ * @param resolutions - The run's ledger, amended in place.
+ * @param taken - The tasks this pass took back.
+ * @param outcome - Which of the two it was.
+ * @param date - The day it landed.
+ */
+function recordTakenBack(
+  resolutions: Resolution[],
+  taken: readonly Task[],
+  outcome: Extract<Outcome, 'superseded' | 'withdrawn'>,
+  date: string,
+): void {
+  const retired = new Set(taken.map((task) => task.id));
+  if (retired.size === 0) return;
+  resolutions.forEach((entry, index) => {
+    if (entry.outcome !== null) return;
+    if (!retired.has(entry.task.id)) return;
+    resolutions[index] = { ...entry, outcome, actor: 'engine', on: date };
+  });
+}
+
+/**
+ * Retires every card this pass replaced rather than repeated, in place.
+ *
+ * `supersededWeatherTasks` in the engine is the judgement and nothing here repeats
+ * it: `runDay` has already made it, has already checked through
+ * `supersessionsHonoured` that the replacement really came out, and hands back
+ * only the tasks whose fresh card is on the gardener's screen. This is the
+ * ledger's half, which is the same half `replaySeason` does with
+ * `SeededDay.withdrawn` and the scheduled pass does with `cancellationsToFile`.
+ *
+ * Until it ran, a retired card sat in this ledger with no outcome at all: it
+ * went on refusing its own replacement as a duplicate for the rest of its
+ * window, the scripted gardener could answer a card that had been withdrawn,
+ * and whatever was left of it became an `observe.confirm` question and then an
+ * engine expiry, which is section 5.10's count of the product talking to
+ * itself. So every one of those figures counted work that no longer existed.
+ *
+ * **Exported for its own test, which cannot go through `simulateSeason`.** A
+ * frost supersession fires when the forecast moves between two passes, and a
+ * season recording is one fixed series of rows that never does; see "What a
+ * recording cannot show" in the README for why that is a proof rather than an
+ * absence of evidence. So the ledger's own rule is proved here and the judgement
+ * behind it is proved in `packages/task-engine`.
+ *
+ * @param resolutions - The run's ledger, amended in place.
+ * @param superseded - The tasks this pass retired, from `DayOutcome.superseded`.
+ * @param date - The day the replacement landed.
+ */
+export function recordSupersessions(
+  resolutions: Resolution[],
+  superseded: readonly Task[],
+  date: string,
+): void {
+  recordTakenBack(resolutions, superseded, 'superseded', date);
+}
+
+/**
+ * Withdraws every card this pass no longer has a reason for, in place.
+ *
+ * `unjustifiedWeatherTasks` in the engine is the judgement and nothing here
+ * repeats it: `runDay` has already made it, against the candidates the generator
+ * proposed rather than against what the validator released, so a card is never
+ * withdrawn because the gardener's week was full.
+ *
+ * Unlike a supersession there is no replacement to wait for, so this is filed
+ * unconditionally. The job is not needed, and holding the card until something
+ * stands in for it would hold it for ever.
+ *
+ * Until it ran, such a card sat in this ledger with no outcome at all: it went
+ * on refusing its own re-proposal as a duplicate for the rest of its window, the
+ * scripted gardener could answer a card the product had taken back, and whatever
+ * was left of it became an `observe.confirm` question and then an engine expiry,
+ * which is section 5.10's count of the product talking to itself.
+ *
+ * @param resolutions - The run's ledger, amended in place.
+ * @param withdrawn - The tasks this pass took back, from `DayOutcome.withdrawn`.
+ * @param date - The day it decided.
+ */
+export function recordWithdrawals(
+  resolutions: Resolution[],
+  withdrawn: readonly Task[],
+  date: string,
+): void {
+  recordTakenBack(resolutions, withdrawn, 'withdrawn', date);
+}
+
 /** Files everything one space's pass released into the run's ledger. */
 function recordReleases(into: Resolution[], outcome: DayOutcome, date: string): void {
   for (const [index, task] of outcome.tasks.entries()) {
@@ -756,6 +919,7 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
     for (const space of spaces) {
       const outcome = runDay({
         at,
+        today: date,
         units: run.units,
         space,
         crops: run.crops,
@@ -763,6 +927,9 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
         forecast: forecastOn(run.recording, date),
         timeBudget: run.timeBudget,
         openTasks: openIn(resolutions, space.id, at),
+        // Nothing, because `openIn` here already drops a card the moment it is
+        // answered. See `DayInput.answered`, which is the phone's problem alone.
+        answered: new Set(),
         unanswered: unanswered(resolutions, space.id, at),
         // Read again for every space, so a space earlier in the day has already
         // spent part of the same week. One gardener, one week.
@@ -772,6 +939,11 @@ export function simulateSeason(run: SeasonRun): SeasonResult {
       candidates += outcome.judged.length;
       held.push(...outcome.held);
       recordRejections(rejections, outcome.judged);
+      // Before the releases, so the replacement is filed into a ledger the card
+      // it replaces has already left. The order is what stops the pair being
+      // read for one moment as two live cards about one night.
+      recordSupersessions(resolutions, outcome.superseded, date);
+      recordWithdrawals(resolutions, outcome.withdrawn, date);
       recordReleases(resolutions, outcome, date);
     }
 

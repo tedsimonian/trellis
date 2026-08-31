@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import process from 'node:process';
 import { parseEnv } from 'node:util';
@@ -8,9 +9,11 @@ import { REPO_ROOT } from '@trellis/config';
 import { tokens } from '@trellis/design-tokens';
 
 import * as chrome from './chrome.js';
-import { captureFileName, DRAWN_FRAME, type Frame, type Theme } from './device.js';
+import { captureFileName, DRAWN_FRAME, wordsFileName, type Frame, type Theme } from './device.js';
+import { canvasColour, frameColourSource } from './palette.js';
 import { pinTextFace, servePinnedFace } from './pinned-face.js';
 import { claimFor, computedClaimSource } from './proof.js';
+import { type Repainted } from './repaint.js';
 import {
   readySignalFor,
   sentenceSignal,
@@ -22,6 +25,7 @@ import {
 import { closeServer, LOOPBACK, portAnswers } from './server.js';
 import { seasonIsWithheld, type AppSurface } from './surfaces.js';
 import { countOf, formatDuration, formatSpans, startTrace, type Trace } from './trace.js';
+import { writeReading } from './words.js';
 
 /**
  * The app side: the real Expo app, bundled by Metro for the browser.
@@ -103,6 +107,16 @@ const HARNESS_AUTH_KEY = 'trellis.harness.auth.v1';
 const HARNESS_REACH_KEY = 'trellis.harness.reach.v1';
 
 /**
+ * Where `time-budget-account.harness.ts` reads the band it stands in for.
+ *
+ * The same stand-in and the same reason the reach one has: the account is a
+ * stub session the real project would refuse, so a live read answers nothing at
+ * all and the third row of `Your garden` would be missing from every picture of
+ * the tab.
+ */
+const HARNESS_TIME_BUDGET_KEY = 'trellis.harness.time-budget.v1';
+
+/**
  * Where the app reads whether the phone will let anything through.
  *
  * `notify/use-permission.harness.ts` states the key and the one name it takes.
@@ -112,6 +126,30 @@ const HARNESS_REACH_KEY = 'trellis.harness.reach.v1';
  * resting one.
  */
 const HARNESS_NOTIFICATIONS_KEY = 'trellis.harness.notifications.v1';
+
+/**
+ * Where the app reads which palette to draw, while it is already running.
+ *
+ * `use-theme.harness.ts` states the key and the event, and says why the real
+ * hook cannot follow the app's own `trellis.theme-choice.v1` after it has read
+ * it once. Both are written: this one is what a running app follows, and that
+ * one is what a reload would land on, so a re-seed in the middle of a visit
+ * still comes back on the palette the visit is in.
+ */
+const HARNESS_THEME_KEY = 'trellis.harness.theme.v1';
+
+/**
+ * The gardener's own stored theme, which the app owns and this seeds.
+ *
+ * `THEME_CHOICE_KEY` in `apps/app/src/device-keys.ts`. Restated rather than
+ * imported, because the app is bundled by Metro and this harness is run by
+ * Node, which is the same wall `ready.ts` and `flow.ts` restate the app's own
+ * copy across.
+ */
+const THEME_CHOICE_KEY = 'trellis.theme-choice.v1';
+
+/** The event that stand-in listens for, fired once the key above has been written. */
+const HARNESS_THEME_EVENT = 'trellis.harness.theme';
 
 /**
  * Where the app reads whether to hold the diary's answer log unread.
@@ -126,7 +164,7 @@ const HARNESS_DIARY_KEY = 'trellis.harness.diary.v1';
 const HARNESS_DIARY_LOADING = 'loading';
 
 /**
- * Where the app reads which of the quiet strip's five states to draw.
+ * Where the app reads which of five of the quiet strip's states to draw.
  *
  * `notice.harness.ts` states the key and the five names it takes. Without it four
  * of the five have no picture at all and the two freshness states depend on the
@@ -596,6 +634,7 @@ const NAMED_STAND_INS: readonly {
   { key: HARNESS_ONBOARDING_KEY, named: (surface) => surface.onboardingAt },
   { key: HARNESS_AUTH_KEY, named: (surface) => surface.authAt },
   { key: HARNESS_REACH_KEY, named: (surface) => surface.reachAt },
+  { key: HARNESS_TIME_BUDGET_KEY, named: (surface) => surface.timeBudgetAt },
   { key: HARNESS_NOTIFICATIONS_KEY, named: (surface) => surface.notificationsAt },
   { key: HARNESS_NOTICE_KEY, named: (surface) => surface.noticeAt },
   { key: HARNESS_GARDEN_READ_KEY, named: (surface) => surface.gardenReadAt },
@@ -670,16 +709,43 @@ async function seedStorage(
   surface: AppSurface,
 ): Promise<void> {
   const marks = marksFor(surface, storageKey);
-  await navigate(url);
+  await navigateUnlessThere(url);
   await chrome.evaluate(`() => {
     window.localStorage.clear();
-    window.localStorage.setItem('trellis.theme-choice.v1', ${JSON.stringify(theme)});
+    for (const key of ${JSON.stringify([THEME_CHOICE_KEY, HARNESS_THEME_KEY])}) {
+      window.localStorage.setItem(key, ${JSON.stringify(theme)});
+    }
     for (const [key, value] of Object.entries(${JSON.stringify(marks)})) {
       if (value !== null) window.localStorage.setItem(key, value);
     }
     return 'seeded';
   }`);
   await navigate(BLANK_PAGE);
+  await navigate(url);
+}
+
+/**
+ * Puts the browser on the app's origin, where it is not already there.
+ *
+ * The seed is written into the app's own storage, so the browser has to be on
+ * the app before it can be written. Every capture leaves it there, and the run's
+ * own first navigation puts it there before the first capture, so on the
+ * ordinary path this reads one value and loads nothing.
+ *
+ * **The load it skips was never wanted.** It drew the app against the storage
+ * the previous surface was seeded with, and everything under it was then
+ * cleared, seeded again and reloaded. It cost a whole page load per surface:
+ * measured on 24 August 2026, `reach` averaged 4.51 s a surface with it and
+ * 3.33 s without, which is 80 s of a 134-picture run.
+ *
+ * The reading is what keeps this honest: a run whose previous capture failed, or
+ * a browser that went somewhere on its own, is navigated exactly as before.
+ *
+ * @param url - The app's address.
+ */
+async function navigateUnlessThere(url: string): Promise<void> {
+  const here = await chrome.evaluate<string>('() => window.location.href');
+  if (here.startsWith(url)) return;
   await navigate(url);
 }
 
@@ -751,6 +817,14 @@ interface Waited {
   readonly arrival: Arrival;
   /** How many times the page was read. */
   readonly looks: number;
+  /**
+   * What the router said was on top, in the reading that ended the wait.
+   *
+   * Carried out rather than asked for again. The reading already holds it, and
+   * asking a second time is both one more browser command per picture and a
+   * question about a slightly later page than the one that answered.
+   */
+  readonly title: string;
 }
 
 /**
@@ -851,7 +925,7 @@ async function waitFor(
     page = await chrome.readPage(asking);
     looks += 1;
     const arrival = arrivalIn(page, signal, wrong);
-    if (arrival !== null) return { arrival, looks };
+    if (arrival !== null) return { arrival, looks, title: page.title };
     await chrome.wait(RENDER_POLL_MS);
   }
 
@@ -952,8 +1026,23 @@ function describeReach(reached: Reached): string {
  * @returns The counts worth reading.
  */
 function describeStillness(stillness: chrome.Stillness): string {
-  const commits = countOf(stillness.commits, 'change');
-  return stillness.still ? commits : `${commits}, never went still`;
+  const parts = [countOf(stillness.commits, 'change')];
+  if (!stillness.still) parts.push('never went still');
+  return parts.join(', ');
+}
+
+/**
+ * A repaint of the whole page, in the words the breakdown prints.
+ *
+ * The wait rather than a count, because there is one frame to wait for and the
+ * only thing worth reading is whether the browser took an ordinary frame over it
+ * or something much longer.
+ *
+ * @param repainted - What it cost.
+ * @returns How long the fresh frame took.
+ */
+function describeRepaint(repainted: Repainted): string {
+  return `${String(repainted.waited)} ms to the frame`;
 }
 
 /**
@@ -1141,24 +1230,115 @@ async function refuseAnotherStylesheet(surface: AppSurface): Promise<void> {
 }
 
 /**
- * Drives the app to one surface in one palette and photographs it.
+ * How long the app is given to come round to the palette it was asked for, in
+ * milliseconds.
+ *
+ * The change is one React state update and a cross fade whose halves total
+ * `theme.switchDuration`, so this is a ceiling on a failure rather than a wait
+ * anybody sits through: the poll returns the frame the swap lands on. Five
+ * seconds is the same order the shutter's own sentence wait is set at and far
+ * clear of a loaded machine.
+ */
+const PALETTE_TIMEOUT_MS = 5_000;
+
+/**
+ * How long to leave between two readings of the frame, in milliseconds.
+ *
+ * A floor rather than a pace: every reading is a command through the browser
+ * bridge, which is a process of its own and costs far more than this. The half
+ * of the fade being waited on is 100 ms, so in practice the first reading is
+ * the one that answers and this is what stops a stalled app being asked in a
+ * tight loop.
+ */
+const PALETTE_POLL_MS = 50;
+
+/** What moving the palette cost. */
+interface Switched {
+  /** How many times the frame was asked before it answered the new canvas. */
+  readonly looks: number;
+}
+
+/**
+ * Moving a palette, in the words a capture's own breakdown prints.
+ *
+ * @param switched - What it cost.
+ * @returns The count worth reading.
+ */
+function describeSwitch(switched: Switched): string {
+  return countOf(switched.looks, 'look');
+}
+
+/**
+ * Moves the running app onto another palette, and proves it moved.
+ *
+ * **This is what makes one visit serve both pictures.** Every screen used to be
+ * reached once per palette: storage cleared, the other theme written, the page
+ * reloaded, the app repainted and the same steps pressed again. The second half
+ * of that is the same screen a second time, and across the catalogue it was a
+ * fifth of the run. Nothing about the pictures changes, because the palette is
+ * the only thing that differs between a pair and every check the shutter makes
+ * is still made once per palette.
+ *
+ * **The proof is the point.** A switch that quietly did nothing would file two
+ * pictures of one palette under two names, which is the failure this harness
+ * exists to refuse rather than to produce. So the app's own frame is asked what
+ * it is filled with until it answers the canvas of the palette that was asked
+ * for, and a switch that never lands fails the run and names both colours.
+ * Reading the frame is also what waits out the cross fade's first half, since
+ * the palette underneath swaps at the midpoint of it.
+ *
+ * @param theme - The palette to move to.
+ * @returns What it cost.
+ * @throws {Error} When the app never comes round to it.
+ */
+async function switchPalette(theme: Theme): Promise<Switched> {
+  const wanted = canvasColour(theme);
+  await chrome.evaluate(`() => {
+    for (const key of ${JSON.stringify([THEME_CHOICE_KEY, HARNESS_THEME_KEY])}) {
+      window.localStorage.setItem(key, ${JSON.stringify(theme)});
+    }
+    window.dispatchEvent(new Event(${JSON.stringify(HARNESS_THEME_EVENT)}));
+    return 'asked';
+  }`);
+
+  const deadline = Date.now() + PALETTE_TIMEOUT_MS;
+  let looks = 0;
+  let drawn = '';
+  while (Date.now() < deadline) {
+    drawn = await chrome.evaluate<string>(frameColourSource());
+    looks += 1;
+    // The frame turns at the midpoint of the cross fade, with the overlay still
+    // opaque over it, and the second half is what clears that overlay. Nothing
+    // waits it out here: `shutter` ends on `waitUntilStill`, which is a
+    // `MutationObserver` over the whole page and the overlay's opacity is an
+    // attribute on it, so the picture is taken after the fade either way.
+    if (drawn === wanted) return { looks };
+    await chrome.wait(PALETTE_POLL_MS);
+  }
+
+  throw new Error(
+    `The app was asked for the ${theme} palette and its frame is still filled with ${drawn} rather than ${wanted}. The bundle is not carrying \`use-theme.harness.ts\`, so the palette can only be moved by reloading onto it.`,
+  );
+}
+
+/**
+ * Reaches a surface: seeds it, waits for it, and presses its own steps.
+ *
+ * Paid once per surface rather than once per picture. Everything after this is
+ * the same screen in another palette.
  *
  * @param surface - The surface to reach.
- * @param theme - The palette to draw it in.
- * @param trace - The capture's own stopwatch, which every stretch is recorded on.
+ * @param theme - The palette the visit starts in.
+ * @param trace - The first picture's stopwatch, which the reach is recorded on.
  * @param context.url - The app's address.
  * @param context.storageKey - Where the app's Supabase client keeps its session.
- * @param context.outputDirectory - Where the picture goes.
- * @param context.facePort - The port the pinned text face is served on.
- * @param context.frame - The rectangle the picture is taken in.
- * @returns The file that was written.
  */
-async function capture(
+async function arriveAt(
   surface: AppSurface,
   theme: Theme,
   trace: Trace,
   context: CaptureContext,
-): Promise<string> {
+): Promise<void> {
   await trace.measure(
     'reach',
     async () => await reachSurface(surface, theme, context),
@@ -1175,13 +1355,43 @@ async function capture(
     // Motion, which the page reports no change for: a transition moves what is
     // already drawn. `STEP_SETTLE_MS` says why the wait is the length it is, and
     // the wait for a still page inside the next press covers everything a
-    // transition does not.
-    await chrome.wait(STEP_SETTLE_MS);
+    // transition does not. Waited here rather than in the browser, because a
+    // wait that is only a wait runs out at the same moment either way and a
+    // browser command costs a process to ask for.
+    await chrome.pause(STEP_SETTLE_MS);
   }
+}
 
+/**
+ * Checks the screen is the one asked for, settles it, and takes the picture.
+ *
+ * **Every check here is made once per palette, and that is deliberate.** The
+ * visit is shared and the checking is not: the sentence, the router's own
+ * title, the geometry claim, the pinned face, the frame, the scroll and the
+ * wait for a still page all run again for the second picture, so a pair still
+ * carries exactly the checks it carried when each half had a page of its own.
+ * What one visit removes is a reload, not a check.
+ *
+ * @param surface - The surface being photographed.
+ * @param theme - The palette it is being drawn in.
+ * @param trace - This picture's own stopwatch.
+ * @param context.outputDirectory - Where the picture goes.
+ * @param context.facePort - The port the pinned text face is served on.
+ * @param context.frame - The rectangle the picture is taken in.
+ * @returns The file that was written.
+ */
+async function shutter(
+  surface: AppSurface,
+  theme: Theme,
+  trace: Trace,
+  context: CaptureContext,
+): Promise<string> {
   // The last two things before the shutter, because the picture is named after a
-  // surface and the surface has to be the one on the screen.
-  await trace.measure(
+  // surface and the surface has to be the one on the screen. They are one
+  // reading rather than two: a page reading already carries the router's own
+  // title beside the words, so the sentence and the screen it is on are read at
+  // one instant and cost one browser command between them.
+  const drawn = await trace.measure(
     'drawn',
     async () =>
       await waitFor(
@@ -1192,73 +1402,170 @@ async function capture(
       ),
     describeWait,
   );
-  const title = await chrome.evaluate<string>('() => document.title');
-  if (title !== surface.titledWhen) {
+  if (drawn.title !== surface.titledWhen) {
     throw new Error(
-      `The picture would be filed as ${surface.name}, and the screen under it is ${title} rather than ${surface.titledWhen}.`,
+      `The picture would be filed as ${surface.name}, and the screen under it is ${drawn.title} rather than ${surface.titledWhen}.`,
     );
   }
 
-  await refuseAnotherStylesheet(surface);
+  await trace.measure('claim', async () => {
+    await refuseAnotherStylesheet(surface);
+  });
 
   // Pinned here rather than as the page loaded, because the declarations that
   // have to be rewritten are read off what the page is asking for and a page
   // that has drawn nothing is asking for nothing. It is one more reflow before
   // the resize, and the wait for a still page below covers both.
-  await pinTextFace(context.facePort);
+  await trace.measure('face', async () => {
+    await pinTextFace(context.facePort);
+  });
 
   // Resized before the page is asked whether it has stopped changing, because
   // the resize is itself a change: a layout at another width is one more commit,
   // and a shutter that beat it would photograph the page mid-reflow.
-  await chrome.resizeToFrame(context.frame);
+  await trace.measure('frame', async () => {
+    await chrome.resizeToFrame(context.frame);
+  });
   // After the resize and not before it. A layout at another width is a reflow,
   // and a box scrolled at one width is not scrolled to the same place at
   // another. Said for every surface rather than only for the two that ask to be
   // scrolled: the presses above reach a control by scrolling to it, so where the
   // picture is taken from is decided here rather than left to whichever step
   // happened to be last.
-  await scrollForTheShutter(surface);
+  await trace.measure('scroll', async () => {
+    await scrollForTheShutter(surface);
+  });
+  // After the scroll, because what is painted is what the box is scrolled to,
+  // and before the wait below, because the wait is what covers anything the
+  // repaint sets off. `repaintEverything` says what it is for and what was
+  // measured: without it the second picture of a visit is taken off a raster the
+  // browser carried over from the palette the first one was drawn in.
+  await trace.measure('repaint', async () => await chrome.repaintEverything(), describeRepaint);
   await trace.measure('still', async () => await chrome.waitUntilStill(), describeStillness);
 
   const file = join(
     context.outputDirectory,
     captureFileName(surface.name, theme, 'app', context.frame.width),
   );
-  await chrome.screenshot(file);
+  await trace.measure('shot', async () => {
+    await chrome.screenshot(file);
+  });
+  await trace.measure(
+    'words',
+    async () => await writeTheWords(surface, theme, file, context),
+    countedWords,
+  );
   return file;
 }
 
 /**
- * Photographs one surface and says where the time went, pass or fail.
+ * Reads what the screen says and writes it beside the picture.
  *
- * The breakdown is printed either way, and printing it on a failure is the half
- * that matters: a run that fails two steps into the app has to say which step,
- * how long it had been waiting and what it was waiting on, or the next person
+ * The other half of the pair, and the half that can see a sentence swapped for
+ * another sentence; `words.ts` holds the measurement that says why one is
+ * needed. Taken after the shutter rather than before it, so that the reading is
+ * of the page the picture was taken of and not of one more commit later.
+ *
+ * **The surface's own sentence has to be in what came back.** A reading that
+ * silently answered nothing would be frozen as nothing and then agree with
+ * nothing for ever, which is the shape of a check that passes by not having run.
+ * The shutter has already waited for that sentence, so this cannot fail on a
+ * screen that is drawing it: it fails when the reading is not a reading of that
+ * screen.
+ *
+ * **The reading opens by naming the picture it was read off**, which is the one
+ * thing that ties the two files together after the run that wrote them has
+ * ended. The picture is read back off the disk to be named rather than being
+ * carried here from the shutter, so the head names the bytes a later reader will
+ * digest. `words.ts` holds the day the two came apart and what it cost.
+ *
+ * @param surface - The surface being photographed.
+ * @param theme - The palette it is being drawn in.
+ * @param picture - The picture just taken, which the reading names.
+ * @param context.outputDirectory - Where the reading goes, beside the picture.
+ * @param context.frame - The rectangle the picture was taken in.
+ * @returns How long the reading is.
+ * @throws {Error} When the reading does not carry the sentence the surface draws.
+ */
+async function writeTheWords(
+  surface: AppSurface,
+  theme: Theme,
+  picture: string,
+  context: CaptureContext,
+): Promise<number> {
+  const words = await chrome.readVisibleWords();
+  if (!words.toLowerCase().includes(surface.drawnWhen.toLowerCase())) {
+    throw new Error(
+      `${surface.name} was photographed and the words read off it do not carry ${JSON.stringify(surface.drawnWhen)}, so the reading is not of the screen in the picture. It read ${JSON.stringify(words.slice(0, PAGE_TEXT_QUOTED))}.`,
+    );
+  }
+  await writeReading(
+    join(context.outputDirectory, wordsFileName(surface.name, theme, 'app', context.frame.width)),
+    words,
+    await readFile(picture),
+  );
+  return words.length;
+}
+
+/**
+ * How long a reading was, in the words a capture's own breakdown prints.
+ *
+ * @param length - How many characters came back.
+ * @returns The count worth reading.
+ */
+function countedWords(length: number): string {
+  return countOf(length, 'character');
+}
+
+/**
+ * Drives the app to one surface once and photographs it in every palette.
+ *
+ * **One visit, one picture per palette.** Each palette used to pay for the whole
+ * journey: `signin.light` spent five seconds reaching the sign-in screen and
+ * `signin.dark` spent five more reaching the same screen again. Across the
+ * catalogue that second journey was a fifth of the whole run and it judged
+ * nothing: the same pairs are still compared, against the same frozen pictures,
+ * by the same measure.
+ *
+ * A stopwatch a palette, so the printed breakdown is still one line a picture.
+ * The first line carries the reach and the presses because that is where they
+ * were spent; the lines after it carry the switch, which is what replaced them.
+ * Printing on the way out either way is the half that matters: a run that fails
+ * has to say which step, how long it waited and what for, or the next person
  * reads a stalled screen into it and lengthens a deadline that never expired.
  *
  * @param surface - The surface to reach.
- * @param theme - The palette to draw it in.
+ * @param themes - The palettes to photograph it in, in order.
  * @param context.url - The app's address.
  * @param context.storageKey - Where the app's Supabase client keeps its session.
- * @param context.outputDirectory - Where the picture goes.
+ * @param context.outputDirectory - Where the pictures go.
  * @param context.facePort - The port the pinned text face is served on.
- * @param context.frame - The rectangle the picture is taken in.
- * @returns The file that was written.
+ * @param context.frame - The rectangle the pictures are taken in.
+ * @returns The files that were written, in the order they were written.
  */
-async function tracedCapture(
+async function captureVisit(
   surface: AppSurface,
-  theme: Theme,
+  themes: readonly Theme[],
   context: CaptureContext,
-): Promise<string> {
-  const trace = startTrace();
+): Promise<readonly string[]> {
   const at = context.frame.width === DRAWN_FRAME.width ? '' : `@${String(context.frame.width)}`;
-  try {
-    return await capture(surface, theme, trace, context);
-  } finally {
-    process.stdout.write(
-      `${surface.name}${at}.${theme}  ${formatDuration(trace.elapsed())}  ${formatSpans(trace.spans())}\n`,
-    );
+  const written: string[] = [];
+  for (const [index, theme] of themes.entries()) {
+    const trace = startTrace();
+    try {
+      if (index === 0) {
+        await arriveAt(surface, theme, trace, context);
+      } else {
+        await trace.measure('switch', async () => await switchPalette(theme), describeSwitch);
+      }
+      written.push(await shutter(surface, theme, trace, context));
+    } finally {
+      process.stdout.write(
+        `${surface.name}${at}.${theme}  ${formatDuration(trace.elapsed())}  ${formatSpans(trace.spans())}\n`,
+      );
+    }
   }
+  return written;
 }
 
 /**
@@ -1336,19 +1643,22 @@ export async function captureAppWeb({
     // navigation either way and the resize is the cheap half. Grouping by frame
     // instead keeps the printed trace in the order a reviewer reads the
     // pictures in: one whole width, then the next.
+    //
+    // The palette is no longer a loop out here at all: a surface is visited once
+    // and photographed in every palette from that one visit, which is what
+    // `captureVisit` is. A run asked for one palette is that visit with nothing
+    // to switch to.
     for (const frame of frames) {
       for (const surface of surfaces) {
-        for (const theme of themes) {
-          written.push(
-            await tracedCapture(surface, theme, {
-              url,
-              storageKey,
-              outputDirectory,
-              facePort,
-              frame,
-            }),
-          );
-        }
+        written.push(
+          ...(await captureVisit(surface, themes, {
+            url,
+            storageKey,
+            outputDirectory,
+            facePort,
+            frame,
+          })),
+        );
       }
     }
     return written;

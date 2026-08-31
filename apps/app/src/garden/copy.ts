@@ -1,9 +1,21 @@
-import { formatMeasurement, type Measurement, type UnitPreferences } from '@trellis/domain';
+import {
+  formatMeasurement,
+  type ContainerKind,
+  type Exposure,
+  type Measurement,
+  type UnitPreferences,
+} from '@trellis/domain';
 
 import { dayAndShortMonth } from '../day/calendar';
 import { countWord, countWordCapitalised } from '../day/copy';
 import { bearingFromDegrees } from '../onboarding/answers';
-import { BEARING_WORD } from '../onboarding/copy';
+import {
+  BEARING_WORD,
+  containerPhrase,
+  CONTAINER_PLURAL,
+  CONTAINER_SINGULAR,
+  hoursPhrase,
+} from '../onboarding/copy';
 import type { GroupState } from './group';
 import type { PlantTally } from './planting';
 import type { PlotScene } from './plot';
@@ -72,7 +84,14 @@ export const UP_TO_GARDEN = 'Garden';
 /** The heading over a drawing that has become a shortlist of what is asking. */
 export const ASKING_TODAY = 'Asking today';
 
-/** The last card in the space carousel, which opens the flow that adds one. */
+/**
+ * What opens the flow that adds a space, on both surfaces that offer it.
+ *
+ * The last card in the row under the plot, and the outlined control at the foot
+ * of the garden index. One string, because it is one job: the two are told
+ * apart by where they are drawn rather than by how they read, which is the same
+ * reading `ADD_A_PLANT` below is written against.
+ */
 export const ADD_A_SPACE = 'Add a space';
 
 /**
@@ -106,6 +125,18 @@ export const ADD_A_PLANT = 'Add a plant';
  * for the words.
  */
 export const THIS_SPACE = 'This space';
+
+/**
+ * What the city row of that block is, under the city itself.
+ *
+ * `garden-space-settings.html` writes it word for word, and it is the half of
+ * the captain's decision of 24 August 2026 a bed carries: the whole season of
+ * this bed is planned against the weather where it was created, whatever the
+ * gardener changes the city to afterwards. The row states it and leads nowhere,
+ * because "a bed somewhere else is a new bed".
+ */
+export const WHERE_THIS_BED_IS =
+  'Where this bed is. The whole season is planned against the weather here.';
 
 /** What that row is, under the answer standing on it. */
 export const WHAT_THIS_BED_IS_FOR = 'What this bed is for';
@@ -152,6 +183,17 @@ export function changeWhatYouCall(noun: string): string {
 export const CALL_IT_THAT = 'Call it that';
 
 /**
+ * The control that closes the count screen.
+ *
+ * The counting panel records nothing per press, so a screen that asks a count
+ * again needs a verb to close on, and this is `CALL_IT_THAT`'s own rule applied
+ * to a number: a verb the gardener would say. Not Save, and not Change the
+ * count, which tells a gardener they may change a thing while they are changing
+ * it.
+ */
+export const THAT_IS_HOW_MANY = 'That is how many';
+
+/**
  * The line under that control while the field holds nothing.
  *
  * The controls card asks for a line beneath every shut control saying why it is
@@ -192,9 +234,10 @@ export function nameCounter(used: number, cap: number): string {
  *
  * Three of them can be reached with nothing to draw, and all three used to
  * answer `null`: a bar-less, wordless page whose only way off was the system
- * back gesture. That is the same empty fragment `MissingAnswer` was written for
- * at step 1c and step 7 of setting up, with the bar taken off as well, and the
- * walkthrough of 19 August 2026 met it four times before anybody named it.
+ * back gesture. That is the same empty fragment `MissingAnswer` in
+ * `ui/onboarding.tsx` was written for at step 1c and step 7 of setting up, with
+ * the bar taken off as well, and the walkthrough of 19 August 2026 met it four
+ * times before anybody named it.
  * `component-states.html`'s ruled late card is what a failure the app has to
  * say is drawn in, so that is what each of them draws instead.
  *
@@ -202,7 +245,7 @@ export function nameCounter(used: number, cap: number): string {
  * identifier, and none offers an action: the way back is already in the bar
  * over it, and `GardenOutOfReachScreen` states that rule the other way round.
  * The reason a maintainer needs is a line in the log rather than a line here.
- * See `garden/missing-answer.ts`.
+ * See `missing-answer.ts`.
  */
 export const NO_WEEK_HEADING = 'I have not asked how much time you have';
 
@@ -265,6 +308,21 @@ export const BACK_FROM_PURPOSE = 'Back';
 
 /** The same, off the screen a naming row opens. */
 export const BACK_FROM_NAME = 'Back';
+
+/** The same, off the screen the row at the foot of the space opens. */
+export const BACK_FROM_SETTINGS = 'Back';
+
+/** The same, off the screen the resting row opens. */
+export const BACK_FROM_RESTING = 'Back';
+
+/** The same, off the list of what there is in a bed to plant in. */
+export const BACK_FROM_CONTAINERS = 'Back';
+
+/** The same, off the two screens that correct how much sun a bed gets. */
+export const BACK_FROM_SUN = 'Back';
+
+/** The same, off one of the four bands a container's own answer is given in. */
+export const BACK_FROM_CONTAINER_ANSWER = 'Back';
 
 /** The two groups the garden index sorts its spaces into. */
 export const NEEDS_YOU_TODAY = 'Needs you today';
@@ -521,6 +579,38 @@ export function quietContainersHeading(count: number): string {
   return `${countWord(count)} ${containers} fine`;
 }
 
+/**
+ * The heading on the panel a shortlisted space folds its chips into.
+ *
+ * An extension, marked as one: `garden-scale.html` draws no chip row at all on
+ * this rung and so publishes no words for one folded. The heading names what
+ * opening it gives rather than counting anything, because the sentence under it
+ * is the space's own summary and already carries every count there is.
+ *
+ * Staged in `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`.
+ */
+export const WHAT_IS_GROWING_HERE = 'What is growing here';
+
+/**
+ * The heading on the panel holding the containers the picture could not fit.
+ *
+ * An extension, marked as one, and staged with the one above. The picture's own
+ * caption already counts them, so this names them instead of counting them
+ * again.
+ */
+export const THE_ONES_NOT_IN_THE_PICTURE = 'The ones not in the picture';
+
+/**
+ * What that panel says under its heading.
+ *
+ * It says whose limit it was. A gardener who reads that three containers are
+ * not in the picture has been told something about their bed unless the screen
+ * says otherwise, and it is the frame that ran out of room rather than the
+ * garden that ran out of sense.
+ */
+export const THE_BOX_RAN_OUT_OF_ROOM =
+  'The picture ran out of room for them, not the bed. Every one of them is here.';
+
 /** What the panel says under that heading, when nothing in it has a date. */
 export const NOTHING_TO_DO_IN_ANY = 'Nothing to do in any of them.';
 
@@ -546,6 +636,49 @@ export function indexSummary(asking: number, quiet: number): string | null {
   const spaces = asking === 1 ? 'space wants' : 'spaces want';
   const rest = quiet === 1 ? 'other one is fine' : `other ${countWord(quiet)} are fine`;
   return `${countWordCapitalised(asking)} ${spaces} something this week. The ${rest} and I will move them up when they are not.`;
+}
+
+/**
+ * What the field over a large index asks for.
+ *
+ * An extension, marked as one: `garden-scale.html` asks for a search at this
+ * count and publishes no words for it. It names the act rather than the field,
+ * which is what every other control in this product does.
+ *
+ * Staged in `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`.
+ */
+export const FIND_A_SPACE = 'Find a space';
+
+/**
+ * What the index says where nothing the gardener has answers to their typing.
+ *
+ * An extension, staged with the one above, and it is a statement rather than a
+ * failure: nothing went wrong, and the garden is exactly as it was. It carries
+ * no control, because the field the gardener is standing in is the way out of
+ * it and a second offer of that would be two.
+ *
+ * The typing itself is deliberately not quoted back. It is free text of any
+ * length, and a sentence built around it would be a sentence this product
+ * cannot hold to a cap or to its own voice.
+ */
+export const NOTHING_BY_THAT_NAME = 'Nothing here is called that';
+export const NOTHING_BY_THAT_NAME_SENTENCE =
+  'Every space you have is still here. Clear the field and they are all back.';
+
+/**
+ * What the index says under its rows while the field is narrowing them.
+ *
+ * An extension, staged with the two above. It replaces the published sentence
+ * rather than standing beside it: that one counts the whole garden, and a list
+ * showing three of forty spaces cannot close with a sentence about the other
+ * thirty-seven.
+ *
+ * @param shown - How many rows are on the screen.
+ * @param all - How many spaces the gardener has.
+ * @returns The sentence.
+ */
+export function foundSummary(shown: number, all: number): string {
+  return `Showing ${countWord(shown)} of your ${countWord(all)} spaces.`;
 }
 
 /**
@@ -981,3 +1114,667 @@ export function andList(items: readonly string[]): string {
 export function sentenceCase(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/* ---------------------------------------------------------------------------
+ * What a space lets a gardener change
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The heading over the first group, and the second line on the row that opens
+ * the screen.
+ *
+ * `garden-space-settings.html` writes it twice for one reason: the four facts
+ * under it are exactly what the generator reads about a space, so it is the
+ * group's own test in the shape the You tab's four groups use, and it is what
+ * the row at the foot of the space is promising.
+ */
+export const WHAT_I_PLAN_THIS_BED_AGAINST = 'What I plan this bed against';
+
+/**
+ * Under the sun row, which is the one fact in that group a gardener changes.
+ *
+ * It read `How much sun I think it gets` until 25 August 2026, which was true
+ * while the figure was assumed and nobody was ever asked for it. Setting up asks
+ * now, so the row states the gardener's own answer back and the caption says
+ * what pressing it reopens.
+ */
+export const HOW_MUCH_SUN_I_THINK = 'How much sun you told me it gets';
+
+/**
+ * How the sun row states the figure, spelled out.
+ *
+ * The meta line under the app bar writes `6 h sun` and this writes `6 hours of
+ * sun`, and the two are the card's own: the bar shares its width with a back
+ * control and a row does not. Hours are not a unit setting, because the word is
+ * the same in both systems, so nothing here goes through `formatMeasurement`.
+ *
+ * The count and the noun that agrees with it are `hoursPhrase` in
+ * `onboarding/copy.ts`, which the read-back at setting up already writes the
+ * same figure through, so the two surfaces cannot come to count hours two
+ * different ways.
+ *
+ * @param hours - The figure the gardener's own answer was turned into.
+ * @returns The row's own heading.
+ */
+export function sunRowLabel(hours: number): string {
+  return `${hoursPhrase(hours)} of sun`;
+}
+
+/** Why whether it is under cover cannot change. */
+export const FROST_REACHES_THEM_APART =
+  'Frost reaches a bed and a greenhouse in different ways, so I plan them apart.';
+
+/** Why which way it faces cannot change. */
+export const WHICH_WAY_IT_FACES =
+  'Which way it faces. It tells me when the light arrives, and how much of it there is is the row above.';
+
+/**
+ * The line under the three fixed rows.
+ *
+ * The captain's ruling said to a gardener rather than to a maintainer. It states
+ * the position and points at the answer without offering a control, because
+ * there is one way in to adding a space and this screen is not it.
+ */
+export const THOSE_LAST_THREE_STAY =
+  'Those last three stay as they are for as long as this bed does. A bed somewhere else is a new bed.';
+
+/** What each exposure is called on its own read-only row. */
+const COVER_WORD = {
+  outdoor: 'Under the open sky',
+  greenhouse: 'Under glass',
+  /**
+   * Indoors, which the card does not draw and which the product supports.
+   *
+   * An extension to this system and marked as one, in the shape the two the card
+   * does draw take: it names the roof the bed is under and nothing else. It is
+   * raised in `docs/design-requests/2026-08-24-what-a-space-lets-you-change.md`.
+   */
+  indoor: 'Indoors, on a sill',
+} as const;
+
+/**
+ * What is over this bed, in the words its own read-only row uses.
+ *
+ * @param exposure - Where the space is.
+ * @returns The row's own heading.
+ */
+export function coverRowLabel(exposure: Exposure): string {
+  return COVER_WORD[exposure];
+}
+
+/** The heading over the group that says what there is to plant in. */
+export const WHAT_IS_IN_IT = 'What is in it';
+
+/**
+ * What a bed holds, as that row's own heading.
+ *
+ * `garden-space-settings.html` draws `Two raised beds` and `Four grow bags`,
+ * which is the phrase setting up's own read-back already writes and the phrase
+ * the space took its name from: the count spelled out, and the kind named in
+ * full. So this is `containerPhrase` over the same two plural tables rather than
+ * a second wording of the same fact.
+ *
+ * It is deliberately **not** `containersNamed` from the domain, which writes
+ * `2 beds` and `3 grow bags`. That is `garden-scale.html`'s form and it is
+ * written for the garden index, where a row shares its track with a thumbnail, a
+ * status pill and a date; this row has the width to itself and the card spells
+ * the count out. Two cards, two drawings, and each row takes the one drawn for
+ * it.
+ *
+ * @param kind - The kind every container is, or null where they are not all one.
+ * @param count - How many individual containers there are.
+ * @returns The row's own heading.
+ */
+export function containersHere(kind: ContainerKind | null, count: number): string {
+  const one = count === 1;
+  if (kind === null) return containerPhrase(count, one ? 'container' : 'containers');
+  return containerPhrase(count, one ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind]);
+}
+
+/** Under it: the three acts, named. */
+export const ADD_ONE_TAKE_ONE_OUT = 'Add one, take one out, or change its size';
+
+/**
+ * The heading over the greenhouse group.
+ *
+ * The gardener's own word for a thing put into a greenhouse after it was built,
+ * which is what the captain named. `Equipment` and `Instrumentation` are words
+ * about a product rather than about a greenhouse.
+ */
+export const WHAT_YOU_HAVE_FITTED = 'What you have fitted in here';
+
+/** The thermometer row's own heading. */
+export const A_THERMOMETER = 'A thermometer';
+
+/** Under it: what the answer buys the gardener. */
+export const SO_I_CAN_READ_IT = 'So I can read what it is really like in here';
+
+/** The vents row's own heading. */
+export const VENTS = 'Vents';
+
+/** Under it, in the same shape. */
+export const SO_I_KNOW_IT_CAN_VENT = 'So I know it can let the heat out on a hot day';
+
+/** What a fitting row states at its right, which is the whole of the choice. */
+export const FITTED = 'Fitted';
+
+/** The other answer. */
+export const NOT_FITTED = 'Not fitted';
+
+/**
+ * The heading over the last group.
+ *
+ * Two acts that both stop a bed generating work, in the order of how much they
+ * take. `Danger zone` is a phrase from another kind of product and this system
+ * has no voice for it.
+ *
+ * A container's own settings read it too, since 25 August 2026, because a group
+ * can now rest on its own and the group under that heading holds exactly the
+ * same two acts one level down. `garden-containers.html` draws that heading as
+ * `Removing`, from the day the row under it was the only one there;
+ * `docs/design-requests/2026-08-25-resting-one-thing-in-a-bed.md` stages the
+ * change rather than keeping two headings for one pair of acts.
+ */
+export const RESTING_AND_REMOVING = 'Resting and removing';
+
+/** Under the resting row, which is what the answer decides. */
+export const WHETHER_I_PLAN_ANYTHING = 'Whether I plan anything for this bed';
+
+/**
+ * The one sentence the sun screen adds, which is the reason it exists.
+ *
+ * It replaces setting up's own closing line on the same screen, which explains
+ * why a guess is safe to make rather than why a correction is worth making.
+ */
+export const THINGS_GROW_AND_FENCES_GO_UP =
+  'Things grow and fences go up. Tell me when they do and I will plan around it.';
+
+/** What a screen reader hears about where the settings row leads. */
+export const CHANGE_WHAT_I_PLAN_AGAINST = 'Opens what I plan this bed against';
+
+/* ---------------------------------------------------------------------------
+ * A bed at rest
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The state, on a row, on a card and as a group heading.
+ *
+ * A gardener rests a bed; the product does not pause one. `Paused` and
+ * `Archived` are both words about a record.
+ */
+export const RESTING = 'Resting';
+
+/** The other answer, which is what the settings row says while the bed is tended. */
+export const BEING_TENDED = 'Being tended';
+
+/**
+ * The band at the top of a resting bed.
+ *
+ * The date, so a gardener who does not remember doing it can see when, and then
+ * the whole of what it means in one clause.
+ *
+ * @param since - The day it was rested, as `YYYY-MM-DD`.
+ * @returns The band's own sentence.
+ */
+export function restingSinceLine(since: string): string {
+  return `Resting since ${dayAndShortMonth(since)}. Nothing here is on your list.`;
+}
+
+/**
+ * The same band on a bed the product rested itself, which names who rested it.
+ *
+ * **A rest the product chose is not the same as a rest the gardener chose, and
+ * the gardener has to be able to tell**, which is the captain's own condition of
+ * 25 August 2026. The day alone cannot say it: a gardener who has been away a
+ * season does not remember what they did or did not press before they left, and
+ * the band would read as a claim that they rested the bed themselves.
+ *
+ * The subject is the agent, so it accounts for itself rather than reporting what
+ * the gardener failed to do, which is the same rule `jobsHandedOverLine` keeps.
+ * It says why in the same breath as the day, because a gardener who reads only
+ * the first clause has been told the wrong thing.
+ *
+ * An extension. `garden-paused-space.html` publishes one band and it is the one
+ * above, from the day the gardener was the only thing that could rest a bed.
+ * `docs/design-requests/2026-08-25-resting-one-thing-in-a-bed.md` stages it.
+ *
+ * @param since - The day the product rested it, as `YYYY-MM-DD`.
+ * @returns The band's own sentence.
+ */
+export function restedWhileAwayLine(since: string): string {
+  return `I rested this bed on ${dayAndShortMonth(since)}, while you were away. Nothing here is on your list.`;
+}
+
+/**
+ * The control that ends it, where the jobs would have been.
+ *
+ * It names what the product starts doing rather than what the state is called,
+ * which is what stops it needing the word `Resting` to be understood.
+ */
+export const START_PLANNING_AGAIN = 'Start planning for this bed again';
+
+/**
+ * The question the screen behind the row asks.
+ *
+ * Asked about the agent's own behaviour, because that is the only thing resting
+ * changes.
+ */
+export const AM_I_PLANNING_FOR_THIS_BED = 'Am I planning for this bed?';
+
+/** The three things resting does, in the order a gardener worries about them. */
+export const REST_IT_AND_I_WILL_STOP =
+  'Rest it and I will stop handing you work for it. Everything in it stays where it is, and the week goes to your other beds.';
+
+/** Keeping the bed on the list, which says what it means rather than restating the question. */
+export const YES_KEEP_IT_ON_MY_LIST = 'Yes, keep it on my list';
+
+/** The other answer, in the same shape. */
+export const NO_LET_IT_REST = 'No, let it rest';
+
+/** What makes resting safe to try, and an honest statement of what starting again does. */
+export const YOU_CAN_START_AGAIN =
+  'You can start again whenever you like, and I will pick up from wherever the plants have got to.';
+
+/* ---------------------------------------------------------------------------
+ * The offer to rest a bed
+ * ------------------------------------------------------------------------ */
+
+/**
+ * The band on the day, which is the whole of the offer on that surface.
+ *
+ * It names the bed and asks. It never says the gardener neglected anything,
+ * because a bed rested on purpose and a bed that slipped somebody's mind look
+ * exactly the same from in here.
+ *
+ * @param spaceName - What the gardener calls the bed.
+ * @returns The band's own sentence.
+ */
+export function nothingHasHappenedLine(spaceName: string): string {
+  return `Nothing has happened in the ${spaceName} for a month. Shall I rest it?`;
+}
+
+/**
+ * The question the screen behind that band opens with.
+ *
+ * @param spaceName - What the gardener calls the bed.
+ * @returns The question.
+ */
+export function shallIRestLine(spaceName: string): string {
+  return `Shall I rest the ${spaceName}?`;
+}
+
+/**
+ * What the product has to show for itself, which is the evidence under the
+ * question.
+ *
+ * The agent is the subject, so the sentence reads as the product accounting for
+ * its own silence rather than as a tally of what the gardener did not do.
+ *
+ * @param jobs - How many jobs the bed was handed over the stretch.
+ * @param since - The first day of the stretch, as `YYYY-MM-DD`.
+ * @returns The sentence.
+ */
+export function jobsHandedOverLine(jobs: number, since: string): string {
+  const noun = jobs === 1 ? 'job' : 'jobs';
+  const answered = jobs === 1 ? 'it has' : 'them has';
+  return `I have handed you ${countWord(jobs)} ${noun} for it since ${dayAndShortMonth(since)} and none of ${answered} been answered.`;
+}
+
+/** Why the product asks rather than deciding, which is the whole of the rule. */
+export const ONLY_YOU_KNOW_WHICH =
+  'That is what a bed being rested on purpose looks like, and it is what a bed that slipped your mind looks like. Only you know which.';
+
+/** Letting it rest, on the offer screen. */
+export const YES_LET_IT_REST = 'Yes, let it rest';
+
+/** The other answer, which says the gardener is still there. */
+export const NO_I_AM_STILL_TENDING = 'No, I am still tending it';
+
+/** What the offer promises under its two answers. */
+export const RESTING_CHANGES_NOTHING =
+  'Resting it changes nothing in the bed. Everything in it stays where it is, and you can start again whenever you like.';
+
+/* ---------------------------------------------------------------------------
+ * One thing in a bed at rest
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Every word a resting container adds, one level under the resting bed.
+ *
+ * **An extension to the design system, and marked as one.**
+ * `garden-paused-space.html` draws a bed at rest and `garden-containers.html`
+ * draws the rows a container carries, and neither says anything about one thing
+ * in a bed resting on its own. So the sentences below are written locally, in
+ * the register the resting bed already publishes, and are staged for hand-back
+ * in `docs/design-requests/2026-08-25-resting-one-thing-in-a-bed.md`.
+ *
+ * Three of the resting bed's own words are reused rather than rewritten:
+ * `RESTING` and `BEING_TENDED` are the state on a row and say nothing about a
+ * bed, and `YOU_CAN_START_AGAIN` is the promise under the answers and says
+ * nothing about one either. Rewriting any of the three would be two spellings of
+ * one sentence for two surfaces that mean exactly the same thing by it.
+ */
+
+/** The way back off the screen the container's own resting row opens. */
+export const BACK_FROM_CONTAINER_RESTING = 'Back';
+
+/** Under the container's resting row, which is what the answer decides. */
+export const WHETHER_I_PLAN_ANYTHING_FOR_THESE = 'Whether I plan anything for these';
+
+/**
+ * The question the screen behind that row asks.
+ *
+ * Plural, because a container row speaks for the whole group: a gardener who
+ * answered three grow bags has one record with a count on it, and resting it
+ * rests all three.
+ */
+export const AM_I_PLANNING_FOR_THESE = 'Am I planning for these?';
+
+/** What resting them does, in the order a gardener worries about it. */
+export const REST_THESE_AND_I_WILL_STOP =
+  'Rest them and I will stop handing you work for what is in them. Everything in them stays where it is, and the week goes to the rest of your garden.';
+
+/** Keeping them on the list, which says what it means rather than restating the question. */
+export const YES_KEEP_THESE_ON_MY_LIST = 'Yes, keep them on my list';
+
+/** The other answer, in the same shape. */
+export const NO_LET_THESE_REST = 'No, let them rest';
+
+/**
+ * What one row of the list of what a bed holds says about a group at rest.
+ *
+ * A clause rather than the bed's own whole sentence, because it stands after the
+ * size on a row that is already two facts long. It names the day for the reason
+ * the bed's band names one: a gardener who does not remember doing it can see
+ * when.
+ *
+ * @param since - The day they were rested, as `YYYY-MM-DD`.
+ * @returns The clause, with no capital and no full stop.
+ */
+export function containerRestingClause(since: string): string {
+  return `resting since ${dayAndShortMonth(since)}`;
+}
+
+/* ---------------------------------------------------------------------------
+ * Coming back to a bed the product put down
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Every word the coming-back question uses.
+ *
+ * **An extension to the design system, and marked as one.** Nothing in the
+ * bundle draws it: `garden-paused-space.html` draws a bed at rest and
+ * `scenario-offer-to-pause.html` draws the product asking to rest one, and
+ * neither says anything about picking one back up. So the sentences below are
+ * written locally, in the register those two cards already publish, and are
+ * staged for hand-back in
+ * `docs/design-requests/2026-08-25-resting-one-thing-in-a-bed.md`.
+ *
+ * Two rules run through all of them and both are the captain's.
+ *
+ * The agent is the subject of every sentence that accounts for the rest, because
+ * the product rested this bed and saying so plainly is the whole of how a
+ * gardener tells its rest from their own. It is the same rule
+ * `jobsHandedOverLine` and `restedWhileAwayLine` already keep.
+ *
+ * And nothing anywhere promises anything about a plant. The product has not seen
+ * the bed for a season and has changed nothing in it, so the only honest thing it
+ * can say about what is out there is that it does not know.
+ */
+
+/**
+ * The band on the day, which is the whole of the question on that surface.
+ *
+ * It names the bed and says who rested it, because a gardener coming back to a
+ * bed that stopped being planned for has to be told the product did that before
+ * they are asked anything about it.
+ *
+ * @param spaceName - What the gardener calls the bed.
+ * @returns The band's own sentence.
+ */
+export function restedWhileYouWereAwayLine(spaceName: string): string {
+  return `I rested the ${spaceName} while you were away. Shall I pick it back up?`;
+}
+
+/**
+ * The question the screen behind that band opens with.
+ *
+ * @param spaceName - What the gardener calls the bed.
+ * @returns The question.
+ */
+export function pickItUpLine(spaceName: string): string {
+  return `Shall I pick the ${spaceName} back up?`;
+}
+
+/**
+ * What the product has to show for itself, which is the evidence under the
+ * question.
+ *
+ * It says what it did and why in one clause each, because a gardener who reads
+ * only the first half has been told the product stopped and not told that time
+ * passing is the whole of the reason.
+ */
+export const I_STOPPED_WHILE_YOU_WERE_AWAY =
+  'You were away a whole growing season, so I stopped planning for this bed rather than carrying on against weather that had already happened.';
+
+/**
+ * Why the product asks rather than deciding, which is the whole of the rule.
+ *
+ * The same shape as `ONLY_YOU_KNOW_WHICH` and for the same reason: the product
+ * is at the end of what it can honestly work out, and the sentence says so
+ * instead of guessing.
+ */
+export const ONLY_YOU_KNOW_WHAT_IS_OUT_THERE =
+  'I have not seen this bed since. Only you know what is out there now.';
+
+/** Picking the bed back up, which says what it means rather than restating the question. */
+export const YES_PICK_IT_UP = 'Yes, pick it back up';
+
+/** The other answer, which leaves the bed exactly where the product left it. */
+export const NO_LEAVE_IT_RESTING = 'No, leave it resting';
+
+/**
+ * What the question promises under its two answers.
+ *
+ * It is the captain's own limit said out loud: nothing may guess a plant forward
+ * or end one on the strength of time having passed. A gardener has to be able to
+ * answer this without wondering what answering it does to the plants, and the
+ * answer is nothing at all.
+ */
+export const WHATEVER_YOU_SAY_NOTHING_MOVES =
+  'Whichever you say, nothing in the bed moves. I have not changed a single plant while you were away, and I will not decide for you what came through.';
+
+/* ---------------------------------------------------------------------------
+ * What is in a bed to plant in
+ * ------------------------------------------------------------------------ */
+
+/** The heading over the list of what a bed holds. */
+export const WHAT_IS_IN_THIS_BED = 'What is in this bed';
+
+/** The outlined control at the foot of it, which names the act. */
+export const ADD_A_CONTAINER = 'Add a container';
+
+/** The heading over what a container is. */
+export const WHAT_IT_IS = 'What it is';
+
+/** Why the kind cannot change, said the way the bed says the same thing. */
+export const ANOTHER_KIND_IS_ANOTHER =
+  'What kind it is. A container of another kind is another container.';
+
+/** Under the count row. */
+export const HOW_MANY_THERE_ARE = 'How many there are';
+
+/** Under the label row. */
+export const WHAT_YOU_CALL_THEM = 'What you call them';
+
+/** The heading over the three size rows. */
+export const HOW_BIG_EACH_ONE_IS = 'How big each one is';
+
+/** Under the length row. */
+export const HOW_LONG_EACH_ONE_IS = 'How long each one is';
+
+/** Under the width row. */
+export const HOW_WIDE_EACH_ONE_IS = 'How wide each one is';
+
+/** Under the depth row. */
+export const HOW_DEEP_THE_SOIL_IS = 'How deep the soil is';
+
+/** The heading over what the container holds. */
+export const WHAT_IS_IN_THEM = 'What is in them';
+
+/** Under the fill row. */
+export const WHETHER_THERE_IS_SOIL = 'Whether there is soil in them already';
+
+/** What the fill row states where the gardener said the container is full. */
+export const READY_TO_PLANT = 'Ready to plant';
+
+/** What it states where they said it needs filling. */
+export const NEEDS_FILLING = 'Needs filling';
+
+/**
+ * What it states where nobody has been asked.
+ *
+ * A third answer rather than the second, because absent means nobody said and
+ * saying it needs filling would be the product inventing what it was told. Every
+ * container described before 24 August 2026 carries it.
+ */
+export const NOT_SAID_YET = 'Not said yet';
+
+/** Why what is growing in a container is stated here and changed on the bed. */
+export const YOU_ADD_PLANTS_ON_THE_BED =
+  'What is growing in them. You add and take out plants on the bed itself.';
+
+/** The row itself, in the gardener's own word for it. */
+export const TAKE_THESE_OUT = 'Take these out';
+
+/** Why the last group in a bed cannot go, and where to go instead. */
+export const THE_ONLY_THING_TO_PLANT_IN =
+  'This is the only thing in this bed to plant in. Deleting the bed is how it goes.';
+
+/**
+ * What goes with a container, counted off its own record.
+ *
+ * A figure rather than a warning, which is what makes it worth reading: a
+ * gardener about to take a bed out can see exactly what leaves with it.
+ *
+ * @param plants - How many plantings stand in it.
+ * @returns The second line of the removing row.
+ */
+export function plantsGoTooLine(plants: number): string {
+  if (plants === 0) return 'Nothing is growing in them';
+  const noun = plants === 1 ? 'plant' : 'plants';
+  return `The ${countWord(plants)} ${noun} in them go too`;
+}
+
+/**
+ * What is growing in a container, as the row that states it.
+ *
+ * @param plants - How many plantings stand in it.
+ * @returns The row's own heading.
+ */
+export function plantsInThemLabel(plants: number): string {
+  if (plants === 0) return 'Nothing yet';
+  const noun = plants === 1 ? 'plant' : 'plants';
+  return `${countWordCapitalised(plants)} ${noun}`;
+}
+
+/** What a container with nothing growing in it says after its size. */
+export const NOTHING_IN_THEM_YET = 'nothing in them yet';
+
+/**
+ * How deep the soil in a container is, stated to a gardener.
+ *
+ * @param depth - The figure in the unit its own band question is answered in.
+ * @param units - The gardener's two settings.
+ * @returns The clause.
+ */
+function soilDepthClause(depth: Measurement, units: UnitPreferences): string {
+  return `${formatMeasurement(depth, units)} of soil`;
+}
+
+/**
+ * How big one container is, in the figures the product plans with.
+ *
+ * The length and the width where the gardener was asked for them, and the depth
+ * always. A pot and a grow bag are asked for nothing but the depth, so they
+ * state the depth alone rather than a made-up footprint.
+ *
+ * Each figure arrives in the unit its own question was answered in, which is
+ * metres for a length and centimetres for a depth, so the sentence reads
+ * `1.5 m by 1 m, 45 cm of soil` rather than restating everything in one unit.
+ *
+ * @param size - The figures, already in their own units.
+ * @param units - The gardener's two settings.
+ * @returns The clause, which is the second line of a container's own row.
+ */
+export function containerSizeClause(
+  size: {
+    readonly depth: Measurement;
+    readonly length: Measurement | null;
+    readonly width: Measurement | null;
+  },
+  units: UnitPreferences,
+): string {
+  const depth = soilDepthClause(size.depth, units);
+  if (size.length === null || size.width === null) return depth;
+  const long = formatMeasurement(size.length, units);
+  const wide = formatMeasurement(size.width, units);
+  return `${long} by ${wide}, ${depth}`;
+}
+
+/* ---------------------------------------------------------------------------
+ * Moving a plant from one container to another
+ * ------------------------------------------------------------------------ */
+
+/**
+ * Every word on the screen a card that moves a plant opens.
+ *
+ * **An extension to the design system, and marked as one.** The system draws no
+ * card for moving a plant between containers: `garden-containers.html` covers
+ * adding a container, taking one out and the rows a container carries, and says
+ * nothing about a plant changing which one it stands in. So every sentence below
+ * is written locally, out of the register the system does publish, and is staged
+ * for hand-back in `docs/design-requests/2026-08-24-moving-a-plant-from-the-card-that-asks.md`.
+ *
+ * The register is the resting screen's, because this is the same kind of screen:
+ * a question at the top, a line under it saying what the answer changes, choice
+ * controls with the standing answer marked, and a promise under them. Nothing
+ * here is confirmed, because nothing here is destructive.
+ */
+
+/** The way back off the screen the card opens. The glyph carries no word of its own. */
+export const BACK_FROM_MOVE = 'Back';
+
+/**
+ * The question the screen asks.
+ *
+ * It asks where the plant is rather than where to put it, because the gardener
+ * has already done the work by the time they are answering: the card asked them
+ * to plant it out or to graft it, and this is the product catching up with what
+ * is now true in the garden.
+ *
+ * @param plantName - The crop, in the gardener's own words and lower case.
+ * @returns The question.
+ */
+export function whereIsItStandingLine(plantName: string): string {
+  return `Where is the ${plantName} standing now?`;
+}
+
+/** What the answer changes, which is everything the product plans for that plant. */
+export const MOVE_IT_AND_EVERYTHING_FOLLOWS =
+  'Tell me which one it is in and everything I plan for it follows it there: the watering, the counts, and how full each container is.';
+
+/**
+ * Why every container is on the list rather than only the ones that suit.
+ *
+ * Said only where nothing in the bed suits the crop on the two curated gates,
+ * which are the kind of container and how deep it is. The product suggests and
+ * never gates, so the answer is to say what it thinks and then get out of the
+ * way, in the same voice the crop list's own escape route uses.
+ */
+export const NOTHING_HERE_LOOKS_RIGHT =
+  'None of these looks right to me for it, either in kind or in depth. You can see the bed and I cannot, so pick the one it is really in.';
+
+/** What makes moving safe to try, which is that a move takes nothing away. */
+export const YOU_CAN_MOVE_IT_AGAIN =
+  'Nothing is lost by moving it, and you can move it again the next time a card asks.';

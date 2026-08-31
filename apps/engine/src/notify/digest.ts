@@ -3,7 +3,9 @@ import {
   taskWindowState,
   type Task,
   type TaskWindowState,
+  type UnitPreferences,
 } from '@trellis/domain';
+import { retell } from '@trellis/task-engine';
 
 import { weekdayIn } from '../timezone.js';
 import { NOTHING_TO_DO_TODAY, bodyIfItFits, nextThingLine } from './copy.js';
@@ -48,6 +50,18 @@ export interface DigestInput {
   readonly at: Date;
   /** The gardener's own timezone, which is the clock their morning is on. */
   readonly timeZone: string;
+  /**
+   * Their two unit settings, as the account holds them this morning.
+   *
+   * The message states the job's own two lines, and twenty of the forty-eight
+   * templates put a measurement in the card body, so the scale a gardener reads
+   * their numbers in decides what this message says. It was composed without them until 29 August
+   * 2026, off the sentence frozen onto the task at promotion, so a gardener who
+   * answered the You tab's two unit rows after a task went out was sent that
+   * task's figures in the scale they had left behind. `readDigestSubscribers`
+   * has carried the pair since 22 August 2026 and this is what it is for.
+   */
+  readonly units: UnitPreferences;
 }
 
 /**
@@ -116,14 +130,16 @@ function nextToOpen(tasks: readonly Task[], at: Date): Task | null {
 }
 
 /** The message a day with work sends. */
-function activeDigest(named: Task): Notification {
+function activeDigest(named: Task, units: UnitPreferences): Notification {
+  // The task's own two lines, written again from its own figures rather than
+  // read off the sentences promotion froze onto it. See `DigestInput.units` for
+  // the scale, and `retell` for the other half, which is that a template
+  // corrected after a card went out reaches the card this way and no other.
+  const words = retell(named, units);
   return {
     channel: 'digest.active',
-    title: named.headline,
-    // The task's own two lines, which were written from its template in the
-    // gardener's own units and are the only words about this job the product
-    // has ever used.
-    body: bodyIfItFits(named.headline, named.card_body),
+    title: words.headline,
+    body: bodyIfItFits(words.headline, words.card_body),
     // Nothing claimed. See `Notification.taskIds`.
     taskIds: [],
     gardenSpaceId: named.garden_space_id,
@@ -156,6 +172,6 @@ function quietDigest(next: Task | null, timeZone: string): Notification {
  */
 export function composeDigest(input: DigestInput): Notification {
   const named = theOneThing(input.tasks, input.at);
-  if (named !== null) return activeDigest(named);
+  if (named !== null) return activeDigest(named, input.units);
   return quietDigest(nextToOpen(input.tasks, input.at), input.timeZone);
 }

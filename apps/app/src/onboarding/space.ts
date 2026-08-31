@@ -1,27 +1,41 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
+import { canBeBoughtAsPlants, plantCountFor, type StartingRoute } from '@trellis/task-engine';
 import {
   gardenSpaceSchema,
+  parseIsoDate,
   type ContainerKind,
   type Exposure,
   type GardenSpace,
   type GreenhouseProfile,
   type GreenhouseStructure,
+  type Planting,
   type SpacePlacement,
   type UnitPreferences,
 } from '@trellis/domain';
 
 import {
-  ASSUMED_SUN_HOURS,
   aspectDegreesFrom,
   shadeLevelFrom,
+  sunHoursFrom,
   type AboveAnswer,
   type BesideAnswer,
   type FoundPlace,
   type OnboardingAnswers,
+  type SunHoursAnswer,
 } from './answers';
 import { bandById, bedVolumeLitres, depthBands, figureOf, lengthBands } from './bands';
-import { CONTAINER_PLURAL, CONTAINER_SINGULAR, containerPhrase } from './copy';
+import {
+  A_CONTAINER,
+  CONTAINER_PLURAL,
+  CONTAINER_SINGULAR,
+  CONTAINERS,
+  containerPhrase,
+} from './copy';
+import { growingPlantings } from '../garden/already-growing';
+import { struggleFrom } from './facts';
 import { isBed } from './questions';
+import { beginningFor, routeFor } from './route';
+import type { Struggle, StruggleKind } from './shortlist';
 
 /**
  * The garden space onboarding writes, built from what the gardener said.
@@ -52,6 +66,7 @@ export interface CompletedAnswers extends OnboardingAnswers {
   readonly containerKind: NonNullable<OnboardingAnswers['containerKind']>;
   readonly count: number;
   readonly depthBandId: string;
+  readonly sunHours: SunHoursAnswer;
   readonly beside: BesideAnswer;
   readonly aspect: NonNullable<OnboardingAnswers['aspect']>;
   readonly purpose: NonNullable<OnboardingAnswers['purpose']>;
@@ -65,6 +80,7 @@ const ALWAYS_ASKED = [
   'containerKind',
   'count',
   'depthBandId',
+  'sunHours',
   'beside',
   'aspect',
   'purpose',
@@ -154,17 +170,6 @@ function greenhouseProfileOf(structure: GreenhouseStructure): GreenhouseProfile 
   };
 }
 
-/**
- * How many plants of one crop a first planting holds.
- *
- * One, because the gardener ticked a crop and not a number of plants. What
- * `spacing_in_row_cm` would give is the number that fits, which is a different
- * question from the number they mean to grow, and the sowing task states the
- * spacing when the day comes. It becomes a real count when the gardener records
- * what they actually sowed.
- */
-export const PLANTS_PER_FIRST_PLANTING = 1;
-
 /** What the space is made of, and the day its plantings were planned. */
 export interface SpaceInput {
   /** The space's identity, which the caller mints. */
@@ -226,8 +231,31 @@ function sizeOf(answers: CompletedAnswers, units: UnitPreferences): ContainerSiz
  * @returns The phrase, such as "Two raised beds".
  */
 export function spaceLabelFor(kind: ContainerKind, count: number): string {
-  const noun = count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
-  return containerPhrase(count, noun);
+  return containerPhrase(count, containerCountNoun(kind, count));
+}
+
+/**
+ * What this many of a container is called, with no number in front of it.
+ *
+ * The noun half of the phrase above, exported because the counting panel names
+ * the thing it is counting under the number and the phrase the gardener
+ * confirms two screens later has to be the same words. Two vocabularies for one
+ * container is how the question and the read-back come to disagree about the
+ * same bed.
+ *
+ * The category word where nobody has said what the container is. The count is
+ * asked after the kind on both flows that ask it, so that is the answer to a
+ * question that cannot be reached rather than a fallback anybody meets; it is
+ * the same word `containersNamed` writes for a space whose containers are not
+ * all one kind, because it is the same absence.
+ *
+ * @param kind - What the container is, or null where nobody has said.
+ * @param count - How many of them, which is what chooses the plural.
+ * @returns The noun, singular at one and plural above it.
+ */
+export function containerCountNoun(kind: ContainerKind | null, count: number): string {
+  if (kind === null) return count === 1 ? A_CONTAINER : CONTAINERS;
+  return count === 1 ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind];
 }
 
 /**
@@ -291,18 +319,30 @@ export function sourceOf(crop: CropRecord | undefined): 'seed' | 'seedling' {
  * would put the answer in the column that `isUnderCover` trusts over the crop
  * record, which is worse than saying nothing.
  *
- * Nothing more is asked of the gardener for it. The product already asks: a
- * planting of one of those four is offered both sowing jobs, and the one they
- * press Done on is the answer; `apps/app/src/season/sown.ts` records it there.
+ * **The gardener settles it now, where they were asked.** The captain settled
+ * that on 25 August 2026, and `route.ts` is the question: a crop the product
+ * could plan more than one route for is asked about before the garden is
+ * written, so a settled route answers this outright and the record is read only
+ * where nothing asked. Sixteen curated records name both routes, not four, and
+ * before the question existed every one of them waited months to be settled by
+ * whichever sowing job the gardener happened to answer first.
+ *
+ * Where nothing asked, the fallback is untouched: the product already asks in
+ * the garden, because a planting of one of those sixteen is offered both sowing
+ * jobs and the one they press Done on is the answer; `apps/app/src/season/sown.ts`
+ * records it there.
  *
  * @param crop - The curated record, or undefined where the catalogue has none.
  * @param source - Where this planting begins.
+ * @param route - What the gardener settled on, or null where nothing asked.
  * @returns The answer, or undefined where nothing yet knows one.
  */
 export function raisedUnderCoverFor(
   crop: CropRecord | undefined,
   source: 'seed' | 'seedling',
+  route: StartingRoute | null = null,
 ): boolean | undefined {
+  if (route !== null) return beginningFor(route).raisedUnderCover;
   if (source === 'seedling') return true;
   const methods: readonly string[] = crop?.sowing.propagation_methods ?? [];
   const direct = methods.includes('direct_sow');
@@ -321,14 +361,92 @@ export function raisedUnderCoverFor(
  *
  * @param crop - The curated record, or undefined where the catalogue has none.
  * @param source - Where this planting begins.
+ * @param route - What the gardener settled on, or null where nothing asked.
  * @returns The field, or an empty object.
  */
 export function raisedUnderCoverField(
   crop: CropRecord | undefined,
   source: 'seed' | 'seedling',
+  route: StartingRoute | null = null,
 ): { readonly raised_under_cover?: boolean } {
-  const answer = raisedUnderCoverFor(crop, source);
+  const answer = raisedUnderCoverFor(crop, source, route);
   return answer === undefined ? {} : { raised_under_cover: answer };
+}
+
+/**
+ * The three refusals that shut the sowing route, which is what can flip a pick
+ * from a seed to a plant somebody else raised.
+ *
+ * The test is the same for all three: there is no way to have that crop this
+ * year except to buy the plant, so a gardener who chose it anyway is holding a
+ * tray. Past its sowing window and too late to start this year are the calendar
+ * shutting it. Sown outdoors only is the space shutting it, on every day of
+ * every year: the record states nothing but a direct sowing, which
+ * `ruleSowDirect` takes in an outdoor space and nowhere else.
+ *
+ * Runs past your season is deliberately not among them. It means the route in is
+ * still open and the crop simply will not finish, so choosing it anyway is a
+ * gardener taking a short crop rather than a gardener who came home from a
+ * garden centre.
+ */
+const SOWING_ROUTE_SHUT: readonly StruggleKind[] = [
+  'no_sowing_left',
+  'too_late_this_year',
+  'sown_outdoors_only',
+];
+
+/**
+ * Whether this pick is a seed or a plant somebody else raised, worked out.
+ *
+ * The captain settled it on 17 August 2026 rather than spend a second question
+ * on it, and settled the cost in the same breath: a gardener who comes home from
+ * a garden centre in April with the window wide open is given a sowing task they
+ * will not do, and a gardener who sows a seed in August is given the task that
+ * brings plants home. What is wrong in either case is the first task and not the
+ * planting, and the crop, the container and everything the plot draws are right
+ * either way.
+ *
+ * A crop no record ever sows is a bought plant whatever the date says, which is
+ * `sourceOf`'s own answer and is not overridden here.
+ *
+ * **The calendar alone was never enough to answer it, and reading it alone is
+ * what made "Grow it anyway" produce nothing.** A tray is only something a
+ * gardener can come home with where the record publishes the day the plants go
+ * out and the run they do first; fourteen of the thirty-five curated records
+ * publish neither, because they only ever sow the crop where it will grow. A
+ * pick of one of those turned into a bought plant is a planting nothing can ever
+ * speak for: both sowing rules take a seed only, and the acquisition that would
+ * make a bought plant `active` cannot be dated. `canBeBoughtAsPlants` is the
+ * engine's own answer to that, kept beside the rule that dates the job so the
+ * two cannot drift, and a crop it answers no about stays a seed.
+ *
+ * **Both flows read this.** Setting up wrote `sourceOf` alone until 25 August
+ * 2026, so one press of "Grow it anyway" meant two different things depending on
+ * whether the gardener was describing their first bed or adding to one they
+ * already had.
+ *
+ * **A settled route outranks all of it.** The captain settled on 25 August 2026
+ * that how a crop is started is recommended and then answered, so where the
+ * gardener was asked, their answer is what this reports and nothing is inferred:
+ * `route.ts` only ever offers a route the product could plan, so an answer of
+ * `bought_plants` has already passed `canBeBoughtAsPlants`. The reading below is
+ * what remains for a crop nobody was asked about, which is one the product could
+ * plan a single route for and one it could plan none for.
+ *
+ * @param crop - The curated record, or undefined where the catalogue has none.
+ * @param struggle - How the crop does not fit, or null where it does.
+ * @param route - What the gardener settled on, or null where nothing asked.
+ * @returns Where this planting begins.
+ */
+export function sourceForPick(
+  crop: CropRecord | undefined,
+  struggle: Struggle | null,
+  route: StartingRoute | null = null,
+): Planting['source'] {
+  if (route !== null) return beginningFor(route).source;
+  if (crop === undefined || sourceOf(crop) === 'seedling') return 'seedling';
+  const shut = struggle !== null && SOWING_ROUTE_SHUT.includes(struggle.kind);
+  return shut && canBeBoughtAsPlants(crop) ? 'seedling' : 'seed';
 }
 
 /**
@@ -361,11 +479,58 @@ export function startingStageFor(source: 'seed' | 'seedling'): 'sown' | 'seedlin
  *         defect in this module rather than something a gardener can cause.
  */
 export function spaceFrom(input: SpaceInput): GardenSpace {
-  const { id, answers, units, plannedOn, catalogue } = input;
+  const { id, answers, units } = input;
   const { depthCm, lengthCm, widthCm } = sizeOf(answers, units);
   const containerId = `${id}-container`;
   const label = spaceLabelFor(answers.containerKind, answers.count);
   const name = spaceName(answers, label);
+  const container = {
+    id: containerId,
+    kind: answers.containerKind,
+    // What is in the space, lowered, and never the space's own name. A
+    // first space takes the same phrase for both, because one container is
+    // the whole of it; a gardener who called their second space "the sunny
+    // corner" has named a place rather than described a container, and a
+    // container labelled "the sunny corner" would be the app repeating a
+    // name back where a description belongs. A second container gets its own
+    // label when the Garden tab can add one.
+    label: label.toLowerCase(),
+    depth_cm: depthCm,
+    // Only a bed, and only because its volume is a box the product can
+    // multiply out. See `bedVolumeLitres`.
+    //
+    // The two answers behind that volume are kept beside it from 24 August
+    // 2026. They were asked and discarded before that, so a container could
+    // state a volume and could never state its own size back, which is what
+    // `garden-containers.html` draws a row for each of.
+    ...(lengthCm === null || widthCm === null
+      ? {}
+      : {
+          length_cm: lengthCm,
+          width_cm: widthCm,
+          volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm),
+        }),
+    quantity: answers.count,
+    // Question six, and the key is left off rather than set to nothing where
+    // nobody answered: absent is the third answer, and it is what every
+    // container written before the question existed carries. `fillVolume` in
+    // the engine reads it that way and raises the filling job exactly as it
+    // already did.
+    ...(answers.alreadyFilled === null ? {} : { already_filled: answers.alreadyFilled === 'yes' }),
+  };
+  // What the gardener said is already standing in the container, worked out
+  // before the parse so the count below and this one are one number: a crop
+  // named that the catalogue does not hold is left out here, and a share of the
+  // bed reserved for it would be a share nothing stands in.
+  const growing = growingPlantings({
+    idPrefix: `${id}-growing`,
+    container,
+    exposure: answers.exposure,
+    catalogue: input.catalogue,
+    named: answers.growing,
+    today: input.plannedOn,
+    sharedWith: answers.picks.length,
+  });
   return gardenSpaceSchema.parse({
     id,
     name,
@@ -374,7 +539,15 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
     purpose: answers.purpose,
     location: answers.place.location,
     aspect_degrees: aspectDegreesFrom(answers.aspect) ?? undefined,
-    sun_hours_estimate: ASSUMED_SUN_HOURS,
+    // Question three, which the gardener answered from bands. It was
+    // `ASSUMED_SUN_HOURS` on every space in the product until 25 August 2026,
+    // beside a facing screen promising to correct it as things grew and
+    // nothing anywhere that could.
+    sun_hours_estimate: sunHoursFrom(answers.sunHours),
+    // Questions four and five, which are a different fact and not a second
+    // reading of the one above. The hours are what the gardener watched; this
+    // is what stands around the bed, which `data/enums/shade_level.yaml`
+    // defines as the shade "the sun-hours estimate does not already capture".
     shade_level: shadeLevelFrom(answers.beside, aboveOf(answers)),
     // Not asked, and `none` is what the gardener has told us. A light is a
     // thing somebody buys and knows they bought, so its absence is the only
@@ -384,44 +557,85 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
       answers.greenhouseStructure === null
         ? undefined
         : greenhouseProfileOf(answers.greenhouseStructure),
-    containers: [
-      {
-        id: containerId,
-        kind: answers.containerKind,
-        // What is in the space, lowered, and never the space's own name. A
-        // first space takes the same phrase for both, because one container is
-        // the whole of it; a gardener who called their second space "the sunny
-        // corner" has named a place rather than described a container, and a
-        // container labelled "the sunny corner" would be the app repeating a
-        // name back where a description belongs. A second container gets its own
-        // label when the Garden tab can add one.
-        label: label.toLowerCase(),
-        depth_cm: depthCm,
-        // Only a bed, and only because its volume is a box the product can
-        // multiply out. See `bedVolumeLitres`.
-        volume_l:
-          lengthCm === null || widthCm === null
-            ? undefined
-            : bedVolumeLitres(lengthCm, widthCm, depthCm),
-        quantity: answers.count,
-      },
+    containers: [container],
+    // What the gardener said is already in it first, then what they chose to
+    // sow. The two are different plantings of the same container and the
+    // container is divided between all of them, which is why both counts read
+    // the whole set: three crops in one bed are three thirds of it whether they
+    // are standing there or are still a packet of seed. See
+    // `garden/already-growing.ts` for why one set is `active` and the other is
+    // `planned`.
+    plantings: [
+      ...growing,
+      ...answers.picks.map((slug) =>
+        chosenPlanting({
+          id,
+          containerId,
+          container,
+          slug,
+          input,
+          sharing: answers.picks.length + growing.length,
+        }),
+      ),
     ],
-    plantings: answers.picks.map((slug) => ({
-      id: `${id}-${slug}`,
-      container_id: containerId,
-      crop_slug: slug,
-      quantity: PLANTS_PER_FIRST_PLANTING,
-      source: sourceOf(catalogue[slug]),
-      // Chosen, not yet in the ground, which is exactly what the seeded
-      // fixture's next batch of radish carries. The stage follows the beginning
-      // rather than being fixed at `sown`: a crop no record ever sows arrives as
-      // a plant and starts where a plant starts.
-      status: 'planned',
-      current_stage_key: startingStageFor(sourceOf(catalogue[slug])),
-      stage_entered_on: plannedOn,
-      ...raisedUnderCoverField(catalogue[slug], sourceOf(catalogue[slug])),
-    })),
   });
+}
+
+/** Everything one ticked crop needs to become the planting this flow writes. */
+interface ChosenPlantingInput {
+  readonly id: string;
+  readonly containerId: string;
+  readonly container: Parameters<typeof plantCountFor>[0]['container'];
+  readonly slug: string;
+  readonly input: SpaceInput;
+  /** How many crops are sharing this one container, which the count divides by. */
+  readonly sharing: number;
+}
+
+/**
+ * One ticked crop, as the planting the garden is written with.
+ *
+ * A function of its own rather than a callback inside `spaceFrom`, because the
+ * struggle has to be read here: what the gardener ticked and how that crop
+ * struggles in the bed they just described are two answers to one press, and
+ * only the second says whether they are holding a seed or a tray.
+ *
+ * @param chosen - The identifiers, the container, the crop and the answers.
+ * @returns The planting, as the schema accepts it.
+ */
+function chosenPlanting(chosen: ChosenPlantingInput): unknown {
+  const { id, containerId, container, slug, input, sharing } = chosen;
+  const crop = input.catalogue[slug];
+  const struggle =
+    crop === undefined
+      ? null
+      : struggleFrom(input.answers, input.units, crop, parseIsoDate(input.plannedOn));
+  // What the gardener settled on where they were asked, and null where nothing
+  // did. `routeFor` reads the answers this flow already gathered, so setting up
+  // and adding a plant later write the same two columns from the same press.
+  const route = routeFor(input.answers.routes, slug);
+  const source = sourceForPick(crop, struggle, route);
+  return {
+    id: `${id}-${slug}`,
+    container_id: containerId,
+    crop_slug: slug,
+    // Derived from the bed the gardener just described and the crop's own
+    // published standing spacing, never the constant 1 this used to write.
+    // Every pick goes into the one container this flow builds, so they share
+    // it: `plantCountFor` divides the bed between them rather than promising
+    // each of them the whole of it. A crop the catalogue has no record for
+    // still gets a count, because the fallback reads the container.
+    quantity: plantCountFor({ container, crop, sharing }),
+    source,
+    // Chosen, not yet in the ground, which is exactly what the seeded
+    // fixture's next batch of radish carries. The stage follows the beginning
+    // rather than being fixed at `sown`: a crop no record ever sows arrives as
+    // a plant and starts where a plant starts.
+    status: 'planned',
+    current_stage_key: startingStageFor(source),
+    stage_entered_on: input.plannedOn,
+    ...raisedUnderCoverField(crop, source, route),
+  };
 }
 
 /** What is over the space, or null where the branch never asked. */

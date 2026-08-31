@@ -1,7 +1,12 @@
-import { WINDOW_BOUNDS_BY_FAMILY, addDays, type ClimateCell } from '@trellis/domain';
+import {
+  WINDOW_BOUNDS_BY_FAMILY,
+  addDays,
+  lastDayHasPassed,
+  type ClimateCell,
+} from '@trellis/domain';
 import type { CropRecord, CuratedRange } from '@trellis/crop-schema/pure';
 
-import type { GenerationContext } from './context.js';
+import { passDay, type GenerationContext } from './context.js';
 import { dateFromLastFrost, dateOfFirstAutumnFrost, usedLateFrostAnchor } from './frost-anchor.js';
 
 /** Days per week, for turning a week-shaped crop field into a date offset. */
@@ -72,7 +77,16 @@ export type SowWindowDating =
    * emergence rather than maturity, so the days to maturity are not read at all
    * and a record marking them low does not silence it.
    */
-  | 'overwinters';
+  | 'overwinters'
+  /**
+   * The day the gardener chose the crop, after every window for it had shut.
+   *
+   * Not a curated claim at all, and the only dating that is not. See
+   * `insisted.ts`, which is where the judgement behind it lives: the shortlist
+   * is advice rather than permission, so a crop taken through "Grow it anyway"
+   * past its own window is offered the sowing from the day it was taken.
+   */
+  | 'chosen_after_the_window_shut';
 
 /** One outdoor sowing window, and which of the two ends of the year it came from. */
 export interface SowWindow {
@@ -374,6 +388,15 @@ function lateWindowOpens(crop: CropRecord, spring: SowWindow, last: Date): Date 
  * most of the year and the late one after it. A crop past both has no sowing
  * left this season.
  *
+ * **A window is open for the whole of the day it closes on.** `closes` is the
+ * midnight that starts that day rather than the instant it ends, so comparing an
+ * instant against it directly threw the closing day away from one millisecond
+ * past midnight. It read correctly only for a caller holding a midnight of its
+ * own, which the season replay does and the scheduled pass does not: the pass
+ * runs at five in the gardener's morning, so on the last day of a window it
+ * refused the very sowing the replay had planned. `lastDayHasPassed` is the one
+ * definition of when a day named as a deadline is over.
+ *
  * @param crop - The curated record.
  * @param climate - The cell being planned against, guard already applied.
  * @param at - The instant the pass is running at.
@@ -387,7 +410,7 @@ export function nextSowWindow(
   weeks: CuratedRange,
 ): SowWindow | null {
   const windows = outdoorSowWindows(crop, climate, at.getUTCFullYear(), weeks);
-  return windows.find((window) => window.closes.getTime() >= at.getTime()) ?? null;
+  return windows.find((window) => !lastDayHasPassed(window.closes, at)) ?? null;
 }
 
 /**
@@ -429,12 +452,12 @@ export function lastOutdoorSowingWindow(
  * from it, so it is derived once. A tender crop is held to the late frost
  * percentile inside `dateFromLastFrost`, which is where that asymmetry lives.
  *
- * @param context - The generation context, which carries the clock and the climate.
+ * @param context - The generation context, which carries the pass's own day and the climate.
  * @param crop - The curated record.
  * @returns The planting-out date, or null when the record never transplants.
  */
 export function plantOutDate(context: GenerationContext, crop: CropRecord): Date | null {
-  return plantOutDay(crop, context.climate, context.at.getUTCFullYear());
+  return plantOutDay(crop, context.climate, passDay(context).getUTCFullYear());
 }
 
 /**
@@ -521,7 +544,7 @@ export function indoorSowWindow(
  * backwards from it. A bought plant is needed by the day the run starts and not
  * by the day it goes in the ground, which is a fortnight of season apart.
  *
- * @param context - The generation context, which carries the clock and the climate.
+ * @param context - The generation context, which carries the pass's own day and the climate.
  * @param crop - The curated record.
  * @returns The day the run opens, or null when the record does not publish a
  *          hardening period or a planting-out date.
