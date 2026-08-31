@@ -38,15 +38,25 @@ import { candidatesById, type Season } from './season';
  * fact being recorded belongs to the missed job: that is what `subject_task_id`
  * names, and it is why a confirmation files no diary entry of its own.
  *
- * **The engine now asks two different questions and this module draws both.**
+ * **The engine asks two different questions and this module decides both.**
  * The second arrived on 20 August 2026 and it is the one every crop record has
- * been waiting for: what does the plant look like now. It is the same card and
- * the same two controls, and it differs in what an answer is about. A
- * confirmation asks about a job that is already over and files its answer
- * against that job. An observation asks about the plant itself, so the answer is
- * filed against the question, and what it settles is where the plant stands on
- * its own spine; see `packages/task-engine/src/observe.ts` and
- * `season/observed.ts`.
+ * been waiting for: what does the plant look like now. It differs in what an
+ * answer is about, and since 31 August 2026 in how it is drawn.
+ *
+ * A confirmation asks about a job that is already over and files its answer
+ * against that job, so it is the card `voice-confirmation.html` draws: a gap in
+ * the record, in a dashed box, with its two answers inside it.
+ *
+ * An observation asks about the plant itself, so the answer is filed against the
+ * question and what it settles is where the plant stands on its own spine; see
+ * `packages/task-engine/src/observe.ts` and `season/observed.ts`.
+ * `voice-what-does-it-look-like.html` draws it as an ordinary card with an
+ * ordinary status line naming the last day it can be answered, and puts its two
+ * answers in the day's foot where every other card's answers are. That is a
+ * measurement rather than a preference: the answers drawn inside the card
+ * scrolled out of sight behind a hidden scrollbar in five of sixteen cases, and
+ * a gardener standing in front of the plant cannot answer a question whose
+ * answers are below the fold.
  *
  * **Two degrees again, and again because the card allows it.** The card requires
  * degrees rather than a boolean and names the exception itself: "A genuinely
@@ -137,9 +147,65 @@ export interface Confirmation {
   readonly degrees: readonly ConfirmationDegree[];
 }
 
+/**
+ * Which of the engine's two questions a task is, or null on ordinary work.
+ *
+ * One reading rather than a family test and a template test taken apart,
+ * because three surfaces ask it and each asks a different half of it. The card
+ * draws no window bar for either question, whichever it is. The status ladder
+ * calls only the question about a job a gap in the record, because an
+ * observation is a job with a real window that a gardener can be late for. And
+ * the footer stands down only for the one whose answers are drawn inside the
+ * card.
+ *
+ * The two are told apart by `isStageObservation`, which reads the template off
+ * `OBSERVATION_TEMPLATE_BY_STAGE` rather than off the shape of the identifier,
+ * so a template renamed in the catalogue moves both sides at once.
+ *
+ * @param task - The job on the surface.
+ * @returns What the question is about, or null where the job is work.
+ */
+export function questionAbout(task: Task): QuestionAbout | null {
+  if (familyOf(task.template_id) !== 'observe.confirm') return null;
+  return isStageObservation(task.template_id) ? 'plant' : 'job';
+}
+
 /** True when this job is one of the engine's two questions rather than work. */
 export function isConfirmation(task: Task): boolean {
-  return familyOf(task.template_id) === 'observe.confirm';
+  return questionAbout(task) !== null;
+}
+
+/** No answers to draw, shared so no caller builds an empty array of its own. */
+const NO_DEGREES: readonly ConfirmationDegree[] = [];
+
+/**
+ * The answers drawn inside the card, which only the question about a job has.
+ *
+ * `voice-confirmation.html` puts them there, in the dashed box, because the card
+ * is a gap in the record rather than a job: the two answers are what closes the
+ * gap and there is nothing else on the screen for them to compete with.
+ *
+ * @param question - The question on the stage, or null on ordinary work.
+ * @returns The answers, or none.
+ */
+export function degreesOnTheCard(question: Confirmation | null): readonly ConfirmationDegree[] {
+  return question?.asks === 'job' ? question.degrees : NO_DEGREES;
+}
+
+/**
+ * The answers drawn in the day's foot, which only the question about a plant has.
+ *
+ * They are in the foot rather than on the card because that is where every other
+ * card's answers are and because the card measured what the other arrangement
+ * cost: in five of sixteen cases the pair scrolled out of sight behind a hidden
+ * scrollbar, and a gardener standing in front of the plant cannot answer a
+ * question whose answers are below the fold.
+ *
+ * @param question - The question on the stage, or null on ordinary work.
+ * @returns The answers, or none.
+ */
+export function degreesInTheFoot(question: Confirmation | null): readonly ConfirmationDegree[] {
+  return question?.asks === 'plant' ? question.degrees : NO_DEGREES;
 }
 
 /**
@@ -167,14 +233,15 @@ export function confirmationOf(
   season: Season,
   units: UnitPreferences,
 ): Confirmation | null {
-  if (!isConfirmation(task)) return null;
-  if (isStageObservation(task.template_id)) {
-    return { asks: 'plant', question: task, subject: task, degrees: OBSERVATION_DEGREES };
+  const asks = questionAbout(task);
+  if (asks === null) return null;
+  if (asks === 'plant') {
+    return { asks, question: task, subject: task, degrees: OBSERVATION_DEGREES };
   }
   const subjectId = task.subject_task_id;
   const candidate = subjectId === null ? undefined : candidatesById(season).get(subjectId);
   return {
-    asks: 'job',
+    asks,
     question: task,
     subject: candidate === undefined ? null : synthesise(candidate, candidate.window_start, units),
     degrees: DEGREES,

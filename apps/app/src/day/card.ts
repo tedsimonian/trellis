@@ -2,7 +2,7 @@ import type { ColorRole } from '@trellis/design-tokens';
 import { lastUsableDate, taskWindowState, type Task } from '@trellis/domain';
 
 import { weekdayName } from './calendar';
-import { isConfirmation } from './confirmation';
+import { questionAbout } from './confirmation';
 import { NOTHING_WRITTEN_DOWN, deadlineKicker } from './copy';
 import { weatherTag } from './weather';
 import { CLOSING_FROM_SPENT_SHARE, daysLeft, overdueSentence, spentShare } from './window';
@@ -116,12 +116,21 @@ function weatherStatus(task: Task): CardStatus | null {
  * @returns The status, which the hue, the glyph and the words are all read from.
  */
 export function cardStatus(task: Task, at: Date): CardStatus {
-  // A question is not work and carries no pressure, so it takes the quietest hue
-  // in the set rather than turning rust the moment its own window runs on.
-  // `voice-confirmation.html` draws it with no status class at all and a dashed
-  // rule in `border.strong`, which is the card saying the same thing: this is a
-  // gap in the record and not a job going wrong.
-  if (isConfirmation(task)) return 'unconfirmed';
+  // A question about a job is not work and carries no pressure, so it takes the
+  // quietest hue in the set rather than turning rust the moment its own window
+  // runs on. `voice-confirmation.html` draws it with no status class at all and
+  // a dashed rule in `border.strong`, which is the card saying the same thing:
+  // this is a gap in the record and not a job going wrong.
+  //
+  // The engine's other question is not that, and reading the family alone drew
+  // it as one until 31 August 2026. Asking what a plant looks like is a job with
+  // a real window that a gardener goes out and does, so nothing about it is a
+  // gap in the record and `Nothing written down` was false about it: the record
+  // holds everything it is going to hold until somebody looks. It falls through
+  // to the ordinary ladder, where the kicker names the last day it can be
+  // answered. `voice-what-does-it-look-like.html` settles it and
+  // `day/confirmation.ts` is where the two are told apart.
+  if (questionAbout(task) === 'job') return 'unconfirmed';
   if (taskWindowState(task, at) === 'overdue') return 'late';
   const weather = weatherStatus(task);
   if (weather !== null) return weather;
