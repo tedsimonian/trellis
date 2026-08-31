@@ -781,15 +781,19 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
  * template asks for.
  *
  * **Nothing that varies day to day may reach this function, and that is what it
- * exists to guarantee.** `rejectForDuplicate` in `validate.ts` keys a job's
- * identity on `template_id`, so a template that followed the forecast would make
- * one job look like two from one morning to the next: the card already open no
- * longer matches, the validator finds no duplicate, and the gardener gets a
- * second identical sowing card for the same planting in an overlapping window.
- * `sow.direct` is `weather_dependent: false`, so revalidation never stands
- * either of them down and the extra card spends a slot of the weekly cap for
- * the rest of its window. The only input is the crop record, and the record
- * cannot move mid-season. Do not add the day's forecast as a parameter here.
+ * exists to guarantee.** The card would otherwise be a card whose shape follows
+ * the vendor: the forecast decides which of two sentences a gardener reads about
+ * one job, and it decides it again on every pass. The only input is the crop
+ * record, and the record cannot move mid-season. Do not add the day's forecast
+ * as a parameter here.
+ *
+ * The duplicate rule is no longer what stops it, and that changed on 30 August
+ * 2026. `rejectForDuplicate` in `validate.ts` composed `isTheSameJob`, which
+ * folds on `workGroupOf(template_id)` rather than on the identifier, and both
+ * direct sowing templates carry `work_group: 'sow.direct'`, so a day-chosen
+ * template no longer splits one job into two. The conclusion above stands on
+ * its own without it and is the reason to keep this function on the record
+ * alone.
  *
  * That is also why the fuller template states the crop's own germination
  * minimum and never the day's soil reading. The reading is the volatile figure:
@@ -798,7 +802,7 @@ function pushSowDirect(builder: Builder, item: ResolvedPlanting, facts: SowDirec
  * on it is a card whose shape follows the vendor. It was built on it until 23
  * August 2026, first as `soil ?? 0`, which put nought degrees into a slot the
  * clause writer may state to a gardener, and then as a second template chosen
- * by the day, which is the duplicate above. The soil gate itself is unchanged
+ * by the day, which is the shape above. The soil gate itself is unchanged
  * and still reads the day: `sowDirectHold` refuses a morning whose measured
  * reading is below the minimum.
  *

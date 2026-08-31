@@ -572,10 +572,20 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // that stated it had a shape that followed the vendor. It was stated until
     // 23 August 2026, first from `soil ?? 0`, which put a nought degrees nobody
     // published in front of the clause writer, and then from a second template
-    // chosen by the day, which broke the duplicate rule that keys a job's
-    // identity on `template_id`. The soil gate still reads the day and still
-    // refuses a morning measurably too cold; `sowDirectCopy` in `generate.ts`
-    // holds the whole argument.
+    // chosen by the day, whose shape then followed the vendor. The soil gate
+    // still reads the day and still refuses a morning measurably too cold;
+    // `sowDirectCopy` in `generate.ts` holds the whole argument.
+    //
+    // The clause closes on the verdict rather than on the requirement, from 31
+    // August 2026. A card raised because the ground is warm enough, or because
+    // nobody could read it, said only what the crop wants, so it named a
+    // condition and left it hanging on the one screen whose reader is the
+    // gardener unsure whether to bother. Ten of the eleven connective clauses in
+    // this catalogue answer the condition they raise; this was the eleventh, and
+    // at 19 words it was also the only one over the 18-word rule. The verdict is
+    // in the `I` voice because it is the agent's own decision rather than a
+    // reading of the soil, which is what keeps it true on a pass the forecast
+    // served no soil field for.
     required_slots: ['plant_name', 'container_label', 'sow_depth', 'spacing', 'soil_temp_min'],
     measurement_slots: {
       sow_depth: MILLIMETRES,
@@ -600,7 +610,7 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     safety_critical: false,
     fallback_clauses: {
       connective_weather_clause:
-        'This is the stretch of the year this crop goes in outdoors, and it wants the ground at {soil_temp_min}.',
+        'This is the stretch of the year this crop goes in outdoors. It wants the ground at {soil_temp_min}, and I am not holding the sowing back.',
     },
   },
   {
@@ -613,7 +623,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     // stated one anyway, from `minimum ?? 0`, which put a nought degrees the
     // record never published in front of the clause writer. So the difference
     // between the two templates is the one slot and the half-sentence that
-    // states it, and nothing else. Which of the two a crop takes is fixed by its
+    // states it, and nothing else. The verdict that closes both is the same
+    // sentence word for word. Which of the two a crop takes is fixed by its
     // record and never by the day; `sowDirectCopy` in `generate.ts` says why
     // that has to hold.
     required_slots: ['plant_name', 'container_label', 'sow_depth', 'spacing'],
@@ -638,7 +649,8 @@ export const TEMPLATES: readonly TaskTemplate[] = [
     model_writable_slots: ['connective_weather_clause'],
     safety_critical: false,
     fallback_clauses: {
-      connective_weather_clause: 'This is the stretch of the year this crop goes in outdoors.',
+      connective_weather_clause:
+        'This is the stretch of the year this crop goes in outdoors. I am not holding the sowing back.',
     },
   },
   {
