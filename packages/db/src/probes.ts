@@ -14,6 +14,7 @@ import {
   type LeftBehind,
 } from './left-behind.js';
 import { loadAuthShim, loadMigrations } from './migrations.js';
+import { viewsThatBypassRowLevelSecurity, type ViewLeak } from './reachable-through-a-view.js';
 
 /**
  * What a probe expected the database to do.
@@ -538,6 +539,23 @@ async function probeStatusFunction(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * Whether one gardener can see profile A's task through the named relation.
+ *
+ * Asked of the table and of the view over it by the two probes below, because
+ * the whole point of the pair is that they are the same question and had two
+ * different answers.
+ *
+ * @param db - The probe database.
+ * @param relation - The table or view to read it through.
+ * @param profileId - The gardener asking.
+ * @returns How many rows they could see, which is nought or one.
+ */
+async function taskAVisibleTo(db: PGlite, relation: string, profileId: string): Promise<number> {
+  await signIn(db, profileId);
+  return countRows(db, `SELECT count(*)::text AS count FROM ${relation} WHERE id = '${TASK_A}';`);
+}
+
+/**
  * Row level security, which fails by returning nothing rather than by erroring.
  *
  * That is why these are counted rather than run through `probe`: a policy that
@@ -563,15 +581,10 @@ async function probeStatusFunction(db: PGlite): Promise<ProbeResult[]> {
  * beside it proving profile A is not.
  */
 async function probeRowLevelSecurity(db: PGlite): Promise<ProbeResult[]> {
-  const taskAVisibleTo = async (relation: string, profileId: string): Promise<number> => {
-    await signIn(db, profileId);
-    return countRows(db, `SELECT count(*)::text AS count FROM ${relation} WHERE id = '${TASK_A}';`);
-  };
-
-  const strangerSawTable = await taskAVisibleTo('tasks', PROFILE_B);
-  const ownerSawTable = await taskAVisibleTo('tasks', PROFILE_A);
-  const strangerSawView = await taskAVisibleTo('task_view', PROFILE_B);
-  const ownerSawView = await taskAVisibleTo('task_view', PROFILE_A);
+  const strangerSawTable = await taskAVisibleTo(db, 'tasks', PROFILE_B);
+  const ownerSawTable = await taskAVisibleTo(db, 'tasks', PROFILE_A);
+  const strangerSawView = await taskAVisibleTo(db, 'task_view', PROFILE_B);
+  const ownerSawView = await taskAVisibleTo(db, 'task_view', PROFILE_A);
 
   return [
     counted('RLS: profile B reads profile A task', 'rejected', strangerSawTable),
@@ -605,17 +618,18 @@ async function probeRowLevelSecurity(db: PGlite): Promise<ProbeResult[]> {
  * out of range, with a retry that could never clear it.
  *
  * Views are left out because a policy cannot be created on one, and that is a
- * limit of this probe rather than a statement that they are safe. `task_view`
- * is the only one in the grant list, `0005_tasks_immutability.sql` created it
- * without `security_invoker`, and a view without it evaluates row level
- * security as its own owner: measured on 1 September 2026 against the real
- * migrations, a signed-in caller reads one task of two through `tasks` and both
- * of them through `task_view`. That one is closed rather than open now, by
- * `0048_a_view_obeys_the_policies_under_it.sql`, so the view obeys the policies
- * under it and reads what the table reads; the three the platform granted in
- * `docs/hosted-schema-drift.md` are still the captain's. What measures the view
- * is `probeRowLevelSecurity` above, which reads one task through it as its
- * owner and as a stranger.
+ * limit of this probe rather than a statement that they are safe. What covers
+ * them instead is `probeViewRights` below, which asks the question a view can
+ * answer: whether it reads its tables as whoever queried it. `task_view` is the
+ * only view in the grant list, `0005_tasks_immutability.sql` created it without
+ * `security_invoker`, and a view without it evaluates row level security as its
+ * own owner: measured on 1 September 2026 against the real migrations, a
+ * signed-in caller reads one task of two through `tasks` and both of them
+ * through `task_view`. `0048_a_view_obeys_the_policies_under_it.sql` is what
+ * closed that, `probeRowLevelSecurity` above is what would fail if it were
+ * taken away again, and the sweep beside it is what would report the next one.
+ * The three the platform granted in `docs/hosted-schema-drift.md` are still the
+ * captain's.
  *
  * The sweep is written as a statement the database refuses rather than as a
  * count, so the offending table names travel in the database's own message and
@@ -688,6 +702,70 @@ async function probeInertGrants(db: PGlite): Promise<ProbeResult[]> {
       'allowed',
       cropSeen,
     ),
+  ];
+}
+
+/**
+ * Reports whether any view can hand a client a row the policies under it
+ * withhold.
+ *
+ * This exists because the fault it looks for was invisible to everything else
+ * in this repository. `pnpm db:verify` builds its database from the same
+ * migrations, so a view created without `security_invoker` is created that way
+ * here too and every probe over it stays green; `pnpm db:drift` reports only
+ * what a hosted project lacks against the repository, and the repository was
+ * what was wrong. The probe beside this one is no help either: the policy on
+ * `tasks` is real and answers correctly to anybody reading the table, so
+ * measuring the table says nothing whatever about the view over it. Measured on
+ * the hosted development project on 1 September 2026, before
+ * `0048_a_view_obeys_the_policies_under_it.sql`: a caller carrying the
+ * publishable key and no session read 0 task rows of 13 through `tasks` and 13
+ * of 13 through `task_view`.
+ *
+ * It names no view, for the reason `left-behind.ts` names no table.
+ *
+ * @param found - Every leaking view, read off the catalogue.
+ * @returns The probe result.
+ */
+function noViewWalksPastAPolicy(found: readonly ViewLeak[]): ProbeResult {
+  const where = found
+    .map(
+      (leak) =>
+        `${leak.view} (read by ${leak.reachableBy.join(' and ')}, over ${leak.guardedTables.join(', ')})`,
+    )
+    .join('; ');
+  return {
+    name: 'views: none hands a client a row the policies withhold',
+    expected: 'allowed',
+    actual: found.length === 0 ? 'allowed' : 'rejected',
+    message: found.length === 0 ? 'no view runs as its owner' : `runs as owner: ${where}`,
+    passed: found.length === 0,
+  };
+}
+
+/**
+ * The same guarantee `probeRowLevelSecurity` measures, read through the view
+ * rather than through the table.
+ *
+ * Both halves are required and the second is the one that matters most. Turning
+ * `security_invoker` on makes a view obey the policies under it, and a policy
+ * that does not grant a gardener their own rows would turn a leak into a
+ * lockout, which is a worse failure than the one being closed and a silent one:
+ * a read that succeeds and returns nothing looks exactly like an empty garden.
+ * So the sweep is measured beside a gardener reading their own task through the
+ * very same view.
+ */
+async function probeViewRights(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const leaks = await viewsThatBypassRowLevelSecurity(db);
+
+  const strangerSaw = await taskAVisibleTo(db, 'task_view', PROFILE_B);
+  const ownerSaw = await taskAVisibleTo(db, 'task_view', PROFILE_A);
+
+  return [
+    noViewWalksPastAPolicy(leaks),
+    counted('task_view: profile B reads profile A task', 'rejected', strangerSaw),
+    counted('task_view: profile A reads its own task', 'allowed', ownerSaw),
   ];
 }
 
@@ -5287,6 +5365,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeStatusFunction(db)),
       ...(await probeRowLevelSecurity(db)),
       ...(await probeInertGrants(db)),
+      ...(await probeViewRights(db)),
       ...(await probeActorConstraints(db)),
       ...(await probePromotion(db)),
       ...(await probeStatusLattice(db)),
