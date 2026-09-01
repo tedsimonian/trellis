@@ -28,7 +28,7 @@ import { FailureCard } from '../ui/statements';
  * control that would retry is already on the screen, and here there is no other
  * control at all. The day's own failed notice is drawn exactly this way.
  *
- * **It draws one of four statements and decides none of them.** Which sentence,
+ * **It draws one statement of a closed set and decides none of it.** Which sentence,
  * which hue and whether there is a control at all are all read off the case, in
  * `garden/read-failure.ts`, which is the split this app keeps everywhere: the
  * decisions are a pure module and the drawing holds no rule of its own. The
@@ -69,7 +69,7 @@ export const GARDEN_OUT_OF_REACH_ID = 'garden-out-of-reach';
 /**
  * The surface, and the control on it where there is one.
  *
- * @param props.failure - Which of the four the read met.
+ * @param props.failure - Which case the read met.
  * @param props.onRetry - Asks the database for the garden again.
  * @returns The screen.
  */

@@ -17,16 +17,15 @@ import { useGardenRestore } from './use-restore';
 /**
  * What a read that did not happen leaves behind, on both sides at once.
  *
- * `restore.ts` decides which of six faults it was and `read-failure.ts` turns
- * that into one of four cases, and both are pure and are proved as pure
- * modules. What is here is the seam between them, which no pure module can
+ * `restore.ts` decides which fault it was and `read-failure.ts` turns that into
+ * the case a gardener reads, and both are pure and are proved as pure modules. What is here is the seam between them, which no pure module can
  * express: the hook is the one place the fault becomes a line in the log and a
  * case on the screen, and until 2 September 2026 it was where both were lost.
  * The screen was handed `outcome.kind` and never the fault, so one sentence stood
  * for every one of them; the log was handed the reason and never the fault, so
  * telling them apart meant reading prose written by whatever refused.
  *
- * **Every fault is walked, including the three that keep a retry.** A fault a
+ * **Every fault is walked, including the ones that keep a retry.** A fault a
  * second press gets past is still a fault worth counting, and a test that walked
  * only the ones with no control would leave the commonest one unproved.
  */

@@ -28,12 +28,12 @@ export interface Signal {
    *
    * A list rather than one string, because a screen that states one of several
    * things is recognised by whichever of them it is drawing: the garden-read
-   * failure has four headings and a signal that named one of them would run its
-   * whole deadline down against the other three. Those four are
+   * failure has a heading per case, and a signal that named one of them would
+   * run its whole deadline down against the rest. Those headings are
    * `GARDEN_OUT_OF_REACH_HEADINGS`, and they are held against the app's own copy
    * by a test in `apps/app/src/garden/read-failure.test.ts` rather than kept in
-   * step by hand, so a fifth heading fails there instead of out here at the far
-   * end of a capture.
+   * step by hand, so a heading added there fails there instead of out here at
+   * the far end of a capture.
    */
   readonly sentences: readonly string[];
   /** Whether this reading of the page shows it. */

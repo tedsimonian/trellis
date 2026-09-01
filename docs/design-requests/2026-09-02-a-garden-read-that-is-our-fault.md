@@ -26,7 +26,9 @@ Where the state is a policy on a hosted project there is no number of presses th
 ## What is built
 
 Six faults, named where they happen, folded onto four cases, which is what a gardener reads.
-`apps/app/src/garden/read-failure.ts` is the whole of it, in `apps/app/src/missing-answer.ts`'s own shape: a list is the declaration, the union is read off it, and every table is a `Record` over it, so a seventh fault is a compile failure until somebody has said which case it reads as.
+`apps/app/src/garden/read-failure.ts` is the whole of it, in `apps/app/src/missing-answer.ts`'s own shape: a list is the declaration, the union is read off it, and every table is a `Record` over it, so a fault added to the list is a compile failure until somebody has said which case it reads as.
+That count is the one figure in this document a check can fail: `apps/app/src/garden/read-failure.test.ts` reads this line and the matching sentence in `AGENTS.md` and fails when either disagrees with the list it counts.
+Every other sentence here says every or each rather than a number, because a list that grows falsifies a counted sentence in silence.
 
 | Fault             | What it is                                                          | Case          |
 | ----------------- | ------------------------------------------------------------------- | ------------- |
@@ -46,7 +48,7 @@ It is a reply the database itself wrote, and what separates it from `refused` is
 
 **Keeping the control is the rule and taking it away is the exception, which has to be argued for by name.**
 Firstmate settled that on 2 September 2026, after the boundary between the two had moved three times in three days and each move rescued another shape from the wrong side of it.
-`refused` is the list of reasons a reply may lose the press, and it holds two: a permission or policy refusal, with Postgres's own `42501` at 403 at its centre, and a request PostgREST will not accept at all, which is its `PGRST100` family.
+`refused` is the list of reasons a reply may lose the press, and it holds a permission or policy refusal, with Postgres's own `42501` at 403 at its centre, and a request PostgREST will not accept at all, which is its `PGRST100` family.
 Both are answers about the request rather than about the moment it arrived, so pressing again re-runs the same read against the same answer, and both reach `disagrees` and draw no control.
 
 `not_ready` is every other reply the database writes, modelled or not: `PGRST002` for a schema cache that has not loaded and `PGRST003` for a pooler that could not hand over a connection, both at 503, `PGRST301` at 401 for a session this client refreshes on its own, `PGRST205` and `PGRST202` at 404 for a table or a function the schema cache has not caught up with, and any shape nobody here has seen.
@@ -79,7 +81,7 @@ A grant or a policy that answers with a refusal rather than with silence is the 
 No component, no token and no colour is added.
 The screen holds no rule: which sentence, which hue and whether there is a control are all read off the case.
 
-## Departure 1: one of the four carries no control at all
+## Departure 1: one case carries no control at all
 
 Every other failure this product draws offers an action.
 `disagrees` offers none.
@@ -95,10 +97,10 @@ The control is **absent** rather than shut.
 
 ## Departure 2: the hue, which is two open questions
 
-All four take the rust of a failure today, which is what `component-states.html` rules a failure in and what the four garden absences in `missing-answer.ts` already take.
+Every case takes the rust of a failure today, which is what `component-states.html` rules a failure in and what the garden absences in `missing-answer.ts` already take.
 
 `disagrees` is the one with a case to answer.
-The slate of the unconfirmed status already carries a reading in this product: `timeline-task-detail.html` settled it for the day moving on from a job, on the ground that the four garden absences are the app admitting it cannot show something and take the rust, while a day moving on is time passing rather than anything going wrong.
+The slate of the unconfirmed status already carries a reading in this product: `timeline-task-detail.html` settled it for the day moving on from a job, on the ground that the garden absences are the app admitting it cannot show something and take the rust, while a day moving on is time passing rather than anything going wrong.
 
 `disagrees` sits on the wrong side of that line for the rust and on the wrong side of it for the slate as well.
 It is not the gardener's garden being out of reach, and it is not time passing.
@@ -111,9 +113,9 @@ Ruling it the same as `disagrees` would say the two are one kind of thing on the
 **What the system is being asked, in two parts:** whether a failure that is ours rather than the gardener's has a hue of its own, or takes the rust with the other absences, or takes the slate; and whether one that is ours and may yet clear takes the same answer as one that is ours and will not.
 `FailureHue` is already a two-value axis and `HUE_BY_CASE` is a table, so settling either is one value in one place.
 
-## The four pairs of sentences
+## The pairs of sentences
 
-All eight strings live in `apps/app/src/garden/copy.ts`, which is in the gardener-prose gate in `eslint.config.mjs`, so they are already held to the folk-measure and hardcoded-unit vocabularies, to the three words `voice-rules.html` bans, and to `renderRule.cardBodyMaxChars`.
+Every one of these strings lives in `apps/app/src/garden/copy.ts`, which is in the gardener-prose gate in `eslint.config.mjs`, so they are already held to the folk-measure and hardcoded-unit vocabularies, to the words `voice-rules.html` bans, and to `renderRule.cardBodyMaxChars`.
 They are proposals rather than settled copy.
 
 ### 1. `unreachable` — the phone really is out of range
@@ -130,11 +132,11 @@ What was wrong is that it was said about every other fault as well.
 - `I could not open your garden just now.`
 - `Your garden is safe and nothing in it has changed. Something is wrong at my end, and it is worth asking again.`
 
-The newest of the four and the least settled.
+The newest of them and the least settled.
 It keeps the control, because pressing again in a moment is worth doing here, and it names no range, because nothing about this case is a claim about where the gardener is standing.
 
 **This sentence has to be true for a condition that may never resolve on its own, and that is the constraint on any rewrite of it.**
-It is said over every reply the database writes that is not one of the two named refusals, and one of those replies is a table missing from the schema cache, which is a cache catching up with a migration and equally a table that has really gone.
+It is said over every reply the database writes that is not one of the named refusals, and one of those replies is a table missing from the schema cache, which is a cache catching up with a migration and equally a table that has really gone.
 So it says the press is worth making, which is true of both, and it deliberately stops short of saying the trouble passes, which is true of only one.
 An earlier draft read _something is wrong at my end that should pass_ and was a plain lie against that second reading.
 
@@ -168,14 +170,14 @@ But it also invites somebody to come back tomorrow and press a control that is n
 **The system may want a different shape for that clause entirely**, and it is the one sentence here most likely to be rewritten.
 
 It is a much narrower claim than it was, which is worth knowing before rewriting it.
-Two named reasons reach this case and every other reply the database writes moved to the case above, so what is left really is an answer about the request rather than about the moment it arrived.
+Only the named reasons reach this case and every other reply the database writes moved to the case above, so what is left really is an answer about the request rather than about the moment it arrived.
 
 ### 4. `no_weather` — the garden was read and the sky was not
 
 - `I could not check your weather.`
 - `I have your garden. I could not reach the forecast, so there is no plan over it yet. I will try again when you are back in range.`
 
-The narrowest of the four and the one that says most, because most of what the gardener wanted did happen.
+The narrowest of them and the one that says most, because most of what the gardener wanted did happen.
 It keeps the control and it keeps _back in range_, because a forecast is fetched over the network and being back in range really is what fetches it.
 
 That phrase is the tell the whole change turns on, and it is tested as one rather than as a list of case names: a case the gardener cannot clear by waiting must not be told that waiting clears it.

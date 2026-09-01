@@ -130,7 +130,7 @@ interface Row {
   readonly named: string;
   /** The reply, every field of it as it arrives on the wire. */
   readonly reply: ReadAnswer;
-  /** Which of the four it reads as. */
+  /** Which case it reads as. */
   readonly failure: GardenReadCase;
   /** How many things there are to press. */
   readonly controls: number;
@@ -141,8 +141,8 @@ interface Row {
  * itself, or is one the database wrote, and the last of those splits on whether
  * `restore.ts` names a refusal in it.
  *
- * The two that lose the control are the first two rows, and they are the whole
- * of the named list. The 404 under them is what the third round of this boundary
+ * The rows that lose the control come first, and they are the whole of the
+ * named list. The 404 under them is what the third round of this boundary
  * ran into: `PGRST205` is a schema cache that has not caught up with a
  * migration and it arrives on the status a table that is genuinely absent
  * arrives on, so a rule read off the status could not keep them apart.

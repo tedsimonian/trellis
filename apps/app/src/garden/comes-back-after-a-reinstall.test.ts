@@ -1526,7 +1526,7 @@ describe('a read that did not happen', () => {
   });
 
   /**
-   * The two reasons a read may lose the control, at the wire they arrive on.
+   * The named reasons a read may lose the control, at the wire they arrive on.
    *
    * **The first is the class of cause behind 1 September 2026.** A grant or a
    * policy that will not let this gardener read a table is Postgres's own
@@ -1542,13 +1542,13 @@ describe('a read that did not happen', () => {
    * own `PGRST1` group. Such a request is wrong in this build, so it is wrong on
    * every attempt of it, and no press changes that either.
    *
-   * These two are the whole of it, and the test under this one is the rest of
-   * the partition. Read the pair together: a boundary drawn on the status
+   * The named list is the whole of it, and the test under this one is the rest
+   * of the partition. Read the pair together: a boundary drawn on the status
    * number was redrawn three times and swept in something clearable each time,
    * so what is named here is what may take the control away rather than what
    * may keep it.
    */
-  it('says the database itself refused the read, for the two reasons a refusal names', async () => {
+  it('says the database itself refused the read, for each reason a refusal names', async () => {
     await signIn(db, gardenerA);
     const refusedByAPolicy: GardenReadSteps = {
       ...readStepsOver(db),

@@ -123,11 +123,11 @@ export const YOUR_GARDEN_IS_SAFE_AND_WORTH_ASKING_AGAIN =
 export const COULD_NOT_CHECK_YOUR_WEATHER = 'I could not check your weather.';
 
 /**
- * The line under it: narrower than the other two, because more is known.
+ * The line under it: narrower than the others, because more is known.
  *
  * The garden is read and every row of it is in hand; the one thing missing is the
  * sky, and the sky is what the plan over the garden is built from. So this is the
- * one of the four that says what is already true rather than only what is safe.
+ * one case that says what is already true rather than only what is safe.
  */
 export const YOUR_GARDEN_IS_HERE_AND_THE_PLAN_IS_NOT =
   'I have your garden. I could not reach the forecast, so there is no plan over it yet. I will try again when you are back in range.';

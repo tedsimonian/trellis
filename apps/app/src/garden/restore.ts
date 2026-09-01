@@ -124,8 +124,8 @@ export type GardenRestoreOutcome =
    * Nothing could be read, so nothing is known.
    *
    * **Two fields, and only one of them reaches a gardener.** The fault is what
-   * decides which of four things they are told and whether there is anything to
-   * press, and `garden/read-failure.ts` is where it becomes both. The reason is
+   * decides what they are told and whether there is anything to press, and
+   * `garden/read-failure.ts` is where it becomes both. The reason is
    * for a log alone: it is prose written by whatever refused, so it names a
    * table, a code or a network stack, and `voice-rules.html` bans the words a
    * platform would use for any of them.
@@ -135,8 +135,8 @@ export type GardenRestoreOutcome =
       /**
        * What actually went wrong, which is what decides the sentence.
        *
-       * Six faults and four sentences, and `garden/read-failure.ts` is the one
-       * place the first becomes the second. It is on the outcome rather than
+       * There are more faults than there are sentences, and
+       * `garden/read-failure.ts` is the one place the first becomes the second. It is on the outcome rather than
        * worked out afterwards from the reason, because the reason is prose
        * written by whatever refused and a fault read off prose stops being read
        * the day somebody rewords a message.
@@ -270,8 +270,8 @@ function faultOfAnsweredRead(code: string | undefined): GardenReadFault {
 /**
  * Whatever a read answered with, refusing a read that did not.
  *
- * Four ways out and each is a different fault. A step that rejects never
- * produced a reply at all, so nothing was asked of the database. A reply the
+ * Every way out is a different fault. A step that rejects never produced a
+ * reply at all, so nothing was asked of the database. A reply the
  * client answered for itself is the same thing one layer up, and
  * `readWasAnswered` is what tells it from a real answer. A reply the database
  * itself wrote is then either one of the named refusals or something nothing
@@ -624,10 +624,11 @@ export function readIsWanted(reading: boolean, hasGarden: boolean): boolean {
  * database that is briefly not there. Both have to leave the gardener where
  * they were rather than in front of a question they have already answered.
  *
- * **A read that did not happen says which of six ways it did not.** The
- * outcome carries the fault beside the reason, because one sentence stood for
- * all of them until 2 September 2026 and it blamed the gardener's own location
- * for five of the six. `garden/read-failure.ts` is what a gardener reads off it.
+ * **A read that did not happen says which way it did not.** The outcome carries
+ * the fault beside the reason, because one sentence stood for all of them until
+ * 2 September 2026 and it blamed the gardener's own location for faults that had
+ * nothing to do with where the gardener was standing.
+ * `garden/read-failure.ts` is what a gardener reads off it.
  *
  * **A read that found rows it cannot understand is out of reach, not empty.**
  * That is the whole reason the two answers are told apart here rather than by a

@@ -30,9 +30,9 @@ import {
  * **Two levels, and the reason there are two is that the app can see more than
  * the gardener needs to be told.** A fault is what actually went wrong, named
  * where it happens and never guessed at from a message. A case is what a gardener
- * reads, and four of them cover every fault there is. `CASE_BY_FAULT` is the one
- * place the first becomes the second, so a seventh fault is a row there and a
- * compile failure until somebody has said which of the four it reads as.
+ * reads, and the cases cover every fault there is. `CASE_BY_FAULT` is the one
+ * place the first becomes the second, so a fault added to the list is a row
+ * there and a compile failure until somebody has said which case it reads as.
  *
  * It is `missing-answer.ts`'s own shape, said about a read rather than about a
  * pushed screen: a list is the declaration, the union is read off it, and every
@@ -40,6 +40,17 @@ import {
  * catch-all. What the gardener reads is in `copy.ts`, because that is the file
  * the folk-measure and hardcoded-unit gates already read for this subject, and
  * what a maintainer reads is here. See `log.ts`.
+ *
+ * **A sentence about either list below says every or each, and never a number.**
+ * A list that grows falsifies every sentence that counted it, and nothing
+ * anywhere fails when it does: it is prose, so no compiler reads it and no test
+ * asks it anything. This branch corrected such a sentence in four separate
+ * rounds before the rule was written down, and each round retyped a digit that
+ * the next entry made stale again. So a count is derived where the reader can
+ * reach the list, said without a number where it cannot, and asserted by a test
+ * in the one place a number really carries the argument, which is the two
+ * documents `read-failure.test.ts` reads. That is the shape
+ * `tools/simulator-figures` already takes for a figure quoted in prose.
  */
 
 /**
@@ -53,9 +64,9 @@ import {
  * Declaring two faults where the wire carries one would be declaring a fault
  * nothing can produce, and both read as the same case anyway.
  *
- * **`not_ready` is the sixth, and it is not those two splitting back apart.** It
- * is a reply the database itself wrote which is not one of the two refusals a
- * read may lose its control to: `PGRST002` for a schema cache that has not
+ * **`not_ready` is a fault of its own, and it is not those two splitting back
+ * apart.** It is a reply the database itself wrote which is not one of the named
+ * refusals a read may lose its control to: `PGRST002` for a schema cache that has not
  * loaded, `PGRST003` for a pooler that could not hand over a connection,
  * `PGRST301` for a session the client refreshes on its own, `PGRST205` for a
  * table a migration has not reached, and every shape nobody here has modelled.
@@ -93,13 +104,14 @@ export const GARDEN_READ_FAULTS = [
 export type GardenReadFault = (typeof GARDEN_READ_FAULTS)[number];
 
 /**
- * The four things a gardener can be told, which is fewer than the faults.
+ * The things a gardener can be told, which are fewer than the faults.
  *
  * The split is what they can do about it, because that is the only thing the
- * difference is worth their attention for. Three of them are worth a second
- * press and `disagrees` never is, which is the one with nothing on it to press.
+ * difference is worth their attention for. Every one of them but `disagrees` is
+ * worth a second press, and that is the one with nothing on it to press.
  *
- * `not_yet` is a fourth rather than either of its neighbours widened, because
+ * `not_yet` is a case of its own rather than either of its neighbours widened,
+ * because
  * neither could take it without saying something false. `unreachable` says the
  * phone is out of range, which is the accusation this whole road exists to stop
  * making. `disagrees` says trying again will not put it right, which is more
@@ -113,16 +125,17 @@ export type GardenReadCase = (typeof GARDEN_READ_CASES)[number];
 /**
  * Which case each fault reads as.
  *
- * A table rather than a chain, so a seventh fault is a row here and a compile
- * failure rather than a fault that quietly inherits somebody else's sentence.
+ * A table rather than a chain, so a fault added to the list is a row here and a
+ * compile failure rather than a fault that quietly inherits somebody else's
+ * sentence.
  *
  * What a second press might get past is kept apart from what it cannot, and the
- * three that keep it are then kept apart from each other by whose trouble it is.
+ * ones that keep it are then kept apart from each other by whose trouble it is.
  * A request that never arrived and a forecast that could not be fetched are both
  * a phone in a garden. A database that answered with anything but a named
  * refusal is ours, so it keeps the control and says nothing about range. A
  * refusal, rows this build cannot read and a read that answered with nothing are
- * all the same thing said three ways: the database answered and the app cannot
+ * all the same thing said differently: the database answered and the app cannot
  * use the answer, so the gardener is not the one who can put it right and must
  * not be asked to try.
  */
@@ -146,8 +159,8 @@ export interface GardenReadStatement {
  *
  * `unreachable` keeps the pair the screen has always drawn, because that sentence
  * was never wrong about this case: the phone really is out of range and coming
- * back into range really is what fixes it. The other three are new, and every
- * word of all four is the design system's to settle. See
+ * back into range really is what fixes it. The others are new, and every word of
+ * them all is the design system's to settle. See
  * `docs/design-requests/2026-09-02-a-garden-read-that-is-our-fault.md`.
  */
 const STATEMENT_BY_CASE: Readonly<Record<GardenReadCase, GardenReadStatement>> = {
@@ -166,9 +179,8 @@ const STATEMENT_BY_CASE: Readonly<Record<GardenReadCase, GardenReadStatement>> =
 /**
  * Which hue the card is ruled in.
  *
- * All four take the rust today, which is what `component-states.html` rules a
- * failure in and what the four garden absences in `missing-answer.ts` already
- * take. `disagrees` is the one with a case to answer, because it is the app
+ * Every case takes the rust today, which is what `component-states.html` rules a
+ * failure in and what the garden absences in `missing-answer.ts` already take. `disagrees` is the one with a case to answer, because it is the app
  * admitting it cannot show something rather than a thing the gardener can
  * outlast, and the slate axis `FailureHue` already carries exists for exactly
  * that reading. `not_yet` is asked beside it and is a third reading again: it is
@@ -201,10 +213,11 @@ const HUE_BY_CASE: Readonly<Record<GardenReadCase, FailureHue>> = {
  * `restore.ts` is that list, and it is short on purpose: the control stays
  * unless something argues for taking it away.
  *
- * The three that keep it keep it because a second press might get past it. On
- * two of them the press is how a gardener who has just walked back indoors says
- * so without closing the app; on `not_yet` the trouble is ours and nothing here
- * can say it will not have cleared, so the press is how they find out.
+ * The others keep it because a second press might get past it. Where the trouble
+ * is the gardener's own, the press is how somebody who has just walked back
+ * indoors says so without closing the app; on `not_yet` the trouble is ours and
+ * nothing here can say it will not have cleared, so the press is how they find
+ * out.
  */
 const RETRY_BY_CASE: Readonly<Record<GardenReadCase, boolean>> = {
   unreachable: true,
@@ -292,7 +305,7 @@ const FAULT_PHRASE: Readonly<Record<GardenReadFault, string>> = {
  * nothing in it said which kind of failure that reason was about. So every fault
  * wrote one phrase and telling them apart meant reading the prose, which stops
  * working the day somebody rewords a message. The phrase is now the fault's own.
- * Every fault reaches this, including the three the screen still offers a retry
+ * Every fault reaches this, including the ones the screen still offers a retry
  * for, because a fault that clears on its own is still a fault worth counting.
  *
  * @param fault - What actually went wrong.

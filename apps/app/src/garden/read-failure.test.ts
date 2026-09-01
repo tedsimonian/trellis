@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import { tokens } from '@trellis/design-tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -51,10 +54,10 @@ afterEach(() => {
 });
 
 describe('which case a fault reads as', () => {
-  it('answers for every fault there is, and answers one of the four', () => {
+  it('answers for every fault there is, and answers a case the screen can draw', () => {
     // The point of the two levels: a fault added to the list has to be given a
-    // case before this compiles, so a seventh cause cannot inherit somebody
-    // else's sentence by falling through.
+    // case before this compiles, so a cause nobody has modelled cannot inherit
+    // somebody else's sentence by falling through.
     for (const fault of FAULTS) {
       expect(CASES).toContain(readFailureCaseOf(fault));
     }
@@ -77,7 +80,7 @@ describe('which case a fault reads as', () => {
 });
 
 describe('what the gardener reads', () => {
-  it('says something different for each of the four', () => {
+  it('says something different for each case', () => {
     const headings = CASES.map((failure) => statementForReadFailure(failure).heading);
     const sentences = CASES.map((failure) => statementForReadFailure(failure).sentence);
 
@@ -141,7 +144,7 @@ describe('what the gardener reads', () => {
     }
   });
 
-  it('says none of the three words the voice rules ban', () => {
+  it('says none of the words the voice rules ban', () => {
     for (const failure of CASES) {
       const said =
         `${statementForReadFailure(failure).heading} ${statementForReadFailure(failure).sentence}`.toLowerCase();
@@ -168,8 +171,9 @@ describe('whether there is anything to press', () => {
   });
 
   it('offers nothing for any fault that reads as a disagreement', () => {
-    // Read off the faults rather than off the cases, because a seventh fault
-    // classified as `disagrees` has to inherit the missing control too.
+    // Read off the faults rather than off the cases, because a fault added to
+    // the list and classified as `disagrees` has to inherit the missing control
+    // too.
     for (const fault of FAULTS) {
       if (readFailureCaseOf(fault) !== 'disagrees') continue;
       expect(retryIsOffered(readFailureCaseOf(fault))).toBe(false);
@@ -243,5 +247,135 @@ describe('the headings the visual harness watches for', () => {
     expect(GARDEN_OUT_OF_REACH_HEADINGS).toStrictEqual(
       CASES.map((one) => statementForReadFailure(one).heading),
     );
+  });
+});
+
+/**
+ * The repository this app is one workspace of.
+ *
+ * Off this file's own place on the disk, the way `device-keys.test.ts` reaches
+ * the app's source: `@trellis/config` is where `REPO_ROOT` lives and it is not a
+ * dependency of `apps/app`, and making it one to read two documents would be a
+ * heavier bill than the reading is worth.
+ */
+const REPO_ROOT = path.join(import.meta.dirname, '..', '..', '..', '..');
+
+/** The design request this branch is staged in. */
+const DESIGN_REQUEST = 'docs/design-requests/2026-09-02-a-garden-read-that-is-our-fault.md';
+
+/** How the documents write a small number, since neither writes a digit. */
+const NUMBER_WORDS: Readonly<Record<string, number>> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+};
+
+/** A sentence in a document that states how long one of the lists here is. */
+interface DocumentedCount {
+  /** Which document, from the repository root. */
+  readonly file: string;
+  /** The list the number is a count of. */
+  readonly of: readonly string[];
+  /** How that document writes it, capturing the number word alone. */
+  readonly written: RegExp;
+}
+
+/**
+ * Every sentence outside this program that states one of these counts.
+ *
+ * Deliberately the whole of it: every other sentence about these lists, in prose
+ * and in a test name alike, says every or each and never a number, because a
+ * list that grows falsifies a counted sentence in silence, and `read-failure.ts`
+ * carries that rule. These are the exception because the six-onto-four fold is
+ * the shape of the change rather than an incidental figure, and neither document
+ * is a program, so neither can reach a list to derive it.
+ */
+const DOCUMENTED_COUNTS: readonly DocumentedCount[] = [
+  {
+    file: 'AGENTS.md',
+    of: GARDEN_READ_FAULTS,
+    written: /says which of ([a-z]+) ways it failed/,
+  },
+  {
+    file: 'AGENTS.md',
+    of: GARDEN_READ_CASES,
+    written: /a gardener is told one of ([a-z]+) things about it/,
+  },
+  {
+    file: DESIGN_REQUEST,
+    of: GARDEN_READ_FAULTS,
+    written: /^([A-Za-z]+) faults, named where they happen/m,
+  },
+  {
+    file: DESIGN_REQUEST,
+    of: GARDEN_READ_CASES,
+    written: /folded onto ([a-z]+) cases/,
+  },
+];
+
+/**
+ * The whole line the match sits on, which in this repository is the sentence.
+ *
+ * Markdown here is written one sentence per line, so the line is what has to
+ * change and quoting it is what saves the next reader finding it.
+ *
+ * @param text - The whole document.
+ * @param at - Where the match began.
+ * @returns The sentence.
+ */
+function sentenceAround(text: string, at: number): string {
+  const opened = text.lastIndexOf('\n', at) + 1;
+  const closed = text.indexOf('\n', at);
+  return text.slice(opened, closed === -1 ? undefined : closed).trim();
+}
+
+/**
+ * A count written down where no program can derive it.
+ *
+ * **The contract is the claim the sentence makes, not the text it makes it in.**
+ * A document that says the read fails six ways is stating the length of
+ * `GARDEN_READ_FAULTS`, and a seventh fault makes that sentence false with
+ * nothing anywhere failing: it is prose, so no compiler reads it and every
+ * earlier round of this branch found it by eye. So the sentence is read and its
+ * number is compared against the list it counts.
+ *
+ * That is the shape this repository already uses for a figure quoted in prose.
+ * `tools/simulator-figures` exists because nothing failed when the simulator and
+ * the prose disagreed, `pnpm figures:check` fails when a quoted figure has moved
+ * and names the sentence that has to change, and `arms.test.ts` reads each cited
+ * file to prove the citation still points at a real sentence. `device-keys.ts`
+ * has its own test read the app's source for the same reason. None of it is a
+ * grep for a token: what is asserted is a number against a list, and the search
+ * is only how the number is found.
+ */
+describe('a count a document states', () => {
+  it.each(DOCUMENTED_COUNTS)('agrees with the list it counts, in $file', (claim) => {
+    const text = readFileSync(path.join(REPO_ROOT, claim.file), 'utf8');
+    const found = claim.written.exec(text);
+    if (found === null) {
+      expect.fail(
+        `${claim.file} no longer states this count where ${String(claim.written)} looks for it. ` +
+          'Either the sentence moved, in which case move this claim with it, or it was ' +
+          'de-numbered, in which case drop this claim.',
+      );
+    }
+    const written = NUMBER_WORDS[String(found[1]).toLowerCase()];
+
+    expect(
+      written,
+      `${claim.file} writes a number this test cannot read: "${sentenceAround(text, found.index)}".`,
+    ).toBeDefined();
+    expect(
+      written,
+      `${claim.file} states ${String(found[1])} where the list holds ${String(claim.of.length)}. ` +
+        `The sentence that has to change is: "${sentenceAround(text, found.index)}".`,
+    ).toBe(claim.of.length);
   });
 });

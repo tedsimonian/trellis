@@ -35,7 +35,7 @@ export type GardenRestoreState =
    * Nothing is known, and this is what the gardener is told about it.
    *
    * The case travels rather than the fault, because the screen states a sentence
-   * and there are four of those against six faults.
+   * and there are fewer of those than there are faults.
    * `garden/read-failure.ts` is the one place the second becomes the first, and
    * it is also what says whether the retry below is drawn at all: on the case
    * that is ours, pressing it re-runs the same read against the same refusal for
@@ -192,7 +192,7 @@ function afterRead(phase: Phase, retry: () => void): GardenRestoreState {
  * What a read that did not produce a garden leaves the screen holding, and the
  * one place its reason is written down.
  *
- * **Every out-of-reach outcome passes through here, including the three the
+ * **Every out-of-reach outcome passes through here, including the ones the
  * screen still offers a retry for.** A fault a second press gets past is still a
  * fault worth counting.
  *

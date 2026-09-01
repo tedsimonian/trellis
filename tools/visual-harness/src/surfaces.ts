@@ -803,7 +803,7 @@ const COULD_NOT_SAVE_HEADING = 'I could not save that';
 export const COULD_NOT_REACH_HEADING = 'I could not reach your garden.';
 
 /**
- * Every heading that same screen can be drawing, which is four rather than one.
+ * Every heading that same screen can be drawing, rather than one of them.
  *
  * `statementForReadFailure` in `apps/app/src/garden/read-failure.ts` states them,
  * and they are restated here rather than imported for the reason the sign-in
@@ -821,7 +821,7 @@ export const COULD_NOT_REACH_HEADING = 'I could not reach your garden.';
  * hold both, and this file imports nothing at all, so reading it from there
  * costs the app one data file and costs this harness nothing.
  *
- * All four are watched for, because a fall-through reaches whichever of them the
+ * Every one of them is watched for, because a fall-through reaches whichever the
  * real read's own fault decides. The harness signs in against a stub session no
  * real project can decode, so the reply that comes back is a 401 carrying
  * `PGRST301`, which since 2 September 2026 is trouble at our end that passes

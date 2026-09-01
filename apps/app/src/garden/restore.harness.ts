@@ -47,10 +47,10 @@ const HARNESS_REASON = 'the harness named this state';
 /**
  * Which fault the named state stands in for.
  *
- * `never_delivered` because it is the one of the six whose sentence has always
- * been drawn: the harness photographs the surface a phone out of range gets, and
- * the other three cases are named surfaces of their own the day somebody wants a
- * picture of them. `garden/read-failure.ts` is where the four are.
+ * `never_delivered` because it is the one fault whose sentence has always been
+ * drawn: the harness photographs the surface a phone out of range gets, and the
+ * other cases are named surfaces of their own the day somebody wants a picture
+ * of them. `garden/read-failure.ts` is where they all are.
  */
 const HARNESS_FAULT: GardenReadFault = 'never_delivered';
 
