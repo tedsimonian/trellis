@@ -43,7 +43,7 @@ import type { PGlite } from '@electric-sql/pglite';
  * branch. On its own it is too narrow to be worth having: it reports an
  * owner-rights view as safe wherever what withholds the table is the missing
  * grant rather than a policy. On a database built from these migrations, where
- * sixteen of the thirty tables in `public` carry row level security, eight are
+ * twenty-two of the thirty tables in `public` carry row level security, eight are
  * in exactly that state: granted to neither role a client connects as and left
  * with it off, which is `task_candidates`, `crop_conflicts`, `crop_corrections`,
  * `crop_revisions`, `enum_extensions`, `planting_stage_events`,
