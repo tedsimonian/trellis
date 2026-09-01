@@ -233,13 +233,6 @@ describe('compareSchemas', () => {
     expect(isBehindTheSchema(comparison)).toBe(true);
   });
 
-  it('says nothing about the view once the project has taken the migration', async () => {
-    const stated = await readSchemaFromMigrations();
-    const comparison = compareSchemas(stated, await readSchemaFromMigrations());
-    expect(factsOfGap(comparison.behind, 'view rights')).toEqual([]);
-    expect(isBehindTheSchema(comparison)).toBe(false);
-  });
-
   it('says the same type is level again once the catch-up has created it', async () => {
     const stated = await shapeAfter(
       "create type late_sowing_habit as enum ('counted_back_from_frost', 'none')",

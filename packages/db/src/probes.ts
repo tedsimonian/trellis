@@ -743,18 +743,18 @@ async function probeInertGrants(db: PGlite): Promise<ProbeResult[]> {
  *
  * It names what stopped the judgement rather than only that one did, because
  * "un-assessable" on its own leaves the reader to work out whether that means a
- * schema this does not sweep, a relation kind it has no reading for, or a
- * defect.
+ * schema this does not sweep, a relation kind it has no reading for, a function
+ * whose body the catalogue never parsed, or a defect.
  *
- * @param refused - The view, who reaches it, and what it reads unmodelled.
- * @returns The view and the relations that stopped it being judged.
+ * @param refused - The view, who reaches it, and what it depends on unmodelled.
+ * @returns The view and the dependencies that stopped it being judged.
  */
 function describeRefusal(refused: UnassessableView): string {
   const who = refused.reachableBy.join(' and ');
   const what = refused.unmodelled
-    .map((read) => `${read.relation}, because ${read.reason}`)
+    .map((read) => `${read.dependency}, because ${read.reason}`)
     .join(', and ');
-  return `${refused.view} (read by ${who}) reads ${what}`;
+  return `${refused.view} (read by ${who}) depends on ${what}`;
 }
 
 /**
@@ -818,18 +818,23 @@ function noViewHandsOutMoreThanItsReaderHolds(sweep: ViewSweep): ProbeResult {
  * Reports whether the sweep beside this one could judge every view it judged,
  * all the way down.
  *
- * The sweep models a table or a view in `public` and nothing else, so a judged
- * view reading a relation in another schema, a foreign table or a sequence is
- * one it cannot answer for: it does not know what that relation withholds, so it
- * cannot say the view hands out nothing. "I cannot answer" is not "no", and a
- * sweep that quietly counted it as one would be the false assurance the sweep
- * exists to remove, so the refusal fails the run in its own right rather than
- * being folded into the leak count. It is reported apart from a leak because the
- * two are different claims: one says rows really are handed out, and this one
- * says nobody here knows.
+ * The sweep models a table or a view in `public`, and a function whose reads the
+ * catalogue either recorded or declares to be none. So a judged view depending
+ * on a relation in another schema, a foreign table, a sequence, or a function
+ * whose body was never parsed is one it cannot answer for: it does not know what
+ * that dependency withholds, so it cannot say the view hands out nothing. "I
+ * cannot answer" is not "no", and a sweep that quietly counted it as one would be
+ * the false assurance the sweep exists to remove, so the refusal fails the run in
+ * its own right rather than being folded into the leak count.
  *
- * Nothing in the migrations reads anything unmodelled today, which is what makes
- * the refusal affordable and is why there is no way to except a view from it.
+ * It is reported apart from a leak because the two are different claims: one says
+ * rows really are handed out, and this one says nobody here knows. A view that is
+ * both is reported as a leak alone, because the proven answer is the one somebody
+ * has to act on.
+ *
+ * Nothing in the migrations depends on anything unmodelled today, which is what
+ * makes the refusal affordable and is why there is no way to except a view from
+ * it.
  *
  * @param sweep - What the sweep found, and how much it covered.
  * @returns The probe result.
@@ -838,11 +843,11 @@ function everyJudgedViewCouldBeJudgedWhole(sweep: ViewSweep): ProbeResult {
   const passed = sweep.unassessable.length === 0;
   const where = sweep.unassessable.map(describeRefusal).join('; ');
   return {
-    name: 'views: none reads a relation this cannot model',
+    name: 'views: none depends on something this cannot model',
     expected: 'allowed',
     actual: passed ? 'allowed' : 'rejected',
     message: passed
-      ? `${viewsExamined(sweep)}, and none reads a relation it cannot model`
+      ? `${viewsExamined(sweep)}, and none depends on anything it cannot model`
       : `cannot model: ${where}`,
     passed,
   };

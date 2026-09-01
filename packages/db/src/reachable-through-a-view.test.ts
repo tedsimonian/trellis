@@ -15,10 +15,11 @@ import { whatIsReachableThroughAView } from './reachable-through-a-view.js';
  * that are neither.
  *
  * It is deliberately not the real migrations. The questions here are whether a
- * view over a view is followed to the table under both, whether a privilege held
- * through role membership counts, whether each of the two arms of "the client
- * could not have read this table for itself" is measured on its own, and whether
- * a view reading something the walk cannot model fails rather than passing. None
+ * view over a view is followed to the table under both, whether a view over a
+ * function is followed to the table under that, whether a privilege held through
+ * role membership counts, whether each of the two arms of "the client could not
+ * have read this table for itself" is measured on its own, and whether a view
+ * depending on something the walk cannot model fails rather than passing. None
  * of those is a claim about Trellis's own tables, and asking them of those
  * tables would mean editing them to be wrong.
  */
@@ -41,17 +42,34 @@ import { whatIsReachableThroughAView } from './reachable-through-a-view.js';
  * one-step reading would miss: it names only another view, so nothing about it
  * mentions the guarded table underneath.
  *
- * The rest are the two ways a relation can be one the walk does not model, and
- * they are here as a pair because the refusal is one rule rather than one per
- * shape. `vault` stands in for a schema the sweep does not read, which on a
- * Supabase project is `auth`, and `counter` is a sequence, which is a relation
- * `has_table_privilege` would answer for and `relrowsecurity` never means
- * anything about. `outside_view` and `sequence_view` read one each and must be
- * refused; `stacked_outside_view` reaches one through another view, so the
- * refusal has to carry down the same walk a leak does. The invoker-rights pair
- * read the same relations with the rights of whoever queried them, so whatever
- * withholds those still applies and there is nothing to refuse, and
+ * The unmodelled pair are the two ways a relation can be one the walk does not
+ * model, and they are here together because the refusal is one rule rather than
+ * one per shape of gap. `vault` stands in for a schema the sweep does not read,
+ * which on a Supabase project is `auth`, and `counter` is a sequence, which is a
+ * relation `has_table_privilege` would answer for and `relrowsecurity` never
+ * means anything about. `outside_view` and `sequence_view` read one each and
+ * must be refused; `stacked_outside_view` reaches one through another view, so
+ * the refusal has to carry down the same walk a leak does. The invoker-rights
+ * pair read the same relations with the rights of whoever queried them, so
+ * whatever withholds those still applies and there is nothing to refuse, and
  * `outside_private_view` hands nothing to anybody.
+ *
+ * The three functions are the three things the catalogue can say about a
+ * function's reads. `guarded_count` is written with a standard `BEGIN ATOMIC`
+ * body, so Postgres parsed it at creation and recorded that it reads `tasks`;
+ * `function_borne_view` names no relation at all itself, so a leak found through
+ * it can only have come through the function. `pure_label` is `IMMUTABLE`, which
+ * is Postgres's own word for a function that does no database lookups, so
+ * `pure_function_view` is certified; that is the arm the real `task_view` was
+ * green through before `0048`, since it calls the `IMMUTABLE`
+ * `task_window_state`. `dynamic_label` is `plpgsql`, whose body the catalogue
+ * never parses, so nothing anywhere records whether it reads a table and
+ * `dynamic_function_view` is refused by name.
+ *
+ * `both_view` is the case where the two answers collide: it hands
+ * `authenticated` rows of a guarded table it could not have read, and it also
+ * reads a schema this does not sweep. A proven leak beats an unproven one, so it
+ * is reported once and as a leak.
  */
 const SCHEMA = `
   CREATE ROLE anon NOLOGIN;
@@ -71,6 +89,17 @@ const SCHEMA = `
   CREATE TABLE vault.secrets (id uuid PRIMARY KEY);
   CREATE SEQUENCE counter;
 
+  CREATE FUNCTION guarded_count() RETURNS bigint LANGUAGE sql STABLE
+  BEGIN ATOMIC
+    SELECT count(*) FROM tasks;
+  END;
+  CREATE FUNCTION pure_label(n integer) RETURNS text LANGUAGE sql IMMUTABLE AS $fn$
+    SELECT 'label ' || n::text;
+  $fn$;
+  CREATE FUNCTION dynamic_label(n integer) RETURNS text LANGUAGE plpgsql STABLE AS $fn$
+    BEGIN RETURN 'label ' || n::text; END;
+  $fn$;
+
   CREATE VIEW leaking_view AS SELECT * FROM tasks;
   CREATE VIEW invoker_view WITH (security_invoker = true) AS SELECT * FROM tasks;
   CREATE VIEW unguarded_view AS SELECT * FROM crops;
@@ -87,14 +116,28 @@ const SCHEMA = `
   CREATE VIEW sequence_view AS SELECT last_value FROM counter;
   CREATE VIEW sequence_invoker_view WITH (security_invoker = true) AS SELECT last_value FROM counter;
 
+  CREATE VIEW function_borne_view AS SELECT guarded_count() AS open_tasks;
+  CREATE VIEW pure_function_view AS SELECT pure_label(1) AS label;
+  CREATE VIEW dynamic_function_view AS SELECT dynamic_label(1) AS label;
+
+  CREATE VIEW both_view AS SELECT t.id, s.id AS secret_id FROM tasks t, vault.secrets s;
+
   GRANT SELECT ON leaking_view, invoker_view, unguarded_view TO anon, authenticated;
   GRANT SELECT ON ungranted_view, sealed_view TO authenticated;
   GRANT SELECT ON outside_view, stacked_outside_view, outside_invoker_view TO authenticated;
   GRANT SELECT ON sequence_view, sequence_invoker_view TO authenticated;
+  GRANT SELECT ON function_borne_view, pure_function_view, dynamic_function_view TO authenticated;
+  GRANT SELECT ON both_view TO authenticated;
   -- Held through membership rather than by name, which only has_table_privilege
   -- answers correctly.
   GRANT SELECT ON stacked_view TO reader;
 `;
+
+/** What a refusal says about the schema this fixture does not sweep. */
+const OUTSIDE_THE_SWEPT_SCHEMA = {
+  dependency: 'vault.secrets',
+  reason: 'it is in the vault schema, which this does not sweep',
+};
 
 /** Builds the wrong schema in an in-process PostgreSQL. */
 async function wrongSchema(): Promise<PGlite> {
@@ -180,6 +223,27 @@ describe('whatIsReachableThroughAView', () => {
     }
   });
 
+  it('follows a view over a function down to the guarded table the function reads', async () => {
+    const db = await wrongSchema();
+    try {
+      const { leaks, unassessable } = await whatIsReachableThroughAView(db);
+      // The view names no relation whatever, so the only route to `tasks` is
+      // through the function's own recorded dependencies.
+      expect(leaks.find((entry) => entry.view === 'function_borne_view')).toEqual({
+        view: 'function_borne_view',
+        reaches: [
+          {
+            role: 'authenticated',
+            withheld: [{ table: 'tasks', reasons: ['row level security'] }],
+          },
+        ],
+      });
+      expect(unassessable.map((entry) => entry.view)).not.toContain('function_borne_view');
+    } finally {
+      await db.close();
+    }
+  });
+
   it('leaves alone a view that runs as whoever queried it', async () => {
     const db = await wrongSchema();
     try {
@@ -215,6 +279,8 @@ describe('whatIsReachableThroughAView', () => {
     try {
       const { leaks } = await whatIsReachableThroughAView(db);
       expect(leaks.map((entry) => entry.view)).toEqual([
+        'both_view',
+        'function_borne_view',
         'leaking_view',
         'sealed_view',
         'stacked_view',
@@ -232,12 +298,7 @@ describe('whatIsReachableThroughAView', () => {
       expect(unassessable.find((entry) => entry.view === 'outside_view')).toEqual({
         view: 'outside_view',
         reachableBy: ['authenticated'],
-        unmodelled: [
-          {
-            relation: 'vault.secrets',
-            reason: 'it is in the vault schema, which this does not sweep',
-          },
-        ],
+        unmodelled: [OUTSIDE_THE_SWEPT_SCHEMA],
       });
     } finally {
       await db.close();
@@ -254,9 +315,47 @@ describe('whatIsReachableThroughAView', () => {
       expect(unassessable.find((entry) => entry.view === 'sequence_view')).toEqual({
         view: 'sequence_view',
         reachableBy: ['authenticated'],
-        unmodelled: [{ relation: 'public.counter', reason: 'it is a sequence' }],
+        unmodelled: [{ dependency: 'public.counter', reason: 'it is a sequence' }],
       });
       expect(leaks.map((entry) => entry.view)).not.toContain('sequence_view');
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('refuses to certify a view calling a function whose body the catalogue never parsed', async () => {
+    const db = await wrongSchema();
+    try {
+      const { leaks, unassessable } = await whatIsReachableThroughAView(db);
+      // Nothing anywhere records whether a plpgsql body reads a table, so the
+      // sweep cannot say this view hands out nothing, and the refusal names the
+      // function rather than only the view.
+      expect(unassessable.find((entry) => entry.view === 'dynamic_function_view')).toEqual({
+        view: 'dynamic_function_view',
+        reachableBy: ['authenticated'],
+        unmodelled: [
+          {
+            dependency: 'public.dynamic_label(n integer)',
+            reason: 'the catalogue did not parse its body, so what it reads is recorded nowhere',
+          },
+        ],
+      });
+      expect(leaks.map((entry) => entry.view)).not.toContain('dynamic_function_view');
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('certifies a view calling a function declared to read nothing at all', async () => {
+    const db = await wrongSchema();
+    try {
+      const { judged, leaks, unassessable } = await whatIsReachableThroughAView(db);
+      // IMMUTABLE is Postgres's own word for a function that does no database
+      // lookups, so the view over it is answered for rather than refused. That
+      // is the arm the real task_view was green through.
+      expect(judged).toContain('pure_function_view');
+      expect(leaks.map((entry) => entry.view)).not.toContain('pure_function_view');
+      expect(unassessable.map((entry) => entry.view)).not.toContain('pure_function_view');
     } finally {
       await db.close();
     }
@@ -271,12 +370,7 @@ describe('whatIsReachableThroughAView', () => {
       expect(unassessable.find((entry) => entry.view === 'stacked_outside_view')).toEqual({
         view: 'stacked_outside_view',
         reachableBy: ['authenticated'],
-        unmodelled: [
-          {
-            relation: 'vault.secrets',
-            reason: 'it is in the vault schema, which this does not sweep',
-          },
-        ],
+        unmodelled: [OUTSIDE_THE_SWEPT_SCHEMA],
       });
       expect(leaks.map((entry) => entry.view)).not.toContain('stacked_outside_view');
     } finally {
@@ -284,7 +378,47 @@ describe('whatIsReachableThroughAView', () => {
     }
   });
 
-  it('certifies a view reading what it cannot model with the rights of whoever queried it', async () => {
+  it('reports a view that both leaks and cannot be judged whole as a leak alone', async () => {
+    const db = await wrongSchema();
+    try {
+      const { judged, leaks, unassessable } = await whatIsReachableThroughAView(db);
+      // Rows really are handed out, which is a finding to act on, and the
+      // unmodelled half is a request to go and look. Naming one view under both
+      // would report one problem as two.
+      expect(leaks.filter((entry) => entry.view === 'both_view')).toEqual([
+        {
+          view: 'both_view',
+          reaches: [
+            {
+              role: 'authenticated',
+              withheld: [{ table: 'tasks', reasons: ['row level security'] }],
+            },
+          ],
+        },
+      ]);
+      expect(unassessable.map((entry) => entry.view)).not.toContain('both_view');
+      expect(judged).toContain('both_view');
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('refuses only the views a client can reach, and nothing else', async () => {
+    const db = await wrongSchema();
+    try {
+      const { unassessable } = await whatIsReachableThroughAView(db);
+      expect(unassessable.map((entry) => entry.view)).toEqual([
+        'dynamic_function_view',
+        'outside_view',
+        'sequence_view',
+        'stacked_outside_view',
+      ]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('certifies a view depending on what it cannot model with the rights of whoever queried it', async () => {
     const db = await wrongSchema();
     try {
       const { unassessable } = await whatIsReachableThroughAView(db);
@@ -296,31 +430,20 @@ describe('whatIsReachableThroughAView', () => {
     }
   });
 
-  it('refuses only the views a client can reach, and nothing else', async () => {
-    const db = await wrongSchema();
-    try {
-      const { unassessable } = await whatIsReachableThroughAView(db);
-      expect(unassessable.map((entry) => entry.view)).toEqual([
-        'outside_view',
-        'sequence_view',
-        'stacked_outside_view',
-      ]);
-    } finally {
-      await db.close();
-    }
-  });
-
   it('reports how much of the schema it really judged', async () => {
     const db = await wrongSchema();
     try {
       const { views, judged } = await whatIsReachableThroughAView(db);
       // Every view is swept and only some are judged, so a caller reporting a
       // pass can say what the answer covers instead of claiming the schema. The
-      // three the sweep refused are outside the count as surely as the five it
+      // four the sweep refused are outside the count as surely as the five it
       // passed over, because a view it could not answer for was not judged.
-      expect(views).toHaveLength(13);
+      expect(views).toHaveLength(17);
       expect(judged).toEqual([
+        'both_view',
+        'function_borne_view',
         'leaking_view',
+        'pure_function_view',
         'sealed_view',
         'stacked_view',
         'ungranted_view',
