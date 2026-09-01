@@ -255,15 +255,15 @@ describe('the headings the visual harness watches for', () => {
  *
  * Off this file's own place on the disk, the way `device-keys.test.ts` reaches
  * the app's source: `@trellis/config` is where `REPO_ROOT` lives and it is not a
- * dependency of `apps/app`, and making it one to read two documents would be a
- * heavier bill than the reading is worth.
+ * dependency of `apps/app`, and making it one to read the documents below would
+ * be a heavier bill than the reading is worth.
  */
 const REPO_ROOT = path.join(import.meta.dirname, '..', '..', '..', '..');
 
 /** The design request this branch is staged in. */
 const DESIGN_REQUEST = 'docs/design-requests/2026-09-02-a-garden-read-that-is-our-fault.md';
 
-/** How the documents write a small number, since neither writes a digit. */
+/** How these documents write a small number, since none of them writes a digit. */
 const NUMBER_WORDS: Readonly<Record<string, number>> = {
   one: 1,
   two: 2,
@@ -283,19 +283,27 @@ interface DocumentedCount {
   readonly file: string;
   /** The list the number is a count of. */
   readonly of: readonly string[];
-  /** How that document writes it, capturing the number word alone. */
+  /**
+   * How that document writes it, capturing the number word alone.
+   *
+   * Read against every sentence in the file that matches it, never the first
+   * alone. See `countsWritten`.
+   */
   readonly written: RegExp;
 }
 
 /**
- * Every sentence outside this program that states one of these counts.
+ * Every way a document outside this program states one of these counts.
  *
  * Deliberately the whole of it: every other sentence about these lists, in prose
  * and in a test name alike, says every or each and never a number, because a
  * list that grows falsifies a counted sentence in silence, and `read-failure.ts`
- * carries that rule. These are the exception because the six-onto-four fold is
- * the shape of the change rather than an incidental figure, and neither document
- * is a program, so neither can reach a list to derive it.
+ * carries that rule. These are the exception because the fold from faults onto
+ * cases is the shape of the change rather than an incidental figure, and no
+ * document here is a program, so none of them can reach a list to derive it.
+ *
+ * A claim is a way of writing a count rather than one sentence, so each is read
+ * against every sentence in its file that matches it.
  */
 const DOCUMENTED_COUNTS: readonly DocumentedCount[] = [
   {
@@ -336,13 +344,102 @@ function sentenceAround(text: string, at: number): string {
   return text.slice(opened, closed === -1 ? undefined : closed).trim();
 }
 
+/** Where a document states one of these counts, as a reader would cite it. */
+interface WrittenCount {
+  /** The line it is on, so a failure can be walked straight to it. */
+  readonly line: number;
+  /** The number word as that sentence writes it. */
+  readonly says: string;
+  /** The whole sentence, which here is the whole line. */
+  readonly sentence: string;
+}
+
+/**
+ * Every place a document states one count, and never the first alone.
+ *
+ * **A first-match read is the defect this guard exists to close, made again by
+ * the guard itself.** `exec` on a pattern carrying no global flag answers the
+ * first match and stops, so a second sentence stating the same count is
+ * invisible to it: the guard fails on the sentence it can see, somebody corrects
+ * that one, the run goes green, and the sentence it never read goes on stating
+ * the number the list has left behind. That is what a cross-reference in
+ * `AGENTS.md` did, quoting the guarded heading with its digit in it and watched
+ * by nothing.
+ *
+ * So the flag is put on here rather than left to each claim to remember, because
+ * a claim written without it is narrow in a way nothing on the page shows.
+ *
+ * @param text - The whole document.
+ * @param written - How a claim says that document states its count.
+ * @returns Every mention, in the order the document makes them.
+ */
+function countsWritten(text: string, written: RegExp): readonly WrittenCount[] {
+  const everywhere = new RegExp(written.source, `${written.flags.replace('g', '')}g`);
+
+  return [...text.matchAll(everywhere)].map((found) => ({
+    line: text.slice(0, found.index).split('\n').length,
+    says: String(found[1]),
+    sentence: sentenceAround(text, found.index),
+  }));
+}
+
+/**
+ * Every disagreement one claim's document has with the list that claim counts.
+ *
+ * A document that has stopped stating its count at all is one of them, because a
+ * pattern that matches nothing passes for the wrong reason, and de-numbering a
+ * sentence is exactly the change that leaves a claim pointed at one that has
+ * gone.
+ *
+ * @param claim - A count, and where it is written down.
+ * @returns One line per sentence that has to change, and none where all agree.
+ */
+function disagreementsWith(claim: DocumentedCount): readonly string[] {
+  const text = readFileSync(path.join(REPO_ROOT, claim.file), 'utf8');
+  const mentions = countsWritten(text, claim.written);
+
+  if (mentions.length === 0) {
+    return [
+      `${claim.file} states no count where ${String(claim.written)} looks for one. ` +
+        'Either the sentence moved, in which case move this claim with it, or it was ' +
+        'de-numbered, in which case drop this claim.',
+    ];
+  }
+
+  return mentions.flatMap((mention) => disagreementAt(claim, mention));
+}
+
+/**
+ * What one of those sentences gets wrong, if it gets anything wrong.
+ *
+ * @param claim - A count, and the list it is a count of.
+ * @param mention - Where that document states it.
+ * @returns The line that has to change, or nothing where it already agrees.
+ */
+function disagreementAt(claim: DocumentedCount, mention: WrittenCount): readonly string[] {
+  const held = NUMBER_WORDS[mention.says.toLowerCase()];
+  const where = `${claim.file}:${String(mention.line)}`;
+
+  if (held === undefined) {
+    return [`${where} writes a number this test cannot read: "${mention.sentence}".`];
+  }
+  if (held === claim.of.length) {
+    return [];
+  }
+
+  return [
+    `${where} says ${mention.says} where the list holds ${String(claim.of.length)}. ` +
+      `The sentence that has to change is: "${mention.sentence}".`,
+  ];
+}
+
 /**
  * A count written down where no program can derive it.
  *
  * **The contract is the claim the sentence makes, not the text it makes it in.**
- * A document that says the read fails six ways is stating the length of
- * `GARDEN_READ_FAULTS`, and a seventh fault makes that sentence false with
- * nothing anywhere failing: it is prose, so no compiler reads it and every
+ * A document that writes down how many ways the read can fail is stating the
+ * length of `GARDEN_READ_FAULTS`, and one more fault makes that sentence false
+ * with nothing anywhere failing: it is prose, so no compiler reads it and every
  * earlier round of this branch found it by eye. So the sentence is read and its
  * number is compared against the list it counts.
  *
@@ -354,28 +451,20 @@ function sentenceAround(text: string, at: number): string {
  * has its own test read the app's source for the same reason. None of it is a
  * grep for a token: what is asserted is a number against a list, and the search
  * is only how the number is found.
+ *
+ * **It fails once, naming every sentence that has to change.** One that stopped
+ * at the first would be answered one line at a time, and the line it had not
+ * reached would go on stating the old number through a run that had just gone
+ * green over it.
  */
 describe('a count a document states', () => {
-  it.each(DOCUMENTED_COUNTS)('agrees with the list it counts, in $file', (claim) => {
-    const text = readFileSync(path.join(REPO_ROOT, claim.file), 'utf8');
-    const found = claim.written.exec(text);
-    if (found === null) {
-      expect.fail(
-        `${claim.file} no longer states this count where ${String(claim.written)} looks for it. ` +
-          'Either the sentence moved, in which case move this claim with it, or it was ' +
-          'de-numbered, in which case drop this claim.',
-      );
-    }
-    const written = NUMBER_WORDS[String(found[1]).toLowerCase()];
+  it('agrees with the list it counts, wherever that document states it', () => {
+    const wrong = DOCUMENTED_COUNTS.flatMap((claim) => disagreementsWith(claim));
 
     expect(
-      written,
-      `${claim.file} writes a number this test cannot read: "${sentenceAround(text, found.index)}".`,
-    ).toBeDefined();
-    expect(
-      written,
-      `${claim.file} states ${String(found[1])} where the list holds ${String(claim.of.length)}. ` +
-        `The sentence that has to change is: "${sentenceAround(text, found.index)}".`,
-    ).toBe(claim.of.length);
+      wrong,
+      'Every count of these lists is either guarded here or is not written as a number ' +
+        `at all:\n${wrong.join('\n')}`,
+    ).toStrictEqual([]);
   });
 });

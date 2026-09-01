@@ -27,7 +27,7 @@ Where the state is a policy on a hosted project there is no number of presses th
 
 Six faults, named where they happen, folded onto four cases, which is what a gardener reads.
 `apps/app/src/garden/read-failure.ts` is the whole of it, in `apps/app/src/missing-answer.ts`'s own shape: a list is the declaration, the union is read off it, and every table is a `Record` over it, so a fault added to the list is a compile failure until somebody has said which case it reads as.
-That count is the one figure in this document a check can fail: `apps/app/src/garden/read-failure.test.ts` reads this line and the matching sentence in `AGENTS.md` and fails when either disagrees with the list it counts.
+That line is the one place in this document a check can fail: `apps/app/src/garden/read-failure.test.ts` reads every sentence here and in `AGENTS.md` that states one of these counts, and fails naming every one that disagrees with the list it counts.
 Every other sentence here says every or each rather than a number, because a list that grows falsifies a counted sentence in silence.
 
 | Fault             | What it is                                                          | Case          |
@@ -70,7 +70,7 @@ So a shape nobody has modelled keeps the press rather than acquiring a dead end 
 `forecastOf` in `apps/app/src/garden/restore.ts` claims that fault for anything `readForecast` throws, and `readOpenMeteo` in `packages/open-meteo` throws once its three attempts have all blinked.
 So the phone being out of range and Open-Meteo itself being down arrive as the same fault, and the sentence under section 4 keeps _back in range_ on the argument that a forecast is fetched over the network.
 That argument covers the phone's own network and not the other cause: on a host outage the garden was read, the phone has signal, and the sentence blames the gardener's own location for somebody else's server, which is the class of false blame this whole change exists to remove.
-The design system is asked for one of two things, and this branch settles neither: a sentence true of both causes, or a ruling that the two should be told apart at all, which would be a seventh fault rather than a rewording.
+The design system is asked for one of two things, and this branch settles neither: a sentence true of both causes, or a ruling that the two should be told apart at all, which would be a fault of its own rather than a rewording.
 
 `nothing_there` is the captain's own fault of 1 September: `climate_cells` answered HTTP 200 with nought rows and no error at all, which is what a table with row level security on and no policy behind it does.
 A grant or a policy that answers with a refusal rather than with silence is the same class of cause landing on `refused` instead, which is why that one has to reach `disagrees` too.

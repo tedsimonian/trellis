@@ -713,7 +713,7 @@ The log was no better placed, because it carried the reason and never the fault,
 `garden/read-failure.test.ts` holds the tables, `garden/use-restore.test.tsx` holds the seam where a fault becomes a line and a case, and `screens/garden-out-of-reach-screen.test.tsx` counts the controls off the rendered tree rather than trusting the table.
 `garden/a-refusal-the-gardener-cannot-clear.test.tsx` is where the whole partition is enumerated end to end, one reply shape per test, counting what a gardener is left with on the rendered screen rather than naming a case.
 Every one of those sentences and both hue questions are the design system's and are staged in `docs/design-requests/2026-09-02-a-garden-read-that-is-our-fault.md`.
-**The counts in the heading above are the only ones written down anywhere, and `garden/read-failure.test.ts` fails when one disagrees with the list it counts**, naming the file and quoting the sentence that has to change.
+**Every count of these lists is either guarded by `garden/read-failure.test.ts` or is not written as a number at all**, and that guard fails on every sentence in every document it scans that disagrees with the list it counts, naming each one rather than the first.
 Every other sentence about those lists, here and in the code, says every or each and never a number, because a list that grows falsifies a counted sentence in silence and four rounds of this branch each corrected a count the round before had made stale.
 
 **The ledger also records whose garden this handset holds, and that question is asked above every provider that reads the device.**
@@ -2235,7 +2235,7 @@ That is a reason to run `pnpm db:drift` before a project is put in front of a bu
 
 **Only the function's own answer may say the account judged a press, and that rule stays.**
 `askingWasAnswered` is a positive test naming the two shapes that are the function answering, which are a call carrying no error and a 4xx refusal carrying a code, and everything else replied in front of the function.
-It is the write path's own question and it is not the only one that module answers: `readWasAnswered` beside it asks the same wire whether the **database** answered, which is what a plain table read with no function in front of it needs, and "A read that failed says which of six ways it failed" above is where that split is set out.
+It is the write path's own question and it is not the only one that module answers: `readWasAnswered` beside it asks the same wire whether the **database** answered, which is what a plain table read with no function in front of it needs, and `garden/read-failure.ts`'s own section above is where that split is set out.
 Neither may be used for the other's callers, because the two disagree about exactly the statuses that matter: 401 and 403 are a door in front of a function and are the database itself for a table read.
 It is positive rather than a list of replies to refuse because the refusals cannot be enumerated.
 A dropped request comes back as a reply of its own at status 0 carrying an empty code, because the client is built without `throwOnError`, and reading the code alone would report the account refusing a press it never heard.
