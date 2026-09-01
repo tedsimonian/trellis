@@ -685,8 +685,14 @@ Its reason goes to `apps/app/src/log.ts` and nowhere else, which is the only rec
 `apps/app/src/garden/read-failure.ts` is the whole of that, in `missing-answer.ts`'s own shape: a list is the declaration, the union is read off it, and every table is a `Record` over it, so a sixth fault is a compile failure until somebody has said which of the three it reads as.
 The faults are `never_delivered`, `refused`, `unreadable`, `nothing_there` and `no_forecast`, each claimed at the point it happens rather than parsed back out of a message, and `restore.ts` is where every one of them is raised.
 **Five rather than six, because the wire carries five**: a dropped request and one that ran out of time both come back from this client at status 0 with an empty code, since `PostgrestBuilder` catches both and answers a reply of its own, so declaring two would be declaring a fault nothing can produce.
-Telling a refusal from a drop is `askingWasAnswered` in `apps/app/src/unit-preferences.ts`, which is this repository's one reading of whether a PostgREST reply came from the function or stopped in front of it, and is why `ReadAnswer` now carries the status and the code beside the message.
+Telling a refusal from a drop is `readWasAnswered` in `apps/app/src/unit-preferences.ts`, which is why `ReadAnswer` carries the status and the code beside the message.
+**That module holds two readings of one wire and they ask two different questions, which is what the caller is.**
+`askingWasAnswered` beside it asks whether a `SECURITY DEFINER` function answered, so a 401 and a 403 are a request stopped at the door in front of that function and the press is still owed; `readWasAnswered` asks whether the **database** answered, and there is no function in front of a plain table read, so on this road a 401 carrying `PGRST301` and a 403 carrying `42501` are the database refusing with a definite no.
+Both are positive tests rather than lists of replies to refuse, and this one names two shapes: a reply carrying no error at all, and a reply carrying both a status something sent and a code of its own, which is a 400, a 401, a 403, a 404 and every 5xx PostgREST writes.
+What is left is a reply no database wrote, which is the one this client answers with at status 0 and an empty code and a gateway's own page carrying a status and no code, and that is the one case waiting really does clear.
+It was `askingWasAnswered` on this road until 2 September 2026, so a grant or a policy that would not let a gardener read a table read as a request that never arrived: that is the exact class of cause behind the 1 September incident, and it landed on the sentence about being back in range with the control that could never clear it.
 The three cases are `unreachable`, `disagrees` and `no_weather`, and the split is what the gardener can do about it: waiting clears the first and the third and can never clear the second.
+So every real PostgREST refusal reaches `disagrees` and draws no control, and only a request that reached nothing keeps the retry.
 
 **A failure that is ours carries no retry, and that is settled.**
 It is the rule `apps/app/src/notice.ts` already keeps, where a refused answer carries no action at all because something else has already settled it, read across to a read: the database answered and the app cannot use the answer, so the gardener is not the one who can put it right and must not be asked to try.
@@ -2217,6 +2223,8 @@ That is a reason to run `pnpm db:drift` before a project is put in front of a bu
 
 **Only the function's own answer may say the account judged a press, and that rule stays.**
 `askingWasAnswered` is a positive test naming the two shapes that are the function answering, which are a call carrying no error and a 4xx refusal carrying a code, and everything else replied in front of the function.
+It is the write path's own question and it is not the only one that module answers: `readWasAnswered` beside it asks the same wire whether the **database** answered, which is what a plain table read with no function in front of it needs, and "A read that failed says which of five ways it failed" above is where that split is set out.
+Neither may be used for the other's callers, because the two disagree about exactly the statuses that matter: 401 and 403 are a door in front of a function and are the database itself for a table read.
 It is positive rather than a list of replies to refuse because the refusals cannot be enumerated.
 A dropped request comes back as a reply of its own at status 0 carrying an empty code, because the client is built without `throwOnError`, and reading the code alone would report the account refusing a press it never heard.
 A garden is a place with no signal in it, so that is the ordinary case rather than a corner, and what it costs is a failure card about an account that said nothing at all.

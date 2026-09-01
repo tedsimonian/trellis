@@ -19,7 +19,7 @@ import {
 import { z } from 'zod';
 
 import type { WireSeededSeason } from '../generated/seeded-season';
-import { askingWasAnswered } from '../unit-preferences';
+import { readWasAnswered } from '../unit-preferences';
 import { plannedSeason, type PlaceRequest } from '../onboarding/season-for';
 import { wireOf } from '../season/wire';
 
@@ -65,9 +65,12 @@ import type { GardenReadFault } from './read-failure';
  * standing in range that they were out of it.
  *
  * It is `AccountReply` in `unit-preferences.ts` with the rows beside it, and the
- * question put to it is that module's own `askingWasAnswered` rather than a
- * second reading: a second list of statuses and codes here is a second place for
- * the two to disagree about one wire.
+ * question put to it is that module's own `readWasAnswered` rather than a second
+ * reading: a second list of statuses and codes here is a second place for the two
+ * to disagree about one wire. It is that predicate and not `askingWasAnswered`
+ * beside it, because these are four plain table reads with no function in front
+ * of them, so a 401 and a 403 are the database answering rather than a request
+ * stopped at a door.
  */
 export interface ReadAnswer {
   readonly data: unknown;
@@ -202,8 +205,18 @@ function faultOf(thrown: unknown): { readonly fault: GardenReadFault; readonly r
  * Three ways out and each is a different fault. A step that rejects never
  * produced a reply at all, so nothing was asked of the database. A reply the
  * client answered for itself is the same thing one layer up, and
- * `askingWasAnswered` is what tells it from a real answer. Only a reply the
+ * `readWasAnswered` is what tells it from a real answer. Only a reply the
  * database itself wrote is a refusal.
+ *
+ * **A refusal includes the one the captain met.** A grant or a policy that will
+ * not let this gardener read a table comes back at 403 carrying `42501`, and a
+ * session the database would not take comes back at 401 carrying `PGRST301`.
+ * Both of those are the database answering with a definite no, so both are
+ * `refused` and neither offers a control: pressing again re-runs the same read
+ * against the same refusal, and there is no correct number of presses. Reading
+ * them as a request that never arrived is what put the very class of cause
+ * behind the 1 September 2026 incident on the sentence about being back in
+ * range.
  *
  * @param call - The read.
  * @returns The rows.
@@ -214,7 +227,7 @@ async function answered(call: () => PromiseLike<ReadAnswer>): Promise<unknown> {
   const reply = await asked(call);
   if (reply.error === null) return reply.data;
   throw new GardenReadFailed(
-    askingWasAnswered(reply) ? 'refused' : 'never_delivered',
+    readWasAnswered(reply) ? 'refused' : 'never_delivered',
     reply.error.message,
   );
 }

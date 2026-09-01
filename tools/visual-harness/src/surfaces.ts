@@ -792,11 +792,38 @@ const STALE_WEATHER_LINE = 'I have not been able to check your weather since';
 const COULD_NOT_SAVE_HEADING = 'I could not save that';
 /**
  * Exported, alone of these lines, because it is also a failure rather than only
- * a surface. `ready.ts` watches for it on every surface that did not ask for it,
- * so that a surface which fell through to a real database read gives up in
- * seconds instead of running its ten-minute deadline down.
+ * a surface. `ready.ts` watches for the whole set below on every surface that
+ * did not ask for one, so that a surface which fell through to a real database
+ * read gives up in seconds instead of running its ten-minute deadline down.
+ *
+ * It stays the `drawnWhen` of the surface that asks for this screen, because the
+ * harness's own stand-in names the fault that draws exactly this heading. See
+ * `HARNESS_FAULT` in `apps/app/src/garden/restore.harness.ts`.
  */
 export const COULD_NOT_REACH_HEADING = 'I could not reach your garden.';
+
+/**
+ * Every heading that same screen can be drawing, which is three rather than one.
+ *
+ * `statementForReadFailure` in `apps/app/src/garden/read-failure.ts` states them,
+ * and they are restated here rather than imported for the reason the sign-in
+ * screen's own sentence is: the app is bundled by Metro and this harness is run
+ * by Node, and the two programs are kept apart on purpose.
+ *
+ * All three are watched for, because a fall-through reaches whichever of them
+ * the real read's own fault decides. The harness signs in against a stub session
+ * no real project can decode, so the reply that comes back is a 401 carrying
+ * `PGRST301`, which is the database refusing the session and therefore the case
+ * with no control on it and the second of these headings. Watching for the first
+ * alone would run the whole ten-minute deadline down on the very screen this
+ * signal exists to recognise, and then report the bundler.
+ */
+export const GARDEN_OUT_OF_REACH_HEADINGS: readonly string[] = [
+  COULD_NOT_REACH_HEADING,
+  'I could not open your garden.',
+  'I could not check your weather.',
+];
+
 const DID_NOT_STAND_HEADING = 'That one did not stand';
 
 export const APP_SURFACES: readonly AppSurface[] = [

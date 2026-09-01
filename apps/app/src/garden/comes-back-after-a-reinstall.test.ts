@@ -1525,23 +1525,92 @@ describe('a read that did not happen', () => {
     });
   });
 
-  it('says the database itself refused the read', async () => {
+  /**
+   * The refusal at the wire it really arrives on.
+   *
+   * **This is the class of cause behind 1 September 2026.** A grant or a policy
+   * that will not let this gardener read a table is Postgres's own
+   * `42501 insufficient_privilege`, and PostgREST answers it at 403; a session
+   * the database would not take is `PGRST301` at 401. Both were read as a
+   * request that never arrived until 2 September 2026, because the question put
+   * to the reply was `askingWasAnswered`, which is about a function and reads
+   * those two statuses as a request stopped at the door in front of one. There
+   * is no function in front of a plain table read, so on this road both of them
+   * are the database answering with a definite no, and the gardener was told to
+   * come back when they were in range over a refusal no amount of waiting could
+   * ever clear.
+   */
+  it('says the database itself refused the read, at the statuses a refusal arrives on', async () => {
     await signIn(db, gardenerA);
-    // 400 carrying a code of its own, which is PostgREST answering through the
-    // schema rather than a request stopped in front of it.
-    const refused: GardenReadSteps = {
+    const refusedByAPolicy: GardenReadSteps = {
       ...readStepsOver(db),
       readSpaces: () =>
         Promise.resolve({
           data: null,
           error: { message: 'permission denied for table garden_spaces', code: '42501' },
+          status: 403,
+        }),
+    };
+    const refusedTheSession: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'JWSError JWSInvalidSignature', code: 'PGRST301' },
+          status: 401,
+        }),
+    };
+    // 400 carrying a code of its own, which is PostgREST answering through the
+    // schema. It was already read as a refusal and still is.
+    const refusedTheRequest: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'column garden_spaces.nothing does not exist', code: '42703' },
           status: 400,
         }),
     };
 
-    expect(faultOf(await restoreGarden(refused, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(
-      'refused',
-    );
+    for (const steps of [refusedByAPolicy, refusedTheSession, refusedTheRequest]) {
+      expect(faultOf(await restoreGarden(steps, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(
+        'refused',
+      );
+    }
+  });
+
+  it('keeps a reply nothing at the far end wrote apart from that refusal', async () => {
+    await signIn(db, gardenerA);
+    // The other side of the same boundary. Status 0 with an empty code is this
+    // client answering for a request that reached no database at all, which
+    // `PostgrestBuilder` writes for a dropped connection and for a timeout
+    // alike; a gateway's own page carries a status and no code, because its body
+    // is not PostgREST's error shape. Neither was refused by anybody, and both
+    // are what a phone in a garden gets.
+    const droppedOnTheWay: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'Network request failed', code: '' },
+          status: 0,
+        }),
+    };
+    const stoppedAtAGateway: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: '<html>502 Bad Gateway</html>' },
+          status: 502,
+        }),
+    };
+
+    for (const steps of [droppedOnTheWay, stoppedAtAGateway]) {
+      expect(faultOf(await restoreGarden(steps, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(
+        'never_delivered',
+      );
+    }
   });
 
   it('says the rows that came back do not make a garden', async () => {

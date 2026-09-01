@@ -40,7 +40,12 @@ Five rather than six, and the collapse is deliberate.
 A dropped request and a request that ran out of time come back from this client in one shape, at status 0 with an empty code, because `PostgrestBuilder` catches both and answers a reply of its own.
 Declaring two faults where the wire carries one would be declaring a fault nothing can produce, and both read as the same case anyway.
 
+`refused` is every reply the database itself wrote, which includes a 403 carrying `42501` for a grant or a policy that will not let this gardener read a table, and a 401 carrying `PGRST301` for a session it would not take.
+Both of those reach `disagrees` and neither draws a control, because pressing again re-runs the same read against the same refusal.
+`never_delivered` is what is left, which is a reply no database wrote: the one this client answers with at status 0 and an empty code, and a gateway's own page, which carries a status and no code because its body is not PostgREST's error shape.
+
 `nothing_there` is the captain's own fault of 1 September: `climate_cells` answered HTTP 200 with nought rows and no error at all, which is what a table with row level security on and no policy behind it does.
+A grant or a policy that answers with a refusal rather than with silence is the same class of cause landing on `refused` instead, which is why that one has to reach `disagrees` too.
 
 ## Nothing new is drawn
 

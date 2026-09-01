@@ -114,7 +114,15 @@ export function useGardenRestore(): GardenRestoreState {
     void restoreGarden(gardenReadSteps, { now: clock, catalogue: CROP_CATALOGUE }).then(
       async (outcome: GardenRestoreOutcome) => {
         if (outcome.kind !== 'restored') {
-          if (alive) setAnswer({ attempt, phase: phaseOf(outcome) });
+          // Read before the guard, because the line is written here and the
+          // line is owed whatever became of the screen. The effect is torn down
+          // on an ordinary morning rather than a rare one: the retry bumps
+          // `attempt`, and the app's own clock is re-read when the phone comes
+          // back to the gardener's hand and when the day turns over. So a read
+          // that failed while the app was backgrounded left nothing at all in
+          // `adb logcat`, which is the one place this failure is ever visible.
+          const phase = phaseOf(outcome);
+          if (alive) setAnswer({ attempt, phase });
           return;
         }
         // The ledger first and the season after. Both are this gardener's own
