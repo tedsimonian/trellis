@@ -42,14 +42,25 @@ import type { PGlite } from '@electric-sql/pglite';
  * 1 September 2026, between `0516906` and `e315359b`, and it never left this
  * branch. On its own it is too narrow to be worth having: it reports an
  * owner-rights view as safe wherever what withholds the table is the missing
- * grant rather than a policy. Eight tables in `public` are in exactly that
- * state, granted to neither role a client connects as and left with row level
- * security off: `task_candidates`, `crop_conflicts`, `crop_corrections`,
+ * grant rather than a policy. On a database built from these migrations, where
+ * sixteen of the thirty tables in `public` carry row level security, eight are
+ * in exactly that state: granted to neither role a client connects as and left
+ * with it off, which is `task_candidates`, `crop_conflicts`, `crop_corrections`,
  * `crop_revisions`, `enum_extensions`, `planting_stage_events`,
  * `weather_snapshots` and `weather_observations`. `planting_stage_events` is the
  * live path rather than a hypothetical one, because the diary's
  * first-of-the-year badge is waiting on that table becoming readable, and the
  * natural way to publish it is a view.
+ *
+ * That premise is about this repository's own database and never about a hosted
+ * one, which is why both arms are carried rather than whichever one covers the
+ * database in front of you. A hosted Supabase project runs the platform's own
+ * `ensure_rls` event trigger, so all thirty carry row level security there,
+ * measured on the development project on 1 September 2026; the policy arm covers
+ * every table on that side and the grant arm adds nothing, and here it is the
+ * other way about for those eight. A premise true of one database and quietly
+ * claimed of both is the same false assurance this module exists to remove, said
+ * one layer up.
  *
  * **What this models is a table or a view in `public`, and a view reading
  * anything else fails rather than passes.** The three readings above are all
@@ -191,7 +202,7 @@ export interface UnassessableView {
 export interface ViewSweep {
   /** Every view in `public`, sorted, whether or not it had to be judged. */
   readonly views: readonly string[];
-  /** The views actually judged, which is the owner-rights ones a client reaches. */
+  /** The views judged whole, which excludes any the sweep then refused to certify. */
   readonly judged: readonly string[];
   /** Views that hand a client role rows it could not have read for itself. */
   readonly leaks: readonly ViewLeak[];
@@ -543,12 +554,17 @@ function refusalOf(
  * passed over because they can hand out nothing this could object to. One runs
  * with the rights of whoever queried it, so whatever withholds a relation from
  * that caller still applies through the view. The other is one no client role
- * may select from at all. Neither is counted as judged, so a caller reporting a
- * pass can say how much of `public` the answer really covers.
+ * may select from at all.
  *
- * A judged view that reads anything the walk cannot model is neither certified
- * nor called a leak; it is reported as un-assessable, naming the relation that
+ * A view that reads anything the walk cannot model is neither certified nor
+ * called a leak; it is reported as un-assessable, naming the relation that
  * stopped it. Both halves of the answer fail the run.
+ *
+ * A view is counted as judged only once that whole classification is settled and
+ * it survived it, so the two passed over above and any the sweep then refused
+ * are all outside the count. A caller reporting a pass therefore states a figure
+ * taken from the finished answer, which is the only kind that cannot claim more
+ * of `public` than was really covered.
  *
  * @param db - The database to measure, built from the migrations.
  * @returns What was covered, the leaks and the refusals, each sorted by view.
@@ -568,10 +584,11 @@ export async function whatIsReachableThroughAView(db: PGlite): Promise<ViewSweep
   for (const [view, runsAsInvoker] of invoker) {
     const reachableBy = rolesThatReach(view, mayRead);
     if (runsAsInvoker || reachableBy.length === 0) continue;
-    judged.push(view);
     const sources = [view, ...viewsBehind(view, reads)];
+    const refused = refusalOf(view, reachableBy, unmodelledFrom(sources, reads));
     leaks.push(...leakOf(view, tablesFrom(sources, reads), known, mayRead));
-    unassessable.push(...refusalOf(view, reachableBy, unmodelledFrom(sources, reads)));
+    if (refused.length === 0) judged.push(view);
+    else unassessable.push(...refused);
   }
   return {
     views: sorted(invoker.keys()),

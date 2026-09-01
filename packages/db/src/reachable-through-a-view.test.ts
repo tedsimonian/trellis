@@ -315,14 +315,13 @@ describe('whatIsReachableThroughAView', () => {
     try {
       const { views, judged } = await whatIsReachableThroughAView(db);
       // Every view is swept and only some are judged, so a caller reporting a
-      // pass can say what the answer covers instead of claiming the schema.
+      // pass can say what the answer covers instead of claiming the schema. The
+      // three the sweep refused are outside the count as surely as the five it
+      // passed over, because a view it could not answer for was not judged.
       expect(views).toHaveLength(13);
       expect(judged).toEqual([
         'leaking_view',
-        'outside_view',
         'sealed_view',
-        'sequence_view',
-        'stacked_outside_view',
         'stacked_view',
         'ungranted_view',
         'unguarded_view',
