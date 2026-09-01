@@ -84,19 +84,23 @@ import type { PGlite } from '@electric-sql/pglite';
  * alike: this cannot say what they withhold, so it cannot say the view over them
  * hands out nothing.
  *
- * **A function is modelled where the catalogue records what it reads, or where
- * it is declared to read nothing.** A SQL function written with a standard
- * `BEGIN ATOMIC` body is parsed at creation and its relations are recorded in
- * `pg_depend`, so those reads join the view's own and are judged exactly as a
- * directly named table is. An `IMMUTABLE` function reads no table by the
- * definition Postgres gives the word, which is that it does no database lookups
- * at all, and that is the arm `task_view` is green through rather than any
- * carve-out: it calls `task_window_state`, which is `IMMUTABLE`. Everything else
- * is a body the catalogue never parsed, measured on 1 September 2026 against
- * PGlite 0.3.16: a `plpgsql` function and a SQL function with a quoted string
- * body each read a table and each recorded nothing whatever about it, so the
- * catalogue cannot tell one that reads from one that does not, and the view that
- * calls it is refused by name.
+ * **A function is modelled where the catalogue recorded its body, and through
+ * nothing else.** A SQL function written with a standard `BEGIN ATOMIC` body is
+ * parsed at creation and its relations are recorded in `pg_depend`, so those
+ * reads join the view's own and are judged exactly as a directly named table is,
+ * and one whose recorded body names no relation is proved to read nothing. Every
+ * other body the catalogue never parsed, so nothing anywhere records what it
+ * reads and the view that calls it is refused by name.
+ *
+ * **A declared volatility is not a second way in, because Postgres never checks
+ * one.** `IMMUTABLE` is documented as a promise that the function does no
+ * database lookups, and it is the author's promise rather than the catalogue's
+ * finding: measured on 1 September 2026 against PGlite 0.3.16, a `plpgsql`
+ * function declared `IMMUTABLE` whose body reads a table is accepted, really
+ * returns that table's rows, and comes back with no recorded body and no
+ * dependency on any relation. Reading that declaration as a measurement would
+ * certify the exact leak this module exists to find, in a module whose every
+ * other reading is off the catalogue.
  *
  * "I cannot answer" is not "no", and a sweep that quietly treated it as one
  * would be back to the false assurance this whole module exists to remove. So
@@ -254,6 +258,18 @@ export interface ViewSweep {
   readonly leaks: readonly ViewLeak[];
   /** Views the sweep refuses to certify because it cannot judge them whole. */
   readonly unassessable: readonly UnassessableView[];
+  /**
+   * The views it answered for anyway, because a proven leak beat a gap under
+   * them, sorted.
+   *
+   * A leak is the verdict wherever one is proven, so such a view is absent from
+   * `unassessable` however much of what it reads went unmodelled, and a sentence
+   * counting that list alone would say nothing at all depends on anything this
+   * cannot model while one demonstrably does. This is the rest of that
+   * classification, so the four lists together account for every view the sweep
+   * reached and a message built from them can be no wider than the answer.
+   */
+  readonly judgedWithSomethingUnmodelled: readonly string[];
 }
 
 /** Every view and materialised view in `public`, with whether it runs as its invoker. */
@@ -275,19 +291,18 @@ const VIEWS = `
  * of about three thousand rows, measured at 48 ms against PGlite 0.3.16 on
  * 1 September 2026.
  *
- * `body_is_recorded` is the parse: a SQL function written with a standard
- * `BEGIN ATOMIC` body is parsed at creation and its own dependencies are
- * therefore what it reads. `reads_no_table` is Postgres's own definition of
- * `IMMUTABLE`, which is that the function does no database lookups whatever.
- * A function that is neither is one the catalogue never parsed, and the walk
- * refuses the view that reaches it.
+ * `body_is_recorded` is the parse, and it is the whole of what is asked: a SQL
+ * function written with a standard `BEGIN ATOMIC` body is parsed at creation and
+ * its own dependencies are therefore what it reads. A function without one is a
+ * body the catalogue never parsed, and the walk refuses the view that reaches
+ * it. Nothing here reads `provolatile`, because a volatility marker is what the
+ * author declared rather than what Postgres found.
  */
 const FUNCTIONS = `
   SELECT fn.oid::text AS function_id,
          space.nspname::text || '.' || fn.proname::text
            || '(' || pg_get_function_identity_arguments(fn.oid) || ')' AS function_name,
-         (fn.prosqlbody IS NOT NULL) AS body_is_recorded,
-         (fn.provolatile = 'i') AS reads_no_table
+         (fn.prosqlbody IS NOT NULL) AS body_is_recorded
     FROM pg_proc fn
     JOIN pg_namespace space ON space.oid = fn.pronamespace;`;
 
@@ -439,8 +454,6 @@ interface FunctionFacts {
   readonly name: string;
   /** Whether the catalogue parsed its body, so its own dependencies are its reads. */
   readonly bodyIsRecorded: boolean;
-  /** Whether it is declared to do no database lookups at all. */
-  readonly readsNoTable: boolean;
 }
 
 /** What one view or function depends on, sorted into what the walk can do with each. */
@@ -456,7 +469,13 @@ interface DirectReads {
 /** What a source that reads nothing depends on, so a lookup never has to answer null. */
 const NOTHING_READ: DirectReads = { sources: [], tables: [], unmodelled: [] };
 
-/** What one answer of the sweep says about a single view. */
+/**
+ * What one answer of the sweep says about a single view.
+ *
+ * Every list the sweep publishes is spread from one of these, so a branch added
+ * to `verdictFor` has to say what it puts in each and cannot leave a view out of
+ * a count some sentence is later derived from.
+ */
 interface ViewVerdict {
   /** The view, where the sweep answered for it, and nothing where it refused. */
   readonly judged: readonly string[];
@@ -464,6 +483,8 @@ interface ViewVerdict {
   readonly leaks: readonly ViewLeak[];
   /** The one refusal, where nothing was proven and something could not be modelled. */
   readonly unassessable: readonly UnassessableView[];
+  /** The view, where it was answered for over a gap the leak outranked. */
+  readonly judgedWithSomethingUnmodelled: readonly string[];
 }
 
 /**
@@ -532,19 +553,14 @@ function factsFor(functions: ReadonlyMap<string, FunctionFacts>, id: string): Fu
     functions.get(id) ?? {
       name: `the function with oid ${id}`,
       bodyIsRecorded: false,
-      readsNoTable: false,
     }
   );
 }
 
-/** Files one call under whichever of the three the walk can do with it. */
+/** Files one call under whichever of the two the walk can do with it. */
 function placeCall(id: string, facts: FunctionFacts, into: DirectReads): void {
-  if (facts.bodyIsRecorded) {
-    into.sources.push(sourceKey('function', id));
-    return;
-  }
-  if (facts.readsNoTable) return;
-  into.unmodelled.push({ dependency: facts.name, reason: UNRECORDED_BODY });
+  if (facts.bodyIsRecorded) into.sources.push(sourceKey('function', id));
+  else into.unmodelled.push({ dependency: facts.name, reason: UNRECORDED_BODY });
 }
 
 /** Reads whether each view runs with the rights of whoever queried it. */
@@ -559,16 +575,11 @@ async function functionFacts(db: PGlite): Promise<ReadonlyMap<string, FunctionFa
     function_id: string;
     function_name: string;
     body_is_recorded: boolean;
-    reads_no_table: boolean;
   }>(FUNCTIONS);
   return new Map(
     rows.rows.map((row) => [
       row.function_id,
-      {
-        name: row.function_name,
-        bodyIsRecorded: row.body_is_recorded,
-        readsNoTable: row.reads_no_table,
-      },
+      { name: row.function_name, bodyIsRecorded: row.body_is_recorded },
     ]),
   );
 }
@@ -767,10 +778,22 @@ function verdictFor(
   reachableBy: readonly string[],
   unmodelled: readonly UnmodelledDependency[],
 ): ViewVerdict {
-  if (reaches.length > 0) return { judged: [view], leaks: [{ view, reaches }], unassessable: [] };
+  const overAGap = unmodelled.length > 0 ? [view] : [];
+  if (reaches.length > 0)
+    return {
+      judged: [view],
+      leaks: [{ view, reaches }],
+      unassessable: [],
+      judgedWithSomethingUnmodelled: overAGap,
+    };
   if (unmodelled.length > 0)
-    return { judged: [], leaks: [], unassessable: [{ view, reachableBy, unmodelled }] };
-  return { judged: [view], leaks: [], unassessable: [] };
+    return {
+      judged: [],
+      leaks: [],
+      unassessable: [{ view, reachableBy, unmodelled }],
+      judgedWithSomethingUnmodelled: [],
+    };
+  return { judged: [view], leaks: [], unassessable: [], judgedWithSomethingUnmodelled: [] };
 }
 
 /**
@@ -796,8 +819,10 @@ function verdictFor(
  * A view the sweep could not prove anything about, because it depends on
  * something the walk cannot model, is reported as un-assessable rather than
  * certified, naming what stopped it. A view it could prove a leak about is a
- * leak whatever else it also could not model. Both halves of the answer fail the
- * run.
+ * leak whatever else it also could not model, and is recorded in
+ * `judgedWithSomethingUnmodelled` as well, so the gap it was answered for over is
+ * still part of the finished classification rather than being lost to the leak.
+ * Both halves of the answer fail the run.
  *
  * A view is counted as judged only once that whole classification is settled and
  * the sweep answered for it, so the two passed over above and any it refused are
@@ -820,6 +845,7 @@ export async function whatIsReachableThroughAView(db: PGlite): Promise<ViewSweep
   const judged: string[] = [];
   const leaks: ViewLeak[] = [];
   const unassessable: UnassessableView[] = [];
+  const overAGap: string[] = [];
   for (const [view, runsAsInvoker] of invoker) {
     const reachableBy = rolesThatReach(view, mayRead);
     if (runsAsInvoker || reachableBy.length === 0) continue;
@@ -829,11 +855,13 @@ export async function whatIsReachableThroughAView(db: PGlite): Promise<ViewSweep
     judged.push(...verdict.judged);
     leaks.push(...verdict.leaks);
     unassessable.push(...verdict.unassessable);
+    overAGap.push(...verdict.judgedWithSomethingUnmodelled);
   }
   return {
     views: sorted(invoker.keys()),
     judged: sorted(judged),
     leaks: byView(leaks),
     unassessable: byView(unassessable),
+    judgedWithSomethingUnmodelled: sorted(overAGap),
   };
 }

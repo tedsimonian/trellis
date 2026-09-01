@@ -54,17 +54,24 @@ import { whatIsReachableThroughAView } from './reachable-through-a-view.js';
  * whatever withholds those still applies and there is nothing to refuse, and
  * `outside_private_view` hands nothing to anybody.
  *
- * The three functions are the three things the catalogue can say about a
- * function's reads. `guarded_count` is written with a standard `BEGIN ATOMIC`
- * body, so Postgres parsed it at creation and recorded that it reads `tasks`;
- * `function_borne_view` names no relation at all itself, so a leak found through
- * it can only have come through the function. `pure_label` is `IMMUTABLE`, which
- * is Postgres's own word for a function that does no database lookups, so
- * `pure_function_view` is certified; that is the arm the real `task_view` was
- * green through before `0048`, since it calls the `IMMUTABLE`
- * `task_window_state`. `dynamic_label` is `plpgsql`, whose body the catalogue
- * never parses, so nothing anywhere records whether it reads a table and
- * `dynamic_function_view` is refused by name.
+ * The four functions are what the catalogue can and cannot say about a
+ * function's reads. `guarded_count` and `read_free_label` are both written with a
+ * standard `BEGIN ATOMIC` body, so Postgres parsed each at creation: it recorded
+ * that the first reads `tasks` and that the second reads no relation whatever, so
+ * `function_borne_view` is a leak found through a view that names no relation
+ * itself and `read_free_function_view` is certified on a proof rather than on a
+ * promise.
+ *
+ * `dynamic_label` and `lying_immutable` are the two shapes of body the catalogue
+ * never parses, and both must be refused. The first is ordinary `plpgsql` and
+ * reads nothing, so refusing it is the sweep saying it cannot tell. The second is
+ * the reason a declared volatility is not a second way in: it is declared
+ * `IMMUTABLE`, which Postgres documents as a promise of no database lookups and
+ * never verifies, and its body reads the guarded `tasks` anyway. Measured on
+ * 1 September 2026 against PGlite 0.3.16, it is accepted, really returns that
+ * table's count, and comes back with no recorded body and no dependency on any
+ * relation, so a sweep trusting `provolatile` would certify a view handing out
+ * rows of a table its reader could not touch.
  *
  * `both_view` is the case where the two answers collide: it hands
  * `authenticated` rows of a guarded table it could not have read, and it also
@@ -93,11 +100,15 @@ const SCHEMA = `
   BEGIN ATOMIC
     SELECT count(*) FROM tasks;
   END;
-  CREATE FUNCTION pure_label(n integer) RETURNS text LANGUAGE sql IMMUTABLE AS $fn$
-    SELECT 'label ' || n::text;
-  $fn$;
+  CREATE FUNCTION read_free_label() RETURNS text LANGUAGE sql IMMUTABLE
+  BEGIN ATOMIC
+    SELECT 'label'::text;
+  END;
   CREATE FUNCTION dynamic_label(n integer) RETURNS text LANGUAGE plpgsql STABLE AS $fn$
     BEGIN RETURN 'label ' || n::text; END;
+  $fn$;
+  CREATE FUNCTION lying_immutable() RETURNS bigint LANGUAGE plpgsql IMMUTABLE AS $fn$
+    BEGIN RETURN (SELECT count(*) FROM tasks); END;
   $fn$;
 
   CREATE VIEW leaking_view AS SELECT * FROM tasks;
@@ -117,8 +128,9 @@ const SCHEMA = `
   CREATE VIEW sequence_invoker_view WITH (security_invoker = true) AS SELECT last_value FROM counter;
 
   CREATE VIEW function_borne_view AS SELECT guarded_count() AS open_tasks;
-  CREATE VIEW pure_function_view AS SELECT pure_label(1) AS label;
+  CREATE VIEW read_free_function_view AS SELECT read_free_label() AS label;
   CREATE VIEW dynamic_function_view AS SELECT dynamic_label(1) AS label;
+  CREATE VIEW lying_immutable_view AS SELECT lying_immutable() AS open_tasks;
 
   CREATE VIEW both_view AS SELECT t.id, s.id AS secret_id FROM tasks t, vault.secrets s;
 
@@ -126,7 +138,8 @@ const SCHEMA = `
   GRANT SELECT ON ungranted_view, sealed_view TO authenticated;
   GRANT SELECT ON outside_view, stacked_outside_view, outside_invoker_view TO authenticated;
   GRANT SELECT ON sequence_view, sequence_invoker_view TO authenticated;
-  GRANT SELECT ON function_borne_view, pure_function_view, dynamic_function_view TO authenticated;
+  GRANT SELECT ON function_borne_view, read_free_function_view TO authenticated;
+  GRANT SELECT ON dynamic_function_view, lying_immutable_view TO authenticated;
   GRANT SELECT ON both_view TO authenticated;
   -- Held through membership rather than by name, which only has_table_privilege
   -- answers correctly.
@@ -346,16 +359,39 @@ describe('whatIsReachableThroughAView', () => {
     }
   });
 
-  it('certifies a view calling a function declared to read nothing at all', async () => {
+  it('certifies a view calling a function whose recorded body reads no relation', async () => {
     const db = await wrongSchema();
     try {
       const { judged, leaks, unassessable } = await whatIsReachableThroughAView(db);
-      // IMMUTABLE is Postgres's own word for a function that does no database
-      // lookups, so the view over it is answered for rather than refused. That
-      // is the arm the real task_view was green through.
-      expect(judged).toContain('pure_function_view');
-      expect(leaks.map((entry) => entry.view)).not.toContain('pure_function_view');
-      expect(unassessable.map((entry) => entry.view)).not.toContain('pure_function_view');
+      // The catalogue parsed this body and recorded no relation under it, so the
+      // view over it is answered for on a measurement rather than refused.
+      expect(judged).toContain('read_free_function_view');
+      expect(leaks.map((entry) => entry.view)).not.toContain('read_free_function_view');
+      expect(unassessable.map((entry) => entry.view)).not.toContain('read_free_function_view');
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('refuses to certify a view calling a function that only declares it reads nothing', async () => {
+    const db = await wrongSchema();
+    try {
+      const { judged, leaks, unassessable } = await whatIsReachableThroughAView(db);
+      // Postgres never checks an IMMUTABLE declaration, and this one is false:
+      // the body reads the guarded tasks. Trusting the marker would certify a
+      // view handing out a count over rows its reader could not touch.
+      expect(unassessable.find((entry) => entry.view === 'lying_immutable_view')).toEqual({
+        view: 'lying_immutable_view',
+        reachableBy: ['authenticated'],
+        unmodelled: [
+          {
+            dependency: 'public.lying_immutable()',
+            reason: 'the catalogue did not parse its body, so what it reads is recorded nowhere',
+          },
+        ],
+      });
+      expect(judged).not.toContain('lying_immutable_view');
+      expect(leaks.map((entry) => entry.view)).not.toContain('lying_immutable_view');
     } finally {
       await db.close();
     }
@@ -409,6 +445,7 @@ describe('whatIsReachableThroughAView', () => {
       const { unassessable } = await whatIsReachableThroughAView(db);
       expect(unassessable.map((entry) => entry.view)).toEqual([
         'dynamic_function_view',
+        'lying_immutable_view',
         'outside_view',
         'sequence_view',
         'stacked_outside_view',
@@ -433,22 +470,27 @@ describe('whatIsReachableThroughAView', () => {
   it('reports how much of the schema it really judged', async () => {
     const db = await wrongSchema();
     try {
-      const { views, judged } = await whatIsReachableThroughAView(db);
+      const { views, judged, judgedWithSomethingUnmodelled } =
+        await whatIsReachableThroughAView(db);
       // Every view is swept and only some are judged, so a caller reporting a
       // pass can say what the answer covers instead of claiming the schema. The
-      // four the sweep refused are outside the count as surely as the five it
+      // five the sweep refused are outside the count as surely as the six it
       // passed over, because a view it could not answer for was not judged.
-      expect(views).toHaveLength(17);
+      expect(views).toHaveLength(18);
       expect(judged).toEqual([
         'both_view',
         'function_borne_view',
         'leaking_view',
-        'pure_function_view',
+        'read_free_function_view',
         'sealed_view',
         'stacked_view',
         'ungranted_view',
         'unguarded_view',
       ]);
+      // And the one it answered for over a gap is recorded, so the four lists
+      // account for every view it reached and a sentence built from them cannot
+      // say nothing was left unmodelled while this one was.
+      expect(judgedWithSomethingUnmodelled).toEqual(['both_view']);
     } finally {
       await db.close();
     }

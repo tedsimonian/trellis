@@ -762,20 +762,33 @@ function describeRefusal(refused: UnassessableView): string {
  * with.
  *
  * The green line these two print is the evidence this whole guard exists to
- * produce, and it has twice claimed more than was measured: first that no view
- * ran as its owner, when an owner-rights view over a table the client can
- * already read is deliberately left alone, and then that no view read outside
- * `public`, when a view running as its invoker is never examined for that at
- * all. Both times the sentence was hand-written and the sweep moved underneath
- * it. So it is derived instead: a count taken off the sweep's own two lists
- * cannot say more than the sweep looked at, whatever is added to it later.
+ * produce, and it has claimed more than was measured four times over. First that
+ * no view ran as its owner, when an owner-rights view over a table the client can
+ * already read is deliberately left alone. Then that no view read outside
+ * `public`, when a view running as its invoker is never examined for that at all.
+ * Then a count taken before the classification it counted, so a view the sweep
+ * went on to refuse was already in the tally of the ones it had judged. And then
+ * that nothing depends on anything this cannot model, on a run where a view
+ * demonstrably did and a proven leak had taken it out of the refusals.
+ *
+ * Every one of those was a hand-written sentence that stopped being true when the
+ * sweep moved underneath it, so rewording is what invites the fifth. This states
+ * the finished classification and nothing else: the numbers come off a sweep that
+ * has already answered for every view it reached, and the four lists it publishes
+ * account for all of them, so no branch can add to a count after the sentence is
+ * built and no adjective is left carrying a claim.
  *
  * @param sweep - What the sweep found, and how much it covered.
- * @returns The clause naming what was examined.
+ * @returns The clause naming what was examined and what was left unmodelled.
  */
 function viewsExamined(sweep: ViewSweep): string {
   const total = sweep.views.length;
-  return `judged ${String(sweep.judged.length)} of ${String(total)} ${total === 1 ? 'view' : 'views'} in public`;
+  const overAGap = sweep.judgedWithSomethingUnmodelled.length;
+  return [
+    `judged ${String(sweep.judged.length)} of ${String(total)} ${total === 1 ? 'view' : 'views'} in public`,
+    `${String(overAGap)} of them over a dependency it could not model`,
+    `and refused ${String(sweep.unassessable.length)} it could not judge whole`,
+  ].join(', ');
 }
 
 /**
@@ -807,9 +820,7 @@ function noViewHandsOutMoreThanItsReaderHolds(sweep: ViewSweep): ProbeResult {
     name: 'views: none hands out a row its reader could not read',
     expected: 'allowed',
     actual: passed ? 'allowed' : 'rejected',
-    message: passed
-      ? `${viewsExamined(sweep)}, and none hands out more`
-      : `hands out more: ${where}`,
+    message: passed ? viewsExamined(sweep) : `hands out more: ${where}`,
     passed,
   };
 }
@@ -818,19 +829,22 @@ function noViewHandsOutMoreThanItsReaderHolds(sweep: ViewSweep): ProbeResult {
  * Reports whether the sweep beside this one could judge every view it judged,
  * all the way down.
  *
- * The sweep models a table or a view in `public`, and a function whose reads the
- * catalogue either recorded or declares to be none. So a judged view depending
- * on a relation in another schema, a foreign table, a sequence, or a function
- * whose body was never parsed is one it cannot answer for: it does not know what
- * that dependency withholds, so it cannot say the view hands out nothing. "I
- * cannot answer" is not "no", and a sweep that quietly counted it as one would be
- * the false assurance the sweep exists to remove, so the refusal fails the run in
- * its own right rather than being folded into the leak count.
+ * The sweep models a table or a view in `public`, and a function whose body the
+ * catalogue recorded. So a judged view depending on a relation in another schema,
+ * a foreign table, a sequence, or a function whose body was never parsed is one
+ * it cannot answer for: it does not know what that dependency withholds, so it
+ * cannot say the view hands out nothing. "I cannot answer" is not "no", and a
+ * sweep that quietly counted it as one would be the false assurance the sweep
+ * exists to remove, so the refusal fails the run in its own right rather than
+ * being folded into the leak count.
  *
  * It is reported apart from a leak because the two are different claims: one says
  * rows really are handed out, and this one says nobody here knows. A view that is
  * both is reported as a leak alone, because the proven answer is the one somebody
- * has to act on.
+ * has to act on. This one therefore passes on such a run, correctly, since the
+ * sweep refused to certify nothing; the gap it was answered for over is still in
+ * the line above, because that line counts the whole classification rather than
+ * the refusals alone.
  *
  * Nothing in the migrations depends on anything unmodelled today, which is what
  * makes the refusal affordable and is why there is no way to except a view from
@@ -846,9 +860,7 @@ function everyJudgedViewCouldBeJudgedWhole(sweep: ViewSweep): ProbeResult {
     name: 'views: none depends on something this cannot model',
     expected: 'allowed',
     actual: passed ? 'allowed' : 'rejected',
-    message: passed
-      ? `${viewsExamined(sweep)}, and none depends on anything it cannot model`
-      : `cannot model: ${where}`,
+    message: passed ? viewsExamined(sweep) : `cannot model: ${where}`,
     passed,
   };
 }
