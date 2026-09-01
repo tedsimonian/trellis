@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
+import { logFailure } from '../log';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 
@@ -35,6 +36,15 @@ export type GardenRestoreState =
 
 /** Where the read itself has got to, which only matters while one is wanted. */
 type Phase = 'reading' | 'no-garden' | 'out-of-reach';
+
+/**
+ * What the log calls a garden that could not be read back.
+ *
+ * A fixed phrase rather than a sentence, in the shape `GARDEN_NOT_WRITTEN` in
+ * `onboarding/publish.ts` already takes, because it is what a maintainer greps
+ * for. It is not gardener prose and no screen draws it.
+ */
+const GARDEN_NOT_READ = 'the garden could not be read back';
 
 /** The two states with nothing to press on them, built once. */
 const READING: GardenRestoreState = { status: 'reading' };
@@ -94,6 +104,13 @@ export function useGardenRestore(): GardenRestoreState {
     void restoreGarden(gardenReadSteps, { now: clock, catalogue: CROP_CATALOGUE }).then(
       async (outcome: GardenRestoreOutcome) => {
         if (outcome.kind !== 'restored') {
+          // A read that failed knows exactly why and the screen says only that
+          // the garden could not be reached, which is the one thing a gardener
+          // can act on. So the reason goes to the log rather than being thrown
+          // away here: six reference tables answering with nought rows looked
+          // from the outside exactly like a gardener with no garden, and
+          // nothing anywhere recorded the difference.
+          if (outcome.kind === 'out-of-reach') logFailure(GARDEN_NOT_READ, outcome.reason);
           if (alive) setAnswer({ attempt, phase: outcome.kind });
           return;
         }

@@ -152,6 +152,32 @@ describe('compareSchemas', () => {
     expect(isBehindTheSchema(comparison)).toBe(true);
   });
 
+  it('names row level security a project switched on that the migrations never state', async () => {
+    // The platform's own event trigger switches row level security on for every
+    // table created in `public`, and the migrations state it for sixteen of the
+    // thirty. Silence about the other fourteen is what left six reference
+    // tables answering a signed-in gardener with nothing at all.
+    const stated = await shapeAfter('create table crops (slug text primary key)');
+    const held = await shapeAfter(
+      'create table crops (slug text primary key); alter table crops enable row level security;',
+    );
+    const comparison = compareSchemas(stated, held);
+    expect(comparison.behind).toEqual([]);
+    expect(comparison.different).toEqual([]);
+    expect(comparison.restricting).toEqual([
+      { aspect: 'row level security', extra: ['row level security is on for crops'] },
+    ]);
+    expect(isBehindTheSchema(comparison)).toBe(false);
+  });
+
+  it('says nothing about an extra fact of any other kind, which is the standing rule', async () => {
+    // Only the one question is asked both ways. Everything else a hosted project
+    // holds in addition is the platform's business, which is what the rule above
+    // this exception protects.
+    const held = await shapeAfter("create type something_of_its_own as enum ('a')");
+    expect(compareSchemas([], held).restricting).toEqual([]);
+  });
+
   it('says the same type is level again once the catch-up has created it', async () => {
     const stated = await shapeAfter(
       "create type late_sowing_habit as enum ('counted_back_from_frost', 'none')",

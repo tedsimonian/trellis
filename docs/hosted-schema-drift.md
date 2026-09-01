@@ -87,12 +87,17 @@ The two checks agreeing is the expected result and is worth stating: the schema 
 
 ### What the hosted projects hold in addition, which is not drift
 
-Two things, both the platform's own, and neither of them a defect in this repository.
+Two things, both the platform's own, and one of them turned out to be a defect in this repository after all; the first block below says which part and why.
 
 **Row level security is on for every table, including the fourteen the migrations leave it off for.**
 Supabase runs an event trigger that switches it on for every table created in `public`.
 The migrations turn it on for sixteen of the thirty tables; the hosted project has it on for all thirty.
 The fourteen are `climate_cells`, `crop_conflicts`, `crop_corrections`, `crop_greenhouse_targets`, `crop_problems`, `crop_revisions`, `crop_sources`, `crop_stages`, `crops`, `enum_extensions`, `planting_stage_events`, `task_candidates`, `weather_observations` and `weather_snapshots`.
+
+**Six of those fourteen were a defect and not an addition, which this section said the opposite of until 1 September 2026.**
+`climate_cells`, `crops`, `crop_stages`, `crop_problems`, `crop_greenhouse_targets` and `crop_sources` are each granted `SELECT` to `authenticated` by `0006_grants_and_rls.sql`, and none of them carried a policy, so on a hosted project every signed-in gardener read nought rows from all six with no error and HTTP 200.
+That is what stopped a signed-in gardener reading their own garden back on a fresh install, and `0047_a_reference_table_every_signed_in_gardener_can_read.sql` is the answer.
+Row level security being on for the other eight is still an addition rather than a defect, because no migration grants `authenticated` `SELECT` on any of them.
 
 **Every privilege on every table is granted to three roles the migrations never mention.**
 Supabase's default privileges grant the full set to `anon`, `authenticated` and `service_role` on every table created in `public`.

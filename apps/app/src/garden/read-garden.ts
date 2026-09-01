@@ -9,8 +9,17 @@ import type { GardenReadSteps, ReadAnswer } from './restore';
  * None of them is a function call. The signed-in role holds SELECT on all five
  * tables and the read policies scope every one of them to the gardener who owns
  * it, so asking for "my spaces" is a plain read that can only answer with their
- * own; `climate_cells` is the one exception and needs no policy, because a cell
- * is a measurement of a coordinate rather than anything of anybody's.
+ * own. `climate_cells` is scoped differently and not exempt: a cell is a
+ * measurement of a coordinate rather than anything of anybody's, so its policy
+ * lets every signed-in gardener read every row, which is
+ * `climate_cells_reference_read` in
+ * `0047_a_reference_table_every_signed_in_gardener_can_read.sql`. This comment
+ * said it needed no policy at all until 1 September 2026, and on the hosted
+ * projects that was the difference between a read and nothing: the platform's
+ * own event trigger switches row level security on for every table created in
+ * `public`, and a table with it on and no policy answers every reader with
+ * nought rows, no error and HTTP 200. The crop tables the plantings read
+ * through are in the same position and covered by the same migration.
  *
  * The whole garden could be one query with more embedding in it. It is four
  * because two of them are not about the garden: the profile carries the week
