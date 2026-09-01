@@ -254,14 +254,15 @@ That last part is EAS's own documented behaviour rather than something checked h
 It is written down because a reader comparing this table against the live account today finds a name missing and has no way to tell that from a mistake.
 The next run of the pipeline changes it, so re-read it with those three commands rather than trusting this paragraph.
 
-**One set of credentials, and local work reads and writes production data.**
-Since 31 August 2026 `.env` and `.env.production` carry the same values, because local development points at the production Supabase project.
-So there is no development database standing between a mistake made on this machine and a real gardener's garden.
-Every command that writes to a hosted project reads its reference out of one of those two files, so `pnpm crops:publish`, `pnpm dev:garden`, `pnpm engine:pass` and `pnpm db:migrate` all reach production whichever environment name they are given.
-Read that before running any of them, and read `pnpm db:drift`'s own note, which now reports on one project twice.
+**One set of credentials, and local work reads and writes the database every build reaches.**
+Read on 1 September 2026: `.env` names the development project `eqexvbkgkutxjahrywve`, `.env.production` names `rlxoujuugtjgepoxuqoh`, and that second project is not there, because it has no DNS record and the Supabase management API reports it removed.
+Read from the Expo environments the same day: `development`, `preview` and `production` each hold an `EXPO_PUBLIC_SUPABASE_URL` naming `eqexvbkgkutxjahrywve`, and `apps/app/eas.json` gives each of the three build profiles one of those three environments, so every profile including `production` reaches that one project.
+So there is no second database standing between a mistake made on this machine and a real gardener's garden: local work points at the development project, and so does every build.
+Every command that writes to a hosted project reads its reference out of one of those two files, so `pnpm crops:publish`, `pnpm dev:garden`, `pnpm engine:pass` and `pnpm db:migrate` reach the development project where they read `.env`, and a run naming `production` reaches a project that is not there.
+Read that before running any of them, and read `pnpm db:drift`'s own note, which reads two different projects.
 
 The two files stay two files even so, and `apps/app/build-env.ts` still reads `.env.production` on its own with neither `.env` nor a shell export merged under it.
-That is not a safety property today, because both files hold the same address and the same publishable key; it is what leaves the two halves somewhere to diverge the day a second project exists again.
+The two halves really do differ: read on 1 September 2026 the two files name different projects, and the one `.env.production` names is not there.
 It is also why `pnpm app:env:push` skips a production value that is missing rather than filling it in from `.env`: the skip is what would make the divergence visible.
 
 **A build still takes updates only from the channel its build profile names**, and each channel is linked to the update branch of its own name, so a `development` build cannot receive a `production` update or the reverse.
@@ -280,7 +281,8 @@ That is the same SQL Supabase would run, so a probe failure is a real failure.
 **`pnpm db:migrate --environment <name>` is how a hosted project gets that schema, and it is the only record of how.**
 It applies `supabase/migrations` in version order, then asks the project what it now holds and fails unless every one of them is there, which is a stronger claim than the push reporting success.
 It names one environment and never both, because a sweep is right for a question and wrong for a write.
-There is deliberately no `supabase/config.toml`: a repository directory linked to a project remembers which project that was, and "whichever one I looked at last" is not a safe default for a command that writes to a live database, which since 31 August 2026 is the production one whichever environment it is given.
+There is deliberately no `supabase/config.toml`: a repository directory linked to a project remembers which project that was, and "whichever one I looked at last" is not a safe default for a command that writes to a live database.
+Read on 1 September 2026, `--environment development` reaches the development project and `--environment production` reaches a project that is not there.
 Nothing runs it for you and nothing reminds anybody to, so a migration still reaches a hosted project only because a person decided to run it; `tools/db-migrate/README.md` says the rest, including why it refuses to run in CI.
 The production project was created empty on 13 August 2026 and got its twenty migrations this way on 19 August, after six days in which every hourly scheduler run died on its first read.
 
@@ -289,8 +291,9 @@ The hosted database is reached over PostgREST rather than over a Postgres connec
 **`pnpm db:drift` is what says whether a hosted project actually has the migrations that were merged.**
 It asks each project's own `supabase_migrations.schema_migrations` through `supabase migration list --linked`, names every migration that is missing, and exits non-zero.
 It reads one project per environment file, and it needs a secret so it is not in CI and must not be; `tools/db-drift/README.md` says why, and how it links in a throwaway directory rather than leaving the repository pointed at a project.
-**Both files have named the same project since 31 August 2026**, because local work points at the production Supabase project, so a run today asks one database the same question twice and reports the answer twice.
-The development project still exists on the account and nothing points at it, so every dated reading below that names it is a record of what it held rather than a claim about anything the product reaches now.
+**The two files name different projects, read on 1 September 2026**: `.env` names the development project `eqexvbkgkutxjahrywve` and `.env.production` names `rlxoujuugtjgepoxuqoh`, so a run asks two projects rather than one.
+The second of those is not there, so the `production` half of a run reports on a project that does not answer.
+`.env` points at the development project and so do all three EAS environments, so a dated reading below that names that project is a reading of the database the product reaches.
 Nothing reminds anybody to run it, which is the honest limit of it: it makes the question cost one command instead of an incident, and `pnpm db:migrate` is the answer when it says a project is behind.
 **The standing answer as of 1 September 2026 is that development is level at all 48 migrations and production is three behind**, and the three are `0045_a_client_writes_through_a_function_and_never_a_table.sql`, `0046_a_gardener_writes_no_diary_line.sql` and `0047_a_reference_table_every_signed_in_gardener_can_read.sql`.
 Development took the last two of those on 1 September 2026, because `pnpm db:migrate` applies everything a project is missing in version order, so the run made for `0047` carried `0046` with it.
@@ -895,7 +898,7 @@ Each `step.run` is a separate invocation of the same handler, so a reading taken
 `readClock` memoises it as a step of its own, which pins one instant to the whole pass.
 
 **A fresh project holds no garden until somebody sets one up in the app, so a pass there has nothing to plan for and `pnpm dev:garden` is the stand-in.**
-`pnpm dev:garden --space fixtures/<file>.yaml --profile <id>` loads a committed fixture into the project the named environment file points at, which since 31 August 2026 is the production one whichever name it is given.
+`pnpm dev:garden --space fixtures/<file>.yaml --profile <id>` loads a committed fixture into the project the named environment file points at, which read on 1 September 2026 is the development project under `development` and a project that is not there under `production`.
 It writes a planting's columns through `plantingColumns` in `@trellis/db/garden`, so `plantings.propagation_method` is derived there from the planting's own source and the crop record's curated `sowing.propagation_methods`, because a space fixture carries neither that column nor `raised_under_cover`.
 The command needs a secret and writes to a live project, so it is not in CI, for the same reason `pnpm crops:publish` is not.
 
@@ -1665,12 +1668,12 @@ Without Firebase its only job is the iOS URL scheme, which needs an iOS OAuth cl
 ## The app's environment
 
 The repository has two environment files at its root and neither is in git: `.env` is what local work and a `development` build read, and `.env.production` is what a production build reads.
-Both have carried the same values since 31 August 2026, and "Branches and environments" above is where that is settled and what it costs.
+The two files name different projects, read on 1 September 2026, and "Branches and environments" above is where that reading is set out and what it costs.
 `.env.example` and `.env.production.example` are their shapes, are in git, and hold no real value.
 
 **Both files carry the same names, so the file is what says which environment a value belongs to.**
 It replaced a `PROD_` prefix on 2026-08-13, when it was the whole of the guarantee that a production build could not silently point at a development database.
-It is not that guarantee now, because there is no second database to point at; what the shape leaves is somewhere for the two halves to diverge again.
+It is not that guarantee now, because all three EAS environments name the development project and every build profile reads one of them, so a production build reads that project; what the shape leaves is somewhere for the two halves to diverge again.
 `resolveProductionEnv` in `apps/app/build-env.ts` reads `.env.production` and nothing else: `.env` is not merged under it and neither is `process.env`, so a developer with `EXPO_PUBLIC_SUPABASE_URL` exported in their shell cannot poison a push to production.
 Where there is no `.env.production` there is no repository either, which is the EAS worker, and `process.env` is read on its own instead.
 `resolveBuildEnv` keeps the ordinary shape for development: `.env` parsed, then `process.env` over the top, because a shell export beating a local file is what a developer expects.

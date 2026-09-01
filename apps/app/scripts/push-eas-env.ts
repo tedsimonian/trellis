@@ -137,10 +137,11 @@ function fillEnvironment(
  * declares: the schema strips everything else, so a secret sitting in the same
  * file cannot travel with them.
  *
- * Two files, one per environment, carrying the same names and, since 31 August
- * 2026, the same values: local work points at the production Supabase project,
- * so there is one set of credentials. `.env` fills `development` and `preview`;
- * `.env.production` fills `production` alone, and is read on its own so that
+ * Two files, one per environment, carrying the same names. Read on 1 September
+ * 2026 they name different projects: `.env` names the development project and
+ * `.env.production` names one that is not there. `.env` fills `development`
+ * and `preview`; `.env.production` fills `production` alone, and is read on
+ * its own so that
  * neither `.env` nor a shell export can reach it. A production value that is
  * missing is skipped rather than filled in from the other file, which is what
  * keeps that reading honest the day the two stop agreeing.

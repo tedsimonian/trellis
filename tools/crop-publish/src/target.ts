@@ -8,15 +8,14 @@ import { readRepositoryEnvFile } from '@trellis/config';
  * All three are read from the repository's `.env`. The same three names live in
  * a separate file, `.env.production`, which this command never opens, and
  * `apps/app/build-env.ts` still reads that file on its own, so the per-file
- * shape survives. It is no longer a separation between two projects: local work
- * has pointed at the production Supabase project since 31 August 2026, so a run
- * from a maintainer's own machine reaches the live catalogue whichever file the
- * values came from.
+ * shape survives. Read on 1 September 2026, `.env` names the development
+ * project and all three EAS environments name it too, so a run from a
+ * maintainer's own machine reaches the catalogue every installed build reads.
  *
  * `--expect-project-ref` is what does the work now, and it is the only thing
  * left that does. A mis-set `.env` used to fail safe into a project nobody was
- * reading; there is no second project to land in any more, so the flag is the
- * whole of the check that a run writes where it was meant to.
+ * reading; the project `.env` names is the one every installed build reads, so
+ * the flag is the whole of the check that a run writes where it was meant to.
  */
 const PROJECT_REF_NAME = 'SUPABASE_PROJECT_REF';
 const URL_NAME = 'SUPABASE_URL';

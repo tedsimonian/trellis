@@ -27,21 +27,21 @@ See `NOT_CURATED` in `src/rows.ts`.
 
 ## Which project it writes to
 
-**The production project, since 31 August 2026.**
+**The project `.env` names, which read on 1 September 2026 is the development project `eqexvbkgkutxjahrywve`.**
 
 It reads `SUPABASE_PROJECT_REF`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the repository's `.env` at the root.
-That file held development values until the captain collapsed the two environments into one, and local work now points at the production Supabase project, so a run of this command from a maintainer's own machine writes to the database real gardeners are planned against.
-The production values still carry the same names in `.env.production` and this command still never opens that file, but that is no longer a separation between two projects: both files name one project now.
+All three EAS environments name that same project and every build profile reads one of them, so a run of this command from a maintainer's own machine writes to the database every installed build reads.
+The same names appear in `.env.production` and this command still never opens that file; read on 1 September 2026, that file names `rlxoujuugtjgepoxuqoh`, which is not there.
 
 It prints the project reference before it writes anything.
 **`--expect-project-ref <ref>` is the only thing standing between a mis-set `.env` and the live catalogue, and it matters more now than it did rather than less.**
-A wrong value used to fail safe, because the worst it could reach was a development project nobody was reading; there is no second project to land in any more, so the flag is the whole of the check that the run is writing where it was meant to.
+A wrong value used to fail safe, because the worst it could reach was a project nobody was reading; the project `.env` names is the one every installed build reads, so the flag is the whole of the check that the run is writing where it was meant to.
 Pass it on every run.
 
 ## Running it
 
 ```
-pnpm crops:publish --expect-project-ref rlxoujuugtjgepoxuqoh
+pnpm crops:publish --expect-project-ref eqexvbkgkutxjahrywve
 ```
 
 `--dry-run` plans and prints without writing.
