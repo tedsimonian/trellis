@@ -1495,8 +1495,8 @@ describe('a read that did not happen', () => {
   /**
    * Which fault a read met, over the real garden and the real migrations.
    *
-   * **This is the case the captain met on 1 September 2026 and it is the sixth
-   * fault, which none of the five anybody had enumerated describes.** Row level
+   * **This is the case the captain met on 1 September 2026 and it is a fault of
+   * its own, which none of the causes anybody had enumerated describes.** Row level
    * security was on for `climate_cells` with no policy behind it, so the read
    * came back at HTTP 200, with no error and with no rows. Nothing refused
    * anything and nothing failed to parse; the read simply answered with none of

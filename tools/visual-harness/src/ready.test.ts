@@ -179,7 +179,7 @@ describe('the out-of-reach screen', () => {
   });
 
   it('is recognised by whichever of its four headings the screen is drawing', () => {
-    // The screen states one of three, and which one is decided by the fault the
+    // The screen states one of four, and which one is decided by the fault the
     // read met rather than by anything the harness picks. A signal that named
     // only the first would sit through the whole ten-minute deadline in front of
     // the very screen it exists to recognise, which is the failure this whole

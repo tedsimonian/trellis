@@ -28,8 +28,12 @@ export interface Signal {
    *
    * A list rather than one string, because a screen that states one of several
    * things is recognised by whichever of them it is drawing: the garden-read
-   * failure has three headings and a signal that named one of them would run its
-   * whole deadline down against the other two.
+   * failure has four headings and a signal that named one of them would run its
+   * whole deadline down against the other three. Those four are
+   * `GARDEN_OUT_OF_REACH_HEADINGS`, and they are held against the app's own copy
+   * by a test in `apps/app/src/garden/read-failure.test.ts` rather than kept in
+   * step by hand, so a fifth heading fails there instead of out here at the far
+   * end of a capture.
    */
   readonly sentences: readonly string[];
   /** Whether this reading of the page shows it. */
@@ -152,10 +156,12 @@ export const SIGN_IN_SCREEN: Signal = sentenceSignal(SIGNED_OUT_HOME_TEXT);
  *
  * **It is every heading that screen can draw and not one of them**, because
  * which one it draws is decided by the fault the real read met rather than by
- * anything this harness chooses. The stub session comes back refused, which is
- * the heading about opening rather than the one about reaching, so a signal
- * naming only the first would sit through the whole deadline in front of the
- * very screen it was written to recognise.
+ * anything this harness chooses. The stub session comes back at 401 carrying
+ * `PGRST301`, which since 2 September 2026 is trouble at our end that another
+ * try may get past rather than a refusal, so what it draws is the heading about
+ * opening the garden just now rather than the one about reaching it, and a
+ * signal naming only the first would sit through the whole deadline in front of
+ * the very screen it was written to recognise.
  */
 export const GARDEN_OUT_OF_REACH_SCREEN: Signal = anySentenceSignal(
   'any of the headings the garden-read failure screen draws',
