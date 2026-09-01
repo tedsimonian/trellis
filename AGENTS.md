@@ -54,6 +54,15 @@ See "The figures the simulator is quoted for".
 `pnpm check` is the same thing without the audit, which is why it is not the gate.
 CI pins the fallow version and `pnpm gate` uses whichever one is installed here, so a version skew shows up as a verdict the two disagree about.
 
+**`pnpm lint` is the whole repository in more than one process, and it stopped being `eslint .` on 1 September 2026.**
+`tools/lint` is the whole of it: it walks the repository, packs it into chunks of at most `SOURCES_PER_CHUNK` source files and runs ESLint once per chunk, one chunk at a time, so a chunk's TypeScript programs are freed before the next one starts.
+No rule, no ignore and no file's own configuration changes; only how many programs one process holds at once does.
+The cause was measured rather than guessed: `projectService: true` under `strictTypeChecked` builds a program per `tsconfig.json` and this repository has 31 of them, which was 77 per cent of a 3.52 GiB peak and put the run about 12 per cent over the 2048 MB heap a GitHub-hosted runner's Node gives itself.
+Run `33388117870` is what died of it, and it took every check after step 15 with it.
+**The chunks are derived and never written down**, because a hand-kept list of directories is a silent hole in the gate the day somebody adds one: a directory is kept whole where it fits the budget and replaced by **all** of its children where it does not, so the union of the chunks is the repository by construction, and `tools/lint/src/chunks.test.ts` asserts that over the real tree as well as over made-up ones.
+`tools/lint/README.md` carries every figure, why the budget is the number it is, and what raising the heap, the ESLint cache and `--concurrency` were each measured to be worth.
+It takes flags and not paths, so lint one directory with `eslint` directly.
+
 **There is deliberately no fallow pre-commit hook**, and never install one here.
 A hook is what the other gate policy uses, where a bad commit must not enter the history at all.
 Under this one the branch is what gets checked, so a hook would run the same audit dozens of times per branch to answer a question only the branch can answer.
