@@ -1,7 +1,11 @@
 import { PGlite } from '@electric-sql/pglite';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { whatIsReachableThroughAView } from './reachable-through-a-view.js';
+import {
+  runsWithInvokerRights,
+  whatIsReachableThroughAView,
+  type ViewSweep,
+} from './reachable-through-a-view.js';
 
 /**
  * Proof that the sweep bites.
@@ -160,337 +164,343 @@ async function wrongSchema(): Promise<PGlite> {
 }
 
 describe('whatIsReachableThroughAView', () => {
-  it('finds a view that runs as its owner over a guarded table', async () => {
-    const db = await wrongSchema();
-    try {
-      const { leaks } = await whatIsReachableThroughAView(db);
-      expect(leaks.find((entry) => entry.view === 'leaking_view')).toEqual({
-        view: 'leaking_view',
-        reaches: [
-          { role: 'anon', withheld: [{ table: 'tasks', reasons: ['row level security'] }] },
-          {
-            role: 'authenticated',
-            withheld: [{ table: 'tasks', reasons: ['row level security'] }],
-          },
-        ],
-      });
-    } finally {
-      await db.close();
-    }
+  // One database and one sweep for the whole block. The fixture is read-only
+  // from here: the sweep issues only SELECTs and no assertion below writes, so
+  // every test was answering from an identical copy of one schema and paying a
+  // PGlite boot for it.
+  let db: PGlite;
+  let sweep: ViewSweep;
+
+  beforeAll(async () => {
+    db = await wrongSchema();
+    sweep = await whatIsReachableThroughAView(db);
   });
 
-  it('finds a view that runs as its owner over a table the client may not select', async () => {
-    const db = await wrongSchema();
-    try {
-      const { leaks } = await whatIsReachableThroughAView(db);
-      // stage_events has row level security off, so the policy arm alone says
-      // nothing about it and the missing grant is the whole of what withholds it.
-      expect(leaks.find((entry) => entry.view === 'ungranted_view')).toEqual({
-        view: 'ungranted_view',
-        reaches: [
-          {
-            role: 'authenticated',
-            withheld: [{ table: 'stage_events', reasons: ['no select privilege'] }],
-          },
-        ],
-      });
-    } finally {
-      await db.close();
-    }
+  afterAll(async () => {
+    await db.close();
   });
 
-  it('names both arms where both withhold the same table', async () => {
-    const db = await wrongSchema();
-    try {
-      const { leaks } = await whatIsReachableThroughAView(db);
-      expect(leaks.find((entry) => entry.view === 'sealed_view')).toEqual({
-        view: 'sealed_view',
-        reaches: [
-          {
-            role: 'authenticated',
-            withheld: [{ table: 'sealed', reasons: ['no select privilege', 'row level security'] }],
-          },
-        ],
-      });
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('follows a view over a view down to the guarded table under both', async () => {
-    const db = await wrongSchema();
-    try {
-      const { leaks } = await whatIsReachableThroughAView(db);
-      // Reached only through role membership, and it names no table itself.
-      expect(leaks.find((entry) => entry.view === 'stacked_view')).toEqual({
-        view: 'stacked_view',
-        reaches: [
-          {
-            role: 'authenticated',
-            withheld: [{ table: 'tasks', reasons: ['row level security'] }],
-          },
-        ],
-      });
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('follows a view over a function down to the guarded table the function reads', async () => {
-    const db = await wrongSchema();
-    try {
-      const { leaks, unassessable } = await whatIsReachableThroughAView(db);
-      // The view names no relation whatever, so the only route to `tasks` is
-      // through the function's own recorded dependencies.
-      expect(leaks.find((entry) => entry.view === 'function_borne_view')).toEqual({
-        view: 'function_borne_view',
-        reaches: [
-          {
-            role: 'authenticated',
-            withheld: [{ table: 'tasks', reasons: ['row level security'] }],
-          },
-        ],
-      });
-      expect(unassessable.map((entry) => entry.view)).not.toContain('function_borne_view');
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('leaves alone a view that runs as whoever queried it', async () => {
-    const db = await wrongSchema();
-    try {
-      const { leaks } = await whatIsReachableThroughAView(db);
-      expect(leaks.map((entry) => entry.view)).not.toContain('invoker_view');
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('leaves alone a view over a table the client can already read for itself', async () => {
-    const db = await wrongSchema();
-    try {
-      const { leaks } = await whatIsReachableThroughAView(db);
-      expect(leaks.map((entry) => entry.view)).not.toContain('unguarded_view');
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('leaves alone a view no client role can reach', async () => {
-    const db = await wrongSchema();
-    try {
-      const { leaks } = await whatIsReachableThroughAView(db);
-      expect(leaks.map((entry) => entry.view)).not.toContain('private_view');
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('finds every leak and nothing else', async () => {
-    const db = await wrongSchema();
-    try {
-      const { leaks } = await whatIsReachableThroughAView(db);
-      expect(leaks.map((entry) => entry.view)).toEqual([
-        'both_view',
-        'function_borne_view',
-        'leaking_view',
-        'sealed_view',
-        'stacked_view',
-        'ungranted_view',
-      ]);
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('refuses to certify a view that reads a schema it does not sweep', async () => {
-    const db = await wrongSchema();
-    try {
-      const { unassessable } = await whatIsReachableThroughAView(db);
-      expect(unassessable.find((entry) => entry.view === 'outside_view')).toEqual({
-        view: 'outside_view',
-        reachableBy: ['authenticated'],
-        unmodelled: [OUTSIDE_THE_SWEPT_SCHEMA],
-      });
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('refuses to certify a view that reads a relation kind it cannot model', async () => {
-    const db = await wrongSchema();
-    try {
-      const { leaks, unassessable } = await whatIsReachableThroughAView(db);
-      // A sequence is a relation has_table_privilege answers for and
-      // relrowsecurity never means anything about, so neither arm of the leak
-      // rule can speak for it and the honest answer is that nobody here knows.
-      expect(unassessable.find((entry) => entry.view === 'sequence_view')).toEqual({
-        view: 'sequence_view',
-        reachableBy: ['authenticated'],
-        unmodelled: [{ dependency: 'public.counter', reason: 'it is a sequence' }],
-      });
-      expect(leaks.map((entry) => entry.view)).not.toContain('sequence_view');
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('refuses to certify a view calling a function whose body the catalogue never parsed', async () => {
-    const db = await wrongSchema();
-    try {
-      const { leaks, unassessable } = await whatIsReachableThroughAView(db);
-      // Nothing anywhere records whether a plpgsql body reads a table, so the
-      // sweep cannot say this view hands out nothing, and the refusal names the
-      // function rather than only the view.
-      expect(unassessable.find((entry) => entry.view === 'dynamic_function_view')).toEqual({
-        view: 'dynamic_function_view',
-        reachableBy: ['authenticated'],
-        unmodelled: [
-          {
-            dependency: 'public.dynamic_label(n integer)',
-            reason: 'the catalogue did not parse its body, so what it reads is recorded nowhere',
-          },
-        ],
-      });
-      expect(leaks.map((entry) => entry.view)).not.toContain('dynamic_function_view');
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('certifies a view calling a function whose recorded body reads no relation', async () => {
-    const db = await wrongSchema();
-    try {
-      const { judged, leaks, unassessable } = await whatIsReachableThroughAView(db);
-      // The catalogue parsed this body and recorded no relation under it, so the
-      // view over it is answered for on a measurement rather than refused.
-      expect(judged).toContain('read_free_function_view');
-      expect(leaks.map((entry) => entry.view)).not.toContain('read_free_function_view');
-      expect(unassessable.map((entry) => entry.view)).not.toContain('read_free_function_view');
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('refuses to certify a view calling a function that only declares it reads nothing', async () => {
-    const db = await wrongSchema();
-    try {
-      const { judged, leaks, unassessable } = await whatIsReachableThroughAView(db);
-      // Postgres never checks an IMMUTABLE declaration, and this one is false:
-      // the body reads the guarded tasks. Trusting the marker would certify a
-      // view handing out a count over rows its reader could not touch.
-      expect(unassessable.find((entry) => entry.view === 'lying_immutable_view')).toEqual({
-        view: 'lying_immutable_view',
-        reachableBy: ['authenticated'],
-        unmodelled: [
-          {
-            dependency: 'public.lying_immutable()',
-            reason: 'the catalogue did not parse its body, so what it reads is recorded nowhere',
-          },
-        ],
-      });
-      expect(judged).not.toContain('lying_immutable_view');
-      expect(leaks.map((entry) => entry.view)).not.toContain('lying_immutable_view');
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('carries the refusal down a view over a view', async () => {
-    const db = await wrongSchema();
-    try {
-      const { leaks, unassessable } = await whatIsReachableThroughAView(db);
-      // It names no relation at all itself, so a one-step reading would certify
-      // it while the thing nobody can judge sits one level underneath.
-      expect(unassessable.find((entry) => entry.view === 'stacked_outside_view')).toEqual({
-        view: 'stacked_outside_view',
-        reachableBy: ['authenticated'],
-        unmodelled: [OUTSIDE_THE_SWEPT_SCHEMA],
-      });
-      expect(leaks.map((entry) => entry.view)).not.toContain('stacked_outside_view');
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('reports a view that both leaks and cannot be judged whole as a leak alone', async () => {
-    const db = await wrongSchema();
-    try {
-      const { judged, leaks, unassessable } = await whatIsReachableThroughAView(db);
-      // Rows really are handed out, which is a finding to act on, and the
-      // unmodelled half is a request to go and look. Naming one view under both
-      // would report one problem as two.
-      expect(leaks.filter((entry) => entry.view === 'both_view')).toEqual([
+  it('finds a view that runs as its owner over a guarded table', () => {
+    const { leaks } = sweep;
+    expect(leaks.find((entry) => entry.view === 'leaking_view')).toEqual({
+      view: 'leaking_view',
+      reaches: [
+        { role: 'anon', withheld: [{ table: 'tasks', reasons: ['row level security'] }] },
         {
-          view: 'both_view',
-          reaches: [
-            {
-              role: 'authenticated',
-              withheld: [{ table: 'tasks', reasons: ['row level security'] }],
-            },
-          ],
+          role: 'authenticated',
+          withheld: [{ table: 'tasks', reasons: ['row level security'] }],
         },
+      ],
+    });
+  });
+
+  it('finds a view that runs as its owner over a table the client may not select', () => {
+    const { leaks } = sweep;
+    // stage_events has row level security off, so the policy arm alone says
+    // nothing about it and the missing grant is the whole of what withholds it.
+    expect(leaks.find((entry) => entry.view === 'ungranted_view')).toEqual({
+      view: 'ungranted_view',
+      reaches: [
+        {
+          role: 'authenticated',
+          withheld: [{ table: 'stage_events', reasons: ['no select privilege'] }],
+        },
+      ],
+    });
+  });
+
+  it('names both arms where both withhold the same table', () => {
+    const { leaks } = sweep;
+    expect(leaks.find((entry) => entry.view === 'sealed_view')).toEqual({
+      view: 'sealed_view',
+      reaches: [
+        {
+          role: 'authenticated',
+          withheld: [{ table: 'sealed', reasons: ['no select privilege', 'row level security'] }],
+        },
+      ],
+    });
+  });
+
+  it('follows a view over a view down to the guarded table under both', () => {
+    const { leaks } = sweep;
+    // Reached only through role membership, and it names no table itself.
+    expect(leaks.find((entry) => entry.view === 'stacked_view')).toEqual({
+      view: 'stacked_view',
+      reaches: [
+        {
+          role: 'authenticated',
+          withheld: [{ table: 'tasks', reasons: ['row level security'] }],
+        },
+      ],
+    });
+  });
+
+  it('follows a view over a function down to the guarded table the function reads', () => {
+    const { leaks, unassessable } = sweep;
+    // The view names no relation whatever, so the only route to `tasks` is
+    // through the function's own recorded dependencies.
+    expect(leaks.find((entry) => entry.view === 'function_borne_view')).toEqual({
+      view: 'function_borne_view',
+      reaches: [
+        {
+          role: 'authenticated',
+          withheld: [{ table: 'tasks', reasons: ['row level security'] }],
+        },
+      ],
+    });
+    expect(unassessable.map((entry) => entry.view)).not.toContain('function_borne_view');
+  });
+
+  it('leaves alone a view that runs as whoever queried it', () => {
+    const { leaks } = sweep;
+    expect(leaks.map((entry) => entry.view)).not.toContain('invoker_view');
+  });
+
+  it('leaves alone a view over a table the client can already read for itself', () => {
+    const { leaks } = sweep;
+    expect(leaks.map((entry) => entry.view)).not.toContain('unguarded_view');
+  });
+
+  it('leaves alone a view no client role can reach', () => {
+    const { leaks } = sweep;
+    expect(leaks.map((entry) => entry.view)).not.toContain('private_view');
+  });
+
+  it('finds every leak and nothing else', () => {
+    const { leaks } = sweep;
+    expect(leaks.map((entry) => entry.view)).toEqual([
+      'both_view',
+      'function_borne_view',
+      'leaking_view',
+      'sealed_view',
+      'stacked_view',
+      'ungranted_view',
+    ]);
+  });
+
+  it('refuses to certify a view that reads a schema it does not sweep', () => {
+    const { unassessable } = sweep;
+    expect(unassessable.find((entry) => entry.view === 'outside_view')).toEqual({
+      view: 'outside_view',
+      reachableBy: ['authenticated'],
+      unmodelled: [OUTSIDE_THE_SWEPT_SCHEMA],
+    });
+  });
+
+  it('refuses to certify a view that reads a relation kind it cannot model', () => {
+    const { leaks, unassessable } = sweep;
+    // A sequence is a relation has_table_privilege answers for and
+    // relrowsecurity never means anything about, so neither arm of the leak
+    // rule can speak for it and the honest answer is that nobody here knows.
+    expect(unassessable.find((entry) => entry.view === 'sequence_view')).toEqual({
+      view: 'sequence_view',
+      reachableBy: ['authenticated'],
+      unmodelled: [{ dependency: 'public.counter', reason: 'it is a sequence' }],
+    });
+    expect(leaks.map((entry) => entry.view)).not.toContain('sequence_view');
+  });
+
+  it('refuses to certify a view calling a function whose body the catalogue never parsed', () => {
+    const { leaks, unassessable } = sweep;
+    // Nothing anywhere records whether a plpgsql body reads a table, so the
+    // sweep cannot say this view hands out nothing, and the refusal names the
+    // function rather than only the view.
+    expect(unassessable.find((entry) => entry.view === 'dynamic_function_view')).toEqual({
+      view: 'dynamic_function_view',
+      reachableBy: ['authenticated'],
+      unmodelled: [
+        {
+          dependency: 'public.dynamic_label(n integer)',
+          reason: 'the catalogue did not parse its body, so what it reads is recorded nowhere',
+        },
+      ],
+    });
+    expect(leaks.map((entry) => entry.view)).not.toContain('dynamic_function_view');
+  });
+
+  it('certifies a view calling a function whose recorded body reads no relation', () => {
+    const { judged, leaks, unassessable } = sweep;
+    // The catalogue parsed this body and recorded no relation under it, so the
+    // view over it is answered for on a measurement rather than refused.
+    expect(judged).toContain('read_free_function_view');
+    expect(leaks.map((entry) => entry.view)).not.toContain('read_free_function_view');
+    expect(unassessable.map((entry) => entry.view)).not.toContain('read_free_function_view');
+  });
+
+  it('refuses to certify a view calling a function that only declares it reads nothing', () => {
+    const { judged, leaks, unassessable } = sweep;
+    // Postgres never checks an IMMUTABLE declaration, and this one is false:
+    // the body reads the guarded tasks. Trusting the marker would certify a
+    // view handing out a count over rows its reader could not touch.
+    expect(unassessable.find((entry) => entry.view === 'lying_immutable_view')).toEqual({
+      view: 'lying_immutable_view',
+      reachableBy: ['authenticated'],
+      unmodelled: [
+        {
+          dependency: 'public.lying_immutable()',
+          reason: 'the catalogue did not parse its body, so what it reads is recorded nowhere',
+        },
+      ],
+    });
+    expect(judged).not.toContain('lying_immutable_view');
+    expect(leaks.map((entry) => entry.view)).not.toContain('lying_immutable_view');
+  });
+
+  it('carries the refusal down a view over a view', () => {
+    const { leaks, unassessable } = sweep;
+    // It names no relation at all itself, so a one-step reading would certify
+    // it while the thing nobody can judge sits one level underneath.
+    expect(unassessable.find((entry) => entry.view === 'stacked_outside_view')).toEqual({
+      view: 'stacked_outside_view',
+      reachableBy: ['authenticated'],
+      unmodelled: [OUTSIDE_THE_SWEPT_SCHEMA],
+    });
+    expect(leaks.map((entry) => entry.view)).not.toContain('stacked_outside_view');
+  });
+
+  it('reports a view that both leaks and cannot be judged whole as a leak alone', () => {
+    const { judged, leaks, unassessable } = sweep;
+    // Rows really are handed out, which is a finding to act on, and the
+    // unmodelled half is a request to go and look. Naming one view under both
+    // would report one problem as two.
+    expect(leaks.filter((entry) => entry.view === 'both_view')).toEqual([
+      {
+        view: 'both_view',
+        reaches: [
+          {
+            role: 'authenticated',
+            withheld: [{ table: 'tasks', reasons: ['row level security'] }],
+          },
+        ],
+      },
+    ]);
+    expect(unassessable.map((entry) => entry.view)).not.toContain('both_view');
+    expect(judged).toContain('both_view');
+  });
+
+  it('refuses only the views a client can reach, and nothing else', () => {
+    const { unassessable } = sweep;
+    expect(unassessable.map((entry) => entry.view)).toEqual([
+      'dynamic_function_view',
+      'lying_immutable_view',
+      'outside_view',
+      'sequence_view',
+      'stacked_outside_view',
+    ]);
+  });
+
+  it('certifies a view depending on what it cannot model with the rights of whoever queried it', () => {
+    const { unassessable } = sweep;
+    const refused = unassessable.map((entry) => entry.view);
+    expect(refused).not.toContain('outside_invoker_view');
+    expect(refused).not.toContain('sequence_invoker_view');
+  });
+
+  it('reports how much of the schema it really judged', () => {
+    const { views, judged, judgedWithSomethingUnmodelled } = sweep;
+    // Every view is swept and only some are judged, so a caller reporting a
+    // pass can say what the answer covers instead of claiming the schema. The
+    // five the sweep refused are outside the count as surely as the five it
+    // passed over, because a view it could not answer for was not judged.
+    expect(views).toHaveLength(18);
+    expect(judged).toEqual([
+      'both_view',
+      'function_borne_view',
+      'leaking_view',
+      'read_free_function_view',
+      'sealed_view',
+      'stacked_view',
+      'ungranted_view',
+      'unguarded_view',
+    ]);
+    // And the one it answered for over a gap is recorded, so the four lists
+    // account for every view it reached and a sentence built from them cannot
+    // say nothing was left unmodelled while this one was.
+    expect(judgedWithSomethingUnmodelled).toEqual(['both_view']);
+  });
+});
+
+/**
+ * Every spelling of the one reloption both readers turn on.
+ *
+ * Postgres stores a boolean reloption roughly as it was written, so a view is
+ * every bit as likely to carry `security_invoker=on` as `security_invoker=true`
+ * and the two mean the same thing. A predicate matching one spelling answers
+ * false about a view that really does run with invoker rights, which the sweep
+ * reads as an owner-rights view and publishes as a leak with a false claim, and
+ * `pnpm db:drift` reads as a fact a level project lacks.
+ *
+ * `TRUE` and `On` are here because Postgres folds the value to lower case and
+ * stops there, so they are the same two answers arrived at a second way rather
+ * than two more spellings. `off` is here because the fix must not answer true
+ * for a view that really does run as its owner.
+ *
+ * This builds a database of its own rather than joining the fixture above,
+ * because that fixture's counts are enumerated to the view and a spelling is a
+ * question about one predicate rather than another shape of leak.
+ */
+describe('an invoker view however the option is spelled', () => {
+  const MEANS_INVOKER = ['true', 'on', '1', 'yes', 'TRUE', 'On'];
+
+  /** One guarded table, one view per spelling, and one that runs as its owner. */
+  async function viewsInEverySpelling(): Promise<PGlite> {
+    const db = new PGlite();
+    await db.exec(`
+      CREATE ROLE authenticated NOLOGIN;
+      CREATE TABLE tasks (id uuid PRIMARY KEY);
+      ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
+      GRANT SELECT ON tasks TO authenticated;
+      CREATE VIEW owner_rights AS SELECT * FROM tasks;
+      CREATE VIEW says_off WITH (security_invoker = off) AS SELECT * FROM tasks;
+      GRANT SELECT ON owner_rights, says_off TO authenticated;
+    `);
+    for (const [index, spelling] of MEANS_INVOKER.entries()) {
+      const view = `spelled_${String(index)}`;
+      await db.exec(`
+        CREATE VIEW ${view} WITH (security_invoker = ${spelling}) AS SELECT * FROM tasks;
+        GRANT SELECT ON ${view} TO authenticated;
+      `);
+    }
+    return db;
+  }
+
+  it('is passed over rather than published as a leak', async () => {
+    const db = await viewsInEverySpelling();
+    try {
+      const { views, leaks } = await whatIsReachableThroughAView(db);
+      // Each of these really does read tasks as whoever queried it, so the
+      // policy on tasks applies and there is nothing here to hand out. Only the
+      // two that really run as their owner are leaks.
+      expect(views).toEqual([
+        'owner_rights',
+        'says_off',
+        ...MEANS_INVOKER.map((_, index) => `spelled_${String(index)}`),
       ]);
-      expect(unassessable.map((entry) => entry.view)).not.toContain('both_view');
-      expect(judged).toContain('both_view');
+      expect(leaks.map((entry) => entry.view)).toEqual(['owner_rights', 'says_off']);
     } finally {
       await db.close();
     }
   });
 
-  it('refuses only the views a client can reach, and nothing else', async () => {
-    const db = await wrongSchema();
+  it('answers alike for each, and false where the option is absent', async () => {
+    const db = await viewsInEverySpelling();
     try {
-      const { unassessable } = await whatIsReachableThroughAView(db);
-      expect(unassessable.map((entry) => entry.view)).toEqual([
-        'dynamic_function_view',
-        'lying_immutable_view',
-        'outside_view',
-        'sequence_view',
-        'stacked_outside_view',
-      ]);
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('certifies a view depending on what it cannot model with the rights of whoever queried it', async () => {
-    const db = await wrongSchema();
-    try {
-      const { unassessable } = await whatIsReachableThroughAView(db);
-      const refused = unassessable.map((entry) => entry.view);
-      expect(refused).not.toContain('outside_invoker_view');
-      expect(refused).not.toContain('sequence_invoker_view');
-    } finally {
-      await db.close();
-    }
-  });
-
-  it('reports how much of the schema it really judged', async () => {
-    const db = await wrongSchema();
-    try {
-      const { views, judged, judgedWithSomethingUnmodelled } =
-        await whatIsReachableThroughAView(db);
-      // Every view is swept and only some are judged, so a caller reporting a
-      // pass can say what the answer covers instead of claiming the schema. The
-      // five the sweep refused are outside the count as surely as the six it
-      // passed over, because a view it could not answer for was not judged.
-      expect(views).toHaveLength(18);
-      expect(judged).toEqual([
-        'both_view',
-        'function_borne_view',
-        'leaking_view',
-        'read_free_function_view',
-        'sealed_view',
-        'stacked_view',
-        'ungranted_view',
-        'unguarded_view',
-      ]);
-      // And the one it answered for over a gap is recorded, so the four lists
-      // account for every view it reached and a sentence built from them cannot
-      // say nothing was left unmodelled while this one was.
-      expect(judgedWithSomethingUnmodelled).toEqual(['both_view']);
+      const { rows } = await db.query<{ relname: string; invoker: boolean }>(
+        `SELECT c.relname, ${runsWithInvokerRights('c')} AS invoker
+           FROM pg_class c
+          WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'v'
+          ORDER BY c.relname;`,
+      );
+      const answers = new Map(rows.map((row) => [row.relname, row.invoker]));
+      expect(MEANS_INVOKER.map((_, index) => answers.get(`spelled_${String(index)}`))).toEqual(
+        MEANS_INVOKER.map(() => true),
+      );
+      // A view carrying no reloptions at all has none of this to read, and that
+      // is a view running as its owner rather than an unanswerable question, so
+      // the predicate has to say false rather than null.
+      expect(answers.get('owner_rights')).toBe(false);
+      expect(answers.get('says_off')).toBe(false);
     } finally {
       await db.close();
     }

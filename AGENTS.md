@@ -435,9 +435,13 @@ That is the same way `probeInertGrants` was proved against `0047`, and the pass 
 The four readings above close that for `task_view` and for nothing else: a second view created without `security_invoker` tomorrow would be as invisible as this one was, and a sweep that finds one is a guard rather than a probe.
 
 **A sweep is what would find the next one, and `packages/db/src/reachable-through-a-view.ts` is that sweep.**
-It names no view, for the reason `left-behind.ts` names no table: a view is a leak where a client role may select from it, it does not run with the rights of whoever queried it, and at least one table it reads is one that role could not have read for itself.
+It names no view, for the reason `left-behind.ts` names no table: a view is a leak where a client role may select from it, it does not run with the rights of whoever queried it, and at least one table it reads is one this reads as withheld from that role.
 That last reading is one sentence with two arms, and both are needed.
 Either the role holds no SELECT on the table at all, or the table has row level security on; the policy arm alone was the whole of the check for thirty-four minutes on 1 September 2026, between `0516906` and `e315359b`, and it never left this branch.
+**The second arm reads row level security being on as the table withholding rows, and never asks whether a policy lets that role read them.**
+That is deliberate over-approximation, in the direction of naming a view too many rather than one too few, so it is withheld here rather than unreadable there: the six tables `0047` gave a `USING (true)` select policy really are readable by `authenticated` row for row, and an owner-rights view over one of them is named all the same.
+The remedy for such a view is `security_invoker`, which is what its author should have written regardless, and there is deliberately no allowlist to except it.
+Asking which policies admit which role is the one narrowing on this road that could make the guard miss a real leak, and a guard that names an extra view is worth more than one that misses one.
 It is too narrow to be worth having on its own, because it reports an owner-rights view as safe wherever what withholds the table is the missing grant rather than a policy.
 Eight tables are in exactly that state on a database built from these migrations, where twenty-two of the thirty carry row level security: granted to neither role a client connects as and left with it off.
 They are not in that state on a hosted project, where the platform's own event trigger has switched it on for all thirty, so the grant arm is what covers those eight here and the policy arm already covers them there.

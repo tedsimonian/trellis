@@ -37,7 +37,23 @@ import type { PGlite } from '@electric-sql/pglite';
  *   - **Whether that matters** is whether the client could have read those
  *     tables for itself, which is one sentence with two arms: it holds no
  *     SELECT on the table at all, or the table has row level security on.
- *     Either way the view hands it a row the table would not have.
+ *
+ * **The second arm reads row level security being on as the table withholding
+ * rows, and never asks whether a policy lets that role read them.** That is a
+ * deliberate over-approximation, in the direction of naming a view too many
+ * rather than one too few. Since
+ * `0047_a_reference_table_every_signed_in_gardener_can_read.sql` six tables
+ * carry row level security together with `FOR SELECT TO authenticated,
+ * trellis_app USING (true)`, which are `crops`, `crop_stages`, `crop_problems`,
+ * `crop_greenhouse_targets`, `crop_sources` and `climate_cells`, so
+ * `authenticated` really can read every row of each of them for itself. An
+ * owner-rights view over one of those is named here even though its reader
+ * could have had the rows anyway. The remedy for such a view is
+ * `security_invoker`, which is what its author should have written regardless,
+ * and there is deliberately no allowlist to except it. Asking which policies
+ * apply to which role is the one narrowing on this road that could make the
+ * guard miss a real leak, and a guard that names an extra view is worth more
+ * than one that misses one.
  *
  * The second arm was the whole of that third reading for thirty-four minutes on
  * 1 September 2026, between `0516906` and `e315359b`, and it never left this
@@ -153,18 +169,39 @@ const UNRECORDED_BODY =
 /**
  * Whether a view reads its tables as whoever queried it, as one SQL predicate.
  *
- * One spelling rather than two, because `pnpm db:verify` asks this question of
+ * One predicate rather than two, because `pnpm db:verify` asks this question of
  * a database built from the migrations and `pnpm db:drift` asks it of a hosted
  * project, and a second copy is a second chance to ask two different questions
  * and call the difference drift. That is the reasoning `SCHEMA_QUESTIONS`
  * already states about being one list; this is the same argument one level
  * down, about the one predicate both of its readers turn on.
  *
+ * **It reads the option's value as the boolean it is, never as a spelling of
+ * one.** Postgres stores a boolean reloption roughly as the author wrote it, so
+ * `security_invoker` comes back as `on`, `1` or `yes` as readily as `true`, and
+ * matching one of those spellings answers false about a view that really does
+ * run with invoker rights. Measured against PGlite 17.5 on 1 September 2026:
+ * `= on`, `= 1` and `= yes` each store their own word, `= TRUE` and `= On` are
+ * folded to lower case and no further, and `option_value::boolean` answers true
+ * for every one of them and false for `off` and `false`.
+ *
+ * A view carrying no reloptions at all has none of this to read, which is a view
+ * running with the rights of its owner rather than an unanswerable question, so
+ * the absence is `false` here rather than null. Both readers were relying on
+ * that: the sweep wrapped the call in its own `COALESCE` and the drift question
+ * let a null fall out of its `WHERE`, which are two spellings of one answer that
+ * belongs in the one predicate.
+ *
  * @param alias - What the caller's own query calls its `pg_class` row.
  * @returns A boolean expression over that row.
  */
 export function runsWithInvokerRights(alias: string): string {
-  return `${alias}.reloptions @> array['security_invoker=true']`;
+  return `COALESCE(
+    (SELECT invoker_option.option_value::boolean
+       FROM pg_options_to_table(${alias}.reloptions) AS invoker_option
+      WHERE invoker_option.option_name = 'security_invoker'),
+    false
+  )`;
 }
 
 /**
@@ -275,7 +312,7 @@ export interface ViewSweep {
 /** Every view and materialised view in `public`, with whether it runs as its invoker. */
 const VIEWS = `
   SELECT view_class.relname::text AS view_name,
-         COALESCE(${runsWithInvokerRights('view_class')}, false) AS runs_as_invoker
+         ${runsWithInvokerRights('view_class')} AS runs_as_invoker
     FROM pg_class view_class
     JOIN pg_namespace space ON space.oid = view_class.relnamespace
    WHERE space.nspname = '${SWEPT_SCHEMA}'
@@ -682,11 +719,17 @@ function unmodelledFrom(
 }
 
 /**
- * Why one table's rows were not this role's to read.
+ * Why one table's rows are read here as not being this role's to read.
+ *
+ * `row level security` is stated on the table having it switched on, without
+ * asking whether a policy lets this role read the rows anyway. So the reason is
+ * exact for a table no policy admits the role to and over-states one where a
+ * permissive policy applies, which the six reference tables `0047` added are.
+ * The module docblock says why that direction is the deliberate one.
  *
  * @param guarded - Whether the table has row level security on.
  * @param maySelect - Whether the role holds SELECT on the table itself.
- * @returns Both arms where both held, empty where the role could read it.
+ * @returns Both arms where both held, empty where the role holds it outright.
  */
 function withholdingReasons(guarded: boolean, maySelect: boolean): readonly WithholdingReason[] {
   const reasons: WithholdingReason[] = [];

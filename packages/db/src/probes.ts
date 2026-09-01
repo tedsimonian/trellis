@@ -826,8 +826,16 @@ function noViewHandsOutMoreThanItsReaderHolds(sweep: ViewSweep): ProbeResult {
 }
 
 /**
- * Reports whether the sweep beside this one could judge every view it judged,
- * all the way down.
+ * Reports whether the sweep beside this one refused to certify any view at all.
+ *
+ * The heading names the refusal rather than the guarantee, because the refusal
+ * is the whole of what this turns on and the guarantee is wider than it. A view
+ * proven to leak is reported as a leak alone, so it is absent from the refused
+ * list however much of what it reads went unmodelled, and this probe therefore
+ * passes on a database holding one. That is correct, since nothing was refused,
+ * and it is not the sentence "every view was judged all the way down": the
+ * probe beside it is what fails such a run, and the shared line under both
+ * counts the gap either way.
  *
  * The sweep models a table or a view in `public`, and a function whose body the
  * catalogue recorded. So a judged view depending on a relation in another schema,
@@ -841,10 +849,9 @@ function noViewHandsOutMoreThanItsReaderHolds(sweep: ViewSweep): ProbeResult {
  * It is reported apart from a leak because the two are different claims: one says
  * rows really are handed out, and this one says nobody here knows. A view that is
  * both is reported as a leak alone, because the proven answer is the one somebody
- * has to act on. This one therefore passes on such a run, correctly, since the
- * sweep refused to certify nothing; the gap it was answered for over is still in
- * the line above, because that line counts the whole classification rather than
- * the refusals alone.
+ * has to act on, and the gap it was answered for over is still in the line under
+ * both probes, because that line counts the whole classification rather than the
+ * refusals alone.
  *
  * Nothing in the migrations depends on anything unmodelled today, which is what
  * makes the refusal affordable and is why there is no way to except a view from
@@ -857,7 +864,7 @@ function everyJudgedViewCouldBeJudgedWhole(sweep: ViewSweep): ProbeResult {
   const passed = sweep.unassessable.length === 0;
   const where = sweep.unassessable.map(describeRefusal).join('; ');
   return {
-    name: 'views: none depends on something this cannot model',
+    name: 'views: the sweep refused to certify none',
     expected: 'allowed',
     actual: passed ? 'allowed' : 'rejected',
     message: passed ? viewsExamined(sweep) : `cannot model: ${where}`,
