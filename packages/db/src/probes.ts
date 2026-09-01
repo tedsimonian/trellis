@@ -14,7 +14,11 @@ import {
   type LeftBehind,
 } from './left-behind.js';
 import { loadAuthShim, loadMigrations } from './migrations.js';
-import { viewsThatBypassRowLevelSecurity, type ViewLeak } from './reachable-through-a-view.js';
+import {
+  viewsThatBypassRowLevelSecurity,
+  type ViewLeak,
+  type ViewReach,
+} from './reachable-through-a-view.js';
 
 /**
  * What a probe expected the database to do.
@@ -539,6 +543,33 @@ async function probeStatusFunction(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * What one client role reaches through a leaking view, in a line.
+ *
+ * Each table carries why it was not that role's to read, because a missing
+ * grant and a policy are two different faults with two different repairs and a
+ * report that said only "leaks" would leave the reader to find out which.
+ *
+ * @param reach - One role and the tables it reaches through the view.
+ * @returns The role and its tables, for the probe's message.
+ */
+function describeReach(reach: ViewReach): string {
+  const tables = reach.withheld
+    .map((withheld) => `${withheld.table} (${withheld.reasons.join(' and ')})`)
+    .join(', ');
+  return `${reach.role} reaches ${tables}`;
+}
+
+/**
+ * One leaking view, in a line.
+ *
+ * @param leak - The view and every client role it hands rows to.
+ * @returns The view and its roles, for the probe's message.
+ */
+function describeLeak(leak: ViewLeak): string {
+  return `${leak.view}: ${leak.reaches.map(describeReach).join('; ')}`;
+}
+
+/**
  * Whether one gardener can see profile A's task through the named relation.
  *
  * Asked of the table and of the view over it by the two probes below, because
@@ -728,12 +759,7 @@ async function probeInertGrants(db: PGlite): Promise<ProbeResult[]> {
  * @returns The probe result.
  */
 function noViewWalksPastAPolicy(found: readonly ViewLeak[]): ProbeResult {
-  const where = found
-    .map(
-      (leak) =>
-        `${leak.view} (read by ${leak.reachableBy.join(' and ')}, over ${leak.guardedTables.join(', ')})`,
-    )
-    .join('; ');
+  const where = found.map(describeLeak).join('; ');
   return {
     name: 'views: none hands a client a row the policies withhold',
     expected: 'allowed',

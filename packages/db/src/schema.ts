@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 
 import { loadAuthShim, loadMigrations } from './migrations.js';
+import { runsWithInvokerRights } from './reachable-through-a-view.js';
 
 /**
  * One question about a schema, and what a project lacking part of the answer means.
@@ -205,14 +206,15 @@ const RELATIONS = `
  * hold every view the migrations create and still run each of them with owner
  * rights, which is precisely the state `0048_a_view_obeys_the_policies_under_it.sql`
  * found the hosted development project in. See
- * `packages/db/src/reachable-through-a-view.ts` for what that costs.
+ * `packages/db/src/reachable-through-a-view.ts` for what that costs, and for the
+ * one spelling of the predicate this composes rather than restates.
  */
 const VIEW_RIGHTS = `
   select 'view ' || c.relname || ' runs with invoker rights' as fact
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('v', 'm')
-    and c.reloptions @> array['security_invoker=true']
+    and ${runsWithInvokerRights('c')}
 `;
 
 /**
