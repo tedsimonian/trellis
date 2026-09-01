@@ -604,7 +604,11 @@ function answering(
 ): () => Promise<ReadAnswer> {
   return async (): Promise<ReadAnswer> => {
     const rows = await db.query<Record<string, unknown>>(sql, [...params]);
-    return { data: rows.rows, error: null };
+    // 200, because this stands in for a read that reached the database and was
+    // answered by it. What the wire said is what tells a refusal from a request
+    // that never arrived, so a stand-in that left it out would be standing in for
+    // nothing in particular. See `ReadAnswer` in `restore.ts`.
+    return { data: rows.rows, error: null, status: 200 };
   };
 }
 
@@ -1442,6 +1446,11 @@ describe('a gardener who has no garden', () => {
   });
 });
 
+/** Which fault a read met, where it met one at all. */
+function faultOf(outcome: GardenRestoreOutcome): string {
+  return outcome.kind === 'out-of-reach' ? outcome.fault : outcome.kind;
+}
+
 describe('a read that did not happen', () => {
   it('is never mistaken for a gardener with no garden', async () => {
     await signIn(db, gardenerA);
@@ -1452,7 +1461,11 @@ describe('a read that did not happen', () => {
 
     const refused: GardenReadSteps = {
       ...readStepsOver(db),
-      readSpaces: () => Promise.resolve({ data: null, error: { message: 'no signal' } }),
+      // Status 0 with no code, which is what this client answers with for a
+      // request that never reached the database. It is `never_delivered`, and the
+      // sentence a gardener reads for it is the one about being back in range.
+      readSpaces: () =>
+        Promise.resolve({ data: null, error: { message: 'no signal', code: '' }, status: 0 }),
     };
     const timedOut: GardenReadSteps = {
       ...readStepsOver(db),
@@ -1464,10 +1477,12 @@ describe('a read that did not happen', () => {
     // phone was on a train.
     expect(await restoreGarden(refused, { now: NOW, catalogue: CROP_CATALOGUE })).toStrictEqual({
       kind: 'out-of-reach',
+      fault: 'never_delivered',
       reason: 'no signal',
     });
     expect(await restoreGarden(timedOut, { now: NOW, catalogue: CROP_CATALOGUE })).toStrictEqual({
       kind: 'out-of-reach',
+      fault: 'never_delivered',
       reason: 'the request timed out',
     });
 
@@ -1477,6 +1492,93 @@ describe('a read that did not happen', () => {
     expect(await plantingDaysIn(db, 'The bed that was set up first')).toHaveLength(3);
   });
 
+  /**
+   * Which fault a read met, over the real garden and the real migrations.
+   *
+   * **This is the case the captain met on 1 September 2026 and it is the sixth
+   * fault, which none of the five anybody had enumerated describes.** Row level
+   * security was on for `climate_cells` with no policy behind it, so the read
+   * came back at HTTP 200, with no error and with no rows. Nothing refused
+   * anything and nothing failed to parse; the read simply answered with none of
+   * what a garden needs. A fix that only told a network failure from a refusal
+   * would still have put this one in the wrong bucket, and the gardener would
+   * still have been told to come back when they were in range.
+   *
+   * Each of these is the read really taking that path rather than a fault named
+   * into an outcome, because the whole defect was that the app worked the fault
+   * out correctly and then said something else.
+   */
+  it('says the read answered with none of the rows a garden needs', async () => {
+    await signIn(db, gardenerA);
+    // Exactly what the hosted project answered: 200, no error, nought rows.
+    const noCell: GardenReadSteps = {
+      ...readStepsOver(db),
+      readCell: () => Promise.resolve({ data: [], error: null, status: 200 }),
+    };
+
+    const outcome = await restoreGarden(noCell, { now: NOW, catalogue: CROP_CATALOGUE });
+
+    expect(outcome).toStrictEqual({
+      kind: 'out-of-reach',
+      fault: 'nothing_there',
+      reason: 'the place this garden sits in names no climate cell',
+    });
+  });
+
+  it('says the database itself refused the read', async () => {
+    await signIn(db, gardenerA);
+    // 400 carrying a code of its own, which is PostgREST answering through the
+    // schema rather than a request stopped in front of it.
+    const refused: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'permission denied for table garden_spaces', code: '42501' },
+          status: 400,
+        }),
+    };
+
+    expect(faultOf(await restoreGarden(refused, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(
+      'refused',
+    );
+  });
+
+  it('says the rows that came back do not make a garden', async () => {
+    await signIn(db, gardenerA);
+    // A row the schema will not take, which is what a database that has moved
+    // under this build answers with. It is not a refusal and it is not silence.
+    const unreadable: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: [{ id: 'a space with nothing else on it' }],
+          error: null,
+          status: 200,
+        }),
+    };
+
+    expect(faultOf(await restoreGarden(unreadable, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(
+      'unreadable',
+    );
+  });
+
+  it('says the garden was read and the sky was not', async () => {
+    await signIn(db, gardenerA);
+    // Every row of the garden is in hand and only the forecast is missing, which
+    // is the one failure on this road that leaves the garden entirely known.
+    const noSky: GardenReadSteps = {
+      ...readStepsOver(db),
+      readForecast: () => Promise.reject(new Error('the forecast could not be fetched')),
+    };
+
+    expect(await restoreGarden(noSky, { now: NOW, catalogue: CROP_CATALOGUE })).toStrictEqual({
+      kind: 'out-of-reach',
+      fault: 'no_forecast',
+      reason: 'the forecast could not be fetched',
+    });
+  });
+
   it('is what a read half of which failed answers with too', async () => {
     // The spaces came back and the week did not. A garden planned against a
     // default week is a garden planned wrong, and there is nothing on any screen
@@ -1484,7 +1586,8 @@ describe('a read that did not happen', () => {
     await signIn(db, gardenerA);
     const halfRead: GardenReadSteps = {
       ...readStepsOver(db),
-      readProfile: () => Promise.resolve({ data: null, error: { message: 'no signal' } }),
+      readProfile: () =>
+        Promise.resolve({ data: null, error: { message: 'no signal', code: '' }, status: 0 }),
     };
 
     expect((await restoreGarden(halfRead, { now: NOW, catalogue: CROP_CATALOGUE })).kind).toBe(

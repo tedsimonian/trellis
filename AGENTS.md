@@ -678,8 +678,25 @@ After a read the ledger maps each row to itself, so a plant added to a garden th
 **Three answers, and the difference between two of them is the point.**
 No space at all means the gardener has no garden and setting up is where they belong; a read that failed means nothing is known, and `screens/garden-out-of-reach-screen.tsx` stands where setting up would rather than either of the other two pretending.
 **A read that failed must never look like an empty garden**, so rows that exist and will not parse are out of reach too, and nothing about a failed read is stored on the device or on the account.
-Its reason goes to `apps/app/src/log.ts` and nowhere else, which is the only record of why a garden could not be read back, because the screen says only that it could not be reached.
+Its reason goes to `apps/app/src/log.ts` and nowhere else, which is the only record of why a garden could not be read back, because the screen says which of three kinds of failure it was and never the reason itself.
 `apps/app/src/garden/comes-back-after-a-reinstall.test.ts` drives all of it against the real migrations, and `pnpm db:verify` holds the read policies behind it.
+
+**A read that failed says which of five ways it failed, and a gardener is told one of three things about it.**
+`apps/app/src/garden/read-failure.ts` is the whole of that, in `missing-answer.ts`'s own shape: a list is the declaration, the union is read off it, and every table is a `Record` over it, so a sixth fault is a compile failure until somebody has said which of the three it reads as.
+The faults are `never_delivered`, `refused`, `unreadable`, `nothing_there` and `no_forecast`, each claimed at the point it happens rather than parsed back out of a message, and `restore.ts` is where every one of them is raised.
+**Five rather than six, because the wire carries five**: a dropped request and one that ran out of time both come back from this client at status 0 with an empty code, since `PostgrestBuilder` catches both and answers a reply of its own, so declaring two would be declaring a fault nothing can produce.
+Telling a refusal from a drop is `askingWasAnswered` in `apps/app/src/unit-preferences.ts`, which is this repository's one reading of whether a PostgREST reply came from the function or stopped in front of it, and is why `ReadAnswer` now carries the status and the code beside the message.
+The three cases are `unreachable`, `disagrees` and `no_weather`, and the split is what the gardener can do about it: waiting clears the first and the third and can never clear the second.
+
+**A failure that is ours carries no retry, and that is settled.**
+It is the rule `apps/app/src/notice.ts` already keeps, where a refused answer carries no action at all because something else has already settled it, read across to a read: the database answered and the app cannot use the answer, so the gardener is not the one who can put it right and must not be asked to try.
+The control is absent rather than shut, because `text.disabled` means a control the gardener could open and this one could never work.
+Nothing new is drawn for any of it: `FailureCard` already takes a hue and already draws a card with no action, and `screens/garden-out-of-reach-screen.tsx` reads which sentence, which hue and whether there is a control off the case rather than deciding any of them.
+**Every fault reaches `logFailure` whichever case it is**, through `noteGardenNotRead`, including the two that keep the control, because a fault that clears on its own is still a fault worth counting.
+Until 2 September 2026 one sentence stood for all five and it blamed the gardener's own location for four of them: the captain met it on 1 September over a read that finished in 491 ms on a phone that had signed in seconds earlier, and the one control on the screen re-ran the same read against the same refusal for as long as anybody was willing to press it.
+The log was no better placed, because it carried the reason and never the fault, and a reason is prose written by whatever refused.
+`garden/read-failure.test.ts` holds the tables, `garden/use-restore.test.tsx` holds the seam where a fault becomes a line and a case, and `screens/garden-out-of-reach-screen.test.tsx` counts the controls off the rendered tree rather than trusting the table.
+All six sentences and the hue question are the design system's and are staged in `docs/design-requests/2026-09-02-a-garden-read-that-is-our-fault.md`.
 
 **The ledger also records whose garden this handset holds, and that question is asked above every provider that reads the device.**
 `garden/claim.ts` and `garden/use-claim.ts`, from `app.tsx`: a garden nobody has claimed is claimed and never thrown away, and a garden another gardener claimed is cleared through the same wiring signing out uses.

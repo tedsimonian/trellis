@@ -171,7 +171,7 @@ function Garden(): React.JSX.Element {
   if (garden.status === 'out-of-reach') {
     return (
       <HeadStrip>
-        <GardenOutOfReachScreen onRetry={garden.retry} />
+        <GardenOutOfReachScreen failure={garden.failure} onRetry={garden.retry} />
       </HeadStrip>
     );
   }

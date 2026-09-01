@@ -19,8 +19,11 @@ import {
 import { z } from 'zod';
 
 import type { WireSeededSeason } from '../generated/seeded-season';
+import { askingWasAnswered } from '../unit-preferences';
 import { plannedSeason, type PlaceRequest } from '../onboarding/season-for';
 import { wireOf } from '../season/wire';
+
+import type { GardenReadFault } from './read-failure';
 
 /**
  * Reading a gardener's garden back out of the database, which is what a phone
@@ -50,10 +53,27 @@ import { wireOf } from '../season/wire';
  * `onboarding/publish.ts` and `garden/publish-planting.ts` both keep.
  */
 
-/** Whatever one read answered with. */
+/**
+ * Whatever one read answered with.
+ *
+ * The status and the code are here because the three fields together are the
+ * only way to tell a database that refused a read from a request that never
+ * reached one. This client is built without `throwOnError`, so a dropped request
+ * and a request that ran out of time are both caught by `PostgrestBuilder` and
+ * answered as a reply of their own, at status 0 with an empty code, which is the
+ * same shape a real refusal arrives in. Reading the message alone told a gardener
+ * standing in range that they were out of it.
+ *
+ * It is `AccountReply` in `unit-preferences.ts` with the rows beside it, and the
+ * question put to it is that module's own `askingWasAnswered` rather than a
+ * second reading: a second list of statuses and codes here is a second place for
+ * the two to disagree about one wire.
+ */
 export interface ReadAnswer {
   readonly data: unknown;
-  readonly error: { readonly message: string } | null;
+  readonly error: { readonly message: string; readonly code?: string } | null;
+  /** What the reply came back at. Zero is this client answering for a request that did not. */
+  readonly status: number;
 }
 
 /** Everything this needs from outside the app. */
@@ -104,7 +124,20 @@ export type GardenRestoreOutcome =
    * is that their garden could not be reached, which is the only thing they can
    * act on. See `garden/copy.ts`.
    */
-  | { readonly kind: 'out-of-reach'; readonly reason: string };
+  | {
+      readonly kind: 'out-of-reach';
+      /**
+       * What actually went wrong, which is what decides the sentence.
+       *
+       * Five faults and three sentences, and `garden/read-failure.ts` is the one
+       * place the first becomes the second. It is on the outcome rather than
+       * worked out afterwards from the reason, because the reason is prose
+       * written by whatever refused and a fault read off prose stops being read
+       * the day somebody rewords a message.
+       */
+      readonly fault: GardenReadFault;
+      readonly reason: string;
+    };
 
 /** What a garden is read against. */
 export interface GardenRestoreRequest {
@@ -125,23 +158,85 @@ const NO_CELL = 'the place this garden sits in names no climate cell';
 /** Said when the gardener's own profile row did not come back. */
 const NO_PROFILE = 'this gardener has no profile row, so nothing knows what their week holds';
 
-/** Whatever was thrown, as one line worth keeping. */
-function reasonFrom(thrown: unknown): string {
-  return thrown instanceof Error ? thrown.message : String(thrown);
+/**
+ * Something that went wrong, carrying which fault it is.
+ *
+ * A class rather than a field on a plain `Error`, so that a fault is claimed
+ * where it happens and cannot be inferred later from a message. Anything thrown
+ * that is not one of these is a fault this module did not raise, and
+ * `faultOf` says what becomes of it.
+ */
+class GardenReadFailed extends Error {
+  readonly fault: GardenReadFault;
+
+  constructor(fault: GardenReadFault, reason: string) {
+    super(reason);
+    this.name = 'GardenReadFailed';
+    this.fault = fault;
+  }
 }
 
 /**
- * Whatever a read answered with, refusing a read that failed.
+ * Which fault a thrown thing is, and the line that goes with it.
+ *
+ * Everything this module raises names its own fault. Everything else reaching
+ * here is `unreadable`, and that is a true statement rather than a catch-all: by
+ * the time anything else can throw, every read has already reported, so what is
+ * left is turning rows into a garden. A schema that refuses a row, a domain shape
+ * that will not take one and a curated record that is not what a planting names
+ * are all the same sentence to a gardener, which is that the database answered and
+ * this build cannot use the answer.
+ *
+ * @param thrown - Whatever came out of the read.
+ * @returns The fault, and one line worth keeping.
+ */
+function faultOf(thrown: unknown): { readonly fault: GardenReadFault; readonly reason: string } {
+  if (thrown instanceof GardenReadFailed) return { fault: thrown.fault, reason: thrown.message };
+  const reason = thrown instanceof Error ? thrown.message : String(thrown);
+  return { fault: 'unreadable', reason };
+}
+
+/**
+ * Whatever a read answered with, refusing a read that did not.
+ *
+ * Three ways out and each is a different fault. A step that rejects never
+ * produced a reply at all, so nothing was asked of the database. A reply the
+ * client answered for itself is the same thing one layer up, and
+ * `askingWasAnswered` is what tells it from a real answer. Only a reply the
+ * database itself wrote is a refusal.
  *
  * @param call - The read.
  * @returns The rows.
- * @throws {Error} When the database refused the read, which is caught above and
- *   becomes a garden that could not be reached.
+ * @throws {GardenReadFailed} When the read did not answer, which `restoreGarden`
+ *   catches and turns into a garden that could not be read.
  */
 async function answered(call: () => PromiseLike<ReadAnswer>): Promise<unknown> {
-  const { data, error } = await call();
-  if (error !== null) throw new Error(error.message);
-  return data;
+  const reply = await asked(call);
+  if (reply.error === null) return reply.data;
+  throw new GardenReadFailed(
+    askingWasAnswered(reply) ? 'refused' : 'never_delivered',
+    reply.error.message,
+  );
+}
+
+/**
+ * One read, where a step that rejects is a request that never arrived.
+ *
+ * The client this app uses answers rather than rejecting, so nothing in the app
+ * takes this path today. It is here because `GardenReadSteps` is an interface
+ * anybody can implement and a rejection is the honest reading of one: a step that
+ * threw produced no reply, so the database was never asked.
+ *
+ * @param call - The read.
+ * @returns Its reply.
+ * @throws {GardenReadFailed} When the step itself threw.
+ */
+async function asked(call: () => PromiseLike<ReadAnswer>): Promise<ReadAnswer> {
+  try {
+    return await call();
+  } catch (thrown) {
+    throw new GardenReadFailed('never_delivered', faultOf(thrown).reason);
+  }
 }
 
 /**
@@ -285,14 +380,14 @@ function identitiesFor(spaces: readonly HeldSpace[]): readonly RestoredIdentity[
 /** The week the gardener said they have, as the column states it. */
 function budgetFrom(rows: unknown): string {
   const [profile] = heldProfilesSchema.parse(rows);
-  if (profile === undefined) throw new Error(NO_PROFILE);
+  if (profile === undefined) throw new GardenReadFailed('nothing_there', NO_PROFILE);
   return profile.weekly_time_budget;
 }
 
 /** The measured cell the garden's place sits in. */
 function onlyCell(rows: unknown): ClimateCell {
   const [cell] = heldCellsSchema.parse(rows);
-  if (cell === undefined) throw new Error(NO_CELL);
+  if (cell === undefined) throw new GardenReadFailed('nothing_there', NO_CELL);
   return climateCellFrom(cell);
 }
 
@@ -331,7 +426,7 @@ async function heldGardenFrom(
 ): Promise<HeldGarden> {
   const [first] = held;
   const cellKey = first === undefined ? null : first.locations.climate_cell_key;
-  if (first === undefined || cellKey === null) throw new Error(NO_CELL);
+  if (first === undefined || cellKey === null) throw new GardenReadFailed('nothing_there', NO_CELL);
   const [greenhouses, profile, cell] = await Promise.all([
     answered(steps.readGreenhouses),
     answered(steps.readProfile),
@@ -348,6 +443,34 @@ async function heldGardenFrom(
     budget: budgetFrom(profile),
     cell: onlyCell(cell),
   };
+}
+
+/**
+ * A fresh forecast for the place the garden's rows name.
+ *
+ * Wrapped so that the sky failing is its own fault. It is the one thing this
+ * read asks for that no row holds, and it is the only failure on this road that
+ * leaves the garden entirely known: every space, container and plant is in hand
+ * and the plan over them is what is missing. A gardener told that their garden
+ * could not be reached, over a garden that had been, is the same false sentence
+ * this whole module exists to stop saying.
+ *
+ * @param garden - Everything the reads produced, for the place.
+ * @param request - Now.
+ * @param steps - The forecast call.
+ * @returns The forecast.
+ * @throws {GardenReadFailed} When it could not be fetched.
+ */
+async function forecastOf(
+  garden: HeldGarden,
+  request: GardenRestoreRequest,
+  steps: GardenReadSteps,
+): Promise<Forecast> {
+  try {
+    return await steps.readForecast(garden.place, request.now);
+  } catch (thrown) {
+    throw new GardenReadFailed('no_forecast', faultOf(thrown).reason);
+  }
 }
 
 /**
@@ -370,7 +493,7 @@ async function plannedFrom(
   const held = garden.spaces.map(withoutWhatIsGone);
   const grown = grownCrops(held, request.catalogue);
   const spaces = spacesFrom(held, garden.greenhouses, grown);
-  const forecast = await steps.readForecast(garden.place, request.now);
+  const forecast = await forecastOf(garden, request, steps);
   const planned = plannedSeason({
     spaces,
     crops: grown,
@@ -415,6 +538,11 @@ export function readIsWanted(reading: boolean, hasGarden: boolean): boolean {
  * database that is briefly not there. Both have to leave the gardener where
  * they were rather than in front of a question they have already answered.
  *
+ * **A read that did not happen says which of five ways it did not.** The
+ * outcome carries the fault beside the reason, because one sentence stood for
+ * all of them until 2 September 2026 and it blamed the gardener's own location
+ * for four of the five. `garden/read-failure.ts` is what a gardener reads off it.
+ *
  * **A read that found rows it cannot understand is out of reach, not empty.**
  * That is the whole reason the two answers are told apart here rather than by a
  * count of spaces at the call site: rows that exist and will not parse mean the
@@ -435,6 +563,6 @@ export async function restoreGarden(
     if (held.length === 0) return { kind: 'no-garden' };
     return await plannedFrom(await heldGardenFrom(steps, held), request, steps);
   } catch (thrown) {
-    return { kind: 'out-of-reach', reason: reasonFrom(thrown) };
+    return { kind: 'out-of-reach', ...faultOf(thrown) };
   }
 }

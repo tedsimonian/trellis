@@ -66,7 +66,41 @@ export const COULD_NOT_REACH_YOUR_GARDEN = 'I could not reach your garden.';
 export const YOUR_GARDEN_IS_SAFE =
   'Everything in it is still there. I will try again when you are back in range.';
 
-/** The one control on that surface. */
+/**
+ * The heading over a read the database answered and this build cannot use.
+ *
+ * A different heading rather than the same one, because the two are not degrees
+ * of one thing. Reaching is what a phone does and opening is what this app does,
+ * so a heading that says the garden could not be reached is a claim about the
+ * network, and on this case the network did everything asked of it. See
+ * `garden/read-failure.ts`.
+ */
+export const COULD_NOT_OPEN_YOUR_GARDEN = 'I could not open your garden.';
+
+/**
+ * The line under it: what is safe, and that waiting is not the answer.
+ *
+ * It says outright that trying again will not help, because the screen it is
+ * drawn on carries no control at all and a gardener reading a bare statement has
+ * to be told why there is nothing to press rather than left to work it out.
+ */
+export const YOUR_GARDEN_IS_UNTOUCHED =
+  'Your garden is safe and nothing in it has changed. Something is wrong at my end, and trying again today will not put it right.';
+
+/** The heading over a garden that was read and a forecast that was not. */
+export const COULD_NOT_CHECK_YOUR_WEATHER = 'I could not check your weather.';
+
+/**
+ * The line under it: narrower than the other two, because more is known.
+ *
+ * The garden is read and every row of it is in hand; the one thing missing is the
+ * sky, and the sky is what the plan over the garden is built from. So this is the
+ * one of the three that says what is already true rather than only what is safe.
+ */
+export const YOUR_GARDEN_IS_HERE_AND_THE_PLAN_IS_NOT =
+  'I have your garden. I could not reach the forecast, so there is no plan over it yet. I will try again when you are back in range.';
+
+/** The one control on that surface, where there is one at all. */
 export const TRY_YOUR_GARDEN_AGAIN = 'Try again';
 
 /**
