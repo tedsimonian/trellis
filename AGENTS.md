@@ -264,12 +264,27 @@ That last part is EAS's own documented behaviour rather than something checked h
 It is written down because a reader comparing this table against the live account today finds a name missing and has no way to tell that from a mistake.
 The next run of the pipeline changes it, so re-read it with those three commands rather than trusting this paragraph.
 
+**One database for now, and it is `eqexvbkgkutxjahrywve`.**
+The captain settled it on 2 September 2026: there is one Supabase project, and every build profile and every EAS environment reaches it.
+The project `.env.production` names, `rlxoujuugtjgepoxuqoh`, was deleted on or about 31 August 2026, measured on 1 September when its hostname answered NXDOMAIN from a public resolver, `supabase.co` carried no wildcard to explain it, and the Supabase management API reported the project removed.
+Nothing here says whether it is ever recreated, because that is not decided.
+
 **One set of credentials, and local work reads and writes the database every build reaches.**
-Read on 1 September 2026: `.env` names the development project `eqexvbkgkutxjahrywve`, `.env.production` names `rlxoujuugtjgepoxuqoh`, and that second project is not there, because it has no DNS record and the Supabase management API reports it removed.
+Read on 1 September 2026: `.env` names the development project `eqexvbkgkutxjahrywve` and `.env.production` names the project that is gone.
 Read from the Expo environments the same day: `development`, `preview` and `production` each hold an `EXPO_PUBLIC_SUPABASE_URL` naming `eqexvbkgkutxjahrywve`, and `apps/app/eas.json` gives each of the three build profiles one of those three environments, so every profile including `production` reaches that one project.
 So there is no second database standing between a mistake made on this machine and a real gardener's garden: local work points at the development project, and so does every build.
 Every command that writes to a hosted project reads its reference out of one of those two files, so `pnpm crops:publish`, `pnpm dev:garden`, `pnpm engine:pass` and `pnpm db:migrate` reach the development project where they read `.env`, and a run naming `production` reaches a project that is not there.
 Read that before running any of them, and read `pnpm db:drift`'s own note, which reads two different projects.
+
+**The tooling refuses a project that is provably not there, and never one it merely could not reach.**
+`refuseAProjectThatIsGone` in `packages/config/src/hosted-project.ts` is the whole of it, and every command that resolves a project reference out of an environment file asks it first: `pnpm db:migrate`, `pnpm db:drift`, `pnpm crops:publish`, `pnpm dev:garden`, `pnpm engine:pass` and `pnpm app:env:push`.
+There are three answers rather than two.
+The project answers and the run goes ahead; a name server says the name does not exist and the run is refused before anything is read and long before anything is written, naming both the reference and the file it came from; and a lookup that could not be made warns and goes ahead exactly as it did before.
+That third answer is what decides whether the guard is an asset or a daily obstruction, because a developer on a train, a runner with restricted egress and a flaky resolver must not be locked out of their own tooling.
+So refuse only on proof of absence and never on absence of proof.
+`packages/config/src/hosted-project.test.ts` fails the day somebody collapses those three into two, and `packages/config/src/every-command-asks.test.ts` derives the list of commands from the root `package.json` rather than keeping one, so a command added tomorrow that resolves a project reference fails until it asks.
+It is a guard rather than a fix because neither environment file is in git, so nothing merged can correct the copy on a maintainer's machine.
+`apps/engine/src/env.ts` is deliberately outside it, because that reader is synchronous and is what the deployed serverless function starts on.
 
 The two files stay two files even so, and `apps/app/build-env.ts` still reads `.env.production` on its own with neither `.env` nor a shell export merged under it.
 The two halves really do differ: read on 1 September 2026 the two files name different projects, and the one `.env.production` names is not there.

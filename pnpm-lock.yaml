@@ -180,6 +180,9 @@ importers:
       '@testing-library/react-native':
         specifier: ^14.0.1
         version: 14.0.1(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.3)(supports-color@8.1.1))(react@19.2.3)(test-renderer@1.2.0(@types/react@19.2.18)(react@19.2.3))
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@types/babel__core':
         specifier: ^7.20.5
         version: 7.20.5
@@ -558,6 +561,9 @@ importers:
       '@trellis/command-line':
         specifier: workspace:*
         version: link:../command-line
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@trellis/crop-publish':
         specifier: workspace:*
         version: link:../crop-publish

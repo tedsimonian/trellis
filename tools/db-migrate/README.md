@@ -33,7 +33,9 @@ pnpm db:migrate --environment production
 | `--expect-project-ref <ref>` | Refuses the run unless the environment file names that project.               |
 
 The environment names the file the project is read out of, which is the same two files `pnpm db:drift`, `apps/app/build-env.ts` and `tools/crop-publish` read.
-Read on 1 September 2026, `.env` names the development project `eqexvbkgkutxjahrywve` and `.env.production` names `rlxoujuugtjgepoxuqoh`, which is not there, so `--environment development` reaches a live database and `--environment production` reaches a project that does not answer.
+Read on 1 September 2026, `.env` names the development project `eqexvbkgkutxjahrywve` and `.env.production` names `rlxoujuugtjgepoxuqoh`, which was deleted on or about 31 August 2026, so `--environment development` reaches a live database and `--environment production` names a project that is not there.
+**A run whose project is provably not there is refused before anything is read and long before anything is written**, by `refuseAProjectThatIsGone` in `@trellis/config`, and the refusal names the reference and the file it came from.
+A lookup that could not be made is not that: a resolver that timed out, a machine with no network and a check that failed all carry on with a warning, because refusing on absence of proof would take this command away from anybody working off the network.
 The separation is real for the app as well, because `apps/app/build-env.ts` reads `.env.production` on its own with nothing merged under it.
 Two names come out of it, `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD`, and `tools/db-drift/src/target.ts` is the one reader of both.
 

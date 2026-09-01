@@ -1,4 +1,9 @@
-import { argument, readRepositoryEnvFile, REPOSITORY_ENV_FILE_NAMES } from '@trellis/config';
+import {
+  argument,
+  readRepositoryEnvFile,
+  refuseAProjectThatIsGone,
+  REPOSITORY_ENV_FILE_NAMES,
+} from '@trellis/config';
 import {
   compareMigrations,
   formatVerdict,
@@ -168,6 +173,11 @@ export async function run(argv: readonly string[]): Promise<number> {
     );
   }
   checkExpectedProject(target, argument('expect-project-ref', argv));
+  // Before anything is read from the project and long before anything is
+  // written to it. The environment files are not in git, so no merged change
+  // can correct the copy on somebody's machine, and this is what stands between
+  // a stale file and a run aimed at a project that is not there.
+  await refuseAProjectThatIsGone(target.projectRef, `${file} at the repository root`);
 
   const repository = await readRepositoryMigrations();
   console.log(

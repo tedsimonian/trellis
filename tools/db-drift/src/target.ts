@@ -1,4 +1,9 @@
-import { REPOSITORY_ENV_FILE_NAMES, type RepositoryEnvFile } from '@trellis/config';
+import {
+  projectAddress,
+  PROJECT_REF_PATTERN,
+  REPOSITORY_ENV_FILE_NAMES,
+  type RepositoryEnvFile,
+} from '@trellis/config';
 
 /**
  * The three names this command reads out of an environment file.
@@ -23,26 +28,6 @@ const PASSWORD_NAME = 'SUPABASE_DB_PASSWORD';
  * need would fail the run for a reason that has nothing to do with drift.
  */
 const ADDRESS_NAMES = ['SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_URL'] as const;
-
-/**
- * What a Supabase project reference looks like.
- *
- * Twenty lower-case letters, which is what the dashboard URL carries and what
- * the address below is built from. The same shape `tools/crop-publish` checks,
- * and for the same reason: a half-filled file should fail here rather than at
- * the first request against a host that does not exist.
- */
-const PROJECT_REF_PATTERN = /^[a-z]{20}$/;
-
-/**
- * The address every Supabase project answers on.
- *
- * @param projectRef - The project reference.
- * @returns The address that reference must have.
- */
-function addressFor(projectRef: string): string {
-  return `https://${projectRef}.supabase.co`;
-}
 
 /** One hosted project, and what is needed to ask it what it has applied. */
 export interface DriftTarget {
@@ -105,7 +90,7 @@ function checkAddress(
   projectRef: string,
   file: string,
 ): void {
-  if (value === undefined || value === addressFor(projectRef)) return;
+  if (value === undefined || value === projectAddress(projectRef)) return;
   throw new Error(
     `${file} disagrees with itself: ${PROJECT_REF_NAME} names ${projectRef} and ${name} is ${value}. One of them is wrong, and until that is settled this command cannot say which project it would be reporting on.`,
   );

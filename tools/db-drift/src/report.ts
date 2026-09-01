@@ -1,4 +1,8 @@
-import { REPOSITORY_ENV_FILE_NAMES, type RepositoryEnvFile } from '@trellis/config';
+import {
+  projectHostname,
+  REPOSITORY_ENV_FILE_NAMES,
+  type RepositoryEnvFile,
+} from '@trellis/config';
 import {
   isBehindTheSchema,
   lackedFactCount,
@@ -63,6 +67,21 @@ export type EnvironmentResult =
   | { readonly kind: 'checked'; readonly verdict: DriftVerdict; readonly schema: SchemaAnswer }
   /** No project is recorded for this environment on this machine. */
   | { readonly kind: 'not-recorded'; readonly environment: RepositoryEnvFile }
+  /**
+   * A project is recorded and a name server says it does not exist.
+   *
+   * Its own answer rather than part of `unreachable`, because the two are
+   * different claims and this file's own rule is that a weaker one may not be
+   * said in the stronger one's words. Being unreachable says nothing here knows
+   * where the project stands; this says there is no project to know anything
+   * about, and the thing to do about it is to correct the environment file
+   * rather than to try again on a better connection.
+   */
+  | {
+      readonly kind: 'gone';
+      readonly environment: RepositoryEnvFile;
+      readonly projectRef: string;
+    }
   /** A project is recorded and it could not be asked. */
   | {
       readonly kind: 'unreachable';
@@ -392,13 +411,30 @@ function formatUnreachable(
 }
 
 /**
- * How one result is reported, whichever of the three it is.
+ * How a project that is not there is reported.
+ *
+ * @param environment - The environment that names it.
+ * @param projectRef - The project that does not exist.
+ * @returns The lines for it.
+ */
+function formatGone(environment: RepositoryEnvFile, projectRef: string): string {
+  const file = REPOSITORY_ENV_FILE_NAMES[environment];
+  return [
+    `${environment} (${projectRef}): not there.`,
+    `${NOTE_INDENT}${file} at the repository root names it, and ${projectHostname(projectRef)} does not exist in the DNS.`,
+    `${NOTE_INDENT}Point ${file} at a project that exists. Nothing here can, because neither environment file is in git.`,
+  ].join('\n');
+}
+
+/**
+ * How one result is reported, whichever of the four it is.
  *
  * @param result - What asking that environment came to.
  * @returns The lines for it.
  */
 export function formatResult(result: EnvironmentResult): string {
   if (result.kind === 'not-recorded') return formatNotRecorded(result.environment);
+  if (result.kind === 'gone') return formatGone(result.environment, result.projectRef);
   if (result.kind === 'unreachable') {
     return formatUnreachable(result.environment, result.projectRef, result.reason);
   }
@@ -418,14 +454,14 @@ export function formatResult(result: EnvironmentResult): string {
  */
 export function isFailure(result: EnvironmentResult): boolean {
   if (result.kind === 'not-recorded') return false;
-  if (result.kind === 'unreachable') return true;
+  if (result.kind === 'gone' || result.kind === 'unreachable') return true;
   return isDrifted(result);
 }
 
 /**
  * Which environment one result is about.
  *
- * A checked result carries it inside the verdict and the other two carry it
+ * A checked result carries it inside the verdict and the other three carry it
  * themselves, so this is the one place that difference has to be known.
  *
  * @param result - What asking that environment came to.
@@ -510,17 +546,19 @@ function schemaWasNotCompared(result: EnvironmentResult): boolean {
 /**
  * The last lines, which are the ones a reader in a hurry reads.
  *
- * Drifting, differing unrepairably, restricting, being unreachable and
- * answering only half the question are said separately, because they are five
- * different claims: the first says the hosted schema is behind and a migration
- * would close it, the second says it is not the schema the migrations produce
- * and nothing could close it, the third says it holds a restriction the
- * migrations never wrote and some role therefore reads nothing, the fourth says
- * nothing here knows where the project stands at all, and the fifth says the
- * ledger was answered and the schema was not. Rolling
- * any of them together would make the weaker claim sound like the stronger one,
- * and the all-clear below is the strongest claim this command makes, so it is
- * said only where every part of it was measured and every part came back whole.
+ * Drifting, differing unrepairably, restricting, not existing, being
+ * unreachable and answering only half the question are said separately, because
+ * they are six different claims: the first says the hosted schema is behind and
+ * a migration would close it, the second says it is not the schema the
+ * migrations produce and nothing could close it, the third says it holds a
+ * restriction the migrations never wrote and some role therefore reads nothing,
+ * the fourth says there is no project there to be asked and the environment
+ * file is what has to change, the fifth says nothing here knows where the
+ * project stands at all, and the sixth says the ledger was answered and the
+ * schema was not. Rolling any of them together would make the weaker claim
+ * sound like the stronger one, and the all-clear below is the strongest claim
+ * this command makes, so it is said only where every part of it was measured
+ * and every part came back whole.
  *
  * @param results - What asking each environment came to.
  * @returns The verdict over all of them.
@@ -544,6 +582,12 @@ export function formatSummary(results: readonly EnvironmentResult[]): string {
       results.filter((result) => schemaRestricts(result)),
       [
         'holds row level security the migrations do not state, which takes a table away from every role with no policy on it. Reported, and it does not fail this run.',
+      ],
+    ),
+    ...clauseFor(
+      results.filter((result) => result.kind === 'gone'),
+      [
+        'is not there at all: a name server says the project does not exist. Point the environment file that names it at a project that does.',
       ],
     ),
     ...clauseFor(
