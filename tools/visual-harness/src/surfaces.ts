@@ -803,23 +803,27 @@ const COULD_NOT_SAVE_HEADING = 'I could not save that';
 export const COULD_NOT_REACH_HEADING = 'I could not reach your garden.';
 
 /**
- * Every heading that same screen can be drawing, which is three rather than one.
+ * Every heading that same screen can be drawing, which is four rather than one.
  *
  * `statementForReadFailure` in `apps/app/src/garden/read-failure.ts` states them,
  * and they are restated here rather than imported for the reason the sign-in
  * screen's own sentence is: the app is bundled by Metro and this harness is run
- * by Node, and the two programs are kept apart on purpose.
+ * by Node, and the two programs are kept apart on purpose. They are in the order
+ * `GARDEN_READ_CASES` declares, so the two lists can be read against each other.
  *
- * All three are watched for, because a fall-through reaches whichever of them
- * the real read's own fault decides. The harness signs in against a stub session
- * no real project can decode, so the reply that comes back is a 401 carrying
- * `PGRST301`, which is the database refusing the session and therefore the case
- * with no control on it and the second of these headings. Watching for the first
- * alone would run the whole ten-minute deadline down on the very screen this
- * signal exists to recognise, and then report the bundler.
+ * All four are watched for, because a fall-through reaches whichever of them the
+ * real read's own fault decides. The harness signs in against a stub session no
+ * real project can decode, so the reply that comes back is a 401 carrying
+ * `PGRST301`, which since 2 September 2026 is trouble at our end that passes
+ * rather than a refusal, and therefore the second of these headings. Watching
+ * for the first alone would run the whole ten-minute deadline down on the very
+ * screen this signal exists to recognise, and then report the bundler; watching
+ * for the one the stub session happens to reach today would do the same the day
+ * that classification moves again.
  */
 export const GARDEN_OUT_OF_REACH_HEADINGS: readonly string[] = [
   COULD_NOT_REACH_HEADING,
+  'I could not open your garden just now.',
   'I could not open your garden.',
   'I could not check your weather.',
 ];

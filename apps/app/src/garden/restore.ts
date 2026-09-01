@@ -123,16 +123,19 @@ export type GardenRestoreOutcome =
   /**
    * Nothing could be read, so nothing is known.
    *
-   * The reason is for a log rather than for a screen: what a gardener is told
-   * is that their garden could not be reached, which is the only thing they can
-   * act on. See `garden/copy.ts`.
+   * **Two fields, and only one of them reaches a gardener.** The fault is what
+   * decides which of four things they are told and whether there is anything to
+   * press, and `garden/read-failure.ts` is where it becomes both. The reason is
+   * for a log alone: it is prose written by whatever refused, so it names a
+   * table, a code or a network stack, and `voice-rules.html` bans the words a
+   * platform would use for any of them.
    */
   | {
       readonly kind: 'out-of-reach';
       /**
        * What actually went wrong, which is what decides the sentence.
        *
-       * Five faults and three sentences, and `garden/read-failure.ts` is the one
+       * Six faults and four sentences, and `garden/read-failure.ts` is the one
        * place the first becomes the second. It is on the outcome rather than
        * worked out afterwards from the reason, because the reason is prose
        * written by whatever refused and a fault read off prose stops being read
@@ -200,23 +203,78 @@ function faultOf(thrown: unknown): { readonly fault: GardenReadFault; readonly r
 }
 
 /**
+ * Every status a reply the database wrote refuses this read in.
+ *
+ * PostgREST publishes them, and refusing a read is a short list: 400 for a
+ * PostgreSQL error it carried as far as the schema, such as a column that does
+ * not exist; 403 for `42501 insufficient_privilege`, which is a grant or a
+ * policy and is the class of cause behind 1 September 2026; 404 for a table or
+ * a schema that is not there; 406 for a representation it will not produce; and
+ * 416 for a range it cannot satisfy. Every one of them is a decision about this
+ * read that no amount of waiting changes.
+ *
+ * **401 is deliberately not in this list, and neither is any 5xx.** A 401
+ * carries `PGRST301`, which is a token that has expired or has not been
+ * refreshed yet rather than a decision about this gardener's rows, and this
+ * client refreshes a session on its own. A 5xx is PostgREST's own connection
+ * layer in front of the schema: `PGRST002` is a schema cache that has not
+ * loaded and `PGRST003` is a pooler that could not hand over a connection, both
+ * at 503, and both usually clear in seconds. Each of the three is real trouble
+ * at our end that passes, so each is `not_ready` rather than a refusal.
+ *
+ * https://docs.postgrest.org/en/v12/references/errors.html
+ */
+const REFUSED_THE_READ_AT = [400, 403, 404, 406, 416];
+
+/**
+ * Which fault a reply the database itself wrote is.
+ *
+ * The list above is the whole of what a refusal is, and everything else the
+ * database answered with is `not_ready`.
+ *
+ * **The second half of that is a decision rather than a leftover.** A shape the
+ * list does not name is one nobody here has modelled, and the two halves of the
+ * partition are not owed the same caution. For a fault we have identified,
+ * `read-failure.ts` is right that a control which cannot work is worse than no
+ * control at all. For one we have not, we do not know whether it can work, and
+ * the two harms are not the same size: an unnecessary press costs a gardener one
+ * press, while a wrong dead end shuts them out of their own garden over a status
+ * nobody had thought about, with no way forward and no accusation they could
+ * even argue with. `not_ready` is what makes that default safe in a way it was
+ * not before this case existed, because it blames the gardener for nothing and
+ * it leaves them something to press.
+ *
+ * @param status - What the reply came back at.
+ * @returns The fault the gardener's sentence and control are decided from.
+ */
+function faultOfAnsweredRead(status: number): GardenReadFault {
+  return REFUSED_THE_READ_AT.includes(status) ? 'refused' : 'not_ready';
+}
+
+/**
  * Whatever a read answered with, refusing a read that did not.
  *
- * Three ways out and each is a different fault. A step that rejects never
+ * Four ways out and each is a different fault. A step that rejects never
  * produced a reply at all, so nothing was asked of the database. A reply the
  * client answered for itself is the same thing one layer up, and
- * `readWasAnswered` is what tells it from a real answer. Only a reply the
- * database itself wrote is a refusal.
+ * `readWasAnswered` is what tells it from a real answer. A reply the database
+ * itself wrote is then either a refusal of this read or trouble at our end that
+ * passes, and `faultOfAnsweredRead` is where that is claimed.
+ *
+ * **The split is claimed here and never inside the predicate.** Whether the
+ * database wrote a reply is one question and what the reply means for this
+ * gardener is another, and only this road asks the second: `askingWasAnswered`
+ * beside it is about a write through a function, where a 401 leaves the press
+ * owed rather than putting a screen in front of anybody. A status list inside a
+ * predicate two roads read would answer one road's question for both of them.
  *
  * **A refusal includes the one the captain met.** A grant or a policy that will
- * not let this gardener read a table comes back at 403 carrying `42501`, and a
- * session the database would not take comes back at 401 carrying `PGRST301`.
- * Both of those are the database answering with a definite no, so both are
- * `refused` and neither offers a control: pressing again re-runs the same read
- * against the same refusal, and there is no correct number of presses. Reading
- * them as a request that never arrived is what put the very class of cause
- * behind the 1 September 2026 incident on the sentence about being back in
- * range.
+ * not let this gardener read a table comes back at 403 carrying `42501`, and
+ * that is the database answering with a definite no, so it is `refused` and
+ * offers no control: pressing again re-runs the same read against the same
+ * refusal, and there is no correct number of presses. Reading it as a request
+ * that never arrived is what put the very class of cause behind the 1 September
+ * 2026 incident on the sentence about being back in range.
  *
  * @param call - The read.
  * @returns The rows.
@@ -226,10 +284,8 @@ function faultOf(thrown: unknown): { readonly fault: GardenReadFault; readonly r
 async function answered(call: () => PromiseLike<ReadAnswer>): Promise<unknown> {
   const reply = await asked(call);
   if (reply.error === null) return reply.data;
-  throw new GardenReadFailed(
-    readWasAnswered(reply) ? 'refused' : 'never_delivered',
-    reply.error.message,
-  );
+  const fault = readWasAnswered(reply) ? faultOfAnsweredRead(reply.status) : 'never_delivered';
+  throw new GardenReadFailed(fault, reply.error.message);
 }
 
 /**

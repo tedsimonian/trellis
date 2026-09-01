@@ -87,6 +87,32 @@ export const COULD_NOT_OPEN_YOUR_GARDEN = 'I could not open your garden.';
 export const YOUR_GARDEN_IS_UNTOUCHED =
   'Your garden is safe and nothing in it has changed. Something is wrong at my end, and trying again today will not put it right.';
 
+/**
+ * The heading over trouble at our end that is expected to pass.
+ *
+ * _just now_ is the whole of the difference from the heading above it, and it is
+ * carrying the one fact that separates the two: the same read is worth making
+ * again in a moment. A schema cache that has not loaded, a pooler with no
+ * connection to hand over and a session the client has not refreshed yet are all
+ * ours and all clear on their own, so a heading saying the garden could not be
+ * opened at all would be a wider claim than the app can stand behind.
+ */
+export const COULD_NOT_OPEN_YOUR_GARDEN_JUST_NOW = 'I could not open your garden just now.';
+
+/**
+ * The line under it: whose trouble it is, and that it passes.
+ *
+ * It keeps the first clause the case above it keeps, because that clause is true
+ * as a property rather than as reassurance: this is a read, it writes nothing,
+ * and a garden that could not be read is a garden standing perfectly well behind
+ * the screen. Where it parts from that one is the second clause, which says the
+ * trouble passes rather than that waiting will not help, and it names no range,
+ * because nothing about this case is a claim about where the gardener is
+ * standing. See `garden/read-failure.ts`.
+ */
+export const YOUR_GARDEN_IS_SAFE_AND_THIS_SHOULD_PASS =
+  'Your garden is safe and nothing in it has changed. Something is wrong at my end that should pass, so it is worth asking again.';
+
 /** The heading over a garden that was read and a forecast that was not. */
 export const COULD_NOT_CHECK_YOUR_WEATHER = 'I could not check your weather.';
 

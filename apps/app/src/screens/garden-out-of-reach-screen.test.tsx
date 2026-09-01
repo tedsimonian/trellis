@@ -31,7 +31,7 @@ import { GARDEN_OUT_OF_REACH_ID, GardenOutOfReachScreen } from './garden-out-of-
  * can say the retry is not offered and the screen can go on drawing it anyway,
  * which is exactly the shape of the defect one screen over on 2026-08-10 where
  * the have-or-need mark's table was right and the component ignored it. So the
- * count is read off the rendered tree for every one of the three.
+ * count is read off the rendered tree for every one of the four.
  *
  * Each case is a test of its own rather than a loop inside one, because
  * `screen` is one shared handle here: unmounting by hand mid-test leaves it

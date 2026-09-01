@@ -28,14 +28,14 @@ import { FailureCard } from '../ui/statements';
  * control that would retry is already on the screen, and here there is no other
  * control at all. The day's own failed notice is drawn exactly this way.
  *
- * **It draws one of three statements and decides none of them.** Which sentence,
+ * **It draws one of four statements and decides none of them.** Which sentence,
  * which hue and whether there is a control at all are all read off the case, in
  * `garden/read-failure.ts`, which is the split this app keeps everywhere: the
  * decisions are a pure module and the drawing holds no rule of its own. The
- * control is genuinely absent on the case that is ours rather than shut, because
- * `text.disabled` means a control the gardener could open and this one could
- * never work; a control that cannot work is worse than no control, since it turns
- * a dead end into an invitation to keep pressing.
+ * control is genuinely absent on the one case waiting cannot clear rather than
+ * shut, because `text.disabled` means a control the gardener could open and that
+ * one could never work; a control that cannot work is worse than no control,
+ * since it turns a dead end into an invitation to keep pressing.
  *
  * It is centred on the canvas rather than pinned to a foot, because there is one
  * thing on the screen and nothing above it to be the subject. The sign-in
@@ -69,7 +69,7 @@ export const GARDEN_OUT_OF_REACH_ID = 'garden-out-of-reach';
 /**
  * The surface, and the control on it where there is one.
  *
- * @param props.failure - Which of the three the read met.
+ * @param props.failure - Which of the four the read met.
  * @param props.onRetry - Asks the database for the garden again.
  * @returns The screen.
  */

@@ -245,10 +245,9 @@ const NOBODY_REPLIED = 0;
  * not judged is a press this phone still owes. There is no function in front of
  * a table read, so those two statuses are the database itself: a 401 is it
  * refusing the session and a 403 is it refusing the read under its own grants
- * and policies, and each is as definite a no as any other. Reading one of them
- * as a request that never arrived is what told the captain on 1 September 2026
- * to come back when they were in range, over a policy refusal that no amount of
- * walking about could ever clear.
+ * and policies. Reading either as a request that never arrived is what told the
+ * captain on 1 September 2026 to come back when they were in range, over a
+ * policy refusal that no amount of walking about could ever clear.
  *
  * So this is deliberately not a list of statuses either. Two shapes are the
  * database answering: a reply carrying no error at all, and a reply carrying
@@ -258,7 +257,16 @@ const NOBODY_REPLIED = 0;
  * reached no database: the one this client writes for itself at status 0 with an
  * empty code, and a gateway's own page, which carries a status and no code
  * because its body is not PostgREST's error shape. Those are what a phone in a
- * garden gets, and they are the one case waiting really does clear.
+ * garden gets.
+ *
+ * **What a reply the database wrote then means is the caller's to say, and this
+ * does not say it.** Two of the statuses above are the database refusing this
+ * read for good and two are it saying not yet, which is the difference between
+ * a gardener being shut out and a gardener pressing again in a moment.
+ * `faultOfAnsweredRead` in `garden/restore.ts` is where that is claimed, on the
+ * status this has already been handed. Widening this into a list of statuses
+ * would answer one road's second question inside a predicate that two roads
+ * read.
  *
  * It lives here rather than beside its caller because this module is where this
  * repository reads a PostgREST reply, and a second reading in a second file is a

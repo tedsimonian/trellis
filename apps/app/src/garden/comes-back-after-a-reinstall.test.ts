@@ -1530,15 +1530,13 @@ describe('a read that did not happen', () => {
    *
    * **This is the class of cause behind 1 September 2026.** A grant or a policy
    * that will not let this gardener read a table is Postgres's own
-   * `42501 insufficient_privilege`, and PostgREST answers it at 403; a session
-   * the database would not take is `PGRST301` at 401. Both were read as a
-   * request that never arrived until 2 September 2026, because the question put
-   * to the reply was `askingWasAnswered`, which is about a function and reads
-   * those two statuses as a request stopped at the door in front of one. There
-   * is no function in front of a plain table read, so on this road both of them
-   * are the database answering with a definite no, and the gardener was told to
-   * come back when they were in range over a refusal no amount of waiting could
-   * ever clear.
+   * `42501 insufficient_privilege`, and PostgREST answers it at 403. It was read
+   * as a request that never arrived until 2 September 2026, because the question
+   * put to the reply was `askingWasAnswered`, which is about a function and reads
+   * that status as a request stopped at the door in front of one. There is no
+   * function in front of a plain table read, so on this road it is the database
+   * answering with a definite no, and the gardener was told to come back when
+   * they were in range over a refusal no amount of waiting could ever clear.
    */
   it('says the database itself refused the read, at the statuses a refusal arrives on', async () => {
     await signIn(db, gardenerA);
@@ -1549,15 +1547,6 @@ describe('a read that did not happen', () => {
           data: null,
           error: { message: 'permission denied for table garden_spaces', code: '42501' },
           status: 403,
-        }),
-    };
-    const refusedTheSession: GardenReadSteps = {
-      ...readStepsOver(db),
-      readSpaces: () =>
-        Promise.resolve({
-          data: null,
-          error: { message: 'JWSError JWSInvalidSignature', code: 'PGRST301' },
-          status: 401,
         }),
     };
     // 400 carrying a code of its own, which is PostgREST answering through the
@@ -1571,10 +1560,91 @@ describe('a read that did not happen', () => {
           status: 400,
         }),
     };
+    // 404, which is the table or the schema itself not being there. It is as
+    // fixed a fact about this read as a policy is.
+    const noSuchTable: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'relation "public.garden_spaces" does not exist', code: '42P01' },
+          status: 404,
+        }),
+    };
 
-    for (const steps of [refusedByAPolicy, refusedTheSession, refusedTheRequest]) {
+    for (const steps of [refusedByAPolicy, refusedTheRequest, noSuchTable]) {
       expect(faultOf(await restoreGarden(steps, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(
         'refused',
+      );
+    }
+  });
+
+  /**
+   * The other half of what the database can answer, which is not a refusal.
+   *
+   * **These were `refused` for a day, and being wrong about them costs more than
+   * being wrong the old way did.** Each is the database saying the trouble is at
+   * our end and is about to pass: a schema cache that has not loaded and a
+   * pooler with no connection to hand over are PostgREST's own connection layer
+   * at 503, and a session the client has not refreshed yet is `PGRST301` at 401.
+   * Routed to `refused` the gardener read that trying again would not put it
+   * right, over trouble that clears in seconds, and was given nothing to press.
+   *
+   * The last of these is the one nobody has modelled, and it is here because the
+   * default is a decision rather than a leftover: a status this build has never
+   * seen is not known to be unclearable, and a wrong dead end shuts a gardener
+   * out of their own garden while an unnecessary press costs them one press.
+   */
+  it('says the database answered and was not ready, which is not the same as a refusal', async () => {
+    await signIn(db, gardenerA);
+    const schemaCacheNotLoaded: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'Could not query the database for the schema cache', code: 'PGRST002' },
+          status: 503,
+        }),
+    };
+    const noConnectionToHandOver: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: {
+            message: 'Timed out acquiring connection from connection pool',
+            code: 'PGRST003',
+          },
+          status: 503,
+        }),
+    };
+    const sessionNotTaken: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'JWSError JWSInvalidSignature', code: 'PGRST301' },
+          status: 401,
+        }),
+    };
+    const nobodyHasModelledThis: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'the far end said something new', code: 'PGRSTXXX' },
+          status: 418,
+        }),
+    };
+
+    for (const steps of [
+      schemaCacheNotLoaded,
+      noConnectionToHandOver,
+      sessionNotTaken,
+      nobodyHasModelledThis,
+    ]) {
+      expect(faultOf(await restoreGarden(steps, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(
+        'not_ready',
       );
     }
   });

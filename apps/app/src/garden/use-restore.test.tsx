@@ -147,7 +147,7 @@ describe('a read that did not happen', () => {
       expect(written[0]).toContain(reason);
     });
 
-    it(`says a ${fault} read was that fault and not one of the other four`, async () => {
+    it(`says a ${fault} read was that fault and not one of the other five`, async () => {
       // The seam, which is the half neither pure module can hold. A line
       // carrying the act and the reason is a line a bare
       // `logFailure(GARDEN_NOT_READ, reason)` writes just as well, and that is

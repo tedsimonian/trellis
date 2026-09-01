@@ -178,7 +178,7 @@ describe('the out-of-reach screen', () => {
     ).toBe(false);
   });
 
-  it('is recognised by whichever of its three headings the screen is drawing', () => {
+  it('is recognised by whichever of its four headings the screen is drawing', () => {
     // The screen states one of three, and which one is decided by the fault the
     // read met rather than by anything the harness picks. A signal that named
     // only the first would sit through the whole ten-minute deadline in front of
@@ -191,7 +191,7 @@ describe('the out-of-reach screen', () => {
 
   it('has the page carry back every one of those headings', () => {
     // A reading of the page is bounded, so a heading standing past the bound is
-    // only found where the page was asked about it. Recognising three headings
+    // only found where the page was asked about it. Recognising four headings
     // and asking about one is the same ten-minute failure one layer down.
     expect(sentencesIn([GARDEN_OUT_OF_REACH_SCREEN])).toStrictEqual(GARDEN_OUT_OF_REACH_HEADINGS);
   });

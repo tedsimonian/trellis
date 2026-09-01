@@ -49,10 +49,10 @@ afterEach(() => {
 });
 
 describe('which case a fault reads as', () => {
-  it('answers for every fault there is, and answers one of the three', () => {
+  it('answers for every fault there is, and answers one of the four', () => {
     // The point of the two levels: a fault added to the list has to be given a
-    // case before this compiles, so a sixth cause cannot inherit somebody else's
-    // sentence by falling through.
+    // case before this compiles, so a seventh cause cannot inherit somebody
+    // else's sentence by falling through.
     for (const fault of FAULTS) {
       expect(CASES).toContain(readFailureCaseOf(fault));
     }
@@ -60,12 +60,14 @@ describe('which case a fault reads as', () => {
 
   it('keeps what a gardener can outlast apart from what they cannot', () => {
     // The whole of the defect in one assertion. A phone out of range and a
-    // forecast that could not be fetched both clear on their own. A refusal, rows
-    // this build cannot read and a read that answered with nothing are all the
-    // app admitting it cannot use what the database said, and no amount of
-    // pressing changes any of them.
+    // forecast that could not be fetched both clear on their own, and so does a
+    // database that answered and said it was not ready. A refusal, rows this
+    // build cannot read and a read that answered with nothing are all the app
+    // admitting it cannot use what the database said, and no amount of pressing
+    // changes any of them.
     expect(readFailureCaseOf('never_delivered')).toBe('unreachable');
     expect(readFailureCaseOf('no_forecast')).toBe('no_weather');
+    expect(readFailureCaseOf('not_ready')).toBe('not_yet');
     expect(readFailureCaseOf('refused')).toBe('disagrees');
     expect(readFailureCaseOf('unreadable')).toBe('disagrees');
     expect(readFailureCaseOf('nothing_there')).toBe('disagrees');
@@ -73,7 +75,7 @@ describe('which case a fault reads as', () => {
 });
 
 describe('what the gardener reads', () => {
-  it('says something different for each of the three', () => {
+  it('says something different for each of the four', () => {
     const headings = CASES.map((failure) => statementForReadFailure(failure).heading);
     const sentences = CASES.map((failure) => statementForReadFailure(failure).sentence);
 
@@ -96,6 +98,27 @@ describe('what the gardener reads', () => {
       if (retryIsOffered(failure)) continue;
       expect(statementForReadFailure(failure).sentence).not.toContain('back in range');
     }
+  });
+
+  it('never says it about the case that is ours and keeps the control either', () => {
+    // The one case the reading above cannot reach, because it keeps the control
+    // and so is skipped by it. A schema cache that has not loaded, a pooler with
+    // no connection and a session the client has yet to refresh are all trouble
+    // at our end, so range is exactly as false about them as it was about the
+    // refusal, and the press being worth making is not a licence to borrow the
+    // sentence that blames the gardener's own location for it.
+    const statement = statementForReadFailure('not_yet');
+
+    expect(retryIsOffered('not_yet')).toBe(true);
+    expect(statement.sentence).not.toContain('back in range');
+    expect(statement.sentence).not.toContain('range');
+  });
+
+  it('never tells the case that passes that trying again will not help', () => {
+    // The other direction of the same mistake, which is what folding it in with
+    // the refusal did: it read "trying again today will not put it right" over
+    // trouble that usually clears in seconds.
+    expect(statementForReadFailure('not_yet').sentence).not.toContain('will not put it right');
   });
 
   it('says outright that waiting is not the answer where there is no control', () => {
@@ -127,7 +150,7 @@ describe('what the gardener reads', () => {
 });
 
 describe('whether there is anything to press', () => {
-  it('offers nothing at all where the fault is ours', () => {
+  it('offers nothing at all where waiting cannot clear it', () => {
     // Settled rather than open. Pressing re-runs the same read against the same
     // refusal, so there is no correct number of presses, and a control that
     // cannot work turns a dead end into an invitation to keep pressing.
@@ -137,6 +160,8 @@ describe('whether there is anything to press', () => {
   it('keeps it where waiting really is the answer', () => {
     expect(retryIsOffered('unreachable')).toBe(true);
     expect(retryIsOffered('no_weather')).toBe(true);
+    // Ours as well, and the press is how a gardener finds out it has passed.
+    expect(retryIsOffered('not_yet')).toBe(true);
   });
 
   it('offers nothing for any fault the database answered', () => {
