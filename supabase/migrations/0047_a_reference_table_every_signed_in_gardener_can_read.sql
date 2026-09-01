@@ -90,6 +90,32 @@
 -- `service_role` is unaffected either way, because it is `BYPASSRLS`.
 --
 -- ---------------------------------------------------------------------------
+-- The breadth on `climate_cells` is inherited rather than chosen.
+-- ---------------------------------------------------------------------------
+--
+-- The other axis of a policy is what it lets through, and on this one table
+-- `USING (true)` is worth saying something about, because `climate_cells` is a
+-- derived cache rather than a catalogue: a row exists in it only because some
+-- gardener created a garden at that rounded coordinate. So every signed-in
+-- gardener reading every row of it is a real property of the policy below, and
+-- it is written down here so that it is not read as having been reasoned to be
+-- correct on the merits. It was reasoned to be unchanged.
+--
+-- What it restores is what was already in force. Before the platform's event
+-- trigger switched row level security on, `authenticated` held a plain
+-- `GRANT SELECT` on `climate_cells` with nothing filtering it, which is what
+-- `0006_grants_and_rls.sql` intended and what a holder of that grant could
+-- really reach. `USING (true)` restores exactly that reachability and adds no
+-- exposure that was not there yesterday.
+--
+-- Whether it should instead be narrowed to the cells a gardener's own
+-- `locations` rows reference is a live question, and it is filed separately as
+-- its own captain decision rather than being settled in passing here.
+-- Narrowing would take away part of what the grant already reaches, which is a
+-- change to accepted behaviour rather than the repair of a defect, and this
+-- migration is the repair.
+--
+-- ---------------------------------------------------------------------------
 -- Why row level security is switched on here as well.
 -- ---------------------------------------------------------------------------
 --

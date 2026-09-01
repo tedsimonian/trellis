@@ -144,20 +144,38 @@ export function formatVerdict(verdict: DriftVerdict): string {
 }
 
 /**
+ * Names the facts of one aspect under a tally of them, and counts the rest.
+ *
+ * One shape rather than one per section. What a project lacks and what it holds
+ * in addition are two readings of the same comparison, they are printed within
+ * a few lines of each other, and a reader takes them in as one answer, so the
+ * two lists have to stay identical in layout. Written twice they were free to
+ * come apart the day `FACTS_NAMED_PER_ASPECT` or either indent moved and only
+ * one copy was moved with it.
+ *
+ * @param aspect - The kind of fact these are.
+ * @param facts - The facts themselves, in the order the questions asked them.
+ * @returns The lines for it.
+ */
+function formatFacts(aspect: string, facts: readonly string[]): readonly string[] {
+  const named = facts.slice(0, FACTS_NAMED_PER_ASPECT);
+  const rest = facts.length - named.length;
+  const tail = rest === 0 ? [] : [`${FACT_INDENT}and ${String(rest)} more`];
+  return [
+    `${LIST_INDENT}${tallyOf(facts.length, `${aspect} fact`)}:`,
+    ...named.map((fact) => `${FACT_INDENT}${fact}`),
+    ...tail,
+  ];
+}
+
+/**
  * Names one kind of missing fact, and counts whatever will not fit.
  *
  * @param gap - One aspect, and the facts the project does not hold.
  * @returns The lines for it.
  */
 function formatGap(gap: SchemaGap): readonly string[] {
-  const named = gap.lacking.slice(0, FACTS_NAMED_PER_ASPECT);
-  const rest = gap.lacking.length - named.length;
-  const tail = rest === 0 ? [] : [`${FACT_INDENT}and ${String(rest)} more`];
-  return [
-    `${LIST_INDENT}${tallyOf(gap.lacking.length, `${gap.aspect} fact`)}:`,
-    ...named.map((fact) => `${FACT_INDENT}${fact}`),
-    ...tail,
-  ];
+  return formatFacts(gap.aspect, gap.lacking);
 }
 
 /**
@@ -223,14 +241,7 @@ function formatRestrictions(extras: readonly SchemaExtra[]): readonly string[] {
  * @returns The lines for it.
  */
 function formatExtra(extra: SchemaExtra): readonly string[] {
-  const named = extra.extra.slice(0, FACTS_NAMED_PER_ASPECT);
-  const rest = extra.extra.length - named.length;
-  const tail = rest === 0 ? [] : [`${FACT_INDENT}and ${String(rest)} more`];
-  return [
-    `${LIST_INDENT}${tallyOf(extra.extra.length, `${extra.aspect} fact`)}:`,
-    ...named.map((fact) => `${FACT_INDENT}${fact}`),
-    ...tail,
-  ];
+  return formatFacts(extra.aspect, extra.extra);
 }
 
 /**

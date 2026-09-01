@@ -1835,8 +1835,11 @@ async function probeGardenIdentities(db: PGlite): Promise<ProbeResult[]> {
  * the app cannot draw. That a stranger reads none of it, which is the same
  * guarantee the write side has and is worth restating over the join. That the
  * cell the garden's place sits in is readable, because a plan cannot be built
- * without it and `climate_cells` is the one table in the read with no policy on
- * it at all. That the week the gardener answered comes back as the week they
+ * without it and the cell reaches the gardener through
+ * `climate_cells_reference_read` rather than through a policy that scopes it to
+ * them, which is
+ * `0047_a_reference_table_every_signed_in_gardener_can_read.sql`. That the week
+ * the gardener answered comes back as the week they
  * answered rather than as the column's default, which is what `0020` is for.
  * That a space the gardener has put behind them is not read back, so a bed they
  * have finished with does not return to their garden. And that no session at all
