@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { describe, expect, it } from 'vitest';
 
+import { loadAuthShim, loadMigrations } from './migrations.js';
 import {
   compareSchemas,
   isBehindTheSchema,
@@ -31,6 +32,36 @@ async function shapeAfter(sql?: string): Promise<SchemaShape> {
   const database = new PGlite();
   try {
     if (sql !== undefined) await database.exec(sql);
+    return await shapeOf(database);
+  } finally {
+    await database.close();
+  }
+}
+
+/**
+ * The one migration that tells `task_view` to read its table as whoever queried
+ * it, named once so the test below reads as the state it is standing in for.
+ */
+const VIEW_RIGHTS_MIGRATION = '0048_a_view_obeys_the_policies_under_it.sql';
+
+/**
+ * The shape of a database holding every migration but one.
+ *
+ * Which is not a hypothetical: the hosted development project holds a `0047`
+ * this repository does not, so `pnpm db:migrate` refuses it and the project
+ * still runs `task_view` with owner rights. A database built from the
+ * migrations with that one left out is that project's schema, in the one
+ * respect this asks about.
+ *
+ * @param withheld - The migration filename to leave out.
+ * @returns Every fact the rest of them state about this repository's schema.
+ */
+async function shapeWithout(withheld: string): Promise<SchemaShape> {
+  const database = new PGlite();
+  try {
+    await database.exec(await loadAuthShim());
+    for (const migration of await loadMigrations())
+      if (migration.name !== withheld) await database.exec(migration.sql);
     return await shapeOf(database);
   } finally {
     await database.close();
@@ -176,6 +207,37 @@ describe('compareSchemas', () => {
     // this exception protects.
     const held = await shapeAfter("create type something_of_its_own as enum ('a')");
     expect(compareSchemas([], held).restricting).toEqual([]);
+  });
+
+  it('reports a project whose view still runs with the rights of its owner', async () => {
+    // The fact `pnpm db:drift` gained on 1 September 2026, and the reason it is
+    // a question of its own: a project can hold every view the migrations
+    // create and still run each of them as its owner, which is the state
+    // `task_view` was found in and the state row level security does not reach.
+    // Holding the view and running it as its invoker are two different facts,
+    // and only the second is the one that closes the leak.
+    const stated = await readSchemaFromMigrations();
+    expect(factsOf(stated, 'view rights')).toEqual(['view task_view runs with invoker rights']);
+
+    const stillOwnerRights = await shapeWithout(VIEW_RIGHTS_MIGRATION);
+    // The relation itself is there either way, so the question that says the
+    // view exists cannot tell the two projects apart at all.
+    expect(factsOf(stillOwnerRights, 'table, view and sequence')).toContain('view task_view');
+    expect(factsOf(stillOwnerRights, 'view rights')).toEqual([]);
+
+    const comparison = compareSchemas(stated, stillOwnerRights);
+    expect(factsOfGap(comparison.behind, 'view rights')).toEqual([
+      'view task_view runs with invoker rights',
+    ]);
+    expect(factsOfGap(comparison.behind, 'table, view and sequence')).toEqual([]);
+    expect(isBehindTheSchema(comparison)).toBe(true);
+  });
+
+  it('says nothing about the view once the project has taken the migration', async () => {
+    const stated = await readSchemaFromMigrations();
+    const comparison = compareSchemas(stated, await readSchemaFromMigrations());
+    expect(factsOfGap(comparison.behind, 'view rights')).toEqual([]);
+    expect(isBehindTheSchema(comparison)).toBe(false);
   });
 
   it('says the same type is level again once the catch-up has created it', async () => {

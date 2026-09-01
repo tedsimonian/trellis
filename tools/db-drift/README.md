@@ -89,7 +89,9 @@ A description of what a migration does would be a second definition to keep in s
 
 **The same questions are put to that database and to the hosted project.**
 `packages/db/src/schema.ts` holds them, one list rather than two, for the reason `src/supabase-cli.ts` is one module: a second copy is a second chance to ask two different questions and call the difference drift.
-There are thirteen, covering enum labels and their order, tables, views and sequences, row level security, columns, constraints, indexes, functions and their bodies, policies, triggers, and privileges on both tables and functions.
+There are fourteen, covering enum labels and their order, tables, views and sequences, which views run with the rights of whoever queried them, row level security, columns, constraints, indexes, functions and their bodies, policies, triggers, and privileges on both tables and functions.
+View rights is a question of its own rather than a line on the relations question, because holding every view the migrations create and running each of them as its invoker are two different facts and only the first was ever stated.
+A view left running as its owner reads the table under it with the owner's rights, so it hands out rows its reader could not have read for itself; `packages/db/src/reachable-through-a-view.ts` is the sweep that measures that, and `supabase/migrations/0048_a_view_obeys_the_policies_under_it.sql` is what closed it here.
 Each answers in one text column called `fact`, one row per fact, so comparing two schemas costs a set difference over strings, the difference is already the line a person reads, and no driver's idea of how to hand back a `name[]` or a `bool` can make two identical databases look different.
 That last one is not hypothetical: a first attempt reported all 65 enum types as drifted for exactly that reason.
 
