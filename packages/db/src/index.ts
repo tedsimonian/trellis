@@ -3,19 +3,6 @@ export type { Migration } from './migrations.js';
 export { createProbeDatabase, runProbes, formatProbeReport } from './probes.js';
 export type { ProbeReport, ProbeResult, ProbeExpectation } from './probes.js';
 export {
-  CLIENT_ROLES,
-  runsWithInvokerRights,
-  whatIsReachableThroughAView,
-} from './reachable-through-a-view.js';
-export type {
-  UnassessableView,
-  ViewLeak,
-  ViewReach,
-  ViewSweep,
-  WithheldTable,
-  WithholdingReason,
-} from './reachable-through-a-view.js';
-export {
   compareSchemas,
   isBehindTheSchema,
   lackedFactCount,

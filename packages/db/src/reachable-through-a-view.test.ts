@@ -18,9 +18,9 @@ import { whatIsReachableThroughAView } from './reachable-through-a-view.js';
  * view over a view is followed to the table under both, whether a privilege held
  * through role membership counts, whether each of the two arms of "the client
  * could not have read this table for itself" is measured on its own, and whether
- * a view reading outside `public` fails rather than passing. None of those is a
- * claim about Trellis's own tables, and asking them of those tables would mean
- * editing them to be wrong.
+ * a view reading something the walk cannot model fails rather than passing. None
+ * of those is a claim about Trellis's own tables, and asking them of those
+ * tables would mean editing them to be wrong.
  */
 
 /**
@@ -41,13 +41,17 @@ import { whatIsReachableThroughAView } from './reachable-through-a-view.js';
  * one-step reading would miss: it names only another view, so nothing about it
  * mentions the guarded table underneath.
  *
- * `vault` stands in for a schema the sweep does not read, which on a Supabase
- * project is `auth`. `outside_view` reads straight into it and
- * `stacked_outside_view` reaches it through another view, so the refusal has to
- * carry down the same walk a leak does. `outside_invoker_view` reads it with the
- * rights of whoever queried it, so whatever withholds that table still applies
- * and there is nothing to refuse; `outside_private_view` hands nothing to
- * anybody.
+ * The rest are the two ways a relation can be one the walk does not model, and
+ * they are here as a pair because the refusal is one rule rather than one per
+ * shape. `vault` stands in for a schema the sweep does not read, which on a
+ * Supabase project is `auth`, and `counter` is a sequence, which is a relation
+ * `has_table_privilege` would answer for and `relrowsecurity` never means
+ * anything about. `outside_view` and `sequence_view` read one each and must be
+ * refused; `stacked_outside_view` reaches one through another view, so the
+ * refusal has to carry down the same walk a leak does. The invoker-rights pair
+ * read the same relations with the rights of whoever queried them, so whatever
+ * withholds those still applies and there is nothing to refuse, and
+ * `outside_private_view` hands nothing to anybody.
  */
 const SCHEMA = `
   CREATE ROLE anon NOLOGIN;
@@ -65,6 +69,7 @@ const SCHEMA = `
 
   CREATE SCHEMA vault;
   CREATE TABLE vault.secrets (id uuid PRIMARY KEY);
+  CREATE SEQUENCE counter;
 
   CREATE VIEW leaking_view AS SELECT * FROM tasks;
   CREATE VIEW invoker_view WITH (security_invoker = true) AS SELECT * FROM tasks;
@@ -79,9 +84,13 @@ const SCHEMA = `
   CREATE VIEW outside_invoker_view WITH (security_invoker = true) AS SELECT * FROM vault.secrets;
   CREATE VIEW outside_private_view AS SELECT * FROM vault.secrets;
 
+  CREATE VIEW sequence_view AS SELECT last_value FROM counter;
+  CREATE VIEW sequence_invoker_view WITH (security_invoker = true) AS SELECT last_value FROM counter;
+
   GRANT SELECT ON leaking_view, invoker_view, unguarded_view TO anon, authenticated;
   GRANT SELECT ON ungranted_view, sealed_view TO authenticated;
   GRANT SELECT ON outside_view, stacked_outside_view, outside_invoker_view TO authenticated;
+  GRANT SELECT ON sequence_view, sequence_invoker_view TO authenticated;
   -- Held through membership rather than by name, which only has_table_privilege
   -- answers correctly.
   GRANT SELECT ON stacked_view TO reader;
@@ -216,15 +225,38 @@ describe('whatIsReachableThroughAView', () => {
     }
   });
 
-  it('refuses to certify a view that reads a table it cannot see', async () => {
+  it('refuses to certify a view that reads a schema it does not sweep', async () => {
     const db = await wrongSchema();
     try {
       const { unassessable } = await whatIsReachableThroughAView(db);
       expect(unassessable.find((entry) => entry.view === 'outside_view')).toEqual({
         view: 'outside_view',
         reachableBy: ['authenticated'],
-        outside: ['vault.secrets'],
+        unmodelled: [
+          {
+            relation: 'vault.secrets',
+            reason: 'it is in the vault schema, which this does not sweep',
+          },
+        ],
       });
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('refuses to certify a view that reads a relation kind it cannot model', async () => {
+    const db = await wrongSchema();
+    try {
+      const { leaks, unassessable } = await whatIsReachableThroughAView(db);
+      // A sequence is a relation has_table_privilege answers for and
+      // relrowsecurity never means anything about, so neither arm of the leak
+      // rule can speak for it and the honest answer is that nobody here knows.
+      expect(unassessable.find((entry) => entry.view === 'sequence_view')).toEqual({
+        view: 'sequence_view',
+        reachableBy: ['authenticated'],
+        unmodelled: [{ relation: 'public.counter', reason: 'it is a sequence' }],
+      });
+      expect(leaks.map((entry) => entry.view)).not.toContain('sequence_view');
     } finally {
       await db.close();
     }
@@ -234,12 +266,17 @@ describe('whatIsReachableThroughAView', () => {
     const db = await wrongSchema();
     try {
       const { leaks, unassessable } = await whatIsReachableThroughAView(db);
-      // It names no table at all, so nothing about it is a leak, and the only
-      // honest answer about what it hands out comes from a schema not read here.
+      // It names no relation at all itself, so a one-step reading would certify
+      // it while the thing nobody can judge sits one level underneath.
       expect(unassessable.find((entry) => entry.view === 'stacked_outside_view')).toEqual({
         view: 'stacked_outside_view',
         reachableBy: ['authenticated'],
-        outside: ['vault.secrets'],
+        unmodelled: [
+          {
+            relation: 'vault.secrets',
+            reason: 'it is in the vault schema, which this does not sweep',
+          },
+        ],
       });
       expect(leaks.map((entry) => entry.view)).not.toContain('stacked_outside_view');
     } finally {
@@ -247,11 +284,13 @@ describe('whatIsReachableThroughAView', () => {
     }
   });
 
-  it('certifies a view reading outside public with the rights of whoever queried it', async () => {
+  it('certifies a view reading what it cannot model with the rights of whoever queried it', async () => {
     const db = await wrongSchema();
     try {
       const { unassessable } = await whatIsReachableThroughAView(db);
-      expect(unassessable.map((entry) => entry.view)).not.toContain('outside_invoker_view');
+      const refused = unassessable.map((entry) => entry.view);
+      expect(refused).not.toContain('outside_invoker_view');
+      expect(refused).not.toContain('sequence_invoker_view');
     } finally {
       await db.close();
     }
@@ -263,7 +302,30 @@ describe('whatIsReachableThroughAView', () => {
       const { unassessable } = await whatIsReachableThroughAView(db);
       expect(unassessable.map((entry) => entry.view)).toEqual([
         'outside_view',
+        'sequence_view',
         'stacked_outside_view',
+      ]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('reports how much of the schema it really judged', async () => {
+    const db = await wrongSchema();
+    try {
+      const { views, judged } = await whatIsReachableThroughAView(db);
+      // Every view is swept and only some are judged, so a caller reporting a
+      // pass can say what the answer covers instead of claiming the schema.
+      expect(views).toHaveLength(13);
+      expect(judged).toEqual([
+        'leaking_view',
+        'outside_view',
+        'sealed_view',
+        'sequence_view',
+        'stacked_outside_view',
+        'stacked_view',
+        'ungranted_view',
+        'unguarded_view',
       ]);
     } finally {
       await db.close();

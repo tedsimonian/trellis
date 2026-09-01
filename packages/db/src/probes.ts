@@ -19,6 +19,7 @@ import {
   type UnassessableView,
   type ViewLeak,
   type ViewReach,
+  type ViewSweep,
 } from './reachable-through-a-view.js';
 
 /**
@@ -740,12 +741,41 @@ async function probeInertGrants(db: PGlite): Promise<ProbeResult[]> {
 /**
  * One view the sweep refused to certify, in a line.
  *
- * @param refused - The view, who reaches it, and what it reads elsewhere.
+ * It names what stopped the judgement rather than only that one did, because
+ * "un-assessable" on its own leaves the reader to work out whether that means a
+ * schema this does not sweep, a relation kind it has no reading for, or a
+ * defect.
+ *
+ * @param refused - The view, who reaches it, and what it reads unmodelled.
  * @returns The view and the relations that stopped it being judged.
  */
 function describeRefusal(refused: UnassessableView): string {
   const who = refused.reachableBy.join(' and ');
-  return `${refused.view} (read by ${who}) reads ${refused.outside.join(', ')}`;
+  const what = refused.unmodelled
+    .map((read) => `${read.relation}, because ${read.reason}`)
+    .join(', and ');
+  return `${refused.view} (read by ${who}) reads ${what}`;
+}
+
+/**
+ * How much of `public` the sweep really covered, in the words both probes open
+ * with.
+ *
+ * The green line these two print is the evidence this whole guard exists to
+ * produce, and it has twice claimed more than was measured: first that no view
+ * ran as its owner, when an owner-rights view over a table the client can
+ * already read is deliberately left alone, and then that no view read outside
+ * `public`, when a view running as its invoker is never examined for that at
+ * all. Both times the sentence was hand-written and the sweep moved underneath
+ * it. So it is derived instead: a count taken off the sweep's own two lists
+ * cannot say more than the sweep looked at, whatever is added to it later.
+ *
+ * @param sweep - What the sweep found, and how much it covered.
+ * @returns The clause naming what was examined.
+ */
+function viewsExamined(sweep: ViewSweep): string {
+  const total = sweep.views.length;
+  return `judged ${String(sweep.judged.length)} of ${String(total)} ${total === 1 ? 'view' : 'views'} in public`;
 }
 
 /**
@@ -767,58 +797,54 @@ function describeRefusal(refused: UnassessableView): string {
  *
  * It names no view, for the reason `left-behind.ts` names no table.
  *
- * The message says what the sweep really established rather than the broader
- * thing a reader might take it for. An owner-rights view is left alone wherever
- * the tables under it are ones its readers could have read anyway, so passing
- * here is not "no view runs as its owner"; and a view the sweep could not judge
- * at all is the probe below rather than a pass here.
- *
- * @param found - Every leaking view, read off the catalogue.
+ * @param sweep - What the sweep found, and how much it covered.
  * @returns The probe result.
  */
-function noViewHandsOutMoreThanItsReaderHolds(found: readonly ViewLeak[]): ProbeResult {
-  const where = found.map(describeLeak).join('; ');
+function noViewHandsOutMoreThanItsReaderHolds(sweep: ViewSweep): ProbeResult {
+  const passed = sweep.leaks.length === 0;
+  const where = sweep.leaks.map(describeLeak).join('; ');
   return {
     name: 'views: none hands out a row its reader could not read',
     expected: 'allowed',
-    actual: found.length === 0 ? 'allowed' : 'rejected',
-    message:
-      found.length === 0
-        ? 'every view in public that could be judged reads only what its readers may read directly'
-        : `hands out more: ${where}`,
-    passed: found.length === 0,
+    actual: passed ? 'allowed' : 'rejected',
+    message: passed
+      ? `${viewsExamined(sweep)}, and none hands out more`
+      : `hands out more: ${where}`,
+    passed,
   };
 }
 
 /**
- * Reports whether the sweep beside this one could judge every view it swept.
+ * Reports whether the sweep beside this one could judge every view it judged,
+ * all the way down.
  *
- * The sweep reads `public` and nothing else, so a view there reading a relation
- * in another schema is one it cannot answer for: it does not know what that
- * relation withholds, so it cannot say the view hands out nothing. "I cannot
- * answer" is not "no", and a sweep that quietly counted it as one would be the
- * false assurance the sweep exists to remove, so the refusal fails the run in
- * its own right rather than being folded into the leak count. It is reported
- * apart from a leak because the two are different claims: one says rows really
- * are handed out, and this one says nobody here knows.
+ * The sweep models a table or a view in `public` and nothing else, so a judged
+ * view reading a relation in another schema, a foreign table or a sequence is
+ * one it cannot answer for: it does not know what that relation withholds, so it
+ * cannot say the view hands out nothing. "I cannot answer" is not "no", and a
+ * sweep that quietly counted it as one would be the false assurance the sweep
+ * exists to remove, so the refusal fails the run in its own right rather than
+ * being folded into the leak count. It is reported apart from a leak because the
+ * two are different claims: one says rows really are handed out, and this one
+ * says nobody here knows.
  *
- * Nothing in the migrations reads outside `public` today, which is what makes
+ * Nothing in the migrations reads anything unmodelled today, which is what makes
  * the refusal affordable and is why there is no way to except a view from it.
  *
- * @param found - Every view the sweep would not certify.
+ * @param sweep - What the sweep found, and how much it covered.
  * @returns The probe result.
  */
-function everyViewCouldBeJudged(found: readonly UnassessableView[]): ProbeResult {
-  const where = found.map(describeRefusal).join('; ');
+function everyJudgedViewCouldBeJudgedWhole(sweep: ViewSweep): ProbeResult {
+  const passed = sweep.unassessable.length === 0;
+  const where = sweep.unassessable.map(describeRefusal).join('; ');
   return {
-    name: 'views: every one could be judged',
+    name: 'views: none reads a relation this cannot model',
     expected: 'allowed',
-    actual: found.length === 0 ? 'allowed' : 'rejected',
-    message:
-      found.length === 0
-        ? 'no view in public reads a relation outside public'
-        : `not judged: ${where}`,
-    passed: found.length === 0,
+    actual: passed ? 'allowed' : 'rejected',
+    message: passed
+      ? `${viewsExamined(sweep)}, and none reads a relation it cannot model`
+      : `cannot model: ${where}`,
+    passed,
   };
 }
 
@@ -836,18 +862,18 @@ function everyViewCouldBeJudged(found: readonly UnassessableView[]): ProbeResult
  *
  * The sweep's two answers are reported as two probes rather than one, so a run
  * that fails says which of them failed: rows are handed out, or a view could not
- * be judged at all.
+ * be judged all the way down.
  */
 async function probeViewRights(db: PGlite): Promise<ProbeResult[]> {
   await asOwner(db);
-  const { leaks, unassessable } = await whatIsReachableThroughAView(db);
+  const sweep = await whatIsReachableThroughAView(db);
 
   const strangerSaw = await taskAVisibleTo(db, 'task_view', PROFILE_B);
   const ownerSaw = await taskAVisibleTo(db, 'task_view', PROFILE_A);
 
   return [
-    noViewHandsOutMoreThanItsReaderHolds(leaks),
-    everyViewCouldBeJudged(unassessable),
+    noViewHandsOutMoreThanItsReaderHolds(sweep),
+    everyJudgedViewCouldBeJudgedWhole(sweep),
     counted('task_view: profile B reads profile A task', 'rejected', strangerSaw),
     counted('task_view: profile A reads its own task', 'allowed', ownerSaw),
   ];
