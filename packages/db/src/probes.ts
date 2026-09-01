@@ -762,7 +762,7 @@ function describeRefusal(refused: UnassessableView): string {
  * with.
  *
  * The green line these two print is the evidence this whole guard exists to
- * produce, and it has claimed more than was measured four times over. First that
+ * produce, and it has claimed more than was measured five times over. First that
  * no view ran as its owner, when an owner-rights view over a table the client can
  * already read is deliberately left alone. Then that no view read outside
  * `public`, when a view running as its invoker is never examined for that at all.
