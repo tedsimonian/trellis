@@ -89,10 +89,12 @@ The two checks agreeing is the expected result and is worth stating: the schema 
 
 Two things, both the platform's own, and one of them turned out to be a defect in this repository after all; the first block below says which part and why.
 
-**Row level security is on for every table, including the fourteen the migrations leave it off for.**
+**Row level security is on for every table, including the eight the migrations leave it off for.**
 Supabase runs an event trigger that switches it on for every table created in `public`.
-The migrations turn it on for sixteen of the thirty tables; the hosted project has it on for all thirty.
-The fourteen are `climate_cells`, `crop_conflicts`, `crop_corrections`, `crop_greenhouse_targets`, `crop_problems`, `crop_revisions`, `crop_sources`, `crop_stages`, `crops`, `enum_extensions`, `planting_stage_events`, `task_candidates`, `weather_observations` and `weather_snapshots`.
+The hosted project has it on for all thirty.
+The migrations turned it on for sixteen of the thirty at this reading and turn it on for twenty-two since `0047_a_reference_table_every_signed_in_gardener_can_read.sql`, which is the block below.
+The fourteen they left it off for at this reading were `climate_cells`, `crop_conflicts`, `crop_corrections`, `crop_greenhouse_targets`, `crop_problems`, `crop_revisions`, `crop_sources`, `crop_stages`, `crops`, `enum_extensions`, `planting_stage_events`, `task_candidates`, `weather_observations` and `weather_snapshots`.
+The eight they still leave it off for are that list without the six `0047` names.
 
 **Six of those fourteen were a defect and not an addition, which this section said the opposite of until 1 September 2026.**
 `climate_cells`, `crops`, `crop_stages`, `crop_problems`, `crop_greenhouse_targets` and `crop_sources` are each granted `SELECT` to `authenticated` by `0006_grants_and_rls.sql`, and none of them carried a policy, so on a hosted project every signed-in gardener read nought rows from all six with no error and HTTP 200.
@@ -108,7 +110,7 @@ That last one is worth reading twice, because `AGENTS.md` states that the signed
 On the hosted project it holds all three on every one of them.
 `0006_grants_and_rls.sql` only ever grants; it never revokes what the platform has already given.
 
-What stands between that and a client writing whatever it likes is row level security, which is on for all thirty tables, and the policies, which are sixteen `ALL to trellis_app` and thirteen `SELECT to public` gated on `current_profile_id()`.
+What stands between that and a client writing whatever it likes is row level security, which is on for all thirty tables, and the policies, which at this reading were sixteen `ALL to trellis_app` and thirteen `SELECT to public` gated on `current_profile_id()`, and are those twenty-nine plus the six `0047` adds.
 No policy permits `authenticated` to write anything, so a write is refused by the policy rather than by the privilege.
 The claim in `AGENTS.md` is true of the migrations and false of the database, and closing that is a decision about the product's security posture rather than something this measurement settles.
 It was recorded here and left to the captain, who settled it on 29 August 2026: the repository states the right rule and the database is out of step, so the database moves.
@@ -333,14 +335,11 @@ That was true of the ledger check and it is true of the schema check.
 It makes the answer cost one command instead of an incident, and no more than that.
 
 **Production was deferred**, by the captain's decision of 22 August 2026, and was measured here only so that the catch-up could be written for both.
-It was fifteen migrations behind, and `pnpm db:drift --environment production` read it on 23 August 2026 as lacking 125 of the 1426 facts the migrations state.
+It was fifteen migrations behind, and `pnpm db:drift --environment production` read it on 23 August 2026 as lacking 125 of the 1426 facts the migrations stated then.
 The count was 122 when this document was first written and moved to 125 because facts were reclassified between `different` and `behind` over this branch's review rounds, not because anything changed in the production project.
 `00325` sits inside those fifteen in the right place, so bringing production level needed no separate repair.
-It was brought level on 29 August 2026 by `pnpm db:migrate --environment production`, and it holds every fact the migrations state.
-It is behind by `0045_a_client_writes_through_a_function_and_never_a_table.sql` alone as of that reading, and the deferral that held it back has expired.
-That deferral was the captain's decision of 29 August 2026 and it rested on the project being empty, so the privilege the migration takes back reached nobody; production carries real gardens now, and since 31 August 2026 it is the target of every local write command as well.
-The captain's decision of 31 August 2026 is to apply it, and `0046_a_gardener_writes_no_diary_line.sql` beside it, with `pnpm db:migrate --environment production`.
-Until that has been run, `authenticated` still holds table-level `INSERT`, `UPDATE` and `DELETE` on all thirty tables in `public` there, and only row level security refuses those writes, which is a layer lost rather than an open door.
+It was brought level on 29 August 2026 by `pnpm db:migrate --environment production`, and it held every fact the migrations stated that day.
+Which migrations it has fallen behind by since, and what each of them leaves unclosed there, is the standing answer in `AGENTS.md` under "The database" rather than a second reading kept here.
 
 **Three of the four things the platform granted are still the captain's to settle.**
 The table privileges of the signed-in role are closed.
