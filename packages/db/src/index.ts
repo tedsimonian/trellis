@@ -5,11 +5,13 @@ export type { ProbeReport, ProbeResult, ProbeExpectation } from './probes.js';
 export {
   CLIENT_ROLES,
   runsWithInvokerRights,
-  viewsThatBypassRowLevelSecurity,
+  whatIsReachableThroughAView,
 } from './reachable-through-a-view.js';
 export type {
+  UnassessableView,
   ViewLeak,
   ViewReach,
+  ViewSweep,
   WithheldTable,
   WithholdingReason,
 } from './reachable-through-a-view.js';

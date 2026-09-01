@@ -38,16 +38,30 @@ import type { PGlite } from '@electric-sql/pglite';
  *     SELECT on the table at all, or the table has row level security on.
  *     Either way the view hands it a row the table would not have.
  *
- * The second arm was the whole of that third reading until 2 September 2026,
- * and on its own it is too narrow to be worth having: it reports an owner-rights
- * view as safe wherever what withholds the table is the missing grant rather
- * than a policy. Eight tables in `public` are in exactly that state, granted to
- * neither role a client connects as and left with row level security off:
- * `task_candidates`, `crop_conflicts`, `crop_corrections`, `crop_revisions`,
- * `enum_extensions`, `planting_stage_events`, `weather_snapshots` and
- * `weather_observations`. `planting_stage_events` is the live path rather than
- * a hypothetical one, because the diary's first-of-the-year badge is waiting on
- * that table becoming readable, and the natural way to publish it is a view.
+ * The second arm was the whole of that third reading for thirty-four minutes on
+ * 1 September 2026, between `0516906` and `e315359b`, and it never left this
+ * branch. On its own it is too narrow to be worth having: it reports an
+ * owner-rights view as safe wherever what withholds the table is the missing
+ * grant rather than a policy. Eight tables in `public` are in exactly that
+ * state, granted to neither role a client connects as and left with row level
+ * security off: `task_candidates`, `crop_conflicts`, `crop_corrections`,
+ * `crop_revisions`, `enum_extensions`, `planting_stage_events`,
+ * `weather_snapshots` and `weather_observations`. `planting_stage_events` is the
+ * live path rather than a hypothetical one, because the diary's
+ * first-of-the-year badge is waiting on that table becoming readable, and the
+ * natural way to publish it is a view.
+ *
+ * **What it covers is `public`, and a view reaching outside it fails rather
+ * than passes.** Every reading above is scoped to that one schema, so a view
+ * reading a table in `auth` or anywhere else is one this cannot judge: it does
+ * not know whether that table withholds anything, so it cannot say the view
+ * hands out nothing. "I cannot answer" is not "no", and a sweep that quietly
+ * treated it as one would be back to the false assurance this whole module
+ * exists to remove, so such a view is reported as un-assessable and fails the
+ * run. There is deliberately no allowlist and no way to except one: nothing in
+ * the migrations reads outside `public` today, so nothing needs an exception,
+ * and an exception mechanism is what eventually gets a wrong entry added to
+ * make something pass. A cross-schema view is a decision for whoever writes it.
  */
 
 /**
@@ -112,6 +126,32 @@ export interface ViewLeak {
   readonly reaches: readonly ViewReach[];
 }
 
+/**
+ * A view a client can reach that reads outside `public`, so the sweep cannot
+ * say what it hands out.
+ *
+ * Kept apart from `ViewLeak` rather than folded into it, because the two are
+ * different claims: one says rows really are handed out, and this one says
+ * nobody here knows. Both fail the run and a reader has to be able to tell
+ * which they are looking at.
+ */
+export interface UnassessableView {
+  /** The view's name in `public`. */
+  readonly view: string;
+  /** The client roles that may select from it, sorted. */
+  readonly reachableBy: readonly string[];
+  /** The relations outside `public` it reads, schema-qualified and sorted. */
+  readonly outside: readonly string[];
+}
+
+/** What one sweep of the views in `public` found, which is two different things. */
+export interface ViewSweep {
+  /** Views that hand a client role rows it could not have read for itself. */
+  readonly leaks: readonly ViewLeak[];
+  /** Views the sweep refuses to certify because it cannot judge them. */
+  readonly unassessable: readonly UnassessableView[];
+}
+
 /** Every view and materialised view in `public`, with whether it runs as its invoker. */
 const VIEWS = `
   SELECT view_class.relname::text AS view_name,
@@ -128,8 +168,14 @@ const VIEWS = `
  * names, so the catalogue already holds this and nothing has to parse SQL to
  * find it. The self-reference is dropped because the rule depends on the view
  * it belongs to as well as on what that view reads.
+ *
+ * The two halves the walk needs are asked as two queries over the same join
+ * rather than one, because they are answered differently: what a view reads
+ * inside `public` is followed and judged, and what it reads outside is the
+ * thing the sweep refuses to certify. Reading them apart is what keeps the walk
+ * scoped to `public` while still knowing that it stopped short.
  */
-const VIEW_READS = `
+const READS_WITHIN_PUBLIC = `
   SELECT DISTINCT view_class.relname::text AS view_name,
                   read_class.relname::text AS read_name
     FROM pg_depend dependency
@@ -146,6 +192,26 @@ const VIEW_READS = `
      AND read_class.relkind IN ('r', 'p', 'v', 'm')
      AND view_space.nspname = 'public'
      AND read_space.nspname = 'public'
+     AND view_class.oid <> read_class.oid;`;
+
+/** Every relation a view in `public` reads that lives somewhere else. */
+const READS_OUTSIDE_PUBLIC = `
+  SELECT DISTINCT view_class.relname::text AS view_name,
+                  (read_space.nspname || '.' || read_class.relname)::text AS read_name
+    FROM pg_depend dependency
+    JOIN pg_rewrite rule
+      ON rule.oid = dependency.objid
+     AND dependency.classid = 'pg_rewrite'::regclass
+    JOIN pg_class view_class ON view_class.oid = rule.ev_class
+    JOIN pg_class read_class
+      ON read_class.oid = dependency.refobjid
+     AND dependency.refclassid = 'pg_class'::regclass
+    JOIN pg_namespace view_space ON view_space.oid = view_class.relnamespace
+    JOIN pg_namespace read_space ON read_space.oid = read_class.relnamespace
+   WHERE view_class.relkind IN ('v', 'm')
+     AND read_class.relkind IN ('r', 'p', 'v', 'm')
+     AND view_space.nspname = 'public'
+     AND read_space.nspname <> 'public'
      AND view_class.oid <> read_class.oid;`;
 
 /**
@@ -198,15 +264,29 @@ function sorted(names: Iterable<string>): readonly string[] {
   return [...names].sort((left, right) => left.localeCompare(right));
 }
 
+/** Sorts either half of a sweep, so a report reads the same on every run. */
+function byView<Entry extends { readonly view: string }>(entries: readonly Entry[]): Entry[] {
+  return [...entries].sort((left, right) => left.view.localeCompare(right.view));
+}
+
 /** Reads whether each view runs with the rights of whoever queried it. */
 async function invokerRights(db: PGlite): Promise<ReadonlyMap<string, boolean>> {
   const rows = await db.query<{ view_name: string; runs_as_invoker: boolean }>(VIEWS);
   return new Map(rows.rows.map((row) => [row.view_name, row.runs_as_invoker]));
 }
 
-/** Reads what each view names directly, one step out. */
-async function directReads(db: PGlite): Promise<ReadonlyMap<string, readonly string[]>> {
-  const rows = await db.query<{ view_name: string; read_name: string }>(VIEW_READS);
+/**
+ * Reads what each view names directly, one step out.
+ *
+ * @param db - The database to measure.
+ * @param sql - Either the reads inside `public` or the reads beyond it.
+ * @returns One entry per view that reads anything the question asked about.
+ */
+async function directReads(
+  db: PGlite,
+  sql: string,
+): Promise<ReadonlyMap<string, readonly string[]>> {
+  const rows = await db.query<{ view_name: string; read_name: string }>(sql);
   const reads = new Map<string, string[]>();
   for (const row of rows.rows) {
     const named = reads.get(row.view_name) ?? [];
@@ -238,12 +318,12 @@ async function selectable(db: PGlite): Promise<ReadonlyMap<string, ReadonlySet<s
 }
 
 /**
- * Every relation one view reaches, following a view over a view to the tables
- * under both.
+ * Every relation in `public` one view reaches, following a view over a view to
+ * the tables under both.
  *
  * @param view - The view to walk out from.
- * @param reads - What each view names directly.
- * @returns Every relation it reads, at any depth.
+ * @param reads - What each view names directly, inside `public`.
+ * @returns Every relation in `public` it reads, at any depth.
  * @throws {Error} When the walk did not settle, which means the graph loops.
  */
 function everythingRead(
@@ -284,7 +364,12 @@ function withholdingReasons(guarded: boolean, maySelect: boolean): readonly With
 /**
  * The tables behind a view that one role reaches through it and not directly.
  *
- * @param behind - Every relation the view reads, at any depth.
+ * A reached name the table list does not hold is a view rather than a table,
+ * because the walk only ever reaches relations in `public` and only tables and
+ * views can be one, so it is passed over: what a client could have read for
+ * itself is a question about the tables the walk ends at.
+ *
+ * @param behind - Every relation in `public` the view reads, at any depth.
  * @param known - Every table in `public`, with whether it is guarded.
  * @param maySelect - What this role may select for itself.
  * @returns One entry per withheld table, sorted, empty where none is.
@@ -305,33 +390,83 @@ function withheldFrom(
 }
 
 /**
- * Which client roles one view hands rows they could not have read for
- * themselves.
+ * Which client roles may select from one view.
  *
  * @param view - The view being judged.
- * @param behind - Every relation it reads, at any depth.
+ * @param mayRead - What each client role may select for itself.
+ * @returns The roles that reach it, in the order `CLIENT_ROLES` is read.
+ */
+function rolesThatReach(
+  view: string,
+  mayRead: ReadonlyMap<string, ReadonlySet<string>>,
+): readonly string[] {
+  const roles: string[] = [];
+  for (const [role, maySelect] of mayRead) if (maySelect.has(view)) roles.push(role);
+  return roles;
+}
+
+/**
+ * Whether one view hands any client role rows it could not have read itself.
+ *
+ * @param view - The view being judged.
+ * @param behind - Every relation in `public` it reads, at any depth.
  * @param known - Every table in `public`, with whether it is guarded.
  * @param mayRead - What each client role may select for itself.
- * @returns One entry per leaking role, empty where the view leaks to nobody.
+ * @returns The one leak, or nothing where the view leaks to nobody.
  */
-function rolesReached(
+function leakOf(
   view: string,
   behind: ReadonlySet<string>,
   known: ReadonlyMap<string, boolean>,
   mayRead: ReadonlyMap<string, ReadonlySet<string>>,
-): readonly ViewReach[] {
+): readonly ViewLeak[] {
   const reaches: ViewReach[] = [];
   for (const [role, maySelect] of mayRead) {
     if (!maySelect.has(view)) continue;
     const withheld = withheldFrom(behind, known, maySelect);
     if (withheld.length > 0) reaches.push({ role, withheld });
   }
-  return reaches;
+  return reaches.length > 0 ? [{ view, reaches }] : [];
+}
+
+/** Every relation outside `public` a set of relations reads between them. */
+function outsideReadsOf(
+  reached: Iterable<string>,
+  beyond: ReadonlyMap<string, readonly string[]>,
+): readonly string[] {
+  const named = new Set<string>();
+  for (const name of reached) for (const outside of beyond.get(name) ?? []) named.add(outside);
+  return sorted(named);
 }
 
 /**
- * Every view a client role can read that would hand it rows the table under it
- * would not.
+ * Whether one view reads something the sweep cannot judge.
+ *
+ * A view no client role can select is passed over for the reason one that leaks
+ * to nobody is: it hands nothing to anybody, so there is no assurance being
+ * asked for and none to refuse.
+ *
+ * @param view - The view being judged.
+ * @param behind - Every relation in `public` it reads, at any depth.
+ * @param beyond - What each view reads outside `public`, one step out.
+ * @param mayRead - What each client role may select for itself.
+ * @returns The one refusal, or nothing where the view was assessable.
+ */
+function refusalOf(
+  view: string,
+  behind: ReadonlySet<string>,
+  beyond: ReadonlyMap<string, readonly string[]>,
+  mayRead: ReadonlyMap<string, ReadonlySet<string>>,
+): readonly UnassessableView[] {
+  const outside = outsideReadsOf([view, ...behind], beyond);
+  const reachableBy = rolesThatReach(view, mayRead);
+  if (outside.length === 0 || reachableBy.length === 0) return [];
+  return [{ view, reachableBy, outside }];
+}
+
+/**
+ * What every view in `public` hands a client, and which of them could not be
+ * judged at all.
  *
  * A view is a leak for a client role where all three hold: the role may select
  * from it, it does not run with the rights of whoever queried it, and at least
@@ -343,23 +478,32 @@ function rolesReached(
  * here, and that is the intent: such a view is a decision about what the product
  * discloses rather than something a check should pass over in silence.
  *
+ * A view a client can reach that runs as its owner and reads outside `public`
+ * is neither certified nor called a leak; it is reported as un-assessable,
+ * because the sweep reads one schema and cannot say what a table in another one
+ * withholds. Both halves of the answer fail the run.
+ *
  * @param db - The database to measure, built from the migrations.
- * @returns One entry per leaking view, empty where there are none.
+ * @returns The leaks and the refusals, each sorted by view, both empty where
+ *   every view in `public` is fine.
  * @throws {Error} When the view graph loops.
  */
-export async function viewsThatBypassRowLevelSecurity(db: PGlite): Promise<readonly ViewLeak[]> {
-  const [invoker, reads, mayRead, known] = await Promise.all([
+export async function whatIsReachableThroughAView(db: PGlite): Promise<ViewSweep> {
+  const [invoker, reads, beyond, mayRead, known] = await Promise.all([
     invokerRights(db),
-    directReads(db),
+    directReads(db, READS_WITHIN_PUBLIC),
+    directReads(db, READS_OUTSIDE_PUBLIC),
     selectable(db),
     tables(db),
   ]);
 
   const leaks: ViewLeak[] = [];
+  const unassessable: UnassessableView[] = [];
   for (const [view, runsAsInvoker] of invoker) {
     if (runsAsInvoker) continue;
-    const reaches = rolesReached(view, everythingRead(view, reads), known, mayRead);
-    if (reaches.length > 0) leaks.push({ view, reaches });
+    const behind = everythingRead(view, reads);
+    leaks.push(...leakOf(view, behind, known, mayRead));
+    unassessable.push(...refusalOf(view, behind, beyond, mayRead));
   }
-  return leaks.sort((left, right) => left.view.localeCompare(right.view));
+  return { leaks: byView(leaks), unassessable: byView(unassessable) };
 }

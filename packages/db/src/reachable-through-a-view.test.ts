@@ -1,7 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { describe, expect, it } from 'vitest';
 
-import { viewsThatBypassRowLevelSecurity } from './reachable-through-a-view.js';
+import { whatIsReachableThroughAView } from './reachable-through-a-view.js';
 
 /**
  * Proof that the sweep bites.
@@ -10,34 +10,44 @@ import { viewsThatBypassRowLevelSecurity } from './reachable-through-a-view.js';
  * answer it should give now `0048_a_view_obeys_the_policies_under_it.sql` has
  * landed, and is also exactly the answer an instrument that measured nothing at
  * all would give. This is the other half: a schema built to hold each shape the
- * sweep has to tell apart, so it is shown finding each kind of leak and shown
- * leaving alone the views that are not one.
+ * sweep has to tell apart, so it is shown finding each kind of leak, shown
+ * refusing to certify what it cannot judge, and shown leaving alone the views
+ * that are neither.
  *
  * It is deliberately not the real migrations. The questions here are whether a
  * view over a view is followed to the table under both, whether a privilege held
- * through role membership counts, and whether each of the two arms of "the
- * client could not have read this table for itself" is measured on its own.
- * None of those is a claim about Trellis's own tables, and asking them of those
- * tables would mean editing them to be wrong.
+ * through role membership counts, whether each of the two arms of "the client
+ * could not have read this table for itself" is measured on its own, and whether
+ * a view reading outside `public` fails rather than passing. None of those is a
+ * claim about Trellis's own tables, and asking them of those tables would mean
+ * editing them to be wrong.
  */
 
 /**
- * A schema holding one leak of each shape and three views that are not one.
+ * A schema holding one of each shape the sweep has to tell apart.
  *
- * The four tables are the four states a table can be in as far as one client
- * role is concerned. `tasks` is granted and guarded, which is what `task_view`
- * really read. `crops` is granted and unguarded, so nothing about it is
- * withheld. `stage_events` is guarded by nothing and granted to nobody, which
+ * The four tables in `public` are the four states a table can be in as far as
+ * one client role is concerned. `tasks` is granted and guarded, which is what
+ * `task_view` really read. `crops` is granted and unguarded, so nothing about it
+ * is withheld. `stage_events` is guarded by nothing and granted to nobody, which
  * is the state eight tables in `public` are in today and the arm a reading of
  * `relrowsecurity` alone would call safe. `sealed` is both at once.
  *
- * `leaking_view` is the shape `task_view` had and `invoker_view` is the shape
- * it has now. `unguarded_view` runs as its owner over a table the client can
+ * `leaking_view` is the shape `task_view` had and `invoker_view` is the shape it
+ * has now. `unguarded_view` runs as its owner over a table the client can
  * already read for itself, so there is no row it could hand out that a reader
- * could not read anyway. `private_view` runs as its owner over the guarded
- * table and no client role can reach it at all. `stacked_view` is the hazard a
+ * could not read anyway. `private_view` runs as its owner over the guarded table
+ * and no client role can reach it at all. `stacked_view` is the hazard a
  * one-step reading would miss: it names only another view, so nothing about it
  * mentions the guarded table underneath.
+ *
+ * `vault` stands in for a schema the sweep does not read, which on a Supabase
+ * project is `auth`. `outside_view` reads straight into it and
+ * `stacked_outside_view` reaches it through another view, so the refusal has to
+ * carry down the same walk a leak does. `outside_invoker_view` reads it with the
+ * rights of whoever queried it, so whatever withholds that table still applies
+ * and there is nothing to refuse; `outside_private_view` hands nothing to
+ * anybody.
  */
 const SCHEMA = `
   CREATE ROLE anon NOLOGIN;
@@ -53,6 +63,9 @@ const SCHEMA = `
   ALTER TABLE sealed ENABLE ROW LEVEL SECURITY;
   GRANT SELECT ON tasks, crops TO anon, authenticated;
 
+  CREATE SCHEMA vault;
+  CREATE TABLE vault.secrets (id uuid PRIMARY KEY);
+
   CREATE VIEW leaking_view AS SELECT * FROM tasks;
   CREATE VIEW invoker_view WITH (security_invoker = true) AS SELECT * FROM tasks;
   CREATE VIEW unguarded_view AS SELECT * FROM crops;
@@ -61,8 +74,14 @@ const SCHEMA = `
   CREATE VIEW ungranted_view AS SELECT * FROM stage_events;
   CREATE VIEW sealed_view AS SELECT * FROM sealed;
 
+  CREATE VIEW outside_view AS SELECT * FROM vault.secrets;
+  CREATE VIEW stacked_outside_view AS SELECT * FROM outside_view;
+  CREATE VIEW outside_invoker_view WITH (security_invoker = true) AS SELECT * FROM vault.secrets;
+  CREATE VIEW outside_private_view AS SELECT * FROM vault.secrets;
+
   GRANT SELECT ON leaking_view, invoker_view, unguarded_view TO anon, authenticated;
   GRANT SELECT ON ungranted_view, sealed_view TO authenticated;
+  GRANT SELECT ON outside_view, stacked_outside_view, outside_invoker_view TO authenticated;
   -- Held through membership rather than by name, which only has_table_privilege
   -- answers correctly.
   GRANT SELECT ON stacked_view TO reader;
@@ -75,12 +94,12 @@ async function wrongSchema(): Promise<PGlite> {
   return db;
 }
 
-describe('viewsThatBypassRowLevelSecurity', () => {
+describe('whatIsReachableThroughAView', () => {
   it('finds a view that runs as its owner over a guarded table', async () => {
     const db = await wrongSchema();
     try {
-      const found = await viewsThatBypassRowLevelSecurity(db);
-      expect(found.find((entry) => entry.view === 'leaking_view')).toEqual({
+      const { leaks } = await whatIsReachableThroughAView(db);
+      expect(leaks.find((entry) => entry.view === 'leaking_view')).toEqual({
         view: 'leaking_view',
         reaches: [
           { role: 'anon', withheld: [{ table: 'tasks', reasons: ['row level security'] }] },
@@ -98,10 +117,10 @@ describe('viewsThatBypassRowLevelSecurity', () => {
   it('finds a view that runs as its owner over a table the client may not select', async () => {
     const db = await wrongSchema();
     try {
-      const found = await viewsThatBypassRowLevelSecurity(db);
+      const { leaks } = await whatIsReachableThroughAView(db);
       // stage_events has row level security off, so the policy arm alone says
       // nothing about it and the missing grant is the whole of what withholds it.
-      expect(found.find((entry) => entry.view === 'ungranted_view')).toEqual({
+      expect(leaks.find((entry) => entry.view === 'ungranted_view')).toEqual({
         view: 'ungranted_view',
         reaches: [
           {
@@ -118,8 +137,8 @@ describe('viewsThatBypassRowLevelSecurity', () => {
   it('names both arms where both withhold the same table', async () => {
     const db = await wrongSchema();
     try {
-      const found = await viewsThatBypassRowLevelSecurity(db);
-      expect(found.find((entry) => entry.view === 'sealed_view')).toEqual({
+      const { leaks } = await whatIsReachableThroughAView(db);
+      expect(leaks.find((entry) => entry.view === 'sealed_view')).toEqual({
         view: 'sealed_view',
         reaches: [
           {
@@ -136,9 +155,9 @@ describe('viewsThatBypassRowLevelSecurity', () => {
   it('follows a view over a view down to the guarded table under both', async () => {
     const db = await wrongSchema();
     try {
-      const found = await viewsThatBypassRowLevelSecurity(db);
+      const { leaks } = await whatIsReachableThroughAView(db);
       // Reached only through role membership, and it names no table itself.
-      expect(found.find((entry) => entry.view === 'stacked_view')).toEqual({
+      expect(leaks.find((entry) => entry.view === 'stacked_view')).toEqual({
         view: 'stacked_view',
         reaches: [
           {
@@ -155,8 +174,8 @@ describe('viewsThatBypassRowLevelSecurity', () => {
   it('leaves alone a view that runs as whoever queried it', async () => {
     const db = await wrongSchema();
     try {
-      const found = await viewsThatBypassRowLevelSecurity(db);
-      expect(found.map((entry) => entry.view)).not.toContain('invoker_view');
+      const { leaks } = await whatIsReachableThroughAView(db);
+      expect(leaks.map((entry) => entry.view)).not.toContain('invoker_view');
     } finally {
       await db.close();
     }
@@ -165,8 +184,8 @@ describe('viewsThatBypassRowLevelSecurity', () => {
   it('leaves alone a view over a table the client can already read for itself', async () => {
     const db = await wrongSchema();
     try {
-      const found = await viewsThatBypassRowLevelSecurity(db);
-      expect(found.map((entry) => entry.view)).not.toContain('unguarded_view');
+      const { leaks } = await whatIsReachableThroughAView(db);
+      expect(leaks.map((entry) => entry.view)).not.toContain('unguarded_view');
     } finally {
       await db.close();
     }
@@ -175,8 +194,8 @@ describe('viewsThatBypassRowLevelSecurity', () => {
   it('leaves alone a view no client role can reach', async () => {
     const db = await wrongSchema();
     try {
-      const found = await viewsThatBypassRowLevelSecurity(db);
-      expect(found.map((entry) => entry.view)).not.toContain('private_view');
+      const { leaks } = await whatIsReachableThroughAView(db);
+      expect(leaks.map((entry) => entry.view)).not.toContain('private_view');
     } finally {
       await db.close();
     }
@@ -185,12 +204,66 @@ describe('viewsThatBypassRowLevelSecurity', () => {
   it('finds every leak and nothing else', async () => {
     const db = await wrongSchema();
     try {
-      const found = await viewsThatBypassRowLevelSecurity(db);
-      expect(found.map((entry) => entry.view)).toEqual([
+      const { leaks } = await whatIsReachableThroughAView(db);
+      expect(leaks.map((entry) => entry.view)).toEqual([
         'leaking_view',
         'sealed_view',
         'stacked_view',
         'ungranted_view',
+      ]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('refuses to certify a view that reads a table it cannot see', async () => {
+    const db = await wrongSchema();
+    try {
+      const { unassessable } = await whatIsReachableThroughAView(db);
+      expect(unassessable.find((entry) => entry.view === 'outside_view')).toEqual({
+        view: 'outside_view',
+        reachableBy: ['authenticated'],
+        outside: ['vault.secrets'],
+      });
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('carries the refusal down a view over a view', async () => {
+    const db = await wrongSchema();
+    try {
+      const { leaks, unassessable } = await whatIsReachableThroughAView(db);
+      // It names no table at all, so nothing about it is a leak, and the only
+      // honest answer about what it hands out comes from a schema not read here.
+      expect(unassessable.find((entry) => entry.view === 'stacked_outside_view')).toEqual({
+        view: 'stacked_outside_view',
+        reachableBy: ['authenticated'],
+        outside: ['vault.secrets'],
+      });
+      expect(leaks.map((entry) => entry.view)).not.toContain('stacked_outside_view');
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('certifies a view reading outside public with the rights of whoever queried it', async () => {
+    const db = await wrongSchema();
+    try {
+      const { unassessable } = await whatIsReachableThroughAView(db);
+      expect(unassessable.map((entry) => entry.view)).not.toContain('outside_invoker_view');
+    } finally {
+      await db.close();
+    }
+  });
+
+  it('refuses only the views a client can reach, and nothing else', async () => {
+    const db = await wrongSchema();
+    try {
+      const { unassessable } = await whatIsReachableThroughAView(db);
+      expect(unassessable.map((entry) => entry.view)).toEqual([
+        'outside_view',
+        'stacked_outside_view',
       ]);
     } finally {
       await db.close();
