@@ -574,9 +574,9 @@ function describeLeak(leak: ViewLeak): string {
 /**
  * Whether one gardener can see profile A's task through the named relation.
  *
- * Asked of the table and of the view over it by the two probes below, because
- * the whole point of the pair is that they are the same question and had two
- * different answers.
+ * Asked of the table and of the view over it by `probeRowLevelSecurity` below,
+ * because the whole point of the pair is that they are the same question and
+ * had two different answers.
  *
  * @param db - The probe database.
  * @param relation - The table or view to read it through.
@@ -771,12 +771,18 @@ function describeRefusal(refused: UnassessableView): string {
  * that nothing depends on anything this cannot model, on a run where a view
  * demonstrably did and a proven leak had taken it out of the refusals.
  *
+ * And then a numerator counting the views the sweep reached against a denominator
+ * counting every view there is, so a green run on the current tree read
+ * `judged 0 of 1 view in public` with nothing anywhere saying where the one went.
+ *
  * Every one of those was a hand-written sentence that stopped being true when the
- * sweep moved underneath it, so rewording is what invites the fifth. This states
+ * sweep moved underneath it, so rewording is what invites the sixth. This states
  * the finished classification and nothing else: the numbers come off a sweep that
- * has already answered for every view it reached, and the four lists it publishes
- * account for all of them, so no branch can add to a count after the sentence is
- * built and no adjective is left carrying a claim.
+ * has already answered for every view it reached, one figure per bucket, and
+ * `reachedEveryView` is what holds those buckets to `views` rather than a
+ * sentence promising they do. So no branch can add to a count after the sentence
+ * is built, no view falls outside every figure in it, and no adjective is left
+ * carrying a claim.
  *
  * @param sweep - What the sweep found, and how much it covered.
  * @returns The clause naming what was examined and what was left unmodelled.
@@ -787,7 +793,8 @@ function viewsExamined(sweep: ViewSweep): string {
   return [
     `judged ${String(sweep.judged.length)} of ${String(total)} ${total === 1 ? 'view' : 'views'} in public`,
     `${String(overAGap)} of them over a dependency it could not model`,
-    `and refused ${String(sweep.unassessable.length)} it could not judge whole`,
+    `refused ${String(sweep.unassessable.length)} it could not judge whole`,
+    `and passed over ${String(sweep.passedOver.length)} that can hand out nothing`,
   ].join(', ');
 }
 
@@ -873,16 +880,20 @@ function everyJudgedViewCouldBeJudgedWhole(sweep: ViewSweep): ProbeResult {
 }
 
 /**
- * The same guarantee `probeRowLevelSecurity` measures, read through the view
- * rather than through the table.
+ * The question `probeRowLevelSecurity` asks of `task_view` by name, asked of
+ * every view in `public` instead.
  *
- * Both halves are required and the second is the one that matters most. Turning
- * `security_invoker` on makes a view obey the policies under it, and a policy
- * that does not grant a gardener their own rows would turn a leak into a
- * lockout, which is a worse failure than the one being closed and a silent one:
- * a read that succeeds and returns nothing looks exactly like an empty garden.
- * So the sweep is measured beside a gardener reading their own task through the
- * very same view.
+ * The two are different claims and both are wanted. That one reads one task
+ * through one view four times over and is the acceptance test for
+ * `0048_a_view_obeys_the_policies_under_it.sql`: it names the view, it names
+ * the row, and it would fail if the migration were taken away again. It says
+ * nothing whatever about the second view somebody writes tomorrow, because a
+ * probe that names a relation can only ever speak for that relation.
+ *
+ * This names none, for the reason `left-behind.ts` names no table. It asks the
+ * catalogue which views exist, which client roles may select from them, and
+ * what each of them reads, so a view added after today is swept on the day it
+ * is added rather than on the day somebody remembers to write a probe for it.
  *
  * The sweep's two answers are reported as two probes rather than one, so a run
  * that fails says which of them failed: rows are handed out, or a view could not
@@ -892,15 +903,7 @@ async function probeViewRights(db: PGlite): Promise<ProbeResult[]> {
   await asOwner(db);
   const sweep = await whatIsReachableThroughAView(db);
 
-  const strangerSaw = await taskAVisibleTo(db, 'task_view', PROFILE_B);
-  const ownerSaw = await taskAVisibleTo(db, 'task_view', PROFILE_A);
-
-  return [
-    noViewHandsOutMoreThanItsReaderHolds(sweep),
-    everyJudgedViewCouldBeJudgedWhole(sweep),
-    counted('task_view: profile B reads profile A task', 'rejected', strangerSaw),
-    counted('task_view: profile A reads its own task', 'allowed', ownerSaw),
-  ];
+  return [noViewHandsOutMoreThanItsReaderHolds(sweep), everyJudgedViewCouldBeJudgedWhole(sweep)];
 }
 
 /** The two check constraints the typed actor added. */

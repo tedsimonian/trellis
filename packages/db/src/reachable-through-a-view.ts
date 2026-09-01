@@ -277,6 +277,35 @@ export interface UnassessableView {
 }
 
 /**
+ * Why nothing was asked of a view, in the words the report prints.
+ *
+ * Both are reasons the view can hand out nothing this could object to, and they
+ * are kept apart because they say different things about the schema: one is a
+ * view written correctly, and the other is a view nobody outside the database
+ * can reach at all.
+ */
+export type PassedOverReason = 'it runs with invoker rights' | 'no client role may select from it';
+
+/**
+ * A view the sweep asked nothing of, and why.
+ *
+ * It exists so the pass sentence can account for every view in `public` rather
+ * than for the ones it happened to judge. `task_view` is exactly this case on
+ * the current tree: `0048_a_view_obeys_the_policies_under_it.sql` made it run
+ * with invoker rights, so it is passed over, and without this list a green run
+ * read `judged 0 of 1 view in public` with nothing anywhere saying where the one
+ * went. The numerator counted the views the sweep reached and the denominator
+ * counted every view there is, which is the same overclaiming defect the message
+ * has already been corrected for four times, told the other way round.
+ */
+export interface PassedOverView {
+  /** The view's name in `public`. */
+  readonly view: string;
+  /** Why nothing was asked of it. */
+  readonly reason: PassedOverReason;
+}
+
+/**
  * What one sweep of the views in `public` found, and how much of `public` it
  * really covered.
  *
@@ -295,6 +324,8 @@ export interface ViewSweep {
   readonly leaks: readonly ViewLeak[];
   /** Views the sweep refuses to certify because it cannot judge them whole. */
   readonly unassessable: readonly UnassessableView[];
+  /** Views nothing was asked of, each carrying why, sorted. */
+  readonly passedOver: readonly PassedOverView[];
   /**
    * The views it answered for anyway, because a proven leak beat a gap under
    * them, sorted.
@@ -303,8 +334,13 @@ export interface ViewSweep {
    * `unassessable` however much of what it reads went unmodelled, and a sentence
    * counting that list alone would say nothing at all depends on anything this
    * cannot model while one demonstrably does. This is the rest of that
-   * classification, so the four lists together account for every view the sweep
-   * reached and a message built from them can be no wider than the answer.
+   * classification, and it is a second reading of views already in `judged`
+   * rather than a bucket of its own.
+   *
+   * `judged`, `unassessable` and `passedOver` are the buckets, every view in
+   * `views` lands in exactly one of them, and `reachedEveryView` is what holds
+   * that rather than this sentence. So a message built from these counts can be
+   * neither wider nor narrower than the answer.
    */
   readonly judgedWithSomethingUnmodelled: readonly string[];
 }
@@ -800,6 +836,57 @@ function reachesOf(
 }
 
 /**
+ * Whether the sweep put every view in `public` into exactly one bucket.
+ *
+ * `judged`, `unassessable` and `passedOver` are those buckets, and this is the
+ * arithmetic that says so, kept as a function rather than as a sentence in a
+ * docblock because a sentence is what has already stopped being true four times
+ * as the sweep moved underneath it. `judgedWithSomethingUnmodelled` is
+ * deliberately not one of the three: it is a second reading of views already in
+ * `judged`, so counting it here would count those twice.
+ *
+ * A caller states a figure per bucket, so a run where this is false is a run
+ * whose pass sentence has views on neither side of it, which is the overclaiming
+ * defect stated the other way round.
+ *
+ * @param sweep - A finished sweep.
+ * @returns Whether the three buckets account for every view exactly once.
+ */
+export function reachedEveryView(sweep: ViewSweep): boolean {
+  const counted = [
+    ...sweep.judged,
+    ...sweep.unassessable.map((refused) => refused.view),
+    ...sweep.passedOver.map((skipped) => skipped.view),
+  ];
+  return counted.length === sweep.views.length && new Set(counted).size === sweep.views.length;
+}
+
+/**
+ * Why the sweep asks nothing of a view, or null where it has to ask.
+ *
+ * Both answers are a view that can hand out nothing this could object to. One
+ * runs with the rights of whoever queried it, so whatever withholds a relation
+ * from that caller still applies through the view. The other is one no client
+ * role may select from at all, so no client reaches it to be handed anything.
+ *
+ * The reason travels rather than being dropped, because the pass sentence has to
+ * account for every view in `public` and a view counted in the denominator and
+ * nowhere in the numerator is a figure a reader cannot close.
+ *
+ * @param runsAsInvoker - Whether the view reads its tables as whoever queried it.
+ * @param reachableBy - The client roles that may select from it.
+ * @returns Why it is passed over, or null where it must be judged.
+ */
+function passedOverBecause(
+  runsAsInvoker: boolean,
+  reachableBy: readonly string[],
+): PassedOverReason | null {
+  if (runsAsInvoker) return 'it runs with invoker rights';
+  if (reachableBy.length === 0) return 'no client role may select from it';
+  return null;
+}
+
+/**
  * Which of the three answers one view earns, given both readings of it.
  *
  * A proven leak wins, so a view that hands out rows and also depends on
@@ -857,7 +944,9 @@ function verdictFor(
  * passed over because they can hand out nothing this could object to. One runs
  * with the rights of whoever queried it, so whatever withholds a relation from
  * that caller still applies through the view. The other is one no client role
- * may select from at all.
+ * may select from at all. Each is recorded in `passedOver` carrying which of the
+ * two it was, rather than being dropped, so a caller's own sentence can account
+ * for every view in `public` instead of only for the ones it had to judge.
  *
  * A view the sweep could not prove anything about, because it depends on
  * something the walk cannot model, is reported as un-assessable rather than
@@ -868,10 +957,14 @@ function verdictFor(
  * Both halves of the answer fail the run.
  *
  * A view is counted as judged only once that whole classification is settled and
- * the sweep answered for it, so the two passed over above and any it refused are
- * all outside the count. A caller reporting a pass therefore states a figure
- * taken from the finished answer, which is the only kind that cannot claim more
- * of `public` than was really covered.
+ * the sweep answered for it, so the ones passed over and any it refused are
+ * outside that count and inside their own. A caller reporting a pass therefore
+ * states a figure taken from the finished answer, which is the only kind that
+ * cannot claim more of `public` than was really covered.
+ *
+ * `judged`, `unassessable` and `passedOver` partition `views`, and
+ * `reachedEveryView` is what says so, so a sentence built from those three
+ * counts leaves no view unaccounted for in either direction.
  *
  * @param db - The database to measure, built from the migrations.
  * @returns What was covered, the leaks and the refusals, each sorted by view.
@@ -888,10 +981,15 @@ export async function whatIsReachableThroughAView(db: PGlite): Promise<ViewSweep
   const judged: string[] = [];
   const leaks: ViewLeak[] = [];
   const unassessable: UnassessableView[] = [];
+  const passedOver: PassedOverView[] = [];
   const overAGap: string[] = [];
   for (const [view, runsAsInvoker] of invoker) {
     const reachableBy = rolesThatReach(view, mayRead);
-    if (runsAsInvoker || reachableBy.length === 0) continue;
+    const skipped = passedOverBecause(runsAsInvoker, reachableBy);
+    if (skipped !== null) {
+      passedOver.push({ view, reason: skipped });
+      continue;
+    }
     const sources = sourcesBehind(view, reads);
     const reaches = reachesOf(view, tablesFrom(sources, reads), known, mayRead);
     const verdict = verdictFor(view, reaches, reachableBy, unmodelledFrom(sources, reads));
@@ -905,6 +1003,7 @@ export async function whatIsReachableThroughAView(db: PGlite): Promise<ViewSweep
     judged: sorted(judged),
     leaks: byView(leaks),
     unassessable: byView(unassessable),
+    passedOver: byView(passedOver),
     judgedWithSomethingUnmodelled: sorted(overAGap),
   };
 }

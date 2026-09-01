@@ -2,6 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
+  reachedEveryView,
   runsWithInvokerRights,
   whatIsReachableThroughAView,
   type ViewSweep,
@@ -414,10 +415,36 @@ describe('whatIsReachableThroughAView', () => {
       'ungranted_view',
       'unguarded_view',
     ]);
-    // And the one it answered for over a gap is recorded, so the four lists
-    // account for every view it reached and a sentence built from them cannot
-    // say nothing was left unmodelled while this one was.
+    // And the one it answered for over a gap is recorded, so the sentence
+    // cannot say nothing was left unmodelled while this one was.
     expect(judgedWithSomethingUnmodelled).toEqual(['both_view']);
+  });
+
+  it('says why it asked nothing of the views it passed over', () => {
+    const { passedOver } = sweep;
+    // Recorded rather than dropped, because a caller states one figure per
+    // bucket and a view in none of them is a figure the reader cannot close.
+    // Which of the two reasons it was matters: the first is a view written
+    // correctly and the second is one nobody outside the database can reach.
+    expect(passedOver).toEqual([
+      { view: 'invoker_view', reason: 'it runs with invoker rights' },
+      { view: 'outside_invoker_view', reason: 'it runs with invoker rights' },
+      { view: 'outside_private_view', reason: 'no client role may select from it' },
+      { view: 'private_view', reason: 'no client role may select from it' },
+      { view: 'sequence_invoker_view', reason: 'it runs with invoker rights' },
+    ]);
+  });
+
+  it('puts every view in exactly one bucket', () => {
+    // The invariant the pass sentence rests on, held as arithmetic rather than
+    // as a docblock sentence, because a sentence is what stopped being true
+    // five times as the sweep moved underneath it. Stated here over a schema
+    // that really exercises all three buckets, which the real migrations, with
+    // one view and nothing to judge, cannot.
+    expect(sweep.judged).toHaveLength(8);
+    expect(sweep.unassessable).toHaveLength(5);
+    expect(sweep.passedOver).toHaveLength(5);
+    expect(reachedEveryView(sweep)).toBe(true);
   });
 });
 
