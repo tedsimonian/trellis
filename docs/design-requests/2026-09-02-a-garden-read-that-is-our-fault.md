@@ -64,6 +64,12 @@ So a shape nobody has modelled keeps the press rather than acquiring a dead end 
 
 `never_delivered` is what is left, which is a reply no database wrote: the one this client answers with at status 0 and an empty code, and a gateway's own page, which carries a status and no code because its body is not PostgREST's error shape.
 
+**`no_forecast` is one fault raised by two unlike causes too, and its sentence is true of one of them and false of the other.**
+`forecastOf` in `apps/app/src/garden/restore.ts` claims that fault for anything `readForecast` throws, and `readOpenMeteo` in `packages/open-meteo` throws once its three attempts have all blinked.
+So the phone being out of range and Open-Meteo itself being down arrive as the same fault, and the sentence under section 4 keeps _back in range_ on the argument that a forecast is fetched over the network.
+That argument covers the phone's own network and not the other cause: on a host outage the garden was read, the phone has signal, and the sentence blames the gardener's own location for somebody else's server, which is the class of false blame this whole change exists to remove.
+The design system is asked for one of two things, and this branch settles neither: a sentence true of both causes, or a ruling that the two should be told apart at all, which would be a seventh fault rather than a rewording.
+
 `nothing_there` is the captain's own fault of 1 September: `climate_cells` answered HTTP 200 with nought rows and no error at all, which is what a table with row level security on and no policy behind it does.
 A grant or a policy that answers with a refusal rather than with silence is the same class of cause landing on `refused` instead, which is why that one has to reach `disagrees` too.
 

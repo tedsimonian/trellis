@@ -811,6 +811,16 @@ export const COULD_NOT_REACH_HEADING = 'I could not reach your garden.';
  * by Node, and the two programs are kept apart on purpose. They are in the order
  * `GARDEN_READ_CASES` declares, so the two lists can be read against each other.
  *
+ * What reads them against each other is `read-failure.test.ts` in that same
+ * directory, which imports this list and compares it against the heading of
+ * every case there is. So this axis is held as well now, by a different thing
+ * than the one below it: that one is held by watching the whole set rather than
+ * whichever of it a stub session reaches today, and this one by a test that
+ * fails on a heading reworded on either side, on a case added, and on one taken
+ * away. It is made from the app's side because that is the one program that can
+ * hold both, and this file imports nothing at all, so reading it from there
+ * costs the app one data file and costs this harness nothing.
+ *
  * All four are watched for, because a fall-through reaches whichever of them the
  * real read's own fault decides. The harness signs in against a stub session no
  * real project can decode, so the reply that comes back is a 401 carrying
