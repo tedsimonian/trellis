@@ -404,12 +404,15 @@ Hand-running `supabase db push` around it would have been weakening a check to m
 `pnpm db:drift` then reported that project level at all 49 migrations.
 **The fix takes no privilege away from anybody**, which is what made applying it to a live project safe: the grant to `anon` is left where it is and becomes inert, because `current_profile_id()` answers null for a caller with no session and the policy then matches no row.
 `authenticated` already holds SELECT on `tasks` from `0006` and `trellis_app` holds that plus `tasks_engine_all`, so both read through the view exactly what they read through the table, and `apps/engine` connects as `service_role`, which bypasses row level security outright.
-**Turning the policies on is how a leak becomes a lockout, and that is the half worth checking.**
+**Turning the policies on is how a leak becomes a lockout, so both halves are measured rather than one.**
 A view that obeys the policies is only correct if the policies grant a gardener their own rows, and a read that succeeds and returns nothing looks exactly like an empty garden, which is the failure `data/trellis-garden-unreachable-after-signin/report.md` is about.
-`tasks_owner_read` is that policy, and `probeRowLevelSecurity` already measures it on the table: profile A reads its own task and profile B does not.
-The view reads what the table reads once it runs as its invoker, which is what `0048` makes it do.
-**Nothing this repository runs could see the leak, which is why it stood from `0005` until now.**
-`pnpm db:verify` builds its database from the same migrations, so the fault was present there too and every probe it ran stayed green; `pnpm db:drift` reports only what a hosted project lacks against the repository, and the repository was what was wrong; and measuring the table proves nothing about the view, because the policy on `tasks` is real and answers correctly to anybody who reads the table.
+So `probeRowLevelSecurity` in `packages/db/src/probes.ts` reads one task four times over, as its owner and as a stranger, through `tasks` and through `task_view`, and the two readings of the view are this migration's own acceptance test.
+**They bite, and that is proved by taking the migration away rather than by reasoning about it.**
+With `0048` held back and nothing else changed, `pnpm db:verify` answers 371 of 372 and exits non-zero, and the one that fails is `RLS: profile B reads profile A task through task_view`, which reads a row it may not while the table's own two readings beside it both pass.
+That is the same way `probeInertGrants` was proved against `0047`, and the pass beside the failure is the whole argument for measuring the view: the table was never what was wrong.
+**Nothing this repository ran could see the leak, which is why it stood from `0005` until now.**
+`pnpm db:verify` builds its database from the same migrations, so the fault was present there too and every probe it then ran stayed green; `pnpm db:drift` reports only what a hosted project lacks against the repository, and the repository was what was wrong; and measuring the table proves nothing about the view, because the policy on `tasks` is real and answers correctly to anybody who reads the table.
+The four readings above close that for `task_view` and for nothing else: a second view created without `security_invoker` tomorrow would be as invisible as this one was, and a sweep that finds one is a guard rather than a probe and is separate work.
 
 **What the gardener already has is a table of its own, `planting_supply_marks`.**
 `0028_what_the_gardener_already_has.sql`, keyed on the plant and the supply together, written only through `set_supply_mark`.
