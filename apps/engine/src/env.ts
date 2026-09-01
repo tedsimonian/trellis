@@ -38,8 +38,11 @@ const engineEnvSchema = z.object({
    * on go silent with nothing raised. Optional and passed straight through is
    * the only shape that is honest about both.
    *
-   * It is not `EXPO_TOKEN`. That one belongs to a robot account on a different
-   * Expo organisation and is what `expo` and `eas` authenticate as.
+   * It is not `EXPO_TOKEN`, and `EXPO_TOKEN` is not what `expo` and `eas`
+   * authenticate as either. The one in `.env` is a robot called
+   * `trellis-claude` that authenticates and is authorized on nothing; the
+   * working credential is the `Hostinger VPS` robot that the shell already
+   * exports from `~/.config/expo/token`.
    */
   EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
 });

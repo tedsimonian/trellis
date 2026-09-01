@@ -710,6 +710,9 @@ else
   open_url "https://expo.dev/settings/access-tokens"
   step "Create a personal access token and copy it."
 fi
+note "This is recorded for a machine that has no shell of yours to read."
+note "Nothing loads it into the process, and eas on this machine authenticates"
+note "as whatever your own shell exports, which is not this value."
 ask_secret EXPO_TOKEN "Expo access token (blank to skip):"
 if [ -n "${EXPO_TOKEN:-}" ]; then write_env EXPO_TOKEN "$EXPO_TOKEN"; fi
 pause
