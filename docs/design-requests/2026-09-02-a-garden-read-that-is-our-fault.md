@@ -48,7 +48,7 @@ It is a reply the database itself wrote, and what separates it from `refused` is
 
 **Keeping the control is the rule and taking it away is the exception, which has to be argued for by name.**
 Firstmate settled that on 2 September 2026, after the boundary between the two had moved three times in three days and each move rescued another shape from the wrong side of it.
-`refused` is the list of reasons a reply may lose the press, and it holds a permission or policy refusal, with Postgres's own `42501` at 403 at its centre, and a request PostgREST will not accept at all, which is its `PGRST100` family.
+`refused` is the list of reasons a reply may lose the press, and it holds a permission or policy refusal, with Postgres's own `42501` at 403 at its centre, and a request PostgREST will not accept at all, which is its `PGRST1` family.
 Both are answers about the request rather than about the moment it arrived, so pressing again re-runs the same read against the same answer, and both reach `disagrees` and draw no control.
 
 `not_ready` is every other reply the database writes, modelled or not: `PGRST002` for a schema cache that has not loaded and `PGRST003` for a pooler that could not hand over a connection, both at 503, `PGRST301` at 401 for a session this client refreshes on its own, `PGRST205` and `PGRST202` at 404 for a table or a function the schema cache has not caught up with, and any shape nobody here has seen.

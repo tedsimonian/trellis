@@ -3895,9 +3895,10 @@ Text cannot tell a band with a boundary and a mark from a coloured rectangle wit
 It is a staleness guard rather than a measurement: what a picture is judged on is measured off the picture, and this only refuses a capture taken against a bundle Metro cached before the change.
 
 **A signed-in surface either holds the seeded season or names what the read of the garden answered.**
-Those are one gate rather than two: the app asks the database for a garden wherever the device holds none, and the harness's session is a stub no real project can decode, so a surface that withholds the season and names no answer draws "I could not reach your garden." where its own screen belongs.
+Those are one gate rather than two: the app asks the database for a garden wherever the device holds none, and the harness's session is a stub no real project can decode, so a surface that withholds the season and names no answer draws the garden-read failure screen where its own screen belongs.
 That took all eighteen onboarding pairs off the comparison for a day on 18 August 2026, because the run then waited its whole ten-minute deadline out on the first of them and failed, taking the rest with it.
 `readsTheRealDatabase` in `tools/visual-harness/src/surfaces.ts` is the rule and `surfaces.test.ts` runs it over the catalogue, so the next omission is a failed test rather than a lost day; `GARDEN_OUT_OF_REACH_SCREEN` in `ready.ts` is the second half, which ends such a wait in seconds and names the two files to fix.
+It watches every heading that screen can draw rather than one of them, because which one a fall-through reaches is decided by the fault the real read met; `GARDEN_OUT_OF_REACH_HEADINGS` in `surfaces.ts` is that set, and `garden/read-failure.test.ts` is what holds it against the app's own copy.
 `apps/app/src/garden/restore.harness.ts` is keyed on the read's own three answers so a fourth cannot be added without covering it.
 
 **Neither command belongs in `ci.yml`.**
