@@ -94,12 +94,22 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * worse than a blank frame: a reader who has started a sentence has to start it
  * again.
  *
- * **A face that will not load throws.** There is no error boundary over this on
- * purpose. A bundled asset that cannot be registered is a build defect, not a
- * state a running app can recover into, and the only alternative is to draw
- * narrative text in a substituted serif, which is the failure that is invisible
- * on iOS. A crash in a development build says what happened; a substitution says
- * nothing.
+ * **A face that will not load throws, and the throw is right.** A bundled asset
+ * that cannot be registered is a build defect, not a state a running app can
+ * recover into, and the only alternative is to draw narrative text in a
+ * substituted serif, which is the failure that is invisible on iOS. A
+ * substitution says nothing.
+ *
+ * **What has changed since 1 September 2026 is what catches it.** This comment
+ * used to say there was no error boundary over this on purpose, and that a
+ * crash in a development build says what happened. The first half was true of
+ * the whole app and the second was true of the wrong build: the copy on the
+ * captain's handset is not a development build, so a throw there drew nothing,
+ * said nothing and left the log behind a cable. It stopped at launch that way
+ * on 29 August 2026 and nobody could tell from the phone what had happened. So
+ * the captain changed the posture, and `CrashBoundary` in `crash/boundary.tsx`
+ * now stands outside this gate and draws what was thrown. The throw is still the
+ * right answer here; it is simply no longer a silent one.
  *
  * @param props.children - Everything that may be drawn once the faces are there.
  * @returns The children, or the canvas while the faces are being registered.

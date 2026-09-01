@@ -1,6 +1,7 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useNavigationRail } from '../layout/use-width';
+import { STATUS_BAR_STRIP } from './status-strip';
 
 /**
  * The clear space the app keeps at the two edges the phone can take.
@@ -49,23 +50,6 @@ import { useNavigationRail } from '../layout/use-width';
  * it keeps it: `HeadStrip` in `app.tsx` for the two surfaces the navigator does
  * not lay out, and `sceneStyle` on the tab navigator for the rest.
  */
-
-/**
- * The strip every screen card is drawn under, in dp.
- *
- * `.statusbar` in the design system's shared stylesheet is `height: 34px`, and
- * every screen card puts one over the screen. It is the least the app may sit
- * from the top of the glass, and it is a floor rather than an addition: where
- * the phone reserves more, such as a punch-hole camera or a status bar the
- * gardener has brought back, the phone's own figure stands.
- *
- * **The captain settled who keeps this on 17 August 2026**, which
- * `docs/design-requests/2026-08-14-running-full-screen.md` item 1 records: the
- * navigation rail reclaims the strip and screen content keeps it. The system
- * has still never drawn a screen with the bars hidden, so the figure itself is
- * read off `.statusbar` rather than stated for this configuration.
- */
-const STATUS_BAR_STRIP = 34;
 
 /**
  * Whatever the phone reserved at the bottom of the glass, on its own.

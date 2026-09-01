@@ -41,6 +41,9 @@
     // Compiles a probe through the Babel preset Metro loads, for the same
     // reason and in the same place: Node, at build time, not on the device.
     "react-compiler.test.ts",
+    // Puts `index.ts` itself through that same preset, to prove the entry loads
+    // the app on demand rather than through a hoisted import. Node too.
+    "entry-defers-the-app.test.ts",
     // Reads this very file off disk, so it runs in Node beside the others.
     "tsconfig-include.test.ts",
     // Reads the app's own source off disk to prove the visual harness reaches

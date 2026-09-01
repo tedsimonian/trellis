@@ -227,26 +227,36 @@ There were two long-lived branches with an environment each until 31 August 2026
 The second branch was merged into `main` and deleted on GitHub, keeping both histories; the Vercel custom environment it deployed to was deleted along with its five credentials and the domain `trellis-engine-dev.tedsimonian.dev`; and the EAS build profile, channel and update branch that carried its name went with it.
 So there is nothing left to promote between, and everything this product ships is production.
 
-**Three build profiles in `apps/app/eas.json`, and one of them ships.**
+**Four build profiles in `apps/app/eas.json`, and one of them ships.**
 
-| Profile       | What it is                                               | EAS environment | Channel       |
-| ------------- | -------------------------------------------------------- | --------------- | ------------- |
-| `production`  | The store shape, an app bundle. The only thing shipped.  | `production`    | `production`  |
-| `development` | The dev client a maintainer installs to attach to Metro. | `development`   | `development` |
-| `e2e-test`    | The throwaway APK the Maestro flows drive.               | `preview`       | none          |
+| Profile       | What it is                                                 | EAS environment | Channel       |
+| ------------- | ---------------------------------------------------------- | --------------- | ------------- |
+| `production`  | The store shape, an app bundle. The only thing shipped.    | `production`    | `production`  |
+| `internal`    | The real app as an APK, installed by hand by a maintainer. | `preview`       | `internal`    |
+| `development` | The dev client a maintainer installs to attach to Metro.   | `development`   | `development` |
+| `e2e-test`    | The throwaway APK the Maestro flows drive.                 | `preview`       | none          |
 
 A production build starts itself on a push to `main`; see "Shipping a build happens on a merge".
+Nothing starts an `internal` one, and `.eas/workflows/internal-android.yml` declares `workflow_dispatch` alone.
+
+**`internal` is the one route from this repository to the real app in somebody's hand, and it is there because deleting the last one was invisible.**
+Built on 1 September 2026, after the build on the captain's handset crashed on launch and there was no way to replace it.
+The collapse of 31 August took a profile called `develop` with the branch it was named for, and each of the three that were left refuses this job for a reason of its own: `development` is a shell that fetches its bundle off a maintainer's laptop, so it is no use to anybody not on that network; `e2e-test` carries `withoutCredentials`, so EAS signs it with a debug key and Google matches the signing certificate, which means sign-in cannot work in it however correct the code is; and `production` is an app bundle, which a phone cannot sideload at all.
+So it is the real app with the project keystore, distributed internally as an APK, and it is named for what it is rather than for a branch, because a profile named after a branch is a profile that disappears when the branch does.
+It reads the `preview` environment, which is the filled one, and it carries a channel of its own: a channel is baked into the binary and each is linked to the update branch of its own name, so sharing `production`'s would put a store release on a maintainer's test build and a maintainer's fix on every gardener's phone.
+`autoIncrement` is on it for the reason it is on `production`, and both draw the one remote counter `appVersionSource: remote` keeps on EAS.
 
 **The EAS environment is a store of values rather than a build**, which is why one of them still reads `preview`.
 It is where the app's public values are read from, and EAS gives every project three: `development`, `preview` and `production`.
 Naming a fourth is an Enterprise or Production plan feature this project does not use.
-`preview` held the retired lane's values until 31 August 2026 and holds the `e2e-test` profile's alone now, filled from the same `.env` the `development` environment is filled from.
+`preview` held the retired lane's values until 31 August 2026 and holds the `e2e-test` and `internal` profiles' now, filled from the same `.env` the `development` environment is filled from.
+That is also the measurement that chose it for `internal`: the three required public values were read straight out of the APK on the captain's handset on 31 August 2026 and each matched what `preview` holds, so it is the environment known to produce an app that runs rather than the one that looks right.
 `apps/app/eas.json` says the same thing where somebody changing a profile will read it.
 
 **EAS holds fewer of those names than this table does, and the reading is dated.**
 Checked on 29 August 2026 with `pnpm eas channel:list`, `pnpm eas branch:list` and `pnpm eas build:list`, all three read-only, and not re-checked since.
 EAS held two channels, `development` and `preview`, and two update branches, `development` with nothing published to it and `preview` carrying every update group there is.
-So the `production` channel did not exist there, and neither did an update branch of that name.
+So the `production` channel did not exist there, and neither did an update branch of that name; the same is true of `internal`, which was declared on 1 September 2026 and has never been built.
 The build list said why: no build had ever run on the `production` profile, and the most recent build of any kind was `72715cc3-1b09-47dd-94e4-eaa7c273c545` of 22 August 2026, which named the profile and channel `preview` and errored anyway.
 That is the same build "A prebuild artefact does not move the fingerprint today" below reads for its `Runtime version mismatch`, and it was the last thing to reach EAS from here.
 **None of that is a defect and nothing here is to be renamed for it**: EAS makes a channel and an update branch on the first build and the first update that name one, so both appear the first time the production pipeline runs.
@@ -1096,6 +1106,25 @@ No code reaches the surface, and `voice-rules.html` bans _error_, _invalid_ and 
 It is one function rather than a reporter, because nothing collects anything off a handset yet.
 `writeGarden` in `apps/app/src/onboarding/publish.ts` is the first caller and it logs on its way out rather than at the call site, because the call site is where the reason was dropped for four days; that module also records what the app deliberately does not say on screen and which design request is waiting on an answer.
 
+**A launch that goes wrong says what went wrong, and it takes three layers to cover the load.**
+`apps/app/src/crash/` is the whole of it and the captain asked for it on 1 September 2026, after the build on their handset crashed on launch and said nothing at all: there was no screen, no log a maintainer could reach and no way to tell an environment fault from a native one, so the diagnosis was reading the shipped APK by hand.
+**An error boundary on its own would not have covered it**, which is the sentence the whole shape rests on: `apps/app/index.ts` does real work before React exists, so a module body under the app throwing kills the launch at a point no boundary is running.
+So the three layers are the entry, the boundary and the runtime, and each catches what the ones beside it cannot.
+`rootComponent` in `apps/app/src/boot.ts` wraps the load, so a throw there registers a root component that draws the crash instead of the app, and something is always registered.
+`CrashBoundary` in `crash/boundary.tsx` stands outside `ThemeProvider`, `SafeArea` and `BundledFontGate` alike in `app.tsx`, because each of those is a thing that can throw and a boundary inside one cannot catch it.
+`watchForFatalCrashes` in `crash/fatal.ts` takes over the runtime's global handler for whatever reaches neither, and a fatal error stops there rather than being passed on, because React Native's own handler calls the native reporter and a release build closes.
+It reads the handler off `globalThis` rather than naming `ErrorUtils`, so a runtime without the polyfill simply has no third layer instead of the guard becoming the crash.
+
+**Nothing about a crash leaves the handset, and that is a decision rather than an absence.**
+No network call, no crash reporter, no analytics event, not now and not behind a flag; `apps/app/src/log.ts` still gets the stack, so `adb logcat` reads it exactly as before.
+The screen states what was thrown, where it stopped and which build is drawing it, every line of it selectable so the captain can copy it out by hand.
+`crash/build.ts` reads the build identity behind its own `try` and through a deferred `require`, because a native module's module body is one of the things that can be what threw.
+
+**The crash screen cannot use the design system's own machinery, and every departure is written down.**
+`crash/crash-screen.tsx` restates `.card.ruled.late` out of `@trellis/design-tokens` rather than drawing `FailureCard`, reads the palette off `useColorScheme()` rather than `ThemeProvider`, keeps a flat head strip rather than the safe-area insets, and draws text steps alone and never a display step.
+That last one is load bearing rather than taste: a display step names the bundled serif, and one of the things this screen exists to survive is `BundledFontGate` throwing, so a heading in the serif would be a crash screen that cannot draw itself.
+`docs/design-requests/2026-09-01-the-app-could-not-start.md` stages all four departures and the five strings, because the design system draws no such screen.
+
 **The task detail view is a screen pushed over the Tasks tab, never a fifth destination.**
 `apps/app/src/screens/task-detail-screen.tsx` is reached by tapping the card on the day and left by the back control in its own bar, and the tab bar is not drawn while it is up.
 `apps/app/src/day/detail.ts` decides everything on it, and the figures table is the part worth knowing: each row comes from a dotted path the generator cited in `justification.crop_fields`, read out of the curated record behind that job, so a figure the record does not publish or that its own basis says is counted from somewhere else is absent rather than estimated.
@@ -1551,6 +1580,20 @@ Measured on 24 August 2026 against `@expo/fingerprint@0.20.9`: the hash was `805
 Build `72715cc3-1b09-47dd-94e4-eaa7c273c545` failed on `Runtime version mismatch` on 22 August 2026 and its diff named exactly that, and on these figures that directory cannot have been what differed; what really differed is still open.
 The candidate nobody has ruled out is the resolved Expo config, because `app.config.ts` builds it from the repository `.env`, which is gitignored and so reaches no worker, while on EAS the same values come from the `preview` environment; that is a hypothesis rather than a measurement, and `pnpm app:env:push` is what keeps the two halves the same.
 
+**`eas.json` is a fingerprint source, so adding a build profile orphans every installed build from every future update.**
+Measured on 1 September 2026 with `pnpm eas fingerprint:generate --platform android --json`, which names its sources: `eas.json` is in that list, beside `build-env.ts`, `.gitignore`, `src/env-contract.ts`, `src/build-identity.ts`, `packages/design-tokens/src/generated/tokens.ts` and the brand rasters.
+Adding the `internal` profile took the android fingerprint from `de9bd4338eb02a008b7d2e9cc03763ebc52ac2dc` to `183c07fd84a2562967abf8786031301a04981af0`, on trees differing in nothing else.
+**A workflow file is not a source**: adding `.eas/workflows/internal-android.yml` to that same tree moved the reading not at all.
+So a change to `eas.json` is a native change however purely JavaScript the rest of the branch is, and it has to be planned for as one: the next build is a build rather than an update, and every handset already out there stops receiving updates until it takes that build.
+That is what makes the reading below worth taking before assuming an update will reach anybody.
+
+**A build already installed can be orphaned by the trunk without anybody deciding to, and `pnpm eas fingerprint:compare --build-id <id>` is what says so.**
+It reads the fingerprint recorded on a real build and names the sources that differ from this tree's, which is a stronger answer than comparing two hashes because it says what moved.
+Worked on 1 September 2026 against `1293b874-2e54-4846-baf2-20ad3971a645`, the build on the captain's handset: version code 47, profile `develop`, commit `ae325585`, runtime version `8a59f21d31b7f16de81350ae82bac0a4826bbb89`.
+Three sources differed from `main`, which are `tokens.ts`, `build-env.ts` and `eas.json`, and `git log ae325585..origin/main` over those three paths attributes every one of them: `1562b44`, the single-branch collapse, which rewrote `eas.json` and `build-env.ts`, and `06e36e6`, a design-token pull.
+So that handset was already unreachable by any update the day before anybody set out to reach it, and the answer to "can this ship as an update" was settled by the trunk rather than by the change asking the question.
+**Ask this before promising a delivery**, because the two answers are a link the captain taps and a build somebody has to spend.
+
 **An `.easignore` is not the fix for any of this and would cost something.**
 `@expo/fingerprint` hashes `.easignore` as a source of its own, beside `eas.json`, so adding one moves the runtime version of every build that already exists and orphans each installed handset from the updates it would otherwise take.
 It also replaces `.gitignore` outright for what is uploaded, which puts `.env` and `node_modules` one forgotten line away from an EAS worker, and it is deliberately not read as an ignore file by the fingerprint at all, so it could not remove a native directory from this machine's own reading.
@@ -1566,12 +1609,11 @@ Doctor needs the app's environment to read the config at all, so run it with the
 The SDK asks for TypeScript 6 and this workspace is on 5.9; that is a major bump for all thirty-one workspace projects and for `tsc --build` over every one of them, so it is its own piece of work rather than a patch sweep's tail.
 An exclusion is a decision on the record, which is why doctor is held at twenty-one of twenty-one rather than at nineteen with two known failures: a check that is always red says nothing on the day it goes red for a new reason.
 
-**Three build profiles, in `apps/app/eas.json`.**
-`development` is the one on the phone: a development client, internal distribution, an APK.
+**Four build profiles, in `apps/app/eas.json`, and "Branches and environments" above is the table.**
+`development` is the dev client: internal distribution, an APK, and Metro on the same network.
 `production` is the store shape, an app bundle, and nothing submits it yet.
-`e2e-test` is the throwaway APK the Maestro run drives: `withoutCredentials`, so EAS signs it with a debug key rather than the project keystore.
-That last point is why the end-to-end flows cannot sign in even once the OAuth client exists, because Google matches the signing certificate.
-There was a fourth until 31 August 2026, an internal-distribution APK of the real app built off the second long-lived branch; it went when the branch did, and everything this product ships is now production.
+`e2e-test` is the throwaway APK the Maestro run drives: `withoutCredentials`, so EAS signs it with a debug key rather than the project keystore, which is why the end-to-end flows cannot sign in even once the OAuth client exists, because Google matches the signing certificate.
+`internal` is the real app as an installable APK, added on 1 September 2026 to replace the route the single-branch collapse deleted.
 
 **Updates, not rebuilds, for JavaScript.**
 `expo-updates` is installed and `app.config.ts` points it at `https://u.expo.dev/<project id>`.
@@ -1669,7 +1711,9 @@ Expo reads `.env` from the project directory rather than the workspace root, so 
 Adding a value to the app means adding it there and nowhere else.
 
 A file is parsed rather than loaded into `process.env`, deliberately.
-`.env` also holds an `EXPO_TOKEN` for a robot account on a different Expo organisation, and pushing it into the process changes which account `expo` and `eas` authenticate as.
+`.env` also holds an `EXPO_TOKEN`, and it is a dead robot: `trellis-claude` authenticates and is authorized on nothing, so pushing it into the process shadows the working credential and every `eas` command answers `Entity not authorized: AppEntity[...]` as though the account were at fault rather than the token.
+**The working credential is the `Hostinger VPS` robot**, a Developer on the `tedsimoniandev` account, which `~/.bashrc` exports as `EXPO_TOKEN` from `~/.config/expo/token`, so an ordinary shell already carries it and `pnpm eas` inherits it.
+Nothing in this repository may load `.env` into the process before running an Expo command; `apps/app/scripts/eas.ts` deliberately does not.
 
 An EAS worker cannot read either file, so `pnpm app:env:push` copies the declared values up to the EAS `development`, `preview` and `production` environments, which the build profiles name.
 It is the only thing that writes them: `.env` fills `development` and `preview`, and `.env.production` fills `production`.
@@ -3211,6 +3255,12 @@ Metro does not understand the `.js` a workspace package writes for a `.ts` file,
 That is what lets a screen import `@trellis/domain`, and it is the file to look at when a workspace import resolves everywhere except in the app.
 Metro cannot bundle `node:fs`, so a package the app reaches has to keep its file reading behind a separate entry point: `@trellis/crop-schema/pure` is the schema, the bounds and the linter, and the package root adds the loader on top of it.
 `packages/task-engine` imports the `/pure` half, and `eslint.config.mjs` refuses the root there by name, because the engine now runs on the phone as well as on this machine.
+
+**A module-scope throw inside a static `import` cannot be caught by the module that imports it, and the entry is written around that.**
+Measured on 1 September 2026 against a source that wrapped two imports' own calls in a `try`, and both bundlers this app passes through keep ECMAScript's hoisting rather than losing it: `expo/internal/babel-preset` with Metro's caller emitted `var _app=_interopRequireDefault(require("./app"));` before the `try`, and Expo resolves Metro's transform options to `experimentalImportSupport: true` with `inlineRequires: false`, so Metro's own `import-export-plugin` runs and emitted `var App = _$_IMPORT_DEFAULT('./app')` before the `try` as well.
+So a guard over the entry has to load the app with a `require`, which is a statement and stays where it is written, and `apps/app/index.ts` does exactly that.
+`apps/app/entry-defers-the-app.test.ts` is the gate: it puts the real entry and a control probe through that same plugin under both caller settings and fails the day the load moves back above the `try`.
+Two files therefore carry a `require` and `eslint.config.mjs` names them one by one rather than exempting a directory, because the exemption is the point rather than a convenience.
 
 **Never name `expo-env.d.ts` or `.expo/types/**/*.ts` in the app's `include`, or `apps/app/tsconfig.json` goes dirty on every dev-server start.**
 Typed routes are off, so `expo start` deletes `expo-env.d.ts` and strips those two names out of `include`, and the strip is a write through `@expo/json-file` that reformats the whole file and deletes every comment in it.
