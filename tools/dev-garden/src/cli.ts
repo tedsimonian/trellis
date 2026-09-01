@@ -9,12 +9,15 @@ import { createDevGardenClient, loadGarden } from './apply.js';
 
 /**
  * Loads a committed garden fixture into the Supabase project the named
- * environment file points at, which since 31 August 2026 is production
- * whichever environment name it is given.
+ * environment file points at. Read on 1 September 2026, `.env` names the
+ * development project and `.env.production` names one that is not there, so
+ * `--environment development` writes to the database every installed build
+ * reads.
  *
- * Read that before running it. The scheduler went online in production on the
- * same day, so a garden loaded here is a garden the hourly daily pass will plan
- * for and the daily digest will send real notifications about.
+ * Read that before running it. It writes to a live hosted project rather than
+ * a local one, and a garden in a project the scheduler reaches is a garden the
+ * hourly daily pass plans for and the daily digest sends real notifications
+ * about.
  *
  * Onboarding writes a garden to the device first and to the database second, so
  * a fresh project holds no garden until somebody sets one up in the app and the

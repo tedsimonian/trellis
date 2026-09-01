@@ -34,13 +34,12 @@ const DEVELOPMENT_EAS_ENVIRONMENTS = ['development', 'preview'] as const;
 /**
  * The one EAS environment that takes the production values.
  *
- * What the `production` build profile reads, against the production Supabase
- * project. Its values come from `.env.production` and from nowhere else, and
- * that separation is kept even though the two files carry the same values
- * today: since 31 August 2026 local work points at the production Supabase
- * project, so `.env` and `.env.production` hold the same address and the same
- * publishable key. Reading them apart costs nothing and is what leaves the two
- * halves somewhere to diverge the day a second project exists again.
+ * What the `production` build profile reads. Its values come from
+ * `.env.production` and from nowhere else, and that separation is kept because
+ * the two files really do differ: read on 1 September 2026, `.env` names the
+ * development project `eqexvbkgkutxjahrywve` and `.env.production` names
+ * `rlxoujuugtjgepoxuqoh`, which is not there. Reading them apart costs nothing
+ * and is what leaves that divergence visible rather than papered over.
  */
 const PRODUCTION_EAS_ENVIRONMENT = 'production';
 
@@ -140,9 +139,9 @@ function fillEnvironment(
  * Two files, one per environment, carrying the same names. Read on 1 September
  * 2026 they name different projects: `.env` names the development project and
  * `.env.production` names one that is not there. `.env` fills `development`
- * and `preview`; `.env.production` fills `production` alone, and is read on
- * its own so that
- * neither `.env` nor a shell export can reach it. A production value that is
+ * and `preview`; `.env.production` fills `production` alone, and is read on its
+ * own so that neither `.env` nor a shell export can reach it. A production
+ * value that is
  * missing is skipped rather than filled in from the other file, which is what
  * keeps that reading honest the day the two stop agreeing.
  *

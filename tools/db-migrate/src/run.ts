@@ -28,9 +28,9 @@ const FAILURE = 1;
  * The same guard `pnpm crops:publish` carries, for the same reason: this writes
  * to a live project, the environment file decides which, and a person should be
  * able to state which project they meant and be refused rather than obeyed when
- * the file disagrees. It matters more since 31 August 2026, not less: both
- * environment files name the production project, so a mis-set file no longer
- * fails safe into a second project nobody was reading.
+ * the file disagrees. It matters more rather than less: read on 1 September
+ * 2026, `.env` names the database every installed build reads, so a mis-set
+ * file no longer fails safe into a project nobody was reading.
  *
  * @param target - The project the environment file named.
  * @param expected - The reference the caller stated, if they stated one.

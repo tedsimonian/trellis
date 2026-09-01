@@ -62,9 +62,9 @@ describe('resolvePublishTarget', () => {
     expect(resolvePublishTarget().projectRef).toBe('abcdefghijklmnopqrst');
 
     // Both files carry the same three names, so this pins which one is read
-    // rather than which project is reached: local work has pointed at the
-    // production project since 31 August 2026, and `--expect-project-ref` is
-    // what says a run is writing where it was meant to.
+    // rather than which project is reached: read on 1 September 2026 the two
+    // files name different projects, and `--expect-project-ref` is what says a
+    // run is writing where it was meant to.
     expect(vi.mocked(readRepositoryEnvFile).mock.calls).toStrictEqual([[]]);
   });
 });

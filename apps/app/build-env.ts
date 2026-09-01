@@ -112,7 +112,7 @@ export function resolveBuildEnv(appDir: string, origin: string): PublicEnv {
  * with.
  *
  * A value that has not been recorded yet is left out rather than failing the
- * run, because the production project is filled in over several sittings. A
+ * run, because `.env.production` is filled in over several sittings. A
  * value that is present but malformed still fails, at the point of the mistake.
  *
  * @param appDir - The `apps/app` directory.

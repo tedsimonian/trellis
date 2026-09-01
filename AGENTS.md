@@ -295,21 +295,22 @@ It reads one project per environment file, and it needs a secret so it is not in
 The second of those is not there, so the `production` half of a run reports on a project that does not answer.
 `.env` points at the development project and so do all three EAS environments, so a dated reading below that names that project is a reading of the database the product reaches.
 Nothing reminds anybody to run it, which is the honest limit of it: it makes the question cost one command instead of an incident, and `pnpm db:migrate` is the answer when it says a project is behind.
-**The standing answer as of 1 September 2026 is that development is level at all 48 migrations and production is three behind**, and the three are `0045_a_client_writes_through_a_function_and_never_a_table.sql`, `0046_a_gardener_writes_no_diary_line.sql` and `0047_a_reference_table_every_signed_in_gardener_can_read.sql`.
+**The standing answer as of 1 September 2026 is that development is level at all 48 migrations**, so it holds `0045_a_client_writes_through_a_function_and_never_a_table.sql`, `0046_a_gardener_writes_no_diary_line.sql` and `0047_a_reference_table_every_signed_in_gardener_can_read.sql`.
 Development took the last two of those on 1 September 2026, because `pnpm db:migrate` applies everything a project is missing in version order, so the run made for `0047` carried `0046` with it.
-**The captain's decision of 31 August 2026 is to apply the first two to production, and the deferral that held `0045` back has expired.**
+**The captain's decision of 31 August 2026 was to apply the first two to production, and the deferral that had held `0045` back expired with it.**
 That deferral was taken on 29 August 2026 and it rested on production being empty, so the privilege the migration takes back reached nobody.
-The premise is gone: production carries real gardens, and since 31 August 2026 it is the target of every local write command as well.
-`pnpm db:migrate --environment production` is the command, and it is the captain's to run, because nothing in this repository applies a migration for anybody.
-**Until it has been run, `authenticated` still holds table-level `INSERT`, `UPDATE` and `DELETE` on all thirty tables in `public` on the one database carrying real data, and only row level security refuses those writes.**
-That is a layer lost rather than an open door, which is exactly why the deferral was survivable while production was empty and is not the same call now.
+Holding those privileges with only row level security refusing the writes is a layer lost rather than an open door, which is why the deferral was survivable while the project was empty.
+**The project that decision named was measured absent on 1 September 2026, so it has no target left**: `pnpm db:migrate --environment production` names a project that is not there.
+The decision is kept because it records why `0045` and `0046` exist, and that reasoning holds whatever project it was aimed at.
+**Development holds `0045`, so the table-level `INSERT`, `UPDATE` and `DELETE` that migration revokes from `authenticated` are revoked on the database every build profile reaches.**
+That is what `0045` closes and no more: what the platform granted that this repository never did is a separate question it does not touch, and "Three things the platform granted are still open" below is where that stands.
 `0046` is the second of them because it merged after the reading that decision was taken on: it takes no privilege away and adds no object, so what it leaves unclosed on an un-migrated project is that `set_task_status` still accepts a diary line from a `user` call there.
 `0047` is the third and it merged later still, and what it leaves unclosed is the whole of the defect it repairs: on a project without it six reference tables answer every signed-in gardener with nought rows, so a garden cannot be read back on that project at all, which is "Six of that fourteen" below.
 So a non-zero `pnpm db:drift` exit naming any of them says the migration has not been run yet, which is a thing to do rather than a thing to read past.
-Both were level at 45 up to `0044_resting_one_container_and_coming_back.sql` on 29 August 2026.
+Both projects were level at 45 up to `0044_resting_one_container_and_coming_back.sql` on 29 August 2026.
 Production reached that on the same day, by `pnpm db:migrate --environment production`, from 25 behind: it had never run anything from `0021_add_space.sql` onward, and the app had one schema-conditional path built for exactly that gap, which is retired with it under "The two unit settings live on the account".
-Development is the one of the two that still differs from a fresh database, by the `plant_archetype` label order alone, which `pnpm db:drift` reports and deliberately does not fail on because no additive statement can move a label that has shipped.
-Production held every one of the 1518 facts the migrations stated on that day, because it ran `0001_enums.sql` and both catch-ups in one pass rather than after the fact, and it lacks only what the three migrations above add, which takes the total to 1530.
+Development still differs from a fresh database, by the `plant_archetype` label order alone, which `pnpm db:drift` reports and deliberately does not fail on because no additive statement can move a label that has shipped.
+Production held every one of the 1518 facts the migrations stated on that day, because it ran `0001_enums.sql` and both catch-ups in one pass rather than after the fact; the three migrations above take that total to 1530.
 The development project fell four migrations behind on 14 August 2026 and made two merged pull requests inert for four days while every local check stayed green, because `pnpm db:verify` applies the migrations to an in-process PostgreSQL that always has them.
 
 **Two ledgers can agree while two schemas do not, so `pnpm db:drift` asks the schema as well.**

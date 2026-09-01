@@ -9,10 +9,10 @@
  * to compare against. A second copy of any of it would be a second chance to
  * point the wrong command at the wrong database.
  *
- * Both files have named one project since 31 August 2026, so a sweep asks that
- * project the same question twice. The shape stays per file rather than per
- * project, so the day a second project exists again neither command has to be
- * rewritten.
+ * Read on 1 September 2026 the two files name different projects, so a sweep
+ * asks two projects rather than one. The shape is per file rather than per
+ * project, which is what lets each file's own project be reported on without
+ * either command being rewritten.
  */
 
 export { compareMigrations, hasDrifted, type DriftVerdict } from './drift.js';
