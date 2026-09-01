@@ -48,10 +48,11 @@ It is a reply the database itself wrote, and what separates it from `refused` is
 
 **Keeping the control is the rule and taking it away is the exception, which has to be argued for by name.**
 Firstmate settled that on 2 September 2026, after the boundary between the two had moved three times in three days and each move rescued another shape from the wrong side of it.
-`refused` is the list of reasons a reply may lose the press, and it holds a permission or policy refusal, with Postgres's own `42501` at 403 at its centre, and a request PostgREST will not accept at all, which is its `PGRST1` family.
+`refused` is the list of reasons a reply may lose the press, and every one of them is a refusal the database will give again for the same request: no permission on these rows, or a request it will not accept as written.
 Both are answers about the request rather than about the moment it arrived, so pressing again re-runs the same read against the same answer, and both reach `disagrees` and draw no control.
+Which codes those are is `REFUSES_THIS_READ_FOR_GOOD` in `apps/app/src/garden/restore.ts`, and this document deliberately names none of them: prose restating that list is what drifted, so `apps/app/src/garden/read-failure.test.ts` fails on any such code written here, naming the line and quoting it.
 
-`not_ready` is every other reply the database writes, modelled or not: `PGRST002` for a schema cache that has not loaded and `PGRST003` for a pooler that could not hand over a connection, both at 503, `PGRST301` at 401 for a session this client refreshes on its own, `PGRST205` and `PGRST202` at 404 for a table or a function the schema cache has not caught up with, and any shape nobody here has seen.
+`not_ready` is every other reply the database writes, modelled or not: a schema cache that has not loaded and a pooler that could not hand over a connection, both at 503, a session this client refreshes on its own at 401, a table or a function the schema cache has not caught up with at 404, and any shape nobody here has seen.
 The first three usually clear in seconds, and they were `refused` for one day, which told a gardener that trying again would never put it right over trouble that had probably already passed.
 The 404 pair was `refused` for a second day, on the same reasoning one status further along.
 
@@ -60,7 +61,7 @@ The 404 pair was `refused` for a second day, on the same reasoning one status fu
 A rule that partitions on the number cannot tell either pair apart, so it has to sweep one of them onto the wrong side.
 
 **The default is the decision rather than the leftover.**
-A reason the list does not name may clear or may not, and the honest reading of that is that nothing here knows which: `PGRST205` is one wire shape carrying both a cache catching up with a migration and a table that really is not there, and no read this phone can make separates them.
+A reason the list does not name may clear or may not, and the honest reading of that is that nothing here knows which: a table the schema cache has not got is one wire shape carrying both a cache catching up with a migration and a table that really is not there, and no read this phone can make separates them.
 The two harms are not the same size: an unnecessary press costs a gardener one press, while a wrong dead end shuts them out of their own garden over a reason nobody had thought about, with no way forward and no accusation they could even argue with.
 So a shape nobody has modelled keeps the press rather than acquiring a dead end by falling through, and `not_yet` is what makes that safe, because it blames the gardener for nothing.
 

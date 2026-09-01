@@ -468,3 +468,68 @@ describe('a count a document states', () => {
     ).toStrictEqual([]);
   });
 });
+
+/**
+ * How a PostgREST or a Postgres code is written, wherever one is written down.
+ *
+ * PostgREST's own are `PGRST` and a number, and Postgres's own are five
+ * characters opening on the two-digit class. Neither is looked for inside its
+ * backticks, because a code named in running prose is the same restatement as
+ * one set in code font.
+ */
+const A_REFUSAL_CODE = /\bPGRST\d+\b|\b\d{2}[0-9A-Z]{3}\b/g;
+
+/**
+ * Every code that document names, as a reader would cite it.
+ *
+ * @param text - The whole document.
+ * @returns One line per code named, and none where it names none.
+ */
+function codesNamedIn(text: string): readonly string[] {
+  return [...text.matchAll(A_REFUSAL_CODE)].map((found) => {
+    const line = text.slice(0, found.index).split('\n').length;
+
+    return (
+      `${DESIGN_REQUEST}:${String(line)} names ${found[0]}, which only ` +
+      `REFUSES_THIS_READ_FOR_GOOD may. The sentence that has to change is: ` +
+      `"${sentenceAround(text, found.index)}".`
+    );
+  });
+}
+
+/**
+ * A list the code owns, restated in prose where nothing can check it.
+ *
+ * **This is the counted-sentence rule above said about a name rather than about
+ * a number, and it is here because the same drift happened again in the same
+ * pass.** `REFUSES_THIS_READ_FOR_GOOD` in `restore.ts` is the one place a
+ * refusal's own codes are written down, and by the time anybody looked, three
+ * places outside it had each written that list out again. One of them had it
+ * wrong: the array holds the opening of PostgREST's own request-error family and
+ * the prose named a single member of it, which is narrower than the code and
+ * reads as the whole of it. Nothing failed, because prose is not a program.
+ *
+ * **A repository-wide form of this cannot hold, and that was measured rather
+ * than preferred.** `AGENTS.md` names those same codes truthfully under "Only
+ * the function's own answer may say the account judged a press", for a different
+ * owner in `unit-preferences.ts`, and so do `docs/hosted-schema-drift.md` and
+ * `docs/units-reach-the-account-2026-08-22.md`. A sweep over every document
+ * would fail on all three over prose this surface has no business rewriting.
+ *
+ * So it is on the one document wholly about this surface, which is also the file
+ * that drifted. After the de-naming it has no reason ever to name a code again,
+ * and a third entry on that array changes nothing anywhere in prose.
+ */
+describe('a code a document names', () => {
+  it('is left to the module that owns the list, wherever the design request could name one', () => {
+    const text = readFileSync(path.join(REPO_ROOT, DESIGN_REQUEST), 'utf8');
+    const named = codesNamedIn(text);
+
+    expect(
+      named,
+      "A refusal's own codes live in REFUSES_THIS_READ_FOR_GOOD in restore.ts and " +
+        'nowhere else. Say what puts a code on that list rather than which codes are ' +
+        `on it:\n${named.join('\n')}`,
+    ).toStrictEqual([]);
+  });
+});

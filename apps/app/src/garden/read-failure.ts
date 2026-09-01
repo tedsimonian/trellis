@@ -65,15 +65,22 @@ import {
  * nothing can produce, and both read as the same case anyway.
  *
  * **`not_ready` is a fault of its own, and it is not those two splitting back
- * apart.** It is a reply the database itself wrote which is not one of the named
- * refusals a read may lose its control to: `PGRST002` for a schema cache that has not
- * loaded, `PGRST003` for a pooler that could not hand over a connection,
- * `PGRST301` for a session the client refreshes on its own, `PGRST205` for a
- * table a migration has not reached, and every shape nobody here has modelled.
- * Folding those in with `refused` told a gardener that trying again would never
- * put it right, over trouble that had usually already passed, and left them no
- * control to clear it with. `restore.ts` is where a refusal is named and
- * everything else keeps the press.
+ * apart.** It is a reply the database itself wrote which names none of the
+ * reasons a read may lose its control to: a schema cache that has not loaded, a
+ * pooler that could not hand over a connection, a session the client refreshes
+ * on its own, a table a migration has not reached, and every shape nobody here
+ * has modelled. Folding those in with `refused` told a gardener that trying
+ * again would never put it right, over trouble that had usually already passed,
+ * and left them no control to clear it with.
+ *
+ * **Which codes those are is `REFUSES_THIS_READ_FOR_GOOD` in `restore.ts`, and
+ * they are written down nowhere else.** That list is the whole of what a refusal
+ * is and everything the database answers with outside it is this fault, so a
+ * sentence anywhere else says what puts a code on the list rather than which
+ * codes are on it, and adding one changes no prose at all. Restating it is what
+ * drifted four ways inside a single review pass, which is the same failure the
+ * counted sentences above already record and is why the guard in
+ * `read-failure.test.ts` now covers a name as well as a number.
  */
 export const GARDEN_READ_FAULTS = [
   /** The read stopped in front of the database, so nothing was asked of it. */
