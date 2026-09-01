@@ -428,7 +428,14 @@ With `0048` held back and nothing else changed, `pnpm db:verify` answers 371 of 
 That is the same way `probeInertGrants` was proved against `0047`, and the pass beside the failure is the whole argument for measuring the view: the table was never what was wrong.
 **Nothing this repository ran could see the leak, which is why it stood from `0005` until now.**
 `pnpm db:verify` builds its database from the same migrations, so the fault was present there too and every probe it then ran stayed green; `pnpm db:drift` reports only what a hosted project lacks against the repository, and the repository was what was wrong; and measuring the table proves nothing about the view, because the policy on `tasks` is real and answers correctly to anybody who reads the table.
-The four readings above close that for `task_view` and for nothing else: a second view created without `security_invoker` tomorrow would be as invisible as this one was, and a sweep that finds one is a guard rather than a probe and is separate work.
+The four readings above close that for `task_view` and for nothing else: a second view created without `security_invoker` tomorrow would be as invisible as this one was, and a sweep that finds one is a guard rather than a probe.
+
+**A sweep is what would find the next one, and `packages/db/src/reachable-through-a-view.ts` is that sweep.**
+It names no view, for the reason `left-behind.ts` names no table: a view is a leak where a client role may select from it, it reads a table with row level security on, and it does not run with the rights of whoever queried it.
+The readings are taken off the catalogue, `has_table_privilege` rather than a grant list so a privilege held through role membership counts, and the rewrite rule's own dependencies walked transitively so a view over a view is followed to the tables under both.
+`CLIENT_ROLES` is the one thing written down rather than measured, because no catalogue distinguishes a role reachable over the internet from one the engine holds.
+`reachable-through-a-view.test.ts` is what proves the instrument bites, over a schema holding one real leak, a view over a view reached only through role membership, and three views that are not leaks; finding nothing in the real migrations is also what an instrument measuring nothing would report.
+`pnpm db:drift` gained a **view rights** question beside it, so a hosted project whose view still runs as owner is reported: holding every view the migrations create and running each of them as owner are two different facts, and `RELATIONS` only ever stated the first.
 
 **What the gardener already has is a table of its own, `planting_supply_marks`.**
 `0028_what_the_gardener_already_has.sql`, keyed on the plant and the supply together, written only through `set_supply_mark`.
