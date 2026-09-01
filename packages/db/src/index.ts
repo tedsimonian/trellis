@@ -12,6 +12,7 @@ export {
 } from './schema.js';
 export type {
   SchemaComparison,
+  SchemaExtra,
   SchemaGap,
   SchemaQuestion,
   SchemaShape,

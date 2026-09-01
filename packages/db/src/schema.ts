@@ -30,6 +30,30 @@ export interface SchemaQuestion {
    * that bucket tells a reader to stop trying to fix the one thing they could.
    */
   readonly unrepairable?: UnrepairableFacts;
+  /**
+   * Whether a fact this question finds in addition takes something away.
+   *
+   * Absent on every question but one, and the exception is written down rather
+   * than assumed. `compareSchemas` reports only what a project **lacks**,
+   * because a hosted Supabase project holds hundreds of platform grants nobody
+   * here wrote and listing them would drown the answer. That rule reads as
+   * though everything a project holds in addition is harmless, and one kind of
+   * fact is the opposite: row level security switched on where the migrations
+   * do not state it takes a table away from every role that has no policy on
+   * it, and a table in that state answers a signed-in reader with HTTP 200,
+   * nought rows and no error. An extra restriction breaks an app exactly as
+   * thoroughly as a missing object, and until this only one of the two was
+   * visible here at all.
+   *
+   * It is reported and it does not fail a run, for the reason a difference no
+   * additive statement could close does not: the platform's event trigger has
+   * switched it on for tables the migrations say nothing about, so a project
+   * that carries them is not repairable by anything this repository could
+   * write, and a gate that cannot be made green is a gate that gets ignored.
+   * What fails instead is `probeInertGrants` in `probes.ts`, which asks the
+   * question a migration can answer: whether a grant has a policy behind it.
+   */
+  readonly extraFactsRestrict?: true;
   /** The question, answering in one text column called `fact`. */
   readonly sql: string;
 }
@@ -64,6 +88,12 @@ export interface SchemaGap {
   readonly lacking: readonly string[];
 }
 
+/** One aspect of the schema, and the restricting facts a project holds in addition. */
+export interface SchemaExtra {
+  readonly aspect: string;
+  readonly extra: readonly string[];
+}
+
 /** How one project's schema stands against the schema the migrations produce. */
 export interface SchemaComparison {
   /** How many facts the migrations stated in all, so a reader can size the answer. */
@@ -72,6 +102,11 @@ export interface SchemaComparison {
   readonly behind: readonly SchemaGap[];
   /** The same, where no additive statement could add them. Reported, and not a failure. */
   readonly different: readonly SchemaGap[];
+  /**
+   * Facts the project holds that the migrations do not state, where holding one
+   * takes something away. Reported, and not a failure. See `extraFactsRestrict`.
+   */
+  readonly restricting: readonly SchemaExtra[];
 }
 
 /**
@@ -165,6 +200,10 @@ const RELATIONS = `
  * for every new table through an event trigger of its own, so a hosted project
  * has it on for tables the migrations never mention; that project is not behind
  * the repository and must not be reported as though it were.
+ *
+ * It is the one question whose extra facts are reported as well, because this
+ * is the one kind of fact a project holds in addition that takes something
+ * away. `extraFactsRestrict` on `SchemaQuestion` holds the whole reasoning.
  */
 const ROW_LEVEL_SECURITY = `
   select 'row level security is on for ' || c.relname as fact
@@ -311,7 +350,7 @@ export const SCHEMA_QUESTIONS: readonly SchemaQuestion[] = [
   { aspect: ENUM_LABEL_ASPECT, sql: ENUM_LABELS },
   { aspect: 'enum label order', unrepairable: unrepairableEnumOrders, sql: ENUM_ORDER },
   { aspect: 'table, view and sequence', sql: RELATIONS },
-  { aspect: 'row level security', sql: ROW_LEVEL_SECURITY },
+  { aspect: 'row level security', extraFactsRestrict: true, sql: ROW_LEVEL_SECURITY },
   { aspect: 'column', sql: COLUMNS },
   { aspect: 'constraint', sql: CONSTRAINTS },
   { aspect: 'index', sql: INDEXES },
@@ -370,19 +409,27 @@ export async function readSchemaFromMigrations(): Promise<SchemaShape> {
 }
 
 /**
- * What one project lacks of what the migrations state.
+ * What one project lacks of what the migrations state, and what it restricts.
  *
- * Only ever what it lacks, never what it holds in addition. A hosted Supabase
- * project holds a great deal in addition, all of it the platform's own: row
- * level security switched on by an event trigger, and every privilege on every
- * table granted to three roles by default privileges. None of that makes the
- * project behind this repository, and reporting it would turn the check into
- * several hundred lines that are true on the day it is written and true for ever
- * after, which is another way of saying nobody reads them.
+ * Almost entirely what it lacks, and never what it holds in addition except for
+ * the one kind of extra fact that takes something away. A hosted Supabase
+ * project holds a great deal in addition, all of it the platform's own: every
+ * privilege on every table granted to three roles by default privileges, and
+ * hundreds of grants besides. None of that makes the project behind this
+ * repository, and reporting it would turn the check into several hundred lines
+ * that are true on the day it is written and true for ever after, which is
+ * another way of saying nobody reads them.
+ *
+ * Row level security is the exception, and it is an exception on the strength of
+ * a live defect rather than of a principle: switched on where the migrations do
+ * not state it, it takes a table away from every role with no policy on it, and
+ * that silence is what left `climate_cells` and `crops` unreadable to every
+ * signed-in gardener. `extraFactsRestrict` on `SchemaQuestion` says the rest.
  *
  * @param stated - What the migrations produce.
  * @param held - What the project holds.
- * @returns The gaps, split by whether a migration could close them.
+ * @returns The gaps, split by whether a migration could close them, and the
+ *   restricting facts the project holds in addition.
  */
 export function compareSchemas(stated: SchemaShape, held: SchemaShape): SchemaComparison {
   const lackingByAspect = lackingFacts(stated, held);
@@ -398,7 +445,29 @@ export function compareSchemas(stated: SchemaShape, held: SchemaShape): SchemaCo
     different: split
       .filter((entry) => entry.stuck.length > 0)
       .map((entry) => ({ aspect: entry.aspect, lacking: entry.stuck })),
+    restricting: restrictingFacts(stated, held),
   };
+}
+
+/**
+ * What one project holds in addition, of the questions whose extras restrict.
+ *
+ * The mirror of `lackingFacts`: the same set difference taken the other way
+ * round, over the one question that asks for it.
+ *
+ * @param stated - What the migrations produce.
+ * @param held - What the project holds.
+ * @returns The extra facts, keyed on the aspect that states them.
+ */
+function restrictingFacts(stated: SchemaShape, held: SchemaShape): readonly SchemaExtra[] {
+  const statedByAspect = new Map(stated.map((answer) => [answer.aspect, new Set(answer.facts)]));
+  return SCHEMA_QUESTIONS.filter((question) => question.extraFactsRestrict === true)
+    .map((question) => {
+      const facts = held.find((answer) => answer.aspect === question.aspect)?.facts ?? [];
+      const there = statedByAspect.get(question.aspect) ?? new Set<string>();
+      return { aspect: question.aspect, extra: facts.filter((fact) => !there.has(fact)) };
+    })
+    .filter((entry) => entry.extra.length > 0);
 }
 
 /**

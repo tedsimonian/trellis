@@ -3,6 +3,7 @@ import {
   isBehindTheSchema,
   lackedFactCount,
   type SchemaComparison,
+  type SchemaExtra,
   type SchemaGap,
 } from '@trellis/db';
 
@@ -143,20 +144,38 @@ export function formatVerdict(verdict: DriftVerdict): string {
 }
 
 /**
+ * Names the facts of one aspect under a tally of them, and counts the rest.
+ *
+ * One shape rather than one per section. What a project lacks and what it holds
+ * in addition are two readings of the same comparison, they are printed within
+ * a few lines of each other, and a reader takes them in as one answer, so the
+ * two lists have to stay identical in layout. Written twice they were free to
+ * come apart the day `FACTS_NAMED_PER_ASPECT` or either indent moved and only
+ * one copy was moved with it.
+ *
+ * @param aspect - The kind of fact these are.
+ * @param facts - The facts themselves, in the order the questions asked them.
+ * @returns The lines for it.
+ */
+function formatFacts(aspect: string, facts: readonly string[]): readonly string[] {
+  const named = facts.slice(0, FACTS_NAMED_PER_ASPECT);
+  const rest = facts.length - named.length;
+  const tail = rest === 0 ? [] : [`${FACT_INDENT}and ${String(rest)} more`];
+  return [
+    `${LIST_INDENT}${tallyOf(facts.length, `${aspect} fact`)}:`,
+    ...named.map((fact) => `${FACT_INDENT}${fact}`),
+    ...tail,
+  ];
+}
+
+/**
  * Names one kind of missing fact, and counts whatever will not fit.
  *
  * @param gap - One aspect, and the facts the project does not hold.
  * @returns The lines for it.
  */
 function formatGap(gap: SchemaGap): readonly string[] {
-  const named = gap.lacking.slice(0, FACTS_NAMED_PER_ASPECT);
-  const rest = gap.lacking.length - named.length;
-  const tail = rest === 0 ? [] : [`${FACT_INDENT}and ${String(rest)} more`];
-  return [
-    `${LIST_INDENT}${tallyOf(gap.lacking.length, `${gap.aspect} fact`)}:`,
-    ...named.map((fact) => `${FACT_INDENT}${fact}`),
-    ...tail,
-  ];
+  return formatFacts(gap.aspect, gap.lacking);
 }
 
 /**
@@ -180,6 +199,49 @@ function formatDifferences(gaps: readonly SchemaGap[]): readonly string[] {
     `${NOTE_INDENT}It also differs from a fresh database in ways no additive statement could close, which are reported and do not fail this run:`,
     ...gaps.flatMap((gap) => formatGap(gap)),
   ];
+}
+
+/**
+ * How a fact the project holds that takes something away is reported.
+ *
+ * The one place this report says anything at all about what a project holds in
+ * addition, and it is here because the rest of that rule reads as though an
+ * extra were always harmless. Row level security switched on where the
+ * migrations do not state it takes a table away from every role with no policy
+ * on it, and such a table answers a signed-in reader with nought rows and no
+ * error at all. That silence is what left `climate_cells` and `crops`
+ * unreadable to every gardener on every fresh install until
+ * `0047_a_reference_table_every_signed_in_gardener_can_read.sql`, and nothing
+ * anywhere could see it: this check reported only what a project lacks, and the
+ * probes ran against a database the platform's own event trigger has never
+ * touched.
+ *
+ * Reported and never failed, for the reason a difference no additive statement
+ * could close is not failed either. The trigger has switched it on for tables
+ * the migrations say nothing about, so no migration this repository could write
+ * would make the line go away, and a gate that cannot be made green is a gate
+ * that gets ignored. What fails instead is `probeInertGrants`, which asks the
+ * question a migration can answer: whether a grant has a policy behind it.
+ *
+ * @param extras - What the project holds in addition that restricts.
+ * @returns The lines for it.
+ */
+function formatRestrictions(extras: readonly SchemaExtra[]): readonly string[] {
+  if (extras.length === 0) return [];
+  return [
+    `${NOTE_INDENT}It also holds restrictions a fresh database does not, which take a table away from every role with no policy on it. Reported, and they do not fail this run:`,
+    ...extras.flatMap((extra) => formatExtra(extra)),
+  ];
+}
+
+/**
+ * Names one kind of extra fact, and counts whatever will not fit.
+ *
+ * @param extra - One aspect, and the restricting facts the project holds.
+ * @returns The lines for it.
+ */
+function formatExtra(extra: SchemaExtra): readonly string[] {
+  return formatFacts(extra.aspect, extra.extra);
 }
 
 /**
@@ -273,6 +335,7 @@ function formatSchemaAnswer(answer: SchemaAnswer): readonly string[] {
     formatSchemaOpening(comparison, lacked),
     ...comparison.behind.flatMap((gap) => formatGap(gap)),
     ...formatDifferences(comparison.different),
+    ...formatRestrictions(comparison.restricting),
     ...formatRewritten(answer.rewritten, lacked > 0),
   ];
 }
@@ -411,6 +474,26 @@ function schemaDiffersUnrepairably(result: EnvironmentResult): boolean {
 }
 
 /**
+ * Whether one result is a project that restricts something a fresh database does not.
+ *
+ * Not a failure, for the reason `formatRestrictions` gives. It is said in the
+ * closing lines all the same, because those are the lines a reader in a hurry
+ * reads and the all-clear beside them is a claim about what a project *lacks*.
+ * A project that lacks nothing and reads back empty on six tables satisfies
+ * that claim word for word, which is how this went unseen for three weeks.
+ *
+ * @param result - What asking that environment came to.
+ * @returns True when it holds a restriction the migrations do not state.
+ */
+function schemaRestricts(result: EnvironmentResult): boolean {
+  return (
+    result.kind === 'checked' &&
+    result.schema.kind === 'compared' &&
+    result.schema.comparison.restricting.length > 0
+  );
+}
+
+/**
  * Whether one result is a project whose schema was never compared.
  *
  * Not a failure and never has been: the ledger answer beside it stands. It is
@@ -427,12 +510,14 @@ function schemaWasNotCompared(result: EnvironmentResult): boolean {
 /**
  * The last lines, which are the ones a reader in a hurry reads.
  *
- * Drifting, differing unrepairably, being unreachable and answering only half
- * the question are said separately, because they are four different claims: the
- * first says the hosted schema is behind and a migration would close it, the
- * second says it is not the schema the migrations produce and nothing could
- * close it, the third says nothing here knows where the project stands at all,
- * and the fourth says the ledger was answered and the schema was not. Rolling
+ * Drifting, differing unrepairably, restricting, being unreachable and
+ * answering only half the question are said separately, because they are five
+ * different claims: the first says the hosted schema is behind and a migration
+ * would close it, the second says it is not the schema the migrations produce
+ * and nothing could close it, the third says it holds a restriction the
+ * migrations never wrote and some role therefore reads nothing, the fourth says
+ * nothing here knows where the project stands at all, and the fifth says the
+ * ledger was answered and the schema was not. Rolling
  * any of them together would make the weaker claim sound like the stronger one,
  * and the all-clear below is the strongest claim this command makes, so it is
  * said only where every part of it was measured and every part came back whole.
@@ -453,6 +538,12 @@ export function formatSummary(results: readonly EnvironmentResult[]): string {
       results.filter((result) => schemaDiffersUnrepairably(result)),
       [
         'differs from the schema the migrations produce in ways no additive statement could close, which is reported and does not fail this run.',
+      ],
+    ),
+    ...clauseFor(
+      results.filter((result) => schemaRestricts(result)),
+      [
+        'holds row level security the migrations do not state, which takes a table away from every role with no policy on it. Reported, and it does not fail this run.',
       ],
     ),
     ...clauseFor(

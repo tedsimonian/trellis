@@ -558,6 +558,114 @@ async function probeRowLevelSecurity(db: PGlite): Promise<ProbeResult[]> {
   ];
 }
 
+/**
+ * Every table the signed-in role is granted SELECT on, and whether a policy
+ * stands behind that grant.
+ *
+ * A grant is a permission to ask. A policy is what decides how much of the
+ * answer comes back, and a table with row level security on and no policy that
+ * applies answers **every** reader with nothing at all. So a `GRANT SELECT`
+ * with no policy behind it is a grant that can be made inert by one statement
+ * somewhere else, and that statement is not hypothetical here: Supabase runs an
+ * event trigger of its own on every `CREATE TABLE` in `public` which switches
+ * row level security on, so on every hosted project the trigger has already run
+ * against every table this repository has ever created.
+ *
+ * That is why the question is asked whatever a table's row level security is
+ * set to today. Asking only about the tables it is on for would answer about
+ * this in-process database, where the platform trigger does not exist and the
+ * answer is always yes, and answering about a database that resembles nothing
+ * the product runs on is exactly how `climate_cells` and `crops` came to be
+ * unreadable to every signed-in gardener from the day they were created until
+ * `0047_a_reference_table_every_signed_in_gardener_can_read.sql`. What that
+ * cost was a garden nobody could reach on a fresh install, reported as being
+ * out of range, with a retry that could never clear it.
+ *
+ * Views are left out because a policy cannot be created on one, and that is a
+ * limit of this probe rather than a statement that they are safe. `task_view`
+ * is the only one in the grant list, `0005_tasks_immutability.sql` creates it
+ * without `security_invoker`, and a view without it evaluates row level
+ * security as its own owner: measured on 1 September 2026 against the real
+ * migrations, a signed-in caller reads one task of two through `tasks` and both
+ * of them through `task_view`. Nothing in this repository reads that view, so
+ * it is reported and left alone here; closing it is a decision about the
+ * product's security posture and is the captain's, beside the three the
+ * platform granted in `docs/hosted-schema-drift.md`.
+ *
+ * The sweep is written as a statement the database refuses rather than as a
+ * count, so the offending table names travel in the database's own message and
+ * a reader is told which grant is inert rather than how many are.
+ */
+const INERT_GRANTS = `
+DO $$
+DECLARE inert text;
+BEGIN
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname) INTO inert
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind IN ('r', 'p')
+    AND has_table_privilege('authenticated', c.oid, 'SELECT')
+    AND NOT EXISTS (
+      SELECT 1
+      FROM pg_policy p
+      WHERE p.polrelid = c.oid
+        AND p.polpermissive
+        AND p.polcmd IN ('r', '*')
+        AND EXISTS (
+          SELECT 1 FROM unnest(p.polroles) AS applies(role_oid)
+          WHERE applies.role_oid = 0 OR pg_has_role('authenticated', applies.role_oid, 'USAGE')
+        )
+    );
+  IF inert IS NOT NULL THEN
+    RAISE EXCEPTION 'the signed-in role is granted SELECT with no policy behind it on: %', inert;
+  END IF;
+END
+$$;`;
+
+/**
+ * The grant and the policy read together, which is the pair that has to hold.
+ *
+ * The sweep states the rule over every table there is, so a table granted
+ * tomorrow is covered on the day it is granted. The two counts under it are the
+ * same claim made the way a gardener meets it: these are the two reference
+ * tables `restoreGarden` reads, and both answered a signed-in caller with
+ * nothing on the hosted project on 1 September 2026.
+ */
+async function probeInertGrants(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const sweep = await probe(
+    db,
+    'grants: every table the signed-in role may read has a policy',
+    'allowed',
+    INERT_GRANTS,
+  );
+
+  await signIn(db, PROFILE_A);
+  const cellSeen = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM climate_cells WHERE cell_key = 'probe';`,
+  );
+  const cropSeen = await countRows(
+    db,
+    `SELECT count(*)::text AS count FROM crops WHERE slug = 'radish';`,
+  );
+
+  return [
+    sweep,
+    counted(
+      'reference: a signed-in gardener reads the cell their garden names',
+      'allowed',
+      cellSeen,
+    ),
+    counted(
+      'reference: a signed-in gardener reads the crop their planting names',
+      'allowed',
+      cropSeen,
+    ),
+  ];
+}
+
 /** The two check constraints the typed actor added. */
 async function probeActorConstraints(db: PGlite): Promise<ProbeResult[]> {
   await asOwner(db);
@@ -1727,8 +1835,11 @@ async function probeGardenIdentities(db: PGlite): Promise<ProbeResult[]> {
  * the app cannot draw. That a stranger reads none of it, which is the same
  * guarantee the write side has and is worth restating over the join. That the
  * cell the garden's place sits in is readable, because a plan cannot be built
- * without it and `climate_cells` is the one table in the read with no policy on
- * it at all. That the week the gardener answered comes back as the week they
+ * without it and the cell reaches the gardener through
+ * `climate_cells_reference_read` rather than through a policy that scopes it to
+ * them, which is
+ * `0047_a_reference_table_every_signed_in_gardener_can_read.sql`. That the week
+ * the gardener answered comes back as the week they
  * answered rather than as the column's default, which is what `0020` is for.
  * That a space the gardener has put behind them is not read back, so a bed they
  * have finished with does not return to their garden. And that no session at all
@@ -5150,6 +5261,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeAppendOnlyLog(db)),
       ...(await probeStatusFunction(db)),
       ...(await probeRowLevelSecurity(db)),
+      ...(await probeInertGrants(db)),
       ...(await probeActorConstraints(db)),
       ...(await probePromotion(db)),
       ...(await probeStatusLattice(db)),

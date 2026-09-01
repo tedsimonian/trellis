@@ -173,7 +173,8 @@ export function callSupabase(
  * repository. Linking inside `supabase/` would leave the repository marked as
  * linked to a project, and the next person to reach for `supabase db push`
  * would push at whichever one this command happened to look at last, which
- * since 31 August 2026 is a live database whichever environment was named.
+ * read on 1 September 2026 is, under `development`, the database every
+ * installed build reads.
  *
  * @param workdir - The throwaway directory.
  * @param target - The project to link it to.

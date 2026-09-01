@@ -98,11 +98,11 @@ export function resolveBuildEnv(appDir: string, origin: string): PublicEnv {
  * local work cannot reach the production environment.
  *
  * That was the whole guarantee that a production build could not silently point
- * at a development database, and it is not one today: since 31 August 2026
- * local work points at the production Supabase project, so both files hold the
- * same address and the same publishable key and there is no second database to
- * point at. The shape is kept because it is what leaves the two halves
- * somewhere to diverge the day a second project exists again, which is also why
+ * at a development database, and it is not one today: read on 1 September 2026,
+ * `.env` names the development project, all three EAS environments name that
+ * same project, and every build profile reads one of those environments, so a
+ * production build reads it too. The shape is kept because it is what leaves
+ * the two halves somewhere to diverge, which is also why
  * `scripts/push-eas-env.ts` skips a missing production value rather than
  * filling it in from `.env`.
  *
@@ -112,7 +112,7 @@ export function resolveBuildEnv(appDir: string, origin: string): PublicEnv {
  * with.
  *
  * A value that has not been recorded yet is left out rather than failing the
- * run, because the production project is filled in over several sittings. A
+ * run, because `.env.production` is filled in over several sittings. A
  * value that is present but malformed still fails, at the point of the mistake.
  *
  * @param appDir - The `apps/app` directory.

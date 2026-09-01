@@ -28,7 +28,7 @@ const STATED_FACTS = 3;
 /** A project whose schema holds everything the migrations state. */
 const SCHEMA_WHOLE: SchemaAnswer = {
   kind: 'compared',
-  comparison: { statedCount: STATED_FACTS, behind: [], different: [] },
+  comparison: { statedCount: STATED_FACTS, behind: [], different: [], restricting: [] },
   rewritten: { kind: 'read', migrations: [] },
 };
 
@@ -53,10 +53,29 @@ const MISORDERED_LABELS: SchemaGap = {
   lacking: ['enum plant_archetype in order: root, tuber, tree'],
 };
 
+/** A project whose schema is level and which restricts one table the migrations never do. */
+const SCHEMA_RESTRICTS: SchemaAnswer = {
+  kind: 'compared',
+  comparison: {
+    statedCount: STATED_FACTS,
+    behind: [],
+    different: [],
+    restricting: [
+      { aspect: 'row level security', extra: ['row level security is on for climate_cells'] },
+    ],
+  },
+  rewritten: { kind: 'read', migrations: [] },
+};
+
 /** A project lacking nothing a migration could add, and holding that one gap. */
 const SCHEMA_DIFFERS: SchemaAnswer = {
   kind: 'compared',
-  comparison: { statedCount: STATED_FACTS, behind: [], different: [MISORDERED_LABELS] },
+  comparison: {
+    statedCount: STATED_FACTS,
+    behind: [],
+    different: [MISORDERED_LABELS],
+    restricting: [],
+  },
   rewritten: REWRITTEN,
 };
 
@@ -72,6 +91,7 @@ const SCHEMA_BEHIND: SchemaAnswer = {
     statedCount: STATED_FACTS,
     behind: [{ aspect: 'enum label', lacking: ['enum late_sowing_habit holds none'] }],
     different: [],
+    restricting: [],
   },
   rewritten: REWRITTEN,
 };
@@ -211,6 +231,7 @@ describe('formatResult, on the schema', () => {
             statedCount: many.length,
             behind: [{ aspect: 'column', lacking: many }],
             different: [],
+            restricting: [],
           },
           rewritten: { kind: 'read', migrations: [] },
         },
@@ -243,6 +264,32 @@ describe('formatResult, on the schema', () => {
     expect(lines).toContain('which is where the facts above went');
   });
 
+  it('names a restriction the project holds and the migrations do not', () => {
+    // The state every hosted project is really in: the platform's own event
+    // trigger switched row level security on, and a table with it on and no
+    // policy answers every reader with nothing. Reporting only what a project
+    // lacks made that invisible, which is why this one question is asked both
+    // ways.
+    const lines = formatResult(
+      checked(
+        compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+        SCHEMA_RESTRICTS,
+      ),
+    );
+    expect(lines).toContain('Its schema holds every one of the 3 facts the migrations state');
+    expect(lines).toContain('It also holds restrictions a fresh database does not');
+    expect(lines).toContain('row level security is on for climate_cells');
+  });
+
+  it('says nothing about a restriction where the project holds none', () => {
+    const lines = formatResult(
+      checked(
+        compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+      ),
+    );
+    expect(lines).not.toContain('It also holds restrictions');
+  });
+
   it('says out loud that the record explaining a gap could not be read', () => {
     const lines = formatResult(
       checked(
@@ -272,6 +319,7 @@ describe('schemaIsBehind', () => {
           different: [
             { aspect: 'enum label order', lacking: ['enum plant_archetype in order: a, b'] },
           ],
+          restricting: [],
         },
         rewritten: { kind: 'read', migrations: [] },
       }),
@@ -343,6 +391,20 @@ describe('formatSummary', () => {
     // Reported and not failed stays exactly as it was: a gate that cannot be
     // made green is a gate that gets ignored.
     expect(isFailure(differing)).toBe(false);
+  });
+
+  it('never gives the all clear to a project holding a restriction the migrations never wrote', () => {
+    const restricting = checked(
+      compareMigrations('development', 'abcdefghijklmnopqrst', REPOSITORY, ['0001', '0002']),
+      SCHEMA_RESTRICTS,
+    );
+    const summary = formatSummary([restricting]);
+    expect(summary).not.toContain('lacks nothing');
+    expect(summary).toContain('development holds row level security the migrations do not state');
+    // Reported and not failed, for the reason a difference no additive statement
+    // could close is not failed either: no migration here could take the
+    // platform's trigger back off the eight tables it also reached.
+    expect(isFailure(restricting)).toBe(false);
   });
 
   it('names the command that catches a project up, and the document behind it', () => {
