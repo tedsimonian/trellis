@@ -540,21 +540,44 @@ async function probeStatusFunction(db: PGlite): Promise<ProbeResult[]> {
 /**
  * Row level security, which fails by returning nothing rather than by erroring.
  *
- * That is why these two are counted rather than run through `probe`: a policy
- * that silently hides a row looks exactly like a query that found none.
+ * That is why these are counted rather than run through `probe`: a policy that
+ * silently hides a row looks exactly like a query that found none.
+ *
+ * One task is read through two relations, `tasks` and `task_view`, because
+ * those are two different questions rather than one asked twice. A view
+ * runs with the rights of whoever owns it unless it is told otherwise, and
+ * `0005_tasks_immutability.sql` created `task_view` without `security_invoker`,
+ * so it read `tasks` as `postgres`, which owns both, and `tasks_owner_read`
+ * never applied to it at all. The policy on the table was real the whole time
+ * and answered correctly to anybody who read the table, so measuring the table
+ * proves nothing about the view.
+ * `0048_a_view_obeys_the_policies_under_it.sql` is what closes that, and these
+ * are what would fail if it were taken away again.
+ *
+ * Both directions are asked of the view rather than the refusal alone, because
+ * turning the policies on is how a leak becomes a lockout. A read that succeeds
+ * and returns nothing looks exactly like an empty garden, which is what six
+ * reference tables answered every signed-in gardener with until
+ * `0047_a_reference_table_every_signed_in_gardener_can_read.sql`. So the
+ * reading that proves profile B is refused is worth nothing without the one
+ * beside it proving profile A is not.
  */
 async function probeRowLevelSecurity(db: PGlite): Promise<ProbeResult[]> {
-  const visibleTo = async (profileId: string): Promise<number> => {
+  const taskAVisibleTo = async (relation: string, profileId: string): Promise<number> => {
     await signIn(db, profileId);
-    return countRows(db, `SELECT count(*)::text AS count FROM tasks WHERE id = '${TASK_A}';`);
+    return countRows(db, `SELECT count(*)::text AS count FROM ${relation} WHERE id = '${TASK_A}';`);
   };
 
-  const strangerSaw = await visibleTo(PROFILE_B);
-  const ownerSaw = await visibleTo(PROFILE_A);
+  const strangerSawTable = await taskAVisibleTo('tasks', PROFILE_B);
+  const ownerSawTable = await taskAVisibleTo('tasks', PROFILE_A);
+  const strangerSawView = await taskAVisibleTo('task_view', PROFILE_B);
+  const ownerSawView = await taskAVisibleTo('task_view', PROFILE_A);
 
   return [
-    counted('RLS: profile B reads profile A task', 'rejected', strangerSaw),
-    counted('RLS: profile A reads its own task', 'allowed', ownerSaw),
+    counted('RLS: profile B reads profile A task', 'rejected', strangerSawTable),
+    counted('RLS: profile A reads its own task', 'allowed', ownerSawTable),
+    counted('RLS: profile B reads profile A task through task_view', 'rejected', strangerSawView),
+    counted('RLS: profile A reads its own task through task_view', 'allowed', ownerSawView),
   ];
 }
 
@@ -583,14 +606,16 @@ async function probeRowLevelSecurity(db: PGlite): Promise<ProbeResult[]> {
  *
  * Views are left out because a policy cannot be created on one, and that is a
  * limit of this probe rather than a statement that they are safe. `task_view`
- * is the only one in the grant list, `0005_tasks_immutability.sql` creates it
+ * is the only one in the grant list, `0005_tasks_immutability.sql` created it
  * without `security_invoker`, and a view without it evaluates row level
  * security as its own owner: measured on 1 September 2026 against the real
  * migrations, a signed-in caller reads one task of two through `tasks` and both
- * of them through `task_view`. Nothing in this repository reads that view, so
- * it is reported and left alone here; closing it is a decision about the
- * product's security posture and is the captain's, beside the three the
- * platform granted in `docs/hosted-schema-drift.md`.
+ * of them through `task_view`. That one is closed rather than open now, by
+ * `0048_a_view_obeys_the_policies_under_it.sql`, so the view obeys the policies
+ * under it and reads what the table reads; the three the platform granted in
+ * `docs/hosted-schema-drift.md` are still the captain's. What measures the view
+ * is `probeRowLevelSecurity` above, which reads one task through it as its
+ * owner and as a stranger.
  *
  * The sweep is written as a statement the database refuses rather than as a
  * count, so the offending table names travel in the database's own message and
