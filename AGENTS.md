@@ -403,7 +403,8 @@ Measured again fourteen seconds after the apply, over PostgREST with the publish
 Hand-running `supabase db push` around it would have been weakening a check to make it pass, so it was not done, and the refusal cleared on its own once `0047` reached `main`.
 `pnpm db:drift` then reported that project level at all 49 migrations.
 **The fix takes no privilege away from anybody**, which is what made applying it to a live project safe: the grant to `anon` is left where it is and becomes inert, because `current_profile_id()` answers null for a caller with no session and the policy then matches no row.
-`authenticated` already holds SELECT on `tasks` from `0006` and `trellis_app` holds that plus `tasks_engine_all`, so both read through the view exactly what they read through the table, and `apps/engine` connects as `service_role`, which bypasses row level security outright.
+`authenticated` is the only role `0006` grants SELECT on the view to, and it holds SELECT on `tasks` beside that, so it reads through the view exactly what `tasks_owner_read` already gives it through the table.
+`trellis_app` is granted nothing on the view at all, so the engine's own role never read through it either way, and `apps/engine` connects as `service_role`, which bypasses row level security outright.
 **Turning the policies on is how a leak becomes a lockout, so both halves are measured rather than one.**
 A view that obeys the policies is only correct if the policies grant a gardener their own rows, and a read that succeeds and returns nothing looks exactly like an empty garden, which is the failure `data/trellis-garden-unreachable-after-signin/report.md` is about.
 So `probeRowLevelSecurity` in `packages/db/src/probes.ts` reads one task four times over, as its owner and as a stranger, through `tasks` and through `task_view`, and the two readings of the view are this migration's own acceptance test.

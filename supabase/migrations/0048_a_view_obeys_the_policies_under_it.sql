@@ -23,9 +23,11 @@
 -- privilege away from anybody, which is what makes it safe: the grant to `anon`
 -- is left exactly where it is and becomes inert, because `current_profile_id()`
 -- answers null for a caller with no session and the policy then matches no row.
--- `authenticated` already holds SELECT on `tasks` itself from `0006`, and
--- `trellis_app` holds that plus `tasks_engine_all`, so both roles read through
--- the view exactly what they read through the table. `apps/engine` connects as
+-- `authenticated` is the only role `0006` grants SELECT on the view to, and it
+-- holds SELECT on `tasks` itself beside that, so it reads through the view
+-- exactly what `tasks_owner_read` already gives it through the table.
+-- `trellis_app` is granted nothing on the view at all, so the engine's own role
+-- never read through it either way, and `apps/engine` connects as
 -- `service_role`, which bypasses row level security outright, so it is
 -- untouched twice over.
 --
