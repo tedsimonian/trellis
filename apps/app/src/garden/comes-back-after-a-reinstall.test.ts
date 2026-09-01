@@ -1526,10 +1526,10 @@ describe('a read that did not happen', () => {
   });
 
   /**
-   * The refusal at the wire it really arrives on.
+   * The two reasons a read may lose the control, at the wire they arrive on.
    *
-   * **This is the class of cause behind 1 September 2026.** A grant or a policy
-   * that will not let this gardener read a table is Postgres's own
+   * **The first is the class of cause behind 1 September 2026.** A grant or a
+   * policy that will not let this gardener read a table is Postgres's own
    * `42501 insufficient_privilege`, and PostgREST answers it at 403. It was read
    * as a request that never arrived until 2 September 2026, because the question
    * put to the reply was `askingWasAnswered`, which is about a function and reads
@@ -1537,8 +1537,18 @@ describe('a read that did not happen', () => {
    * function in front of a plain table read, so on this road it is the database
    * answering with a definite no, and the gardener was told to come back when
    * they were in range over a refusal no amount of waiting could ever clear.
+   *
+   * **The second is a request PostgREST will not accept at all**, which is its
+   * own `PGRST1` group. Such a request is wrong in this build, so it is wrong on
+   * every attempt of it, and no press changes that either.
+   *
+   * These two are the whole of it, and the test under this one is the rest of
+   * the partition. Read the pair together: a boundary drawn on the status
+   * number was redrawn three times and swept in something clearable each time,
+   * so what is named here is what may take the control away rather than what
+   * may keep it.
    */
-  it('says the database itself refused the read, at the statuses a refusal arrives on', async () => {
+  it('says the database itself refused the read, for the two reasons a refusal names', async () => {
     await signIn(db, gardenerA);
     const refusedByAPolicy: GardenReadSteps = {
       ...readStepsOver(db),
@@ -1549,30 +1559,22 @@ describe('a read that did not happen', () => {
           status: 403,
         }),
     };
-    // 400 carrying a code of its own, which is PostgREST answering through the
-    // schema. It was already read as a refusal and still is.
-    const refusedTheRequest: GardenReadSteps = {
+    // PostgREST declining to parse what this build asked it for, at 400 with a
+    // code out of its own request group.
+    const aRequestPostgrestWillNotTake: GardenReadSteps = {
       ...readStepsOver(db),
       readSpaces: () =>
         Promise.resolve({
           data: null,
-          error: { message: 'column garden_spaces.nothing does not exist', code: '42703' },
+          error: {
+            message: 'unexpected "n" expecting "not" or operator (eq, gt, ...)',
+            code: 'PGRST100',
+          },
           status: 400,
         }),
     };
-    // 404, which is the table or the schema itself not being there. It is as
-    // fixed a fact about this read as a policy is.
-    const noSuchTable: GardenReadSteps = {
-      ...readStepsOver(db),
-      readSpaces: () =>
-        Promise.resolve({
-          data: null,
-          error: { message: 'relation "public.garden_spaces" does not exist', code: '42P01' },
-          status: 404,
-        }),
-    };
 
-    for (const steps of [refusedByAPolicy, refusedTheRequest, noSuchTable]) {
+    for (const steps of [refusedByAPolicy, aRequestPostgrestWillNotTake]) {
       expect(faultOf(await restoreGarden(steps, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(
         'refused',
       );
@@ -1580,22 +1582,32 @@ describe('a read that did not happen', () => {
   });
 
   /**
-   * The other half of what the database can answer, which is not a refusal.
+   * Everything else the database can answer, none of which is a refusal.
    *
-   * **These were `refused` for a day, and being wrong about them costs more than
-   * being wrong the old way did.** Each is the database saying the trouble is at
-   * our end and is about to pass: a schema cache that has not loaded and a
-   * pooler with no connection to hand over are PostgREST's own connection layer
-   * at 503, and a session the client has not refreshed yet is `PGRST301` at 401.
-   * Routed to `refused` the gardener read that trying again would not put it
-   * right, over trouble that clears in seconds, and was given nothing to press.
+   * **Being wrong about these costs more than being wrong the old way did**, so
+   * this is where the whole rest of the partition is measured rather than the
+   * shapes somebody happened to think of. The first three are the database
+   * saying the trouble is at our end and is about to pass: a schema cache that
+   * has not loaded and a pooler with no connection to hand over are PostgREST's
+   * own connection layer at 503, and a session the client has not refreshed yet
+   * is `PGRST301` at 401.
    *
-   * The last of these is the one nobody has modelled, and it is here because the
-   * default is a decision rather than a leftover: a status this build has never
-   * seen is not known to be unclearable, and a wrong dead end shuts a gardener
-   * out of their own garden while an unnecessary press costs them one press.
+   * The 404 pair is the interesting one, and it is why the rule is read off the
+   * code rather than off the status. `PGRST205` is a table this build asks for
+   * that PostgREST's schema cache has not caught up with, which is what a
+   * project answers with in the window after a migration is applied by hand;
+   * `42P01` is a table that really is not there. One status, two causes, and
+   * nothing this phone can read tells them apart, so both take the answer that
+   * leaves the gardener a way forward. `42703` is the same argument at 400: a
+   * column a project behind on its migrations has not got yet looks exactly like
+   * a column this build asked for by mistake.
+   *
+   * The last is the one nobody has modelled, and it is here because the default
+   * is a decision rather than a leftover: a reply this build has never seen is
+   * not known to be unclearable, and a wrong dead end shuts a gardener out of
+   * their own garden while an unnecessary press costs them one press.
    */
-  it('says the database answered and was not ready, which is not the same as a refusal', async () => {
+  it('keeps every answer but a named refusal on the case that still offers a press', async () => {
     await signIn(db, gardenerA);
     const schemaCacheNotLoaded: GardenReadSteps = {
       ...readStepsOver(db),
@@ -1637,10 +1649,44 @@ describe('a read that did not happen', () => {
         }),
     };
 
+    const tableNotInTheSchemaCache: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: {
+            message: "Could not find the table 'public.garden_spaces' in the schema cache",
+            code: 'PGRST205',
+          },
+          status: 404,
+        }),
+    };
+    const noSuchTable: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'relation "public.garden_spaces" does not exist', code: '42P01' },
+          status: 404,
+        }),
+    };
+    const noSuchColumn: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'column garden_spaces.nothing does not exist', code: '42703' },
+          status: 400,
+        }),
+    };
+
     for (const steps of [
       schemaCacheNotLoaded,
       noConnectionToHandOver,
       sessionNotTaken,
+      tableNotInTheSchemaCache,
+      noSuchTable,
+      noSuchColumn,
       nobodyHasModelledThis,
     ]) {
       expect(faultOf(await restoreGarden(steps, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(

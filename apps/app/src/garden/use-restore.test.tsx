@@ -17,18 +17,18 @@ import { useGardenRestore } from './use-restore';
 /**
  * What a read that did not happen leaves behind, on both sides at once.
  *
- * `restore.ts` decides which of five faults it was and `read-failure.ts` turns
- * that into one of three cases, and both are pure and are proved as pure
+ * `restore.ts` decides which of six faults it was and `read-failure.ts` turns
+ * that into one of four cases, and both are pure and are proved as pure
  * modules. What is here is the seam between them, which no pure module can
  * express: the hook is the one place the fault becomes a line in the log and a
  * case on the screen, and until 2 September 2026 it was where both were lost.
  * The screen was handed `outcome.kind` and never the fault, so one sentence stood
- * for all five; the log was handed the reason and never the fault, so telling
- * them apart meant reading prose written by whatever refused.
+ * for every one of them; the log was handed the reason and never the fault, so
+ * telling them apart meant reading prose written by whatever refused.
  *
- * **Every fault is walked, including the two that keep a retry.** A fault that
- * clears on its own is still a fault worth counting, and a test that walked only
- * the ones with no control would leave the commonest one unproved.
+ * **Every fault is walked, including the three that keep a retry.** A fault a
+ * second press gets past is still a fault worth counting, and a test that walked
+ * only the ones with no control would leave the commonest one unproved.
  */
 
 /** The morning the read is made on. Nothing here depends on which. */
@@ -147,11 +147,11 @@ describe('a read that did not happen', () => {
       expect(written[0]).toContain(reason);
     });
 
-    it(`says a ${fault} read was that fault and not one of the other five`, async () => {
+    it(`says a ${fault} read was that fault and not one of the others`, async () => {
       // The seam, which is the half neither pure module can hold. A line
       // carrying the act and the reason is a line a bare
       // `logFailure(GARDEN_NOT_READ, reason)` writes just as well, and that is
-      // what the hook wrote until 2 September 2026: five faults, one phrase, and
+      // what the hook wrote until 2 September 2026: every fault, one phrase, and
       // the only way to tell them apart was to read prose written by whatever
       // refused. So the line is compared against the one `noteGardenNotRead`
       // itself writes for the same fault and the same reason, which fails the

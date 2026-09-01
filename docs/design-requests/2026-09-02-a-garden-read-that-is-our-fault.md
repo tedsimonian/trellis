@@ -28,33 +28,39 @@ Where the state is a policy on a hosted project there is no number of presses th
 Six faults, named where they happen, folded onto four cases, which is what a gardener reads.
 `apps/app/src/garden/read-failure.ts` is the whole of it, in `apps/app/src/missing-answer.ts`'s own shape: a list is the declaration, the union is read off it, and every table is a `Record` over it, so a seventh fault is a compile failure until somebody has said which case it reads as.
 
-| Fault             | What it is                                                         | Case          |
-| ----------------- | ------------------------------------------------------------------ | ------------- |
-| `never_delivered` | The read stopped in front of the database                          | `unreachable` |
-| `refused`         | The database answered and will not do this read                    | `disagrees`   |
-| `not_ready`       | The database answered and said something at our end is not ready   | `not_yet`     |
-| `unreadable`      | Rows came back that this build cannot turn into a garden           | `disagrees`   |
-| `nothing_there`   | A read succeeded and answered with none of the rows a garden needs | `disagrees`   |
-| `no_forecast`     | The garden was read and the sky could not be                       | `no_weather`  |
+| Fault             | What it is                                                          | Case          |
+| ----------------- | ------------------------------------------------------------------- | ------------- |
+| `never_delivered` | The read stopped in front of the database                           | `unreachable` |
+| `refused`         | The database answered and named a reason it will not take this read | `disagrees`   |
+| `not_ready`       | The database answered and named no such reason                      | `not_yet`     |
+| `unreadable`      | Rows came back that this build cannot turn into a garden            | `disagrees`   |
+| `nothing_there`   | A read succeeded and answered with none of the rows a garden needs  | `disagrees`   |
+| `no_forecast`     | The garden was read and the sky could not be                        | `no_weather`  |
 
 **The two transport causes are still one fault, and that collapse is deliberate.**
 A dropped request and a request that ran out of time come back from this client in one shape, at status 0 with an empty code, because `PostgrestBuilder` catches both and answers a reply of its own.
 Declaring two faults where the wire carries one would be declaring a fault nothing can produce, and both read as the same case anyway.
 
 **`not_ready` is not those two splitting back apart**, which is worth saying plainly because this document said five faults for a day and the reason it gave was that collapse.
-It is a reply the database itself wrote, and what separates it from `refused` is not the wire but whether the answer is about this read at all.
+It is a reply the database itself wrote, and what separates it from `refused` is a named reason rather than the wire.
 
-`refused` is the database saying no to this read: a 400 for a PostgreSQL error it carried as far as the schema, a 403 carrying `42501` for a grant or a policy that will not let this gardener read the table, a 404 for a table or schema that is not there, a 406 and a 416.
-Those reach `disagrees` and draw no control, because pressing again re-runs the same read against the same refusal.
+**Keeping the control is the rule and taking it away is the exception, which has to be argued for by name.**
+Firstmate settled that on 2 September 2026, after the boundary between the two had moved three times in three days and each move rescued another shape from the wrong side of it.
+`refused` is the list of reasons a reply may lose the press, and it holds two: a permission or policy refusal, with Postgres's own `42501` at 403 at its centre, and a request PostgREST will not accept at all, which is its `PGRST100` family.
+Both are answers about the request rather than about the moment it arrived, so pressing again re-runs the same read against the same answer, and both reach `disagrees` and draw no control.
 
-`not_ready` is the database saying not yet: `PGRST002` for a schema cache that has not loaded and `PGRST003` for a pooler that could not hand over a connection, both at 503, and `PGRST301` at 401 for a session this client refreshes on its own.
-All three usually clear in seconds.
-They were `refused` for one day, which told a gardener that trying again would never put it right, over trouble that had probably already passed, and left them nothing to press.
+`not_ready` is every other reply the database writes, modelled or not: `PGRST002` for a schema cache that has not loaded and `PGRST003` for a pooler that could not hand over a connection, both at 503, `PGRST301` at 401 for a session this client refreshes on its own, `PGRST205` and `PGRST202` at 404 for a table or a function the schema cache has not caught up with, and any shape nobody here has seen.
+The first three usually clear in seconds, and they were `refused` for one day, which told a gardener that trying again would never put it right over trouble that had probably already passed.
+The 404 pair was `refused` for a second day, on the same reasoning one status further along.
 
-**A status nobody has modelled reaches `not_yet` as well, and that is a decision rather than a leftover.**
-A control that cannot work is worse than no control for a fault we have identified, and for one we have not we do not know whether it can work.
-The two harms are not the same size: an unnecessary press costs a gardener one press, while a wrong dead end shuts them out of their own garden over a status nobody had thought about, with no way forward and no accusation they could even argue with.
-`not_yet` is what makes that default safe in a way it was not before, because it blames the gardener for nothing.
+**The boundary is read off the code and never off the status**, because the status is what kept getting it wrong.
+404 is a table that is genuinely absent and equally one a migration has moved under the cache; 400 is a query this build got wrong and equally a column a project behind on its migrations does not have yet.
+A rule that partitions on the number cannot tell either pair apart, so it has to sweep one of them onto the wrong side.
+
+**The default is the decision rather than the leftover.**
+A reason the list does not name may clear or may not, and the honest reading of that is that nothing here knows which: `PGRST205` is one wire shape carrying both a cache catching up with a migration and a table that really is not there, and no read this phone can make separates them.
+The two harms are not the same size: an unnecessary press costs a gardener one press, while a wrong dead end shuts them out of their own garden over a reason nobody had thought about, with no way forward and no accusation they could even argue with.
+So a shape nobody has modelled keeps the press rather than acquiring a dead end by falling through, and `not_yet` is what makes that safe, because it blames the gardener for nothing.
 
 `never_delivered` is what is left, which is a reply no database wrote: the one this client answers with at status 0 and an empty code, and a gateway's own page, which carries a status and no code because its body is not PostgREST's error shape.
 
@@ -93,10 +99,10 @@ It is not the gardener's garden being out of reach, and it is not time passing.
 It is the product being broken, which is a third thing neither hue was chosen for.
 
 `not_yet` is a third reading again, and it arrived after the first draft of this section.
-It is the app's own trouble, like `disagrees`, and it passes on its own, like `unreachable`, so it is the product being briefly unwell rather than broken.
+It is the app's own trouble, like `disagrees`, and it is worth waiting out, like `unreachable`, so it is the product being unwell rather than known to be broken.
 Ruling it the same as `disagrees` would say the two are one kind of thing on the one axis a gardener reads at arm's length, and ruling it the same as `unreachable` would say it is theirs to outlast.
 
-**What the system is being asked, in two parts:** whether a failure that is ours rather than the gardener's has a hue of its own, or takes the rust with the other absences, or takes the slate; and whether one that is ours and passes takes the same answer as one that is ours and does not.
+**What the system is being asked, in two parts:** whether a failure that is ours rather than the gardener's has a hue of its own, or takes the rust with the other absences, or takes the slate; and whether one that is ours and may yet clear takes the same answer as one that is ours and will not.
 `FailureHue` is already a two-value axis and `HUE_BY_CASE` is a table, so settling either is one value in one place.
 
 ## The four pairs of sentences
@@ -113,23 +119,28 @@ Unchanged, both of them.
 This pair was never wrong: it is a true statement about this case, and coming back into range really is what fixes it.
 What was wrong is that it was said about every other fault as well.
 
-### 2. `not_yet` — the trouble is ours and it passes
+### 2. `not_yet` — the trouble is ours and another try is worth making
 
 - `I could not open your garden just now.`
-- `Your garden is safe and nothing in it has changed. Something is wrong at my end that should pass, so it is worth asking again.`
+- `Your garden is safe and nothing in it has changed. Something is wrong at my end, and it is worth asking again.`
 
 The newest of the four and the least settled.
-It keeps the control, because pressing again in a moment is exactly the right thing to do here, and it names no range, because nothing about this case is a claim about where the gardener is standing.
+It keeps the control, because pressing again in a moment is worth doing here, and it names no range, because nothing about this case is a claim about where the gardener is standing.
+
+**This sentence has to be true for a condition that may never resolve on its own, and that is the constraint on any rewrite of it.**
+It is said over every reply the database writes that is not one of the two named refusals, and one of those replies is a table missing from the schema cache, which is a cache catching up with a migration and equally a table that has really gone.
+So it says the press is worth making, which is true of both, and it deliberately stops short of saying the trouble passes, which is true of only one.
+An earlier draft read _something is wrong at my end that should pass_ and was a plain lie against that second reading.
 
 _just now_ is the whole of the difference from the heading under it, and it is carrying the one fact that separates the two cases.
 The heading three lines down says the garden could not be opened; this one says it could not be opened yet.
 Whether that reads as a difference at all on a phone held at arm's length is the question worth arguing with, and the alternative is a heading that shares no words with its neighbour at all.
 
 The sentence keeps the first clause the case below it keeps, because that clause is true as a property rather than as reassurance: this is a read, it writes nothing, and a garden that could not be read is a garden standing perfectly well behind the screen.
-It parts from that one in the second clause, which says the trouble passes rather than that waiting will not help.
+It parts from that one in the second clause, which says another try is worth making rather than that waiting will not help.
 
 **An open question for later, recorded rather than answered.**
-One of the three shapes that reaches this case is a session the database would not take, and this client refreshes a session on its own, so on the ordinary occurrence the next press succeeds.
+One of the shapes that reaches this case is a session the database would not take, and this client refreshes a session on its own, so on the ordinary occurrence the next press succeeds.
 A token that never refreshes will sit on this case indefinitely, pressing a control that keeps failing, and the honest surface for that is an invitation to sign in again rather than another press.
 Nothing here builds one: telling a token that will refresh from one that will not needs a second read of the session that this screen does not have, and the sentence that offers it is the design system's.
 
@@ -150,8 +161,8 @@ It is honest: a policy fixed on the hosted project clears this without the garde
 But it also invites somebody to come back tomorrow and press a control that is not there.
 **The system may want a different shape for that clause entirely**, and it is the one sentence here most likely to be rewritten.
 
-It is a narrower claim than it was, which is worth knowing before rewriting it.
-Everything that clears in seconds moved to the case above, so what is left here really is trouble that needs somebody to fix something.
+It is a much narrower claim than it was, which is worth knowing before rewriting it.
+Two named reasons reach this case and every other reply the database writes moved to the case above, so what is left really is an answer about the request rather than about the moment it arrived.
 
 ### 4. `no_weather` — the garden was read and the sky was not
 

@@ -203,28 +203,43 @@ function faultOf(thrown: unknown): { readonly fault: GardenReadFault; readonly r
 }
 
 /**
- * Every status a reply the database wrote refuses this read in.
+ * The named reasons a reply the database wrote may take the control away.
  *
- * PostgREST publishes them, and refusing a read is a short list: 400 for a
- * PostgreSQL error it carried as far as the schema, such as a column that does
- * not exist; 403 for `42501 insufficient_privilege`, which is a grant or a
- * policy and is the class of cause behind 1 September 2026; 404 for a table or
- * a schema that is not there; 406 for a representation it will not produce; and
- * 416 for a range it cannot satisfy. Every one of them is a decision about this
- * read that no amount of waiting changes.
+ * **The control is the rule and this list is the exception**, by firstmate's
+ * ruling of 2 September 2026, taken after the boundary between the two had moved
+ * three times in three days and each move rescued another shape from the wrong
+ * side of it. Every reply the database writes keeps the control unless one of
+ * these names it, a shape nobody here has ever seen included, because the two
+ * mistakes do not cost the same: a press that does not help costs a gardener one
+ * press, and a wrong dead end shuts them out of their own garden with nothing to
+ * argue with. So an entry here is a deliberate act with a sentence attached, and
+ * a reason nobody has modelled cannot acquire one by falling through.
  *
- * **401 is deliberately not in this list, and neither is any 5xx.** A 401
- * carries `PGRST301`, which is a token that has expired or has not been
- * refreshed yet rather than a decision about this gardener's rows, and this
- * client refreshes a session on its own. A 5xx is PostgREST's own connection
- * layer in front of the schema: `PGRST002` is a schema cache that has not
- * loaded and `PGRST003` is a pooler that could not hand over a connection, both
- * at 503, and both usually clear in seconds. Each of the three is real trouble
- * at our end that passes, so each is `not_ready` rather than a refusal.
+ * **It is read off the code and never off the status**, because a status is too
+ * coarse to carry the difference. This boundary was drawn on the status number
+ * three times and each drawing swept in something that clears: 404 alone is a
+ * table that is genuinely absent and equally `PGRST205` for one a schema cache
+ * has not caught up with, and 400 alone is a query this build got wrong and
+ * equally a column a project behind on its migrations does not have yet.
+ *
+ * Each entry is a code, or the opening of a family of them.
+ *
+ * - `42501` is Postgres's own `insufficient_privilege`, which PostgREST answers
+ *   at 403. It is a grant or a policy that will not let this gardener read the
+ *   table, and it is the class of cause behind 1 September 2026. No amount of
+ *   waiting grants a privilege.
+ * - `PGRST1` opens PostgREST's own group for a request it will not accept: a
+ *   query string it cannot parse, a body it cannot read, a range it cannot
+ *   satisfy, a verb it does not take. The request is wrong in this build, so it
+ *   is wrong on every attempt of it.
+ *
+ * **The JWT group is deliberately not here.** A 401 carrying `PGRST301` is a
+ * token that has expired or has not been refreshed yet rather than a decision
+ * about this gardener's rows, and this client refreshes a session on its own.
  *
  * https://docs.postgrest.org/en/v12/references/errors.html
  */
-const REFUSED_THE_READ_AT = [400, 403, 404, 406, 416];
+const REFUSES_THIS_READ_FOR_GOOD = ['42501', 'PGRST1'];
 
 /**
  * Which fault a reply the database itself wrote is.
@@ -232,23 +247,24 @@ const REFUSED_THE_READ_AT = [400, 403, 404, 406, 416];
  * The list above is the whole of what a refusal is, and everything else the
  * database answered with is `not_ready`.
  *
- * **The second half of that is a decision rather than a leftover.** A shape the
- * list does not name is one nobody here has modelled, and the two halves of the
- * partition are not owed the same caution. For a fault we have identified,
- * `read-failure.ts` is right that a control which cannot work is worse than no
- * control at all. For one we have not, we do not know whether it can work, and
- * the two harms are not the same size: an unnecessary press costs a gardener one
- * press, while a wrong dead end shuts them out of their own garden over a status
- * nobody had thought about, with no way forward and no accusation they could
- * even argue with. `not_ready` is what makes that default safe in a way it was
- * not before this case existed, because it blames the gardener for nothing and
- * it leaves them something to press.
+ * **The default is the decision rather than the leftover.** A reason the list
+ * does not name may clear or may not, and the honest reading of that is that
+ * nothing here knows which: `PGRST205` for a table the schema cache has not got
+ * is one wire shape with two causes behind it, a cache reloading after a
+ * migration and a table that really is not there, and no read this phone can
+ * make tells them apart. So it takes the answer that leaves the gardener a way
+ * forward, and the sentence that goes with it says the trouble is ours and
+ * worth asking about again without promising it has already passed.
  *
- * @param status - What the reply came back at.
+ * @param code - What the reply named itself, which `readWasAnswered` has already
+ *   found to be a code of its own rather than an empty one.
  * @returns The fault the gardener's sentence and control are decided from.
  */
-function faultOfAnsweredRead(status: number): GardenReadFault {
-  return REFUSED_THE_READ_AT.includes(status) ? 'refused' : 'not_ready';
+function faultOfAnsweredRead(code: string | undefined): GardenReadFault {
+  const named = code ?? '';
+  return REFUSES_THIS_READ_FOR_GOOD.some((refusal) => named.startsWith(refusal))
+    ? 'refused'
+    : 'not_ready';
 }
 
 /**
@@ -258,8 +274,9 @@ function faultOfAnsweredRead(status: number): GardenReadFault {
  * produced a reply at all, so nothing was asked of the database. A reply the
  * client answered for itself is the same thing one layer up, and
  * `readWasAnswered` is what tells it from a real answer. A reply the database
- * itself wrote is then either a refusal of this read or trouble at our end that
- * passes, and `faultOfAnsweredRead` is where that is claimed.
+ * itself wrote is then either one of the named refusals or something nothing
+ * here can say will not clear, and `faultOfAnsweredRead` is where that is
+ * claimed.
  *
  * **The split is claimed here and never inside the predicate.** Whether the
  * database wrote a reply is one question and what the reply means for this
@@ -284,7 +301,7 @@ function faultOfAnsweredRead(status: number): GardenReadFault {
 async function answered(call: () => PromiseLike<ReadAnswer>): Promise<unknown> {
   const reply = await asked(call);
   if (reply.error === null) return reply.data;
-  const fault = readWasAnswered(reply) ? faultOfAnsweredRead(reply.status) : 'never_delivered';
+  const fault = readWasAnswered(reply) ? faultOfAnsweredRead(reply.error.code) : 'never_delivered';
   throw new GardenReadFailed(fault, reply.error.message);
 }
 
@@ -607,10 +624,10 @@ export function readIsWanted(reading: boolean, hasGarden: boolean): boolean {
  * database that is briefly not there. Both have to leave the gardener where
  * they were rather than in front of a question they have already answered.
  *
- * **A read that did not happen says which of five ways it did not.** The
+ * **A read that did not happen says which of six ways it did not.** The
  * outcome carries the fault beside the reason, because one sentence stood for
  * all of them until 2 September 2026 and it blamed the gardener's own location
- * for four of the five. `garden/read-failure.ts` is what a gardener reads off it.
+ * for five of the six. `garden/read-failure.ts` is what a gardener reads off it.
  *
  * **A read that found rows it cannot understand is out of reach, not empty.**
  * That is the whole reason the two answers are told apart here rather than by a

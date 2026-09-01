@@ -8,7 +8,7 @@ import {
   COULD_NOT_REACH_YOUR_GARDEN,
   YOUR_GARDEN_IS_HERE_AND_THE_PLAN_IS_NOT,
   YOUR_GARDEN_IS_SAFE,
-  YOUR_GARDEN_IS_SAFE_AND_THIS_SHOULD_PASS,
+  YOUR_GARDEN_IS_SAFE_AND_WORTH_ASKING_AGAIN,
   YOUR_GARDEN_IS_UNTOUCHED,
 } from './copy';
 
@@ -54,14 +54,15 @@ import {
  * nothing can produce, and both read as the same case anyway.
  *
  * **`not_ready` is the sixth, and it is not those two splitting back apart.** It
- * is a reply the database itself wrote which says the trouble is at our end and
- * is expected to pass: `PGRST002` for a schema cache that has not loaded and
- * `PGRST003` for a pooler that could not hand over a connection, both at 503,
- * and a 401 carrying `PGRST301` for a session the client refreshes on its own.
+ * is a reply the database itself wrote which is not one of the two refusals a
+ * read may lose its control to: `PGRST002` for a schema cache that has not
+ * loaded, `PGRST003` for a pooler that could not hand over a connection,
+ * `PGRST301` for a session the client refreshes on its own, `PGRST205` for a
+ * table a migration has not reached, and every shape nobody here has modelled.
  * Folding those in with `refused` told a gardener that trying again would never
- * put it right, over trouble that usually clears in seconds, and left them no
- * control to clear it with. `restore.ts` is where the three are told apart from
- * a refusal that really will not move.
+ * put it right, over trouble that had usually already passed, and left them no
+ * control to clear it with. `restore.ts` is where a refusal is named and
+ * everything else keeps the press.
  */
 export const GARDEN_READ_FAULTS = [
   /** The read stopped in front of the database, so nothing was asked of it. */
@@ -69,8 +70,8 @@ export const GARDEN_READ_FAULTS = [
   /** The database itself answered, and would not do the read. */
   'refused',
   /**
-   * The database answered, and the answer says something at our end is not
-   * ready yet rather than that this read will never be allowed.
+   * The database answered, and what it answered is not one of the named reasons
+   * a read may lose its control to, so nothing here can say it will not clear.
    */
   'not_ready',
   /** Rows came back that this build cannot turn into a garden. */
@@ -95,14 +96,14 @@ export type GardenReadFault = (typeof GARDEN_READ_FAULTS)[number];
  * The four things a gardener can be told, which is fewer than the faults.
  *
  * The split is what they can do about it, because that is the only thing the
- * difference is worth their attention for. Three of them clear by waiting and
- * `disagrees` never does, which is the one with nothing on it to press.
+ * difference is worth their attention for. Three of them are worth a second
+ * press and `disagrees` never is, which is the one with nothing on it to press.
  *
  * `not_yet` is a fourth rather than either of its neighbours widened, because
  * neither could take it without saying something false. `unreachable` says the
  * phone is out of range, which is the accusation this whole road exists to stop
- * making. `disagrees` says trying again will not put it right, which is the
- * opposite of what is true here.
+ * making. `disagrees` says trying again will not put it right, which is more
+ * than anything on this case knows.
  */
 export const GARDEN_READ_CASES = ['unreachable', 'not_yet', 'disagrees', 'no_weather'] as const;
 
@@ -115,11 +116,11 @@ export type GardenReadCase = (typeof GARDEN_READ_CASES)[number];
  * A table rather than a chain, so a seventh fault is a row here and a compile
  * failure rather than a fault that quietly inherits somebody else's sentence.
  *
- * What the gardener can outlast is kept apart from what they cannot, and the
- * three that clear are then kept apart from each other by whose trouble it is. A
- * request that never arrived and a forecast that could not be fetched are both a
- * phone in a garden. A database that answered and said it was not ready is ours
- * and clears on its own, so it keeps the control and says nothing about range. A
+ * What a second press might get past is kept apart from what it cannot, and the
+ * three that keep it are then kept apart from each other by whose trouble it is.
+ * A request that never arrived and a forecast that could not be fetched are both
+ * a phone in a garden. A database that answered with anything but a named
+ * refusal is ours, so it keeps the control and says nothing about range. A
  * refusal, rows this build cannot read and a read that answered with nothing are
  * all the same thing said three ways: the database answered and the app cannot
  * use the answer, so the gardener is not the one who can put it right and must
@@ -153,7 +154,7 @@ const STATEMENT_BY_CASE: Readonly<Record<GardenReadCase, GardenReadStatement>> =
   unreachable: { heading: COULD_NOT_REACH_YOUR_GARDEN, sentence: YOUR_GARDEN_IS_SAFE },
   not_yet: {
     heading: COULD_NOT_OPEN_YOUR_GARDEN_JUST_NOW,
-    sentence: YOUR_GARDEN_IS_SAFE_AND_THIS_SHOULD_PASS,
+    sentence: YOUR_GARDEN_IS_SAFE_AND_WORTH_ASKING_AGAIN,
   },
   disagrees: { heading: COULD_NOT_OPEN_YOUR_GARDEN, sentence: YOUR_GARDEN_IS_UNTOUCHED },
   no_weather: {
@@ -194,15 +195,16 @@ const HUE_BY_CASE: Readonly<Record<GardenReadCase, FailureHue>> = {
  * invitation to keep pressing. A control that cannot work is worse than no
  * control.
  *
- * **That reads on a fault we have identified and never on one we have not**,
- * which is why `disagrees` is the only case without the control rather than the
- * default for everything the database answered. `faultOfAnsweredRead` in
- * `restore.ts` is where that line is drawn and why.
+ * **That reads on a reason we have named and never on one we have not**, which
+ * is why `disagrees` is the only case without the control rather than the
+ * default for everything the database answered. `REFUSES_THIS_READ_FOR_GOOD` in
+ * `restore.ts` is that list, and it is short on purpose: the control stays
+ * unless something argues for taking it away.
  *
- * The three that keep it keep it because waiting really is the fix. On two of
- * them the press is how a gardener who has just walked back indoors says so
- * without closing the app; on `not_yet` the trouble is ours and passes on its
- * own, so the press is how they find out that it has.
+ * The three that keep it keep it because a second press might get past it. On
+ * two of them the press is how a gardener who has just walked back indoors says
+ * so without closing the app; on `not_yet` the trouble is ours and nothing here
+ * can say it will not have cleared, so the press is how they find out.
  */
 const RETRY_BY_CASE: Readonly<Record<GardenReadCase, boolean>> = {
   unreachable: true,
@@ -276,7 +278,7 @@ export const GARDEN_NOT_READ = 'the garden could not be read back';
 const FAULT_PHRASE: Readonly<Record<GardenReadFault, string>> = {
   never_delivered: 'the read never reached the database',
   refused: 'the database refused the read',
-  not_ready: 'the database answered and said something at my end was not ready',
+  not_ready: 'the database answered and named no reason this read cannot be made again',
   unreadable: 'the rows that came back do not make a garden this build can draw',
   nothing_there: 'a read answered with none of the rows a garden needs',
   no_forecast: 'the garden was read and the forecast was not',

@@ -35,7 +35,7 @@ export type GardenRestoreState =
    * Nothing is known, and this is what the gardener is told about it.
    *
    * The case travels rather than the fault, because the screen states a sentence
-   * and there are three of those against five faults.
+   * and there are four of those against six faults.
    * `garden/read-failure.ts` is the one place the second becomes the first, and
    * it is also what says whether the retry below is drawn at all: on the case
    * that is ours, pressing it re-runs the same read against the same refusal for
@@ -192,13 +192,13 @@ function afterRead(phase: Phase, retry: () => void): GardenRestoreState {
  * What a read that did not produce a garden leaves the screen holding, and the
  * one place its reason is written down.
  *
- * **Every out-of-reach outcome passes through here, including the two the screen
- * still offers a retry for.** A fault that clears on its own is still a fault
- * worth counting.
+ * **Every out-of-reach outcome passes through here, including the three the
+ * screen still offers a retry for.** A fault a second press gets past is still a
+ * fault worth counting.
  *
  * The line itself has carried the reason since this hook was written; what it
  * could not do until 2 September 2026 is say which kind of failure that reason
- * was about, so five faults wrote one phrase and the only way to tell them apart
+ * was about, so every fault wrote one phrase and the only way to tell them apart
  * was to read prose written by whatever refused. `noteGardenNotRead` is what
  * names the fault, and it is the same call that decides the sentence, so the log
  * and the screen can never disagree about which failure this was.

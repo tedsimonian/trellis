@@ -29,9 +29,11 @@ import { restoreGarden, type GardenReadSteps, type ReadAnswer } from './restore'
  *
  * **The whole partition is enumerated here rather than the interesting row of
  * it**, because a boundary settled one reply at a time is a boundary that moves
- * every time somebody finds another reply. Every shape a read can answer with
- * is a row of `PARTITION` below, the last of them being a shape nobody has
- * modelled, and each row states what a gardener is left holding.
+ * every time somebody finds another reply. It moved three times before it was
+ * inverted: the control is the rule now, and only a named refusal takes it away.
+ * Every shape a read can answer with is a row of `PARTITION` below, the last of
+ * them being a shape nobody has modelled, and each row states what a gardener is
+ * left holding.
  *
  * Each row is a test of its own rather than a loop inside one, because `screen`
  * is one shared handle: unmounting by hand mid-test leaves it pointing at a tree
@@ -135,10 +137,17 @@ interface Row {
 }
 
 /**
- * Every shape, and there is no sixth: a reply either carries no error, or is one
- * this client wrote for itself, or is one the database wrote.
+ * Every shape: a reply either carries no error, or is one this client wrote for
+ * itself, or is one the database wrote, and the last of those splits on whether
+ * `restore.ts` names a refusal in it.
  *
- * The last row is the one that is not an observation. A status nobody has
+ * The two that lose the control are the first two rows, and they are the whole
+ * of the named list. The 404 under them is what the third round of this boundary
+ * ran into: `PGRST205` is a schema cache that has not caught up with a
+ * migration and it arrives on the status a table that is genuinely absent
+ * arrives on, so a rule read off the status could not keep them apart.
+ *
+ * The last row is the one that is not an observation. A reply nobody has
  * modelled is not known to be unclearable, so it takes the case that leaves the
  * gardener a way forward rather than the one that shuts them out. See
  * `faultOfAnsweredRead` in `restore.ts`.
@@ -149,6 +158,32 @@ const PARTITION: readonly Row[] = [
     reply: REFUSED_BY_A_POLICY,
     failure: 'disagrees',
     controls: 0,
+  },
+  {
+    named: 'a request PostgREST will not take at all',
+    reply: {
+      data: null,
+      error: {
+        message: 'unexpected "n" expecting "not" or operator (eq, gt, ...)',
+        code: 'PGRST100',
+      },
+      status: 400,
+    },
+    failure: 'disagrees',
+    controls: 0,
+  },
+  {
+    named: 'a table the schema cache has not caught up with',
+    reply: {
+      data: null,
+      error: {
+        message: "Could not find the table 'public.garden_spaces' in the schema cache",
+        code: 'PGRST205',
+      },
+      status: 404,
+    },
+    failure: 'not_yet',
+    controls: 1,
   },
   {
     named: 'a schema cache that has not loaded yet',

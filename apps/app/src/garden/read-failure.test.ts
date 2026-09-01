@@ -58,13 +58,13 @@ describe('which case a fault reads as', () => {
     }
   });
 
-  it('keeps what a gardener can outlast apart from what they cannot', () => {
+  it('keeps what a second press might get past apart from what it cannot', () => {
     // The whole of the defect in one assertion. A phone out of range and a
-    // forecast that could not be fetched both clear on their own, and so does a
-    // database that answered and said it was not ready. A refusal, rows this
-    // build cannot read and a read that answered with nothing are all the app
-    // admitting it cannot use what the database said, and no amount of pressing
-    // changes any of them.
+    // forecast that could not be fetched both clear on their own, and a database
+    // that answered without naming a refusal may have cleared by the next press.
+    // A named refusal, rows this build cannot read and a read that answered with
+    // nothing are all the app admitting it cannot use what the database said,
+    // and no amount of pressing changes any of them.
     expect(readFailureCaseOf('never_delivered')).toBe('unreachable');
     expect(readFailureCaseOf('no_forecast')).toBe('no_weather');
     expect(readFailureCaseOf('not_ready')).toBe('not_yet');
@@ -103,10 +103,11 @@ describe('what the gardener reads', () => {
   it('never says it about the case that is ours and keeps the control either', () => {
     // The one case the reading above cannot reach, because it keeps the control
     // and so is skipped by it. A schema cache that has not loaded, a pooler with
-    // no connection and a session the client has yet to refresh are all trouble
-    // at our end, so range is exactly as false about them as it was about the
-    // refusal, and the press being worth making is not a licence to borrow the
-    // sentence that blames the gardener's own location for it.
+    // no connection, a session the client has yet to refresh and a table a
+    // migration has not reached are all trouble at our end, so range is exactly
+    // as false about them as it was about the refusal, and the press being worth
+    // making is not a licence to borrow the sentence that blames the gardener's
+    // own location for it.
     const statement = statementForReadFailure('not_yet');
 
     expect(retryIsOffered('not_yet')).toBe(true);
@@ -114,10 +115,10 @@ describe('what the gardener reads', () => {
     expect(statement.sentence).not.toContain('range');
   });
 
-  it('never tells the case that passes that trying again will not help', () => {
+  it('never tells the case that keeps the control that trying again will not help', () => {
     // The other direction of the same mistake, which is what folding it in with
     // the refusal did: it read "trying again today will not put it right" over
-    // trouble that usually clears in seconds.
+    // trouble that had usually already passed.
     expect(statementForReadFailure('not_yet').sentence).not.toContain('will not put it right');
   });
 
@@ -164,8 +165,8 @@ describe('whether there is anything to press', () => {
     expect(retryIsOffered('not_yet')).toBe(true);
   });
 
-  it('offers nothing for any fault the database answered', () => {
-    // Read off the faults rather than off the cases, because a sixth fault
+  it('offers nothing for any fault that reads as a disagreement', () => {
+    // Read off the faults rather than off the cases, because a seventh fault
     // classified as `disagrees` has to inherit the missing control too.
     for (const fault of FAULTS) {
       if (readFailureCaseOf(fault) !== 'disagrees') continue;
@@ -187,7 +188,7 @@ describe('what a maintainer is left with', () => {
     // The whole of the second half of the defect. `restoreGarden` worked the
     // reason out for every one of these and `use-restore.ts` read the kind and
     // dropped it, so the one occurrence anybody has seen had nothing in
-    // `adb logcat` that could tell five faults apart.
+    // `adb logcat` that could tell one fault from another.
     for (const fault of FAULTS) {
       const warn = watchTheLog();
 

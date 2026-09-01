@@ -88,30 +88,36 @@ export const YOUR_GARDEN_IS_UNTOUCHED =
   'Your garden is safe and nothing in it has changed. Something is wrong at my end, and trying again today will not put it right.';
 
 /**
- * The heading over trouble at our end that is expected to pass.
+ * The heading over trouble at our end that another try might get past.
  *
  * _just now_ is the whole of the difference from the heading above it, and it is
  * carrying the one fact that separates the two: the same read is worth making
  * again in a moment. A schema cache that has not loaded, a pooler with no
- * connection to hand over and a session the client has not refreshed yet are all
- * ours and all clear on their own, so a heading saying the garden could not be
- * opened at all would be a wider claim than the app can stand behind.
+ * connection to hand over, a session the client has not refreshed yet and a
+ * table a migration has not reached are all ours, and the heading above states
+ * outright that nothing will move today, which is more than this one knows.
  */
 export const COULD_NOT_OPEN_YOUR_GARDEN_JUST_NOW = 'I could not open your garden just now.';
 
 /**
- * The line under it: whose trouble it is, and that it passes.
+ * The line under it: whose trouble it is, and that another try is worth making.
  *
  * It keeps the first clause the case above it keeps, because that clause is true
  * as a property rather than as reassurance: this is a read, it writes nothing,
  * and a garden that could not be read is a garden standing perfectly well behind
- * the screen. Where it parts from that one is the second clause, which says the
- * trouble passes rather than that waiting will not help, and it names no range,
+ * the screen. Where it parts from that one is the second clause, which invites
+ * the press rather than saying waiting will not help, and it names no range,
  * because nothing about this case is a claim about where the gardener is
  * standing. See `garden/read-failure.ts`.
+ *
+ * **It promises nothing about the trouble clearing**, because on one of the
+ * shapes that reach this case it may not: a table missing from the schema cache
+ * is a cache catching up with a migration and equally a table that is not there,
+ * and the app cannot tell which. Saying the press is worth making is true of
+ * both; saying the trouble passes is true of only one.
  */
-export const YOUR_GARDEN_IS_SAFE_AND_THIS_SHOULD_PASS =
-  'Your garden is safe and nothing in it has changed. Something is wrong at my end that should pass, so it is worth asking again.';
+export const YOUR_GARDEN_IS_SAFE_AND_WORTH_ASKING_AGAIN =
+  'Your garden is safe and nothing in it has changed. Something is wrong at my end, and it is worth asking again.';
 
 /** The heading over a garden that was read and a forecast that was not. */
 export const COULD_NOT_CHECK_YOUR_WEATHER = 'I could not check your weather.';
@@ -121,7 +127,7 @@ export const COULD_NOT_CHECK_YOUR_WEATHER = 'I could not check your weather.';
  *
  * The garden is read and every row of it is in hand; the one thing missing is the
  * sky, and the sky is what the plan over the garden is built from. So this is the
- * one of the three that says what is already true rather than only what is safe.
+ * one of the four that says what is already true rather than only what is safe.
  */
 export const YOUR_GARDEN_IS_HERE_AND_THE_PLAN_IS_NOT =
   'I have your garden. I could not reach the forecast, so there is no plan over it yet. I will try again when you are back in range.';

@@ -73,7 +73,7 @@ export function sentenceSignal(sentence: string): Signal {
  * @param sentences - Every sentence that screen and nothing before it says.
  * @returns The signal.
  */
-export function anySentenceSignal(named: string, sentences: readonly string[]): Signal {
+function anySentenceSignal(named: string, sentences: readonly string[]): Signal {
   const wanted = sentences.map((one) => one.toLowerCase());
   const saidIn = (text: string): boolean => {
     const said = text.toLowerCase();

@@ -260,13 +260,13 @@ const NOBODY_REPLIED = 0;
  * garden gets.
  *
  * **What a reply the database wrote then means is the caller's to say, and this
- * does not say it.** Two of the statuses above are the database refusing this
- * read for good and two are it saying not yet, which is the difference between
- * a gardener being shut out and a gardener pressing again in a moment.
- * `faultOfAnsweredRead` in `garden/restore.ts` is where that is claimed, on the
- * status this has already been handed. Widening this into a list of statuses
- * would answer one road's second question inside a predicate that two roads
- * read.
+ * does not say it.** Some of what reaches there is the database refusing the
+ * read for good and the rest is trouble a second press may get past, which is
+ * the difference between a gardener being shut out and a gardener pressing again
+ * in a moment. `faultOfAnsweredRead` in `garden/restore.ts` is where that is
+ * claimed, and it is claimed on the code rather than on the status, because one
+ * status carries both. Widening this into a list of statuses would answer one
+ * road's second question inside a predicate that two roads read.
  *
  * It lives here rather than beside its caller because this module is where this
  * repository reads a PostgREST reply, and a second reading in a second file is a
