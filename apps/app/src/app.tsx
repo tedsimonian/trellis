@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { AccountProvider } from './account';
 import { useAnalyticsFlags, useAppOpened } from './analytics/use-analytics';
 import { BundledFontGate } from './bundled-fonts';
+import { CrashBoundary } from './crash/boundary';
 import { useGardenCatchUp } from './garden/use-catch-up';
 import { useGardenEdits } from './garden/use-edits';
 import { useGardenRestore } from './garden/use-restore';
@@ -587,13 +588,24 @@ function Shell(): React.JSX.Element {
  * The other three are inside the session instead, in `Root`: an account, the
  * answers the gardener has given, and whether the phone can reach anything.
  * None of the three means anything before somebody has signed in.
+ *
+ * **The crash boundary is outside all of them**, which is the point of it: the
+ * font gate below throws on purpose, `Measurement` reads the window, and the
+ * theme reaches the light sensor, so a boundary inside any of the three would
+ * be standing under something it is there to catch. It also takes over the
+ * runtime's global handler while it is mounted, which is how anything
+ * asynchronous reaches the same screen. See `crash/boundary.tsx`, and `index.ts`
+ * for the layer above this one, which is the only one that can see a module
+ * throwing while it loads.
  */
 export default function App(): React.JSX.Element {
   return (
-    <ThemeProvider>
-      <SafeArea>
-        <Shell />
-      </SafeArea>
-    </ThemeProvider>
+    <CrashBoundary>
+      <ThemeProvider>
+        <SafeArea>
+          <Shell />
+        </SafeArea>
+      </ThemeProvider>
+    </CrashBoundary>
   );
 }

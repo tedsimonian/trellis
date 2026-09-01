@@ -1,0 +1,100 @@
+# Builds the real app as an APK a maintainer installs by hand.
+#
+# It exists because the route to one was deleted by accident. Collapsing the two
+# long-lived branches on 31 August 2026 removed the `develop` build profile
+# along with the branch it was named for, and that profile was the only thing in
+# this repository that produced an installable copy of the real app. The three
+# that were left cannot stand in for it: `development` is a dev client that
+# fetches its bundle from Metro on the same network, `e2e-test` is signed with a
+# debug key so Google matches no OAuth client and sign-in cannot work, and
+# `production` is an app bundle a phone cannot sideload. That was found on
+# 1 September 2026, when the build already on the captain's handset started
+# crashing on launch and there was no way to put a fixed one in their hand.
+#
+# **Manual, and it stays manual.** production-android.yml is the one pipeline
+# that starts itself, and its argument does not carry here: what lands on the
+# trunk ships, and a maintainer's own copy is wanted when a maintainer says so
+# and not on every merge. So the automatic per-merge spend is unchanged by this
+# file existing, and `apps/app/eas-workflows.test.ts` reads the directory off
+# disk and holds every workflow but the shipping one to a trigger somebody pulls.
+#
+#   pnpm eas workflow:run .eas/workflows/internal-android.yml --ref main
+#
+# `--ref` resolves because the Expo GitHub connection was restored on 31 August
+# 2026. Leave it off and EAS packages the whole local project directory and
+# uploads that, so an uncommitted experiment is what gets built.
+#
+# **A run costs at most one build, and often none.** The jobs below are the
+# shipping pipeline's own shape: EAS fingerprints the native project, looks for
+# a build it already holds under this profile carrying that fingerprint, and
+# builds only when none does. Where one does, the change is JavaScript alone and
+# the APK the maintainer already installed can take it as an update, so the run
+# publishes to the `internal` update branch instead. That is also the only route
+# to an internal update now, since `eas update` takes no `--ref` and would
+# publish whatever is in somebody's working copy.
+#
+# The channel is `internal` and not `production`, because a channel is baked
+# into the binary: sharing one would put a store release on a maintainer's test
+# build and a maintainer's fix in front of every gardener.
+#
+# Android only, for the reason given in e2e-test-android.yml.
+name: Internal (Android)
+
+on:
+  workflow_dispatch: {}
+
+# EAS does not accept a custom group yet. This exact placeholder is the value
+# its documentation asks for, so the workflow keeps working when it does.
+#
+# It queues where e2e-test-android.yml cancels, for production-android.yml's
+# reason rather than that one's: this run can publish to a channel an installed
+# app listens on, so two runs racing could leave the older payload on it, and
+# cancelling an in-flight build loses an artefact somebody asked for.
+concurrency:
+  cancel_in_progress: false
+  group: ${{ workflow.filename }}-${{ github.ref }}
+
+jobs:
+  fingerprint:
+    name: Fingerprint the native project
+    # `app.config.ts` validates the public environment before it will return a
+    # config, and the fingerprint is taken from that config, so the environment
+    # is needed even here. It is `preview`, which is the store of values a build
+    # that is not the store release reads; `production` holds the release's own.
+    environment: preview
+    type: fingerprint
+
+  get_android_build:
+    name: Look for a build that already matches
+    needs: [fingerprint]
+    type: get-build
+    params:
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      profile: internal
+
+  build_android:
+    name: Build a new internal APK
+    needs: [get_android_build]
+    # No matching build, so the native side moved and an update could not reach
+    # the installed app anyway.
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: internal
+
+  publish_android_update:
+    name: Publish the update
+    needs: [get_android_build]
+    # A matching build exists, so the change is JavaScript and the APK already
+    # on the phone can take it. The artefact to install is that build's.
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    environment: preview
+    type: update
+    params:
+      platform: android
+      # The update branch, which is not a git branch. It matches the channel the
+      # `internal` profile names in eas.json, and EAS links a channel to the
+      # update branch of its own name, so nothing published here can reach a
+      # production build and nothing published there can reach this one.
+      branch: internal

@@ -597,9 +597,11 @@ export default tseslint.config(
     // around the terms it quotes, every sentence the product says about a job
     // the engine decided not to raise, and what the phone's own notification
     // list calls each of the three channels, which is prose the product writes
-    // and a screen it does not draw, and every word the product says before it
-    // takes something out of a garden or ends an account.
+    // and a screen it does not draw, every word the product says before it takes
+    // something out of a garden or ends an account, and what it says on the one
+    // morning it could not start at all.
     files: [
+      'apps/app/src/crash/copy.ts',
       'apps/app/src/day/copy.ts',
       'apps/app/src/diary/copy.ts',
       'apps/app/src/entitlement/copy.ts',
@@ -661,8 +663,28 @@ export default tseslint.config(
   {
     // Metro reads its own configuration through Node's CommonJS loader, so this
     // one file is CommonJS and has to be. It is build tooling rather than
-    // application code, and it is the only `require` in the repository.
+    // application code.
     files: ['apps/app/metro.config.js'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
+  {
+    // The two files that load a module on demand, and the only two. A `require`
+    // is a statement and stays where it is written; every bundler this app
+    // passes through hoists an `import` above the first line of the module, so
+    // a module loaded with one cannot be caught by a `try` in the file that
+    // loads it. That was measured on 1 September 2026 and `apps/app/index.ts`
+    // carries the whole reading; `apps/app/entry-defers-the-app.test.ts` fails
+    // the day the entry's own load moves back above its `try`.
+    //
+    // Named one by one rather than by a directory, because the exemption is
+    // what makes an unguarded load possible and a third file wanting it is a
+    // decision somebody should have to write down here. `require` is given as a
+    // global for the same reason `no-undef` is on for the app at all: it is not
+    // in REACT_NATIVE_GLOBALS, and it should not be anywhere else.
+    files: ['apps/app/index.ts', 'apps/app/src/crash/build.ts'],
+    languageOptions: { globals: { ...REACT_NATIVE_GLOBALS, require: 'readonly' } },
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
     },

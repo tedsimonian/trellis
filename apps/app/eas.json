@@ -4,14 +4,23 @@
     "appVersionSource": "remote"
   },
   "build": {
-    // Three profiles, and only one of them ships. `production` is the store
+    // Four profiles, and only one of them ships. `production` is the store
     // shape and the one thing this product releases; `development` is the dev
     // client a maintainer installs to attach to Metro; `e2e-test` is the
-    // throwaway APK the Maestro flows drive. There was a fourth until 31 August
-    // 2026, which built the real app off the second long-lived branch. That
-    // branch was merged into `main` and deleted the same day, so the profile,
-    // its channel and its update branch went with it, and everything this
-    // product ships is now production.
+    // throwaway APK the Maestro flows drive; `internal` is the real app as an
+    // APK a maintainer installs by hand.
+    //
+    // There was a fourth called `develop` until 31 August 2026, which built the
+    // real app off the second long-lived branch. That branch was merged into
+    // `main` and deleted the same day, so the profile, its channel and its
+    // update branch went with it, and everything this product ships is now
+    // production. Deleting it took the last route from this repository to an
+    // installable copy of the real app with it, which nobody noticed until the
+    // build on the captain's phone crashed on launch: `development` is a dev
+    // client that needs Metro on the same network, `e2e-test` is signed with a
+    // debug key so Google sign-in cannot work in it, and `production` is an app
+    // bundle a phone cannot sideload. `internal` is that route restored on
+    // 1 September 2026, named for what it is rather than for a branch.
     "development": {
       "developmentClient": true,
       "distribution": "internal",
@@ -27,8 +36,8 @@
     // `development`, `preview` and `production`, and naming a fourth is an
     // Enterprise or Production plan feature this project does not use. It held
     // the retired staging lane's values until 31 August 2026 and holds this
-    // profile's alone now; `scripts/push-eas-env.ts` is what fills it, from the
-    // same `.env` the `development` environment is filled from.
+    // profile's and `internal`'s now; `scripts/push-eas-env.ts` is what fills
+    // it, from the same `.env` the `development` environment is filled from.
     "e2e-test": {
       "withoutCredentials": true,
       "environment": "preview",
@@ -37,6 +46,40 @@
       },
       "ios": {
         "simulator": true
+      }
+    },
+    // The real app, on a phone, without Metro. Every key here is load bearing
+    // and each one is a refusal of the profile above or below it.
+    //
+    // No `developmentClient`, so this is the app itself rather than a shell
+    // that fetches a bundle off somebody's laptop. No `withoutCredentials`,
+    // so EAS signs it with the project keystore, which is the certificate the
+    // Android OAuth client names: that is the whole reason `e2e-test` cannot
+    // sign in and cannot stand in for this. `internal` distribution and an APK
+    // rather than an app bundle, because a phone installs an APK from a link
+    // and cannot install a bundle at all.
+    //
+    // Its own channel, because a channel is baked into the binary and each one
+    // is linked to the update branch of its own name. Sharing `production`'s
+    // would cross-deliver: a store release would land on a maintainer's test
+    // build, and a fix published for a maintainer would reach every gardener.
+    //
+    // `autoIncrement` for the same reason `production` carries it, and both
+    // draw the one remote counter that `appVersionSource: remote` puts on EAS.
+    // The version code on the captain's handset is 47, and Android refuses to
+    // install a code at or under the one already there; a build that reused 47
+    // would also make a crash report ambiguous about which code produced it.
+    //
+    // Nothing starts this. `.eas/workflows/internal-android.yml` is its
+    // pipeline and it declares `workflow_dispatch` alone, which
+    // `eas-workflows.test.ts` holds it to.
+    "internal": {
+      "distribution": "internal",
+      "environment": "preview",
+      "channel": "internal",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
       }
     },
     "production": {
