@@ -85,6 +85,15 @@ export function CrashScreen({ crash, build }: CrashScreenProps): React.JSX.Eleme
           <Text style={styles.sentence}>{COULD_NOT_START_SENTENCE}</Text>
         </View>
 
+        {/*
+          Which copy is drawing this, in the two lines the Account screen already
+          states it in. The marketing version is deliberately not a third: it is
+          `0.1.0` and has not moved since the app shell landed, so it would read
+          the same on every report ever filed, while the version code is what
+          expo.dev lists a build under and the commit is what a maintainer can
+          check out. A build identity said two ways would also be two things to
+          keep in step.
+        */}
         <View style={styles.block}>
           <Text style={styles.legend}>{THIS_BUILD}</Text>
           <Text selectable style={styles.detail}>
