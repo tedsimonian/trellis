@@ -305,8 +305,9 @@ It reads one project per environment file, and it needs a secret so it is not in
 The second of those is not there, so the `production` half of a run reports on a project that does not answer.
 `.env` points at the development project and so do all three EAS environments, so a dated reading below that names that project is a reading of the database the product reaches.
 Nothing reminds anybody to run it, which is the honest limit of it: it makes the question cost one command instead of an incident, and `pnpm db:migrate` is the answer when it says a project is behind.
-**The standing answer as of 1 September 2026 is that development is level at all 48 migrations**, so it holds `0045_a_client_writes_through_a_function_and_never_a_table.sql`, `0046_a_gardener_writes_no_diary_line.sql` and `0047_a_reference_table_every_signed_in_gardener_can_read.sql`.
+**The standing answer as of 1 September 2026 is that development is level at all 49 migrations**, so it holds `0045_a_client_writes_through_a_function_and_never_a_table.sql`, `0046_a_gardener_writes_no_diary_line.sql` and `0047_a_reference_table_every_signed_in_gardener_can_read.sql`.
 Development took the last two of those on 1 September 2026, because `pnpm db:migrate` applies everything a project is missing in version order, so the run made for `0047` carried `0046` with it.
+`0048_a_view_obeys_the_policies_under_it.sql` is the forty-ninth and was applied later the same day, once `0047` reached `main`; "A view runs as its owner" below carries the reading either side of that run.
 **The captain's decision of 31 August 2026 was to apply the first two to production, and the deferral that had held `0045` back expired with it.**
 That deferral was taken on 29 August 2026 and it rested on production being empty, so the privilege the migration takes back reached nobody.
 Holding those privileges with only row level security refusing the writes is a layer lost rather than an open door, which is why the deferral was survivable while the project was empty.
@@ -390,6 +391,25 @@ Measured against the development project on 1 September 2026: as the owner the s
 **A grant with no policy behind it is inert on this platform, and `probeInertGrants` in `packages/db/src/probes.ts` is what now refuses one**: it sweeps every table `authenticated` may read and fails naming any that carries no permissive `SELECT` policy applying to that role.
 `pnpm db:drift` reports the other half, which is row level security switched **on** where the migrations do not state it; that is the one question it asks both ways, against its own standing rule of reporting only what a project lacks, and `packages/db/src/schema.ts` holds the reason.
 It is reported and does not fail, because no migration here could take the trigger off the eight tables it also reached, and a gate that cannot be made green is a gate that gets ignored.
+
+**A view runs as its owner, so a view over a table with row level security hands out every row unless it is told otherwise.**
+`0048_a_view_obeys_the_policies_under_it.sql` is that instruction, and `task_view` is the only view in `public` on a fresh database and on the hosted development project alike.
+Created without `security_invoker` by `0005_tasks_immutability.sql`, it read `tasks` with the rights of `postgres`, which owns both, so `tasks_owner_read` never applied to it; `0006` grants SELECT on it to `authenticated`, Supabase's own default privileges had already granted the same to `anon`, and PostgREST exposes every relation a role may select.
+Measured on the hosted development project on 1 September 2026 over PostgREST with the publishable key and **no sign-in at all**: nought task rows of 13 through `tasks`, and 13 of 13 through `task_view`, whole rows including `garden_space_id`, `planting_id`, the headline and the instructions.
+So this is wider than a signed-in gardener reading another's garden, and nothing in `apps/app` reads the view: the exposure is the relation being reachable.
+**`0048` was applied to the hosted development project on 1 September 2026, and that read is closed there.**
+Measured again fourteen seconds after the apply, over PostgREST with the publishable key and the same absence of a sign-in: `*/0` through `task_view` where it had answered `0-0/13`, on an empty body, and `tasks` unmoved at `*/0`.
+`pnpm db:migrate --environment development --expect-project-ref eqexvbkgkutxjahrywve` is what applied it, and the same command refused earlier that day, correctly and by design, because the project held a `0047` this repository did not, applied by another task in flight; that refusal has no override flag.
+Hand-running `supabase db push` around it would have been weakening a check to make it pass, so it was not done, and the refusal cleared on its own once `0047` reached `main`.
+`pnpm db:drift` then reported that project level at all 49 migrations.
+**The fix takes no privilege away from anybody**, which is what made applying it to a live project safe: the grant to `anon` is left where it is and becomes inert, because `current_profile_id()` answers null for a caller with no session and the policy then matches no row.
+`authenticated` already holds SELECT on `tasks` from `0006` and `trellis_app` holds that plus `tasks_engine_all`, so both read through the view exactly what they read through the table, and `apps/engine` connects as `service_role`, which bypasses row level security outright.
+**Turning the policies on is how a leak becomes a lockout, and that is the half worth checking.**
+A view that obeys the policies is only correct if the policies grant a gardener their own rows, and a read that succeeds and returns nothing looks exactly like an empty garden, which is the failure `data/trellis-garden-unreachable-after-signin/report.md` is about.
+`tasks_owner_read` is that policy, and `probeRowLevelSecurity` already measures it on the table: profile A reads its own task and profile B does not.
+The view reads what the table reads once it runs as its invoker, which is what `0048` makes it do.
+**Nothing this repository runs could see the leak, which is why it stood from `0005` until now.**
+`pnpm db:verify` builds its database from the same migrations, so the fault was present there too and every probe it ran stayed green; `pnpm db:drift` reports only what a hosted project lacks against the repository, and the repository was what was wrong; and measuring the table proves nothing about the view, because the policy on `tasks` is real and answers correctly to anybody who reads the table.
 
 **What the gardener already has is a table of its own, `planting_supply_marks`.**
 `0028_what_the_gardener_already_has.sql`, keyed on the plant and the supply together, written only through `set_supply_mark`.

@@ -583,14 +583,14 @@ async function probeRowLevelSecurity(db: PGlite): Promise<ProbeResult[]> {
  *
  * Views are left out because a policy cannot be created on one, and that is a
  * limit of this probe rather than a statement that they are safe. `task_view`
- * is the only one in the grant list, `0005_tasks_immutability.sql` creates it
+ * is the only one in the grant list, `0005_tasks_immutability.sql` created it
  * without `security_invoker`, and a view without it evaluates row level
  * security as its own owner: measured on 1 September 2026 against the real
  * migrations, a signed-in caller reads one task of two through `tasks` and both
- * of them through `task_view`. Nothing in this repository reads that view, so
- * it is reported and left alone here; closing it is a decision about the
- * product's security posture and is the captain's, beside the three the
- * platform granted in `docs/hosted-schema-drift.md`.
+ * of them through `task_view`. That one is closed rather than open now, by
+ * `0048_a_view_obeys_the_policies_under_it.sql`, so the view obeys the policies
+ * under it and reads what the table reads; the three the platform granted in
+ * `docs/hosted-schema-drift.md` are still the captain's.
  *
  * The sweep is written as a statement the database refuses rather than as a
  * count, so the offending table names travel in the database's own message and

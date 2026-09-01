@@ -1,0 +1,35 @@
+-- The one view in `public` reads its table as whoever queried it.
+--
+-- A Postgres view runs with the rights of the role that **owns** it unless it
+-- is told otherwise, and row level security does not apply to the owner here
+-- because every migration runs as `postgres`, which owns `task_view` and
+-- `tasks` alike. So `tasks_owner_read` in `0006_grants_and_rls.sql` was real
+-- when a caller queried the table and absent when the same caller queried the
+-- view over it. `0006` grants SELECT on that view to `authenticated`, and
+-- Supabase's own default privileges had already granted the same to `anon`,
+-- and PostgREST exposes every relation a role may select. Nothing in
+-- `apps/app` reads the view; the exposure is the relation being reachable at
+-- all.
+--
+-- Measured against the hosted development project on 1 September 2026, over
+-- PostgREST carrying the publishable key and no sign-in whatsoever: 0 task rows
+-- of 13 through `tasks`, and 13 of 13 through `task_view`, whole rows including
+-- `garden_space_id`, `planting_id`, the headline and the instructions. On a
+-- fresh database built from these migrations a signed-in gardener read 1 row of
+-- 2 through the table and 2 of 2 through the view.
+--
+-- `security_invoker` makes the view read `tasks` as the role that queried the
+-- view, so the policies on `tasks` decide what comes back. It takes no
+-- privilege away from anybody, which is what makes it safe: the grant to `anon`
+-- is left exactly where it is and becomes inert, because `current_profile_id()`
+-- answers null for a caller with no session and the policy then matches no row.
+-- `authenticated` already holds SELECT on `tasks` itself from `0006`, and
+-- `trellis_app` holds that plus `tasks_engine_all`, so both roles read through
+-- the view exactly what they read through the table. `apps/engine` connects as
+-- `service_role`, which bypasses row level security outright, so it is
+-- untouched twice over.
+--
+-- `security_barrier` is deliberately not set beside it: this view carries no
+-- qualifier of its own, and the restriction that now applies is a row level
+-- security policy, which Postgres already treats as a leak-proof qualifier.
+ALTER VIEW task_view SET (security_invoker = true);
