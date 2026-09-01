@@ -114,8 +114,8 @@ The claim in `AGENTS.md` is true of the migrations and false of the database, an
 It was recorded here and left to the captain, who settled it on 29 August 2026: the repository states the right rule and the database is out of step, so the database moves.
 "What the platform granted that this repository never did" below is what that came to, and it is where the wider measurement of the same cause lives.
 
-Neither of these is reported by `pnpm db:drift`, deliberately.
-The comparison names only what a project **lacks**, never what it holds in addition, because reporting several hundred platform grants would be several hundred lines that are true the day they are written and true for ever after, which is another way of saying nobody reads them.
+Of the two, only row level security switched **on** is reported by `pnpm db:drift`, and it is reported without failing the run; `packages/db/src/schema.ts` argues why that one is the exception.
+The comparison otherwise names only what a project **lacks**, never what it holds in addition, because reporting several hundred platform grants would be several hundred lines that are true the day they are written and true for ever after, which is another way of saying nobody reads them.
 
 ## What was done about it
 

@@ -99,21 +99,30 @@
 -- gardener created a garden at that rounded coordinate. So every signed-in
 -- gardener reading every row of it is a real property of the policy below, and
 -- it is written down here so that it is not read as having been reasoned to be
--- correct on the merits. It was reasoned to be unchanged.
+-- correct on the merits. It is inherited from what `0006_grants_and_rls.sql`
+-- already states about these six rather than judged afresh for this one.
 --
--- What it restores is what was already in force. Before the platform's event
--- trigger switched row level security on, `authenticated` held a plain
--- `GRANT SELECT` on `climate_cells` with nothing filtering it, which is what
--- `0006_grants_and_rls.sql` intended and what a holder of that grant could
--- really reach. `USING (true)` restores exactly that reachability and adds no
--- exposure that was not there yesterday.
+-- What `USING (true)` matches is what `0006` intended, and it is what these
+-- migrations really produce on any Postgres the platform's event trigger has
+-- never touched, which is the in-process database `pnpm db:verify` builds out
+-- of these files: a reference table with no row level security on it and a
+-- plain grant, read whole by every role that holds the grant.
 --
--- Whether it should instead be narrowed to the cells a gardener's own
--- `locations` rows reference is a live question, and it is filed separately as
--- its own captain decision rather than being settled in passing here.
--- Narrowing would take away part of what the grant already reaches, which is a
--- change to accepted behaviour rather than the repair of a defect, and this
--- migration is the repair.
+-- On a hosted project it has never been like that, and nothing here should be
+-- read as saying it was. The trigger fires on `CREATE TABLE`, so there has
+-- never been a moment on one of those projects when that grant reached a single
+-- row, which is what the opening of this file measures. So the policy below
+-- makes every row of `climate_cells` readable by a signed-in gardener there for
+-- the first time. That is the repair and not a widening somebody chose: the
+-- same is true of all six tables, and making them readable is the entire point
+-- of this migration.
+--
+-- Whether `climate_cells` in particular should be narrower than the other five,
+-- scoped to the cells a gardener's own `locations` rows name, is a live
+-- question, and it is filed separately as its own captain decision rather than
+-- being settled in passing here. This correction makes it more live rather than
+-- less, because those rows really are reachable from today where they were not
+-- yesterday.
 --
 -- ---------------------------------------------------------------------------
 -- Why row level security is switched on here as well.

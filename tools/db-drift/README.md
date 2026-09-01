@@ -102,10 +102,14 @@ The session is opened `default_transaction_read_only`, so a statement that tried
 
 ## What the schema question reports
 
-**Only what a project lacks, never what it holds in addition.**
+**Only what a project lacks, never what it holds in addition, with one deliberate exception.**
 A hosted Supabase project holds a great deal in addition, all of it the platform's own: row level security switched on by an event trigger, and every privilege on every table granted to three roles by default privileges.
-None of that makes a project behind this repository, and reporting it would turn the check into several hundred lines that are true the day it is written and true for ever after, which is another way of saying nobody reads them.
+None of that makes a project behind this repository, and reporting all of it would turn the check into several hundred lines that are true the day it is written and true for ever after, which is another way of saying nobody reads them.
 `docs/hosted-schema-drift.md` records what those extras are, because they are worth knowing and they are not drift.
+
+**The exception is row level security switched on where the migrations do not state it, and it is reported without failing the run.**
+An addition that takes a table away from every role with no policy on it breaks an app exactly as thoroughly as a missing object does, and only one of those two was visible until `0047_a_reference_table_every_signed_in_gardener_can_read.sql`.
+`packages/db/src/schema.ts` argues it where the question is asked, and says why it is reported rather than failed.
 
 **A difference no additive statement could close is reported and does not fail the run.**
 `ALTER TYPE ... ADD VALUE` places a new label anywhere and moves nothing that is already there, so a project whose enum labels are all present in another order cannot be brought into line by any migration this repository could write.
@@ -138,16 +142,17 @@ The two places it would be hooked in are a scheduled job on a machine that alrea
 
 ## What each result means
 
-| Line                 | What it says                                                                                                                                                                                                           |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `level`              | The project has every migration this repository holds.                                                                                                                                                                 |
-| `BEHIND`             | Named migrations have never been applied to it, or it holds versions this repository has not.                                                                                                                          |
-| `Its schema lacks`   | How many facts the project does not hold, counting the block under it and the `It also differs` block together. It fails the run where a migration could add one of them, and not where the only gap is the one below. |
-| `It also differs`    | A difference no additive statement could close. Reported, and it does not fail the run.                                                                                                                                |
-| `was not compared`   | The schema could not be asked about. The ledger answer beside it still stands.                                                                                                                                         |
-| `could not be read`  | The project's own record of the SQL it ran was unavailable, so nothing here names the rewritten migration a missing fact went with. Whatever was measured still stands.                                                |
-| `not checked`        | No project is recorded for that environment on this machine.                                                                                                                                                           |
-| `could not be asked` | A project is recorded and the call to it failed. This fails the run too.                                                                                                                                               |
+| Line                         | What it says                                                                                                                                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `level`                      | The project has every migration this repository holds.                                                                                                                                                                 |
+| `BEHIND`                     | Named migrations have never been applied to it, or it holds versions this repository has not.                                                                                                                          |
+| `Its schema lacks`           | How many facts the project does not hold, counting the block under it and the `It also differs` block together. It fails the run where a migration could add one of them, and not where the only gap is the one below. |
+| `It also differs`            | A difference no additive statement could close. Reported, and it does not fail the run.                                                                                                                                |
+| `It also holds restrictions` | Row level security switched on where the migrations do not state it, which takes a table away from every role with no policy on it. Reported, and it does not fail the run.                                            |
+| `was not compared`           | The schema could not be asked about. The ledger answer beside it still stands.                                                                                                                                         |
+| `could not be read`          | The project's own record of the SQL it ran was unavailable, so nothing here names the rewritten migration a missing fact went with. Whatever was measured still stands.                                                |
+| `not checked`                | No project is recorded for that environment on this machine.                                                                                                                                                           |
+| `could not be asked`         | A project is recorded and the call to it failed. This fails the run too.                                                                                                                                               |
 
 A project that could not be asked and a project with nothing applied are deliberately different answers.
 The Supabase CLI reports a refused connection on standard output in the same place it reports a list, so reading one as the other would report the most alarming possible drift for what is really a wrong password.
