@@ -29,11 +29,15 @@ export interface Chunk {
  *   the runner gives it;
  * - everything else, 494 files: 1.71 GiB peak resident, 30 s.
  *
- * So 640 is the smallest round figure that keeps the largest project in this
- * repository whole, and every chunk it produces today is one of the two that
- * were measured. A project that grows past it is split across chunks rather
- * than refused, which costs its TypeScript program a second load and nothing
- * else; see the README.
+ * So this sits just above `apps/app`, which is the largest single TypeScript
+ * project here and 56 per cent of the repository, and every chunk it produces
+ * today is one of the two that were measured. `apps/app` therefore neither
+ * shares a chunk nor gets split: adding `apps/curator`'s 13 files to it was
+ * measured and cost 256 MB of headroom, which is a bad trade for 13 files.
+ *
+ * A project that grows past this is split across chunks rather than refused,
+ * which costs its TypeScript program a second load and nothing else, and that
+ * is what keeps the peak flat as the repository grows. See the README.
  */
 export const SOURCES_PER_CHUNK = 630;
 

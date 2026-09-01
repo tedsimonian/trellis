@@ -39,13 +39,17 @@ Nothing is written down, so a directory added tomorrow is linted on the day it l
 
 ## What it costs
 
-Measured the same day, with the heap capped at the 2048 MB the runner's Node chooses for itself:
+The heap a run needs was found by bisection, and it is the figure that matters, because the runner's Node caps itself at 2048 MB.
 
-| Run                                      | Heap it needs                   | Peak resident | Wall |
-| ---------------------------------------- | ------------------------------- | ------------- | ---- |
-| `eslint .` as it stood                   | more than 2048 MB, at most 2304 | 3.52 GiB      | 68 s |
-| chunk 1 of 2, `apps/app`, 627 files      | more than 1152 MB, at most 1280 | 1.72 GiB      | 39 s |
-| chunk 2 of 2, everything else, 497 files | the same                        | 1.71 GiB      | 30 s |
+| Run                    | Node  | Heap it needs                         | Wall  |
+| ---------------------- | ----- | ------------------------------------- | ----- |
+| `eslint .` as it stood | 24.19 | more than 2048 MB, at most 2304       | 68 s  |
+| `eslint .` as it stood | 22.23 | more than 2048 MB: killed by signal 6 | 105 s |
+| in chunks              | 24.19 | more than 1152 MB, at most 1280       | 79 s  |
+| in chunks              | 22.23 | at most 1280 MB                       | 109 s |
+
+Node 22 is the version the workflow installs, and `eslint .` aborts under it at exactly the heap the runner gives, which is run `33388117870` reproduced off the runner.
+The two chunks peak at 1.72 GiB and 1.71 GiB resident under that heap, and at 2.20 GiB and 2.07 GiB under one large enough not to press them.
 
 The repository was about 12 per cent over the runner's ceiling, which is why this was a sudden failure rather than a slow one.
 In chunks it needs 1280 MB where 2048 is given, so there is 1.6 times the headroom, and the run takes about as long as it did.
