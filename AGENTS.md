@@ -3340,7 +3340,8 @@ The kicker over a task card on the day is written by `apps/app/src/day/copy.ts`,
 `apps/app/src/day/kicker-cap.test-helper.ts` derives the cap and `kicker-length.test.ts` is the gate that sweeps every shape at every slot it takes.
 The derivation is two figures and the captain settled it on 18 August 2026: `layout.containerMin` less what the task card and the status line spend across the width leaves the words 235.00dp, and the densest sentence the product writes runs 8.6617dp a character, so 27 characters fit and 28 do not.
 The longest sentence the product writes is 27 characters and measures 218.28dp, which is 16.72dp inside that box, so the cap is the copy rather than a margin over it.
-`renderRule.kickerMaxChars` publishes 31, which is more than the box holds, and the gate treats the token as a ceiling to sit under rather than the figure to meet; correcting the design system's own card is firstmate's.
+`renderRule.kickerMaxChars` published 31 until token version 4.0.1 on 31 August 2026, which was more than the box holds, and it publishes 27 now, derived in the real face at the narrowest width a container is drawn at rather than fitted at the 412dp reference phone.
+So the token and the derivation agree, and the gate still reads the token as a ceiling to sit under rather than the figure to meet, because the derivation is the half that moves first if the container floor or the face changes.
 Measure a new shape rather than counting it, against the Roboto file the visual harness pins: a count is the cheap test and the rendered card is the real one.
 `deadlineKicker` used to write "Before {weekday}" where weather closes the window, and it now names the weather, because frost and heat share one hue and a glyph cannot carry the difference between them.
 `WEATHER_TAGS` holds both words and `statusKicker` passes the word rather than a boolean, so a new weather family is a word in that record and nothing else.
