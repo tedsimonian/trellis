@@ -41,9 +41,9 @@ That last one is worth reading twice, because `AGENTS.md` states that the signed
 On the hosted project it holds all three on every one of them.
 `0006_grants_and_rls.sql` only ever grants; it never revokes what the platform has already given.
 
-What stands between that and a client writing whatever it likes is row level security, which is on for all thirty tables, and the policies, which at that reading were sixteen `ALL to trellis_app` and thirteen `SELECT to public` gated on `current_profile_id()`, and are those twenty-nine plus the six `0047` adds, which is thirty-five.
+What stands between that and a client writing whatever it likes is row level security, which is on for all thirty tables, and the policies, which on 22 August 2026 were sixteen `ALL to trellis_app` and thirteen `SELECT to public` gated on `current_profile_id()`, and are those twenty-nine plus the six `0047` adds, which is thirty-five.
 No policy permits `authenticated` to write anything, so a write is refused by the policy rather than by the privilege.
-The claim in `AGENTS.md` is true of the migrations and false of the database, and closing that is a decision about the product's security posture rather than something this measurement settles.
+The claim in `AGENTS.md` is true of the migrations and false of the database, and closing that is a decision about the product's security posture rather than something this document settles.
 It was recorded here and left to the captain, who settled it on 29 August 2026: the repository states the right rule and the database is out of step, so the database moves.
 "What the platform granted that this repository never did" below is what that came to, and it is where the wider measurement of the same cause lives.
 
@@ -53,7 +53,7 @@ The comparison otherwise names only what a project **lacks**, never what it hold
 ## What the platform granted that this repository never did
 
 Measured 30 August 2026 against `eqexvbkgkutxjahrywve`, on PostgreSQL 17.6.
-It is the same cause the section above records, asked wider: not only what `authenticated` holds on a table, but everything Supabase's default privileges gave every role the migrations never mention.
+It is the same cause "What the hosted projects hold in addition, which is not drift" above records, asked wider: not only what `authenticated` holds on a table, but everything Supabase's default privileges gave every role the migrations never mention.
 
 All thirty tables in `public` are owned by `postgres`, which is the role a migration runs as, and every one of these grants was made by `postgres`.
 That matters, because a `REVOKE` only takes back what the role running it granted, so all of it is reachable from a migration.
