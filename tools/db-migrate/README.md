@@ -13,7 +13,7 @@ A migration reaches a hosted project only because a person decided to run it, an
 Not a script, not a document, not a `supabase/config.toml`.
 The knowledge lived in whoever had last done it.
 
-The production project was created on 13 August 2026 and no migration was ever applied to it.
+The second Supabase project, since deleted, was created on 13 August 2026 and no migration was ever applied to it.
 The scheduler's production deployment was pointed at it that same evening, and every hourly run died on its first read for six days, about 85 firings of each of two jobs.
 Nothing in the repository could have caught that, because nothing in the repository knew how the schema was meant to get there.
 
@@ -33,8 +33,9 @@ pnpm db:migrate --environment production
 | `--expect-project-ref <ref>` | Refuses the run unless the environment file names that project.               |
 
 The environment names the file the project is read out of, which is the same two files `pnpm db:drift`, `apps/app/build-env.ts` and `tools/crop-publish` read.
-Read on 1 September 2026, `.env` names the development project `eqexvbkgkutxjahrywve` and `.env.production` names `rlxoujuugtjgepoxuqoh`, which was deleted on or about 31 August 2026, so `--environment development` reaches a live database and `--environment production` names a project that is not there.
+Both files name one project, read on 2 September 2026, which AGENTS.md names under "One database", so either environment reaches the same live database and naming `production` is not a way to aim somewhere a mistake would be cheap.
 **A run whose project is provably not there is refused before anything is read and long before anything is written**, by `refuseAProjectThatIsGone` in `@trellis/config`, and the refusal names the reference and the file it came from.
+Neither file names such a project today; one did, between 31 August and 2 September 2026, which is what that guard was built for.
 A lookup that could not be made is not that: a resolver that timed out, a machine with no network and a check that failed all carry on with a warning, because refusing on absence of proof would take this command away from anybody working off the network.
 The separation is real for the app as well, because `apps/app/build-env.ts` reads `.env.production` on its own with nothing merged under it.
 Two names come out of it, `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD`, and `tools/db-drift/src/target.ts` is the one reader of both.

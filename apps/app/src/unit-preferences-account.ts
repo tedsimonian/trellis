@@ -22,9 +22,10 @@ import {
  *
  * There were three until 29 August 2026. `accountCarriesUnits` asked, on every
  * mount, whether the schema carried `set_unit_preferences` at all, and it is
- * retired: `pnpm db:drift` reports both hosted projects level at 45 migrations,
- * so both hold 0035 and the question has one answer. `use-unit-preferences.ts`
- * holds the whole of that reasoning.
+ * retired: `pnpm db:drift` reported every project the app could then reach
+ * level at 45 migrations, so 0035 was applied everywhere and the question has
+ * one answer. There is one database now, which leaves it one answer.
+ * `use-unit-preferences.ts` holds the whole of that reasoning.
  */
 
 /**

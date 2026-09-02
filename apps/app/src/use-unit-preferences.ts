@@ -425,14 +425,15 @@ function useDeviceUnits(held: UnitPreferences | null): DeviceUnits {
  *
  * **The store no longer asks whether the account can hold the answer, and that
  * is the change of 29 August 2026.** Migration 0035 is what creates
- * `set_unit_preferences`, and while one hosted project had it and the other did
- * not, `accountCarriesUnits` ran on every mount to find out: it called the write
- * path with a null half, which the function refuses, so every launch cost a
- * round trip ahead of the read and wrote one `P0001` into that project's logs.
- * `pnpm db:drift` now reports both projects level at 45 migrations, so both hold
- * 0035, the question has one answer, and the whole schemaless branch it fed is
- * gone with it: the third account answer, the flag, and the path that settled a
- * press onto the device because there was nobody to owe it to.
+ * `set_unit_preferences`, and while there were two hosted projects and one had
+ * it and the other did not, `accountCarriesUnits` ran on every mount to find
+ * out: it called the write path with a null half, which the function refuses, so
+ * every launch cost a round trip ahead of the read and wrote one `P0001` into
+ * that project's logs. `pnpm db:drift` reported both level at 45 migrations on
+ * 29 August 2026, so both held 0035, the question had one answer, and the whole
+ * schemaless branch it fed went with it: the third account answer, the flag, and
+ * the path that settled a press onto the device because there was nobody to owe
+ * it to. There is one database now, so the question still has one answer.
  *
  * **What defends a project that has not taken 0035 is `pnpm db:drift`, not a
  * question asked on every launch.** Such a project is missing about thirty-five

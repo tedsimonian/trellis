@@ -17,8 +17,8 @@ import { z } from 'zod';
 export type DevGardenClient = SupabaseClient<LooseDatabase>;
 
 /**
- * Opens a client against the project the environment file names, which read on
- * 1 September 2026 is the development project under `development`.
+ * Opens a client against the project the environment file names, which since 2
+ * September 2026 is the one database under either name.
  *
  * No session and no storage: this runs in a terminal against the secret key,
  * which bypasses row level security, so there is nothing to persist.

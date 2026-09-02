@@ -37,11 +37,13 @@ const DEVELOPMENT_EAS_ENVIRONMENTS = ['development', 'preview'] as const;
  * The one EAS environment that takes the production values.
  *
  * What the `production` build profile reads. Its values come from
- * `.env.production` and from nowhere else, and that separation is kept because
- * the two files really do differ: read on 1 September 2026, `.env` names the
- * development project `eqexvbkgkutxjahrywve` and `.env.production` names
- * `rlxoujuugtjgepoxuqoh`, which is not there. Reading them apart costs nothing
- * and is what leaves that divergence visible rather than papered over.
+ * `.env.production` and from nowhere else, and that separation is kept for what
+ * it can catch rather than for what it catches today: both files name the one
+ * database, read on 2 September 2026, and they really did differ between 31
+ * August and 2 September, when `.env.production` still named a project that had
+ * been deleted. Reading them apart costs nothing and is what leaves such a
+ * divergence visible rather than papered over. AGENTS.md, under "One database",
+ * is where that project is named.
  */
 const PRODUCTION_EAS_ENVIRONMENT = 'production';
 
@@ -170,14 +172,13 @@ async function refuseAProjectThatIsNotThere(
  * declares: the schema strips everything else, so a secret sitting in the same
  * file cannot travel with them.
  *
- * Two files, one per environment, carrying the same names. Read on 1 September
- * 2026 they name different projects: `.env` names the development project and
- * `.env.production` names one that is not there. `.env` fills `development`
- * and `preview`; `.env.production` fills `production` alone, and is read on its
- * own so that neither `.env` nor a shell export can reach it. A production
- * value that is
- * missing is skipped rather than filled in from the other file, which is what
- * keeps that reading honest the day the two stop agreeing.
+ * Two files, one per environment, carrying the same names. They name the one
+ * database, read on 2 September 2026. `.env` fills `development` and
+ * `preview`; `.env.production` fills `production` alone, and is read on its own
+ * so that neither `.env` nor a shell export can reach it. A production value
+ * that is missing is skipped rather than filled in from the other file, which
+ * is what keeps that reading honest the day the two stop agreeing, as they did
+ * between 31 August and 2 September 2026.
  *
  * Run it after any change to those values. `eas env:set` is create-or-update,
  * so running it twice is harmless.
@@ -191,10 +192,10 @@ async function main(): Promise<void> {
   const developmentEnv = resolveBuildEnv(appDir, `the repository ${DEVELOPMENT_ENV_FILE}`);
   const productionEnv = resolveProductionEnv(appDir, `the repository ${PRODUCTION_ENV_FILE}`);
 
-  // Both halves are read and both projects are asked about before a single
-  // value goes up. A file naming a project that has been deleted is the one
-  // failure this command cannot recover from on its own: EAS is holding the
-  // working values until the moment this overwrites them.
+  // Both halves are read and the project each of them names is asked about
+  // before a single value goes up. A file naming a project that has been
+  // deleted is the one failure this command cannot recover from on its own:
+  // EAS is holding the working values until the moment this overwrites them.
   await refuseAProjectThatIsNotThere([
     [DEVELOPMENT_ENV_FILE, developmentEnv],
     [PRODUCTION_ENV_FILE, productionEnv],

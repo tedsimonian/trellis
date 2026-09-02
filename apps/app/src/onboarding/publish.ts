@@ -43,8 +43,9 @@ import { logFailure } from '../log';
  * function that is there, and what is left is the ordinary failure a phone in a
  * garden with no signal has. That is a fact about one hosted project on one
  * day and it can change again in either direction, which is what `pnpm
- * db:drift` exists to ask; the production project is a different answer and was
- * 25 migrations behind on the same day.
+ * db:drift` exists to ask; the second project, which was deleted on or about 31
+ * August 2026, was 25 migrations behind on the same day and gave a different
+ * answer.
  *
  * What a gardener is told about a write that did not land is still the design
  * system's to write and no card draws the state, so

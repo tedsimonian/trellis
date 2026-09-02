@@ -10,9 +10,10 @@ import { REPO_ROOT } from './paths.js';
  *
  * Two names rather than one, because the two callers want different things
  * from the same answer. A command that writes refuses outright through
- * `refuseAProjectThatIsGone`; `pnpm db:drift` asks about both projects in one
- * run and reports each one, so it reads `askWhetherProjectAnswers` and turns a
- * project that is not there into a line of its own report.
+ * `refuseAProjectThatIsGone`; `pnpm db:drift` asks about the project each
+ * environment file names, in one run, and reports each answer, so it reads
+ * `askWhetherProjectAnswers` and turns a project that is not there into a line
+ * of its own report.
  *
  * They are strings rather than imports because what this reads is source: a
  * command that imported the guard and never called it would still typecheck,

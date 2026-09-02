@@ -17,12 +17,11 @@ import { z } from 'zod';
  *
  * One description of one write, and two callers make it. `tools/dev-garden`
  * loads a committed fixture into the project its environment file names, which
- * read on 1 September 2026 is the development project under `development`,
- * with the secret key, and the phone hands `create_garden` the same shapes as
- * one JSON document at the end of onboarding. Two mappings would eventually
- * disagree about a column,
- * and the disagreement would surface as a garden the engine cannot plan for
- * rather than as a failure anybody could read.
+ * since 2 September 2026 is the one database under either name, with the secret
+ * key, and the phone hands `create_garden` the same shapes as one JSON document
+ * at the end of onboarding. Two mappings would eventually disagree about a
+ * column, and the disagreement would surface as a garden the engine cannot plan
+ * for rather than as a failure anybody could read.
  *
  * Pure, so every derivation here is tested without a project to write to. Both
  * derivations are derivations rather than choices: every value is read off the

@@ -10,10 +10,10 @@ import { createDevGardenClient, loadGarden } from './apply.js';
 
 /**
  * Loads a committed garden fixture into the Supabase project the named
- * environment file points at. Read on 1 September 2026, `.env` names the
- * development project and `.env.production` names one that is not there, so
- * `--environment development` writes to the database every installed build
- * reads.
+ * environment file points at. Both files name the one database, read on 2
+ * September 2026, so either environment writes to the database every installed
+ * build reads. AGENTS.md, under "One database", is where that project is
+ * named.
  *
  * Read that before running it. It writes to a live hosted project rather than
  * a local one, and a garden in a project the scheduler reaches is a garden the

@@ -98,11 +98,12 @@ export function resolveBuildEnv(appDir: string, origin: string): PublicEnv {
  * local work cannot reach the production environment.
  *
  * That was the whole guarantee that a production build could not silently point
- * at a development database, and it is not one today: read on 1 September 2026,
- * `.env` names the development project, all three EAS environments name that
- * same project, and every build profile reads one of those environments, so a
- * production build reads it too. The shape is kept because it is what leaves
- * the two halves somewhere to diverge, which is also why
+ * at a development database, and it is not one today: there is one database,
+ * both files name it, all three EAS environments name it, and every build
+ * profile reads one of those environments, so a production build reads the same
+ * project local work does. AGENTS.md, under "One database", is where that
+ * project is named. The shape is kept because it is what leaves the two halves
+ * somewhere to diverge and something that would show it, which is also why
  * `scripts/push-eas-env.ts` skips a missing production value rather than
  * filling it in from `.env`.
  *
