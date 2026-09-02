@@ -24,7 +24,8 @@ const NEXT_CATCH_UP = '0033_enum_catchup.sql';
  * The eight Postgres types the development project had never received.
  *
  * Established by asking both hosted projects what their `0001_enums.sql`
- * recorded running, on 22 August 2026. See `docs/hosted-schema-drift.md`.
+ * recorded running, on 22 August 2026. See
+ * `docs/development-database-behind-2026-08-22.md`.
  */
 const CAUGHT_UP_TYPES = [
   'late_sowing_habit',

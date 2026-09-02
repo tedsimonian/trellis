@@ -27,7 +27,7 @@ The development project recorded it as applied in July 2026 and has never been a
 On 22 August 2026 that was eight Postgres types, and `pnpm db:drift` reported the project as holding every migration the repository does.
 
 The schema question is what closes that.
-`docs/hosted-schema-drift.md` is the measurement it was built from.
+`docs/development-database-behind-2026-08-22.md` is the measurement it was built from.
 
 ## Running it
 

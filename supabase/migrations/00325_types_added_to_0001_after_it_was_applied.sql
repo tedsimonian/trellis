@@ -58,8 +58,8 @@
 -- Not by reading the migrations. `supabase_migrations.schema_migrations` records the statements each
 -- project actually ran, so both hosted projects were asked what their 0001 contained and the answer
 -- was compared against the file. Development, asked on 22 August 2026, had never run these eight
--- CREATE TYPE statements; production, at 0020, had never run three of them. docs/hosted-schema-drift.md
--- holds the whole measurement.
+-- CREATE TYPE statements; production, at 0020, had never run three of them.
+-- docs/development-database-behind-2026-08-22.md holds the whole measurement.
 --
 -- Every statement here is additive and idempotent. Nothing drops, renames or reorders a label, and a
 -- database built from the current 0001 already holds all of it, so this file does nothing there. The
