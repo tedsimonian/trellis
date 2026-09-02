@@ -1,11 +1,13 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { StyleSheet, View } from 'react-native';
 
+import { TRY_YOUR_GARDEN_AGAIN } from '../garden/copy';
 import {
-  COULD_NOT_REACH_YOUR_GARDEN,
-  TRY_YOUR_GARDEN_AGAIN,
-  YOUR_GARDEN_IS_SAFE,
-} from '../garden/copy';
+  hueForReadFailure,
+  retryIsOffered,
+  statementForReadFailure,
+  type GardenReadCase,
+} from '../garden/read-failure';
 import { useThemed } from '../theme';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';
@@ -25,6 +27,15 @@ import { FailureCard } from '../ui/statements';
  * rule read the other way round: a failure card carries no action where the
  * control that would retry is already on the screen, and here there is no other
  * control at all. The day's own failed notice is drawn exactly this way.
+ *
+ * **It draws one statement of a closed set and decides none of it.** Which sentence,
+ * which hue and whether there is a control at all are all read off the case, in
+ * `garden/read-failure.ts`, which is the split this app keeps everywhere: the
+ * decisions are a pure module and the drawing holds no rule of its own. The
+ * control is genuinely absent on the one case waiting cannot clear rather than
+ * shut, because `text.disabled` means a control the gardener could open and that
+ * one could never work; a control that cannot work is worse than no control,
+ * since it turns a dead end into an invitation to keep pressing.
  *
  * It is centred on the canvas rather than pinned to a foot, because there is one
  * thing on the screen and nothing above it to be the subject. The sign-in
@@ -56,22 +67,32 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 export const GARDEN_OUT_OF_REACH_ID = 'garden-out-of-reach';
 
 /**
- * The surface, and the one control on it.
+ * The surface, and the control on it where there is one.
  *
+ * @param props.failure - Which case the read met.
  * @param props.onRetry - Asks the database for the garden again.
  * @returns The screen.
  */
 export function GardenOutOfReachScreen({
+  failure,
   onRetry,
 }: {
+  readonly failure: GardenReadCase;
   readonly onRetry: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const statement = statementForReadFailure(failure);
   return (
     <View style={styles.page} testID={GARDEN_OUT_OF_REACH_ID}>
       <ContentBlock style={styles.block}>
-        <FailureCard heading={COULD_NOT_REACH_YOUR_GARDEN} sentence={YOUR_GARDEN_IS_SAFE}>
-          <ChoiceButton label={TRY_YOUR_GARDEN_AGAIN} onPress={onRetry} />
+        <FailureCard
+          heading={statement.heading}
+          sentence={statement.sentence}
+          hue={hueForReadFailure(failure)}
+        >
+          {retryIsOffered(failure) ? (
+            <ChoiceButton label={TRY_YOUR_GARDEN_AGAIN} onPress={onRetry} />
+          ) : null}
         </FailureCard>
       </ContentBlock>
     </View>

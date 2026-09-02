@@ -66,7 +66,73 @@ export const COULD_NOT_REACH_YOUR_GARDEN = 'I could not reach your garden.';
 export const YOUR_GARDEN_IS_SAFE =
   'Everything in it is still there. I will try again when you are back in range.';
 
-/** The one control on that surface. */
+/**
+ * The heading over a read the database answered and this build cannot use.
+ *
+ * A different heading rather than the same one, because the two are not degrees
+ * of one thing. Reaching is what a phone does and opening is what this app does,
+ * so a heading that says the garden could not be reached is a claim about the
+ * network, and on this case the network did everything asked of it. See
+ * `garden/read-failure.ts`.
+ */
+export const COULD_NOT_OPEN_YOUR_GARDEN = 'I could not open your garden.';
+
+/**
+ * The line under it: what is safe, and that waiting is not the answer.
+ *
+ * It says outright that trying again will not help, because the screen it is
+ * drawn on carries no control at all and a gardener reading a bare statement has
+ * to be told why there is nothing to press rather than left to work it out.
+ */
+export const YOUR_GARDEN_IS_UNTOUCHED =
+  'Your garden is safe and nothing in it has changed. Something is wrong at my end, and trying again today will not put it right.';
+
+/**
+ * The heading over trouble at our end that another try might get past.
+ *
+ * _just now_ is the whole of the difference from the heading above it, and it is
+ * carrying the one fact that separates the two: the same read is worth making
+ * again in a moment. A schema cache that has not loaded, a pooler with no
+ * connection to hand over, a session the client has not refreshed yet and a
+ * table a migration has not reached are all ours, and the heading above states
+ * outright that nothing will move today, which is more than this one knows.
+ */
+export const COULD_NOT_OPEN_YOUR_GARDEN_JUST_NOW = 'I could not open your garden just now.';
+
+/**
+ * The line under it: whose trouble it is, and that another try is worth making.
+ *
+ * It keeps the first clause the case above it keeps, because that clause is true
+ * as a property rather than as reassurance: this is a read, it writes nothing,
+ * and a garden that could not be read is a garden standing perfectly well behind
+ * the screen. Where it parts from that one is the second clause, which invites
+ * the press rather than saying waiting will not help, and it names no range,
+ * because nothing about this case is a claim about where the gardener is
+ * standing. See `garden/read-failure.ts`.
+ *
+ * **It promises nothing about the trouble clearing**, because on one of the
+ * shapes that reach this case it may not: a table missing from the schema cache
+ * is a cache catching up with a migration and equally a table that is not there,
+ * and the app cannot tell which. Saying the press is worth making is true of
+ * both; saying the trouble passes is true of only one.
+ */
+export const YOUR_GARDEN_IS_SAFE_AND_WORTH_ASKING_AGAIN =
+  'Your garden is safe and nothing in it has changed. Something is wrong at my end, and it is worth asking again.';
+
+/** The heading over a garden that was read and a forecast that was not. */
+export const COULD_NOT_CHECK_YOUR_WEATHER = 'I could not check your weather.';
+
+/**
+ * The line under it: narrower than the others, because more is known.
+ *
+ * The garden is read and every row of it is in hand; the one thing missing is the
+ * sky, and the sky is what the plan over the garden is built from. So this is the
+ * one case that says what is already true rather than only what is safe.
+ */
+export const YOUR_GARDEN_IS_HERE_AND_THE_PLAN_IS_NOT =
+  'I have your garden. I could not reach the forecast, so there is no plan over it yet. I will try again when you are back in range.';
+
+/** The one control on that surface, where there is one at all. */
 export const TRY_YOUR_GARDEN_AGAIN = 'Try again';
 
 /**

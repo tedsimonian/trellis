@@ -224,6 +224,63 @@ export function askingWasAnswered(reply: AccountReply): boolean {
 }
 
 /**
+ * The status this client writes on a reply no server ever sent.
+ *
+ * `PostgrestBuilder.then` catches a transport failure and an aborted timeout
+ * alike and answers a reply of its own, at status 0 with an empty code. Nothing
+ * on the wire carries a nought, so it is the one status that is this client
+ * speaking rather than something at the other end.
+ *
+ * https://docs.postgrest.org/en/v12/references/errors.html
+ */
+const NOBODY_REPLIED = 0;
+
+/**
+ * Whether the database itself answered a plain read of a table.
+ *
+ * **The same wire, a different question, and which one you are asking is which
+ * caller you are.** `askingWasAnswered` above is about a `SECURITY DEFINER`
+ * function, so it reads 401 and 403 as a request stopped at the door in front of
+ * that function: the function never heard the press, and a press the account has
+ * not judged is a press this phone still owes. There is no function in front of
+ * a table read, so those two statuses are the database itself: a 401 is it
+ * refusing the session and a 403 is it refusing the read under its own grants
+ * and policies. Reading either as a request that never arrived is what told the
+ * captain on 1 September 2026 to come back when they were in range, over a
+ * policy refusal that no amount of walking about could ever clear.
+ *
+ * So this is deliberately not a list of statuses either. Two shapes are the
+ * database answering: a reply carrying no error at all, and a reply carrying
+ * both a status something sent and a code of its own, which covers a 400, a 401
+ * with `PGRST301`, a 403 with `42501`, a 404 with `PGRST202` and every 5xx
+ * PostgREST writes out of its own connection layer. What is left is a reply that
+ * reached no database: the one this client writes for itself at status 0 with an
+ * empty code, and a gateway's own page, which carries a status and no code
+ * because its body is not PostgREST's error shape. Those are what a phone in a
+ * garden gets.
+ *
+ * **What a reply the database wrote then means is the caller's to say, and this
+ * does not say it.** Some of what reaches there is the database refusing the
+ * read for good and the rest is trouble a second press may get past, which is
+ * the difference between a gardener being shut out and a gardener pressing again
+ * in a moment. `faultOfAnsweredRead` in `garden/restore.ts` is where that is
+ * claimed, and it is claimed on the code rather than on the status, because one
+ * status carries both. Widening this into a list of statuses would answer one
+ * road's second question inside a predicate that two roads read.
+ *
+ * It lives here rather than beside its caller because this module is where this
+ * repository reads a PostgREST reply, and a second reading in a second file is a
+ * second place for the two to disagree about one wire.
+ *
+ * @param reply - What the client answered with.
+ * @returns True where the database itself wrote the reply.
+ */
+export function readWasAnswered(reply: AccountReply): boolean {
+  if (reply.error === null) return true;
+  return reply.status !== NOBODY_REPLIED && (reply.error.code ?? '') !== '';
+}
+
+/**
  * What became of one attempt to store the two units on the account.
  *
  * Three outcomes rather than two, and the third is the whole of this slice. A

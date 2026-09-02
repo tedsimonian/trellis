@@ -918,7 +918,7 @@ async function waitFor(
 
   // Asked once rather than per look: a reading is bounded, so it has to be told
   // which sentences to carry back, and the set does not change while the wait
-  // runs. See `Signal.sentence`.
+  // runs. See `Signal.sentences`.
   const asking = sentencesIn([signal, ...wrong.map((each) => each.signal)]);
 
   while (Date.now() < deadline) {

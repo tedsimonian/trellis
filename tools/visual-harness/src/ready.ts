@@ -1,5 +1,5 @@
 import type { PageReading } from './chrome.js';
-import { COULD_NOT_REACH_HEADING, type AppSurface } from './surfaces.js';
+import { GARDEN_OUT_OF_REACH_HEADINGS, type AppSurface } from './surfaces.js';
 
 /**
  * What the app has to show before a capture goes on, and how one reading of the
@@ -18,14 +18,24 @@ export interface Signal {
   /** What it is, in the words a failure names it by. */
   readonly named: string;
   /**
-   * The sentence a reading has to be asked about, or null where it needs none.
+   * Every sentence a reading has to be asked about, which is none where it needs
+   * none.
    *
    * A reading of the page is bounded, because the bridge under it will not carry
    * a long screen whole, and a sentence far down one would fall outside the
-   * bound. So a signal that recognises a sentence says which one, and the page
-   * carries that sentence back whenever it is drawing it. See `readPage`.
+   * bound. So a signal that recognises a sentence says which ones, and the page
+   * carries any of them back whenever it is drawing one. See `readPage`.
+   *
+   * A list rather than one string, because a screen that states one of several
+   * things is recognised by whichever of them it is drawing: the garden-read
+   * failure has a heading per case, and a signal that named one of them would
+   * run its whole deadline down against the rest. Those headings are
+   * `GARDEN_OUT_OF_REACH_HEADINGS`, and they are held against the app's own copy
+   * by a test in `apps/app/src/garden/read-failure.test.ts` rather than kept in
+   * step by hand, so a heading added there fails there instead of out here at
+   * the far end of a capture.
    */
-  readonly sentence: string | null;
+  readonly sentences: readonly string[];
   /** Whether this reading of the page shows it. */
   readonly shown: (page: PageReading) => boolean;
   /** Whether it is on a screen the app is holding out of sight behind the one on top. */
@@ -40,7 +50,7 @@ export interface Signal {
  * @returns The sentences to ask the page about.
  */
 export function sentencesIn(signals: readonly Signal[]): readonly string[] {
-  return [...new Set(signals.map((signal) => signal.sentence).filter((one) => one !== null))];
+  return [...new Set(signals.flatMap((signal) => signal.sentences))];
 }
 
 /**
@@ -53,14 +63,39 @@ export function sentencesIn(signals: readonly Signal[]): readonly string[] {
  * @returns The signal.
  */
 export function sentenceSignal(sentence: string): Signal {
-  const wanted = sentence.toLowerCase();
+  return anySentenceSignal(`the sentence ${JSON.stringify(sentence)}`, [sentence]);
+}
+
+/**
+ * A signal recognised by whichever of several sentences a screen is drawing.
+ *
+ * For a screen that says one thing out of a closed set: recognising it by one of
+ * them is recognising it only when the set happens to fall that way, which is a
+ * wait that ends in a deadline rather than an answer.
+ *
+ * @param named - What it is, in the words a failure names it by.
+ * @param sentences - Every sentence that screen and nothing before it says.
+ * @returns The signal.
+ */
+function anySentenceSignal(named: string, sentences: readonly string[]): Signal {
+  const wanted = sentences.map((one) => one.toLowerCase());
+  const saidIn = (text: string): boolean => {
+    const said = text.toLowerCase();
+    return wanted.some((one) => said.includes(one));
+  };
   return {
-    named: `the sentence ${JSON.stringify(sentence)}`,
-    sentence,
-    shown: (page) => page.visible.toLowerCase().includes(wanted),
-    heldOutOfSight: (page) => page.buried.toLowerCase().includes(wanted),
+    named,
+    sentences,
+    shown: (page) => saidIn(page.visible),
+    heldOutOfSight: (page) => saidIn(page.buried),
   };
 }
+
+/**
+ * What a signal that recognises no sentence asks the page about, which is
+ * nothing.
+ */
+const NOTHING_TO_ASK_THE_PAGE: readonly string[] = [];
 
 /**
  * A signal recognised by what the app's own router says is on top.
@@ -74,7 +109,7 @@ export function screenSignal(title: string): Signal {
     named: `the router to say the screen on top is ${title}`,
     // The router's answer is one short string that is always carried whole, so
     // there is nothing for a reading to be asked about.
-    sentence: null,
+    sentences: NOTHING_TO_ASK_THE_PAGE,
     shown: (page) => page.title === title,
     // The router has one answer and it is about the screen a gardener is
     // looking at, so there is no second copy of it to be held behind anything.
@@ -118,8 +153,20 @@ export const SIGN_IN_SCREEN: Signal = sentenceSignal(SIGNED_OUT_HOME_TEXT);
  * being written that way. This is the second half, for a fall-through that
  * reaches the browser anyway: a `gardenReadAt` the app's own stand-in has no
  * state for would pass that check and land here.
+ *
+ * **It is every heading that screen can draw and not one of them**, because
+ * which one it draws is decided by the fault the real read met rather than by
+ * anything this harness chooses. The stub session comes back at 401 carrying
+ * `PGRST301`, which since 2 September 2026 is trouble at our end that another
+ * try may get past rather than a refusal, so what it draws is the heading about
+ * opening the garden just now rather than the one about reaching it, and a
+ * signal naming only the first would sit through the whole deadline in front of
+ * the very screen it was written to recognise.
  */
-export const GARDEN_OUT_OF_REACH_SCREEN: Signal = sentenceSignal(COULD_NOT_REACH_HEADING);
+export const GARDEN_OUT_OF_REACH_SCREEN: Signal = anySentenceSignal(
+  'any of the headings the garden-read failure screen draws',
+  GARDEN_OUT_OF_REACH_HEADINGS,
+);
 
 /** A screen a wait ends on because it is the wrong one, and what it means. */
 export interface WrongScreen {

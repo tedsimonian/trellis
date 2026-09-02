@@ -1,3 +1,4 @@
+import type { GardenReadFault } from './read-failure.ts';
 import {
   restoreGarden as realRestoreGarden,
   type GardenReadSteps,
@@ -44,6 +45,16 @@ export const HARNESS_GARDEN_READ_KEY = 'trellis.harness.garden-read.v1';
 const HARNESS_REASON = 'the harness named this state';
 
 /**
+ * Which fault the named state stands in for.
+ *
+ * `never_delivered` because it is the one fault whose sentence has always been
+ * drawn: the harness photographs the surface a phone out of range gets, and the
+ * other cases are named surfaces of their own the day somebody wants a picture
+ * of them. `garden/read-failure.ts` is where they all are.
+ */
+const HARNESS_FAULT: GardenReadFault = 'never_delivered';
+
+/**
  * The states, keyed by the answer of the read each one stands in for.
  *
  * **Keyed by the answer rather than by a name of the harness's own**, so that a
@@ -64,7 +75,7 @@ const HARNESS_REASON = 'the harness named this state';
  */
 const STATES: Readonly<Record<GardenRestoreOutcome['kind'], GardenRestoreOutcome | null>> = {
   'no-garden': { kind: 'no-garden' },
-  'out-of-reach': { kind: 'out-of-reach', reason: HARNESS_REASON },
+  'out-of-reach': { kind: 'out-of-reach', fault: HARNESS_FAULT, reason: HARNESS_REASON },
   restored: null,
 };
 

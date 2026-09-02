@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { logFailure } from '../log';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
 
 import { rememberSpace } from './identity-store';
 import { rememberMeasuredCell } from './measured-cell-store';
 import { gardenReadSteps } from './read-garden';
+import { noteGardenNotRead, readFailureCaseOf, type GardenReadCase } from './read-failure';
 import { readIsWanted, restoreGarden, type GardenRestoreOutcome } from './restore';
 
 /**
@@ -31,20 +31,30 @@ export type GardenRestoreState =
   | { readonly status: 'reading' }
   /** There is either a garden or an answer that there is none. */
   | { readonly status: 'settled' }
-  /** Nothing is known, and this is the way to ask again. */
-  | { readonly status: 'out-of-reach'; readonly retry: () => void };
+  /**
+   * Nothing is known, and this is what the gardener is told about it.
+   *
+   * The case travels rather than the fault, because the screen states a sentence
+   * and there are fewer of those than there are faults.
+   * `garden/read-failure.ts` is the one place the second becomes the first, and
+   * it is also what says whether the retry below is drawn at all: on the case
+   * that is ours, pressing it re-runs the same read against the same refusal for
+   * ever.
+   */
+  | {
+      readonly status: 'out-of-reach';
+      readonly failure: GardenReadCase;
+      readonly retry: () => void;
+    };
 
 /** Where the read itself has got to, which only matters while one is wanted. */
-type Phase = 'reading' | 'no-garden' | 'out-of-reach';
+type Phase =
+  | { readonly kind: 'reading' }
+  | { readonly kind: 'no-garden' }
+  | { readonly kind: 'out-of-reach'; readonly failure: GardenReadCase };
 
-/**
- * What the log calls a garden that could not be read back.
- *
- * A fixed phrase rather than a sentence, in the shape `GARDEN_NOT_WRITTEN` in
- * `onboarding/publish.ts` already takes, because it is what a maintainer greps
- * for. It is not gardener prose and no screen draws it.
- */
-const GARDEN_NOT_READ = 'the garden could not be read back';
+/** Nothing has been asked yet, which is where every phone starts. */
+const READING_PHASE: Phase = { kind: 'reading' };
 
 /** The two states with nothing to press on them, built once. */
 const READING: GardenRestoreState = { status: 'reading' };
@@ -65,7 +75,7 @@ interface ReadAnswer {
 }
 
 /** Nothing asked yet, which is where every phone starts. */
-const FIRST: ReadAnswer = { attempt: 0, phase: 'reading' };
+const FIRST: ReadAnswer = { attempt: 0, phase: READING_PHASE };
 
 /**
  * Reads the gardener's garden back where the device holds none.
@@ -104,14 +114,15 @@ export function useGardenRestore(): GardenRestoreState {
     void restoreGarden(gardenReadSteps, { now: clock, catalogue: CROP_CATALOGUE }).then(
       async (outcome: GardenRestoreOutcome) => {
         if (outcome.kind !== 'restored') {
-          // A read that failed knows exactly why and the screen says only that
-          // the garden could not be reached, which is the one thing a gardener
-          // can act on. So the reason goes to the log rather than being thrown
-          // away here: six reference tables answering with nought rows looked
-          // from the outside exactly like a gardener with no garden, and
-          // nothing anywhere recorded the difference.
-          if (outcome.kind === 'out-of-reach') logFailure(GARDEN_NOT_READ, outcome.reason);
-          if (alive) setAnswer({ attempt, phase: outcome.kind });
+          // Read before the guard, because the line is written here and the
+          // line is owed whatever became of the screen. The effect is torn down
+          // on an ordinary morning rather than a rare one: the retry bumps
+          // `attempt`, and the app's own clock is re-read when the phone comes
+          // back to the gardener's hand and when the day turns over. So a read
+          // that failed while the app was backgrounded left nothing at all in
+          // `adb logcat`, which is the one place this failure is ever visible.
+          const phase = phaseOf(outcome);
+          if (alive) setAnswer({ attempt, phase });
           return;
         }
         // The ledger first and the season after. Both are this gardener's own
@@ -143,7 +154,7 @@ export function useGardenRestore(): GardenRestoreState {
     setAttempt((current) => current + 1);
   };
   return wanted
-    ? afterRead(answer.attempt === attempt ? answer.phase : 'reading', retry)
+    ? afterRead(answer.attempt === attempt ? answer.phase : READING_PHASE, retry)
     : withoutRead(store.reading);
 }
 
@@ -172,6 +183,31 @@ function withoutRead(reading: boolean): GardenRestoreState {
  * @returns The state.
  */
 function afterRead(phase: Phase, retry: () => void): GardenRestoreState {
-  if (phase === 'out-of-reach') return { status: 'out-of-reach', retry };
-  return phase === 'reading' ? READING : SETTLED;
+  if (phase.kind === 'out-of-reach')
+    return { status: 'out-of-reach', failure: phase.failure, retry };
+  return phase.kind === 'reading' ? READING : SETTLED;
+}
+
+/**
+ * What a read that did not produce a garden leaves the screen holding, and the
+ * one place its reason is written down.
+ *
+ * **Every out-of-reach outcome passes through here, including the ones the
+ * screen still offers a retry for.** A fault a second press gets past is still a
+ * fault worth counting.
+ *
+ * The line itself has carried the reason since this hook was written; what it
+ * could not do until 2 September 2026 is say which kind of failure that reason
+ * was about, so every fault wrote one phrase and the only way to tell them apart
+ * was to read prose written by whatever refused. `noteGardenNotRead` is what
+ * names the fault, and it is the same call that decides the sentence, so the log
+ * and the screen can never disagree about which failure this was.
+ *
+ * @param outcome - A read that did not answer with a garden.
+ * @returns Where the read has got to.
+ */
+function phaseOf(outcome: Exclude<GardenRestoreOutcome, { kind: 'restored' }>): Phase {
+  if (outcome.kind !== 'out-of-reach') return { kind: 'no-garden' };
+  noteGardenNotRead(outcome.fault, outcome.reason);
+  return { kind: 'out-of-reach', failure: readFailureCaseOf(outcome.fault) };
 }

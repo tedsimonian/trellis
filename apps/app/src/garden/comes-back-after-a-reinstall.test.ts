@@ -604,7 +604,11 @@ function answering(
 ): () => Promise<ReadAnswer> {
   return async (): Promise<ReadAnswer> => {
     const rows = await db.query<Record<string, unknown>>(sql, [...params]);
-    return { data: rows.rows, error: null };
+    // 200, because this stands in for a read that reached the database and was
+    // answered by it. What the wire said is what tells a refusal from a request
+    // that never arrived, so a stand-in that left it out would be standing in for
+    // nothing in particular. See `ReadAnswer` in `restore.ts`.
+    return { data: rows.rows, error: null, status: 200 };
   };
 }
 
@@ -1442,6 +1446,11 @@ describe('a gardener who has no garden', () => {
   });
 });
 
+/** Which fault a read met, where it met one at all. */
+function faultOf(outcome: GardenRestoreOutcome): string {
+  return outcome.kind === 'out-of-reach' ? outcome.fault : outcome.kind;
+}
+
 describe('a read that did not happen', () => {
   it('is never mistaken for a gardener with no garden', async () => {
     await signIn(db, gardenerA);
@@ -1452,7 +1461,11 @@ describe('a read that did not happen', () => {
 
     const refused: GardenReadSteps = {
       ...readStepsOver(db),
-      readSpaces: () => Promise.resolve({ data: null, error: { message: 'no signal' } }),
+      // Status 0 with no code, which is what this client answers with for a
+      // request that never reached the database. It is `never_delivered`, and the
+      // sentence a gardener reads for it is the one about being back in range.
+      readSpaces: () =>
+        Promise.resolve({ data: null, error: { message: 'no signal', code: '' }, status: 0 }),
     };
     const timedOut: GardenReadSteps = {
       ...readStepsOver(db),
@@ -1464,10 +1477,12 @@ describe('a read that did not happen', () => {
     // phone was on a train.
     expect(await restoreGarden(refused, { now: NOW, catalogue: CROP_CATALOGUE })).toStrictEqual({
       kind: 'out-of-reach',
+      fault: 'never_delivered',
       reason: 'no signal',
     });
     expect(await restoreGarden(timedOut, { now: NOW, catalogue: CROP_CATALOGUE })).toStrictEqual({
       kind: 'out-of-reach',
+      fault: 'never_delivered',
       reason: 'the request timed out',
     });
 
@@ -1477,6 +1492,278 @@ describe('a read that did not happen', () => {
     expect(await plantingDaysIn(db, 'The bed that was set up first')).toHaveLength(3);
   });
 
+  /**
+   * Which fault a read met, over the real garden and the real migrations.
+   *
+   * **This is the case the captain met on 1 September 2026 and it is a fault of
+   * its own, which none of the causes anybody had enumerated describes.** Row level
+   * security was on for `climate_cells` with no policy behind it, so the read
+   * came back at HTTP 200, with no error and with no rows. Nothing refused
+   * anything and nothing failed to parse; the read simply answered with none of
+   * what a garden needs. A fix that only told a network failure from a refusal
+   * would still have put this one in the wrong bucket, and the gardener would
+   * still have been told to come back when they were in range.
+   *
+   * Each of these is the read really taking that path rather than a fault named
+   * into an outcome, because the whole defect was that the app worked the fault
+   * out correctly and then said something else.
+   */
+  it('says the read answered with none of the rows a garden needs', async () => {
+    await signIn(db, gardenerA);
+    // Exactly what the hosted project answered: 200, no error, nought rows.
+    const noCell: GardenReadSteps = {
+      ...readStepsOver(db),
+      readCell: () => Promise.resolve({ data: [], error: null, status: 200 }),
+    };
+
+    const outcome = await restoreGarden(noCell, { now: NOW, catalogue: CROP_CATALOGUE });
+
+    expect(outcome).toStrictEqual({
+      kind: 'out-of-reach',
+      fault: 'nothing_there',
+      reason: 'the place this garden sits in names no climate cell',
+    });
+  });
+
+  /**
+   * The named reasons a read may lose the control, at the wire they arrive on.
+   *
+   * **The first is the class of cause behind 1 September 2026.** A grant or a
+   * policy that will not let this gardener read a table is Postgres's own
+   * `42501 insufficient_privilege`, and PostgREST answers it at 403. It was read
+   * as a request that never arrived until 2 September 2026, because the question
+   * put to the reply was `askingWasAnswered`, which is about a function and reads
+   * that status as a request stopped at the door in front of one. There is no
+   * function in front of a plain table read, so on this road it is the database
+   * answering with a definite no, and the gardener was told to come back when
+   * they were in range over a refusal no amount of waiting could ever clear.
+   *
+   * **The second is a request PostgREST will not accept at all**, which is its
+   * own `PGRST1` group. Such a request is wrong in this build, so it is wrong on
+   * every attempt of it, and no press changes that either.
+   *
+   * The named list is the whole of it, and the test under this one is the rest
+   * of the partition. Read the pair together: a boundary drawn on the status
+   * number was redrawn three times and swept in something clearable each time,
+   * so what is named here is what may take the control away rather than what
+   * may keep it.
+   */
+  it('says the database itself refused the read, for each reason a refusal names', async () => {
+    await signIn(db, gardenerA);
+    const refusedByAPolicy: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'permission denied for table garden_spaces', code: '42501' },
+          status: 403,
+        }),
+    };
+    // PostgREST declining to parse what this build asked it for, at 400 with a
+    // code out of its own request group.
+    const aRequestPostgrestWillNotTake: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: {
+            message: 'unexpected "n" expecting "not" or operator (eq, gt, ...)',
+            code: 'PGRST100',
+          },
+          status: 400,
+        }),
+    };
+
+    for (const steps of [refusedByAPolicy, aRequestPostgrestWillNotTake]) {
+      expect(faultOf(await restoreGarden(steps, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(
+        'refused',
+      );
+    }
+  });
+
+  /**
+   * Everything else the database can answer, none of which is a refusal.
+   *
+   * **Being wrong about these costs more than being wrong the old way did**, so
+   * this is where the whole rest of the partition is measured rather than the
+   * shapes somebody happened to think of. The first three are the database
+   * saying the trouble is at our end and is about to pass: a schema cache that
+   * has not loaded and a pooler with no connection to hand over are PostgREST's
+   * own connection layer at 503, and a session the client has not refreshed yet
+   * is `PGRST301` at 401.
+   *
+   * The 404 pair is the interesting one, and it is why the rule is read off the
+   * code rather than off the status. `PGRST205` is a table this build asks for
+   * that PostgREST's schema cache has not caught up with, which is what a
+   * project answers with in the window after a migration is applied by hand;
+   * `42P01` is a table that really is not there. One status, two causes, and
+   * nothing this phone can read tells them apart, so both take the answer that
+   * leaves the gardener a way forward. `42703` is the same argument at 400: a
+   * column a project behind on its migrations has not got yet looks exactly like
+   * a column this build asked for by mistake.
+   *
+   * The last is the one nobody has modelled, and it is here because the default
+   * is a decision rather than a leftover: a reply this build has never seen is
+   * not known to be unclearable, and a wrong dead end shuts a gardener out of
+   * their own garden while an unnecessary press costs them one press.
+   */
+  it('keeps every answer but a named refusal on the case that still offers a press', async () => {
+    await signIn(db, gardenerA);
+    const schemaCacheNotLoaded: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'Could not query the database for the schema cache', code: 'PGRST002' },
+          status: 503,
+        }),
+    };
+    const noConnectionToHandOver: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: {
+            message: 'Timed out acquiring connection from connection pool',
+            code: 'PGRST003',
+          },
+          status: 503,
+        }),
+    };
+    const sessionNotTaken: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'JWSError JWSInvalidSignature', code: 'PGRST301' },
+          status: 401,
+        }),
+    };
+    const nobodyHasModelledThis: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'the far end said something new', code: 'PGRSTXXX' },
+          status: 418,
+        }),
+    };
+
+    const tableNotInTheSchemaCache: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: {
+            message: "Could not find the table 'public.garden_spaces' in the schema cache",
+            code: 'PGRST205',
+          },
+          status: 404,
+        }),
+    };
+    const noSuchTable: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'relation "public.garden_spaces" does not exist', code: '42P01' },
+          status: 404,
+        }),
+    };
+    const noSuchColumn: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'column garden_spaces.nothing does not exist', code: '42703' },
+          status: 400,
+        }),
+    };
+
+    for (const steps of [
+      schemaCacheNotLoaded,
+      noConnectionToHandOver,
+      sessionNotTaken,
+      tableNotInTheSchemaCache,
+      noSuchTable,
+      noSuchColumn,
+      nobodyHasModelledThis,
+    ]) {
+      expect(faultOf(await restoreGarden(steps, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(
+        'not_ready',
+      );
+    }
+  });
+
+  it('keeps a reply nothing at the far end wrote apart from that refusal', async () => {
+    await signIn(db, gardenerA);
+    // The other side of the same boundary. Status 0 with an empty code is this
+    // client answering for a request that reached no database at all, which
+    // `PostgrestBuilder` writes for a dropped connection and for a timeout
+    // alike; a gateway's own page carries a status and no code, because its body
+    // is not PostgREST's error shape. Neither was refused by anybody, and both
+    // are what a phone in a garden gets.
+    const droppedOnTheWay: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: 'Network request failed', code: '' },
+          status: 0,
+        }),
+    };
+    const stoppedAtAGateway: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: '<html>502 Bad Gateway</html>' },
+          status: 502,
+        }),
+    };
+
+    for (const steps of [droppedOnTheWay, stoppedAtAGateway]) {
+      expect(faultOf(await restoreGarden(steps, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(
+        'never_delivered',
+      );
+    }
+  });
+
+  it('says the rows that came back do not make a garden', async () => {
+    await signIn(db, gardenerA);
+    // A row the schema will not take, which is what a database that has moved
+    // under this build answers with. It is not a refusal and it is not silence.
+    const unreadable: GardenReadSteps = {
+      ...readStepsOver(db),
+      readSpaces: () =>
+        Promise.resolve({
+          data: [{ id: 'a space with nothing else on it' }],
+          error: null,
+          status: 200,
+        }),
+    };
+
+    expect(faultOf(await restoreGarden(unreadable, { now: NOW, catalogue: CROP_CATALOGUE }))).toBe(
+      'unreadable',
+    );
+  });
+
+  it('says the garden was read and the sky was not', async () => {
+    await signIn(db, gardenerA);
+    // Every row of the garden is in hand and only the forecast is missing, which
+    // is the one failure on this road that leaves the garden entirely known.
+    const noSky: GardenReadSteps = {
+      ...readStepsOver(db),
+      readForecast: () => Promise.reject(new Error('the forecast could not be fetched')),
+    };
+
+    expect(await restoreGarden(noSky, { now: NOW, catalogue: CROP_CATALOGUE })).toStrictEqual({
+      kind: 'out-of-reach',
+      fault: 'no_forecast',
+      reason: 'the forecast could not be fetched',
+    });
+  });
+
   it('is what a read half of which failed answers with too', async () => {
     // The spaces came back and the week did not. A garden planned against a
     // default week is a garden planned wrong, and there is nothing on any screen
@@ -1484,7 +1771,8 @@ describe('a read that did not happen', () => {
     await signIn(db, gardenerA);
     const halfRead: GardenReadSteps = {
       ...readStepsOver(db),
-      readProfile: () => Promise.resolve({ data: null, error: { message: 'no signal' } }),
+      readProfile: () =>
+        Promise.resolve({ data: null, error: { message: 'no signal', code: '' }, status: 0 }),
     };
 
     expect((await restoreGarden(halfRead, { now: NOW, catalogue: CROP_CATALOGUE })).kind).toBe(

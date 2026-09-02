@@ -88,12 +88,12 @@ const CELL_COLUMNS =
  * @returns The rows, untyped, which `restore.ts` parses.
  */
 async function readSpaces(): Promise<ReadAnswer> {
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from('garden_spaces')
     .select(GARDEN_COLUMNS)
     .is('archived_at', null)
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
-  return { data, error };
+  return { data, error, status };
 }
 
 /**
@@ -106,11 +106,11 @@ async function readSpaces(): Promise<ReadAnswer> {
  * @returns The rows, untyped.
  */
 async function readGreenhouses(): Promise<ReadAnswer> {
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from('greenhouse_profiles')
     .select(GREENHOUSE_COLUMNS)
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
-  return { data, error };
+  return { data, error, status };
 }
 
 /**
@@ -123,11 +123,11 @@ async function readGreenhouses(): Promise<ReadAnswer> {
  * @returns The row, untyped.
  */
 async function readProfile(): Promise<ReadAnswer> {
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from('profiles')
     .select('weekly_time_budget')
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
-  return { data, error };
+  return { data, error, status };
 }
 
 /**
@@ -137,12 +137,12 @@ async function readProfile(): Promise<ReadAnswer> {
  * @returns The row, untyped.
  */
 async function readCell(cellKey: string): Promise<ReadAnswer> {
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from('climate_cells')
     .select(CELL_COLUMNS)
     .eq('cell_key', cellKey)
     .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
-  return { data, error };
+  return { data, error, status };
 }
 
 /** Every call reading a garden back makes, against the real database and the real sky. */

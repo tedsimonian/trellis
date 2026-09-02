@@ -10,7 +10,7 @@ import {
   SIGN_IN_SCREEN,
   wrongScreensFor,
 } from './ready.js';
-import { APP_SURFACES, type AppSurface } from './surfaces.js';
+import { APP_SURFACES, GARDEN_OUT_OF_REACH_HEADINGS, type AppSurface } from './surfaces.js';
 
 /**
  * The readiness gate, which is the one part of the browser route a test can
@@ -176,6 +176,24 @@ describe('the out-of-reach screen', () => {
     expect(
       GARDEN_OUT_OF_REACH_SCREEN.shown(reading({ title: HOME_SCREEN, visible: 'Not today' })),
     ).toBe(false);
+  });
+
+  it('is recognised by whichever of its headings the screen is drawing', () => {
+    // The screen states one of them, and which one is decided by the fault the
+    // read met rather than by anything the harness picks. A signal that named
+    // only the first would sit through the whole ten-minute deadline in front of
+    // the very screen it exists to recognise, which is the failure this whole
+    // signal was written to end.
+    for (const heading of GARDEN_OUT_OF_REACH_HEADINGS) {
+      expect(GARDEN_OUT_OF_REACH_SCREEN.shown(reading({ visible: heading })), heading).toBe(true);
+    }
+  });
+
+  it('has the page carry back every one of those headings', () => {
+    // A reading of the page is bounded, so a heading standing past the bound is
+    // only found where the page was asked about it. Recognising every heading
+    // and asking about one is the same ten-minute failure one layer down.
+    expect(sentencesIn([GARDEN_OUT_OF_REACH_SCREEN])).toStrictEqual(GARDEN_OUT_OF_REACH_HEADINGS);
   });
 
   it('is watched for on every signed-in surface but the one it belongs to', () => {
