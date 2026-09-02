@@ -147,7 +147,7 @@ It was fifteen migrations behind, and `pnpm db:drift --environment production` r
 The count was 122 when this document was first written and moved to 125 because facts were reclassified between `different` and `behind` over this branch's review rounds, not because anything changed in the production project.
 `00325` sits inside those fifteen in the right place, so bringing production level needed no separate repair.
 It was brought level on 29 August 2026 by `pnpm db:migrate --environment production`, and it held every fact the migrations stated that day.
-Which migrations it has fallen behind by since, and what each of them leaves unclosed there, is the standing answer in `AGENTS.md` under "The database" rather than a second reading kept here.
+That project has since been deleted and there is one database now; what became of it is under "One database" in `AGENTS.md` and where the one database stands is the standing answer under "The database", rather than a second reading kept here.
 
 **What the platform granted is still open, and it is not counted here.**
 Three of the four things it granted are still the captain's to settle, and that status is kept in `docs/hosted-schema-drift.md` beside the measurement of them.
