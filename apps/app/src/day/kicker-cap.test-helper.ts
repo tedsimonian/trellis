@@ -86,9 +86,14 @@ const DENSEST_LABEL_ADVANCE_DP = 8.6617;
  * it is 242.53 and the words take a second row, which the card replica confirms
  * with a real sentence.
  *
- * The design system publishes `renderRule.kickerMaxChars` at 31, which is more
- * than the box holds, and the token is therefore treated as a ceiling this has
- * to sit under rather than as the figure to meet. See the gate.
+ * The design system published `renderRule.kickerMaxChars` at 31 until token
+ * version 4.0.1 on 31 August 2026, which was more than the box holds, and it
+ * publishes 27 now: the same figure, derived the same way, in the real face at
+ * the narrowest width a container is drawn at rather than fitted at the 412dp
+ * reference phone. So the token and this derivation agree. The token is still
+ * read as a ceiling this has to sit under rather than as the figure to meet,
+ * because this is the half that moves first if the container floor or the face
+ * changes. See the gate.
  */
 export const KICKER_MAX_CHARS = Math.floor(KICKER_WORDS_BOX / DENSEST_LABEL_ADVANCE_DP);
 

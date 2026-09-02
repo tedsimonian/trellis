@@ -23,11 +23,14 @@ import { KICKER_MAX_CHARS, KICKER_WORDS_BOX, WIDEST_KICKER } from './kicker-cap.
  * only once the slots are filled.
  *
  * **The cap is derived, and `./kicker-cap.test-helper.ts` is where from.** It
- * read `renderRule.kickerMaxChars` until 19 August 2026, and that token is 31,
+ * read `renderRule.kickerMaxChars` until 19 August 2026, and that token was 31,
  * which is more than the narrowest container the product draws can hold: the
  * words get 235.00dp there and 31 characters of the densest sentence the product
  * writes measure 268.51. A kicker that wrapped would push the job's own name
- * down the card, which is the whole reason `layout.containerMin` exists.
+ * down the card, which is the whole reason `layout.containerMin` exists. Token
+ * version 4.0.1 brought the published figure down to the derived 27 on 31 August
+ * 2026, so the two now agree; the derivation is still what binds, because it is
+ * the half that would move first if the container floor or the face changed.
  *
  * **The count is the cheap test and the rendered card is the real one.** Every
  * figure quoted here was measured in headless Chrome on 19 August 2026, against
@@ -197,11 +200,13 @@ describe('every status kicker fits the room the card has for it', () => {
     expect(KICKER_WORDS_BOX - WIDEST_KICKER.dp).toBeCloseTo(16.72, 2);
   });
 
-  it('sits under the cap the design system publishes rather than meeting it', () => {
-    // `renderRule.kickerMaxChars` is 31 and the card cannot hold 31, so the
-    // token is a ceiling this has to stay under rather than the figure to write
-    // to. If the design system ever comes down past the derived figure it is the
-    // design system that binds, and this fails rather than going quiet.
+  it('sits inside the cap the design system publishes', () => {
+    // The token is a ceiling this has to stay within rather than the figure to
+    // write to: it published 31 until token version 4.0.1 on 31 August 2026, and
+    // the card cannot hold 31. It publishes the derived 27 now, so the two meet
+    // exactly and this holds at equality. If the design system ever comes down
+    // past the derived figure it is the design system that binds, and this fails
+    // rather than going quiet.
     expect(KICKER_MAX_CHARS).toBeLessThanOrEqual(tokens.renderRule.kickerMaxChars);
   });
 });

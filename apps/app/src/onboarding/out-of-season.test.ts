@@ -316,9 +316,10 @@ describe('the three refusals the calendar writes', () => {
   it('holds each one inside the kicker cap', () => {
     // The card measures them at 21, 27 and 22 characters, and states that a
     // fourth reason is bound by the same cap. The cap is the derived one rather
-    // than `renderRule.kickerMaxChars`, which is 31 and is more than a container
-    // holds: `day/kicker-cap.test-helper.ts` says where 27 comes from. The
-    // longest of these three is at it exactly.
+    // than `renderRule.kickerMaxChars`, which published 31 until token version
+    // 4.0.1 and is more than a container holds:
+    // `day/kicker-cap.test-helper.ts` says where 27 comes from, and the token
+    // publishes that same 27 now. The longest of these three is at it exactly.
     for (const label of labels) {
       expect(label.length).toBeLessThanOrEqual(KICKER_MAX_CHARS);
     }

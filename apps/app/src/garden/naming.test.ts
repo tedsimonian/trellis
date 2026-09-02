@@ -122,8 +122,9 @@ describe('the name a gardener has given', () => {
 
 describe('the cap', () => {
   it('is the figure the naming card measured, and is not the kicker cap', () => {
-    // The two were the same number until the kicker moved to 31, and the card
-    // says outright that they were never derived from one another.
+    // The two were the same number until the kicker moved to 31, and they part
+    // the other way now that that cap publishes 27. The card says outright that
+    // they were never derived from one another.
     expect(NAME_MAX_CHARS).toBe(28);
   });
 
