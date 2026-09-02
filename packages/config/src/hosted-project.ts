@@ -247,10 +247,12 @@ export function cannotTellWarning(projectRef: string, reason: string): string {
  * Every command in this repository that resolves a project reference out of an
  * environment file calls this before it reads or writes anything, because the
  * files are not in git and so nothing merged can correct the copy on somebody's
- * machine. On 2 September 2026 there is one database, and `.env.production` on
- * a maintainer's machine still names a project that was deleted on or about 31
- * August: a push of those values would overwrite working ones and a migration
- * run would aim at nothing.
+ * machine. That is not hypothetical: there is one database as of 2 September
+ * 2026, and between 31 August and that day `.env.production` still named a
+ * project which had been deleted, so a push of those values would have
+ * overwritten working ones and a migration run would have aimed at nothing.
+ * Another machine's copy can still be in that state, because correcting one
+ * copy corrects one machine.
  *
  * It throws on proof and warns on anything else. See `NAME_DOES_NOT_EXIST` for
  * why that asymmetry is the whole point of the check.

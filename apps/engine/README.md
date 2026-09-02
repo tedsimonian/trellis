@@ -85,9 +85,15 @@ Inngest archives a function it stops being told about, so the cron stops firing 
 So a stood down deployment serves one function and every other deployment serves three.
 
 **The scheduler went online in production on 31 August 2026**, by the captain's decision of that day.
-Inngest points at `https://trellis-engine.tedsimonian.dev`, which is the production deployment, so the daily pass and the daily digest register there and fire hourly against the production database.
-It was stood down between 19 and 31 August 2026 and the reason it was is worth keeping: the production project had a schema and nothing in it, no crop catalogue, no profile and no garden space, so both crons completed every hour over zero gardeners and wrote nothing, and an hourly green tick for a no-op is worse than the failure it replaced, because it is the signal a person would otherwise trust.
-That is exactly the condition that has now changed, so the stand-down ended rather than being overruled.
+Inngest points at `https://trellis-engine.tedsimonian.dev`, which is the production deployment, so the daily pass and the daily digest register there and fire hourly against the one database this product has.
+AGENTS.md, under "One database", is where that project is named; nothing here restates the reference.
+It was stood down between 19 and 31 August 2026 and the reason it was is worth keeping: the project it then read had a schema and nothing in it, no crop catalogue, no profile and no garden space, so both crons completed every hour over zero gardeners and wrote nothing, and an hourly green tick for a no-op is worse than the failure it replaced, because it is the signal a person would otherwise trust.
+That is exactly the condition that changed, so the stand-down ended rather than being overruled.
+
+**It then read a project that had been deleted, and said so every hour for two days.**
+The deployment still held that project's credentials, so from 2026-08-31T12:01Z both crons failed on their first read, on the steps `spaces-due-now` and `gardeners-due-now`, with `Invalid API key ... might also be owned by another Supabase project`; measured from the Vercel runtime errors on 1 September 2026.
+The deployment's own settings were repointed at the one database and it was redeployed on 2 September 2026, and the first firing after that, at 04:02 UTC, succeeded.
+Nothing in this repository could have corrected that, because the credentials are held on the deployment, and `refuseUnrunnableSchedules` below cannot catch it either: it asks whether a pass has the credentials it needs, not whether the project they name still answers.
 
 **Preview is stood down**, by the captain's decision of 22 August 2026, and stays so.
 A preview deployment holds no database credentials, so both crons failed on their first line, every hour, in every open pull request at once.

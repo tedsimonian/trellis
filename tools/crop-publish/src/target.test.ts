@@ -71,9 +71,10 @@ describe('resolvePublishTarget', () => {
     expect(resolvePublishTarget().projectRef).toBe('abcdefghijklmnopqrst');
 
     // Both files carry the same three names, so this pins which one is read
-    // rather than which project is reached: read on 1 September 2026 the two
-    // files name different projects, and `--expect-project-ref` is what says a
-    // run is writing where it was meant to.
+    // rather than which project is reached. They name the one database today
+    // and they did disagree between 31 August and 2 September 2026, so
+    // `--expect-project-ref` stays the thing that says a run is writing where
+    // it was meant to.
     expect(vi.mocked(readRepositoryEnvFile).mock.calls).toStrictEqual([[]]);
   });
 });

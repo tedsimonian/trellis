@@ -264,17 +264,22 @@ That last part is EAS's own documented behaviour rather than something checked h
 It is written down because a reader comparing this table against the live account today finds a name missing and has no way to tell that from a mistake.
 The next run of the pipeline changes it, so re-read it with those three commands rather than trusting this paragraph.
 
-**One database for now, and it is `eqexvbkgkutxjahrywve`.**
-The captain settled it on 2 September 2026: there is one Supabase project, and every build profile and every EAS environment reaches it.
-The project `.env.production` names, `rlxoujuugtjgepoxuqoh`, was deleted on or about 31 August 2026, measured on 1 September when its hostname answered NXDOMAIN from a public resolver, `supabase.co` carried no wildcard to explain it, and the Supabase management API reported the project removed.
-Nothing here says whether it is ever recreated, because that is not decided.
+**One database, and it is `eqexvbkgkutxjahrywve`.**
+The captain settled it on 2 September 2026: there is one Supabase project, and every build profile, every EAS environment, both environment files and the deployed scheduler reach it.
+**This paragraph is the one place that reference is written down as a current fact.**
+Every other file that has to name the project points here instead, so the day it changes there is one sentence to change rather than one per file that names it; a dated measurement that records which project it was taken against still names it, because that is evidence rather than a restatement.
+Nothing here says whether a second project is ever created, because that is not decided.
+
+**There were two until 31 August 2026, and the second is gone.**
+`rlxoujuugtjgepoxuqoh` was what `.env.production` named, and it was deleted on or about 31 August 2026, measured on 1 September when its hostname answered NXDOMAIN from a public resolver, `supabase.co` carried no wildcard to explain it, and the Supabase management API reported the project removed.
+That left two days in which a stale reference was still being read: `.env.production` was corrected to the one project on 2 September 2026, and the deployed scheduler was repointed and redeployed the same day; see "The engine" for what its crons did in between.
 
 **One set of credentials, and local work reads and writes the database every build reaches.**
-Read on 1 September 2026: `.env` names the development project `eqexvbkgkutxjahrywve` and `.env.production` names the project that is gone.
-Read from the Expo environments the same day: `development`, `preview` and `production` each hold an `EXPO_PUBLIC_SUPABASE_URL` naming `eqexvbkgkutxjahrywve`, and `apps/app/eas.json` gives each of the three build profiles one of those three environments, so every profile including `production` reaches that one project.
-So there is no second database standing between a mistake made on this machine and a real gardener's garden: local work points at the development project, and so does every build.
-Every command that writes to a hosted project reads its reference out of one of those two files, so `pnpm crops:publish`, `pnpm dev:garden`, `pnpm engine:pass` and `pnpm db:migrate` reach the development project where they read `.env`, and a run naming `production` reaches a project that is not there.
-Read that before running any of them, and read `pnpm db:drift`'s own note, which reads two different projects.
+Both environment files name the one project, read on 2 September 2026.
+Read from the Expo environments on 1 September: `development`, `preview` and `production` each hold an `EXPO_PUBLIC_SUPABASE_URL` naming that same project, and `apps/app/eas.json` gives each of the three build profiles one of those three environments, so every profile including `production` reaches it.
+So there is no second database standing between a mistake made on this machine and a real gardener's garden: local work points at it, and so does every build.
+Every command that writes to a hosted project reads its reference out of one of those two files, so `pnpm crops:publish`, `pnpm dev:garden`, `pnpm engine:pass` and `pnpm db:migrate` reach that one database whichever file they read, and naming `production` is no longer a way to aim somewhere a mistake would be cheap.
+Read that before running any of them.
 
 **The tooling refuses a project that is provably not there, and never one it merely could not reach.**
 `refuseAProjectThatIsGone` in `packages/config/src/hosted-project.ts` is the whole of it, and every command that resolves a project reference out of an environment file asks it first: `pnpm db:migrate`, `pnpm db:drift`, `pnpm crops:publish`, `pnpm dev:garden`, `pnpm engine:pass` and `pnpm app:env:push`.
@@ -287,8 +292,8 @@ It is a guard rather than a fix because neither environment file is in git, so n
 `apps/engine/src/env.ts` is deliberately outside it, because that reader is synchronous and is what the deployed serverless function starts on.
 
 The two files stay two files even so, and `apps/app/build-env.ts` still reads `.env.production` on its own with neither `.env` nor a shell export merged under it.
-The two halves really do differ: read on 1 September 2026 the two files name different projects, and the one `.env.production` names is not there.
-It is also why `pnpm app:env:push` skips a production value that is missing rather than filling it in from `.env`: the skip is what would make the divergence visible.
+They name one project today, and the shape is kept for what it can catch rather than for what it catches: they really did differ, between 31 August and 2 September 2026, when `.env.production` still named the deleted project.
+It is also why `pnpm app:env:push` skips a production value that is missing rather than filling it in from `.env`: the skip is what would make such a divergence visible rather than papering over it.
 
 **A build still takes updates only from the channel its build profile names**, and each channel is linked to the update branch of its own name, so a `development` build cannot receive a `production` update or the reverse.
 That is unchanged by the collapse and is the one separation between builds that survives it.
@@ -307,36 +312,36 @@ That is the same SQL Supabase would run, so a probe failure is a real failure.
 It applies `supabase/migrations` in version order, then asks the project what it now holds and fails unless every one of them is there, which is a stronger claim than the push reporting success.
 It names one environment and never both, because a sweep is right for a question and wrong for a write.
 There is deliberately no `supabase/config.toml`: a repository directory linked to a project remembers which project that was, and "whichever one I looked at last" is not a safe default for a command that writes to a live database.
-Read on 1 September 2026, `--environment development` reaches the development project and `--environment production` reaches a project that is not there.
+Both environment files name the one project, read on 2 September 2026, so `--environment development` and `--environment production` reach the same live database; see "One database" above.
 Nothing runs it for you and nothing reminds anybody to, so a migration still reaches a hosted project only because a person decided to run it; `tools/db-migrate/README.md` says the rest, including why it refuses to run in CI.
-The production project was created empty on 13 August 2026 and got its twenty migrations this way on 19 August, after six days in which every hourly scheduler run died on its first read.
+The project `.env.production` named until 2 September 2026 was created empty on 13 August and got its twenty migrations this way on 19 August, after six days in which every hourly scheduler run died on its first read.
 
 The hosted database is reached over PostgREST rather than over a Postgres connection: `db.<ref>.supabase.co` resolves to IPv6 only and this machine has no IPv6 route, so anything that needs raw SQL has to go through the pooler or the Supabase CLI.
 
 **`pnpm db:drift` is what says whether a hosted project actually has the migrations that were merged.**
 It asks each project's own `supabase_migrations.schema_migrations` through `supabase migration list --linked`, names every migration that is missing, and exits non-zero.
 It reads one project per environment file, and it needs a secret so it is not in CI and must not be; `tools/db-drift/README.md` says why, and how it links in a throwaway directory rather than leaving the repository pointed at a project.
-**The two files name different projects, read on 1 September 2026**: `.env` names the development project `eqexvbkgkutxjahrywve` and `.env.production` names `rlxoujuugtjgepoxuqoh`, so a run asks two projects rather than one.
-The second of those is not there, so the `production` half of a run reports on a project that does not answer.
-`.env` points at the development project and so do all three EAS environments, so a dated reading below that names that project is a reading of the database the product reaches.
+**Both files name the one project, read on 2 September 2026**, so a run asks one database twice and reports the same answer under two headings.
+The shape stays per file rather than per project even so, because the file is what a build reads, and two files that agree today are two files that can be made to disagree tomorrow; between 31 August and 2 September 2026 they did.
+Every EAS environment names that same project too, so a dated reading anywhere below that names it is a reading of the database the product reaches.
 Nothing reminds anybody to run it, which is the honest limit of it: it makes the question cost one command instead of an incident, and `pnpm db:migrate` is the answer when it says a project is behind.
-**The standing answer as of 1 September 2026 is that development is level at all 49 migrations**, so it holds `0045_a_client_writes_through_a_function_and_never_a_table.sql`, `0046_a_gardener_writes_no_diary_line.sql` and `0047_a_reference_table_every_signed_in_gardener_can_read.sql`.
-Development took the last two of those on 1 September 2026, because `pnpm db:migrate` applies everything a project is missing in version order, so the run made for `0047` carried `0046` with it.
+**The standing answer as of 1 September 2026 is that the one database is level at all 49 migrations**, so it holds `0045_a_client_writes_through_a_function_and_never_a_table.sql`, `0046_a_gardener_writes_no_diary_line.sql` and `0047_a_reference_table_every_signed_in_gardener_can_read.sql`.
+It took the last two of those on 1 September 2026, because `pnpm db:migrate` applies everything a project is missing in version order, so the run made for `0047` carried `0046` with it.
 `0048_a_view_obeys_the_policies_under_it.sql` is the forty-ninth and was applied later the same day, once `0047` reached `main`; "A view runs as its owner" below carries the reading either side of that run.
 **The captain's decision of 31 August 2026 was to apply the first two to production, and the deferral that had held `0045` back expired with it.**
 That deferral was taken on 29 August 2026 and it rested on production being empty, so the privilege the migration takes back reached nobody.
 Holding those privileges with only row level security refusing the writes is a layer lost rather than an open door, which is why the deferral was survivable while the project was empty.
-**The project that decision named was measured absent on 1 September 2026, so it has no target left**: `pnpm db:migrate --environment production` names a project that is not there.
+**The project that decision named was measured absent on 1 September 2026, so the decision has no separate target left**: the one database already holds all three, and `--environment production` now names that same database rather than a second one.
 The decision is kept because it records why `0045` and `0046` exist, and that reasoning holds whatever project it was aimed at.
-**Development holds `0045`, so the table-level `INSERT`, `UPDATE` and `DELETE` that migration revokes from `authenticated` are revoked on the database every build profile reaches.**
+**The one database holds `0045`, so the table-level `INSERT`, `UPDATE` and `DELETE` that migration revokes from `authenticated` are revoked on the database every build profile reaches.**
 That is what `0045` closes and no more: what the platform granted that this repository never did is a separate question it does not touch, and "Three things the platform granted are still open" below is where that stands.
 `0046` is the second of them because it merged after the reading that decision was taken on: it takes no privilege away and adds no object, so what it leaves unclosed on an un-migrated project is that `set_task_status` still accepts a diary line from a `user` call there.
 `0047` is the third and it merged later still, and what it leaves unclosed is the whole of the defect it repairs: on a project without it six reference tables answer every signed-in gardener with nought rows, so a garden cannot be read back on that project at all, which is "Six of that fourteen" below.
 So a non-zero `pnpm db:drift` exit naming any of them says the migration has not been run yet, which is a thing to do rather than a thing to read past.
-Both projects were level at 45 up to `0044_resting_one_container_and_coming_back.sql` on 29 August 2026.
-Production reached that on the same day, by `pnpm db:migrate --environment production`, from 25 behind: it had never run anything from `0021_add_space.sql` onward, and the app had one schema-conditional path built for exactly that gap, which is retired with it under "The two unit settings live on the account".
-Development still differs from a fresh database, by the `plant_archetype` label order alone, which `pnpm db:drift` reports and deliberately does not fail on because no additive statement can move a label that has shipped.
-Production held every one of the 1518 facts the migrations stated on that day, because it ran `0001_enums.sql` and both catch-ups in one pass rather than after the fact; `0045`, `0046` and `0047` take that total to 1530.
+There were still two projects on 29 August 2026 and both were level at 45 up to `0044_resting_one_container_and_coming_back.sql`.
+The one that has since been deleted reached that on the same day, by `pnpm db:migrate --environment production`, from 25 behind: it had never run anything from `0021_add_space.sql` onward, and the app had one schema-conditional path built for exactly that gap, which is retired with it under "The two unit settings live on the account".
+The one that is left still differs from a fresh database, by the `plant_archetype` label order alone, which `pnpm db:drift` reports and deliberately does not fail on because no additive statement can move a label that has shipped.
+The deleted one held every one of the 1518 facts the migrations stated on that day, because it ran `0001_enums.sql` and both catch-ups in one pass rather than after the fact; `0045`, `0046` and `0047` take that total to 1530.
 `0048` moved it by nothing while `packages/db/src/schema.ts` asked thirteen questions, because none of them read a view's options; the **view rights** question added beside them reads exactly that, and it states a fact only where a view runs with invoker rights, so on a database holding `0048` it states one and the total is 1531.
 The development project fell four migrations behind on 14 August 2026 and made two merged pull requests inert for four days while every local check stayed green, because `pnpm db:verify` applies the migrations to an in-process PostgreSQL that always has them.
 
@@ -413,7 +418,7 @@ Measured against the development project on 1 September 2026: as the owner the s
 It is reported and does not fail, because no migration here could take the trigger off the eight tables it also reached, and a gate that cannot be made green is a gate that gets ignored.
 
 **A view runs as its owner, so a view over a table with row level security hands out every row unless it is told otherwise.**
-`0048_a_view_obeys_the_policies_under_it.sql` is that instruction, and `task_view` is the only view in `public` on a fresh database and on the hosted development project alike.
+`0048_a_view_obeys_the_policies_under_it.sql` is that instruction, and `task_view` is the only view in `public` on a fresh database and on the hosted one alike.
 Created without `security_invoker` by `0005_tasks_immutability.sql`, it read `tasks` with the rights of `postgres`, which owns both, so `tasks_owner_read` never applied to it; `0006` grants SELECT on it to `authenticated`, Supabase's own default privileges had already granted the same to `anon`, and PostgREST exposes every relation a role may select.
 Measured on the hosted development project on 1 September 2026 over PostgREST with the publishable key and **no sign-in at all**: nought task rows of 13 through `tasks`, and 13 of 13 through `task_view`, whole rows including `garden_space_id`, `planting_id`, the headline and the instructions.
 So this is wider than a signed-in gardener reading another's garden, and nothing in `apps/app` reads the view: the exposure is the relation being reachable.
@@ -1008,13 +1013,16 @@ There is no revalidation-only path, because plan section 5.7's Thursday is its o
 The timezone bucket keys on `locations.timezone`, not on `profiles.timezone`: a Minneapolis bed does not become a Seoul bed when its owner moves.
 
 **The scheduler is online in production, and the two hourly crons are stood down in preview alone.**
-Inngest points at `https://trellis-engine.tedsimonian.dev`, which is the production deployment, so the daily pass and the daily digest register there and fire hourly against the production database.
-That is the captain's decision of 31 August 2026, and it is the stand-down of 19 August 2026 ending rather than being overruled: production was stood down because it had a schema and nothing in it, so both crons completed every hour over zero gardeners and reported success for writing nothing, and what changed is that it now has gardens behind it.
+Inngest points at `https://trellis-engine.tedsimonian.dev`, which is the production deployment, so the daily pass and the daily digest register there and fire hourly against the one database; see "One database" above, which is where that project is named.
+That is the captain's decision of 31 August 2026, and it is the stand-down of 19 August 2026 ending rather than being overruled: the project the scheduler then read was stood down because it had a schema and nothing in it, so both crons completed every hour over zero gardeners and reported success for writing nothing, and what changed is that it now has gardens behind it.
 They run in every environment that is not named, which is production, a developer's own machine and any custom environment somebody adds later; one added later would carry both crons until somebody names it.
 That is the deny-list's deliberate direction rather than an oversight, because a list of the environments that carry on silences a machine the day it gains a name nobody added.
 Preview is stood down by the captain's decision of 22 August 2026 and stays so, because a preview deployment holds no credentials by design, so both crons failed every hour in every open pull request at once: 433 HTTP 500s in the hour measured that morning against 8 successes on the staging lane of the day, across 51 branches each holding a scheduler app of its own.
 `apps/engine/src/schedules.ts` holds the condition and `engineFunctionsFor` in `apps/engine/src/index.ts` reads it, so a stood down deployment hands Inngest a shorter list and Inngest archives what it stops being told about.
-Measured from the Vercel runtime errors on 1 September 2026, both hourly jobs have failed on every firing since 2026-08-31T12:01Z, on the steps `spaces-due-now` and `gardeners-due-now`, with the database rejecting the key, `Invalid API key ... might also be owned by another Supabase project`.
+**It failed on its first read every hour for two days, and it does not now.**
+The deployment still held the credentials of the project deleted on or about 31 August 2026, so from 2026-08-31T12:01Z both hourly jobs failed on every firing, on the steps `spaces-due-now` and `gardeners-due-now`, with the database rejecting the key, `Invalid API key ... might also be owned by another Supabase project`; measured from the Vercel runtime errors on 1 September 2026.
+The deployment's own settings were repointed at the one database and it was redeployed on 2 September 2026, and the first firing after that, at 04:02 UTC, succeeded.
+Nothing merged here could have corrected it, because the credentials are held on the deployment rather than in git, and `refuseUnrunnableSchedules` below cannot catch it either: it asks whether a pass has the credentials it needs, not whether the project they name still answers.
 **Merging a stand-down does not unregister the apps that already hold the crons.**
 Inngest fires against what it was last told, and a preview deployment is built from the pull request branch's own head, so a branch that predates the change registers both crons again on every redeploy of its own code.
 A pull request stops registering them only once its own branch carries the change, which is after it takes `main` and then redeploys.
@@ -1048,7 +1056,7 @@ Each `step.run` is a separate invocation of the same handler, so a reading taken
 `readClock` memoises it as a step of its own, which pins one instant to the whole pass.
 
 **A fresh project holds no garden until somebody sets one up in the app, so a pass there has nothing to plan for and `pnpm dev:garden` is the stand-in.**
-`pnpm dev:garden --space fixtures/<file>.yaml --profile <id>` loads a committed fixture into the project the named environment file points at, which read on 1 September 2026 is the development project under `development` and a project that is not there under `production`.
+`pnpm dev:garden --space fixtures/<file>.yaml --profile <id>` loads a committed fixture into the project the named environment file points at, which since 2 September 2026 is the one database under either name; see "One database" above.
 It writes a planting's columns through `plantingColumns` in `@trellis/db/garden`, so `plantings.propagation_method` is derived there from the planting's own source and the crop record's curated `sowing.propagation_methods`, because a space fixture carries neither that column nor `raised_under_cover`.
 The command needs a secret and writes to a live project, so it is not in CI, for the same reason `pnpm crops:publish` is not.
 
@@ -1850,12 +1858,13 @@ Without Firebase its only job is the iOS URL scheme, which needs an iOS OAuth cl
 ## The app's environment
 
 The repository has two environment files at its root and neither is in git: `.env` is what local work and a `development` build read, and `.env.production` is what a production build reads.
-The two files name different projects, read on 1 September 2026, and "Branches and environments" above is where that reading is set out and what it costs.
+Both files name the one project, read on 2 September 2026, and "Branches and environments" above is where that is set out and where the project is named.
 `.env.example` and `.env.production.example` are their shapes, are in git, and hold no real value.
 
 **Both files carry the same names, so the file is what says which environment a value belongs to.**
 It replaced a `PROD_` prefix on 2026-08-13, when it was the whole of the guarantee that a production build could not silently point at a development database.
-It is not that guarantee now, because all three EAS environments name the development project and every build profile reads one of them, so a production build reads that project; what the shape leaves is somewhere for the two halves to diverge again.
+It is not that guarantee now, because there is one database: both files name it, all three EAS environments name it, and every build profile reads one of those environments, so a production build reads the same project local work does.
+What the shape leaves is somewhere for the two halves to diverge again, and something that would show it.
 `resolveProductionEnv` in `apps/app/build-env.ts` reads `.env.production` and nothing else: `.env` is not merged under it and neither is `process.env`, so a developer with `EXPO_PUBLIC_SUPABASE_URL` exported in their shell cannot poison a push to production.
 Where there is no `.env.production` there is no repository either, which is the EAS worker, and `process.env` is read on its own instead.
 `resolveBuildEnv` keeps the ordinary shape for development: `.env` parsed, then `process.env` over the top, because a shell export beating a local file is what a developer expects.
@@ -2296,14 +2305,14 @@ The seed is the phone's own `defaultUnitPreferences(country)` value, written up 
 No country rule is restated in SQL, because that rule has one home.
 
 **Every project the app can reach holds the write path, and the launch probe that used to ask is retired.**
-`0035` is what creates `set_unit_preferences`, and `pnpm db:drift` on 29 August 2026 reported both hosted projects level at all 45 migrations, so both hold it.
+`0035` is what creates `set_unit_preferences`, and `pnpm db:drift` on 29 August 2026 reported both hosted projects level at all 45 migrations, so both held it; there is one database now and it holds it.
 It could not be applied to development at all while `0033` failed there, which is `0001` being rewritten in place after the project had recorded it as applied; `00325_types_added_to_0001_after_it_was_applied.sql` is the catch-up that closed that, and `trellis-development-schema-behind-invisibly` is settled along with the reading that `0035` cannot be applied.
 Production was 25 behind until the catch-up of the same day, which is what the whole of the branch below was built around.
 So there is no condition here any more: the account is authoritative, the device holds a copy of its answer, and there is no second arrangement in which the copy is the answer instead.
 
 **What it cost was a round trip and a log line on every launch, which is why it went.**
 `accountCarriesUnits` in `apps/app/src/unit-preferences-account.ts` called the write path with a null half on every mount, which the function refuses before it reaches its UPDATE, so each launch cost a request ahead of the read and wrote one `P0001` into that project's logs.
-With both projects holding `0035` the question has one answer, so the call, the third account answer it fed, and the path that settled a press onto the device because there was nobody to owe it to are all gone; `apps/app/src/unit-preferences-account.test.ts` holds the retirement by asserting what that module exports, because a launch round trip comes back the moment somebody exports a way to make one again.
+With every project the app could reach holding `0035`, measured on 29 August 2026, the question has one answer, so the call, the third account answer it fed, and the path that settled a press onto the device because there was nobody to owe it to are all gone; `apps/app/src/unit-preferences-account.test.ts` holds the retirement by asserting what that module exports, because a launch round trip comes back the moment somebody exports a way to make one again.
 **What defends a project that has not taken `0035` is `pnpm db:drift`, and that is a decision rather than an omission.**
 Such a project is missing about thirty-five of this schema's functions, measured on production while it was behind, and only this one ever had a path around it: `set_time_budget` is `0034`, one row up the same screen, and a project without it simply refuses that row.
 So the probe never made the app safe on an un-migrated project; it made one write of thirty-five degrade quietly while the rest failed, which is an inconsistency rather than a defence, and it hid the fault from everybody instead of naming it.
@@ -2333,7 +2342,7 @@ It is offered again on the two triggers the app's own clock and reachability wat
 A refusal draws the card and it stands while that press is still owed rather than being redrawn on every retry.
 So the card's sentence can no longer say the press went back: `couldNotSaveUnitsSentence` says where the answer has got to and asks for no second press, and `docs/design-requests/2026-08-29-a-unit-press-waiting-for-signal.md` stages both that sentence and the two-failures split for the design system.
 **Every press is queued and every press is owed to the account**, which it was not until 29 August 2026: a press on a project that positively answered "no write path" used to be settled straight onto the device instead, and that was the one place a press left the queue without the account hearing it.
-It went with the launch probe that answered for it, because both projects hold `0035` and nothing asks that question any more; a press against a project that did not would now be refused out loud and stay owed, which is the paragraph above.
+It went with the launch probe that answered for it, because the one database holds `0035` and nothing asks that question any more; a press against a project that did not would now be refused out loud and stay owed, which is the paragraph above.
 The queue state is boxed rather than held bare, because a press read at launch and cleared by the account's answer in the same batch begins and ends at null, and React bails out of a render that ends where it started, which would leave the press on the phone for ever.
 A seed is not a press, so a refused seed says nothing and is queued against nothing: the gardener pressed no row, and the next launch asks again.
 And a write that lands is recorded even when a later press has superseded it, so one row changed and changed straight back inside one round trip is corrected rather than leaving the account holding the discarded value for the next launch to draw.

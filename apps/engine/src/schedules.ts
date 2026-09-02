@@ -94,15 +94,25 @@ function deployedEnvironment(source: NodeJS.ProcessEnv): string | undefined {
  * across 51 branches that had each registered a scheduler app of their own.
  *
  * **Production ran nothing between 19 and 31 August 2026 and runs both crons
- * now.** It was stood down on 19 August because the production project had a
+ * now.** It was stood down on 19 August because the project it then read had a
  * schema and nothing in it: no crop catalogue, no profile and no garden space,
  * so both crons completed every hour over zero gardeners and wrote nothing, and
  * an hourly green tick for a no-op is worse than the failure it replaced. The
  * captain put the scheduler online on 31 August 2026, pointing Inngest at
  * `https://trellis-engine.tedsimonian.dev`, which is the production deployment,
  * so the daily pass and the daily digest now register and fire there against the
- * production database. That is the whole of what the stand-down was waiting for:
- * a deployment with gardens behind it.
+ * one database this product has. That is the whole of what the stand-down was
+ * waiting for: a deployment with gardens behind it. AGENTS.md, under "One
+ * database", is where that project is named.
+ *
+ * That deployment then spent two days reading a project that had been deleted,
+ * because it still held its credentials: both crons failed on their first read
+ * from 2026-08-31T12:01Z, and the settings were repointed and the deployment
+ * redeployed on 2 September 2026, after which the 04:02 UTC firing succeeded.
+ * Nothing in this condition could have caught that. It decides which
+ * deployments are handed the crons at all, and `refuseUnrunnableSchedules`
+ * below it asks whether the credentials are there rather than whether the
+ * project they name still answers.
  *
  * The stand-down is deferred rather than declined, so nothing is deleted. All
  * three functions are untouched, the schema is untouched, and the only thing a

@@ -41,19 +41,19 @@ It exits non-zero when a project is behind, so it can be wired into something la
 
 ## What it covers
 
-One environment file each, and one hosted project behind each file.
+One environment file each, and whatever hosted project that file names behind it.
 
 | Environment   | File at the repository root | Project                                                           |
 | ------------- | --------------------------- | ----------------------------------------------------------------- |
 | `development` | `.env`                      | What a local run reads, and what all three EAS environments name. |
 | `production`  | `.env.production`           | What `apps/app/build-env.ts` reads for a production build.        |
 
-**The two files name different projects, read on 1 September 2026**: `.env` names the development project `eqexvbkgkutxjahrywve` and `.env.production` names `rlxoujuugtjgepoxuqoh`, which was deleted on or about 31 August 2026, so a run asks two projects and the second of them is not there.
-A project a name server says does not exist is reported as `not there` rather than as `could not be asked`, and the two are kept apart because they are different claims: being unreachable invites another try, and there is nothing here to try again.
+**Both files name one project, read on 2 September 2026**, which AGENTS.md names under "One database"; nothing here restates the reference.
+So a sweep asks that one database twice and reports the same answer under two headings, and that is the honest state rather than a fault.
+A project a name server says does not exist is reported as `not there` rather than as `could not be asked`, and the two are kept apart because they are different claims: being unreachable invites another try, and there is nothing there to try again.
 A lookup that could not be made leaves the project asked exactly as it was asked before, with a warning, because only proof of absence is proof.
-That is worth knowing before reading a report: the shape is per file rather than per project, so the command reports on each file's own project without being rewritten.
-The file is what a run is keyed on rather than the project, which is the same per-file shape `apps/app/build-env.ts` and `tools/crop-publish` read their own values through.
-Nothing from the shell is merged over it: one run reads both files, and a single exported `SUPABASE_PROJECT_REF` would quietly point both checks at one project and report the same answer twice.
+The file is what a run is keyed on rather than the project, which is the same per-file shape `apps/app/build-env.ts` and `tools/crop-publish` read their own values through, and it is what would show the two files disagreeing again, as they did between 31 August and 2 September 2026 when `.env.production` still named a project that had been deleted.
+Nothing from the shell is merged over it: one run reads both files, and a single exported `SUPABASE_PROJECT_REF` would point both checks at whatever that variable said rather than at what each file says, which is the one way this command could report confidently about a project neither file names.
 
 Two names are read out of each file, `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD`.
 `SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_URL` are read only if they are there, and only to be checked against the reference: a file naming one project in its reference and another in its address would have this command report confidently about the wrong database.
@@ -72,7 +72,7 @@ Two things about that call are worth knowing.
 **It links in a throwaway directory, never in the repository.**
 `db.<ref>.supabase.co` resolves to IPv6 only and this machine has no IPv6 route, so the connection that works is the pooler's, and the pooler's address carries a region this command would otherwise have to guess.
 `supabase link` reads it from Supabase instead.
-Linking inside `supabase/` would leave the repository marked as linked to a project, and the next person reaching for `supabase db push` would push at whichever one this command happened to look at last, which read on 1 September 2026 is the development project wherever `.env` was the file.
+Linking inside `supabase/` would leave the repository marked as linked to a project, and the next person reaching for `supabase db push` would push at whichever one this command happened to look at last rather than at the one they meant.
 The directory is made under the system temporary directory and deleted when the call ends.
 
 **The password goes in the environment, never on the command line.**

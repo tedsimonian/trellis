@@ -122,7 +122,7 @@ The comparison otherwise names only what a project **lacks**, never what it hold
 ## What was done about it
 
 **`supabase/migrations/00325_types_added_to_0001_after_it_was_applied.sql`** creates the eight types, each guarded on `to_regtype`, and places the two labels `plant_archetype` gained.
-It is written for the class rather than for one project, so on the two projects as they stand today it creates `late_sowing_habit` on development and does nothing at all on production.
+It is written for the class rather than for one project, so on the two projects as they stood on the day of this measurement it creates `late_sowing_habit` on development and does nothing at all on production.
 Its own header says why the number has five digits and how the eight were established.
 `0001` and `0033` are untouched, because both are already applied somewhere and history is not rewritten.
 
