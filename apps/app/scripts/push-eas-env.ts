@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
+import { projectRefIn, refuseAProjectThatIsGone } from '@trellis/config';
+
 import {
   DEVELOPMENT_ENV_FILE,
   PRODUCTION_ENV_FILE,
@@ -59,6 +61,9 @@ const EAS_VISIBILITY = 'plaintext';
 
 /** Where `apps/app` sits, relative to this file's directory. */
 const APP_DIR_FROM_SCRIPT = '..';
+
+/** The exit code a shell reads as failure. */
+const FAILURE = 1;
 
 /**
  * Sets one variable in one EAS environment.
@@ -128,6 +133,35 @@ function fillEnvironment(
 }
 
 /**
+ * Refuses the whole run when a file names a Supabase project that is not there.
+ *
+ * The values these files hold are the ones an installed app talks to, and this
+ * command overwrites whatever EAS is holding, so pushing a dead project's
+ * address is how a working environment is replaced by one nothing answers on.
+ * Neither file is in git, which is what makes this a guard rather than a fix:
+ * nothing merged can correct the copy on somebody's machine.
+ *
+ * Both halves are asked before either is written, so the refusal lands before
+ * anything reaches EAS rather than after the development half has gone up. And
+ * a value that names no Supabase project is left alone: `projectRefIn` answers
+ * null for it, which is this check having nothing to say rather than a reason
+ * to stop.
+ *
+ * @param halves - Each environment file's name against the values read from it.
+ * @throws {Error} When a name server says one of the projects does not exist.
+ */
+async function refuseAProjectThatIsNotThere(
+  halves: readonly (readonly [string, PartialPublicEnv])[],
+): Promise<void> {
+  for (const [sourceFile, values] of halves) {
+    const address = values.EXPO_PUBLIC_SUPABASE_URL;
+    const projectRef = address === undefined ? null : projectRefIn(address);
+    if (projectRef === null) continue;
+    await refuseAProjectThatIsGone(projectRef, `${sourceFile} at the repository root`);
+  }
+}
+
+/**
  * Copies the public half of the repository's environment files up to EAS, into
  * every environment a build profile can name.
  *
@@ -148,21 +182,38 @@ function fillEnvironment(
  * Run it after any change to those values. `eas env:set` is create-or-update,
  * so running it twice is harmless.
  */
-function main(): void {
+async function main(): Promise<void> {
   // Resolved from this file rather than from the working directory, so it does
   // not matter whether the script was started from the repository root or from
   // `apps/app`.
   const appDir = path.resolve(__dirname, APP_DIR_FROM_SCRIPT);
 
   const developmentEnv = resolveBuildEnv(appDir, `the repository ${DEVELOPMENT_ENV_FILE}`);
+  const productionEnv = resolveProductionEnv(appDir, `the repository ${PRODUCTION_ENV_FILE}`);
+
+  // Both halves are read and both projects are asked about before a single
+  // value goes up. A file naming a project that has been deleted is the one
+  // failure this command cannot recover from on its own: EAS is holding the
+  // working values until the moment this overwrites them.
+  await refuseAProjectThatIsNotThere([
+    [DEVELOPMENT_ENV_FILE, developmentEnv],
+    [PRODUCTION_ENV_FILE, productionEnv],
+  ]);
+
   for (const environment of DEVELOPMENT_EAS_ENVIRONMENTS) {
     fillEnvironment(appDir, environment, developmentEnv, DEVELOPMENT_ENV_FILE);
   }
 
   // Second, so a production half that is not ready yet cannot stop the
   // development half being pushed.
-  const productionEnv = resolveProductionEnv(appDir, `the repository ${PRODUCTION_ENV_FILE}`);
   fillEnvironment(appDir, PRODUCTION_EAS_ENVIRONMENT, productionEnv, PRODUCTION_ENV_FILE);
 }
 
-main();
+// `.catch` rather than a top-level `await`: this package declares no module
+// type, so `tsx` loads this file as CommonJS, where `__dirname` above is
+// defined and a top-level await is a syntax error. A refusal is one line and an
+// exit code, which is what every other command in this repository does.
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = FAILURE;
+});

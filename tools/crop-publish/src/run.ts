@@ -1,4 +1,4 @@
-import { argument } from '@trellis/config';
+import { argument, refuseAProjectThatIsGone, REPOSITORY_ENV_FILE_NAMES } from '@trellis/config';
 import {
   formatLintIssues,
   lintCropSet,
@@ -133,6 +133,14 @@ async function loadPublishableRecords(): Promise<readonly CropRecord[] | null> {
 export async function run(argv: readonly string[]): Promise<number> {
   const target = resolvePublishTarget(argument('expect-project-ref', argv));
   const dryRun = argv.includes('--dry-run');
+  // Before the catalogue is read and long before a row is written. `.env` is
+  // not in git, so nothing merged can correct the copy on somebody's machine,
+  // and a run aimed at a project that has been deleted should say so rather
+  // than fail one request at a time.
+  await refuseAProjectThatIsGone(
+    target.projectRef,
+    `${REPOSITORY_ENV_FILE_NAMES.development} at the repository root`,
+  );
 
   console.log(`Supabase project ${target.projectRef}`);
   console.log(`  ${target.url}`);

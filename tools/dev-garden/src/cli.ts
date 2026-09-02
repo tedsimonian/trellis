@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util';
 
 import { climateCellKey, loadClimateCells } from '@trellis/climate';
 import { runCommandLine } from '@trellis/command-line';
+import { refuseAProjectThatIsGone, REPOSITORY_ENV_FILE_NAMES } from '@trellis/config';
 import { resolvePublishTarget } from '@trellis/crop-publish';
 import { loadGuardedCell, loadSpaceFile, loadValidatedCrops } from '@trellis/garden-loader';
 
@@ -60,6 +61,16 @@ export async function run(argv: readonly string[]): Promise<number> {
     );
   }
 
+  // The project is settled before anything else is done, so a run aimed at a
+  // project that is not there says so rather than loading a garden first.
+  // `.env` is not in git, so nothing merged can correct the copy on somebody's
+  // machine.
+  const target = resolvePublishTarget();
+  await refuseAProjectThatIsGone(
+    target.projectRef,
+    `${REPOSITORY_ENV_FILE_NAMES.development} at the repository root`,
+  );
+
   const space = await loadSpaceFile(values.space);
   // The guard refuses a garden with no derived cell, and says which command
   // derives one, in the same words every other tool refuses in. What gets
@@ -71,7 +82,6 @@ export async function run(argv: readonly string[]): Promise<number> {
   if (measured === undefined) throw new Error(`No climate cell for ${key}.`);
 
   const records = new Map((await loadValidatedCrops()).map((record) => [record.slug, record]));
-  const target = resolvePublishTarget();
   const client = createDevGardenClient(target.url, target.secretKey);
   const loaded = await loadGarden(client, values.profile, space, measured, records);
 

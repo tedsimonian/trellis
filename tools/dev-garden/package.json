@@ -13,6 +13,7 @@
     "@supabase/supabase-js": "^2.112.2",
     "@trellis/climate": "workspace:*",
     "@trellis/command-line": "workspace:*",
+    "@trellis/config": "workspace:*",
     "@trellis/crop-publish": "workspace:*",
     "@trellis/crop-schema": "workspace:*",
     "@trellis/db": "workspace:*",

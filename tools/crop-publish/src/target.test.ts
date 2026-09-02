@@ -4,7 +4,16 @@ import { readRepositoryEnvFile } from '@trellis/config';
 
 import { checkPublishTarget, resolvePublishTarget } from './target.js';
 
-vi.mock('@trellis/config', () => ({ readRepositoryEnvFile: vi.fn(() => ({})) }));
+import type * as Config from '@trellis/config';
+
+// Only the file reader is stood in for. Everything else this module reads out
+// of `@trellis/config` is a pure fact about what a project reference and its
+// address look like, and a stand-in for one of those would be a second copy of
+// the shape these cases exist to check.
+vi.mock('@trellis/config', async (importOriginal) => ({
+  ...(await importOriginal<typeof Config>()),
+  readRepositoryEnvFile: vi.fn(() => ({})),
+}));
 
 /** A well-formed development environment, which each case below breaks one way. */
 const GOOD = {

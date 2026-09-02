@@ -1,6 +1,6 @@
 import process from 'node:process';
 
-import { readRepositoryEnvFile } from '@trellis/config';
+import { projectAddress, PROJECT_REF_PATTERN, readRepositoryEnvFile } from '@trellis/config';
 
 /**
  * The three names this tool reads, and the only three it will ever read.
@@ -20,25 +20,6 @@ import { readRepositoryEnvFile } from '@trellis/config';
 const PROJECT_REF_NAME = 'SUPABASE_PROJECT_REF';
 const URL_NAME = 'SUPABASE_URL';
 const SECRET_KEY_NAME = 'SUPABASE_SECRET_KEY';
-
-/**
- * What a Supabase project reference looks like.
- *
- * Twenty lower-case letters, which is what the dashboard URL carries and what
- * the address below is built from. Checked so that a half-filled `.env` fails
- * here rather than at the first request against a host that does not exist.
- */
-const PROJECT_REF_PATTERN = /^[a-z]{20}$/;
-
-/**
- * The address every Supabase project answers on.
- *
- * @param projectRef - The project reference.
- * @returns The address that reference must have.
- */
-function addressFor(projectRef: string): string {
-  return `https://${projectRef}.supabase.co`;
-}
 
 /**
  * The prefix of a Supabase secret key.
@@ -90,7 +71,7 @@ export function checkPublishTarget(
   }
 
   const url = source[URL_NAME];
-  if (url !== addressFor(projectRef)) {
+  if (url !== projectAddress(projectRef)) {
     throw new Error(
       `${URL_NAME} is ${url ?? 'unset'}, which is not the address of project ${projectRef}. The two name different projects, so one of them is wrong.`,
     );

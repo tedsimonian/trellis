@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util';
 
 import { createAgentLayer } from '@trellis/agent';
 import { runCommandLine } from '@trellis/command-line';
+import { projectRefIn, refuseAProjectThatIsGone, REPOSITORY_ENV_FILE_NAMES } from '@trellis/config';
 
 import { now } from './clock.js';
 import { loadEngineEnv } from './env.js';
@@ -103,6 +104,33 @@ function report(at: Date, swept: SweepResult, pass: PassResult): string {
 }
 
 /**
+ * Refuses a hand-run pass aimed at a project that provably is not there.
+ *
+ * Here and not in `loadEngineEnv`, deliberately. That reader is what the
+ * deployed function starts on, it is synchronous, and its values come from the
+ * platform rather than from a file this repository keeps; a lookup in it would
+ * put a name resolution in front of every serverless invocation to answer a
+ * question about somebody's laptop. This command is the half that reads
+ * `SUPABASE_URL` out of the repository's own `.env`, which is not in git, so it
+ * is the half that can be aimed at a project that has been deleted.
+ *
+ * An address this cannot read a project reference out of is left alone rather
+ * than refused: a self-hosted or local Supabase is a legitimate address and
+ * this check has nothing to say about one.
+ *
+ * @param url - The project address the engine would talk to.
+ * @throws {Error} When a name server says that project does not exist.
+ */
+async function refuseAGoneProject(url: string): Promise<void> {
+  const projectRef = projectRefIn(url);
+  if (projectRef === null) return;
+  await refuseAProjectThatIsGone(
+    projectRef,
+    `SUPABASE_URL, from ${REPOSITORY_ENV_FILE_NAMES.development} at the repository root or a shell export over it`,
+  );
+}
+
+/**
  * Runs the sweep and the pass over one space and prints what they did.
  *
  * @param argv - The process arguments, as `process.argv`.
@@ -111,9 +139,11 @@ function report(at: Date, swept: SweepResult, pass: PassResult): string {
  */
 export async function run(argv: readonly string[]): Promise<number> {
   const { spaceId, at } = argumentsFrom(argv);
+  const env = loadEngineEnv();
+  await refuseAGoneProject(env.SUPABASE_URL);
   const client = createEngineClient();
   const agent = await createAgentLayer({ now: () => at });
-  const push = createPushSender(loadEngineEnv().EXPO_ACCESS_TOKEN);
+  const push = createPushSender(env.EXPO_ACCESS_TOKEN);
 
   const swept = await runExpirySweep(client, spaceId, at);
   const pass = await runSpacePass(client, agent, push, spaceId, at);

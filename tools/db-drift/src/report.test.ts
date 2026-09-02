@@ -126,6 +126,18 @@ const BEHIND: EnvironmentResult = checked(
   compareMigrations('production', 'zzzzzzzzzzzzzzzzzzzz', REPOSITORY, []),
 );
 
+/**
+ * A production project a name server says is not there.
+ *
+ * The state `.env.production` was really in on 1 September 2026, once the
+ * project it names had been deleted.
+ */
+const GONE: EnvironmentResult = {
+  kind: 'gone',
+  environment: 'production',
+  projectRef: 'zzzzzzzzzzzzzzzzzzzz',
+};
+
 describe('formatRepositoryLine', () => {
   it('names the count and the newest migration', () => {
     expect(formatRepositoryLine(REPOSITORY)).toBe(
@@ -182,6 +194,20 @@ describe('formatResult', () => {
     };
     expect(formatResult(unreachable)).toMatch(/could not be asked/);
     expect(formatResult(unreachable)).toMatch(/password authentication failed/);
+  });
+
+  it('names the project and the file that names it, for a project that is not there', () => {
+    const lines = formatResult(GONE);
+    expect(lines).toMatch(/not there/);
+    expect(lines).toContain('zzzzzzzzzzzzzzzzzzzz');
+    expect(lines).toContain('.env.production');
+  });
+
+  it('does not say a project that is not there could not be asked', () => {
+    // The two are different claims and the weaker one may not be said in the
+    // stronger one's words: being unreachable invites another try, and there is
+    // nothing here to try again.
+    expect(formatResult(GONE)).not.toMatch(/could not be asked/);
   });
 });
 
@@ -349,6 +375,10 @@ describe('isFailure', () => {
         ),
       ),
     ).toBe(true);
+  });
+
+  it('fails a project that is not there', () => {
+    expect(isFailure(GONE)).toBe(true);
   });
 
   it('fails a project that could not be asked, because that is not an assurance either', () => {

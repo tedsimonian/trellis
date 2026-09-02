@@ -1,7 +1,12 @@
 import process from 'node:process';
 import { parseArgs } from 'node:util';
 
-import { readRepositoryEnvFile, type RepositoryEnvFile } from '@trellis/config';
+import {
+  askWhetherProjectAnswers,
+  cannotTellWarning,
+  readRepositoryEnvFile,
+  type RepositoryEnvFile,
+} from '@trellis/config';
 import {
   compareSchemas,
   readSchemaFromMigrations,
@@ -217,11 +222,41 @@ async function askRecordings(
 }
 
 /**
+ * Answers whether a project is provably not there, before the CLI is asked.
+ *
+ * A project that has been deleted answers this in milliseconds and answers the
+ * Supabase CLI with a connection failure a reader then has to interpret, so
+ * asking here is what turns "could not be asked" into "there is nothing to
+ * ask". A lookup that did not land says nothing either way: it warns and the
+ * ask goes ahead exactly as it did before, because refusing on a resolver that
+ * timed out would take this command away from anybody working off the network.
+ *
+ * @param environment - The environment that names the project.
+ * @param projectRef - The project reference that environment file holds.
+ * @returns The result to report, or null to carry on and ask the project.
+ */
+async function goneResultFor(
+  environment: RepositoryEnvFile,
+  projectRef: string,
+): Promise<EnvironmentResult | null> {
+  const existence = await askWhetherProjectAnswers(projectRef);
+  if (existence.kind === 'gone') return { kind: 'gone', environment, projectRef };
+  if (existence.kind === 'cannot-tell') {
+    console.warn(cannotTellWarning(projectRef, existence.reason));
+  }
+  return null;
+}
+
+/**
  * Asks one hosted project where it stands.
  *
  * A project that could not be reached is an answer rather than an exception, so
  * that one unreachable project does not take the other one's answer down with
- * it. The run still fails; it fails having said everything it knows.
+ * it. The run still fails; it fails having said everything it knows. A project
+ * a name server says does not exist is a fifth answer for the same reason, and
+ * a sweep is the one place that refusal is reported per project rather than
+ * stopping the command: this one asks and never writes, so the other project's
+ * answer is still worth having.
  *
  * @param environment - The environment to ask.
  * @param repository - The repository's own migrations, in order.
@@ -248,6 +283,9 @@ async function askEnvironment(
     if (named) throw new Error(`Nothing on this machine records a ${environment} project.`);
     return { kind: 'not-recorded', environment };
   }
+  const gone = await goneResultFor(environment, target.projectRef);
+  if (gone !== null) return gone;
+
   try {
     // One link for both questions, so the schema this reads and the ledger it is
     // read beside are the same project over the same resolved connection.

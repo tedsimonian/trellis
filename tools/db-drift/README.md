@@ -48,7 +48,9 @@ One environment file each, and one hosted project behind each file.
 | `development` | `.env`                      | What a local run reads, and what all three EAS environments name. |
 | `production`  | `.env.production`           | What `apps/app/build-env.ts` reads for a production build.        |
 
-**The two files name different projects, read on 1 September 2026**: `.env` names the development project `eqexvbkgkutxjahrywve` and `.env.production` names `rlxoujuugtjgepoxuqoh`, which is not there, so a run asks two projects and the second of them does not answer.
+**The two files name different projects, read on 1 September 2026**: `.env` names the development project `eqexvbkgkutxjahrywve` and `.env.production` names `rlxoujuugtjgepoxuqoh`, which was deleted on or about 31 August 2026, so a run asks two projects and the second of them is not there.
+A project a name server says does not exist is reported as `not there` rather than as `could not be asked`, and the two are kept apart because they are different claims: being unreachable invites another try, and there is nothing here to try again.
+A lookup that could not be made leaves the project asked exactly as it was asked before, with a warning, because only proof of absence is proof.
 That is worth knowing before reading a report: the shape is per file rather than per project, so the command reports on each file's own project without being rewritten.
 The file is what a run is keyed on rather than the project, which is the same per-file shape `apps/app/build-env.ts` and `tools/crop-publish` read their own values through.
 Nothing from the shell is merged over it: one run reads both files, and a single exported `SUPABASE_PROJECT_REF` would quietly point both checks at one project and report the same answer twice.

@@ -31,7 +31,8 @@ See `NOT_CURATED` in `src/rows.ts`.
 
 It reads `SUPABASE_PROJECT_REF`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from the repository's `.env` at the root.
 All three EAS environments name that same project and every build profile reads one of them, so a run of this command from a maintainer's own machine writes to the database every installed build reads.
-The same names appear in `.env.production` and this command still never opens that file; read on 1 September 2026, that file names `rlxoujuugtjgepoxuqoh`, which is not there.
+The same names appear in `.env.production` and this command still never opens that file; read on 1 September 2026, that file names `rlxoujuugtjgepoxuqoh`, which was deleted on or about 31 August 2026.
+A run whose project is provably not there is refused before the catalogue is read and before a client is made, by `refuseAProjectThatIsGone` in `@trellis/config`, and a lookup that could not be made carries on with a warning.
 
 It prints the project reference before it writes anything.
 **`--expect-project-ref <ref>` is the only thing standing between a mis-set `.env` and the live catalogue, and it matters more now than it did rather than less.**
