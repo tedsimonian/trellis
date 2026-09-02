@@ -14,6 +14,16 @@ import {
   type LeftBehind,
 } from './left-behind.js';
 import { loadAuthShim, loadMigrations } from './migrations.js';
+import {
+  reachedEveryView,
+  viewsUnaccountedFor,
+  whatIsReachableThroughAView,
+  type UnaccountedViews,
+  type UnassessableView,
+  type ViewLeak,
+  type ViewReach,
+  type ViewSweep,
+} from './reachable-through-a-view.js';
 
 /**
  * What a probe expected the database to do.
@@ -538,6 +548,50 @@ async function probeStatusFunction(db: PGlite): Promise<ProbeResult[]> {
 }
 
 /**
+ * What one client role reaches through a leaking view, in a line.
+ *
+ * Each table carries why it was not that role's to read, because a missing
+ * grant and a policy are two different faults with two different repairs and a
+ * report that said only "leaks" would leave the reader to find out which.
+ *
+ * @param reach - One role and the tables it reaches through the view.
+ * @returns The role and its tables, for the probe's message.
+ */
+function describeReach(reach: ViewReach): string {
+  const tables = reach.withheld
+    .map((withheld) => `${withheld.table} (${withheld.reasons.join(' and ')})`)
+    .join(', ');
+  return `${reach.role} reaches ${tables}`;
+}
+
+/**
+ * One leaking view, in a line.
+ *
+ * @param leak - The view and every client role it hands rows to.
+ * @returns The view and its roles, for the probe's message.
+ */
+function describeLeak(leak: ViewLeak): string {
+  return `${leak.view}: ${leak.reaches.map(describeReach).join('; ')}`;
+}
+
+/**
+ * Whether one gardener can see profile A's task through the named relation.
+ *
+ * Asked of the table and of the view over it by `probeRowLevelSecurity` below,
+ * because the whole point of the pair is that they are the same question and
+ * had two different answers.
+ *
+ * @param db - The probe database.
+ * @param relation - The table or view to read it through.
+ * @param profileId - The gardener asking.
+ * @returns How many rows they could see, which is nought or one.
+ */
+async function taskAVisibleTo(db: PGlite, relation: string, profileId: string): Promise<number> {
+  await signIn(db, profileId);
+  return countRows(db, `SELECT count(*)::text AS count FROM ${relation} WHERE id = '${TASK_A}';`);
+}
+
+/**
  * Row level security, which fails by returning nothing rather than by erroring.
  *
  * That is why these are counted rather than run through `probe`: a policy that
@@ -563,15 +617,10 @@ async function probeStatusFunction(db: PGlite): Promise<ProbeResult[]> {
  * beside it proving profile A is not.
  */
 async function probeRowLevelSecurity(db: PGlite): Promise<ProbeResult[]> {
-  const taskAVisibleTo = async (relation: string, profileId: string): Promise<number> => {
-    await signIn(db, profileId);
-    return countRows(db, `SELECT count(*)::text AS count FROM ${relation} WHERE id = '${TASK_A}';`);
-  };
-
-  const strangerSawTable = await taskAVisibleTo('tasks', PROFILE_B);
-  const ownerSawTable = await taskAVisibleTo('tasks', PROFILE_A);
-  const strangerSawView = await taskAVisibleTo('task_view', PROFILE_B);
-  const ownerSawView = await taskAVisibleTo('task_view', PROFILE_A);
+  const strangerSawTable = await taskAVisibleTo(db, 'tasks', PROFILE_B);
+  const ownerSawTable = await taskAVisibleTo(db, 'tasks', PROFILE_A);
+  const strangerSawView = await taskAVisibleTo(db, 'task_view', PROFILE_B);
+  const ownerSawView = await taskAVisibleTo(db, 'task_view', PROFILE_A);
 
   return [
     counted('RLS: profile B reads profile A task', 'rejected', strangerSawTable),
@@ -605,17 +654,18 @@ async function probeRowLevelSecurity(db: PGlite): Promise<ProbeResult[]> {
  * out of range, with a retry that could never clear it.
  *
  * Views are left out because a policy cannot be created on one, and that is a
- * limit of this probe rather than a statement that they are safe. `task_view`
- * is the only one in the grant list, `0005_tasks_immutability.sql` created it
- * without `security_invoker`, and a view without it evaluates row level
- * security as its own owner: measured on 1 September 2026 against the real
- * migrations, a signed-in caller reads one task of two through `tasks` and both
- * of them through `task_view`. That one is closed rather than open now, by
- * `0048_a_view_obeys_the_policies_under_it.sql`, so the view obeys the policies
- * under it and reads what the table reads; the three the platform granted in
- * `docs/hosted-schema-drift.md` are still the captain's. What measures the view
- * is `probeRowLevelSecurity` above, which reads one task through it as its
- * owner and as a stranger.
+ * limit of this probe rather than a statement that they are safe. What covers
+ * them instead is `probeViewRights` below, which asks the question a view can
+ * answer: whether it reads its tables as whoever queried it. `task_view` is the
+ * only view in the grant list, `0005_tasks_immutability.sql` created it without
+ * `security_invoker`, and a view without it evaluates row level security as its
+ * own owner: measured on 1 September 2026 against the real migrations, a
+ * signed-in caller reads one task of two through `tasks` and both of them
+ * through `task_view`. `0048_a_view_obeys_the_policies_under_it.sql` is what
+ * closed that, `probeRowLevelSecurity` above is what would fail if it were
+ * taken away again, and the sweep beside it is what would report the next one.
+ * The three the platform granted in `docs/hosted-schema-drift.md` are still the
+ * captain's.
  *
  * The sweep is written as a statement the database refuses rather than as a
  * count, so the offending table names travel in the database's own message and
@@ -688,6 +738,244 @@ async function probeInertGrants(db: PGlite): Promise<ProbeResult[]> {
       'allowed',
       cropSeen,
     ),
+  ];
+}
+
+/**
+ * One view the sweep refused to certify, in a line.
+ *
+ * It names what stopped the judgement rather than only that one did, because
+ * "un-assessable" on its own leaves the reader to work out whether that means a
+ * schema this does not sweep, a relation kind it has no reading for, a function
+ * whose body the catalogue never parsed, or a defect.
+ *
+ * @param refused - The view, who reaches it, and what it depends on unmodelled.
+ * @returns The view and the dependencies that stopped it being judged.
+ */
+function describeRefusal(refused: UnassessableView): string {
+  const who = refused.reachableBy.join(' and ');
+  const what = refused.unmodelled
+    .map((read) => `${read.dependency}, because ${read.reason}`)
+    .join(', and ');
+  return `${refused.view} (read by ${who}) depends on ${what}`;
+}
+
+/**
+ * How much of `public` the sweep really covered, in the words all three probes
+ * open with.
+ *
+ * The green line these three print is the evidence this whole guard exists to
+ * produce, and it has claimed more than was measured five times over. First that
+ * no view ran as its owner, when an owner-rights view over a table the client can
+ * already read is deliberately left alone. Then that no view read outside
+ * `public`, when a view running as its invoker is never examined for that at all.
+ * Then a count taken before the classification it counted, so a view the sweep
+ * went on to refuse was already in the tally of the ones it had judged. And then
+ * that nothing depends on anything this cannot model, on a run where a view
+ * demonstrably did and a proven leak had taken it out of the refusals.
+ *
+ * And then a numerator counting the views the sweep reached against a denominator
+ * counting every view there is, so a green run on the current tree read
+ * `judged 0 of 1 view in public` with nothing anywhere saying where the one went.
+ *
+ * Every one of those was a hand-written sentence that stopped being true when the
+ * sweep moved underneath it, so rewording is what invites the sixth. This states
+ * the finished classification and nothing else: the numbers come off a sweep that
+ * has already answered for every view it reached, one figure per bucket, and
+ * `everyViewLandedInOneList` is what holds those buckets to `views` on the run
+ * this sentence is printed on, rather than a sentence promising they do. So no
+ * branch can add to a count after the sentence is built, no view falls outside
+ * every figure in it, and no adjective is left carrying a claim.
+ *
+ * @param sweep - What the sweep found, and how much it covered.
+ * @returns The clause naming what was examined and what was left unmodelled.
+ */
+function viewsExamined(sweep: ViewSweep): string {
+  const total = sweep.views.length;
+  const overAGap = sweep.judgedWithSomethingUnmodelled.length;
+  return [
+    `judged ${String(sweep.judged.length)} of ${String(total)} ${total === 1 ? 'view' : 'views'} in public`,
+    `${String(overAGap)} of them over a dependency it could not model`,
+    `refused ${String(sweep.unassessable.length)} it could not judge whole`,
+    `and passed over ${String(sweep.passedOver.length)} that can hand out nothing`,
+  ].join(', ');
+}
+
+/**
+ * Reports whether any view can hand a client a row it could not have read from
+ * the table under it.
+ *
+ * This exists because the fault it looks for was invisible to everything else
+ * in this repository. `pnpm db:verify` builds its database from the same
+ * migrations, so a view created without `security_invoker` is created that way
+ * here too and every probe over it stays green; `pnpm db:drift` reports only
+ * what a hosted project lacks against the repository, and the repository was
+ * what was wrong. The probe beside this one is no help either: the policy on
+ * `tasks` is real and answers correctly to anybody reading the table, so
+ * measuring the table says nothing whatever about the view over it. Measured on
+ * the hosted development project on 1 September 2026, before
+ * `0048_a_view_obeys_the_policies_under_it.sql`: a caller carrying the
+ * publishable key and no session read 0 task rows of 13 through `tasks` and 13
+ * of 13 through `task_view`.
+ *
+ * It names no view, for the reason `left-behind.ts` names no table.
+ *
+ * @param sweep - What the sweep found, and how much it covered.
+ * @returns The probe result.
+ */
+function noViewHandsOutMoreThanItsReaderHolds(sweep: ViewSweep): ProbeResult {
+  const passed = sweep.leaks.length === 0;
+  const where = sweep.leaks.map(describeLeak).join('; ');
+  return {
+    name: 'views: none hands out a row its reader could not read',
+    expected: 'allowed',
+    actual: passed ? 'allowed' : 'rejected',
+    message: passed ? viewsExamined(sweep) : `hands out more: ${where}`,
+    passed,
+  };
+}
+
+/**
+ * Reports whether the sweep beside this one refused to certify any view at all.
+ *
+ * The heading names the refusal rather than the guarantee, because the refusal
+ * is the whole of what this turns on and the guarantee is wider than it. A view
+ * proven to leak is reported as a leak alone, so it is absent from the refused
+ * list however much of what it reads went unmodelled, and this probe therefore
+ * passes on a database holding one. That is correct, since nothing was refused,
+ * and it is not the sentence "every view was judged all the way down": the
+ * probe beside it is what fails such a run, and the shared line under all three
+ * counts the gap either way.
+ *
+ * The sweep models a table or a view in `public`, and a function whose body the
+ * catalogue recorded. So a judged view depending on a relation in another schema,
+ * a foreign table, a sequence, or a function whose body was never parsed is one
+ * it cannot answer for: it does not know what that dependency withholds, so it
+ * cannot say the view hands out nothing. "I cannot answer" is not "no", and a
+ * sweep that quietly counted it as one would be the false assurance the sweep
+ * exists to remove, so the refusal fails the run in its own right rather than
+ * being folded into the leak count.
+ *
+ * It is reported apart from a leak because the two are different claims: one says
+ * rows really are handed out, and this one says nobody here knows. A view that is
+ * both is reported as a leak alone, because the proven answer is the one somebody
+ * has to act on, and the gap it was answered for over is still in the line under
+ * all three probes, because that line counts the whole classification rather
+ * than the refusals alone.
+ *
+ * Nothing in the migrations depends on anything unmodelled today, which is what
+ * makes the refusal affordable and is why there is no way to except a view from
+ * it.
+ *
+ * @param sweep - What the sweep found, and how much it covered.
+ * @returns The probe result.
+ */
+function everyJudgedViewCouldBeJudgedWhole(sweep: ViewSweep): ProbeResult {
+  const passed = sweep.unassessable.length === 0;
+  const where = sweep.unassessable.map(describeRefusal).join('; ');
+  return {
+    name: 'views: the sweep refused to certify none',
+    expected: 'allowed',
+    actual: passed ? 'allowed' : 'rejected',
+    message: passed ? viewsExamined(sweep) : `cannot model: ${where}`,
+    passed,
+  };
+}
+
+/**
+ * One clause of the partition failure, or nothing where that way of failing did
+ * not happen.
+ *
+ * @param label - What this set of names is, said as the report says it.
+ * @param views - The views in it, sorted.
+ * @returns The clause, or an empty list where there is nothing to say.
+ */
+function unaccountedClause(label: string, views: readonly string[]): readonly string[] {
+  return views.length > 0 ? [`${label}: ${views.join(', ')}`] : [];
+}
+
+/**
+ * Which views the three buckets lost, duplicated or invented, in a line.
+ *
+ * It names them rather than saying the partition broke, because the three ways
+ * to break it are three different defects: a view the walk dropped before it was
+ * classified, a view two answers both claim, and a name counted that the sweep
+ * never swept. A reader handed only the first of those has to go back into the
+ * walk to find out which.
+ *
+ * @param missed - What the buckets failed to account for exactly once.
+ * @returns One clause per way it failed, joined.
+ */
+function describeUnaccounted(missed: UnaccountedViews): string {
+  return [
+    ...unaccountedClause('in no list', missed.inNoList),
+    ...unaccountedClause('in more than one list', missed.inMoreThanOneList),
+    ...unaccountedClause('counted but never swept', missed.countedButNeverSwept),
+  ].join('; ');
+}
+
+/**
+ * Reports whether the sweep really did put every view in `public` into exactly
+ * one of its three lists, on the run the two probes beside this one report on.
+ *
+ * The line all three print is built from one figure per bucket, and it can only
+ * be read as a statement about `public` while those buckets account for every
+ * view in it. That was held by a sentence in a docblock and by one assertion
+ * over the eighteen-view fixture, and neither reaches this run: the fifth form
+ * of the overclaim was a `continue` in the walk that dropped a view out of every
+ * bucket, and the next skip guarded on something the fixture happens not to hold
+ * would once again print `judged 0 of 1 view in public` against the real
+ * migrations with nothing anywhere failing.
+ *
+ * It is a failing probe rather than a thrown error because this guard exists to
+ * refuse rather than to certify quietly, so a broken partition belongs in the
+ * same shape as a proven leak. A throw reads as the tool being broken rather
+ * than the schema being wrong, and it loses the names.
+ *
+ * @param sweep - What the sweep found, and how much it covered.
+ * @returns The probe result.
+ */
+export function everyViewLandedInOneList(sweep: ViewSweep): ProbeResult {
+  const passed = reachedEveryView(sweep);
+  const where = describeUnaccounted(viewsUnaccountedFor(sweep));
+  return {
+    name: 'views: every one in public landed in exactly one list',
+    expected: 'allowed',
+    actual: passed ? 'allowed' : 'rejected',
+    message: passed ? viewsExamined(sweep) : `unaccounted for: ${where}`,
+    passed,
+  };
+}
+
+/**
+ * The question `probeRowLevelSecurity` asks of `task_view` by name, asked of
+ * every view in `public` instead.
+ *
+ * The two are different claims and both are wanted. That one reads one task
+ * through one view four times over and is the acceptance test for
+ * `0048_a_view_obeys_the_policies_under_it.sql`: it names the view, it names
+ * the row, and it would fail if the migration were taken away again. It says
+ * nothing whatever about the second view somebody writes tomorrow, because a
+ * probe that names a relation can only ever speak for that relation.
+ *
+ * This names none, for the reason `left-behind.ts` names no table. It asks the
+ * catalogue which views exist, which client roles may select from them, and
+ * what each of them reads, so a view added after today is swept on the day it
+ * is added rather than on the day somebody remembers to write a probe for it.
+ *
+ * The sweep's three answers are reported as three probes rather than one, so a
+ * run that fails says which of them failed: rows are handed out, a view could
+ * not be judged all the way down, or the three lists the shared line is built
+ * from do not account for every view in `public`.
+ */
+async function probeViewRights(db: PGlite): Promise<ProbeResult[]> {
+  await asOwner(db);
+  const sweep = await whatIsReachableThroughAView(db);
+
+  return [
+    noViewHandsOutMoreThanItsReaderHolds(sweep),
+    everyJudgedViewCouldBeJudgedWhole(sweep),
+    everyViewLandedInOneList(sweep),
   ];
 }
 
@@ -5287,6 +5575,7 @@ export async function runProbes(): Promise<ProbeReport> {
       ...(await probeStatusFunction(db)),
       ...(await probeRowLevelSecurity(db)),
       ...(await probeInertGrants(db)),
+      ...(await probeViewRights(db)),
       ...(await probeActorConstraints(db)),
       ...(await probePromotion(db)),
       ...(await probeStatusLattice(db)),

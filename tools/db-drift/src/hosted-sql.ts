@@ -26,8 +26,10 @@ const POOLER_URL_FILE = ['supabase', '.temp', 'pooler-url'];
  * How long one question to a hosted project may take, in milliseconds.
  *
  * Every question this asks is one read of the system catalogues over the
- * connection pooler, and the slowest of the thirteen measured well under a
- * second against `eqexvbkgkutxjahrywve` on 22 August 2026. Bounded far above
+ * connection pooler, and the slowest of the thirteen there were then measured
+ * well under a second against `eqexvbkgkutxjahrywve` on 22 August 2026. The
+ * view rights question added on 1 September 2026 is not in that reading and has
+ * not been timed against a hosted project. Bounded far above
  * that so a slow link still answers, and bounded at all so a command run by hand
  * can never sit there with nothing on the display.
  */

@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 
 import { loadAuthShim, loadMigrations } from './migrations.js';
+import { runsWithInvokerRights } from './reachable-through-a-view.js';
 
 /**
  * One question about a schema, and what a project lacking part of the answer means.
@@ -193,6 +194,30 @@ const RELATIONS = `
 `;
 
 /**
+ * Which views read their tables as whoever queried them.
+ *
+ * Stated only where `security_invoker` is on, never where it is off, for the
+ * reason row level security is stated the same way below: this asks what the
+ * migrations require rather than what they leave alone, and a hosted project
+ * carrying a view of Supabase's own would otherwise be reported as behind.
+ *
+ * It is a question of its own rather than a line on `RELATIONS`, because the
+ * two say different things. `RELATIONS` says the view exists, and a project can
+ * hold every view the migrations create and still run each of them with owner
+ * rights, which is precisely the state `0048_a_view_obeys_the_policies_under_it.sql`
+ * found the hosted development project in. See
+ * `packages/db/src/reachable-through-a-view.ts` for what that costs, and for the
+ * one spelling of the predicate this composes rather than restates.
+ */
+const VIEW_RIGHTS = `
+  select 'view ' || c.relname || ' runs with invoker rights' as fact
+  from pg_class c
+  join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind in ('v', 'm')
+    and ${runsWithInvokerRights('c')}
+`;
+
+/**
  * Which tables have row level security switched on.
  *
  * Stated only where it is on, never where it is off, because this asks what the
@@ -350,6 +375,7 @@ export const SCHEMA_QUESTIONS: readonly SchemaQuestion[] = [
   { aspect: ENUM_LABEL_ASPECT, sql: ENUM_LABELS },
   { aspect: 'enum label order', unrepairable: unrepairableEnumOrders, sql: ENUM_ORDER },
   { aspect: 'table, view and sequence', sql: RELATIONS },
+  { aspect: 'view rights', sql: VIEW_RIGHTS },
   { aspect: 'row level security', extraFactsRestrict: true, sql: ROW_LEVEL_SECURITY },
   { aspect: 'column', sql: COLUMNS },
   { aspect: 'constraint', sql: CONSTRAINTS },

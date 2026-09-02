@@ -17,8 +17,8 @@ Three questions, each put to the hosted project and to an in-process PostgreSQL 
 It is the only record of the SQL a project actually applied, and until this work nothing in the repository read it.
 
 **What does this project's schema hold?**
-Thirteen questions over the system catalogues, covering enum labels and their order, tables, views and sequences, row level security, columns, constraints, indexes, functions and their bodies, policies, triggers, and privileges on both tables and functions.
-`packages/db/src/schema.ts` holds them, and it is the same list `pnpm db:drift` now asks on every run.
+Thirteen questions over the system catalogues, which is the list as it stood on the day of this measurement.
+`packages/db/src/schema.ts` holds them and `tools/db-drift/README.md` says what they cover now, because the list has grown since.
 
 **What do the repository's own migrations produce?**
 The migrations applied to PGlite, which is the same database `pnpm db:verify` builds.
