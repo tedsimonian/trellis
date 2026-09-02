@@ -3,7 +3,8 @@
 **Measured 22 August 2026, against `eqexvbkgkutxjahrywve` (development) and `rlxoujuugtjgepoxuqoh` (production), and never re-run since.**
 Every figure below is what those two projects held on that day.
 Both have moved: development was brought level, production was brought level on 29 August 2026 by `pnpm db:migrate --environment production` and the project itself was deleted on or about 31 August 2026.
-Where a project stands today is the standing answer in `AGENTS.md` under "The database"; this is the record of one reading, kept because it is what `pnpm db:drift`'s schema question was built from.
+There is one database now, and `AGENTS.md` names it under "One database", which is the one place that reference is written down as a current fact; how far it stands from the migrations is the standing answer under "The database".
+This is the record of one reading, kept because it is what `pnpm db:drift`'s schema question was built from.
 
 `docs/hosted-schema-drift.md` is the other half of what this measurement found, and it is a standing inventory rather than a dated reading: what a hosted project holds that these migrations never wrote, maintained as `0045`, `0047` and `0048` each closed part of it.
 The two used to be one file, which made the inventory look as stale as this reading.
