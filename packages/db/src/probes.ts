@@ -15,7 +15,10 @@ import {
 } from './left-behind.js';
 import { loadAuthShim, loadMigrations } from './migrations.js';
 import {
+  reachedEveryView,
+  viewsUnaccountedFor,
   whatIsReachableThroughAView,
+  type UnaccountedViews,
   type UnassessableView,
   type ViewLeak,
   type ViewReach,
@@ -758,10 +761,10 @@ function describeRefusal(refused: UnassessableView): string {
 }
 
 /**
- * How much of `public` the sweep really covered, in the words both probes open
- * with.
+ * How much of `public` the sweep really covered, in the words all three probes
+ * open with.
  *
- * The green line these two print is the evidence this whole guard exists to
+ * The green line these three print is the evidence this whole guard exists to
  * produce, and it has claimed more than was measured five times over. First that
  * no view ran as its owner, when an owner-rights view over a table the client can
  * already read is deliberately left alone. Then that no view read outside
@@ -779,10 +782,10 @@ function describeRefusal(refused: UnassessableView): string {
  * sweep moved underneath it, so rewording is what invites the sixth. This states
  * the finished classification and nothing else: the numbers come off a sweep that
  * has already answered for every view it reached, one figure per bucket, and
- * `reachedEveryView` is what holds those buckets to `views` rather than a
- * sentence promising they do. So no branch can add to a count after the sentence
- * is built, no view falls outside every figure in it, and no adjective is left
- * carrying a claim.
+ * `everyViewLandedInOneList` is what holds those buckets to `views` on the run
+ * this sentence is printed on, rather than a sentence promising they do. So no
+ * branch can add to a count after the sentence is built, no view falls outside
+ * every figure in it, and no adjective is left carrying a claim.
  *
  * @param sweep - What the sweep found, and how much it covered.
  * @returns The clause naming what was examined and what was left unmodelled.
@@ -841,7 +844,7 @@ function noViewHandsOutMoreThanItsReaderHolds(sweep: ViewSweep): ProbeResult {
  * list however much of what it reads went unmodelled, and this probe therefore
  * passes on a database holding one. That is correct, since nothing was refused,
  * and it is not the sentence "every view was judged all the way down": the
- * probe beside it is what fails such a run, and the shared line under both
+ * probe beside it is what fails such a run, and the shared line under all three
  * counts the gap either way.
  *
  * The sweep models a table or a view in `public`, and a function whose body the
@@ -857,8 +860,8 @@ function noViewHandsOutMoreThanItsReaderHolds(sweep: ViewSweep): ProbeResult {
  * rows really are handed out, and this one says nobody here knows. A view that is
  * both is reported as a leak alone, because the proven answer is the one somebody
  * has to act on, and the gap it was answered for over is still in the line under
- * both probes, because that line counts the whole classification rather than the
- * refusals alone.
+ * all three probes, because that line counts the whole classification rather
+ * than the refusals alone.
  *
  * Nothing in the migrations depends on anything unmodelled today, which is what
  * makes the refusal affordable and is why there is no way to except a view from
@@ -880,6 +883,71 @@ function everyJudgedViewCouldBeJudgedWhole(sweep: ViewSweep): ProbeResult {
 }
 
 /**
+ * One clause of the partition failure, or nothing where that way of failing did
+ * not happen.
+ *
+ * @param label - What this set of names is, said as the report says it.
+ * @param views - The views in it, sorted.
+ * @returns The clause, or an empty list where there is nothing to say.
+ */
+function unaccountedClause(label: string, views: readonly string[]): readonly string[] {
+  return views.length > 0 ? [`${label}: ${views.join(', ')}`] : [];
+}
+
+/**
+ * Which views the three buckets lost, duplicated or invented, in a line.
+ *
+ * It names them rather than saying the partition broke, because the three ways
+ * to break it are three different defects: a view the walk dropped before it was
+ * classified, a view two answers both claim, and a name counted that the sweep
+ * never swept. A reader handed only the first of those has to go back into the
+ * walk to find out which.
+ *
+ * @param missed - What the buckets failed to account for exactly once.
+ * @returns One clause per way it failed, joined.
+ */
+function describeUnaccounted(missed: UnaccountedViews): string {
+  return [
+    ...unaccountedClause('in no list', missed.inNoList),
+    ...unaccountedClause('in more than one list', missed.inMoreThanOneList),
+    ...unaccountedClause('counted but never swept', missed.countedButNeverSwept),
+  ].join('; ');
+}
+
+/**
+ * Reports whether the sweep really did put every view in `public` into exactly
+ * one of its three lists, on the run the two probes beside this one report on.
+ *
+ * The line all three print is built from one figure per bucket, and it can only
+ * be read as a statement about `public` while those buckets account for every
+ * view in it. That was held by a sentence in a docblock and by one assertion
+ * over the eighteen-view fixture, and neither reaches this run: the fifth form
+ * of the overclaim was a `continue` in the walk that dropped a view out of every
+ * bucket, and the next skip guarded on something the fixture happens not to hold
+ * would once again print `judged 0 of 1 view in public` against the real
+ * migrations with nothing anywhere failing.
+ *
+ * It is a failing probe rather than a thrown error because this guard exists to
+ * refuse rather than to certify quietly, so a broken partition belongs in the
+ * same shape as a proven leak. A throw reads as the tool being broken rather
+ * than the schema being wrong, and it loses the names.
+ *
+ * @param sweep - What the sweep found, and how much it covered.
+ * @returns The probe result.
+ */
+export function everyViewLandedInOneList(sweep: ViewSweep): ProbeResult {
+  const passed = reachedEveryView(sweep);
+  const where = describeUnaccounted(viewsUnaccountedFor(sweep));
+  return {
+    name: 'views: every one in public landed in exactly one list',
+    expected: 'allowed',
+    actual: passed ? 'allowed' : 'rejected',
+    message: passed ? viewsExamined(sweep) : `unaccounted for: ${where}`,
+    passed,
+  };
+}
+
+/**
  * The question `probeRowLevelSecurity` asks of `task_view` by name, asked of
  * every view in `public` instead.
  *
@@ -895,15 +963,20 @@ function everyJudgedViewCouldBeJudgedWhole(sweep: ViewSweep): ProbeResult {
  * what each of them reads, so a view added after today is swept on the day it
  * is added rather than on the day somebody remembers to write a probe for it.
  *
- * The sweep's two answers are reported as two probes rather than one, so a run
- * that fails says which of them failed: rows are handed out, or a view could not
- * be judged all the way down.
+ * The sweep's three answers are reported as three probes rather than one, so a
+ * run that fails says which of them failed: rows are handed out, a view could
+ * not be judged all the way down, or the three lists the shared line is built
+ * from do not account for every view in `public`.
  */
 async function probeViewRights(db: PGlite): Promise<ProbeResult[]> {
   await asOwner(db);
   const sweep = await whatIsReachableThroughAView(db);
 
-  return [noViewHandsOutMoreThanItsReaderHolds(sweep), everyJudgedViewCouldBeJudgedWhole(sweep)];
+  return [
+    noViewHandsOutMoreThanItsReaderHolds(sweep),
+    everyJudgedViewCouldBeJudgedWhole(sweep),
+    everyViewLandedInOneList(sweep),
+  ];
 }
 
 /** The two check constraints the typed actor added. */

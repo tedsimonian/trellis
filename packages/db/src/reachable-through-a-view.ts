@@ -836,29 +836,72 @@ function reachesOf(
 }
 
 /**
- * Whether the sweep put every view in `public` into exactly one bucket.
+ * Every name the sweep's three buckets fail to account for exactly once.
+ *
+ * There are three ways to fail, and each says something different about what
+ * went wrong, so each is named rather than counted. A run where all three are
+ * empty is a run whose buckets partition `views`.
+ */
+export interface UnaccountedViews {
+  /** Views in `public` that no bucket holds, sorted. */
+  readonly inNoList: readonly string[];
+  /** Views more than one bucket holds, or one bucket holds twice, sorted. */
+  readonly inMoreThanOneList: readonly string[];
+  /** Names a bucket holds that the sweep never listed as a view, sorted. */
+  readonly countedButNeverSwept: readonly string[];
+}
+
+/**
+ * Which views the sweep's three buckets fail to account for exactly once.
  *
  * `judged`, `unassessable` and `passedOver` are those buckets, and this is the
- * arithmetic that says so, kept as a function rather than as a sentence in a
- * docblock because a sentence is what has already stopped being true four times
+ * arithmetic over them, kept as a function rather than as a sentence in a
+ * docblock because a sentence is what has already stopped being true five times
  * as the sweep moved underneath it. `judgedWithSomethingUnmodelled` is
  * deliberately not one of the three: it is a second reading of views already in
  * `judged`, so counting it here would count those twice.
  *
- * A caller states a figure per bucket, so a run where this is false is a run
- * whose pass sentence has views on neither side of it, which is the overclaiming
- * defect stated the other way round.
+ * The names travel rather than a count, because `everyViewLandedInOneList` in
+ * `probes.ts` reports this on the real run and "the partition broke" with no
+ * name sends the next reader back into the walk with nothing to go on.
  *
  * @param sweep - A finished sweep.
- * @returns Whether the three buckets account for every view exactly once.
+ * @returns The names each bucket lost, gained or duplicated, each sorted.
  */
-export function reachedEveryView(sweep: ViewSweep): boolean {
+export function viewsUnaccountedFor(sweep: ViewSweep): UnaccountedViews {
   const counted = [
     ...sweep.judged,
     ...sweep.unassessable.map((refused) => refused.view),
     ...sweep.passedOver.map((skipped) => skipped.view),
   ];
-  return counted.length === sweep.views.length && new Set(counted).size === sweep.views.length;
+  const swept = new Set(sweep.views);
+  const held = new Set(counted);
+  const twice = counted.filter((view, at) => counted.indexOf(view) !== at);
+  return {
+    inNoList: sorted(sweep.views.filter((view) => !held.has(view))),
+    inMoreThanOneList: sorted(new Set(twice)),
+    countedButNeverSwept: sorted(new Set(counted.filter((view) => !swept.has(view)))),
+  };
+}
+
+/**
+ * Whether the sweep put every view in `public` into exactly one bucket.
+ *
+ * It is `viewsUnaccountedFor` read as a yes or no, so there is one definition of
+ * the question rather than two. A caller states a figure per bucket, and
+ * `everyViewLandedInOneList` in `probes.ts` is the one that does it on the real
+ * run, so a run where this is false is a run whose pass sentence has views on
+ * neither side of it, which is the overclaiming defect stated the other way
+ * round.
+ *
+ * @param sweep - A finished sweep.
+ * @returns Whether the three buckets account for every view exactly once.
+ */
+export function reachedEveryView(sweep: ViewSweep): boolean {
+  const missed = viewsUnaccountedFor(sweep);
+  return [missed.inNoList, missed.inMoreThanOneList, missed.countedButNeverSwept].every(
+    (names) => names.length === 0,
+  );
 }
 
 /**
