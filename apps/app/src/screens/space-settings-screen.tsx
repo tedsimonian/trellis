@@ -56,6 +56,8 @@ export interface SettingsActs {
   readonly onSun: () => void;
   /** Opens the list of what there is in the bed to plant in. */
   readonly onContainers: () => void;
+  /** Opens the list of what each plant in the bed is standing in. */
+  readonly onSetup: () => void;
   /** Turns one greenhouse fitting over, which is the whole of that answer. */
   readonly onFitting: (fitting: 'thermometer' | 'vents') => void;
   /** Opens the two answers about whether the bed is being tended. */
@@ -85,6 +87,8 @@ function rowFor(row: SettingsRow, acts: SettingsActs): PickRowProps {
       return { label, caption };
     case 'containers':
       return { label, caption, onPress: acts.onContainers };
+    case 'setup':
+      return { label, caption, onPress: acts.onSetup };
     case 'fitting':
       return {
         label,

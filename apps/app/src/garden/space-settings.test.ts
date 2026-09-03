@@ -1,7 +1,13 @@
-import { gardenSpaceSchema } from '@trellis/domain';
+import {
+  defaultUnitPreferences,
+  gardenSpaceSchema,
+  withSupplyMark,
+  type GardenSpace,
+} from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { gardenSpaceOf } from './garden.test-helper';
+import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
+import { setupCall, setupScreen } from './setup';
 import { spaceSettings, type SettingsGroup, type SettingsRow } from './space-settings';
 
 /**
@@ -12,6 +18,13 @@ import { spaceSettings, type SettingsGroup, type SettingsRow } from './space-set
  * the life of the space. So the tests below are not about which rows exist, they
  * are about which of them can be pressed, because that is the claim.
  */
+
+/** The gardener's two unit settings, which every figure on the setup screen is drawn in. */
+const METRIC = defaultUnitPreferences('DE');
+
+/** The curated record behind the one crop the planted bed below grows. */
+const CROPS = cropsOf([cropOf('radish', 'Radish', 'root')]);
+
 describe('a garden space settings screen', () => {
   /** A bed under the open sky, facing east, with two raised beds in it. */
   function backBeds(overrides: Record<string, unknown> = {}) {
@@ -41,6 +54,38 @@ describe('a garden space settings screen', () => {
   /** Every row of every group, flattened, so a claim can be made about the screen. */
   function rowsOf(groups: readonly SettingsGroup[]): readonly SettingsRow[] {
     return groups.flatMap((group) => group.rows);
+  }
+
+  /** The row that opens what each plant in the bed is standing in. */
+  function setupRow(groups: readonly SettingsGroup[]): SettingsRow | undefined {
+    return rowsOf(groups).find((row) => row.kind === 'setup');
+  }
+
+  /** The same bed with one crop growing in it, which is a bed with something owed. */
+  function plantedBeds(): GardenSpace {
+    return gardenSpaceOf({
+      id: 'space-1',
+      name: 'Back beds',
+      aspect: 90,
+      sunHours: 6,
+      containers: [{ id: 'bed', label: 'Two raised beds', quantity: 2 }],
+      plantings: [{ id: 'radishes', container: 'bed', crop: 'radish', quantity: 4 }],
+    });
+  }
+
+  /**
+   * The same bed with the gardener having said they have what every plant needs.
+   *
+   * @param space - The bed.
+   * @returns The bed with nothing left outstanding on it.
+   */
+  function answeredThroughout(space: GardenSpace): GardenSpace {
+    return {
+      ...space,
+      plantings: space.plantings.map((planting) =>
+        withSupplyMark(planting, 'container', 'have_it'),
+      ),
+    };
   }
 
   it('states the four facts the generator reads, and lets one of them be changed', () => {
@@ -94,9 +139,38 @@ describe('a garden space settings screen', () => {
           label: 'Two raised beds',
           caption: 'Add one, take one out, or change its size',
         },
+        {
+          kind: 'setup',
+          label: 'What the plants are standing in',
+          caption: 'Read the spacing and the fill, or mark off what you have',
+        },
       ],
       caption: null,
     });
+  });
+
+  it('keeps the way in to what the plants are standing in at every outstanding count', () => {
+    // The other way to that screen is the control on the space itself, and that
+    // one is absent once the last card has been answered, which is the rule a
+    // mark promising a destination keeps. So this row is what a gardener who has
+    // finished has left, and it is drawn whatever the count is: every curated
+    // spacing, fill, material and citation figure the screen states is behind
+    // it, and one mistaken press on the last card would otherwise take the lot.
+    const owed = plantedBeds();
+    const settled = answeredThroughout(owed);
+
+    expect(setupCall(setupScreen(owed, CROPS, METRIC).outstanding)).not.toBeNull();
+    expect(setupCall(setupScreen(settled, CROPS, METRIC).outstanding)).toBeNull();
+    expect(setupCall(setupScreen(backBeds(), CROPS, METRIC).outstanding)).toBeNull();
+
+    const row = {
+      kind: 'setup',
+      label: 'What the plants are standing in',
+      caption: 'Read the spacing and the fill, or mark off what you have',
+    };
+    expect(setupRow(spaceSettings(owed, 2))).toEqual(row);
+    expect(setupRow(spaceSettings(settled, 2))).toEqual(row);
+    expect(setupRow(spaceSettings(backBeds(), 2))).toEqual(row);
   });
 
   it('has no fitted group at all on a bed that is not under glass', () => {

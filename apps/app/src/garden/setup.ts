@@ -28,7 +28,19 @@ import { containerSpecs, outstandingCount, type ContainerSpec } from './spec';
 export interface SetupCall {
   /** What the control says, which is the captain's own words. */
   readonly label: string;
-  /** What sits under it, saying setting up is unfinished rather than how much of it is. */
+  /**
+   * What sits under it, saying setting up is unfinished rather than how much of it is.
+   *
+   * **The count comes off that sentence entirely**, which is firstmate's ruling
+   * of 4 September 2026, resting on the captain's own instruction of the day
+   * before: a simple call to action saying let's go to setup rather than a list
+   * of what needs doing. Neither noun the sentence could reach was the answer,
+   * because the figure is of plantings: `plant` is arithmetically false about
+   * what `containerSpecs` writes one card per, and `group` is this repository's
+   * own word for what a tap acts on rather than a gardener's. The number was a
+   * preview of what the screen behind the control states in full one press
+   * later, so losing it costs a beginner nothing.
+   */
   readonly caption: string;
 }
 
@@ -38,8 +50,11 @@ export interface SetupCall {
  * Null rather than a control saying there is nothing to do, because a control
  * that leads to a screen with nothing on it is a control that does not behave,
  * which is the rule a mark promising a destination already keeps. A gardener who
- * wants to read what their plants are standing in reaches the same screen
- * through the space's own settings.
+ * wants to read what their plants are standing in reaches the same screen from
+ * the space's own settings, where `space-settings.ts` draws the row for it under
+ * what is in the bed. That row is there at every count, because it is about the
+ * record rather than about work still owed, so nothing on this screen becomes
+ * unreachable on the press that answers the last card.
  *
  * @param outstanding - How many of the space's groups still need something.
  * @returns The control, or null.

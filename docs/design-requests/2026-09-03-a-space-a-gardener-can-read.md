@@ -27,16 +27,18 @@ The system draws none of this, so everything below is either a string it does no
 
 Every string here is written in `apps/app/src/garden/copy.ts` and marked as an extension where it is written.
 
-| String                                      | Where it is drawn                              | What it says                                               |
-| ------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------- |
-| `Let's go to setup`                         | The one control at the foot of an opened space | The captain's own words of 3 September 2026                |
-| `Setting this bed up is not finished.`      | Under that control                             | That setting up is unfinished, and never how much of it is |
-| `What is growing here`                      | The heading over a space's plant list          | What is under it, counting nothing                         |
-| `See how this plant is doing`               | What a screen reader says of a plant row       | The verb, then what is behind the row                      |
-| `Asking today`                              | The heading over the jobs open on one plant    | The system's own label, read one level down                |
-| `Nothing is asking for this one today.`     | A plant's own screen with nothing open on it   | That the plant is fine and there is nothing to go out for  |
-| `Back beds`                                 | The line under a plant's own title             | Where the plant stands, bed first and container second     |
-| `The bed is here before anything is in it.` | A space with nothing planted in it             | One word moved, and the shape did not                      |
+| String                                                     | Where it is drawn                                  | What it says                                               |
+| ---------------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
+| `Let's go to setup`                                        | The one control at the foot of an opened space     | The captain's own words of 3 September 2026                |
+| `Setting this bed up is not finished.`                     | Under that control                                 | That setting up is unfinished, and never how much of it is |
+| `What is growing here`                                     | The heading over a space's plant list              | What is under it, counting nothing                         |
+| `See how this plant is doing`                              | What a screen reader says of a plant row           | The verb, then what is behind the row                      |
+| `Asking today`                                             | The heading over the jobs open on one plant        | The system's own label, read one level down                |
+| `Nothing is asking for this one today.`                    | A plant's own screen with nothing open on it       | That the plant is fine and there is nothing to go out for  |
+| `Back beds`                                                | The line under a plant's own title                 | Where the plant stands, bed first and container second     |
+| `The bed is here before anything is in it.`                | A space with nothing planted in it                 | One word moved, and the shape did not                      |
+| `What the plants are standing in`                          | A row on a bed's own settings, under what is in it | The way to that same screen, at every count                |
+| `Read the spacing and the fill, or mark off what you have` | Under that row                                     | The two things the screen behind it is for                 |
 
 **The line under the control carries no count at all**, which is firstmate's decision of 4 September 2026.
 It carried one until then and no noun could hold it.
@@ -50,6 +52,11 @@ Should the product's voice ever need a figure here, the noun is `planting` and `
 **The control is absent where nothing is outstanding**, rather than drawn saying there is nothing to do.
 That is the rule the You screen's rows already keep: a mark promising a destination is drawn only where the destination exists, and a control that leads to a screen with nothing on it is a control that does not behave.
 A gardener who wants to read what their plants are standing in reaches the same screen through the bed's own settings.
+
+**That way in is a row on the bed's own settings, under what is in it, and it is drawn at every count.**
+The control above is about work that is still owed, so it goes the moment the last card is answered; this row is about the record, so it stays.
+Without it one mistaken press on the last card would take away the way back to every curated spacing, fill, material and citation figure the screen states, and the ability to correct that press.
+It takes the shape the containers row above it already takes, which is the row on that screen that opens a screen of its own, so this is not a second setup control and it does not contradict the rule above.
 
 **`Nothing is in it yet` is unchanged and the sentence under it lost one word.**
 `garden-planned-planting.html` writes `The bed is drawn before anything is in it`, which was a claim about the scene over it.

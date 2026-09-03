@@ -780,6 +780,33 @@ export const LETS_GO_TO_SETUP = "Let's go to setup";
 export const STILL_TO_SET_UP = 'Setting this bed up is not finished.';
 
 /**
+ * The row on a bed's own settings that opens the same screen the control does.
+ *
+ * The control above is absent once nothing is outstanding, and what it led to is
+ * every curated spacing, fill, material and citation figure the list draws, so
+ * without this row one press on the last card would take away the way back to
+ * all of it. This row is drawn at every count instead, because it is about the
+ * record rather than about work that is owed.
+ *
+ * The words are the promise `setup.ts` has made since the control was built, so
+ * the door and the sentence describing it are one wording.
+ *
+ * An extension, staged in the same request as the control above.
+ */
+export const WHAT_THE_PLANTS_STAND_IN = 'What the plants are standing in';
+
+/**
+ * Under it: what a gardener does on the screen it opens.
+ *
+ * The acts named, which is the shape the containers row above it already takes,
+ * and both of them rather than one: the screen states what each plant is
+ * standing in and it is where the have-or-need marks are answered.
+ *
+ * An extension, staged with the row above.
+ */
+export const READ_IT_OR_MARK_IT_OFF = 'Read the spacing and the fill, or mark off what you have';
+
+/**
  * What a crop the gardener has chosen and not yet put in is called.
  *
  * The one phrase this state needs, written once, because three spellings of one

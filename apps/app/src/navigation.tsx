@@ -1427,6 +1427,13 @@ function SpaceSettingsRoute({
         onContainers: () => {
           navigation.navigate('Containers', { spaceId });
         },
+        onSetup: () => {
+          // The second way to this screen and the one that is always open. The
+          // control on the space itself is absent once nothing is outstanding,
+          // so without this row a gardener who answered the last card could not
+          // reach what their plants are standing in again. See `garden/setup.ts`.
+          navigation.navigate('Setup', { spaceId });
+        },
         onFitting: (fitting) => {
           const glass = space.greenhouse;
           if (glass === undefined) return;

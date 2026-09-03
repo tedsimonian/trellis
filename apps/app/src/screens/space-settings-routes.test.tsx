@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadSeason, type Season, type Spaces } from '../day/season';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
-import { WHERE_THIS_BED_IS } from '../garden/copy';
+import { WHAT_THE_PLANTS_STAND_IN, WHERE_THIS_BED_IS } from '../garden/copy';
 import { restingRowLabel } from '../garden/resting';
 import { cityRow } from '../garden/space-city';
 import { removalRow } from '../garden/removal-row';
@@ -480,6 +480,39 @@ describe('the rows on those settings that cannot be changed', () => {
     );
 
     expect(screen.queryByRole('button', { name: rowNamed(cityRow(space).label) })).toBeNull();
+  });
+});
+
+describe('the row that says what the plants are standing in', () => {
+  it('opens the setup screen, which is the way in the control on the bed cannot be', async () => {
+    // The control on the space itself is drawn only while something is
+    // outstanding, so once the last card is answered this row is the only way
+    // back to what every plant is standing in. `navigate('Setup')` is written in
+    // two places in `navigation.tsx` now, and this is the second of them.
+    await render(
+      on(
+        seasonOf(twoBeds()),
+        <GARDEN_ROUTES_FOR_TESTS.SpaceSettingsRoute {...settingsOn(SPACE_ID)} />,
+      ),
+    );
+
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(WHAT_THE_PLANTS_STAND_IN) }));
+
+    expect(wentAlong).toEqual([{ name: 'Setup', params: { spaceId: SPACE_ID } }]);
+    expect(wentUp).toEqual([]);
+  });
+
+  it('names the bed the settings were opened on, and never the first one in the garden', async () => {
+    await render(
+      on(
+        seasonOf(twoBeds()),
+        <GARDEN_ROUTES_FOR_TESTS.SpaceSettingsRoute {...settingsOn(OTHER_SPACE_ID)} />,
+      ),
+    );
+
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(WHAT_THE_PLANTS_STAND_IN) }));
+
+    expect(wentAlong).toEqual([{ name: 'Setup', params: { spaceId: OTHER_SPACE_ID } }]);
   });
 });
 
