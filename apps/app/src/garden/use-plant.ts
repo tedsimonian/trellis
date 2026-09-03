@@ -64,7 +64,7 @@ export interface PlantHandle {
  *
  * Empty where the plan does not reach the day at all, which is a plan that ran
  * out rather than a sowing with nothing to wait for; `waitingToSow` says nothing
- * about a crop it has no held note for, so the screen goes quiet rather than
+ * about a plant it has no held note for, so the screen goes quiet rather than
  * inventing a window.
  *
  * @param season - The gardener's season.

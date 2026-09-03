@@ -79,6 +79,7 @@ export const KNOWN_WRONG: readonly KnownWrong[] = [
       'garden-index',
       'garden-index-foot',
       'garden-space',
+      'garden-allotment',
       'garden-foot',
       'garden-crowded',
       'garden-waiting',
@@ -122,7 +123,7 @@ export const KNOWN_WRONG: readonly KnownWrong[] = [
       'task-detail-expanded',
       'diary-filed',
     ],
-    what: 'The task card headline is drawn at titleLarge everywhere. Token version 3.0.0 gave titleMedium a usage string that names "a task card in a list" outright, so every card in a list is one step too large. `garden`, `garden-space` and the retired `garden-allotment` were on this list until 3 September 2026, when what is asking about one plant moved onto that plant\'s own screen, which is `garden-plant` here.',
+    what: 'The task card headline is drawn at titleLarge everywhere. Token version 3.0.0 gave titleMedium a usage string that names "a task card in a list" outright, so every card in a list is one step too large. `garden`, `garden-space` and `garden-allotment` were on this list until 3 September 2026, when what is asking about one plant moved onto that plant\'s own screen, which is `garden-plant` here.',
     evidence:
       'AGENTS.md, under "The design system"; the two steps\' own usage strings in packages/design-tokens/src/generated/tokens.json.',
     waitingOn: null,

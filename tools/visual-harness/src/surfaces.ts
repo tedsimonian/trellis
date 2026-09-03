@@ -845,6 +845,17 @@ const FROST_WARNINGS_ONLY = DAILY_MESSAGE_OFF_ROW;
 const THIS_SPACE = 'This space';
 
 /**
+ * The heading over a space's plain list of plants, which every planted space draws.
+ *
+ * `WHAT_IS_GROWING_HERE` in `apps/app/src/garden/copy.ts`. It is the one line
+ * about an opened space that neither the season nor the calendar can move: the
+ * bed's own name belongs to whichever garden is standing behind it, and every
+ * sentence under this heading is a claim about one planting. So a surface whose
+ * subject is the list itself is keyed on the heading over it.
+ */
+const WHAT_IS_GROWING_HERE = 'What is growing here';
+
+/**
  * One plant on the fixture garden's own back beds, as the row that opens it.
  *
  * The fixture's two lettuce in bed one. It was a chip under the picture until
@@ -1271,7 +1282,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // It was `WHAT_EACH_NEEDS` until 3 September 2026, on the same condition:
     // that heading stood over a block at the foot of this screen and is a pushed
     // screen of its own now, so `garden-setup` is where it is waited on.
-    drawnWhenOnDevice: 'What is growing here',
+    drawnWhenOnDevice: WHAT_IS_GROWING_HERE,
     steps: ['Garden'],
   },
   {
@@ -1308,6 +1319,26 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // beds and a garden of three opens on a space rather than on the index.
     steps: ['Garden'],
     fixtureGarden: 'carousel',
+  },
+  {
+    name: 'garden-allotment',
+    summary: 'Garden, the allotment: one space of fourteen containers as a plain list.',
+    signedIn: true,
+    titledWhen: 'Garden',
+    // The heading over the plain list, because that list is the whole of what
+    // this surface is for: fourteen containers of plants in one column, which is
+    // the count `garden-scale.html` drew a fold at and the app now draws whole.
+    // The allotment garden holds one space, so the tab opens straight onto it
+    // and no row is pressed.
+    //
+    // Not the bed's own name and not a plant's own line, which are the two other
+    // sentences on the screen: the first says which garden is standing behind
+    // the tab and the second is a claim about one planting that the fixture's
+    // season can move under it. This heading draws wherever the space holds a
+    // planting, and the allotment holds one per container.
+    drawnWhen: WHAT_IS_GROWING_HERE,
+    steps: ['Garden'],
+    fixtureGarden: 'allotment',
   },
   {
     name: 'garden-waiting',

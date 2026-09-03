@@ -21,6 +21,16 @@ const BED = gardenSpaceOf({
   ],
 });
 
+/** A bed holding two sowings of one crop, which is what the fold used to lose. */
+const TWO_SOWINGS = gardenSpaceOf({
+  id: 'back-bed',
+  containers: [{ id: 'bed-1', kind: 'raised_bed' }],
+  plantings: [
+    { id: 'first', container: 'bed-1', crop: 'radish', status: 'planned' },
+    { id: 'second', container: 'bed-1', crop: 'radish', status: 'planned' },
+  ],
+});
+
 /**
  * One sowing the engine is still waiting on.
  *
@@ -37,22 +47,23 @@ function waitingOn(plantingId: string, opensOn: string, lastSowingOn: string): H
 }
 
 describe('waitingToSow', () => {
-  it('says both days for a crop whose sowing is still ahead', () => {
-    const waiting = waitingToSow(BED, CROPS, [
-      waitingOn('planting-radish', '2027-04-20', '2027-08-15'),
-    ]);
+  it('says both days for a plant whose sowing is still ahead', () => {
+    const waiting = waitingToSow(
+      BED,
+      CROPS,
+      [waitingOn('planting-radish', '2027-04-20', '2027-08-15')],
+      'planting-radish',
+    );
 
-    expect(waiting).toStrictEqual([
-      {
-        cropSlug: 'radish',
-        cropName: RADISH.common_name,
-        sentence: 'I will not sow it until 20 April, and I will take no sowing after 15 August.',
-      },
-    ]);
+    expect(waiting).toStrictEqual({
+      plantingId: 'planting-radish',
+      cropName: RADISH.common_name,
+      sentence: 'I will not sow it until 20 April, and I will take no sowing after 15 August.',
+    });
   });
 
   it('says nothing at all about a day that held nothing back', () => {
-    expect(waitingToSow(BED, CROPS, [])).toStrictEqual([]);
+    expect(waitingToSow(BED, CROPS, [], 'planting-radish')).toBeNull();
   });
 
   it('reads only the sowing kind, and never another fact off the same day', () => {
@@ -65,49 +76,34 @@ describe('waitingToSow', () => {
       reason: { kind: 'watered_recently', days_ago: 1, cadence_days: 3 },
     };
 
-    expect(waitingToSow(BED, CROPS, [rain, watered])).toStrictEqual([]);
+    expect(waitingToSow(BED, CROPS, [rain, watered], 'planting-radish')).toBeNull();
   });
 
-  it('walks the gardener’s own planting order rather than the order the engine held in', () => {
-    const waiting = waitingToSow(BED, CROPS, [
-      waitingOn('planting-lettuce', '2027-04-01', '2027-08-01'),
-      waitingOn('planting-radish', '2027-04-20', '2027-08-15'),
-    ]);
+  it('answers each of two sowings of one crop for itself', () => {
+    // The fold that answered per crop is what this replaces: it made the second
+    // batch's window an answer about the first, which is a fact about a plant
+    // nobody asked about.
+    const held = [waitingOn('second', '2027-04-20', '2027-08-15')];
 
-    expect(waiting.map((crop) => crop.cropSlug)).toStrictEqual(['radish', 'lettuce']);
-  });
-
-  it('says one line for two sowings of one crop waiting on one window', () => {
-    const twoSowings = gardenSpaceOf({
-      id: 'back-bed',
-      containers: [{ id: 'bed-1', kind: 'raised_bed' }],
-      plantings: [
-        { id: 'first', container: 'bed-1', crop: 'radish', status: 'planned' },
-        { id: 'second', container: 'bed-1', crop: 'radish', status: 'planned' },
-      ],
-    });
-
-    const waiting = waitingToSow(twoSowings, CROPS, [
-      waitingOn('first', '2027-04-20', '2027-08-15'),
-      waitingOn('second', '2027-04-20', '2027-08-15'),
-    ]);
-
-    expect(waiting).toHaveLength(1);
+    expect(waitingToSow(TWO_SOWINGS, CROPS, held, 'first')).toBeNull();
+    expect(waitingToSow(TWO_SOWINGS, CROPS, held, 'second')?.plantingId).toBe('second');
   });
 
   it('says nothing about a planting in somebody else’s bed', () => {
-    const waiting = waitingToSow(BED, CROPS, [
-      waitingOn('planting-in-the-greenhouse', '2027-04-20', '2027-08-15'),
-    ]);
+    const held = [waitingOn('planting-in-the-greenhouse', '2027-04-20', '2027-08-15')];
 
-    expect(waiting).toStrictEqual([]);
+    expect(waitingToSow(BED, CROPS, held, 'planting-in-the-greenhouse')).toBeNull();
+    expect(waitingToSow(BED, CROPS, held, 'planting-radish')).toBeNull();
   });
 
   it('says nothing about a crop the catalogue has no record of', () => {
     expect(
-      waitingToSow(BED, cropsOf([LETTUCE]), [
-        waitingOn('planting-radish', '2027-04-20', '2027-08-15'),
-      ]),
-    ).toStrictEqual([]);
+      waitingToSow(
+        BED,
+        cropsOf([LETTUCE]),
+        [waitingOn('planting-radish', '2027-04-20', '2027-08-15')],
+        'planting-radish',
+      ),
+    ).toBeNull();
   });
 });

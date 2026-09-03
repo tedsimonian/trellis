@@ -58,9 +58,9 @@ export interface PlantDetail {
   /**
    * The two days its sowing is waiting on, or null where nothing is waiting.
    *
-   * The crop's own line rather than the planting's, because that is what
-   * `waitingToSow` decides: two sowings of one crop in one bed wait on one
-   * window, and the day it opens is a fact about the crop and the place.
+   * This plant's own line and never the crop's, because the day holds a sowing
+   * back for one planting: a batch already sown has nothing to wait for, and the
+   * batch beside it in the same bed may still be held.
    */
   readonly waiting: WaitingToSow | null;
 }
@@ -68,25 +68,6 @@ export interface PlantDetail {
 /** The jobs open on one plant, in the order the day handed them over. */
 function tasksOn(tasks: readonly Task[], plantingId: string): readonly Task[] {
   return tasks.filter((task) => task.planting_id === plantingId);
-}
-
-/**
- * What the calendar is holding this plant's sowing for, or null.
- *
- * @param space - The bed it stands in.
- * @param garden - The garden, for the curated record behind the crop.
- * @param cropSlug - The crop the plant is.
- * @param held - What the day held back, from the season wire.
- * @returns The line, or null.
- */
-function waitingFor(
-  space: GardenSpace,
-  garden: Garden,
-  cropSlug: string,
-  held: readonly HeldNote[],
-): WaitingToSow | null {
-  const waiting = waitingToSow(space, garden.crops, held);
-  return waiting.find((line) => line.cropSlug === cropSlug) ?? null;
 }
 
 /**
@@ -113,7 +94,6 @@ export function plantDetail(
   const groups = plantGroups(space, garden.crops, garden.climate, context.shown);
   const group = groupNamed(groups, plantingId);
   if (group === null) return null;
-  const planting = space.plantings.find((held) => held.id === plantingId);
   return {
     spaceId: space.id,
     plantingId,
@@ -123,7 +103,6 @@ export function plantDetail(
     where: containerNameUnder(space, group.containerId),
     count: group.count,
     tasks: tasksOn(tasks, plantingId),
-    waiting:
-      planting === undefined ? null : waitingFor(space, garden, planting.crop_slug, context.held),
+    waiting: waitingToSow(space, garden.crops, context.held, plantingId),
   };
 }

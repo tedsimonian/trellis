@@ -948,6 +948,11 @@ function PlantRoute({
   const { units } = useAccount();
   const styles = useThemed(THEMES);
   const { spaceId, plantingId } = route.params;
+  // The bed is read beside the plant so the two absences are told apart, which
+  // is the pair `useHeldContainer` already reads for the three routes reached by
+  // two identifiers. `usePlant` answers null for a bed that has gone and for a
+  // plant that has, and only one of those two sentences is true of each.
+  const space = useHeldSpace(spaceId);
   const opened = usePlant(spaceId, plantingId, units.preferences);
   const plant = opened.plant;
   const back = (): void => {
@@ -959,7 +964,24 @@ function PlantRoute({
   // rather than folded into it, because the other answer is a failure card and
   // every gardener opening a plant would read it for a frame.
   if (opened.reading) return <View style={styles.page} />;
+  if (space === undefined) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_PLANT}
+        missing="space"
+        onBack={back}
+        title={TAB_LABELS.garden}
+      />
+    );
+  }
   if (plant === null) {
+    // `named` is the honest one of the five here and no sixth case is wanted:
+    // the bed is standing, and the identifier the screen was opened with names
+    // nothing in it, which is `REASON_BY_ANSWER.named` word for word. What the
+    // gardener reads is the naming screen's own sentence, so its `nothing here
+    // to name` clause is a design-system question rather than a case question;
+    // it is a row of the `Design system catch-up` list in
+    // `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
     return (
       <MissingAnswerScreen
         backLabel={BACK_FROM_PLANT}

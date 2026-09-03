@@ -726,12 +726,12 @@ describe('one plant, opened', () => {
     expect(logged).toContain(loggedLine(NO_NAME_REASON));
   });
 
-  it('says the same where the bed itself went, because the screen is about the plant', async () => {
-    // A bed that goes takes its plants with it, so the identifier the screen was
-    // opened with names nothing either way and the one sentence is true of both.
-    // The naming screen splits them because it is opened from two depths and the
-    // bar has to be titled from whichever half survived; this one is titled from
-    // the tab whatever happened.
+  it('says the bed went where the identifier names no space', async () => {
+    // A bed that goes takes its plants with it, and the two absences are still
+    // two rather than one: the plant sentence promises that the bed and
+    // everything else in it are untouched, which is the opposite of what
+    // happened to a gardener whose bed is what went. So the route reads the bed
+    // beside the plant, which is the pair the naming screen already reads.
     await render(
       on(
         seasonOf({ timeBudget: 'thirty_minutes' }),
@@ -739,12 +739,17 @@ describe('one plant, opened', () => {
       ),
     );
 
-    expect(screen.getByText(NO_NAME_HEADING)).toBeTruthy();
+    expect(screen.getByText(NO_SPACE_HEADING)).toBeTruthy();
+    expect(screen.getByText(NO_SPACE_SENTENCE)).toBeTruthy();
+    expect(screen.queryByText(NO_NAME_HEADING)).toBeNull();
+    // The tab's own name over it either way, because the bed that would have
+    // titled the bar is the thing that is gone.
+    expect(screen.getByText(TAB_LABELS.garden)).toBeTruthy();
 
     await pressTheWayBack(BACK_FROM_PLANT);
 
     expect(leftFor).toStrictEqual([ONE_STEP_BACK]);
-    expect(logged).toContain(loggedLine(NO_NAME_REASON));
+    expect(logged).toContain(loggedLine(NO_SPACE_REASON));
   });
 
   it('opens the plant where the bed still holds it', async () => {

@@ -10,6 +10,7 @@ import {
   plantChip,
   spaceAspect,
   spaceMeta,
+  stillToSetUp,
 } from './copy';
 
 /**
@@ -144,5 +145,23 @@ describe('the label for a plant the season has drained', () => {
     // the chip names it and this state is never reached.
     expect(plantChip('Radish', 40, 'spent')).not.toContain('finished');
     expect(plantChip('Radish', 40, 'spent')).not.toContain('no harvest');
+  });
+});
+
+describe('the count under the setup control', () => {
+  it('counts the groups the screen behind it draws a card for', () => {
+    // The figure has to agree with the number of cards a gardener meets when
+    // they press it, and `containerSpecs` writes one card per planting. So the
+    // noun is the group, which is the thing a tap acts on, and never the plants
+    // standing in the bed: one sowing of twelve radishes is twelve to
+    // `plantTally` and one card here.
+    expect(stillToSetUp(1)).toBe('One group here still needs something to grow in.');
+    expect(stillToSetUp(3)).toBe('Three groups here still need something to grow in.');
+  });
+
+  it('agrees with its own figure at both ends of the count', () => {
+    expect(stillToSetUp(1)).toContain('needs');
+    expect(stillToSetUp(2)).toContain('need something');
+    expect(stillToSetUp(2)).not.toContain('needs');
   });
 });

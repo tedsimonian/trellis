@@ -533,8 +533,6 @@ export function spaceMeta(exposure: string, aspect: string | null, sunHours: num
   return parts.filter((part) => part !== null).join(CAPTION_JOINER);
 }
 
-/** One line under a drawing, with the thing it speaks for. */
-/** What the line about a crowded picture is keyed on, which is the picture itself. */
 /**
  * The heading over the list of plants on an opened space.
  *
@@ -592,7 +590,6 @@ export function plantStandsIn(spaceName: string, container: string | null): stri
   return container === null ? spaceName : [spaceName, container].join(CAPTION_JOINER);
 }
 
-/** What the panel says under that heading, when nothing in it has a date. */
 /**
  * What the index says under its rows, so the grouping is not left to be inferred.
  *
@@ -772,17 +769,26 @@ export const LETS_GO_TO_SETUP = "Let's go to setup";
  * A count and never a list, which is the whole of what the captain asked for: a
  * gardener deciding whether to walk over there needs to know there is something
  * to do and how much of it, and the screen this opens is where each one is named.
- * It counts plants rather than marks, because a plant is what the screen behind
- * it draws one card for.
+ * It counts groups rather than marks, because a group is what the screen behind
+ * it draws one card for: `containerSpecs` writes one spec per planting and
+ * `outstandingCount` counts the specs still owed something, so the figure a
+ * gardener reads here and the cards they meet there are one count.
  *
- * An extension, staged in the same request as the control above.
+ * **The group is the name AGENTS.md already gives this count**, which is the
+ * thing a tap acts on. It is neither of the other two a garden is counted in:
+ * `plantTally` counts the individual plants, so a bed of twelve radishes in one
+ * sowing is twelve to that one and one card to this, and the plan counts
+ * plantings as records, which is a question about how much garden there is.
  *
- * @param outstanding - How many of the space's plants still need something.
+ * An extension, staged in the same request as the control above, and the noun is
+ * an extension of its own: the design system publishes no word for this count.
+ *
+ * @param outstanding - How many of the space's groups still need something.
  * @returns The sentence under the control.
  */
 export function stillToSetUp(outstanding: number): string {
-  if (outstanding === 1) return 'One plant here still needs something to grow in.';
-  return `${countWordCapitalised(outstanding)} plants here still need something to grow in.`;
+  if (outstanding === 1) return 'One group here still needs something to grow in.';
+  return `${countWordCapitalised(outstanding)} groups here still need something to grow in.`;
 }
 
 /**

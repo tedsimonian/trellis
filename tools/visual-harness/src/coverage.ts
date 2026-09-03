@@ -155,13 +155,8 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   },
   {
     side: 'cards',
-    surface: 'garden-allotment',
-    why: "Rung three of `garden-scale.html`: one space of fourteen containers with the quiet ones folded away. The captain's playtest of 3 September 2026 took the drawing off the Garden tab and the fold went with it, so the app has no screen under this name to lay over it. `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md` is the running record of what each card still draws that the app does not.",
-  },
-  {
-    side: 'cards',
     surface: 'garden-allotment-quiets',
-    why: 'The same rung with its own disclosure open, and the same gap: the panel it discloses is what went, so there is no picture of the app to lay over either half of it.',
+    why: "Rung three of `garden-scale.html` with its own disclosure open. The rung itself is in a pair, because the app draws that space as a plain list and `garden-allotment` photographs it; the disclosure is not, because the captain's playtest of 3 September 2026 took the drawing off the Garden tab and the panel that folded the quiet containers away went with it, so this half of the rung has no screen of the app to lay over it. `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md` is the running record of what each card still draws that the app does not.",
   },
   {
     side: 'cards',

@@ -1496,7 +1496,7 @@ The whole label is not held to that cap and never was: a batch suffix already ta
 
 **The other end of that ending is a sentence on the plant's own screen, and it is carried rather than derived.**
 `Cantaloupe to plant` is a promise with no date on either side of it, so from 22 August 2026 the product states the two days the engine is waiting on: "I will not sow it until 3 May, and I will take no sowing after 5 May", which is the crop shortlist's own line said about a crop already chosen.
-`apps/app/src/garden/sowing-opens.ts` decides it, one line per crop and never one per planting, and `screens/plant-screen.tsx` draws it from 3 September 2026, where it was a block under the chip row on the opened space before.
+`apps/app/src/garden/sowing-opens.ts` decides it, one answer per planting and never one per crop, and `screens/plant-screen.tsx` draws it from 3 September 2026, where it was a block under the chip row on the opened space before.
 It is a statement rather than a control, so it carries no mark and opens nothing.
 The two ends reach their dates differently on purpose: a shut window is a judgement about a crop and a cell, so the phone derives it, while the day a sowing opens is the sowing rule's own window counted back from a frost-guarded planting-out date through the crop's lead weeks, so it arrives on the wire as a held reason and a second reading of it on the device would be a second copy of the rule.
 

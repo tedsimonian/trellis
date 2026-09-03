@@ -66,7 +66,7 @@ describe('setupCall', () => {
 
   it('is one control however much of the bed is waiting', () => {
     // The whole of what the captain asked for: the screen does not grow a
-    // control as the work does, so a bed of one outstanding plant and a bed of
+    // control as the work does, so a bed of one outstanding group and a bed of
     // twelve are the same one press.
     const aBedful = 12;
     expect(setupCall(1)?.label).toBe(setupCall(aBedful)?.label);
@@ -74,7 +74,7 @@ describe('setupCall', () => {
 });
 
 describe('setupScreen', () => {
-  it('carries one card per plant, in the order the gardener added them', () => {
+  it('carries one card per group, in the order the gardener added them', () => {
     const screen = setupScreen(SPACE, CROPS, METRIC);
 
     expect(screen.spaceId).toBe('back-beds');
@@ -84,7 +84,7 @@ describe('setupScreen', () => {
 
   it('counts what is not sorted, which is the count the control states', () => {
     // One count rather than two. The control on the space is built from
-    // `outstandingCount` over these same cards, so a bed cannot say two plants
+    // `outstandingCount` over these same cards, so a bed cannot say two groups
     // are waiting on the way in and three on the screen it opens.
     const screen = setupScreen(SPACE, CROPS, METRIC);
 
@@ -92,7 +92,7 @@ describe('setupScreen', () => {
     expect(setupCall(screen.outstanding)?.caption).toBe(stillToSetUp(screen.specs.length));
   });
 
-  it('counts an answered plant off, and leaves its card on the screen', () => {
+  it('counts an answered group off, and leaves its card on the screen', () => {
     // The card stays because the screen is where a gardener reads what a plant
     // is standing in, whichever way they answered; it is the count that moves.
     const screen = setupScreen(answeredFor('radishes'), CROPS, METRIC);

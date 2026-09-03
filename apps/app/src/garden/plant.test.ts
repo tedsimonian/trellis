@@ -119,7 +119,7 @@ describe('plantDetail', () => {
     );
 
     expect(detail?.waiting).toStrictEqual({
-      cropSlug: 'radish',
+      plantingId: 'radishes',
       cropName: 'Radish',
       sentence: 'I will not sow it until 20 April, and I will take no sowing after 15 August.',
     });
@@ -136,7 +136,37 @@ describe('plantDetail', () => {
       },
     ];
     expect(detailOf('radishes', [], held)?.waiting).toBeNull();
-    expect(detailOf('basil', [], held)?.waiting?.cropSlug).toBe('basil');
+    expect(detailOf('basil', [], held)?.waiting?.plantingId).toBe('basil');
+  });
+
+  it('leaves a sown batch alone where the batch beside it is still held', () => {
+    // Two sowings of one crop in one bed are two plants a gardener opens
+    // separately, and only the second of them is waiting on anything. Reading
+    // the line off the crop told the gardener standing over a radish already in
+    // the ground that it would not be sown until April.
+    const bed = gardenSpaceOf({
+      id: 'back-beds',
+      name: 'Back beds',
+      containers: [{ id: 'first', label: 'The first bed' }],
+      plantings: [
+        { id: 'sown-radishes', container: 'first', crop: 'radish', quantity: 4 },
+        { id: 'later-radishes', container: 'first', crop: 'radish', status: 'planned' },
+      ],
+    });
+    const garden: Garden = { ...GARDEN, spaces: [bed] };
+    const held: readonly HeldNote[] = [
+      {
+        planting_id: 'later-radishes',
+        reason: { kind: 'sowing_opens', opens_on: '2027-04-20', last_sowing_on: '2027-08-15' },
+      },
+    ];
+
+    expect(
+      plantDetail(bed, garden, 'sown-radishes', [], { shown: TODAY, held })?.waiting,
+    ).toBeNull();
+    expect(
+      plantDetail(bed, garden, 'later-radishes', [], { shown: TODAY, held })?.waiting?.plantingId,
+    ).toBe('later-radishes');
   });
 
   it('answers null where the garden no longer holds the plant', () => {
