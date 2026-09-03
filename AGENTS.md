@@ -1190,7 +1190,7 @@ They are read on the Account screen, under the block that names the build they a
 `component-sign-out.html` leaves that screen open to growing, and this is the first thing it grew.
 
 **Two rows the card had always drawn were built with the regrouping**, so the list was reordered once rather than twice.
-The weekly time budget is the third row under `Your garden`: it opens setting up's step 6 with the counter taken off, in `apps/app/src/screens/time-budget-screen.tsx`, and every string on it is imported from `onboarding/copy.ts` rather than written again.
+The weekly time budget is the second row under `Your garden`: it opens setting up's step 6 with the counter taken off, in `apps/app/src/screens/time-budget-screen.tsx`, and every string on it is imported from `onboarding/copy.ts` rather than written again.
 `set_time_budget` in `0034_a_week_can_be_changed.sql` is the write, through `apps/app/src/you/use-time-budget.ts`, which rolls the band back when the account refuses it for the reason the daily message does.
 Until then `create_garden` was the only writer and the answer given at setting up was the answer a gardener had for good.
 Bright light was the second row under `How I show it` and it is gone, on the captain's playtest of 3 September 2026: "no one knows what that is and it's hard to understand", and a setting whose subject a gardener cannot name is a setting they cannot answer.
