@@ -49,8 +49,9 @@ export const SEEDED_CLIMATE = loadSeason().climate;
  * The record every hand-built crop below is a copy of.
  *
  * Copied rather than invented so that a hand-built crop still carries real
- * citations, real bounds and a real fill, and only the three fields a drawing
- * reads are changed. Stated as a failure rather than as a fallback: if the
+ * citations, real bounds and a real fill, and only the three fields that say
+ * what a crop looks like are changed. Stated as a failure rather than as a
+ * fallback: if the
  * seeded garden ever stops planting radish, these helpers need rebuilding on
  * whatever it does plant, and silently substituting something would hide that.
  */
@@ -345,7 +346,7 @@ function plantingRowOf(planting: PlantingFixture) {
 /**
  * A crop record thin enough to draw and no thinner.
  *
- * Only the fields the drawing and the chips read. Anything that states a figure
+ * Only the fields a row and a chip read. Anything that states a figure
  * a gardener acts on is tested against the real curated records instead, because
  * a made-up depth would prove the card renders and nothing about whether it
  * renders the truth.
@@ -354,7 +355,7 @@ function plantingRowOf(planting: PlantingFixture) {
  * @param name - What a gardener calls it.
  * @param archetype - Which of the eleven shapes it is drawn as.
  * @param colours - Its two drawn colours, where the case under test cares which.
- * @returns Enough of a record for the drawing to read.
+ * @returns Enough of a record for a row to read.
  */
 export function cropOf(
   slug: string,

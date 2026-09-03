@@ -166,8 +166,9 @@ function containerNameRow(space: GardenSpace, container: Container): NameRow {
  *
  * One row per container and never one per bed inside it: a `containers` record
  * carries a quantity, so one record can stand for two beds or four pots and it
- * carries one name for all of them. That is what the drawing already captions,
- * and splitting them is adding a container rather than naming one.
+ * carries one name for all of them. That is what the bed's own container list
+ * already names, and splitting them is adding a container rather than naming
+ * one.
  *
  * @param space - The space being looked at.
  * @returns The rows.

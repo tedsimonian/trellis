@@ -52,7 +52,7 @@ export const CAROUSEL_GARDEN = 'carousel';
 /** The one space of fourteen containers `garden-scale.html` opens, which is rung three. */
 export const ALLOTMENT_GARDEN = 'allotment';
 
-/** The one space of twelve beds, which is the garden the picture has to re-pack. */
+/** The one space of twelve beds, which is the length the plain list has to hold. */
 export const CROWDED_GARDEN = 'crowded';
 
 /**

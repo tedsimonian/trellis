@@ -37,7 +37,13 @@ const SOWING_OPENS = 'sowing_opens';
 export interface WaitingToSow {
   /** Which plant it is, which is the identity of the line rather than its words. */
   readonly plantingId: string;
-  /** The crop's own name, which is what the screen above it is headed with. */
+  /**
+   * The name of the crop the sentence beside it speaks for.
+   *
+   * Carried so a caller holding the line can say which crop it is about, rather
+   * than because a surface heads itself with it: `screens/plant-screen.tsx`
+   * heads itself with the plant's own label and draws the sentence alone.
+   */
   readonly cropName: string;
   /** The sentence, with both days already written as a day and a month. */
   readonly sentence: string;

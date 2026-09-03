@@ -13,7 +13,8 @@ import { PushedScreen } from '../ui/pushed-screen';
  * under the drawing, the chips and the jobs. The captain's playtest of that day
  * refused it in those terms: "instead of showing a huge list of things that they
  * need to do it is messy hard to read and hard to follow". So the space carries
- * one control saying how much is waiting, and this is the screen behind it.
+ * one control saying that setting up is not finished, and this is the screen
+ * behind it, where each card is named.
  *
  * **Nothing about the list itself changed.** `ContainerSpecList` draws the same
  * cards it has drawn since 10 August 2026, keeps its own heading, and counts

@@ -28,9 +28,10 @@ export interface Garden {
    *
    * One cell for every space, because a garden is a place: the spaces a gardener
    * adds are the beds and pots at one address, and the season carries a single
-   * derived cell for it. It is here because the chip under the picture states one
-   * fact the bed cannot answer on its own, which is whether the calendar has run
-   * past a plant that is still waiting to go in. See `sowing-closed.ts`.
+   * derived cell for it. It is here because a plant's own row and its own screen
+   * state one fact the bed cannot answer on its own, which is whether the
+   * calendar has run past a plant that is still waiting to go in. See
+   * `sowing-closed.ts`.
    */
   readonly climate: ClimateCell;
 }

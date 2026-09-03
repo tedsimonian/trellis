@@ -232,9 +232,15 @@ function AddPlantingControl({
  * huge list of things that they need to do". The list is the screen behind it,
  * so what is outstanding is named once, where it can be acted on.
  *
- * The line under it counts rather than names, because a gardener deciding
- * whether to walk over there needs to know there is something to do and how much
- * of it. It sits under the control rather than over it, which is where
+ * The line under it says that setting up is unfinished and names none of what is
+ * waiting, because the screen one tap behind the control is where each thing
+ * waiting is named. It carried a count until firstmate's decision of 4 September
+ * 2026, and the figure went for the captain's own instruction of 3 September
+ * 2026: a simple call to action saying let's go to setup rather than a list of
+ * everything outstanding. Nothing is lost with it, because the number previewed
+ * what that screen states in full.
+ *
+ * It sits under the control rather than over it, which is where
  * `garden/setup.ts` writes it: a failure's reason goes above the control that
  * retries it because the reason is what the press answers, and nothing here has
  * gone wrong.

@@ -142,7 +142,7 @@ export const INDEX_PILL_PADDING_X = 10;
  */
 const INDEX_ROW_GAPS = 1;
 
-/** The step the line under a space's name is drawn at, which the drawing takes too. */
+/** The step the line under a space's name is drawn at. */
 const META_STEP = 'bodyMedium';
 
 /**

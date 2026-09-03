@@ -49,7 +49,7 @@ import { GardenRow } from './garden-row';
  * Nothing on this screen is alphabetical, and there are no folders, tags or
  * nesting. A garden is not a filing system.
  *
- * The way into adding a space is on this screen and not only under the plot.
+ * The way into adding a space is on this screen and not only on the switcher row.
  * The index and the space are the two shapes of one tab, and from four spaces
  * up the tab opens on this one: the row of cards goes with the space it sat
  * under, and until 22 August 2026 the only add card in the app went with it, so

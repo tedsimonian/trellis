@@ -325,9 +325,9 @@ export function SeedIcon({ size, color }: IconProps): React.JSX.Element {
  * The box a planting site is drawn in, and how it is broken.
  *
  * Wider than it is tall and sitting low in the box, because it is the ground a
- * plant will stand on rather than the plant. The dash is the scene mark's own,
- * scaled from a 40 unit glyph box to this 24 unit one, so the outline in the
- * picture and the outline on the chip beside it read as one mark.
+ * plant will stand on rather than the plant. The dash is the one the mark was
+ * drawn with on a 40 unit glyph box, scaled to this 24 unit one, which is the
+ * box the chip row draws it in.
  */
 const SITE_X = 3.4;
 const SITE_Y = 11.6;
@@ -342,15 +342,16 @@ const SITE_DASH = '2.4 1.8';
  * **Not one of the design system's twenty-four set glyphs, and it never will
  * be.** `garden-planned-planting.html` publishes this mark and rules on exactly
  * that: the icon set is stroked glyphs on a 24 unit box, each one paired with a
- * word, and this is a shape in a drawing repeated at icon size so the picture
- * and the chip under it read as one statement. The card owns it beside the glyph
- * library, and this is its chip form.
+ * word, and this is the card's own shape repeated at icon size. The card owns it
+ * beside the glyph library, and this is its chip form.
  *
  * The shape is the dashed outline the system spends on a thing that is here and
- * not yet, and it is the same mark `ui/garden/planting-site.tsx` draws inside the
- * picture. The two are stated at two box sizes rather than one scaled twice,
- * because a 2 unit stroke scaled from a 40 unit box to a 24 unit one stops
- * being 2.
+ * not yet, and this is the only drawing of it. It was stated at a second box
+ * size until 3 September 2026, when the larger one went with the drawings; this
+ * one stays, because the screen that has just added a plant still draws the chip
+ * row in `ui/garden/group-chips.tsx`. The two were stated at two box sizes
+ * rather than one scaled twice, because a 2 unit stroke scaled from a 40 unit
+ * box to a 24 unit one stops being 2.
  */
 export function PlantingSiteIcon({ size, color }: IconProps): React.JSX.Element {
   return (
@@ -372,9 +373,9 @@ export function PlantingSiteIcon({ size, color }: IconProps): React.JSX.Element 
 /**
  * A pot, which a chip carries for a crop standing in one.
  *
- * The rim is a separate rectangle rather than part of the body, which is the
- * same reading the plot scene takes of a pot: a pot is seen from the side, and
- * its rim is the only part of it that shows what is inside.
+ * The rim is a separate rectangle rather than part of the body, because a pot is
+ * seen from the side and its rim is the only part of it that shows what is
+ * inside.
  */
 export function PotIcon({ size, color }: IconProps): React.JSX.Element {
   return (
@@ -720,8 +721,8 @@ const GRID_CELLS: readonly { readonly x: number; readonly y: number }[] = [
 ];
 
 /**
- * A grid of four, which is what the garden index is: every space at once, in one
- * picture each.
+ * A grid of four, which is what the garden index is: every space at once, one to
+ * a row.
  *
  * It never stands alone. It sits inside the pill in the garden index's app bar,
  * beside the word Index, because the icon rule allows a glyph without a word only

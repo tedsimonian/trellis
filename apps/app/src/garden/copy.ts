@@ -171,8 +171,8 @@ export const NOTHING_ASKING_FOR_THIS_PLANT = 'Nothing is asking for this one tod
 /**
  * What opens the flow that adds a space, on both surfaces that offer it.
  *
- * The last card in the row under the plot, and the outlined control at the foot
- * of the garden index. One string, because it is one job: the two are told
+ * The last card in the switcher row, and the outlined control at the foot of the
+ * garden index. One string, because it is one job: the two are told
  * apart by where they are drawn rather than by how they read, which is the same
  * reading `ADD_A_PLANT` below is written against.
  */
@@ -510,10 +510,10 @@ const SUN_UNIT = 'h sun';
  * whole screen down with them, which is finding 12 of the fifth walkthrough and
  * finding 7 of the fourth. Captain's decision, 20 August 2026.
  *
- * What is in it is the fact that goes, because it is the one the drawing under
- * this bar already answers, and because it is the only one of the four with
- * somewhere else to be said in words: `SpaceView.containers` states it over the
- * block that names every container. The other three are nowhere else at all.
+ * What is in it is the fact that goes, because it is the only one of the four
+ * with somewhere else to be said in words: `SpaceView.containers` states it over
+ * the block that names every container. The other three are nowhere else at
+ * all.
  *
  * **The aspect is here because it is nowhere else.** `garden-plot.html` takes
  * the words out of the drawing and says where they go instead: "The space's own
@@ -856,22 +856,23 @@ export const PAST_ITS_SOWING_WINDOW = 'Past its sowing window';
 const PAST_ITS_SOWING_WINDOW_CLAUSE = PAST_ITS_SOWING_WINDOW.toLowerCase();
 
 /**
- * What the chip calls a plant the drawing has drained and the status has not
- * named an ending for.
+ * What the chip calls a plant whose growth stage has drained and whose status
+ * has not named an ending.
  *
  * **The design system's own word, not one coined here.**
  * `garden-plant-glyphs.html` gives this state a column of its own in the glyph
  * library, headed `Spent` and glossed "Finished or lost. Same shape, drained of
  * colour", and then a section headed "Spent, which is not a failure state". So
- * the word names exactly the shape the picture beside the chip is drawing, which
- * is the whole point: a gardener reading a drained plant and the word under it
- * is reading one fact twice rather than two facts.
+ * the word names exactly the shape that card draws for this state, which is the
+ * whole point: taking the system's own word for it is what stops the product
+ * coining a second one.
  *
  * It is the honest word here and `finished` is not, for the reason that card
  * gives. Drained means finished **or** lost, and the two are drawn identically
  * on purpose; where the status says which, the chip says which and this state is
  * never reached. Where it does not, claiming a harvest was taken would be the
- * interface inventing the half of the fact the drawing deliberately withholds.
+ * interface inventing the half of the fact a drained stage deliberately
+ * withholds.
  *
  * It measures 5 characters against `renderRule.kickerMaxChars`, which is what
  * the card holds all of its labels to, and `copy.test.ts` measures it against
@@ -908,7 +909,8 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
 };
 
 /**
- * What a plant is, in the chip under the picture.
+ * What a plant is, on its own row in the space's plant list and on the chip row
+ * the screen that has just added a plant draws.
  *
  * Seven forms, and which one is drawn is a fact about the bed rather than a
  * choice. A crop and a count once it is up. A crop and the word sown while it is
@@ -928,10 +930,10 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
  * refusal instead, because a gardener meeting that label at onboarding and again
  * on their own bed is reading one fact twice rather than two facts.
  *
- * **The fourth is the one the picture was already making.** A plant whose growth
- * stage has reached senescence or dormancy is drawn drained, and the chip beside
- * it counted it as one that was up until 2026-08-22. It carries the glyph card's
- * own word for the shape being drawn.
+ * **The fourth is the one the drawing was already making.** A plant whose growth
+ * stage has reached senescence or dormancy read as one that was up until
+ * 2026-08-22, beside a drawing of it drained. It carries the glyph card's own
+ * word for that state.
  *
  * @param cropName - The crop's own name.
  * @param count - How many plants of it there are.

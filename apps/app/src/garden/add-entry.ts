@@ -1,7 +1,7 @@
 import type { SpaceRung } from './scale';
 
 /**
- * Where a gardener starts adding a space, which is the row under the plot.
+ * Where a gardener starts adding a space, which is the switcher row.
  *
  * The two cards that describe this row once disagreed about the count it starts
  * at, and the captain settled it on 13 August 2026: the row is drawn from one
@@ -45,7 +45,7 @@ import type { SpaceRung } from './scale';
 const ADD_CARD_AT_ONE_SPACE = true;
 
 /**
- * Whether the row under the plot is drawn.
+ * Whether the switcher row is drawn.
  *
  * On the two rungs that open on a space this is also whether the way into
  * adding one exists, because the row is where it is drawn. On the two that open

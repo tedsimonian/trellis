@@ -15,9 +15,9 @@ import { drawnStateOf, isInTheGround, PLANNED, type DrawnState, type GrowthStage
  * rather than a shape one surface has and another does not.
  *
  * **Three questions about a garden count three different things, and none of
- * them is the same number.** The drawing counts individual plants, because it is
- * asking how crowded the picture is: `garden-density.html` decides how to draw a
- * bed from how many plants stand in it. The entitlement counts plantings as
+ * them is the same number.** `plantTally` counts individual plants, because it
+ * answers what is in the soil and what is still waiting to go in. The
+ * entitlement counts plantings as
  * records, because it is asking how much garden there is: one sowing is one
  * planting whether it holds three seedlings or thirty. This module answers the
  * third question, what a tap acts on, and the answer is the group.
@@ -33,7 +33,8 @@ import { drawnStateOf, isInTheGround, PLANNED, type DrawnState, type GrowthStage
  * one per crop across the whole space, capped at two. Merging two sowings of one
  * crop is the right answer for a statement and the wrong one for a control, and
  * a cap of two left groups with no way to be reached at all. What separates two
- * sowings is how far along they are, and the drawing already shows that.
+ * sowings is how far along they are, and the plant's own row says that in
+ * words.
  */
 
 /**
@@ -77,14 +78,14 @@ export type GroupMark = 'site' | 'seed' | 'container';
  * anybody deciding it should.
  *
  * A plant whose sowing window has shut carries the planting site, exactly as a
- * plant still waiting to go in does, because that is what the picture above the
- * chips draws for it and one mark has to mean one thing on both surfaces. The
- * words are what tell those two apart, which is the same division `drawnStateOf`
- * already makes for the three endings.
+ * plant still waiting to go in does, because neither of them is in the soil and
+ * that is the whole of what the mark says. The words are what tell those two
+ * apart, which is the same division `drawnStateOf` already makes for the three
+ * endings.
  *
  * A spent plant carries the container for the same reason the two named endings
- * do: it is still standing where it was put, and the picture still draws it
- * there. Only its colour has gone.
+ * do: it is still standing where it was put, and the mark says where a plant is
+ * rather than how it is doing. The words carry the ending.
  */
 const MARK_BY_STATE: Readonly<Record<GroupState, GroupMark>> = {
   planned: 'site',
@@ -197,7 +198,7 @@ export function stepIsSpent(count: number, step: number): boolean {
  * What the chip says about a plant whose season is over, by the status that
  * ended it.
  *
- * **The one fact the drawing throws away and the chip has to keep.**
+ * **The one fact `drawnStateOf` throws away and the chip has to keep.**
  * `drawnStateOf` draws all three terminal statuses as `spent` and says why: a
  * dedicated dead-plant glyph would be the interface passing judgement, so the
  * difference is left to words. It was then left to no words at all. A chip has
@@ -207,8 +208,8 @@ export function stepIsSpent(count: number, step: number): boolean {
  * Exhaustive over `PlantingStatus`, so a status added to that catalogue has to
  * be answered here rather than quietly being called growing. The four that are
  * not an ending answer null, because `drawnStateOf` decides those and a second
- * opinion about them here is how one row starts contradicting the picture
- * beside it.
+ * opinion about them here is how one row starts contradicting the mark beside
+ * it.
  *
  * **This table is one half of the ending and never the whole of it.** A status
  * is one way a plant can be over and a growth stage is another, and the two do
@@ -231,23 +232,23 @@ const ENDING_BY_STATUS: Readonly<Record<PlantingStatus, GroupState | null>> = {
 };
 
 /**
- * What the chip says about a plant whose status has not ended it, by the shape
- * the picture beside it is drawing.
+ * What the chip says about a plant whose status has not ended it, by the state
+ * `drawnStateOf` gives it.
  *
  * **The fold, stated as a table so that it can be read rather than inferred.**
- * The drawing tells five growth stages apart because a picture can; a chip has
- * one line of words, so the three that are really a growing plant fold onto one
- * word and the count carries the rest. That fold is deliberate and it stays.
+ * `drawnStateOf` tells five growth stages apart; a chip has one line of words,
+ * so the three that are really a growing plant fold onto one word and the count
+ * carries the rest. That fold is deliberate and it stays.
  *
  * What was never a fold is the last row. `drawnStateOf` draws `senescence` and
  * `dormant` spent, and `garden-plant-glyphs.html` says what spent means: "the
  * growing silhouette, drained", which is "finished or lost". The chip answered
  * `growing` for it until 2026-08-22, so the Garden tab drew a drained plant and
- * then counted it as one that was up. A picture and the words under it are one
- * statement about one bed, and this is the seam where they were two.
+ * then counted it as one that was up. The mark and the words beside it are one
+ * statement about one plant, and this is the seam where they were two.
  *
  * Exhaustive over `GrowthStage`, which is what `isInTheGround` narrows to, so a
- * sixth shape added to the drawing has to be given a word here rather than
+ * sixth state added to `drawnStateOf` has to be given a word here rather than
  * falling through to a count.
  */
 const STATE_BY_GROWTH: Readonly<Record<GrowthStage, GroupState>> = {
@@ -262,15 +263,15 @@ const STATE_BY_GROWTH: Readonly<Record<GrowthStage, GroupState>> = {
  * Which of the seven things a group's chip says.
  *
  * Two questions in order, and the order is what keeps the chip from contradicting
- * the picture. A plant that is not in the ground is either waiting or out of
- * year, and nothing about a growth stage can say which. A plant that is in the
+ * the mark it carries. A plant that is not in the ground is either waiting or out
+ * of year, and nothing about a growth stage can say which. A plant that is in the
  * ground takes the ending its own status names where it has one, because
- * `harvested` and `failed` are facts the drawing throws away on purpose, and
- * otherwise takes the word for the shape it is being drawn as.
+ * `harvested` and `failed` are facts `drawnStateOf` throws away on purpose, and
+ * otherwise takes the word for the state it is given.
  *
- * **A plant the calendar has shut the door on is one ending the drawing cannot
- * carry at all.** It stands where a plant still waiting to go in stands, in bare
- * soil, so the picture is the same picture on 1 March and on 31 October and only
+ * **A plant the calendar has shut the door on is one ending the mark cannot
+ * carry at all.** It takes the planting site exactly as a plant still waiting to
+ * go in does, so the mark is the same mark on 1 March and on 31 October and only
  * the words can say that one of those two days is too late. See
  * `sowing-closed.ts`, which is the whole of the judgement.
  *
@@ -294,9 +295,9 @@ function groupStateOf(planting: Planting, closedOn: string | null): GroupState {
 /**
  * One planting as a group, or null where there is nothing to draw.
  *
- * The same refusal `plantsOf` makes, and for the same reason: a crop with no
- * curated record has no name to put on a chip, and that is not a reason to fail
- * to draw the rest of a bed.
+ * A crop with no curated record has no name to put on a chip, and that is not a
+ * reason to fail to draw the rest of a bed, so the planting is dropped and the
+ * rows beside it stand.
  *
  * A planting the gardener has chosen and not yet put in is a group like any
  * other. It stands nowhere yet, and it is still a crop in a container with a
