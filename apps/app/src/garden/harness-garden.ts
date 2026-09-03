@@ -413,7 +413,13 @@ const INDEX_SPACES: readonly SpaceFixture[] = [
     // three of them: `garden-scale.html`'s own table says a row states its crops
     // at three plantings or fewer and a count of them past that.
     plantings: [
-      { id: 'bed-one-lettuce', container: 'bed-one', crop: LETTUCE, quantity: 2, stage: 'seedling' },
+      {
+        id: 'bed-one-lettuce',
+        container: 'bed-one',
+        crop: LETTUCE,
+        quantity: 2,
+        stage: 'seedling',
+      },
       { id: 'bed-two-radish', container: 'bed-two', crop: RADISH, quantity: 1, stage: 'sown' },
       { id: 'bed-two-carrot', container: 'bed-two', crop: ROOT, quantity: 2, stage: 'sown' },
     ],
@@ -501,7 +507,13 @@ const CAROUSEL_SPACES: readonly SpaceFixture[] = [
     // What the card's own scene draws and its chip row counts: `Lettuce 2`,
     // `Radish sown`, `Tomato 2`, which is the five plants its carousel counts.
     plantings: [
-      { id: 'bed-one-lettuce', container: 'bed-one', crop: LETTUCE, quantity: 2, stage: 'seedling' },
+      {
+        id: 'bed-one-lettuce',
+        container: 'bed-one',
+        crop: LETTUCE,
+        quantity: 2,
+        stage: 'seedling',
+      },
       { id: 'bed-two-radish', container: 'bed-two', crop: RADISH, quantity: 1, stage: 'sown' },
       // One plant per pot, and tomato at the seedling stage because the card
       // names both twice: the chip under the scene reads `Tomato 2` and the job
