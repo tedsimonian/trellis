@@ -225,6 +225,30 @@ function printCoverage(comparison: Comparison): void {
 }
 
 /**
+ * Prints the app surfaces the run had no reference for, each with its reason.
+ *
+ * A surface the design system draws no specimen of is a hole in the coverage
+ * rather than a pair that matched, so it is named here rather than dropped: a
+ * report that listed the pairs it judged and said nothing about the rest reads
+ * as "everything was checked", which is the failure this instrument exists to
+ * end. The reasons are the register in `coverage.ts` and are written one per
+ * surface, because the seven panel-only surfaces are unreferenced for seven
+ * different reasons.
+ *
+ * @param comparison - The run.
+ */
+function printUnreferenced(comparison: Comparison): void {
+  if (comparison.unreferenced.length === 0) return;
+  const width = Math.max(...comparison.unreferenced.map((each) => each.surface.length));
+  process.stdout.write(
+    `\n${counted(comparison.unreferenced.length, 'app surface has', 'app surfaces have')} no reference, so nothing here says anything about ${comparison.unreferenced.length === 1 ? 'it' : 'them'}:\n`,
+  );
+  for (const each of comparison.unreferenced) {
+    process.stdout.write(`  ${each.surface.padEnd(width)}  ${each.why}\n`);
+  }
+}
+
+/**
  * The one sentence that says what the run did about the drift it found.
  *
  * Written every time, including when nothing drifted, because a run whose
@@ -279,6 +303,7 @@ export function printComparison(
   printExclusions(comparison);
   printFaults(comparison);
   printCoverage(comparison);
+  printUnreferenced(comparison);
   if (written.length > 0) {
     process.stdout.write(
       `${counted(written.length, 'file', 'files')} written, index.html among them.\n`,

@@ -83,6 +83,11 @@ Fix it by extracting named helpers; never raise the threshold, add a baseline, o
 Deduplicating a citation is a job for the database schema in slice 5, not for a generator.
 That setting scopes an analyser away from generated data; it is not a suppression, and nothing hand-written is exempt.
 
+**The vendored design cards are out of scope for every analyser**, through `ignorePatterns` in `.fallowrc.json`.
+`tools/visual-harness/cards/` is a copy of files the design project owns, refreshed by `pnpm cards:pull` and kept byte-identical to the captain's own, so a finding about a selector's complexity, a repeated declaration block or a class no markup here uses is a finding this repository may not act on: correcting one would be editing somebody else's source and would make the next pull a conflict.
+It is the argument `.prettierignore` already makes about the same directory, said to a second tool.
+It is a scoping rather than a suppression for the same reason `duplicates.ignore` is: nothing this repository writes is exempt, and the day a card is authored here rather than pulled is the day the pattern comes off.
+
 ## Running it
 
 ```
@@ -169,7 +174,9 @@ Other commands:
 | `pnpm eas workflow:run <file>` | Runs one EAS pipeline by hand. The shipping one also starts itself on a push to `main`. See "Shipping a build happens on a merge".                                                                          |
 | `pnpm app:env:push`            | Copies the public half of `.env` and `.env.production` up to the three EAS environments.                                                                                                                    |
 | `pnpm eas <command>`           | Any EAS command, run inside `apps/app`. See "Expo commands run inside the app".                                                                                                                             |
-| `pnpm shots:app`               | Photographs every app surface the app has, light and dark. `pnpm shots compare` judges them against the frozen pictures. See "The visual harness".                                                          |
+| `pnpm shots:app`               | Photographs every app surface the app has, light and dark. `pnpm shots compare` judges them against the cards. See "The visual harness".                                                                    |
+| `pnpm shots cards`             | Photographs every design-system specimen a catalogue entry names, out of the vendored cards. The reference half of the comparison.                                                                          |
+| `pnpm cards:pull`              | Refreshes those vendored cards from a fresh pull of the design project. Firstmate runs the fresh pull.                                                                                                      |
 | `pnpm shots:proto`             | Photographs every prototype surface. Needs a prototype pull no machine here has.                                                                                                                            |
 | `pnpm expo <command>`          | Any Expo command, run inside `apps/app`.                                                                                                                                                                    |
 
@@ -3788,14 +3795,29 @@ Nothing is compared away any more: `hardening_off_days_done`, `last_hardened_off
 
 ## The visual harness
 
-`pnpm shots:app` photographs every app surface at the phone's own size, in both palettes, into `<out>/<surface>.<theme>.<side>.png`, and `pnpm shots compare` judges each one against a frozen picture of that same surface in `tools/visual-harness/baseline`.
+`pnpm shots:app` photographs every app surface at the phone's own size, in both palettes, into `<out>/<surface>.<theme>.<side>.png`, and `pnpm shots compare` judges each one against a reference half of the same shape.
 `tools/visual-harness/README.md` says what the comparison proves and what it does not, and `SURFACES.md` beside it names every surface.
 
-**A green run means the app has not changed since the baseline was taken. It does not mean the app matches the design.**
-The captain retired the prototype comparison on 21 August 2026: the prototype is a frozen artefact no machine we have can refresh, it was drawn before several settled decisions, and the comparison had been wrong in the same seven places since walkthrough six.
-A card-driven reference is to be built deliberately in its place, and until it exists nothing this instrument prints is evidence that a screen is drawn correctly.
-`known-wrong.ts` beside it is the register of what was already wrong when the pictures were frozen, printed on the report's front page, and a change to anything it names shows as a difference that is expected rather than a regression.
+**There are two references and they answer two different questions, so a run says which it asked.**
+`--reference cards` is the default and is the design system's own drawings, so a green run means the app is drawn as the card draws it.
+`--reference baseline` is the frozen photograph of the app in `tools/visual-harness/baseline`, so a green run means nothing has moved since that freeze and says nothing whatever about the design.
+`known-wrong.ts` is the register of what was already wrong when those pictures were frozen, printed on the report's front page, and a change to anything it names shows as a difference that is expected rather than a regression.
 `pnpm shots:proto` and `pnpm shots baseline` still exist; the first needs a prototype pull nobody has, and the second re-photographs the app and makes every current rendering correct by definition, so read the README before running it.
+The prototype comparison was retired by the captain on 21 August 2026, because the prototype is a frozen artefact no machine we have can refresh, it was drawn before several settled decisions, and it had been wrong in the same seven places since walkthrough six; the cards reference is what was built in its place.
+
+**The cards side photographs one phone specimen cut out of the card it is drawn on, and never the page around it.**
+`pnpm shots cards` is that capture and `tools/visual-harness/cards/` is a vendored copy of what it reads, because reaching the design project needs a credential and CI deliberately has none.
+A catalogue entry that has a specimen carries a `card` field naming the card file, a CSS selector matching exactly one `.screen`, and an optional ordered list of presses on the card's own controls; that is the whole contract for a card-backed surface, and 22 of the 30 catalogued surfaces have one.
+`pnpm cards:pull --from <a fresh pull of the design project>` refreshes the vendored copy, and what it copies is derived from the catalogue rather than listed: `src/vendored-cards.ts` holds that derivation and `src/vendored-cards.test.ts` asks the same question of the checked-in copy in the pure suite.
+Pulling the design project itself is firstmate's, exactly as `pnpm design:pull` is, and every write to that project is firstmate's too.
+
+**The stylesheet assertion is part of the capture rather than something a person remembers.**
+A card served without `ds-shared.css` renders as unstyled markup on a white page, which scores as catastrophic drift rather than as the missing file it is, so the run asserts in the browser that the link is there, that its sheet loaded and that the canvas is really the colour that palette declares, before any picture is trusted.
+The palette is set by writing `data-theme` on the root element and clearing the card's own stored answer first, never by pressing the card's theme bar, because a press stores a choice that then outlives the run.
+
+**An app surface the cards have no counterpart for is reported as unreferenced with its own reason, and never dropped from the report.**
+`WITHOUT_REFERENCE` in `src/coverage.ts` is that list, in the shape `WITHOUT_COUNTERPART` already used for the prototype, and a surface that quietly left the report would read as coverage nobody has to think about.
+**Seven of those reasons are one gap rather than seven**: three cards draw their screen as a panel laid out in the page rather than as a phone, so there is no picture of a screen for the app's to be laid over, and every one of the seven names `trellis-three-cards-gain-a-phone-specimen` as the queued request for a specimen on each.
 
 **A picture cannot see a sentence swapped for another sentence, so the words are read as words and frozen beside it.**
 Every capture writes a `.txt` of the same name holding what that screen was drawing, one line per piece of copy, taken off the page at the moment the shutter goes; `tools/visual-harness/src/words.ts` is the whole of it and the same walk answers the readiness gate, so there is one definition of what a person can read.

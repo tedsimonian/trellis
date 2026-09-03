@@ -6,22 +6,35 @@
  * already wrote, so a reviewer can capture once and compare as often as they
  * like, and every number it produces is a function of the files it read.
  *
- * **Each app surface is judged against a frozen picture of itself**, kept in
- * `../baseline` and refreshed by `pnpm shots baseline`. The two pictures carry
- * the same file name and differ only in which directory they were read from.
- * `coverage.ts` says why the prototype pairing went; `../README.md` says what a
- * green run means now.
+ * **Each app surface is judged against the design system's own drawing of it**,
+ * photographed off the vendored cards by `pnpm shots cards`. `coverage.ts` holds
+ * the pairing, and it is a pairing rather than one file name in two directories:
+ * the app and the design system have their own names for the same screen, so a
+ * pair carries both.
+ *
+ * The frozen photograph of the app is still reachable, as `--reference baseline`,
+ * and it answers the other question, which is whether anything moved since
+ * somebody last looked. `../README.md` says what a green run means under each.
  */
 
 import { access, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { isJudgedSurface, judgedSurfaces } from './coverage.js';
+import {
+  isJudgedSurface,
+  judgedSurfaces,
+  pairings,
+  unreferenced,
+  type Pairing,
+  type ReferenceKind,
+  type Unreferenced,
+} from './coverage.js';
 import {
   captureFileName,
   DEVICE_WIDTH,
   readCaptureFileName,
   wordsFileName,
+  type BrowserSide,
   type Theme,
 } from './device.js';
 import {
@@ -153,29 +166,72 @@ export interface PairSources {
 
 /** What a whole run came to. */
 export interface Comparison {
+  /**
+   * Which half the app was judged against.
+   *
+   * On the run rather than worked out again by whatever prints it, because the
+   * two references answer two different questions and a report that did not say
+   * which it asked is a report a reader can misread as the other one.
+   */
+  readonly reference: ReferenceKind;
   /** Every pair, in the order the app catalogue names them. */
   readonly pairs: readonly PairOutcome[];
   /** What is wrong with the register itself, before any picture was read. */
   readonly registerFaults: readonly string[];
   /** Entries that excuse a region the two sides now agree about. */
   readonly stale: readonly Divergence[];
+  /**
+   * The app surfaces this run had nothing to judge, each with its reason.
+   *
+   * Carried on the run rather than looked up by whatever prints it, because a
+   * surface the comparison silently dropped is the failure this whole
+   * instrument exists to refuse: a report naming 38 pairs out of a catalogue of
+   * 71 has to say where the other 33 went.
+   */
+  readonly unreferenced: readonly Unreferenced[];
   /** Every width a pair was judged at, smallest first. */
   readonly widths: readonly number[];
 }
+
+/**
+ * What the app is judged against on this run.
+ *
+ * The kind and the directory travel together, because the kind decides what a
+ * reference picture is called and the directory decides where it is: read
+ * apart, a run could compare the cards against the baseline's own file names
+ * and report every pair as missing.
+ */
+export interface Reference {
+  /** Which half the app is judged against. */
+  readonly kind: ReferenceKind;
+  /**
+   * Where its pictures are.
+   *
+   * Read from here and never from the output directory. Under the baseline the
+   * two pictures of a pair carry the same file name, so a fallback would let a
+   * run compare a picture with itself and call it clean.
+   */
+  readonly directory: string;
+}
+
+/**
+ * Which side each reference was photographed as.
+ *
+ * `device.ts` writes the side into every capture's own name, so this is what
+ * ties a pairing to the files on the disk. The frozen photograph is the app
+ * itself, taken at a moment somebody looked at it, so its side is `app`.
+ */
+const SIDE_BY_REFERENCE: Readonly<Record<ReferenceKind, BrowserSide>> = {
+  cards: 'cards',
+  baseline: 'app',
+};
 
 /** What a run is asked to compare. */
 export interface CompareRequest {
   /** Where the pictures are. */
   readonly directory: string;
-  /**
-   * Where the frozen pictures are.
-   *
-   * The checked-in baseline, which is a photograph of the app taken at a moment
-   * somebody looked at it. It is read from here and never from the output
-   * directory: the two pictures of a pair carry the same file name, so a
-   * fallback would let a run compare a picture with itself and call it clean.
-   */
-  readonly baseline: string;
+  /** What the app is judged against, and where those pictures are. */
+  readonly reference: Reference;
   /** The surfaces asked for, empty for all of them. */
   readonly surfaces: readonly string[];
   /** The palettes asked for. */
@@ -262,6 +318,50 @@ function sourcesOf(pictures: PicturesRead): PairSources | null {
   return 'absent' in pictures ? null : pictures.sources;
 }
 
+/** What one pair's two sides are called, on one axis. */
+interface PairFiles {
+  /** The reference side's file name. */
+  readonly reference: string;
+  /** The app side's file name. */
+  readonly app: string;
+}
+
+/**
+ * How a capture and a reading are named, which is the same three arguments.
+ *
+ * Taken as a function so that the two axes are named by one piece of code: a
+ * picture and the words beside it share a stem, and a pairing that named them
+ * apart could compare one screen's picture against another screen's words.
+ */
+type FileNamer = (surface: string, theme: Theme, side: BrowserSide, width: number) => string;
+
+/**
+ * What one pair's two sides are called on one axis.
+ *
+ * The two names really can differ, which is the whole reason this exists: the
+ * app and the design system have their own names for one screen, and the side
+ * written into each name is what says which half it came from.
+ *
+ * @param request - What the run was asked for.
+ * @param pair - The pair.
+ * @param theme - The palette.
+ * @param width - The width.
+ * @param named - How that axis names a file.
+ * @returns Both names.
+ */
+function filesFor(
+  request: CompareRequest,
+  pair: Pairing,
+  theme: Theme,
+  width: number,
+  named: FileNamer,
+): PairFiles {
+  return {
+    reference: named(pair.reference, theme, SIDE_BY_REFERENCE[request.reference.kind], width),
+    app: named(pair.app, theme, 'app', width),
+  };
+}
+
 /**
  * Which side of a pair is not on the disk, named in full.
  *
@@ -269,20 +369,20 @@ function sourcesOf(pictures: PicturesRead): PairSources | null {
  * both have to be able to say which of the two directories is missing theirs.
  *
  * @param request - What the run was asked for.
- * @param file - The name both sides are written under.
- * @param reference - What the frozen side answered, or null where it is absent.
+ * @param files - What the two sides are called.
+ * @param reference - What the reference side answered, or null where it is absent.
  * @param app - What the fresh side answered, or null where it is absent.
- * @returns The absent sides, frozen first.
+ * @returns The absent sides, reference first.
  */
 function absentSides<T>(
   request: CompareRequest,
-  file: string,
+  files: PairFiles,
   reference: T | null,
   app: T | null,
 ): readonly string[] {
   return [
-    reference === null ? join(request.baseline, file) : null,
-    app === null ? join(request.directory, file) : null,
+    reference === null ? join(request.reference.directory, files.reference) : null,
+    app === null ? join(request.directory, files.app) : null,
   ].filter((name): name is string => name !== null);
 }
 
@@ -297,14 +397,14 @@ function absentSides<T>(
  */
 async function picturesFor(
   request: CompareRequest,
-  surface: string,
+  pair: Pairing,
   theme: Theme,
   width: number,
 ): Promise<PicturesRead> {
-  const file = captureFileName(surface, theme, 'app', width);
-  const reference = await found(file, [request.baseline]);
-  const app = await found(file, [request.directory]);
-  const absent = absentSides(request, file, reference, app);
+  const files = filesFor(request, pair, theme, width, captureFileName);
+  const reference = await found(files.reference, [request.reference.directory]);
+  const app = await found(files.app, [request.directory]);
+  const absent = absentSides(request, files, reference, app);
   if (reference === null || app === null) return { absent };
   return {
     reference: await readRaster(reference),
@@ -328,20 +428,26 @@ async function picturesFor(
  */
 async function wordsFor(
   request: CompareRequest,
-  surface: string,
+  pair: Pairing,
   theme: Theme,
   width: number,
 ): Promise<WordsRead> {
-  const file = wordsFileName(surface, theme, 'app', width);
-  const reference = await readReading(join(request.baseline, file));
-  const app = await readReading(join(request.directory, file));
-  const absent = absentSides(request, file, reference, app);
+  const files = filesFor(request, pair, theme, width, wordsFileName);
+  const pictures = filesFor(request, pair, theme, width, captureFileName);
+  const reference = await readReading(join(request.reference.directory, files.reference));
+  const app = await readReading(join(request.directory, files.app));
+  const absent = absentSides(request, files, reference, app);
   if (reference === null || app === null) return { absent };
 
   const separate = (
     await Promise.all([
-      readOffItsOwnPicture(request.baseline, file, surface, theme, width, reference),
-      readOffItsOwnPicture(request.directory, file, surface, theme, width, app),
+      readOffItsOwnPicture(
+        request.reference.directory,
+        files.reference,
+        pictures.reference,
+        reference,
+      ),
+      readOffItsOwnPicture(request.directory, files.app, pictures.app, app),
     ])
   ).filter((named): named is string => named !== null);
   if (separate.length > 0) return { separate };
@@ -359,9 +465,7 @@ async function wordsFor(
  *
  * @param directory - Which side of the pair to look in.
  * @param file - The reading's file name.
- * @param surface - The surface, for the picture's own name.
- * @param theme - The palette, for the picture's own name.
- * @param width - The width, for the picture's own name.
+ * @param picture - The picture's file name, beside it.
  * @param reading - The reading, which names the picture it was read off.
  * @returns The reading's path where it names another picture, and null where it
  *   names this one. A picture that cannot be read answers null as well, because
@@ -371,18 +475,16 @@ async function wordsFor(
 async function readOffItsOwnPicture(
   directory: string,
   file: string,
-  surface: string,
-  theme: Theme,
-  width: number,
+  picture: string,
   reading: Reading,
 ): Promise<string | null> {
-  let picture: Uint8Array;
+  let bytes: Uint8Array;
   try {
-    picture = await readFile(join(directory, captureFileName(surface, theme, 'app', width)));
+    bytes = await readFile(join(directory, picture));
   } catch {
     return null;
   }
-  return pictureNamedBy(picture) === reading.picture ? null : join(directory, file);
+  return pictureNamedBy(bytes) === reading.picture ? null : join(directory, file);
 }
 
 /**
@@ -460,12 +562,16 @@ function outcomeOf(measurement: PairMeasurement, words: WordsOutcome | null): Ou
  */
 async function comparePairAt(
   request: CompareRequest,
-  surface: string,
+  pair: Pairing,
   theme: Theme,
   width: number,
 ): Promise<PairOutcome> {
-  const pictures = await picturesFor(request, surface, theme, width);
-  const read = await wordsFor(request, surface, theme, width);
+  const pictures = await picturesFor(request, pair, theme, width);
+  const read = await wordsFor(request, pair, theme, width);
+  // The app's own name, because that is what a pair is called: a reviewer asks
+  // for a surface of the product, and the catalogued name is an implementation
+  // detail of which drawing it is judged against.
+  const surface = pair.app;
   const shared = { surface, theme, width };
   const words = wordsOf(read);
   const separate = separateOf(read);
@@ -571,21 +677,24 @@ function wanted(asked: readonly string[], name: string): boolean {
  */
 export async function compare(request: CompareRequest): Promise<Comparison> {
   refuseUnknownSurfaces(request.surfaces);
-  const surfaces = judgedSurfaces().filter((name) => wanted(request.surfaces, name));
+  const kind = request.reference.kind;
+  const pairs = pairings(kind).filter((pair) => wanted(request.surfaces, pair.app));
   const widths = request.widths.length > 0 ? request.widths : await widthsIn(request.directory);
 
   const outcomes: PairOutcome[] = [];
   for (const width of widths) {
-    for (const surface of surfaces) {
+    for (const pair of pairs) {
       for (const theme of request.themes) {
-        outcomes.push(await comparePairAt(request, surface, theme, width));
+        outcomes.push(await comparePairAt(request, pair, theme, width));
       }
     }
   }
   return {
+    reference: kind,
     pairs: outcomes,
-    registerFaults: registerFaults(request.register, new Set(judgedSurfaces())),
+    registerFaults: registerFaults(request.register, new Set(judgedSurfaces(kind))),
     stale: staleEntries(request.register, outcomes),
+    unreferenced: kind === 'cards' ? unreferenced('app') : [],
     widths,
   };
 }
@@ -649,13 +758,50 @@ function staleEntries(
  * @returns The surface names, in catalogue order.
  */
 export async function missingCaptures(
-  request: Pick<CompareRequest, 'directory' | 'surfaces' | 'themes'>,
+  request: Pick<CompareRequest, 'directory' | 'reference' | 'surfaces' | 'themes'>,
   width: number = DEVICE_WIDTH,
 ): Promise<readonly string[]> {
   const absent = new Set<string>();
-  for (const surface of judgedSurfaces().filter((name) => wanted(request.surfaces, name))) {
+  const judged = judgedSurfaces(request.reference.kind).filter((name) =>
+    wanted(request.surfaces, name),
+  );
+  for (const surface of judged) {
     for (const theme of request.themes) {
-      if (await incomplete(request.directory, surface, theme, width)) absent.add(surface);
+      if (await incomplete(request.directory, surface, theme, 'app', width)) absent.add(surface);
+    }
+  }
+  return [...absent];
+}
+
+/**
+ * Which references a comparison would find no capture for.
+ *
+ * The other half of the question `missingCaptures` asks, and it is a real
+ * question only where the reference is taken by a command of this harness: the
+ * cards are photographed by `pnpm shots cards` into the same directory the app
+ * is photographed into, so a missing one is a picture to take. The frozen
+ * baseline is refreshed deliberately and never by a comparison, so a run
+ * judging against that side asks this of nothing.
+ *
+ * It answers reference names rather than app names, because that is what the
+ * capture command takes: several app surfaces can share one card.
+ *
+ * @param request - Where to look and what for.
+ * @param width - The width the capture commands write at.
+ * @returns The reference names, in pairing order.
+ */
+export async function missingReferences(
+  request: Pick<CompareRequest, 'reference' | 'surfaces' | 'themes'>,
+  width: number = DEVICE_WIDTH,
+): Promise<readonly string[]> {
+  const absent = new Set<string>();
+  const side = SIDE_BY_REFERENCE[request.reference.kind];
+  for (const pair of pairings(request.reference.kind)) {
+    if (!wanted(request.surfaces, pair.app)) continue;
+    for (const theme of request.themes) {
+      if (await incomplete(request.reference.directory, pair.reference, theme, side, width)) {
+        absent.add(pair.reference);
+      }
     }
   }
   return [...absent];
@@ -667,6 +813,7 @@ export async function missingCaptures(
  * @param directory - Where the captures are.
  * @param surface - The surface.
  * @param theme - The palette.
+ * @param side - Which side took the picture, which is what names the file.
  * @param width - The width.
  * @returns Whether a file is absent, or the reading was read off another picture.
  */
@@ -674,15 +821,15 @@ async function incomplete(
   directory: string,
   surface: string,
   theme: Theme,
+  side: BrowserSide,
   width: number,
 ): Promise<boolean> {
-  const words = wordsFileName(surface, theme, 'app', width);
+  const words = wordsFileName(surface, theme, side, width);
+  const picture = captureFileName(surface, theme, side, width);
   const reading = await readReading(join(directory, words));
   if (reading === null) return true;
-  if ((await found(captureFileName(surface, theme, 'app', width), [directory])) === null) {
-    return true;
-  }
-  return (await readOffItsOwnPicture(directory, words, surface, theme, width, reading)) !== null;
+  if ((await found(picture, [directory])) === null) return true;
+  return (await readOffItsOwnPicture(directory, words, picture, reading)) !== null;
 }
 
 /** What a run counted, for the three lines every run prints. */

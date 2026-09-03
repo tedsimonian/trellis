@@ -19,6 +19,7 @@
     "enums:check": "tsx tools/codegen/src/cli.ts check",
     "design:pull": "tsx tools/design-sync/src/cli.ts pull",
     "design:check": "tsx tools/design-sync/src/cli.ts check",
+    "cards:pull": "tsx tools/visual-harness/src/pull-cards.ts",
     "brand:generate": "tsx tools/brand/src/cli.ts generate",
     "brand:check": "tsx tools/brand/src/cli.ts check",
     "brand:preview": "tsx tools/brand/src/cli.ts preview",

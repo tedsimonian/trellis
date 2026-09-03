@@ -1,47 +1,567 @@
 /**
- * What the comparison covers, which since 22 August 2026 is every app surface
- * and nothing else.
+ * Which picture is judged against which, and what has no reference at all.
  *
  * Coverage is stated here rather than implied by whichever files happen to be
  * on the disk. A comparison that quietly skipped half the app would read as a
- * green run, which is the failure this whole instrument exists to prevent.
+ * green run, which is the failure this whole instrument exists to prevent, so
+ * every surface on either side is either in a pair or is named below with the
+ * reason it has none. `coverage.test.ts` holds those two lists against the two
+ * catalogues in `surfaces.ts`, so a surface that gains a reference later stops
+ * being silently skipped on the same day it gains one.
  *
- * **This file used to pair each app surface with a prototype drawing of it, and
- * it no longer does.** The prototype side is a frozen artefact that no machine
- * we have can refresh, so the comparison was measuring the app against a picture
- * drawn before several settled decisions and was wrong in the same seven places
- * every run. The captain retired that pairing on 21 August 2026 and re-based the
- * comparison on the app's own screens; `../README.md` says in full what a green
- * run now means and what it no longer means. Forty-four surfaces the prototype
- * never drew were photographed and never judged under the old pairing, and all
- * of them are judged now.
+ * **The reference is the design system's own cards.** It was the retired
+ * prototype until 21 August 2026 and a frozen photograph of the app itself
+ * until now; `../README.md` says what a green run means and what each of those
+ * two answered. The cards are the source of truth for anything a gardener sees,
+ * so a run against them answers whether the app matches what was designed
+ * rather than whether it has moved since somebody last looked at it.
  *
- * `SURFACES.md` states the same catalogue in prose. `surfaces.ts` is the
+ * The frozen photograph is still reachable, behind `--reference baseline`,
+ * because it answers the other question and the two are worth having apart.
+ *
+ * `SURFACES.md` states the same mapping in prose. `surfaces.ts` is the
  * machine-readable half and is the one that is true when the two disagree.
  */
 
-import { APP_SURFACES } from './surfaces.js';
+import { APP_SURFACES, PROTOTYPE_SURFACES, type Card } from './surfaces.js';
+
+/** Which of the two catalogues a surface belongs to. */
+export type Catalogue = 'cards' | 'app';
+
+/**
+ * The two halves of the comparison a run can judge the app against.
+ *
+ * `cards` is the design system's own drawings, captured from the vendored copy
+ * in `../cards`, and is what a run does by default. `baseline` is the frozen
+ * photograph of the app in `../baseline`, which answers whether anything moved
+ * since it was taken. They are two questions rather than two settings of one,
+ * so a run says which it asked.
+ */
+export const REFERENCE_KINDS = ['cards', 'baseline'] as const;
+
+/** One of them. */
+export type ReferenceKind = (typeof REFERENCE_KINDS)[number];
+
+/** One picture of the app judged against one reference picture. */
+export interface Pairing {
+  /** The app surface's name, which is what the pair is called. */
+  readonly app: string;
+  /** The reference surface it is judged against. */
+  readonly reference: string;
+}
+
+/**
+ * The app surfaces whose reference is not the catalogued surface of the same
+ * name.
+ *
+ * Every line is transcribed from the counterpart column of `SURFACES.md`, which
+ * has stated all of them since the harness was built. One catalogued surface
+ * may be named twice: the design system asks what a bed is for both at setting
+ * up and from the garden, and the app draws each of those as a screen of its
+ * own.
+ *
+ * `null` is the third answer, and it is for the case the fallback below would
+ * otherwise get wrong: a catalogued surface of the same name exists and is
+ * still not the thing to judge this picture against. One surface takes it, and
+ * `WITHOUT_REFERENCE` carries the reason.
+ */
+const NAMED_COUNTERPARTS: Readonly<Record<string, string | null>> = {
+  // `repo` is what this repository drew when the catalogue was written. The
+  // pairing is the one SURFACES.md states, and it states it as a loose one.
+  signin: 'repo',
+  // The seeded garden holds one space, so the garden ladder puts the Garden tab
+  // on its bottom rung, which is one space drawn.
+  garden: 'garden-space',
+  'diary-filed': 'diary',
+  // Photographed scrolled to the panel it is named after, which the card draws
+  // inside its own frame. See `WITHOUT_REFERENCE`.
+  'garden-allotment-quiets': null,
+  'garden-purpose': 'onboarding-5',
+  'onboarding-live': 'onboarding-1',
+  'onboarding-found': 'onboarding-1-allow',
+  'onboarding-grow': 'onboarding-2',
+  // Step three renumbered when how much sun a bed gets became a question of its
+  // own on 25 August 2026, so the app's third question is new and its fourth
+  // and fifth are the catalogue's third and fourth.
+  'onboarding-question-1': 'onboarding-3',
+  'onboarding-question-2': 'onboarding-3-q2',
+  'onboarding-question-4': 'onboarding-3-q3',
+  'onboarding-question-5': 'onboarding-3-q4',
+  'onboarding-read-back': 'onboarding-3-read-back',
+  'onboarding-facing': 'onboarding-4',
+  'onboarding-purpose': 'onboarding-5',
+  'onboarding-time': 'onboarding-6',
+  'onboarding-shortlist': 'onboarding-7',
+  'onboarding-plants': 'plants',
+};
+
+/** A surface that is photographed and never judged, and why. */
+export interface Unreferenced {
+  /** Which catalogue it is in. */
+  readonly side: Catalogue;
+  /** The surface's name. */
+  readonly surface: string;
+  /** One sentence on why the other side has nothing to judge it against. */
+  readonly why: string;
+}
+
+/**
+ * The queued request that would close the panel-only gap.
+ *
+ * Seven of the catalogue's thirty surfaces are drawn as a panel on their card
+ * rather than as a phone specimen, so there is no picture of a screen to lay
+ * the app's over. That is a request to the design system rather than anything
+ * this repository can fix, and naming it here keeps the seven reasons from
+ * reading as seven separate problems.
+ */
+const QUEUED_SPECIMEN_REQUEST = 'trellis-three-cards-gain-a-phone-specimen';
+
+/**
+ * Every surface with nothing on the other side to judge it against.
+ *
+ * Nothing here is missing because it was hard: a surface is on this list
+ * because one of the two sides does not draw it, and the gap is what the
+ * instrument is for.
+ */
+export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
+  {
+    side: 'cards',
+    surface: 'tasks-second',
+    why: 'The card names each job of its own three-job day. The app draws one day of its own length and the harness photographs the first job of it.',
+  },
+  {
+    side: 'cards',
+    surface: 'tasks-third',
+    why: "The same: the card's stack is three jobs long by hand and the app stack is whatever the season released.",
+  },
+  {
+    side: 'cards',
+    surface: 'tasks-done',
+    why: 'The day finished. Reaching it in the app means answering every job the season released, which the harness does not do.',
+  },
+  {
+    side: 'cards',
+    surface: 'task-detail',
+    why: `\`timeline-task-detail.html\` draws the task in full as a panel rather than as a phone specimen, so there is no picture of a screen for the app's to be laid over. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
+  },
+  {
+    side: 'cards',
+    surface: 'task-detail-expanded',
+    why: 'The other half of the same gap: the same card, with both disclosures open, and still a panel.',
+  },
+  {
+    side: 'cards',
+    surface: 'garden-allotment-quiets',
+    why: 'The app draws the disclosed quiet panel several hundred rows below the fold and its picture is scrolled to it, and `garden-scale.html` draws the whole space inside one 812 frame with the panel in it, so the two pictures are of different parts of one screen. The head of that space is judged whole by `garden-allotment` beside it.',
+  },
+  {
+    side: 'cards',
+    surface: 'onboarding-0',
+    why: 'The first-run screen. The app draws sign-in first and opens setting up on its own first question, so there is no screen of the app under this name.',
+  },
+  {
+    side: 'cards',
+    surface: 'onboarding-1-ask',
+    why: "The operating system's own permission sheet, drawn over a dimmed step one. The app raises that sheet through the platform and draws neither it nor an ask of its own, so there is nothing of the app's in that picture.",
+  },
+  {
+    side: 'cards',
+    surface: 'onboarding-3',
+    why: `\`scenario-four-questions.html\` draws each of the four questions as a \`.card\` inside a \`.grid two\` rather than as a phone specimen, so there is no picture of a screen for the app's to be laid over. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
+  },
+  {
+    side: 'cards',
+    surface: 'onboarding-3-q2',
+    why: 'The same card and the same gap, for the second of its four questions.',
+  },
+  {
+    side: 'cards',
+    surface: 'onboarding-3-q3',
+    why: 'The same card and the same gap, for the third.',
+  },
+  {
+    side: 'cards',
+    surface: 'onboarding-3-q4',
+    why: 'The same card and the same gap, for the fourth.',
+  },
+  {
+    side: 'cards',
+    surface: 'plants',
+    why: `\`scenario-plant-list.html\` draws the escape route behind the shortlist as a panel rather than as a phone specimen, so there is no picture of a screen for the app's to be laid over. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
+  },
+  {
+    side: 'cards',
+    surface: 'lock',
+    why: '`scenario-notifications.html` draws the lock screen and the app has no surface under it: notifications are sent by the engine and drawn by the phone, so there is nothing of the app to photograph.',
+  },
+  {
+    side: 'app',
+    surface: 'task-detail',
+    why: `The task detail view. Its card, \`timeline-task-detail.html\`, draws it as a panel rather than as a phone specimen, so this picture has no reference. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
+  },
+  {
+    side: 'app',
+    surface: 'task-detail-expanded',
+    why: 'The same screen with both disclosures open, and the same card, so the same gap.',
+  },
+  {
+    side: 'app',
+    surface: 'onboarding-question-1',
+    why: `Step three, question one. Its card, \`scenario-four-questions.html\`, draws all four questions as panels inside a \`.grid two\` rather than as phone specimens, so this picture has no reference. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
+  },
+  {
+    side: 'app',
+    surface: 'onboarding-question-2',
+    why: 'Question two of the same four, on the same card, so the same gap.',
+  },
+  {
+    side: 'app',
+    surface: 'onboarding-question-4',
+    why: "Question four here is the card's own third, because how much sun a bed gets became a question of its own on 25 August 2026. Same card, same gap.",
+  },
+  {
+    side: 'app',
+    surface: 'onboarding-question-5',
+    why: "Question five here is the card's own fourth, for the same renumbering. Same card, same gap.",
+  },
+  {
+    side: 'app',
+    surface: 'onboarding-plants',
+    why: `Everything else that grows here. Its card, \`scenario-plant-list.html\`, draws the list as a panel rather than as a phone specimen, so this picture has no reference. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
+  },
+  {
+    side: 'app',
+    surface: 'onboarding-question-3',
+    why: 'How much sun a bed gets, which the design system published on 25 August 2026 and no card has drawn as a screen since. `docs/design-requests/2026-08-25-how-much-sun-does-it-get.md` is what is waiting on an answer.',
+  },
+  {
+    side: 'app',
+    surface: 'day-late',
+    why: 'One of the six statuses `component-status-line.html` names. It states each status as a line rather than drawing a day around it, and `screens-season-today.html` draws a three-job day of its own with none of the six on its own.',
+  },
+  {
+    side: 'app',
+    surface: 'day-frost',
+    why: 'The same. The card does draw a frost job, as the first of its three rather than as the status on its own.',
+  },
+  {
+    side: 'app',
+    surface: 'day-heat',
+    why: 'The same, and the heat glyph is newer than the day card: `component-status-line.html` drew it on 16 August 2026.',
+  },
+  {
+    side: 'app',
+    surface: 'day-closing',
+    why: 'The same. No card draws a job three quarters through its window.',
+  },
+  {
+    side: 'app',
+    surface: 'day-routine',
+    why: 'The same. The day card draws a routine job as the third of its three.',
+  },
+  {
+    side: 'app',
+    surface: 'day-unconfirmed',
+    why: 'The same. `voice-confirmation.html` draws the question as a card body rather than as a phone screen.',
+  },
+  {
+    side: 'app',
+    surface: 'day-resting',
+    why: 'The day with nothing on it. `scenario-quiet-day.html` draws it and the day card draws its own rest state at the end of a three-job stack, which is a different screen: this one is a day that released nothing at all.',
+  },
+  {
+    side: 'app',
+    surface: 'notice-replanned',
+    why: 'The quiet strip. `scenario-add-space.html` draws all of its states as bands rather than as screens.',
+  },
+  {
+    side: 'app',
+    surface: 'notice-offline',
+    why: 'The same. `component-states.html` draws this band as a specimen and places it on no screen.',
+  },
+  {
+    side: 'app',
+    surface: 'notice-stale',
+    why: 'The same, and it is the one band that leaves the resting hue.',
+  },
+  {
+    side: 'app',
+    surface: 'notice-failed',
+    why: 'The same. The ruled late card with the one action under it.',
+  },
+  {
+    side: 'app',
+    surface: 'notice-refused',
+    why: 'The same, with nothing under it, and the absence is the specimen.',
+  },
+  {
+    side: 'app',
+    surface: 'signin-returning',
+    why: '`screens-sign-in.html` draws it as one of its four specimens and the catalogue names only the first, which is the one the app is judged against.',
+  },
+  {
+    side: 'app',
+    surface: 'signin-working',
+    why: 'The same card and the same reason: a third specimen the catalogue does not name.',
+  },
+  {
+    side: 'app',
+    surface: 'signin-failed',
+    why: 'The same card and the same reason: a fourth specimen the catalogue does not name.',
+  },
+  {
+    side: 'app',
+    surface: 'signin-landed',
+    why: 'No card at all: `component-sign-out.html` names the hole and cannot place it itself.',
+  },
+  {
+    side: 'app',
+    surface: 'garden-out-of-reach',
+    why: 'None drawn. No card has a database behind it, so none draws the screen that stands where setting up would when a garden cannot be reached.',
+  },
+  {
+    side: 'app',
+    surface: 'season-sheet-garden',
+    why: 'The day card draws the sheet over one garden; this is the same sheet over seven spaces, where each row says which one it is in.',
+  },
+  {
+    side: 'app',
+    surface: 'garden-index-foot',
+    why: 'The foot of the index. `garden-scale.html` draws rung two inside one frame and the app puts the sentence that closes the list below the fold, so the picture is scrolled and the card has no second picture of the same list.',
+  },
+  {
+    side: 'app',
+    surface: 'garden-foot',
+    why: '`garden-plot.html` draws the purpose row and puts it below the fold on purpose; a card specimen is one frame and is not scrolled.',
+  },
+  {
+    side: 'app',
+    surface: 'garden-count',
+    why: '`component-inputs.html` draws the counting panel and places it on no surface.',
+  },
+  {
+    side: 'app',
+    surface: 'garden-waiting',
+    why: 'A crop chosen and waiting on its sowing window, with the two dates under its chip. Every garden the cards draw is drawn in a season already under way, so none of them holds a bed whose crop the calendar has not reached yet.',
+  },
+  {
+    side: 'app',
+    surface: 'garden-crowded',
+    why: 'No card draws a space that fills the picture. This is twelve beds in one box, which is the only way to see the drawing re-pack into more, smaller columns rather than grow taller.',
+  },
+  {
+    side: 'app',
+    surface: 'garden-allotment-quiets',
+    why: 'The disclosed quiet panel, which the app draws several hundred rows below the fold and the picture is therefore scrolled to. `garden-scale.html` draws that panel inside its own frame, so there is no picture of the same region to lay this one over. The head of that space is judged whole by `garden-allotment` beside it.',
+  },
+  {
+    side: 'app',
+    surface: 'garden-settings',
+    why: "A bed's own settings. `garden-space-settings.html` draws the rows and the catalogue was written before that card existed, so no catalogued surface names it.",
+  },
+  {
+    side: 'app',
+    surface: 'garden-resting',
+    why: 'Whether the product plans for a bed at all. `garden-paused-space.html` draws the question and the catalogue was written before it, so no catalogued surface names it.',
+  },
+  {
+    side: 'app',
+    surface: 'garden-name',
+    why: '`component-naming.html` draws the screen and the field on it, and the catalogue was written before a name could be changed at all.',
+  },
+  {
+    side: 'app',
+    surface: 'diary-loading',
+    why: "`component-states.html` draws the lane's skeleton under Loading as a specimen rather than as a screen.",
+  },
+  {
+    side: 'app',
+    surface: 'place',
+    why: 'The You tab draws the chevron and no card draws the screen behind it.',
+  },
+  {
+    side: 'app',
+    surface: 'place-source',
+    why: 'The same, for the same reason, with the note behind the figures open.',
+  },
+  {
+    side: 'app',
+    surface: 'time-budget',
+    why: "How long the gardener's week is, reopened from the You tab. `component-surfaces.html` draws the row and `scenario-onboarding.html` draws the question with its counter on, and neither is this screen.",
+  },
+  {
+    side: 'app',
+    surface: 'daily-message',
+    why: '`screens-daily-message.html` draws it and the catalogue was written before that card existed.',
+  },
+  {
+    side: 'app',
+    surface: 'daily-message-off',
+    why: 'The same. It is the state the notification scenario writes no copy at all for, and the card writes all of it.',
+  },
+  {
+    side: 'app',
+    surface: 'daily-message-refused',
+    why: "The same. The card adds this state itself, on the captain's decision of 15 August 2026.",
+  },
+  {
+    side: 'app',
+    surface: 'notices',
+    why: 'No card at all. `docs/licensing.md` is what asks for the screen.',
+  },
+  {
+    side: 'app',
+    surface: 'account',
+    why: '`component-sign-out.html` draws it and the catalogue was written before that card existed.',
+  },
+  {
+    side: 'app',
+    surface: 'account-working',
+    why: 'The same card and the same reason.',
+  },
+  {
+    side: 'app',
+    surface: 'account-failed',
+    why: 'The same card and the same reason.',
+  },
+  {
+    side: 'app',
+    surface: 'onboarding-town',
+    why: 'The typed-town route. `scenario-onboarding.html` draws the permission road and the catalogue has no state of its own for the other one.',
+  },
+  {
+    side: 'app',
+    surface: 'onboarding-greenhouse',
+    why: 'Only a greenhouse is asked it, and no card walks a gardener who chooses one.',
+  },
+  {
+    side: 'app',
+    surface: 'onboarding-how-many',
+    why: "None drawn. The card folds how many of them there are into its own first question, and this is the one surface a plan's container ceiling changes.",
+  },
+  {
+    side: 'app',
+    surface: 'onboarding-growing',
+    why: 'What is already growing in the bed, which the design system published on 29 August 2026 and no card draws as a screen. `docs/design-requests/2026-08-29-what-is-already-growing-in-it.md` is what is waiting on an answer.',
+  },
+  {
+    side: 'app',
+    surface: 'add-space-grow',
+    why: 'None drawn. `garden-plot.html` states the six steps of adding a space in a table rather than drawing them.',
+  },
+  {
+    side: 'app',
+    surface: 'add-space-name',
+    why: 'None drawn. `component-inputs.html` draws the field it holds, pre-filled with a name, and places it on no screen.',
+  },
+];
+
+/**
+ * The reference surface an app surface is judged against.
+ *
+ * @param app - The app surface's name.
+ * @returns The catalogued surface's name, or null when it has none.
+ */
+export function counterpartOf(app: string): string | null {
+  if (app in NAMED_COUNTERPARTS) return NAMED_COUNTERPARTS[app] ?? null;
+  return PROTOTYPE_SURFACES.some((surface) => surface.name === app) ? app : null;
+}
+
+/**
+ * The design system's own drawing of a catalogued surface.
+ *
+ * @param reference - The catalogued surface's name.
+ * @returns Its card, or null where the design system draws no phone specimen of
+ *   it and where the name is not a catalogued surface at all.
+ */
+export function cardOf(reference: string): Card | null {
+  return PROTOTYPE_SURFACES.find((surface) => surface.name === reference)?.card ?? null;
+}
+
+/**
+ * Every pair the comparison judges, in the order the app catalogue names them.
+ *
+ * @param kind - Which half the app is judged against.
+ * @returns The pairs.
+ */
+export function pairings(kind: ReferenceKind): readonly Pairing[] {
+  const pairs: Pairing[] = [];
+  for (const surface of APP_SURFACES) {
+    if (kind === 'baseline') {
+      pairs.push({ app: surface.name, reference: surface.name });
+      continue;
+    }
+    const reference = counterpartOf(surface.name);
+    if (reference !== null && cardOf(reference) !== null) {
+      pairs.push({ app: surface.name, reference });
+    }
+  }
+  return pairs;
+}
 
 /**
  * Every surface the comparison judges, in the order the catalogue names them.
  *
- * One entry an app surface, because each one is judged against a frozen picture
- * of itself. A surface with no frozen picture is not skipped: the pair comes out
- * `missing`, which fails the run whether or not it is gating, so adding a
- * surface without re-baselining is caught rather than silently uncovered.
- *
- * @returns The surface names.
+ * @param kind - Which half the app is judged against.
+ * @returns The app surface names.
  */
-export function judgedSurfaces(): readonly string[] {
-  return APP_SURFACES.map((surface) => surface.name);
+export function judgedSurfaces(kind: ReferenceKind): readonly string[] {
+  return pairings(kind).map((pair) => pair.app);
 }
 
 /**
- * Whether a name is a surface the comparison judges.
+ * Every card picture a run has to have taken, in catalogue order.
+ *
+ * Derived from the pairs rather than from the catalogue, so a card-backed
+ * surface no app screen is judged against is never captured: the run would
+ * photograph it and then have nothing to lay it over.
+ *
+ * @returns The catalogued surface names, each named once.
+ */
+export function referencedCards(): readonly string[] {
+  const wanted = new Set(pairings('cards').map((pair) => pair.reference));
+  return PROTOTYPE_SURFACES.map((surface) => surface.name).filter((name) => wanted.has(name));
+}
+
+/**
+ * Whether a name is a surface the comparison could judge.
+ *
+ * Asked of the whole app catalogue rather than of the pairs, because a reviewer
+ * naming a surface with no reference has named a real surface and is owed the
+ * reason it is unreferenced rather than a sentence saying it does not exist.
  *
  * @param name - The name asked for.
  * @returns Whether the catalogue holds it.
  */
 export function isJudgedSurface(name: string): boolean {
   return APP_SURFACES.some((surface) => surface.name === name);
+}
+
+/**
+ * The surfaces of one side that are in no pair.
+ *
+ * @param side - Which catalogue to look in.
+ * @returns Their names, in catalogue order.
+ */
+export function unpaired(side: Catalogue): readonly string[] {
+  const paired = new Set(
+    pairings('cards').map((pair) => (side === 'app' ? pair.app : pair.reference)),
+  );
+  const catalogue = side === 'app' ? APP_SURFACES : PROTOTYPE_SURFACES;
+  return catalogue.map((surface) => surface.name).filter((name) => !paired.has(name));
+}
+
+/**
+ * What a run says about the surfaces it did not judge.
+ *
+ * @param side - Which catalogue to answer for.
+ * @returns One entry a surface, in catalogue order, each with its reason.
+ */
+export function unreferenced(side: Catalogue): readonly Unreferenced[] {
+  const stated = new Map(
+    WITHOUT_REFERENCE.filter((entry) => entry.side === side).map((entry) => [entry.surface, entry]),
+  );
+  return unpaired(side).map(
+    (name) => stated.get(name) ?? { side, surface: name, why: 'No reason has been written down.' },
+  );
 }

@@ -23,6 +23,6 @@ describe('the shipped register', () => {
   });
 
   it('reads', () => {
-    expect(registerFaults(DIVERGENCES, new Set(judgedSurfaces()))).toEqual([]);
+    expect(registerFaults(DIVERGENCES, new Set(judgedSurfaces('cards')))).toEqual([]);
   });
 });

@@ -177,26 +177,27 @@ export type Theme = (typeof THEMES)[number];
 export type DeviceSide = `device-${number}dp`;
 
 /**
- * Which of the three things being compared a picture came from.
+ * Which of the things being compared a picture came from.
  *
- * `proto` is the design system's own prototype and `app` is the app in a
- * browser; both are drawn at the frame above, at one pixel per CSS pixel. A
- * `device-<n>dp` is the app on a real phone screen `n` density-independent
- * pixels wide, at that screen's own density. They are separate labels because
- * they answer different questions and a run needs all of them.
+ * `cards` is a specimen out of the design system's own cards, `app` is the app
+ * in a browser, and `proto` is the retired prototype; all three are drawn at
+ * the frame above, at one pixel per CSS pixel. A `device-<n>dp` is the app on a
+ * real phone screen `n` density-independent pixels wide, at that screen's own
+ * density. They are separate labels because they answer different questions and
+ * a run needs all of them.
  */
-export type Side = 'proto' | 'app' | DeviceSide;
+export type Side = 'proto' | 'app' | 'cards' | DeviceSide;
 
 /**
- * The two sides a comparison reads.
+ * The sides a comparison reads.
  *
- * Both are drawn in a browser at a width that was asked for, which is what
- * makes them layable on top of each other without either being scaled. A
- * `device-<n>dp` picture is neither: it is a real panel at its own density and
- * its own width, so it is evidence rather than one half of a pair, and the
- * reader below answers nothing for one.
+ * Every one of them is drawn in a browser at a width that was asked for, which
+ * is what makes two of them layable on top of each other without either being
+ * scaled. A `device-<n>dp` picture is none of them: it is a real panel at its
+ * own density and its own width, so it is evidence rather than one half of a
+ * pair, and the reader below answers nothing for one.
  */
-export type BrowserSide = 'proto' | 'app';
+export type BrowserSide = 'proto' | 'app' | 'cards';
 
 /**
  * The side label for one of a phone's screens.
@@ -227,7 +228,7 @@ const AT_WIDTH = '@';
 /**
  * The file a capture is written to.
  *
- * One rule, used by all three sides, so a reviewer can put two pictures side by
+ * One rule, used by every side, so a reviewer can put two pictures side by
  * side by swapping one word in the name.
  *
  * The width is in the name only where it is not the drawn width. Width is an
@@ -237,7 +238,7 @@ const AT_WIDTH = '@';
  *
  * @param surface - The surface name.
  * @param theme - The palette it was drawn in.
- * @param side - Which of the three it came from.
+ * @param side - Which side it came from.
  * @param width - The width it was captured at, defaulting to the drawn one.
  * @returns The file name, without a directory.
  */
@@ -260,7 +261,7 @@ export function captureFileName(
  *
  * @param surface - The surface name.
  * @param theme - The palette it was drawn in.
- * @param side - Which of the three it came from.
+ * @param side - Which side it came from.
  * @param width - The width it was captured at, defaulting to the drawn one.
  * @returns The file name, without a directory.
  */
@@ -278,7 +279,7 @@ export function wordsFileName(
  *
  * @param surface - The surface name.
  * @param theme - The palette it was drawn in.
- * @param side - Which of the three it came from.
+ * @param side - Which side it came from.
  * @param width - The width it was captured at.
  * @returns The name, without an extension and without a directory.
  */
@@ -295,20 +296,20 @@ export interface CaptureName {
   readonly width: number;
   /** The palette it was drawn in. */
   readonly theme: Theme;
-  /** Which of the two browser sides it came from. */
+  /** Which of the browser sides it came from. */
   readonly side: BrowserSide;
 }
 
 /** The shape a capture's file name takes. */
 const CAPTURE_NAME =
-  /^(?<surface>[^.@]+)(?:@(?<width>\d+))?\.(?<theme>[^.]+)\.(?<side>proto|app)\.png$/u;
+  /^(?<surface>[^.@]+)(?:@(?<width>\d+))?\.(?<theme>[^.]+)\.(?<side>proto|app|cards)\.png$/u;
 
 /**
  * Reads a capture's file name back.
  *
- * Only the two browser sides, deliberately. A phone picture is not one half of
- * a pair: it is taken at the panel's own width and density, so it has no
- * prototype drawn at the same size to be laid over. Answering null for one is
+ * Only the browser sides, deliberately. A phone picture is not one half of a
+ * pair: it is taken at the panel's own width and density, so it has no
+ * reference drawn at the same size to be laid over. Answering null for one is
  * what keeps a directory holding both kinds from being read as a comparison
  * with half its pictures missing.
  *

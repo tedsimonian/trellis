@@ -208,7 +208,7 @@ describe('a register read against real pictures', () => {
   const run = async (register: readonly Divergence[], surface = 'tasks') =>
     await compare({
       directory,
-      baseline,
+      reference: { kind: 'baseline', directory: baseline },
       surfaces: [surface],
       themes: ['light'],
       widths: [DEVICE_WIDTH],
@@ -284,7 +284,7 @@ describe('a register read against real pictures', () => {
   it('says which picture is missing rather than passing over it', async () => {
     const comparison = await compare({
       directory,
-      baseline,
+      reference: { kind: 'baseline', directory: baseline },
       surfaces: ['diary'],
       themes: ['light'],
       widths: [DEVICE_WIDTH],
@@ -303,7 +303,7 @@ describe('a register read against real pictures', () => {
   it('fails a run whose picture is missing whether or not it is gating', async () => {
     const comparison = await compare({
       directory,
-      baseline,
+      reference: { kind: 'baseline', directory: baseline },
       surfaces: ['diary'],
       themes: ['light'],
       widths: [DEVICE_WIDTH],

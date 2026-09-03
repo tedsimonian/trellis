@@ -1,0 +1,339 @@
+<!-- @dsCard group="Timeline" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trellis - The diary entry</title>
+<link rel="stylesheet" href="ds-shared.css">
+<style>
+
+/* The diary. One book for the whole garden: entries are dated, not filed by
+   place, and the space is a small line under the note rather than the scope of
+   the screen. */
+.diary { padding: 8px var(--gutter) 24px; }
+.diary .mo { display: flex; align-items: baseline; gap: 8px; margin: 16px 0 4px; }
+
+.diary .mo i { flex: 1 1 auto; height: 1px; background: var(--border-hairline); }
+.diary .mo em { font-style: normal; font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--text-muted); }
+.diary .de { display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border-hairline); }
+.diary .dt { flex: 0 0 32px; text-align: right; padding-top: 2px; }
+.diary .dt b { display: block; }
+.diary .dt span { display: block; font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--text-muted); }
+.diary .dc { flex: 1 1 auto; min-width: 0; }
+.diary .dc h5 { margin: 0; text-wrap: pretty; }
+.diary .dc p { margin: 4px 0 0; font-size: 14.5px; line-height: 20px; color: var(--text-secondary); }
+.diary .where { display: inline-block; margin-top: 8px; font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--text-muted); }
+.diary .de.bad h5 { color: var(--status-late-ink); }
+.diary .changed { margin-top: 8px; border-left: 4px solid var(--status-late-line); padding-left: 12px; font-size: 14px; line-height: 19px; color: var(--text-secondary); }
+.diary .changed b { display: block; font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--status-late-ink); }
+.diary .wx { display: flex; gap: 8px; align-items: center; padding: 8px 0 8px 48px; font-size: 14px; line-height: 19px; color: var(--text-muted); border-bottom: 1px solid var(--border-hairline); }
+.diary .wx svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.diary .plate { margin-top: 8px; aspect-ratio: var(--drawn-box); border-radius: var(--radius-sm); background: var(--status-growth-surface); border: 1px solid var(--status-growth-line); display: grid; place-items: center; color: var(--status-growth-ink); }
+.diary .plate svg { width: 24px; height: 24px; }
+.diary .first { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--status-growth-ink); margin-bottom: 4px; }
+.diary .first svg { width: 20px; height: 20px; }
+
+/* --- The seventh kind: a note the gardener wrote themselves --- */
+
+/* Same badge shape as first of the year, because it states the same kind of
+   thing: a fact about the entry, said above the heading rather than inside it.
+   Not a status ink, because whose words these are is not a status. text.muted
+   is the register the place line already speaks in, and the person glyph is
+   what stops a second muted line reading as a second place. */
+.diary .mine { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+.diary .mine svg { width: 20px; height: 20px; }
+
+/* --- The plan, which is the one variant that sits below today --- */
+
+/* Same band and the same date margin, because it is the same book. Three
+   things keep it from reading as something that already happened, and all
+   three are load bearing. The heading is in the text family rather than the
+   serif, which is the rule the captain set on 11 August for a job drawn in a
+   list. The sentence is an instruction rather than a record, so the tense does
+   most of the work on its own. And the rule under the row is dashed, which is
+   how this system already draws a thing that is not settled: the collapsed
+   horizon and the confirmation question both carry one. */
+.diary .de.plan { border-bottom-style: dashed; }
+.diary .de.plan .dc h5 { color: var(--text-secondary); }
+
+/* --- The composer --- */
+
+/* A screen rather than a sheet, and the task detail view is the shape it
+   follows: pushed over the tab it was opened from, a back control in its own
+   bar, no tab bar while it is up. A sheet is dismissed by its scrim in this
+   system, and a scrim that throws away what somebody has typed is not a way
+   out, it is a trap. */
+.composer { flex: 1 1 auto; display: flex; flex-direction: column; gap: 16px; padding: 4px 0 24px; }
+.composer h1 { margin: 0; text-wrap: pretty; }
+.composer label { display: block; font-size: 17px; line-height: 23px; font-weight: 600; letter-spacing: -0.2px; color: var(--text-secondary); margin-bottom: 8px; }
+/* The single-line field is the one the system already draws, unchanged: a 2dp
+   outline in action.outline, radius.md, 16 of inset and the touch control step
+   for a height. */
+.composer .field { display: flex; align-items: center; min-height: 56px; padding: 0 16px; border: 2px solid var(--action-outline); border-radius: var(--radius-md); background: var(--bg-raised); color: var(--text-primary); font-size: 17px; line-height: 25px; }
+/* The multi-line field is the only new input on this card, and it is the same
+   field with two changes. The inset is 16 on all four sides rather than 16 and
+   nothing, which is what the single-line field's own 56 already is once you
+   read it as one line of bodyLarge in a 16dp inset and round to the touch
+   step. And it stands four lines tall: 2 + 16 + 4 x 25 + 16 + 2 = 136, where
+   25 is the line-height of bodyLarge. Four lines is what the whole of the note
+   cap measures as prose at this step in this field, measured at 372 of field
+   width on a 412 screen, and a field that scrolls while you write is a field
+   you cannot read back. It follows the cap, so it moves when the cap does. */
+.composer .area { display: block; align-items: stretch; min-height: 136px; padding: 16px; white-space: pre-wrap; }
+.composer .caret { display: inline-block; width: 2px; height: 22px; vertical-align: text-bottom; background: var(--text-primary); margin-left: 1px; }
+/* How much of the cap is left, in the same fraction the setup step counter
+   already uses, at the same step and in the same ink. A number rather than a
+   warning, and shown from the first character rather than appearing near the
+   end, because a counter that arrives late is a surprise. */
+.composer .count { display: block; margin-top: 8px; text-align: right; font-size: 12px; line-height: 15px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--text-muted); }
+/* Where the note lands, said before it is kept rather than discovered after.
+   The same muted body line onboarding uses to say what a photo is allowed to
+   do. */
+.composer .files { margin: 0; font-size: 15px; line-height: 22px; color: var(--text-muted); }
+/* The line under a control that is shut, which the controls card asks for by
+   name: "If a control is disabled the screen should usually say why in a line
+   beneath it." */
+.why { margin: 8px 0 0; text-align: center; font-size: 15px; line-height: 22px; color: var(--text-secondary); }
+.pips { display: inline-flex; gap: 4px; align-items: center; margin-left: 8px; }
+.pips i { width: 6px; height: 6px; border-radius: var(--radius-pill); background: currentColor; }
+
+/* --- Specimens of the lane, standing on a card --- */
+
+/* Drawn at the width of the screen the phone beside it draws, so a line breaks
+   in a specimen exactly where it breaks in the phone. On a canvas ground for
+   the reason the choice control is: the lane sits on the canvas in the app,
+   and a raised panel would hide the one surface the drawing stands on. */
+.lane { width: 412px; max-width: 100%; background: var(--bg-canvas); border-radius: var(--radius-md); overflow: hidden; }
+/* Two columns rather than the shared grid's four, because a specimen that has
+   been squeezed narrower than the screen breaks its lines somewhere the app
+   never will. 444 is the 412 the lane needs plus the panel's own 16 either
+   side. */
+.grid.lanes { grid-template-columns: repeat(auto-fit, minmax(444px, 1fr)); align-items: start; }
+.lane .diary { padding-top: 4px; padding-bottom: 4px; }
+.lane .de:last-child, .lane .wx:last-child { border-bottom: 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5.2 5.2L20 6.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.2V12l3.2 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.4a4 4 0 010-8 5.6 5.6 0 0110.6 1.5 3.5 3.5 0 01-.6 6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.4 17.6l-1 3M12.4 17.6l-1 3M16.4 17.6l-1 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.6 4.6 0 010-9.2 6 6 0 0111.5 1.6A3.9 3.9 0 0117.6 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.4v2.6M12 19v2.6M3.4 12H6M18 12h2.6M5.9 5.9l1.8 1.8M16.3 16.3l1.8 1.8M18.1 5.9l-1.8 1.8M7.7 16.3l-1.8 1.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-frost" viewBox="0 0 24 24"><path d="M12 2.6v18.8M4 7.3l16 9.4M20 7.3L4 16.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M9.4 4.3L12 6.7l2.6-2.4M9.4 19.7L12 17.3l2.6 2.4M4.4 11.1L5 8l3.1.5M19.6 12.9L19 16l-3.1-.5M4.4 12.9L5 16l3.1-.5M19.6 11.1L19 8l-3.1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2s6.2 6.8 6.2 10.6a6.2 6.2 0 11-12.4 0C5.8 10 12 3.2 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4.4 19.6C2.8 13.9 6 5.3 19.6 4.4 20 15 13.6 21.2 4.4 19.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.4 19.6C8 15.5 12 12.4 16.6 10.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 21.4V10.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 12.4c-4.2 0-6.2-2.6-6.2-6.2 4.2 0 6.2 2.2 6.2 6.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13.4c4.2 0 6.2-2.6 6.2-6.8-4.2 0-6.2 2.6-6.2 6.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><rect x="2.6" y="6.8" width="18.8" height="13.6" rx="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13.6" r="3.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.8 6.8l1.5-2.6h3.4l1.5 2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4.6v14.8M4.6 12h14.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2l8.8 15.6H3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.8v4.4M12 17v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.4A2.6 2.6 0 016.6 2.8H20v15.4H6.6A2.6 2.6 0 004 20.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20.8a2.6 2.6 0 012.6-2.6H20v3H6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-signal" viewBox="0 0 24 24"><path d="M3 20h3.2v-6H3zM10.4 20h3.2V9h-3.2zM17.8 20H21V4h-3.2z" fill="currentColor"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 8.5a15 15 0 0119 0M6 12.5a10 10 0 0112 0M9.5 16.5a5 5 0 015 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="20" r="1.3" fill="currentColor"/></symbol>
+<symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="9" width="11" height="6" rx="1" fill="currentColor"/><path d="M21 10.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-pot" viewBox="0 0 24 24"><path d="M4.6 8h14.8l-1.5 11.6a2.2 2.2 0 01-2.2 1.9H8.3a2.2 2.2 0 01-2.2-1.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="3" y="4.8" width="18" height="3.4" rx="1.4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-bed" viewBox="0 0 24 24"><rect x="2.4" y="6.6" width="19.2" height="11.4" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.4 10.4h19.2M8.6 6.6V18M15.4 6.6V18" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-window" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="17.2" height="14.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.4v14.2M3.4 10.5h17.2M2 20.6h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.4 9.4a2.7 2.7 0 015.2.9c0 1.8-2.6 2.2-2.6 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17.2v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.9 20.2c.7-4 3.7-6.2 7.1-6.2s6.4 2.2 7.1 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</defs></svg>
+<div class="themebar">
+  <span class="themebar-label">Theme</span>
+  <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+  <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+  <button type="button" data-theme-set="system" aria-pressed="false">System</button>
+</div>
+<main class="page">
+  <header class="page-head">
+    <p class="eyebrow">Trellis design system &middot; Timeline</p>
+    <h1 class="page-title">The diary entry</h1>
+    <p class="standfirst">One book for the whole garden. Entries are filed by date, never by bed or pot, so the sill and the back beds tell one story. It is the same lane the season sheet is drawn on, scrolled upward.</p>
+  </header>
+
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>21:18</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar"><div style="flex:1 1 auto;min-width:0"><div class="title">The diary</div><div class="meta">Seven weeks in. Everything, everywhere.</div></div></div>
+  <div class="months"><span>MAR</span><span class="on">APR</span><span>MAY</span><span>JUN</span><span>JUL</span><span>AUG</span><span>SEP</span></div>
+  <div class="scroll"><div class="diary">
+    <div class="mo"><b class="t-displaySmall">March</b><i></i><em>3 entries</em></div>
+    <div class="de"><div class="dt"><b class="t-displaySmall">28</b><span>Sat</span></div><div class="dc"><h5 class="t-displaySmall">Both beds built and filled</h5><p>Soil at 9&deg;C. Warm enough for radish, too cold for tomato.</p><span class="where">Back beds</span></div></div>
+    <div class="wx"><svg><use href="#i-rain"/></svg>22 mm of rain over two nights.</div>
+    <div class="de bad"><div class="dt"><b class="t-displaySmall">1</b><span>Wed</span></div><div class="dc"><h5 class="t-displaySmall">The first radishes never came up</h5><p>Sown 6 mm down, two days before the rain. It washed to the low end and rotted.</p><div class="changed"><b>What we changed</b>No sowing within two days of heavy rain.</div><span class="where">Back beds</span></div></div>
+    <div class="mo"><b class="t-displaySmall">April</b><i></i><em>4 so far</em></div>
+    <div class="de"><div class="dt"><b class="t-displaySmall">4</b><span>Sat</span></div><div class="dc"><h5 class="t-displaySmall">Sowed again, deeper</h5><p>14 radish and 12 lettuce, 13 mm down, once the rain had passed.</p><span class="where">Back beds</span></div></div>
+    <div class="de"><div class="dt"><b class="t-displaySmall">6</b><span>Mon</span></div><div class="dc"><h5 class="t-displaySmall">Tomatoes pricked out</h5><p>Into 9 cm pots. Twelve went in, eleven took.</p><span class="where">Kitchen sill</span></div></div>
+    <div class="de"><div class="dt"><b class="t-displaySmall">7</b><span>Tue</span></div><div class="dc"><h5 class="t-displaySmall">Nine lettuce up out of twelve</h5><p>The three that failed sit at the north end, shaded until eleven.</p><span class="where">Back beds</span></div></div>
+    <div class="de"><div class="dt"><b class="t-displaySmall">12</b><span>Sun</span></div><div class="dc"><span class="first"><svg><use href="#i-leaf"/></svg>First of the year</span><h5 class="t-displaySmall">True leaves on the tomatoes</h5><p>Four weeks and two days from sowing.</p><div class="plate"><svg><use href="#i-camera"/></svg></div><span class="where">Porch step</span></div></div>
+    <div class="todaymark"><b>Today</b><i></i><span>Mon 13 April</span></div>
+    <p class="note" style="margin:8px 0 0;font-size:14.5px;color:var(--text-muted)">Nothing written yet.</p>
+  </div></div><nav class="tabbar" aria-label="Main"><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Tasks</button><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.2" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="12.8" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 5.2v6M15 12.8v6" stroke="currentColor" stroke-width="2"/></svg>Garden</button><button type="button" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 5.6A2.4 2.4 0 016.8 3.2H19.6v14.4H6.8a2.4 2.4 0 00-2.4 2.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.4 20a2.4 2.4 0 012.4-2.4H19.6v3.2H6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Diary</button><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.9 20.2c.7-4 3.7-6.2 7.1-6.2s6.4 2.2 7.1 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>You</button></nav><div class="homebar"><i></i></div></div></div></div>
+  <div style="flex:1 1 320px;min-width:280px">
+    <h2 class="section" style="margin-top:0">How it reads</h2>
+    <p class="lede">A date in the margin, a sentence in the serif, and a line saying where. A note is held to 140 characters, which draws four lines here at its longest, and the lane grows to hold whatever fits inside that. Nothing in this book is ever cut short.</p>
+    <div class="scroller"><table class="data"><thead><tr><th class="key">Variant</th><th>Drawn as</th></tr></thead><tbody>
+      <tr><td class="key"><code class="inline">record</code></td><td>Date, serif line, one or two sentences, the place.</td></tr>
+      <tr><td class="key"><code class="inline">note</code></td><td>A record the gardener wrote, marked as theirs.</td></tr>
+      <tr><td class="key"><code class="inline">first</code></td><td>A record with a green <em>first of the year</em> mark. Sprouting, flowering, fruiting.</td></tr>
+      <tr><td class="key"><code class="inline">failure</code></td><td>A record in late ink, plus <em>what we changed</em>.</td></tr>
+      <tr><td class="key"><code class="inline">weather</code></td><td>One muted line in the margin. No card, no date.</td></tr>
+      <tr><td class="key"><code class="inline">photo</code></td><td>A plate under the note. Only where a picture was taken.</td></tr>
+      <tr><td class="key"><code class="inline">task</code></td><td>Below today only: the plan, on the same band.</td></tr>
+    </tbody></table></div>
+    <div class="rule"><span class="rule-key">One garden, one book</span>Entries are never filed by space. The tomatoes moved from sill to porch to bed, and the diary should not break in three places when they do. The place is a line under the note, not the scope of the screen.</div>
+    <div class="rule"><span class="rule-key">The failure entry</span>What happened, why, and <b>what we changed</b>. The third line is what makes it a diary rather than a log.</div>
+  </div>
+</div>
+
+
+<h2 class="section">The whole set, drawn</h2>
+<p class="lede">Seven kinds of row, and every one of them drawn here rather than named in a table and left to a build to guess at. Each specimen is the lane at the width the phone above draws it, on the canvas ground the lane stands on in the app, so a line breaks in a specimen exactly where it breaks on the screen.</p>
+<div class="grid lanes">
+  <div class="panel"><p class="panel-title">record</p><div class="lane"><div class="diary">
+  <div class="de"><div class="dt"><b class="t-displaySmall">4</b><span>Sat</span></div><div class="dc"><h5 class="t-displaySmall">Sowed again, deeper</h5><p>14 radish and 12 lettuce, 13 mm down, once the rain had passed.</p><span class="where">Back beds</span></div></div>
+</div></div><p class="caption">The ordinary entry, and the one the other six are variations on. Date in the margin, the serif line, one or two sentences, the place. Written by the agent, in the past tense, out of the template the job itself was written from.</p></div>
+  <div class="panel"><p class="panel-title">note</p><div class="lane"><div class="diary">
+  <div class="de"><div class="dt"><b class="t-displaySmall">13</b><span>Mon</span></div><div class="dc"><span class="mine"><svg><use href="#i-person"/></svg>Written by you</span><h5 class="t-displaySmall">Slugs in the lettuce again</h5><p>Third night running. Put the beer trap back at the north end.</p><span class="where">Back beds</span></div></div>
+</div></div><p class="caption">A record the gardener wrote themselves, with the person mark above the heading in <code class="inline">text.muted</code>. It carries a mark because everything else in the book traces to a template and a curated figure, and a sentence with no source that reads as the agent&rsquo;s is the one thing this book cannot afford. The mark is the same shape as <em>first of the year</em> and a different ink, because it is the same kind of statement.</p></div>
+  <div class="panel"><p class="panel-title">first</p><div class="lane"><div class="diary">
+  <div class="de"><div class="dt"><b class="t-displaySmall">12</b><span>Sun</span></div><div class="dc"><span class="first"><svg><use href="#i-leaf"/></svg>First of the year</span><h5 class="t-displaySmall">True leaves on the tomatoes</h5><p>Four weeks and two days from sowing.</p><span class="where">Porch step</span></div></div>
+</div></div><p class="caption">A record with the year&rsquo;s first sprouting, flowering or fruiting marked over the heading, in the growth ink. It is a fact about the garden rather than about the job, which is why it sits above the line rather than changing it.</p></div>
+  <div class="panel"><p class="panel-title">failure</p><div class="lane"><div class="diary">
+  <div class="de bad"><div class="dt"><b class="t-displaySmall">1</b><span>Wed</span></div><div class="dc"><h5 class="t-displaySmall">The first radishes never came up</h5><p>Sown 6 mm down, two days before the rain. It washed to the low end and rotted.</p><div class="changed"><b>What we changed</b>No sowing within two days of heavy rain.</div><span class="where">Back beds</span></div></div>
+</div></div><p class="caption">The heading in the late ink and the rule that changed under the note, behind a heavy rule in <code class="inline">status.late.line</code>. What happened, why, and what we changed: the third part is what makes it a diary rather than a log.</p></div>
+  <div class="panel"><p class="panel-title">weather</p><div class="lane"><div class="diary">
+  <div class="wx"><svg><use href="#i-rain"/></svg>22 mm of rain over two nights.</div>
+</div></div><p class="caption">One muted line in the margin. No card, no date and no heading, because nobody was asked to do anything about it and a dated entry would claim somebody was.</p></div>
+  <div class="panel"><p class="panel-title">photo</p><div class="lane"><div class="diary">
+  <div class="de"><div class="dt"><b class="t-displaySmall">12</b><span>Sun</span></div><div class="dc"><h5 class="t-displaySmall">True leaves on the tomatoes</h5><p>Four weeks and two days from sowing.</p><div class="plate"><svg><use href="#i-camera"/></svg></div><span class="where">Porch step</span></div></div>
+</div></div><p class="caption">A plate under the note, at <code class="inline">layout.drawnBoxAspect</code>, only where a picture was taken. It is the only variant with nothing behind it anywhere in the product: there is no photo table, no column and no bucket, and the picture stays on the phone until somebody keeps it here.</p></div>
+  <div class="panel"><p class="panel-title">task</p><div class="lane"><div class="diary">
+  <div class="todaymark"><b>Today</b><i></i><span>Mon 13 April</span></div>
+  <div class="de plan"><div class="dt"><b class="t-displaySmall">14</b><span>Tue</span></div><div class="dc"><h5 class="t-titleMedium">Thin the radishes</h5><p>They came up thicker than planned. Pull every second one and eat the thinnings.</p><span class="where">Back beds</span></div></div>
+  <div class="de plan"><div class="dt"><b class="t-displaySmall">18</b><span>Sat</span></div><div class="dc"><h5 class="t-titleMedium">Sow the last of the radish</h5><p>After this week the summer heat makes them woody.</p><span class="where">Back beds</span></div></div>
+</div></div><p class="caption">The plan, and the only row that sits below the today mark. Same band and the same date margin, because it is the same book. Three things keep it from reading as something that happened, and each one is load bearing on its own: the heading is in the text family rather than the serif, which is <a href="timeline-task-card.html">the rule for a job drawn in a list</a>; the sentence is an instruction rather than a record, so the tense carries most of it; and the rule under the row is dashed, which is how this system already draws a thing that is not settled.</p></div>
+</div>
+<div class="rule"><span class="rule-key">Six kinds became seven, and the seventh is a data kind rather than a drawing</span>The database has typed a gardener&rsquo;s own note as its own kind since the first migration that created this table, separately from a job the gardener finished, and it is the only entry kind in the whole vocabulary that a person authors. A book that draws those two the same way is a book that puts unsourced sentences in the agent&rsquo;s mouth. So the set on this card now matches the set the data already had.</div>
+
+<div class="rule"><span class="rule-key">Where the diary&rsquo;s two caps live, and what they really draw</span>The token document names no cap of the diary&rsquo;s own, which is why both of the diary&rsquo;s are borrowed from the task card: <code class="inline">renderRule.taskHeadlineMaxChars</code> at 48 for the heading and <code class="inline">renderRule.cardBodyMaxChars</code> at 140 for the note. They are made real by <code class="inline">packages/task-engine/src/copy-length.test.ts</code>, which reads both off the token document rather than restating them, so moving either one there moves the gate with it. Measured 15 August 2026 in this lane, where the note column is 324 wide and the note is set 14.5 over 20. A note at the full 140 draws four lines. The catalogue itself never reaches that: rendered at the worst case the copy gate already measures, every slot at the longest value the curated records and the fixture gardens supply, its 31 templates write 62 notes across the two unit settings, the longest is 116 characters and draws three lines, the shortest is 45, and 34 of the 62 draw two lines while 28 draw three. Nothing truncates at any of those lengths, and the cap stays at 140. This rule replaces the sentence that said two lines was the ceiling, which was never true of the copy behind it. The composer&rsquo;s note field follows the same 140 and is 136 tall for it.</div>
+
+<h2 class="section">Writing one by hand</h2>
+<p class="lede">Almost every entry in this book is written by the agent out of a job the gardener finished. One is not. <a href="screens-season-today.html">The season screen</a> carries <em>Add a note about the garden</em> at the foot of every day, whatever is on it, and this is the surface behind that control.</p>
+
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen"><div class="statusbar"><span>21:20</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar" style="justify-content:space-between"><button class="btn-icon" type="button" aria-label="Back"><svg style="width:24px;height:24px"><use href="#i-left"/></svg></button></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div class="composer">
+      <h1 class="t-displayMedium">Add a note about the garden</h1>
+      <div>
+        <label>What happened?</label>
+        <div class="field">Slugs in the lettuce again<span class="caret"></span></div>
+        <span class="count">26 of 48</span>
+      </div>
+      <div>
+        <label>Anything worth knowing next year</label>
+        <div class="field area">Third night running. Put the beer trap back at the north end.</div>
+        <span class="count">61 of 140</span>
+      </div>
+      <p class="files">It goes in the book under today, in Back beds.</p>
+    </div>
+    <div style="flex:0 0 auto;padding-bottom:16px"><button class="btn-primary">Keep it in the diary</button></div>
+  </div><div class="homebar"><i></i></div></div></div></div>
+  <div style="flex:1 1 320px;min-width:300px">
+    <h2 class="section" style="margin-top:0">Why a screen and not a sheet</h2>
+    <p class="lede">A sheet in this system is dismissed by its scrim, which is the rule <a href="screens-season-today.html">the season sheet</a> is built on so that no control competes with the answers on it. A scrim over a half-written note is not a way out, it is a way to lose the note. So the composer is a screen pushed over the tab that opened it, with a back control in its own bar and no tab bar while it is up, which is the shape <a href="timeline-task-detail.html">the task detail view</a> already has.</p>
+    <div class="rule"><span class="rule-key">One way in, and it is on every day</span>The control sits at the foot of the day, last before the counted line to the season, in all four of the states <a href="screens-season-today.html">the season screen</a> names. It was on the resting day alone until 13 August 2026, which left a gardener with three jobs in front of them no way to write anything down, and a garden is at its most worth writing about on the days there is work in it. Nothing else opens this screen. There is no add control in the app bar, because an icon standing on its own is reserved for back, close and camera, and this is one entry in a book rather than a fourth exception to that rule.</div>
+    <div class="rule"><span class="rule-key">Two fields, because the entry has two lines</span>Every row in this book is a serif line with a sentence under it, and the record behind it has carried those as two columns since the diary write landed. One field asking for both would be a string the product has to split on the way out, and a string split on the way out is two columns with the schema left off. The first field is the one free-text field <a href="component-inputs.html">the inputs card</a> already draws, unchanged. The second is the same field, four lines tall.</div>
+    <div class="rule"><span class="rule-key">The gardener&rsquo;s words are not the agent&rsquo;s words</span>The no-folk-measure gate covers every string the product can emit, and it stops there. A gardener who writes <em>a finger deeper</em> in their own note has written what they meant, and a product that corrects it, rewrites it or refuses it has taken the one surface in the app that belongs to them. The gate is on what the product says, never on what it is told.</div>
+    <div class="rule warn"><span class="rule-key">A note is never read back as an instruction</span>This is the only text in the product a person outside it can write, and the enumeration that types it says so in as many words. Nothing a gardener types here reaches a model as anything but quoted content, and no figure in it is ever read as a measurement or planned against. The book records it. The engine does not act on it.</div>
+  </div>
+</div>
+
+<h2 class="section">Its four states</h2>
+<div class="grid four">
+  <div class="panel"><p class="panel-title">Nothing written</p>
+    <div class="canvas-ground">
+      <button class="btn-primary" style="background:var(--bg-sunken);color:var(--text-disabled)" aria-disabled="true">Keep it in the diary</button>
+      <p class="why">There is nothing to keep yet.</p>
+    </div>
+    <p class="caption">Shut, and a line beneath it says why, which is what <a href="component-controls.html">the controls card</a> asks of every disabled control. Shut rather than absent, so the gardener can see what the screen is for before they have typed anything.</p></div>
+  <div class="panel"><p class="panel-title">Written</p>
+    <div class="canvas-ground"><button class="btn-primary">Keep it in the diary</button></div>
+    <p class="caption">A verb the gardener would say, and the product&rsquo;s own words for this act: onboarding already tells them a photo stays on the phone unless they keep it in the diary.</p></div>
+  <div class="panel"><p class="panel-title">Working</p>
+    <div class="canvas-ground"><button class="btn-primary" style="background:var(--text-secondary)"><span style="display:inline-flex;align-items:center">Keeping it<span class="pips"><i style="opacity:.9"></i><i style="opacity:.55"></i><i style="opacity:.25"></i></span></span></button></div>
+    <p class="caption">The label becomes the control&rsquo;s own verb continued and the fill steps once along the ink ramp to <code class="inline">action.primaryFillPressed</code>. It is written here as <code class="inline">var(--text-secondary)</code>, which is the same value in both palettes and is what <a href="component-controls.html">the controls card</a> writes too, because <code class="inline">ds-shared.css</code> exports five of the six action colours and not this one. It never becomes a spinner and it is never greyed out: the gardener has to still be able to read what they pressed.</p></div>
+  <div class="panel"><p class="panel-title">It did not happen</p>
+    <div class="card ruled late"><h5>I could not keep that</h5><p>Your note is still here and I will try again. Nothing has been lost.</p></div>
+    <div style="margin-top:12px"><button class="btn-primary">Keep it in the diary</button></div>
+    <p class="caption">Said above the control, because the control is the action the message offers and a reason printed under it is a reason read too late. Two facts and no code: what the agent could not do, and what is still true.</p></div>
+</div>
+
+<h2 class="section">How it sounds</h2>
+<p class="lede">The diary is the one place the agent writes in the past tense, and the one place it says <em>we</em>. Short sentences, a number where there is one, and never a word about how you must be feeling. The no-folk-measure rule holds here as hard as it holds in an instruction: the diary is the agent&rsquo;s own record of what was done, and it has to be able to compute with it a season later.</p>
+<div class="dodont">
+  <div class="do"><h4>Do</h4><p>&ldquo;Sowed again on the 4th, 13 mm down instead of 6 mm, once the rain had passed.&rdquo;</p><p style="font-size:14px">Plain, dated, and the change is named as a number. &ldquo;A finger deeper&rdquo; would be shorter and would tell the next reader, and the agent, nothing they could act on.</p></div>
+  <div class="dont"><h4>Do not</h4><p>&ldquo;Unfortunately your first sowing was unsuccessful. Do not worry, this happens to everyone!&rdquo;</p><p style="font-size:14px">Apology, exclamation mark, and no fact. It reads as a chatbot and it teaches nothing.</p></div>
+</div>
+
+
+<div class="rule"><span class="rule-key">And one voice that is not the agent&rsquo;s</span>Everything above is how the agent writes. A note the gardener wrote is the one exception in the book, and it is exempt from all of it: their own words, their own length inside the cap, their own sense of what mattered. The only thing the product does to it is mark whose it is.</div>
+
+<div class="rule rn"><span class="rule-key">React Native</span>Serif headings mean the bundled display font has to be loaded before first paint, or the diary reflows in front of the user. Load it with <code class="inline">useFonts</code> from <code class="inline">expo-font</code> and hold the splash screen with <code class="inline">expo-splash-screen</code> until it resolves. A serif fallback is not an option: Android has no Georgia, so the fallback would be a different product on half the devices. The composer adds the second and third <code class="inline">TextInput</code> in the whole app, so it is the second surface to need <code class="inline">KeyboardAvoidingView</code> with a different behaviour per platform. The note field takes <code class="inline">multiline</code> with <code class="inline">textAlignVertical="top"</code>, which is Android-only and is what stops the first line sitting in the middle of a five-line box.</div>
+
+</main>
+<script>
+/*
+ * The preview theme switch.
+ *
+ * Three states rather than two. "System" is the honest default for a browser,
+ * but the design system's reference theme is light, so a reviewer who has not
+ * chosen gets light and can reach the other two deliberately. The choice is
+ * held in localStorage so that flipping through the cards does not mean
+ * pressing the same button on every one.
+ *
+ * This is not how the app works. In React Native there is no data attribute and
+ * no media query: the resolved scheme is read once at the root and put on a
+ * context, and it is overridden by ambient light above theme.autoLightAboveLux.
+ * See the Sunlight legibility card.
+ */
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll('[data-theme-set]');
+  var KEY = 'trellis-ds-theme';
+  var media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function resolve(choice) {
+    return choice === 'system' ? (media.matches ? 'dark' : 'light') : choice;
+  }
+
+  function apply(choice) {
+    root.setAttribute('data-theme', resolve(choice));
+    buttons.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.themeSet === choice));
+    });
+  }
+
+  var stored = null;
+  try { stored = window.localStorage.getItem(KEY); } catch (error) { stored = null; }
+  var current = stored === 'dark' || stored === 'system' ? stored : 'light';
+
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      current = button.dataset.themeSet;
+      try { window.localStorage.setItem(KEY, current); } catch (error) { /* private mode */ }
+      apply(current);
+    });
+  });
+  media.addEventListener('change', function () { if (current === 'system') apply(current); });
+  apply(current);
+}());
+</script>
+</body>
+</html>
