@@ -35,7 +35,7 @@ Every string here is written in `apps/app/src/garden/copy.ts` and marked as an e
 | `See how this plant is doing`                              | What a screen reader says of a plant row           | The verb, then what is behind the row                      |
 | `Asking today`                                             | The heading over the jobs open on one plant        | The system's own label, read one level down                |
 | `Nothing is asking for this one today.`                    | A plant's own screen with nothing open on it       | That the plant is fine and there is nothing to go out for  |
-| `Back beds`                                                | The line under a plant's own title                 | Where the plant stands, bed first and container second     |
+| The line `plantStandsIn` composes, as in `Back beds`       | The line under a plant's own title                 | Where the plant stands, bed first and container second     |
 | `The bed is here before anything is in it.`                | A space with nothing planted in it                 | One word moved, and the shape did not                      |
 | `What the plants are standing in`                          | A row on a bed's own settings, under what is in it | The way to that same screen, at every count                |
 | `Read the spacing and the fill, or mark off what you have` | Under that row                                     | The two things the screen behind it is for                 |

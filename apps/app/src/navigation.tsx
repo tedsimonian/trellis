@@ -1009,6 +1009,10 @@ function PlantRoute({
  * and the captain's playtest of that day refused it: "instead of showing a huge
  * list of things that they need to do it is messy hard to read and hard to
  * follow". So the space carries one control and this is the screen behind it.
+ * That control is drawn only where something is outstanding, and the row
+ * `SpaceSettingsRoute` wires below is there at every count, because it is about
+ * the record rather than about work still owed, so this route is opened on a bed
+ * with nothing planted in it by an ordinary press rather than by a race.
  *
  * There is no frame to draw for: nothing on this screen is read out of the
  * answer log, because what a plant needs to grow in is a fact about the plant

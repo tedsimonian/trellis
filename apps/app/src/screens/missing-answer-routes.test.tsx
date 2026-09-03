@@ -62,10 +62,11 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
  *
  * The tab gained two more on 3 September 2026, when the captain's playtest took
  * the drawn scene off it: one plant, which is what a row of the space's own list
- * opens, and what every plant in the bed needs to grow in, which is what the one
- * setup control opens. Each is a route over a bed that can go while the screen
- * is standing, so each is built to the same shape rather than answering `null`,
- * and each is here for the same reason the four above are.
+ * opens, and what every plant in the bed needs to grow in, which is what the
+ * setup control and the row on the bed's own settings both open. Each is a route
+ * over a bed that can go while the screen is standing, so each is built to the
+ * same shape rather than answering `null`, and each is here for the same reason
+ * the four above are.
  *
  * So every case here asserts the three things that were missing and none of
  * which a pure module can say: the screen states what is absent, it carries a

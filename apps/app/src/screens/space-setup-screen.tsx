@@ -14,7 +14,12 @@ import { PushedScreen } from '../ui/pushed-screen';
  * refused it in those terms: "instead of showing a huge list of things that they
  * need to do it is messy hard to read and hard to follow". So the space carries
  * one control saying that setting up is not finished, and this is the screen
- * behind it, where each card is named.
+ * behind it, where each card is named. That control is drawn only where
+ * something is outstanding, and a gardener who wants to read what their plants
+ * are standing in reaches this same screen from the space's own settings, where
+ * `space-settings.ts` draws the row for it under what is in the bed. That row is
+ * there at every count, because it is about the record rather than about work
+ * still owed.
  *
  * **Nothing about the list itself changed.** `ContainerSpecList` draws the same
  * cards it has drawn since 10 August 2026, keeps its own heading, and counts
@@ -28,13 +33,16 @@ import { PushedScreen } from '../ui/pushed-screen';
  */
 
 /**
- * The screen the one setup control opens.
+ * The screen the setup control and the settings row both open.
  *
- * A bed with nothing in it says so rather than drawing a bar over an empty page.
- * The control that opens this screen is drawn only where something is
- * outstanding, so the case is a garden that changed under a screen that was
- * already standing, which is exactly the state a plant taken out on another
- * handset leaves.
+ * A bed with nothing in it says so rather than drawing a bar over an empty page,
+ * and it is reached deliberately rather than only by a race. The control on the
+ * space is drawn only where something is outstanding; the row on the bed's own
+ * settings is there at every count, because it is about the record rather than
+ * about work still owed, so a gardener with an empty bed opens that row and
+ * meets `NothingPlanted`. A garden that changed under a screen that was already
+ * standing arrives here too, which is exactly the state a plant taken out on
+ * another handset leaves.
  *
  * @param props.setup - The bed, its cards and what is outstanding.
  * @param props.onMark - What tapping a card's mark does.

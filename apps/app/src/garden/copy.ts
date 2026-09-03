@@ -387,7 +387,7 @@ export const BACK_FROM_CONTAINER_ANSWER = 'Back';
 /** The same, off the screen one plant opens. */
 export const BACK_FROM_PLANT = 'Back';
 
-/** The same, off the screen the one setup control opens. */
+/** The same, off the screen the setup control and the settings row both open. */
 export const BACK_FROM_SETUP = 'Back';
 
 /** The two groups the garden index sorts its spaces into. */

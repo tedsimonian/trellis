@@ -12,7 +12,11 @@ import { setupScreen, type SetupScreen } from './setup';
  * of the space until 3 September 2026, and the captain's playtest of that day
  * refused it: "instead of showing a huge list of things that they need to do it
  * is messy hard to read and hard to follow". So the space carries one control
- * and this is the screen behind it.
+ * and this is the screen behind it. That control is drawn only where something
+ * is outstanding, and the row on the bed's own settings is there at every count,
+ * because it is about the record rather than about work still owed, so this
+ * answers for a bed with nothing planted in it as readily as for one that is
+ * still waiting on something.
  *
  * It reads no clock and no answer log, which is the whole difference between it
  * and the two hooks beside it: what a plant needs to grow in is a fact about the
