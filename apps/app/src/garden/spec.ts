@@ -7,9 +7,7 @@ import {
   type Container,
   type ContainerKind,
   type GardenSpace,
-  type LeafTone,
   type Measurement,
-  type PlantArchetype,
   type Planting,
   type ReadinessMark,
   type UnitPreferences,
@@ -63,11 +61,6 @@ export interface SpecBlock {
 export interface ContainerSpec {
   readonly plantingId: string;
   readonly cropName: string;
-  readonly archetype: PlantArchetype;
-  /** The step of the earth palette's leaf ramp this crop's foliage sits on. */
-  readonly leaf: LeafTone;
-  /** The colour of the part that is harvested, as the record's own hex. */
-  readonly cropPart: string;
   /** The one line the card carries closed: what kind of thing, and how big. */
   readonly summary: string;
   /** What the gardener has said about owning it. */
@@ -209,9 +202,6 @@ function specOf(
   return {
     plantingId: planting.id,
     cropName: crop.common_name,
-    archetype: crop.appearance.archetype,
-    leaf: crop.appearance.leaf,
-    cropPart: crop.appearance.crop_part,
     summary: summaryOf(crop, units),
     mark,
     reasonLabel: reasonLabelFor(container),

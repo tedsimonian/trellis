@@ -44,13 +44,16 @@ import {
   BACK_FROM_CONTAINER_ANSWER,
   BACK_FROM_CONTAINERS,
   BACK_FROM_NAME,
+  BACK_FROM_PLANT,
   BACK_FROM_PURPOSE,
   BACK_FROM_CONTAINER_RESTING,
   BACK_FROM_RESTING,
   BACK_FROM_SETTINGS,
+  BACK_FROM_SETUP,
   BACK_FROM_SUN,
   ADD_A_CONTAINER,
   HOW_MUCH_SUN_I_THINK,
+  WHAT_EACH_NEEDS,
   WHAT_IS_IN_THIS_BED,
   WHAT_I_PLAN_THIS_BED_AGAINST,
   WHAT_THIS_BED_IS_FOR,
@@ -110,6 +113,8 @@ import { nameRowFor, type NameTarget } from './garden/naming';
 import { SPACE_NOUN } from './onboarding/copy';
 import { gardenOf } from './garden/garden';
 import { plantGroups } from './garden/group';
+import { usePlant } from './garden/use-plant';
+import { useSetup } from './garden/use-setup';
 import { signOut } from './google-auth';
 import { useNavigationRail } from './layout/use-width';
 import { carriedFrom } from './onboarding/carry-over';
@@ -125,6 +130,7 @@ import { GardenScreen } from './screens/garden-screen';
 import { MissingAnswerScreen } from './screens/missing-answer-screen';
 import { MoveScreen } from './screens/move-screen';
 import { NoticesScreen } from './screens/notices-screen';
+import { PlantScreen } from './screens/plant-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
 import { ChangeCityScreen } from './screens/change-city-screen';
 import { PlaceScreen } from './screens/place-screen';
@@ -136,6 +142,7 @@ import { AskScreen } from './screens/ask-screen';
 import { ContainerListScreen, ContainerScreen } from './screens/containers-screen';
 import { RestingScreen } from './screens/resting-screen';
 import { SpaceSettingsScreen } from './screens/space-settings-screen';
+import { SpaceSetupScreen } from './screens/space-setup-screen';
 import { SpacePurposeScreen } from './screens/space-purpose-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
 import { TimeBudgetScreen } from './screens/time-budget-screen';
@@ -417,6 +424,13 @@ function createStyles(scheme: ColorScheme) {
     // it drew a grey band across the top of every tab the day the strip moved
     // here. Measured 17 August 2026 at 823dp: `#F2F2F2` against the canvas's
     // own `#F7F0E5`.
+    // The whole page in the canvas colour, and nothing on it. It is what a
+    // route draws for the one frame before the answer log has landed: see
+    // `PlantRoute`, and `GardenScreen` for the same frame one level up.
+    page: {
+      backgroundColor: color('bg.canvas', scheme),
+      flex: 1,
+    },
     scene: {
       backgroundColor: color('bg.canvas', scheme),
     },
@@ -818,6 +832,16 @@ interface GardenStackParamList extends Record<string, object | undefined> {
   Name: { spaceId: string; containerId?: string };
   AddSpace: undefined;
   AddPlanting: { spaceId: string };
+  /**
+   * One plant, which is the screen a row of the bed's own list opens.
+   *
+   * Both identifiers, because a plant is reached through the bed that holds it:
+   * that is how every write about a planting is addressed, and it is what lets
+   * the screen say which of four beds the gardener is looking into.
+   */
+  Plant: { spaceId: string; plantingId: string };
+  /** What every plant in one bed needs to grow in. */
+  Setup: { spaceId: string };
   /** What one bed is, which is the screen the last row of its block opens. */
   Settings: { spaceId: string };
   /** Whether the product is planning for that bed. */
@@ -892,15 +916,104 @@ function GardenScreenRoute({
             : { spaceId: target.spaceId },
         );
       }}
+      onOpenPlant={(spaceId, plantingId) => {
+        navigation.navigate('Plant', { spaceId, plantingId });
+      }}
       onOpenPurpose={(spaceId) => {
         navigation.navigate('Purpose', { spaceId });
       }}
       onOpenSettings={(spaceId) => {
         navigation.navigate('Settings', { spaceId });
       }}
+      onOpenSetup={(spaceId) => {
+        navigation.navigate('Setup', { spaceId });
+      }}
       units={units.preferences}
     />
   );
+}
+
+/**
+ * One plant, over the bed it stands in.
+ *
+ * A route rather than a sheet over the space, because what it answers is what
+ * this plant is and how it is doing rather than one figure. The captain's
+ * playtest of 3 September 2026 asked for exactly that: "Click on a plant again
+ * with more information".
+ */
+function PlantRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Plant'>): React.JSX.Element {
+  const { units } = useAccount();
+  const styles = useThemed(THEMES);
+  const { spaceId, plantingId } = route.params;
+  const opened = usePlant(spaceId, plantingId, units.preferences);
+  const plant = opened.plant;
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  // The one frame before the answer log lands, which is the same bare canvas the
+  // Garden tab draws one level up. It is told apart from the plant being gone
+  // rather than folded into it, because the other answer is a failure card and
+  // every gardener opening a plant would read it for a frame.
+  if (opened.reading) return <View style={styles.page} />;
+  if (plant === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_PLANT}
+        missing="named"
+        onBack={back}
+        title={TAB_LABELS.garden}
+      />
+    );
+  }
+  return (
+    <PlantScreen
+      at={opened.at}
+      onBack={back}
+      onCount={opened.count}
+      plant={plant}
+      units={units.preferences}
+    />
+  );
+}
+
+/**
+ * What every plant in one bed needs to grow in.
+ *
+ * The list of it was a block at the foot of the space until 3 September 2026,
+ * and the captain's playtest of that day refused it: "instead of showing a huge
+ * list of things that they need to do it is messy hard to read and hard to
+ * follow". So the space carries one control and this is the screen behind it.
+ *
+ * There is no frame to draw for: nothing on this screen is read out of the
+ * answer log, because what a plant needs to grow in is a fact about the plant
+ * and the container it stands in rather than about a day.
+ */
+function SpaceSetupRoute({
+  navigation,
+  route,
+}: NativeStackScreenProps<GardenStackParamList, 'Setup'>): React.JSX.Element {
+  const { units } = useAccount();
+  const { spaceId } = route.params;
+  const held = useSetup(spaceId, units.preferences);
+  const back = (): void => {
+    navigation.goBack();
+  };
+
+  if (held.setup === null) {
+    return (
+      <MissingAnswerScreen
+        backLabel={BACK_FROM_SETUP}
+        missing="space"
+        onBack={back}
+        title={WHAT_EACH_NEEDS}
+      />
+    );
+  }
+  return <SpaceSetupScreen onBack={back} onMark={held.mark} setup={held.setup} />;
 }
 
 /**
@@ -1866,20 +1979,21 @@ function valueForContainer(question: Question, value: string): string | number {
 }
 
 /**
- * The four routes of this stack that can be entered with nothing to draw.
+ * Every route of this stack that can be entered with nothing to draw.
  *
  * Exported for `screens/missing-answer-routes.test.tsx`, and mounted there with
  * the parameters and the season that used to make each one draw nothing. React
  * Navigation is a stand-in under the drawn test runner: every registered screen
  * renders at once whatever the state says, `initialParams` is the only way a
  * parameter reaches one, and the navigation object it hands a screen carries no
- * `popTo`. So a walk through `GardenTab` can neither tell these three apart nor
- * press the way off any of them, and handing a route its own two props is what
- * can. `SeasonContextForTests` in `use-season.tsx` is the same idiom.
+ * `popTo`. So a walk through `GardenTab` can neither tell them apart nor press
+ * the way off any of them, and handing a route its own two props is what can. `SeasonContextForTests` in `use-season.tsx` is the same idiom.
  */
 export const GARDEN_ROUTES_FOR_TESTS = {
   AddSpaceRoute,
   AddPlantingRoute,
+  PlantRoute,
+  SpaceSetupRoute,
   SpacePurposeRoute,
   NamingRoute,
   SpaceSettingsRoute,
@@ -1904,6 +2018,8 @@ export function GardenTab(): React.JSX.Element {
   return (
     <GardenStack.Navigator screenOptions={{ headerShown: false }}>
       <GardenStack.Screen component={GardenScreenRoute} name="Garden" />
+      <GardenStack.Screen component={PlantRoute} name="Plant" />
+      <GardenStack.Screen component={SpaceSetupRoute} name="Setup" />
       <GardenStack.Screen component={SpacePurposeRoute} name="Purpose" />
       <GardenStack.Screen component={NamingRoute} name="Name" />
       <GardenStack.Screen component={AddSpaceRoute} name="AddSpace" />

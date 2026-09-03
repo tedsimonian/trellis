@@ -84,10 +84,18 @@ export interface NameRow {
 /**
  * The row for the space itself, which is the first of the block.
  *
+ * Exported because it is the only one of the two the space itself draws from 3
+ * September 2026: a bed of fifteen containers put fifteen naming rows on one
+ * screen, which is most of what the captain's playtest meant by too much shown
+ * at once, so a container is named from its own settings screen instead. Every
+ * one of them is still reached, through the door `garden-containers.html`
+ * already draws, and `nameRows` below is unchanged because `nameRowFor` is what
+ * the naming screen itself reads and it has to answer for either kind.
+ *
  * @param space - The space being looked at.
  * @returns The row.
  */
-function spaceNameRow(space: GardenSpace): NameRow {
+export function spaceNameRow(space: GardenSpace): NameRow {
   return {
     target: { thing: 'space', spaceId: space.id },
     label: space.name,
@@ -95,6 +103,35 @@ function spaceNameRow(space: GardenSpace): NameRow {
     hint: changeWhatYouCall(SPACE_NOUN),
     question: askWhatYouCall(SPACE_NOUN),
   };
+}
+
+/**
+ * How many container records a bed can hold before a plant says which it is in.
+ *
+ * One. On a bed of one record the container is the bed, so naming it under every
+ * plant would repeat the screen's own heading once per row. It counts records
+ * rather than containers, which is the same reading `nameRows` takes below: one
+ * record carrying three grow bags is one name.
+ */
+const CONTAINERS_WORTH_NAMING = 1;
+
+/**
+ * What a plant standing in this container is under, or null where saying so
+ * would say nothing.
+ *
+ * The gardener's own word for the thing, which is the same word every naming row
+ * carries, because a plant list that invented a second way of naming the bed's
+ * parts would be a second thing to learn. Null where the bed holds one record,
+ * and null where the container is not this bed's, which is a garden the read has
+ * already refused rather than a case to guess at.
+ *
+ * @param space - The bed the plant stands in.
+ * @param containerId - The container it stands in.
+ * @returns The name, or null.
+ */
+export function containerNameUnder(space: GardenSpace, containerId: string): string | null {
+  if (space.containers.length <= CONTAINERS_WORTH_NAMING) return null;
+  return space.containers.find((container) => container.id === containerId)?.label ?? null;
 }
 
 /**

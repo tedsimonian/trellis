@@ -3,7 +3,7 @@ import type { ClimateCell, GardenSpace, UnitPreferences, WeeklyTimeBudget } from
 import { BACK } from '../day/copy';
 import { useAddPlanting, type AddPlantingHandle } from '../garden/use-add-planting';
 import { PushedScreen } from '../ui/pushed-screen';
-import { GroupsView } from '../ui/garden/space-view';
+import { GroupsView } from '../ui/garden/group-chips';
 import type { PlantGroup } from '../garden/group';
 import { PlantsBody, ShortlistBody, type NarrowingProps } from './onboarding/crops';
 import { FlowFoot } from './onboarding/flow-foot';
@@ -160,6 +160,6 @@ function narrowingFrom(flow: AddPlantingHandle, props: AddPlantingScreenProps): 
       flow.openPlants(true);
     },
     onGrow: flow.grow,
-    growing: <GroupsView groups={props.groups} onOpenGroup={null} />,
+    growing: <GroupsView groups={props.groups} />,
   };
 }

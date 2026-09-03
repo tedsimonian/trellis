@@ -60,3 +60,21 @@ export function gardenOf(season: Season): Garden {
 export function spaceOf(garden: Garden, id: string | null): GardenSpace | null {
   return garden.spaces.find((space) => space.id === id) ?? garden.spaces[0] ?? null;
 }
+
+/**
+ * One space by identifier, and null where the garden does not hold it.
+ *
+ * The exact lookup, which is what a pushed screen needs: the tab always has a
+ * space open and falls back to whatever is left, and a plant screen or a setup
+ * screen opened on a bed that has since gone must say so rather than quietly
+ * draw a different bed's plants under the name in its bar. That is the same
+ * answer `nameRowFor` gives for the same reason, and `missing-answer.ts` is what
+ * the caller draws for it.
+ *
+ * @param garden - The garden.
+ * @param id - The space the route names.
+ * @returns The space, or null.
+ */
+export function spaceNamed(garden: Garden, id: string): GardenSpace | null {
+  return garden.spaces.find((space) => space.id === id) ?? null;
+}
