@@ -1264,6 +1264,7 @@ The last garden space is refused rather than deleted, because a season names at 
 Two answers and no toggle: a two-answer choice control for the state, and one row stating the hour that stands, which opens the sheet `apps/app/src/ui/hour-picker.tsx` draws.
 **The hours were fourteen rows on the screen itself until 3 September 2026**, when the captain's playtest called that list a waste of the screen and asked for a dropdown instead.
 The list inside the sheet is the card's own, unchanged, because the card's reasoning against fourteen buttons was never about where the list stood: it still opens on the hour that stands, and it still says where it stops rather than reading as a list that failed to load the rest.
+The card draws the list on the screen and argues for that arrangement in its own words, so the departure is staged in `docs/design-requests/2026-09-04-where-the-list-of-hours-belongs.md` rather than left silent.
 `CLOSE_AND_KEEP_THE_HOUR` is that sheet's scrim, marked as an extension where it is written; see "So every scrim carries a name".
 `set_digest_preference` is the write, through `apps/app/src/you/use-reach.ts`, which rolls the answer back when the account refuses it, because nothing is marked until it is stored and the answers are themselves the retry.
 So the failure card carries no control, which is what the card says.

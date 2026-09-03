@@ -277,6 +277,9 @@ Nothing here is missing because it was hard.
 `lock` is a surface the app does not have.
 When it lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and it is judged from the first baseline that holds it.
 
+**The frozen pair for `place` predates the cut of 3 September 2026 and is owed a refreeze**, because the captain's playtest took the provenance line, both frost bands, the derivation note and the disclosure off that screen and the pictures still hold all of them.
+It is deliberately not in `src/known-wrong.ts`: that register records what was already wrong on the day the pictures were frozen, and this is a correct screen frozen before a later cut, so an entry there would file a deliberate cut as a defect.
+
 **Two surfaces are photographed scrolled, and `scrolledTo` on the surface is what asks for it.**
 It happens after the resize to the phone's width, because a box scrolled at one width is not scrolled to the same place at another.
 `foot` is the foot of every scrolling box and `{ headOf }` names the sentence the picture starts at, so a subject the design system puts last and a subject it puts in the middle are both reachable and neither is guessed at.
