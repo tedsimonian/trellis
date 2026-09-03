@@ -512,17 +512,30 @@ A region the register excused is washed and hatched in blue rather than blanked,
 It opens by saying what a green run means and what it no longer means, then every pair worst first with its two scores, its verdict and where the difference is, then what the register excused and on whose authority, then the register of what was already wrong when the pictures were frozen, then the sheets themselves.
 It needs no server: open the file.
 
-## Running it in continuous integration
+## Where it runs
 
-`.github/workflows/visual-comparison.yml`, which is its own workflow rather than a step in `ci.yml`.
+**Here, on the maintainer's own machine, and nothing runs it for you.**
+The captain settled that on 4 September 2026: "Run the comparison locally, not on github action."
+On pull request #350 the other three checks each came back in about a minute and this one was still running eighteen minutes later, and this comparison reports rather than gates, so those minutes bought a report nobody was waiting on.
+The report is worth having and it is not worth GitHub minutes.
 
-It is its own file because `ci.yml` is deliberately a workflow that needs no service and no credential, and this one starts a dev server and a browser.
+One command, from the repository root:
 
-**It runs once per change, on the pull request, and it does not run again on the merge.**
-It carried a `push` trigger on both long-lived branches until 23 August 2026, so every merged change paid for two full captures.
-The second one re-reported on content the first had reported on minutes earlier, and this workflow gates nothing, so nobody was waiting on it.
-`ci.yml` keeps its push trigger and that is not an inconsistency: a `pull_request` run tests the branch merged into the base as the base stood when the run started, so a change that lands first makes that merge stale, and the merge run is the only one that tests what is really on `main`.
-That argument is about a gate. A stale report is still a report, and a second one costs half an hour.
+```
+pnpm shots compare --capture all
+```
+
+**Nothing has to be running before it.**
+It starts the app's own dev server, the server the vendored cards are read over and the pinned-face server both sides are drawn in, photographs both halves through its own browser session, and stops what it started.
+What has to be installed is `chrome-devtools-axi` and the `chrome-devtools-mcp` that wrapper spawns underneath it, at the versions the workflow pins; "What has to be in place" below is the whole list, and it carries why the server underneath the wrapper has to be pinned as well.
+
+**Pass `--port`, `--cards-port` and `--face-port` when another worktree of this repository may be capturing at the same time.**
+Two runs otherwise share one set of default ports, and a neighbour freeing one ends your run part way through a capture.
+
+**The workflow is still there, on `workflow_dispatch` alone.**
+`.github/workflows/visual-comparison.yml` carries the whole recipe and is started by hand from the Actions tab when a run on a runner is wanted, which is the only thing that can say whether the reference pictures reproduce anywhere but the maintainer's box.
+It is its own workflow rather than a step in `ci.yml`, because `ci.yml` is deliberately a workflow that needs no service and no credential and this one starts a dev server and a browser.
+It carried a `pull_request` trigger until 4 September 2026, and a `push` trigger on both long-lived branches until 23 August 2026 before that.
 
 **It reports and it does not gate, and the reason has changed.**
 It used to be that every pair drifted, so a job that failed on drift would be red on every pull request in this repository.
@@ -922,7 +935,7 @@ That is the EAS workflow behaving as designed rather than a break, and it costs 
 
 **The capture commands still do not belong in `ci.yml`.**
 This harness starts servers and a browser, and `.github/workflows/ci.yml` is deliberately a workflow that needs no service and no credential.
-The comparison runs in its own workflow instead; see above.
+The comparison is taken on the maintainer's own machine instead, and its workflow is kept for a run somebody asks for by hand; see "Where it runs" above.
 
 ## How it is put together
 
