@@ -72,7 +72,9 @@ export interface RemovalHandle {
    * why `act` reads it as well as the control: a screen that only greyed the
    * button out would be one press away from deleting an account on any surface
    * that came to draw it differently. True on the three callers that ask for no
-   * typed name, because there is nothing there to hold the act back.
+   * typed name, because there is nothing there to hold the act back, and false
+   * wherever there is no ask at all, because a removal nobody can be shown is
+   * one nobody can answer for.
    */
   readonly armed: boolean;
   /** Does it, where the ask has been answered. */
@@ -164,6 +166,7 @@ export function useRemoval(
   const ask =
     log === null ? null : removalAsk({ season, log, today, removal, diaryEntries: entries });
   const typed = useTypedName(ask === null ? null : ask.typedName);
+  const armed = ask !== null && typed.armed;
 
   const run = async (): Promise<void> => {
     setWorking(true);
@@ -201,13 +204,13 @@ export function useRemoval(
     reading: log === null,
     typed: typed.value,
     type: typed.type,
-    armed: typed.armed,
+    armed,
     // Refused rather than merely drawn shut, so a surface that came to draw the
     // control differently could not reach the act with the field unanswered, or
     // send a second one behind a write that is already in the air. The control
     // draws both of those today and neither of them is the control's to decide.
     act: () => {
-      if (!typed.armed || working) return;
+      if (!armed || working) return;
       void run();
     },
     // Shut while the write is in the air, which is what the controls draw. It is

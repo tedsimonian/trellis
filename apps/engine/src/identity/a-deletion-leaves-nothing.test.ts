@@ -89,6 +89,12 @@ function cropIdFor(index: number): string {
   return `f0000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
 }
 
+/** Whether the platform still holds one identity. */
+async function identityIsHeld(db: PGlite, identity: string): Promise<boolean> {
+  const held = await db.query(`SELECT id FROM auth.users WHERE id = '${identity}';`);
+  return held.rows.length > 0;
+}
+
 /**
  * The platform that holds the sign-in identities, which is the one thing here
  * that is not this repository's.
@@ -101,20 +107,29 @@ function cropIdFor(index: number): string {
  * everything `left-behind.ts` sweeps and cannot flatter that half of the claim.
  *
  * The two calls are the two `steps.ts` makes, answering the shapes the Supabase
- * client answers with, including the 404 that means an earlier attempt already
- * took the identity away.
+ * client answers with, including the 404 for an identity the platform no longer
+ * holds.
+ *
+ * **A session is only as good as the identity behind it**, and reading the
+ * token alone is where a stand-in becomes looser than the thing it stands for.
+ * GoTrue mints a session against a user, so a token whose user has been deleted
+ * stops resolving and the caller is told the session is not one it knows; a
+ * table of tokens read on its own would go on naming a gardener who is gone and
+ * would let this file assert something the platform would not do. So the row is
+ * read here as well, and a token the identity has gone from is refused exactly
+ * as an unminted one is.
  *
  * @param db - The database holding the identities.
  * @returns Something to hang on a client in place of GoTrue.
  */
 function platformOver(db: PGlite): unknown {
   return {
-    getUser: (token: string) => {
+    getUser: async (token: string) => {
       const identity = SESSIONS.get(token);
-      if (identity === undefined) {
-        return Promise.resolve({ data: { user: null }, error: { message: NO_SUCH_SESSION } });
+      if (identity === undefined || !(await identityIsHeld(db, identity))) {
+        return { data: { user: null }, error: { message: NO_SUCH_SESSION } };
       }
-      return Promise.resolve({ data: { user: { id: identity } }, error: null });
+      return { data: { user: { id: identity } }, error: null };
     },
     admin: {
       deleteUser: async (identity: string) => {
@@ -235,12 +250,6 @@ async function aGardenEach(): Promise<PGlite> {
     await plantAGarden(db, profileId);
   }
   return db;
-}
-
-/** Whether the platform still holds one identity. */
-async function identityIsHeld(db: PGlite, identity: string): Promise<boolean> {
-  const held = await db.query(`SELECT id FROM auth.users WHERE id = '${identity}';`);
-  return held.rows.length > 0;
 }
 
 /** How many garden spaces one gardener has. */
@@ -369,23 +378,6 @@ describe('deleting an account', () => {
       expect(asked.status).toBe(401);
       expect(asked.answer).toStrictEqual({ deleted: false, reason: NO_SUCH_SESSION });
       expect(await identityIsHeld(db, GARDENER)).toBe(true);
-    });
-  });
-
-  it('answers a second press with the deletion that already happened', async () => {
-    await walkThrough(async (db, engine) => {
-      // `purge_profile` deletes a row that has already gone without complaining
-      // and the platform answers 404 for an identity it no longer holds, so a
-      // gardener who presses again is told the act is done rather than being
-      // shown a failure about work nobody still owes.
-      await asGardener(db, GARDENER);
-      await db.query(`SELECT purge_profile('${GARDENER}');`);
-      await asTheEngine(db);
-      await askToDelete(engine, 'session-for-the-gardener');
-
-      expect((await askToDelete(engine, 'session-for-the-gardener')).answer).toStrictEqual({
-        deleted: true,
-      });
     });
   });
 });

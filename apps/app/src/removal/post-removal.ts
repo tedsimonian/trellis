@@ -4,6 +4,7 @@ import { signOut } from '../google-auth';
 import { recordLandingNote } from '../sign-in/landing-note';
 import { supabase } from '../supabase';
 
+import { withinTheWaitBudget, WRITE_TIMEOUT_MS } from './budget';
 import { askToDeleteTheIdentity, NO_SESSION, type SendCall } from './identity-call';
 import type { RemovalCallAnswer, RemovalSteps } from './write';
 
@@ -35,20 +36,15 @@ import type { RemovalCallAnswer, RemovalSteps } from './write';
  * carries it there and owns which sentence wins where an act leaves more than
  * one. When it is left is `write.ts`, and it is the ordering that matters.
  *
+ * The seventh is the sign-out, and it is the one call here that is bounded by
+ * waiting rather than by a signal: `performSignOut` reaches two native calls and
+ * neither of them takes one, so `withinTheWaitBudget` spends the same budget on
+ * how long the act stands still for it. `budget.ts` holds both the figure and
+ * the whole of that reasoning.
+ *
  * Wiring with no decision in it. What the identity call's three answers mean is
  * `identity-call.ts`, and what the act does with them is `write.ts`.
  */
-
-/**
- * How long any one of these calls may take before it is abandoned.
- *
- * The same ten seconds every other write to this project is given, because each
- * of them is one round trip to a hosted service over the same phone connection.
- * It matters more here than anywhere else: the gardener is looking at a control
- * that says it is working, so a request with no ceiling is a screen they can
- * never leave.
- */
-const WRITE_TIMEOUT_MS = 10_000;
 
 /**
  * Sends the one request this app makes to the engine.
@@ -128,6 +124,6 @@ export const removalSteps: RemovalSteps = {
     return { error };
   },
   leaveNote: recordLandingNote,
-  endSession: signOut,
+  endSession: withinTheWaitBudget(signOut),
   forgetGardener,
 };

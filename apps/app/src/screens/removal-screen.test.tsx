@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { METRIC, seasonOf } from '../day/season.test-helper';
 import { RecordProvider } from '../record/provider';
+import { SIGN_OUT_NOT_ANSWERED, withinTheWaitBudget, WRITE_TIMEOUT_MS } from '../removal/budget';
 import {
   ACCOUNT_CLOSING,
   ASK_BY_KIND,
@@ -16,7 +17,7 @@ import { typedNameFor } from '../removal/typed-name';
 import { useRemoval } from '../removal/use-removal';
 import type { RemovalSteps } from '../removal/write';
 import { clearLandingNote, recordLandingNote, takeLandingNote } from '../sign-in/landing-note';
-import { ACCOUNT_STILL_CACHED } from '../sign-out';
+import { ACCOUNT_STILL_CACHED, type SignOutOutcome } from '../sign-out';
 import { ThemeProvider } from '../theme';
 import { FAILURE_CARD_ID } from '../ui/statements';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
@@ -93,6 +94,9 @@ let dropped: string[] = [];
 
 /** True once the screen has asked to be closed. */
 let closed = false;
+
+/** Every line the app wrote for a maintainer, in order. */
+let logged: string[] = [];
 
 /** Whether the next call the account is told is refused. */
 let refuse: string | null = null;
@@ -197,13 +201,19 @@ function handle(): SeasonHandle {
 }
 
 /** The screen, on the real hook, over the seeded garden. */
-function Confirming({ removal }: { readonly removal: Removal }): React.JSX.Element {
+function Confirming({
+  removal,
+  steps,
+}: {
+  readonly removal: Removal;
+  readonly steps: RemovalSteps;
+}): React.JSX.Element {
   const state = useRemoval(
     removal,
     () => {
       closed = true;
     },
-    STEPS,
+    steps,
   );
   return <RemovalScreen removal={state} />;
 }
@@ -212,14 +222,16 @@ function Confirming({ removal }: { readonly removal: Removal }): React.JSX.Eleme
  * Opens the confirmation about one thing.
  *
  * @param removal - What the row that opened it was about.
+ * @param steps - The calls, where a case needs one of them to behave in a way
+ *        the recorded set above cannot.
  * @returns Nothing. The tree is read off `screen`.
  */
-async function confirming(removal: Removal): Promise<void> {
+async function confirming(removal: Removal, steps: RemovalSteps = STEPS): Promise<void> {
   await render(
     <ThemeProvider>
       <SeasonContextForTests.Provider value={handle()}>
         <RecordProvider>
-          <Confirming removal={removal} />
+          <Confirming removal={removal} steps={steps} />
         </RecordProvider>
       </SeasonContextForTests.Provider>
     </ThemeProvider>,
@@ -259,8 +271,11 @@ beforeEach(() => {
   closed = false;
   refuse = null;
   refuseIdentity = null;
+  logged = [];
   takeLandingNote();
-  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  vi.spyOn(console, 'warn').mockImplementation((...parts: unknown[]) => {
+    logged.push(parts.map(String).join(' '));
+  });
 });
 
 afterEach(() => {
@@ -353,6 +368,96 @@ describe('a deletion the engine could not finish', () => {
 
     expect(screen.queryByTestId(FAILURE_CARD_ID)).toBeNull();
     expect(closed).toBe(true);
+  });
+});
+
+describe('a sign-out that never answers', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /**
+   * The gardener, on this case's own clock.
+   *
+   * A press is several events with a moment between them, and that moment is a
+   * timer, so a case that holds the clock still has to be the thing that moves
+   * it. Every other case in this file leaves the clock alone and takes the
+   * default.
+   *
+   * @returns The gardener.
+   */
+  function gardener(): ReturnType<typeof userEvent.setup> {
+    return userEvent.setup({
+      advanceTimers: (delay: number) => {
+        vi.advanceTimersByTime(delay);
+      },
+    });
+  }
+
+  /**
+   * Deletes the account with a sign-out that neither answers nor refuses.
+   *
+   * Bounded exactly as `post-removal.ts` bounds the real one, at the same seam
+   * and through the same function, so what is driven here is what ships.
+   *
+   * @returns Nothing. The tree is read off `screen`.
+   */
+  async function deletingBehindASignOutThatHangs(): Promise<void> {
+    if (TYPED === null) throw new Error('The account asks for a typed name.');
+    await confirming(
+      { kind: 'account' },
+      {
+        ...STEPS,
+        endSession: withinTheWaitBudget(() => new Promise<SignOutOutcome>(() => undefined)),
+      },
+    );
+    const user = gardener();
+    await user.type(screen.getByLabelText(TYPED.label), TYPED.phrase);
+    await user.press(screen.getByText(WORDS_BY_KIND.account.act));
+  }
+
+  /** Lets the whole budget go by with the sign-out still saying nothing. */
+  async function waitTheBudgetOut(): Promise<void> {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS);
+    });
+  }
+
+  it('releases the screen once the wait has run out', async () => {
+    await deletingBehindASignOutThatHangs();
+
+    // Where it stands until then: the purge has landed, so the account has
+    // already gone, and the one call left is one nothing on the phone can
+    // abort. Both controls are shut and the gardener is looking at a screen
+    // about an account that is not there.
+    expect(screen.getByText(WORDS_BY_KIND.account.working)).toBeTruthy();
+    expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.wayBack })).toBeDisabled();
+
+    await waitTheBudgetOut();
+
+    // Read off the rendered tree rather than off the handle, because what has to
+    // be true is that there is a way off this screen and not that some value
+    // changed: the act has stopped saying it is working, and the route was asked
+    // to close.
+    expect(screen.queryByText(WORDS_BY_KIND.account.working)).toBeNull();
+    expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.wayBack })).toBeEnabled();
+    expect(closed).toBe(true);
+  });
+
+  it('carries what it could not finish to the log, and draws no failure', async () => {
+    await deletingBehindASignOutThatHangs();
+
+    await waitTheBudgetOut();
+
+    // A wait that ran out is an unfinished thing rather than a failure, so it
+    // travels the way an identity that stayed travels: nothing on any surface,
+    // and one line a maintainer can read.
+    expect(screen.queryByTestId(FAILURE_CARD_ID)).toBeNull();
+    expect(logged).toContain(`trellis: removal: ${SIGN_OUT_NOT_ANSWERED}`);
   });
 });
 
