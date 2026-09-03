@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Text } from 'react-native';
 
 import { rootComponent } from '../boot';
+import { type BuildIdentity } from '../build-identity';
 import { CrashBoundary } from './boundary';
 import { COULD_NOT_START_HEADING, WHAT_STOPPED_IT } from './copy';
 import { CRASH_SCREEN_ID, CrashScreen } from './crash-screen';
@@ -26,7 +27,7 @@ import { CRASH_SCREEN_ID, CrashScreen } from './crash-screen';
 const WHAT_THREW = 'a native module that was not there';
 
 /** A build that says nothing about itself, which is what a screen gets where the read failed. */
-const NO_BUILD = { versionCode: null, commit: null };
+const NO_BUILD: BuildIdentity = { version: null, versionCode: null, commit: null };
 
 /** A component that cannot be rendered, which is the render-time road. */
 function NeverDraws(): React.JSX.Element {
@@ -91,7 +92,11 @@ describe('the screen', () => {
   it('says which build it was drawn by, and says so when it cannot', async () => {
     const drawn = await render(
       <CrashScreen
-        build={{ versionCode: '48', commit: 'ae3255851d0f0e1f2a3b4c5d6e7f8091a2b3c4d5' }}
+        build={{
+          version: '0.1.0',
+          versionCode: '48',
+          commit: 'ae3255851d0f0e1f2a3b4c5d6e7f8091a2b3c4d5',
+        }}
         crash={{ message: WHAT_THREW, stack: null }}
       />,
     );

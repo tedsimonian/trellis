@@ -5,12 +5,14 @@ import { deviceDateOf } from '../day/calendar';
 import { bookRows } from '../diary/book';
 import { logFailure } from '../log';
 import { useRecord } from '../record/provider';
+import { recordLandingNote } from '../sign-in/landing-note';
 import { useClock } from '../use-clock';
 import { useSeason, useSeasonStore } from '../use-season';
 
 import { removalAsk, type Removal, type RemovalAsk } from './ask';
 import { removalSteps } from './post-removal';
-import { performRemoval, type RemovalFailure, type RemovalSteps } from './write';
+import { typedNameMatches, type TypedName } from './typed-name';
+import { performRemoval, type RemovalSteps } from './write';
 
 /**
  * The confirmation screen's own state: what it says, what it is doing, and what
@@ -37,14 +39,15 @@ export interface RemovalHandle {
   /** True while the account is being told, which is what the controls draw. */
   readonly working: boolean;
   /**
-   * How far the last attempt got, or null where none has stopped.
+   * True where the last attempt wrote nothing at all.
    *
-   * Not a boolean, because deleting an account is two writes to two services and
-   * the first can land while the second does not. The card in front of the
-   * gardener then has to say which, so `ask.failure` carries the words for each
-   * and this says which of them to draw.
+   * A boolean, because that is the one way this act can stop with the gardener
+   * still standing in front of it: everything they had is exactly as it was, and
+   * the control under the card is the retry. A deletion that took the account
+   * and could not take the sign-in with it does not come back here, because by
+   * then this screen has gone; see `RemovalNote` in `write.ts`.
    */
-  readonly failed: RemovalFailure | null;
+  readonly failed: boolean;
   /**
    * True while device storage has not answered yet.
    *
@@ -54,10 +57,55 @@ export interface RemovalHandle {
    * claim about a garden nobody has read.
    */
   readonly reading: boolean;
-  /** Does it. */
+  /**
+   * What has been typed into the field, where this caller draws one.
+   *
+   * Empty on the three callers that ask for no typed name, which never draw the
+   * field at all.
+   */
+  readonly typed: string;
+  /** What typing into that field does. */
+  readonly type: (next: string) => void;
+  /**
+   * Whether the act may run at all.
+   *
+   * **It is a property of the removal rather than a drawing of one**, which is
+   * why `act` reads it as well as the control: a screen that only greyed the
+   * button out would be one press away from deleting an account on any surface
+   * that came to draw it differently. True on the three callers that ask for no
+   * typed name, because there is nothing there to hold the act back.
+   */
+  readonly armed: boolean;
+  /** Does it, where the ask has been answered. */
   readonly act: () => void;
   /** Leaves everything exactly as it is. */
   readonly keep: () => void;
+}
+
+/**
+ * The field's own state, and whether what is in it is the phrase.
+ *
+ * A hook of its own so the rule and the value it is read against cannot be held
+ * apart: `typedNameMatches` is the whole of what makes the act reachable, and a
+ * caller free to keep the value without asking the rule about it is a caller
+ * free to arm the act by mistake.
+ *
+ * It is deliberately not cleared by anything. The one act that can leave the
+ * gardener on this screen is a removal that wrote nothing at all, and asking
+ * them to type the words again to retry would be the product punishing them for
+ * being out of signal.
+ *
+ * @param asked - What this caller asks to be typed, or null where it asks for
+ *        nothing.
+ * @returns What is in the field, what typing does, and whether it matches.
+ */
+function useTypedName(asked: TypedName | null): {
+  readonly value: string;
+  readonly type: (next: string) => void;
+  readonly armed: boolean;
+} {
+  const [value, setValue] = useState('');
+  return { value, type: setValue, armed: typedNameMatches(asked, value) };
 }
 
 /**
@@ -106,7 +154,7 @@ export function useRemoval(
   const clock = useClock();
   const { units } = useAccount();
   const [working, setWorking] = useState(false);
-  const [failed, setFailed] = useState<RemovalFailure | null>(null);
+  const [failed, setFailed] = useState(false);
   const today = deviceDateOf(clock);
   const log = record.log;
 
@@ -116,10 +164,11 @@ export function useRemoval(
       : 0;
   const ask =
     log === null ? null : removalAsk({ season, log, today, removal, diaryEntries: entries });
+  const typed = useTypedName(ask === null ? null : ask.typedName);
 
   const run = async (): Promise<void> => {
     setWorking(true);
-    setFailed(null);
+    setFailed(false);
     const outcome = await performRemoval(steps, removal, clock.toISOString());
     if (outcome.kind === 'failed') {
       // No code reaches the surface, per `component-states.html`: the card says
@@ -128,8 +177,17 @@ export function useRemoval(
       // refused connection from a refused session.
       logFailure('removal', outcome.reason);
       setWorking(false);
-      setFailed(outcome.failure);
+      setFailed(true);
       return;
+    }
+    if (outcome.note !== null) {
+      // The same two halves the failure above gets, said in the two places they
+      // belong: the reason to the log, and the sentence to the screen this act
+      // is about to land the gardener on. It is left rather than drawn because
+      // ending the session replaces this screen before anything on it could be
+      // read; see `sign-in/landing-note.ts`.
+      logFailure('removal', outcome.note.reason);
+      recordLandingNote(outcome.note.sentence);
     }
     // The account is not folded here. Deleting it ends the session in the same
     // act and lets this handset go with it, so there is no season left to take
@@ -144,7 +202,13 @@ export function useRemoval(
     working,
     failed,
     reading: log === null,
+    typed: typed.value,
+    type: typed.type,
+    armed: typed.armed,
+    // Refused rather than merely drawn shut, so a surface that came to draw the
+    // control differently could not reach the act with the field unanswered.
     act: () => {
+      if (!typed.armed) return;
       void run();
     },
     // Shut while the write is in the air, which is what the controls draw. It is

@@ -593,21 +593,23 @@ export default tseslint.config(
     // the garden's own place and how the product reaches the gardener, what the
     // first surface anybody sees promises, every sentence the seven steps
     // between that surface and a garden say, what the agent says when a
-    // gardener reaches what their plan holds, the frame the notices screen puts
-    // around the terms it quotes, every sentence the product says about a job
-    // the engine decided not to raise, and what the phone's own notification
-    // list calls each of the three channels, which is prose the product writes
-    // and a screen it does not draw, every word the product says before it takes
-    // something out of a garden or ends an account, and what it says on the one
-    // morning it could not start at all.
+    // gardener reaches what their plan holds, every sentence the product says
+    // about a job the engine decided not to raise, and what the phone's own
+    // notification list calls each of the three channels, which is prose the
+    // product writes and a screen it does not draw, every word the product says
+    // before it takes something out of a garden or ends an account, what it says
+    // on the one morning it could not start at all, which version of itself the
+    // Account screen names, and the one credit that screen states for the
+    // weather the whole product is planned against.
     files: [
+      'apps/app/src/attribution-copy.ts',
+      'apps/app/src/build-copy.ts',
       'apps/app/src/crash/copy.ts',
       'apps/app/src/day/copy.ts',
       'apps/app/src/diary/copy.ts',
       'apps/app/src/entitlement/copy.ts',
       'apps/app/src/garden/copy.ts',
       'apps/app/src/held/spoken.ts',
-      'apps/app/src/notices/copy.ts',
       'apps/app/src/notify/copy.ts',
       'apps/app/src/onboarding/copy.ts',
       'apps/app/src/removal/copy.ts',

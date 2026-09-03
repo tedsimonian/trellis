@@ -12,15 +12,13 @@ import {
   ASK_BY_KIND,
   BLOCK_HEADING,
   COULD_NOT,
-  COULD_NOT_FINISH,
   PLACE_CLOSING,
   PLANT_CLOSING,
   ROW_NAME,
-  SIGN_IN_STAYED,
   WORDS_BY_KIND,
   stillHereSentence,
 } from './copy';
-import type { RemovalFailure } from './write';
+import { typedNameFor, type TypedName } from './typed-name';
 
 /**
  * What the screen that stands between a gardener and something going says.
@@ -73,13 +71,23 @@ export interface RemovalAsk {
   /** The lower control, which names what stays. */
   readonly wayBack: string;
   /**
-   * What the failure card says, per way the act can stop.
+   * What the failure card says.
    *
-   * Both ways for every caller, because the card is one drawing and the words
-   * are what change; only the account can reach `the_sign_in_stayed`, since it
-   * is the only caller with a sign-in to lose.
+   * One card and one wording, because there is one way the act can stop:
+   * nothing was written and the thing is exactly as it was. A deletion that
+   * wrote the account away and could not take the sign-in with it is not this,
+   * and does not come back here at all; see `RemovalNote` in `write.ts`.
    */
-  readonly failure: Readonly<Record<RemovalFailure, RemovalCardWords>>;
+  readonly failure: RemovalCardWords;
+  /**
+   * The words the gardener has to type first, or null where this caller asks
+   * for none.
+   *
+   * Only the account asks. See `typedNameFor` in `typed-name.ts` for why the
+   * other three do not, and `useRemoval` for the half that makes the act
+   * control inert rather than merely drawn shut.
+   */
+  readonly typedName: TypedName | null;
 }
 
 /** The two facts a failure card carries: what I could not do, and what is true. */
@@ -298,9 +306,7 @@ export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
     act: words.act,
     working: words.working,
     wayBack: words.wayBack,
-    failure: {
-      nothing_happened: { heading: COULD_NOT, sentence: stillHereSentence(subject.name) },
-      the_sign_in_stayed: { heading: COULD_NOT_FINISH, sentence: SIGN_IN_STAYED },
-    },
+    failure: { heading: COULD_NOT, sentence: stillHereSentence(subject.name) },
+    typedName: typedNameFor(removal.kind),
   };
 }

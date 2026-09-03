@@ -2,8 +2,9 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { WEATHER_DATA, WEATHER_SOURCE, WEATHER_SOURCE_TERMS } from '../attribution-copy';
+import { THIS_VERSION, versionLine } from '../build-copy';
 import type { BuildIdentity } from '../build-identity';
-import { NOTICES_CAPTION, NOTICES_TITLE } from '../notices/copy';
 import { DELETE_ACCOUNT_ROW } from '../removal/copy';
 import type { SignOutOutcome } from '../sign-out';
 import { textStyle, useThemed } from '../theme';
@@ -22,9 +23,6 @@ import {
   SIGNED_IN_WITH_GOOGLE,
   SIGNING_YOU_OUT,
   SIGN_OUT,
-  THIS_BUILD,
-  buildLine,
-  commitLine,
 } from '../you/copy';
 
 /**
@@ -60,25 +58,34 @@ import {
  * the digest goes to or a way to delete the account, is its own piece of work,
  * and the control stays at the foot of it.
  *
- * **The notices are the first thing it grew.** They were a row on the You tab
- * until 22 August 2026, under a group called `The app` that grouped by nothing;
- * `component-surfaces.html` now sorts that list by what an answer changes, and a
- * licence document changes nothing because it answers nothing. It reads here
- * instead, under the build it is a property of: the same copy carries the same
- * fonts, code and data on every phone, which is what the block above it has just
- * finished naming.
+ * **Which version is drawing the screen is the second thing it states**, under
+ * the address, in the same block the address stands in. The app drew nothing of
+ * the kind until 2026-08-18, so a report from a handset said nothing about the
+ * code behind it: the captain's own phone ran a build four days and six builds
+ * behind the trunk for a whole week, and every judgement made on it in that
+ * window was made against stale code with nothing on any screen to say so.
  *
- * **Which build is drawing the screen is the second thing it states**, under the
- * address, in the same legend-figure-sentence block the address stands in. The
- * app drew no version anywhere until 2026-08-18, so a report from a handset said
- * nothing about the code behind it: the captain's own phone ran a build four
- * days and six builds behind the trunk for a whole week, and every judgement
- * made on it in that window was made against stale code with nothing on any
- * screen to say so. Both figures are read off the build rather than written
- * down; see `build-identity.ts`. The design system draws no such block, so this
- * is an extension of it: no new component, no new token, and a second drawing of
- * the block the card already states. It is routed back to the system rather than
- * settled here.
+ * **It states a version and no ordinal, and no commit under it**, which is the
+ * captain's instruction of 3 September 2026. A version code answers a
+ * maintainer reading a build list and a commit is a machine's name for a tree;
+ * the version is the figure a gardener can read off this screen and say back
+ * over the phone, which is the whole job the block was built for. It is read
+ * off the installed copy rather than written down; see `build-identity.ts` and
+ * `build-copy.ts`. The design system draws no such block, so this is an
+ * extension of it: no new component, no new token, and a second drawing of the
+ * block the card already states around the address. It is routed back to the
+ * system rather than settled here, in
+ * `docs/design-requests/2026-09-03-what-the-account-screen-states.md`.
+ *
+ * **The third thing it states is a credit, and it is the whole of what the
+ * notices screen left behind.** That screen went on 3 September 2026 on the
+ * captain's instruction, with its row, its route and the module that generated
+ * its list. It was the only place the app met one obligation it really carries,
+ * which is the attribution the Open-Meteo measurements are owed under CC BY
+ * 4.0, so one line of it stays and nothing else does; `attribution-copy.ts`
+ * holds the reading behind that and `docs/licensing.md` holds the whole of it.
+ * It is a stated block rather than a row, because a row is a way through and
+ * there is no longer anywhere for it to go.
  */
 
 function createStyles(scheme: ColorScheme) {
@@ -111,9 +118,10 @@ function createStyles(scheme: ColorScheme) {
     block: {
       flex: 1,
     },
-    // One fact about the account: a legend, the figure it labels, and a sentence
-    // under that. The card draws it once, around the address, and this screen
-    // now draws it twice, so it is a shape rather than a place.
+    // One stated fact: a legend, the figure it labels, and a sentence under
+    // that. The card draws it once, around the address, and this screen draws
+    // it for each of the three things it states, so it is a shape rather than a
+    // place.
     fact: {
       gap: tokens.space['2xs'],
       paddingHorizontal: tokens.space.xs,
@@ -129,10 +137,13 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
     },
-    // The sentence under the figure. Under the address that is the provider, in
-    // the words the sign-in screen already uses rather than the raw string the
-    // provider is called by; the screen printed "via google" until 2026-08-12.
-    // Under the build it is the commit.
+    // The sentence under the figure, where the caller states one. Under the
+    // address that is the provider, in the words the sign-in screen already
+    // uses rather than the raw string the provider is called by; the screen
+    // printed "via google" until 2026-08-12. Under the credit it is where the
+    // measurements are published and the terms they carry. The version states
+    // none, because the commit that stood there answered a maintainer's
+    // question rather than a gardener's.
     note: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
@@ -152,8 +163,6 @@ export interface AccountScreenProps {
   readonly email: string | null;
   /** Ends the session, and answers with what happened. */
   readonly onSignOut: () => Promise<SignOutOutcome>;
-  /** Where the notices row leads. */
-  readonly onOpenNotices: () => void;
   /**
    * Opens the confirmation that ends the account.
    *
@@ -168,27 +177,32 @@ export interface AccountScreenProps {
 }
 
 /**
- * One fact about the account, in the block `component-sign-out.html` draws the
- * address in: a legend, the figure it labels, and a sentence under that.
+ * One stated fact, in the block `component-sign-out.html` draws the address in:
+ * a legend, the figure it labels, and a sentence under that.
  *
  * A local component rather than a shared one, because it is the block this one
  * card states and nothing else in the product draws it. Two copies of the same
  * JSX instead is how the address and the build would come to sit at different
  * steps.
  *
+ * The sentence under the figure is the caller's to leave out, and one caller
+ * does: the version states a figure and nothing about it. A sentence drawn
+ * empty would leave the gap without the words, which reads as a screen that
+ * failed to load rather than as a block with two lines in it.
+ *
  * @param props.legend - What the figure under it is.
  * @param props.figure - The fact itself.
- * @param props.note - The sentence under it.
+ * @param props.note - The sentence under it, or null where there is none.
  * @returns The block.
  */
 function Fact({
   legend,
   figure,
-  note,
+  note = null,
 }: {
   readonly legend: string;
   readonly figure: string;
-  readonly note: string;
+  readonly note?: string | null;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
@@ -196,7 +210,7 @@ function Fact({
       <Text style={styles.legend}>{legend}</Text>
       <View>
         <Text style={styles.figure}>{figure}</Text>
-        <Text style={styles.note}>{note}</Text>
+        {note === null ? null : <Text style={styles.note}>{note}</Text>}
       </View>
     </View>
   );
@@ -217,7 +231,6 @@ function Fact({
  * @param props.build - Which build is drawing the screen.
  * @param props.email - The address signed in with, or null.
  * @param props.onSignOut - Ends the session and answers with what happened.
- * @param props.onOpenNotices - Where the notices row leads.
  * @param props.onDeleteAccount - Where the last row leads.
  * @param props.onBack - The way back to the You tab.
  * @returns The screen.
@@ -226,7 +239,6 @@ export function AccountScreen({
   build,
   email,
   onSignOut,
-  onOpenNotices,
   onDeleteAccount,
   onBack,
 }: AccountScreenProps): React.JSX.Element {
@@ -256,21 +268,19 @@ export function AccountScreen({
         <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={ACCOUNT_TITLE} />
         <ScrollView contentContainerStyle={styles.list}>
           <Fact figure={email ?? NO_ADDRESS} legend={SIGNED_IN_AS} note={SIGNED_IN_WITH_GOOGLE} />
-          {/* Under the address, because the account is what the screen is about
-              and the build is what drew it. Both figures come off the build
-              itself: nothing here is a literal, and a literal here would go
-              stale on the next build and say nothing about the copy in the
-              hand. */}
-          <Fact
-            figure={buildLine(build.versionCode)}
-            legend={THIS_BUILD}
-            note={commitLine(build.commit)}
-          />
-          {/* Under the build, because it is the list of what that build is made
-              of. A row rather than a third fact: it is the one thing on this
-              screen with a screen behind it, and the chevron `PickRow` draws
-              from its handler is what says so. */}
-          <PickRow caption={NOTICES_CAPTION} label={NOTICES_TITLE} onPress={onOpenNotices} />
+          {/* Under the address, because the account is what the screen is
+              about and the version is what drew it. The figure comes off the
+              installed copy itself: nothing here is a literal, and a literal
+              here would go stale on the next release and say nothing about the
+              copy in the hand. No sentence under it, because the commit that
+              stood there is a maintainer's figure and the captain asked for the
+              version alone. */}
+          <Fact figure={versionLine(build.version)} legend={THIS_VERSION} />
+          {/* Under the version, because it is a property of the same copy: this
+              build's weather comes from one place and says so. A fact rather
+              than a row, because there is nothing behind it to open and a
+              chevron would promise a screen that does not exist. */}
+          <Fact figure={WEATHER_SOURCE} legend={WEATHER_DATA} note={WEATHER_SOURCE_TERMS} />
           {/* Last, and under everything the screen has just finished stating,
               which is what `component-confirm-destructive.html` asks for: no
               destructive act is ever the first thing on a screen. The second

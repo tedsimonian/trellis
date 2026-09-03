@@ -225,9 +225,10 @@ describe('the out-of-reach screen', () => {
  * A reading is bounded, because the bridge under it cuts the middle out of
  * anything longer than about eight thousand characters and hands back something
  * that no longer parses. Measured on 2026-08-19 against the notices screen,
- * which is the first surface in this app with more text on it than that. So a
- * signal recognised by a sentence says which sentence, and the page carries it
- * back whenever it is drawing it, wherever on the screen it stands.
+ * which was then the only surface in this app with more text on it than that
+ * and has since gone. So a signal recognised by a sentence says which sentence,
+ * and the page carries it back whenever it is drawing it, wherever on the
+ * screen it stands.
  */
 describe('what a reading is asked about', () => {
   it('is the sentence behind every signal one wait watches for', () => {
@@ -247,8 +248,8 @@ describe('what a reading is asked about', () => {
   });
 
   it('carries every wrong screen a real wait watches for as well as the one it wants', () => {
-    const surface = APP_SURFACES.find((each) => each.name === 'notices');
-    if (surface === undefined) throw new Error('The notices surface is gone.');
+    const surface = APP_SURFACES.find((each) => each.name === 'account');
+    if (surface === undefined) throw new Error('The account surface is gone.');
     const wrong = wrongScreensFor(surface).map((each) => each.signal);
 
     expect(sentencesIn([readySignalFor(surface), ...wrong]).length).toBeGreaterThan(0);

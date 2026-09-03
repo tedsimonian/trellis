@@ -1,6 +1,7 @@
 import type { SignOutOutcome } from '../sign-out';
 
 import type { Removal } from './ask';
+import { SIGN_IN_STAYED } from './copy';
 
 /**
  * The act itself: the account is told, and only then is anything let go of.
@@ -64,33 +65,41 @@ export interface RemovalSteps {
 }
 
 /**
- * How far the act got before it stopped.
+ * Something the act could not finish, which the gardener cannot put right.
  *
- * **This is the whole reason a failure is a shape rather than a boolean.** The
- * captain settled on 25 August 2026 that deleting an account leaves nothing, the
- * sign-in identity included, and those are two writes to two different services.
- * The first can land while the second does not, and a gardener told *nothing has
- * changed* would then be reading something untrue about the account they just
- * deleted.
+ * **A note is not a failure, and the difference is whether there is anything to
+ * press.** `sign-out.ts` drew that line first: a session that refused is a
+ * failure, because the gardener is still signed in and the control is the retry,
+ * while an account that stayed cached comes back as a note on an outcome that
+ * succeeded, because there is nothing to press. This is that same line drawn one
+ * act along, where it costs more to get wrong.
  *
- * Only the account can reach the second, because it is the only caller with a
- * sign-in to lose.
+ * Deleting an account is two writes to two services and the first can land while
+ * the second does not. Once the purge has landed the account no longer exists,
+ * so *Keep my account* is a lie, a second press is a request made with a session
+ * belonging to nobody, and on a build carrying no engine address that press can
+ * never work however many times it is made. So the act finishes, and what is
+ * still standing is said once on the screen the gardener lands on.
  */
-export type RemovalFailure =
-  /** Nothing was written. Everything the gardener had is exactly as it was. */
-  | 'nothing_happened'
-  /** The profile and everything under it went, and the sign-in identity did not. */
-  | 'the_sign_in_stayed';
+export interface RemovalNote {
+  /** What is still here, in the gardener's own words. */
+  readonly sentence: string;
+  /** Why, for the log. No code reaches a surface. */
+  readonly reason: string;
+}
 
 /**
  * What the act did.
  *
  * The gardener is not asked anything on the way through, so this reports rather
- * than branches: it happened, or it did not and this is how far it got.
+ * than branches: it happened, or nothing happened at all.
+ *
+ * `failed` means nothing was written and everything the gardener had is exactly
+ * as it was, which is the one state a retry is honest about.
  */
 export type RemovalOutcome =
-  | { readonly kind: 'removed' }
-  | { readonly kind: 'failed'; readonly failure: RemovalFailure; readonly reason: string };
+  | { readonly kind: 'removed'; readonly note: RemovalNote | null }
+  | { readonly kind: 'failed'; readonly reason: string };
 
 /**
  * What is said in the log when a call threw something that is not an error.
@@ -115,12 +124,11 @@ export const UNKNOWN_REASON = 'The account answered with something I do not reco
 async function answered(call: () => PromiseLike<RemovalCallAnswer>): Promise<RemovalOutcome> {
   try {
     const { error } = await call();
-    if (error === null) return { kind: 'removed' };
-    return { kind: 'failed', failure: 'nothing_happened', reason: error.message };
+    if (error === null) return { kind: 'removed', note: null };
+    return { kind: 'failed', reason: error.message };
   } catch (error: unknown) {
     return {
       kind: 'failed',
-      failure: 'nothing_happened',
       reason: error instanceof Error ? error.message : UNKNOWN_REASON,
     };
   }
@@ -138,28 +146,39 @@ async function answered(call: () => PromiseLike<RemovalCallAnswer>): Promise<Rem
  * nothing anywhere able to delete it. The engine's route refuses while a profile
  * is still there, so that order is a property rather than a convention.
  *
- * **The identity is second because a deletion that leaves it is not one.** The
- * captain settled that on 25 August 2026: signing in again under a live identity
- * handed the same person a new empty profile, so the confirmation screen's own
- * promise was untrue. A purge that landed and an identity that stayed is
- * reported as exactly that rather than as a deletion, which is what
- * `the_sign_in_stayed` is for.
+ * **The identity is second because a deletion that leaves it is not one.**
+ * The captain settled that on 25 August 2026: signing in again under a live
+ * identity handed the same person a new empty profile, so the confirmation
+ * screen's own promise was untrue.
  *
- * **Pressing again after that is safe, and is the whole retry.** `purge_profile`
- * deletes a row that is already gone without complaint, and `current_profile_id`
- * reads the session rather than the profile table, so a second run is a purge
- * that writes nothing and an identity call that gets another go.
+ * **An identity that stayed does not stop the act, and that is the change of
+ * 3 September 2026.** It stopped it until that day, with a card offering the
+ * gardener another press, and the captain met the one build on which that press
+ * could never work: `EXPO_PUBLIC_ENGINE_URL` reached the build environments on
+ * 3 September 2026 and not before, so an app installed earlier carries no engine
+ * address, the call answers without a request leaving the phone, and pressing
+ * again answers the same way for ever. Reaching for a retry was the wrong shape
+ * whichever build it ran on, though: by then the purge has landed, so *Keep my
+ * account* names an account that no longer exists, and a second press asks the
+ * engine with a session belonging to nobody. What is left is a fact rather than
+ * an offer, and it travels as a `RemovalNote`.
+ *
+ * The cost of that is stated rather than hidden: an engine that refused for a
+ * reason a second press really would have cleared now leaves a sign-in identity
+ * standing with no profile behind it, and no gardener-facing path can reach it.
+ * That is a sweep on the engine's side rather than a control on this screen.
  *
  * **The session is last, and it cannot fail this act.** By the time it runs
- * there is no account and no identity, so there is nothing left to press and
- * nothing to retry: what `performSignOut` reports is a note about this handset.
- * This handset is then let go of whatever that note said, which is where an
- * account deletion parts from an ordinary sign-out. A sign-out that could not
- * end the session leaves the device alone on purpose, because the gardener is
- * still signed in and it is still their garden; here the account behind the
- * session has gone, so a refusal is a token with nobody behind it and leaving
- * the season, the answers and the identities on the phone would show the next
- * person to sign in a garden whose owner no longer exists.
+ * there is no account, so there is nothing left to press and nothing to retry:
+ * what `performSignOut` reports is a note about this handset. This handset is
+ * then let go of whatever that note said, which is where an account deletion
+ * parts from an ordinary sign-out. A sign-out that could not end the session
+ * leaves the device alone on purpose, because the gardener is still signed in
+ * and it is still their garden; here the account behind the session has gone, so
+ * a refusal is a token with nobody behind it and leaving the season, the answers
+ * and the identities on the phone would show the next person to sign in a garden
+ * whose owner no longer exists. That argument does not read the identity call at
+ * all, which is why the sign-out runs whichever way that one answered.
  *
  * @param steps - The calls.
  * @returns What happened.
@@ -168,10 +187,12 @@ async function deleteAccount(steps: RemovalSteps): Promise<RemovalOutcome> {
   const purged = await answered(steps.purgeAccount);
   if (purged.kind === 'failed') return purged;
   const identity = await answered(steps.deleteIdentity);
-  if (identity.kind === 'failed') return { ...identity, failure: 'the_sign_in_stayed' };
   await steps.endSession();
   await steps.forgetGardener();
-  return { kind: 'removed' };
+  if (identity.kind === 'failed') {
+    return { kind: 'removed', note: { sentence: SIGN_IN_STAYED, reason: identity.reason } };
+  }
+  return { kind: 'removed', note: null };
 }
 
 /**

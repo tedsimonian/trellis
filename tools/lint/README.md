@@ -12,7 +12,7 @@ Run `33388117870` on `main` aborted in step 15 with `FATAL ERROR: Reached heap l
 Its last garbage collections report 2024 MB used of a 2081 MB heap, which is the heap Node gives itself unasked on a GitHub-hosted runner for a private repository.
 
 The cause is measured rather than guessed.
-`eslint.config.mjs` turns on `strictTypeChecked` and `stylisticTypeChecked` with `projectService: true`, so typescript-eslint builds a TypeScript program for every `tsconfig.json` it meets, and this repository has 31 of them.
+`eslint.config.mjs` turns on `strictTypeChecked` and `stylisticTypeChecked` with `projectService: true`, so typescript-eslint builds a TypeScript program for every `tsconfig.json` it meets, and this repository has one per workspace project and one at the root.
 Every program is held for the whole run, and every package here exports `./src/index.ts` rather than a build output, so each consumer's program parses its dependencies' sources again.
 The memory is therefore the sum of the whole repository, in one process, and no heap figure is a fix for a sum that grows.
 

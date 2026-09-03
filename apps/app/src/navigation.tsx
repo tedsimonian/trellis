@@ -129,7 +129,6 @@ import { AddPlantingScreen } from './screens/add-planting-screen';
 import { GardenScreen } from './screens/garden-screen';
 import { MissingAnswerScreen } from './screens/missing-answer-screen';
 import { MoveScreen } from './screens/move-screen';
-import { NoticesScreen } from './screens/notices-screen';
 import { PlantScreen } from './screens/plant-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
 import { ChangeCityScreen } from './screens/change-city-screen';
@@ -189,11 +188,12 @@ import { useHeadPadding } from './ui/screen-edges';
  * daily-message row opens what the product sends, and the account row opens the
  * account. `component-sign-out.html` puts the one control that ends the session
  * on the last of those rather than at the foot of the list. The fifth is opened
- * from that screen instead of from the list: the notices answer nothing, so the
- * four-group rule on the tab has no group for them, and they read under the
- * build they are a property of. There was a spaces row that crossed to the
- * Garden tab rather than pushing anything here, until the captain removed it on
- * 3 September 2026: it took a gardener somewhere the tab bar already reaches.
+ * from one of those screens rather than from the list: a bed somewhere else is
+ * a new bed, so which city a new one is planned against is changed from the
+ * place screen that already states it. There was a spaces row that crossed to
+ * the Garden tab rather than pushing anything here, until the captain removed
+ * it on 3 September 2026: it took a gardener somewhere the tab bar already
+ * reaches.
  *
  * **The task detail view is a screen pushed over Tasks, not a fifth
  * destination.** It is one job in full, reached by tapping the card that job is
@@ -283,11 +283,6 @@ const TasksStack = createNativeStackNavigator<TasksStackParamList>();
  * stack's does: the browser title on the web is the innermost focused route.
  * None of the other five takes a parameter, because each one is about the one
  * account, or the one build, the tab is already showing.
- *
- * `Notices` is reached from `Account` rather than from the list, which is where
- * the four-group rule put it on 22 August 2026: it answers nothing, so it is not
- * a setting. It is a route of this stack all the same, because the stack is the
- * tab and back from it lands on the screen that opened it.
  */
 interface YouStackParamList extends Record<string, object | undefined> {
   You: undefined;
@@ -295,7 +290,6 @@ interface YouStackParamList extends Record<string, object | undefined> {
   City: undefined;
   Time: undefined;
   Message: undefined;
-  Notices: undefined;
   Account: undefined;
 }
 
@@ -2197,27 +2191,6 @@ function DailyMessageRoute({
 }
 
 /**
- * Everything the app carries that somebody else owns, over the Account screen it
- * was opened from.
- *
- * It takes nothing from the account: the list is a property of the build rather
- * than of the gardener, and it is the same on every phone running this copy.
- * Which is also why it is reached from the screen that states the build, and why
- * back lands there rather than on the tab's own list.
- */
-function NoticesRoute({
-  navigation,
-}: NativeStackScreenProps<YouStackParamList, 'Notices'>): React.JSX.Element {
-  return (
-    <NoticesScreen
-      onBack={() => {
-        navigation.popTo('Account');
-      }}
-    />
-  );
-}
-
-/**
  * Which build is drawing all of this.
  *
  * Read once at module load rather than per render, the same reading the You tab
@@ -2247,9 +2220,6 @@ function AccountRoute({
       onDeleteAccount={() => {
         openRemoval({ kind: 'account' });
       }}
-      onOpenNotices={() => {
-        navigation.navigate('Notices');
-      }}
       // A sign-out that works ends the session, which takes this whole tree
       // down and leaves the sign-in screen in its place. Nothing here has to
       // navigate for that: `useSession` is what is watching.
@@ -2267,7 +2237,6 @@ function YouTab(): React.JSX.Element {
       <YouStack.Screen component={ChangeCityRoute} name="City" />
       <YouStack.Screen component={TimeBudgetRoute} name="Time" />
       <YouStack.Screen component={DailyMessageRoute} name="Message" />
-      <YouStack.Screen component={NoticesRoute} name="Notices" />
       <YouStack.Screen component={AccountRoute} name="Account" />
     </YouStack.Navigator>
   );

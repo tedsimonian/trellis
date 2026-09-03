@@ -10,6 +10,7 @@ import { ChoiceButton } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';
 import { useFootPadding, useHeadPadding } from '../ui/screen-edges';
 import { FailureCard, RuledCard, RuledSentence } from '../ui/statements';
+import { TextField } from '../ui/text-field';
 
 /**
  * The screen that stands between a gardener and something going.
@@ -36,11 +37,21 @@ import { FailureCard, RuledCard, RuledSentence } from '../ui/statements';
  * What separates them is that one names an act and the other names a state, and
  * that the block above has already said what the act costs.
  *
- * **No bar, no back control, no status line, no countdown and no typed name.**
- * The two controls are the return, and a chevron doing exactly what the lower
- * control does is the kind of extra door this product does not fit. The phone's
- * own back gesture answers it the same way *Keep it* does, always, which is why
- * the hardware back handler is taken here rather than left to the navigator.
+ * **No bar, no back control, no status line and no countdown.** The two controls
+ * are the return, and a chevron doing exactly what the lower control does is the
+ * kind of extra door this product does not fit. The phone's own back gesture
+ * answers it the same way *Keep it* does, always, which is why the hardware back
+ * handler is taken here rather than left to the navigator.
+ *
+ * **The account is asked to type the act back, and the other three are not.**
+ * The card says in as many words that this screen carries no typed name, and the
+ * captain asked for one on 3 September 2026, so the captain wins and the card is
+ * staged rather than followed. It is the account alone because that is the one
+ * caller that really deletes anything; `removal/typed-name.ts` carries the whole
+ * of that reasoning and the rule the field is read by. The field is the one
+ * `component-inputs.html` already publishes and the act stays the choice control
+ * it already was, drawn shut until the words match, because the token set names
+ * no destructive colour and inventing one here would be inventing a role.
  *
  * **The act sits above the way back**, and the two reasons agree: every foot in
  * this product reads top down as the thing the screen is for and then the way
@@ -118,6 +129,20 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 const REMOVAL_SCREEN_ID = 'removal-screen';
 
 /**
+ * What the keyboard's own go key does, which is put the keyboard away.
+ *
+ * The field takes it because `TextField` asks every caller what its go key runs,
+ * and here the honest answer is nothing: the gardener types the words and then
+ * presses the control under them, which is what the captain asked for, and a
+ * return key that ran the act would put the most destructive thing in the
+ * product one keystroke from a gardener who was still reading. React Native
+ * blurs a single-line field on submit by itself, so the keyboard goes.
+ */
+function dismissesTheKeyboard(): void {
+  // Deliberately nothing.
+}
+
+/**
  * Answers the phone's own back gesture the way the lower control does.
  *
  * The card asks for it by name rather than leaving it to the navigator, and the
@@ -193,18 +218,44 @@ export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }):
             </View>
           </View>
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
-            {/* Above the controls and never under them, because the upper
-                control is the retry the message offers. Two facts and no code:
-                what I could not do, and what is still true. Which pair is drawn
-                is how far the act got, because a deleted account whose sign-in
-                stayed must not read as one where nothing happened. */}
-            {removal.failed === null ? null : (
-              <FailureCard
-                heading={ask.failure[removal.failed].heading}
-                sentence={ask.failure[removal.failed].sentence}
+            {/* The second lock, on the one caller that asks for one. It is
+                above everything else in the foot because it is what has to be
+                answered before either control means anything, and it is the
+                field the design system already publishes rather than a new one.
+
+                No cap and no counter: a cap would take the trailing space a
+                keyboard leaves after a completed word, which is exactly the
+                keystroke `typedNameMatches` forgives. The keyboard's own key
+                says Done and does nothing but put the keyboard away, because
+                the captain asked for the words and then a press on the
+                confirming control, and a return key that deleted the account
+                would be a second door onto the most destructive act there is. */}
+            {ask.typedName === null ? null : (
+              <TextField
+                label={ask.typedName.label}
+                onChange={removal.type}
+                onSubmit={dismissesTheKeyboard}
+                returnKeyType="done"
+                value={removal.typed}
               />
             )}
+            {/* Above the controls and never under them, because the upper
+                control is the retry the message offers. Two facts and no code:
+                what I could not do, and what is still true. One card, because
+                the one way this act stops in front of the gardener is with
+                nothing written; a deletion that took the account and could not
+                take the sign-in with it has already replaced this screen and
+                says so on the one it lands on. */}
+            {removal.failed ? (
+              <FailureCard heading={ask.failure.heading} sentence={ask.failure.sentence} />
+            ) : null}
+            {/* Shut until the words match, which is `component-controls.html`'s
+                own drawing of a control the gardener could open: `bg.sunken`
+                under `text.disabled`, and the reason it is shut is the label on
+                the field above it. It stays this control rather than becoming a
+                destructive one because the palette names no such role. */}
             <ChoiceButton
+              disabled={!removal.armed}
               label={removal.working ? ask.working : ask.act}
               onPress={removal.act}
               working={removal.working}

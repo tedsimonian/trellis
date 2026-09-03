@@ -14,7 +14,8 @@ import type { EngineClient } from '../supabase.js';
  * lists, its own filters and its own Zod schemas at the boundary.
  *
  * It covers exactly the shapes the readers in this directory use and nothing
- * else: `select`, `eq`, `is`, `gte`, `in`, `order`, and one embedded resource.
+ * else: `select`, `eq`, `is`, `gte`, `in`, `order`, `limit`, and one embedded
+ * resource.
  * Anything else raises rather than quietly returning the wrong rows, because a
  * helper that guessed would make a passing test mean nothing.
  */
@@ -32,6 +33,7 @@ interface Request {
   columns: string;
   readonly conditions: Condition[];
   order: string | null;
+  rows: number | null;
 }
 
 /** What a request answers with, which is the shape every Supabase response has. */
@@ -167,14 +169,15 @@ const DAY_STAYS_A_DAY = { [types.DATE]: (value: string): string => value };
 /** Runs one request. */
 async function run(db: PGlite, request: Request): Promise<Answer> {
   const order = request.order === null ? '' : ` ORDER BY ${request.table}.${request.order}`;
-  const sql = `SELECT ${await selectList(db, request)} FROM ${request.table}${whereClause(request)}${order}`;
+  const limit = request.rows === null ? '' : ` LIMIT ${String(request.rows)}`;
+  const sql = `SELECT ${await selectList(db, request)} FROM ${request.table}${whereClause(request)}${order}${limit}`;
   const found = await db.query<Record<string, unknown>>(sql, [], { parsers: DAY_STAYS_A_DAY });
   return { data: found.rows.map(asPostgrest), error: null };
 }
 
 /** The chainable request the client hands back, which sends itself when awaited. */
 function requestFor(db: PGlite, table: string): unknown {
-  const request: Request = { table, columns: '*', conditions: [], order: null };
+  const request: Request = { table, columns: '*', conditions: [], order: null, rows: null };
   const builder = {
     select(columns: string): unknown {
       request.columns = columns;
@@ -198,6 +201,10 @@ function requestFor(db: PGlite, table: string): unknown {
     },
     order(column: string, options?: { readonly ascending?: boolean }): unknown {
       request.order = `${column} ${options?.ascending === false ? 'DESC' : 'ASC'}`;
+      return builder;
+    },
+    limit(rows: number): unknown {
+      request.rows = rows;
       return builder;
     },
     then<TResult>(

@@ -44,6 +44,18 @@ export const EAS_COMMIT_ENV_KEY = 'EAS_BUILD_GIT_COMMIT_HASH';
 /** Which build of the app is drawing the screen. */
 export interface BuildIdentity {
   /**
+   * The app's own version string, as the installed copy states it.
+   *
+   * `app.config.ts` holds it under `version`, prebuild writes it into Android's
+   * `versionName`, and both readers below hand back that one figure. It is the
+   * figure a gardener can read back to us over the phone, which is why the
+   * Account screen states this and no longer states the ordinal beside it.
+   *
+   * Null where no copy states one at all, which is the web bundle the visual
+   * harness draws.
+   */
+  readonly version: string | null;
+  /**
    * Android's own `versionCode` for the installed binary, as a string.
    *
    * The number expo.dev lists a build under, which is what makes a report from

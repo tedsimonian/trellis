@@ -23,10 +23,10 @@ import type * as ReadBuildIdentityModule from '../read-build-identity';
  */
 
 /** What is stated where the build could not be read at all. */
-const NOTHING_READ: BuildIdentity = { versionCode: null, commit: null };
+const NOTHING_READ: BuildIdentity = { version: null, versionCode: null, commit: null };
 
 /**
- * The installed copy's version code and commit, or two nulls.
+ * What the installed copy says about itself, or nulls throughout.
  *
  * @returns What the phone says about itself, and never a throw.
  */

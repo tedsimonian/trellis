@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { SignOutOutcome } from '../sign-out';
+import { SIGN_IN_STAYED } from './copy';
 import { UNKNOWN_REASON, performRemoval, type RemovalSteps } from './write';
 
 /**
@@ -70,7 +71,7 @@ describe('each of the four callers', () => {
     ] as const) {
       const made: Made = { calls: [] };
       const outcome = await performRemoval(stepsThatWork(made), removal, ON);
-      expect(outcome).toStrictEqual({ kind: 'removed' });
+      expect(outcome).toStrictEqual({ kind: 'removed', note: null });
       expect(made.calls).toStrictEqual(expected);
     }
   });
@@ -94,19 +95,16 @@ describe('deleting the account', () => {
       { kind: 'account' },
       ON,
     );
-    expect(outcome).toStrictEqual({
-      kind: 'failed',
-      failure: 'nothing_happened',
-      reason: 'permission denied',
-    });
+    expect(outcome).toStrictEqual({ kind: 'failed', reason: 'permission denied' });
     expect(made.calls).toStrictEqual(['purge']);
   });
 
-  it('says the sign-in stayed rather than reporting a deletion', async () => {
+  it('finishes the act where the sign-in stayed, and says so rather than reporting a clean deletion', async () => {
     // The captain's ruling of 25 August 2026 is that a deletion leaves nothing,
-    // the sign-in identity included. A purge that landed and an identity that
-    // did not is half of that, and reporting it as done would put the gardener
-    // on the sign-in screen able to sign straight back in.
+    // the sign-in identity included, so this is not reported as a clean one. It
+    // is still finished: by this point the account has gone, so the session
+    // belongs to nobody and leaving it standing would put the gardener in front
+    // of a control that cannot work. What is left over travels as a note.
     const made: Made = { calls: [] };
     const steps: RemovalSteps = {
       ...stepsThatWork(made),
@@ -119,11 +117,10 @@ describe('deleting the account', () => {
     const outcome = await performRemoval(steps, { kind: 'account' }, ON);
 
     expect(outcome).toStrictEqual({
-      kind: 'failed',
-      failure: 'the_sign_in_stayed',
-      reason: 'The platform kept it.',
+      kind: 'removed',
+      note: { sentence: SIGN_IN_STAYED, reason: 'The platform kept it.' },
     });
-    expect(made.calls).toStrictEqual(['purge', 'identity']);
+    expect(made.calls).toStrictEqual(THE_WHOLE_ACT);
   });
 
   it('is removed even where the sign-out afterwards had something to report', async () => {
@@ -138,7 +135,10 @@ describe('deleting the account', () => {
         return Promise.resolve({ kind: 'signed-out', note: 'The Google account stayed.' });
       },
     };
-    expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({ kind: 'removed' });
+    expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
+      kind: 'removed',
+      note: null,
+    });
   });
 
   it('lets this handset go even where the session itself refused', async () => {
@@ -156,7 +156,10 @@ describe('deleting the account', () => {
       },
     };
 
-    expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({ kind: 'removed' });
+    expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
+      kind: 'removed',
+      note: null,
+    });
     expect(made.calls).toStrictEqual(THE_WHOLE_ACT);
   });
 });
@@ -172,11 +175,7 @@ describe('a write that did not happen', () => {
       { kind: 'space', spaceId: 'back-beds' },
       ON,
     );
-    expect(refused).toStrictEqual({
-      kind: 'failed',
-      failure: 'nothing_happened',
-      reason: 'that is not yours',
-    });
+    expect(refused).toStrictEqual({ kind: 'failed', reason: 'that is not yours' });
 
     const thrown = await performRemoval(
       {
@@ -186,14 +185,10 @@ describe('a write that did not happen', () => {
       { kind: 'space', spaceId: 'back-beds' },
       ON,
     );
-    expect(thrown).toStrictEqual({
-      kind: 'failed',
-      failure: 'nothing_happened',
-      reason: 'Network request failed',
-    });
+    expect(thrown).toStrictEqual({ kind: 'failed', reason: 'Network request failed' });
   });
 
-  it('reports the sign-in stayed even where the engine could not be reached at all', async () => {
+  it('notes the sign-in stayed even where the engine could not be reached at all', async () => {
     // The same two ways of failing, on the call that has to say something
     // different: an engine that threw took no identity away, and the account it
     // was asked about has already gone.
@@ -207,11 +202,10 @@ describe('a write that did not happen', () => {
       ON,
     );
     expect(outcome).toStrictEqual({
-      kind: 'failed',
-      failure: 'the_sign_in_stayed',
-      reason: 'Network request failed',
+      kind: 'removed',
+      note: { sentence: SIGN_IN_STAYED, reason: 'Network request failed' },
     });
-    expect(made.calls).toStrictEqual(['purge']);
+    expect(made.calls).toStrictEqual(['purge', 'sign out', 'forget']);
   });
 
   it('has something to write in the log even where the client threw a bare value', async () => {
@@ -224,11 +218,7 @@ describe('a write that did not happen', () => {
       { kind: 'account' },
       ON,
     );
-    expect(outcome).toStrictEqual({
-      kind: 'failed',
-      failure: 'nothing_happened',
-      reason: UNKNOWN_REASON,
-    });
+    expect(outcome).toStrictEqual({ kind: 'failed', reason: UNKNOWN_REASON });
     expect(made.calls).toStrictEqual([]);
   });
 });

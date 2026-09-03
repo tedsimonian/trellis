@@ -104,6 +104,31 @@ export const WORDS_BY_KIND: Readonly<
 };
 
 /**
+ * What the field above the act asks for, where a caller asks for a typed name.
+ *
+ * **The phrase is passed in rather than written here**, because it is the act
+ * control's own label and the gardener is being asked to type the words on the
+ * button under the field. Written twice, the two could come apart, and the field
+ * would then ask for something no control on the screen names.
+ *
+ * It says why it is there as well as what to do, because a field that only said
+ * what to type would read as an obstacle rather than as the second lock the
+ * captain asked for on 3 September 2026: "This is to double make sure that
+ * account isn't deleted by accident."
+ *
+ * A local extension. `component-confirm-destructive.html` says in as many words
+ * that this screen has no typed name, so the field, its label and the shut act
+ * control are all staged in
+ * `docs/design-requests/2026-08-24-taking-something-out.md`.
+ *
+ * @param phrase - The words that have to be typed.
+ * @returns The label.
+ */
+export function typeToBeSure(phrase: string): string {
+  return `Type ${phrase} to be sure`;
+}
+
+/**
  * The failure card's heading.
  *
  * `component-states.html`'s *I could not save that* in this screen's verb, and
@@ -127,33 +152,35 @@ export function stillHereSentence(name: string): string {
 }
 
 /**
- * The heading where the account went and the sign-in identity did not.
+ * What the sign-in screen says where the account went and the sign-in identity
+ * did not.
  *
- * Its own heading rather than `COULD_NOT`, because something really was deleted
- * and *I could not delete that* would be the screen contradicting itself. It
- * names the half that is left, which is also the half the gardener can still do
- * something about.
+ * **It is said on the screen the gardener lands on, because by then this one has
+ * gone.** The act finishes either way: the account no longer exists, so the
+ * session is ended and this handset is let go of, and the confirmation screen is
+ * replaced by the sign-in screen before anybody could read a word on it. That is
+ * the hole `component-sign-out.html` names in a `rule no` and the same route
+ * `performSignOut` already carries its own note along; see
+ * `apps/app/src/sign-in/landing-note.ts`.
  *
- * A local extension. The confirmation card publishes one failure and this is a
- * second, staged in
- * `docs/design-requests/2026-08-25-deleting-an-account-takes-the-sign-in-too.md`.
- */
-export const COULD_NOT_FINISH = 'I could not delete your sign-in';
-
-/**
- * The body under it: what went, that it is not coming back, and what to do.
+ * **It offers no press, and that is the whole point of it.** It said *press
+ * again to finish it* until 3 September 2026, and on every build made before
+ * the engine address reached the build environments that press could not work:
+ * the call answered without a request leaving the phone, so pressing again
+ * answered the same way for as long as anybody was willing to press. The
+ * captain met exactly that. What is left to say is a fact rather than an offer.
  *
  * **It must not read as reassurance.** The other failure on this screen is good
- * news and this one is not: the gardener's garden really has gone, so the
- * sentence says so first and offers the press that finishes the job second.
- * Pressing again is safe, which is what makes the offer honest: `purge_profile`
- * deletes a row that has already gone without complaint, so a second run writes
- * nothing and asks for the sign-in again. See `removal/write.ts`.
+ * news and this one is not, so the sentence says what has gone first and what is
+ * still here second.
  *
- * The same extension as the heading above it.
+ * A local extension. The confirmation card publishes one failure and no landing
+ * note at all, and the sign-in card draws its band on the returning variant
+ * alone; all three are staged in
+ * `docs/design-requests/2026-08-25-deleting-an-account-takes-the-sign-in-too.md`.
  */
 export const SIGN_IN_STAYED =
-  'Everything in your account has gone and none of it comes back. Your sign-in is still here, so press again to finish it.';
+  'Everything in your account has gone and none of it comes back. Your sign-in is still here, and I could not take it away.';
 
 /**
  * The row on the account screen that opens this, and the line under it.

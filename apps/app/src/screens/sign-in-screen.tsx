@@ -204,8 +204,17 @@ export function SignInScreen({
         </ScrollView>
         <View style={[styles.foot, { paddingBottom: footPadding }]}>
           {/* Resting and the question mark, which is the band `component-states.html`
-              draws for a fact with no urgency in it. */}
-          {returning ? (
+              draws for a fact with no urgency in it.
+
+              The card gives the band to the returning variant alone, and a note
+              is the one thing that can put it on the other. Deleting an account
+              ends the session and clears the Google account on this phone in the
+              same act, so `hasPreviousSignIn` is false by the time this screen
+              mounts and the returning variant is not drawn; a band gated on that
+              alone would swallow the one sentence the app owes a gardener whose
+              account has gone and whose sign-in has not. So a note is drawn
+              wherever there is one. See `sign-in/landing-note.ts`. */}
+          {returning || landingNote !== null ? (
             <Band hue="rest" mark="question" sentence={landingNote ?? RETURNING_PROVIDER_LINE} />
           ) : null}
           {/* Above the control, because the control underneath is the retry the

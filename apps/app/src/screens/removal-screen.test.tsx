@@ -6,6 +6,7 @@ import { METRIC, seasonOf } from '../day/season.test-helper';
 import { RecordProvider } from '../record/provider';
 import { ACCOUNT_CLOSING, ASK_BY_KIND, ROW_NAME, WORDS_BY_KIND } from '../removal/copy';
 import type { Removal } from '../removal/ask';
+import { typedNameFor } from '../removal/typed-name';
 import { useRemoval } from '../removal/use-removal';
 import type { RemovalSteps } from '../removal/write';
 import { ThemeProvider } from '../theme';
@@ -207,6 +208,22 @@ async function press(label: string): Promise<void> {
   await user.press(screen.getByText(label));
 }
 
+/** What the account's own field is called, which is how it is found. */
+const TYPED = typedNameFor('account');
+
+/** Types into that field, the way a gardener does. */
+async function typeIntoTheField(value: string): Promise<void> {
+  if (TYPED === null) throw new Error('The account asks for a typed name.');
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText(TYPED.label), value);
+}
+
+/** Answers the account's field with exactly what the control under it says. */
+async function typeTheWords(): Promise<void> {
+  if (TYPED === null) throw new Error('The account asks for a typed name.');
+  await typeIntoTheField(TYPED.phrase);
+}
+
 beforeEach(() => {
   told = [];
   dropped = [];
@@ -263,6 +280,7 @@ describe('going through with it', () => {
 
   it('takes the account and the sign-in, then ends the session and lets this handset go', async () => {
     await confirming({ kind: 'account' });
+    await typeTheWords();
 
     await press(WORDS_BY_KIND.account.act);
 
@@ -316,5 +334,86 @@ describe('the account confirmation', () => {
 
     expect(screen.getByText(ROW_NAME.spaces)).toBeTruthy();
     expect(screen.getByText(ROW_NAME.plants)).toBeTruthy();
+  });
+});
+
+describe('typing the act back before the account goes', () => {
+  it('draws the field, naming the words on the control under it', async () => {
+    // The captain's own instruction of 3 September 2026, read off the rendered
+    // screen: a field, the words to put in it, and a control that waits.
+    await confirming({ kind: 'account' });
+
+    expect(TYPED).not.toBeNull();
+    expect(screen.getByLabelText(TYPED?.label ?? '')).toBeTruthy();
+    expect(screen.getByText(TYPED?.label ?? '')).toBeTruthy();
+  });
+
+  it.each([
+    ['a garden space', { kind: 'space', spaceId: SPACE_ID }],
+    ['a container', { kind: 'container', spaceId: SPACE_ID, containerId: 'back-raised-bed' }],
+    ['a plant', { kind: 'planting', spaceId: SPACE_ID, plantingId: 'planting-basil' }],
+  ] as const)('draws no field on %s, and leaves its act live', async (_name, removal) => {
+    await confirming(removal);
+
+    expect(screen.queryByLabelText(TYPED?.label ?? '')).toBeNull();
+    // The other half of the same claim: a caller with no field is not one whose
+    // act is shut for want of an answer nobody can give.
+    expect(screen.getByRole('button', { name: WORDS_BY_KIND[removal.kind].act })).toBeEnabled();
+  });
+
+  it('holds the act shut until the words match, and takes nothing while it is shut', async () => {
+    await confirming({ kind: 'account' });
+
+    // Drawn shut, which is what a gardener reads.
+    expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeDisabled();
+
+    // And refused, which is what makes it a property of the removal rather than
+    // of the control: pressing it with the field empty says nothing to the
+    // account and leaves the screen exactly where it was.
+    await press(WORDS_BY_KIND.account.act);
+    expect(told).toStrictEqual([]);
+    expect(closed).toBe(false);
+  });
+
+  it('will not take a partial answer, however close it is', async () => {
+    await confirming({ kind: 'account' });
+
+    await typeIntoTheField('Delete my');
+
+    expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeDisabled();
+    await press(WORDS_BY_KIND.account.act);
+    expect(told).toStrictEqual([]);
+  });
+
+  it('opens the act once the words are there', async () => {
+    await confirming({ kind: 'account' });
+
+    await typeTheWords();
+
+    expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeEnabled();
+    await press(WORDS_BY_KIND.account.act);
+    expect(told).toStrictEqual(['purge', 'identity', 'sign out', 'forget']);
+  });
+
+  it('forgives the capital a phone keyboard puts there by itself', async () => {
+    // The captain named this one: failing a gardener for what the keyboard did
+    // is a trap rather than a safeguard.
+    await confirming({ kind: 'account' });
+
+    await typeIntoTheField('DELETE MY ACCOUNT ');
+
+    expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeEnabled();
+  });
+
+  it('leaves the way back live the whole time, so nobody is held on the screen', async () => {
+    // The field gates the act and nothing else. A gardener who opened this row
+    // by accident is the reason it exists, and they must not have to type an
+    // account deletion to get off it.
+    await confirming({ kind: 'account' });
+
+    await press(WORDS_BY_KIND.account.wayBack);
+
+    expect(told).toStrictEqual([]);
+    expect(closed).toBe(true);
   });
 });

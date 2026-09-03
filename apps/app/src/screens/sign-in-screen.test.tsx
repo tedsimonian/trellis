@@ -5,6 +5,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { SignInOutcome } from '../google-auth';
+import { SIGN_IN_STAYED } from '../removal/copy';
 import {
   CONTINUE_WITH_GOOGLE,
   COULD_NOT_SIGN_YOU_IN,
@@ -518,5 +519,21 @@ describe('what a sign-out can leave behind for this screen', () => {
     await drawSignIn('light', true);
 
     expect(line(RETURNING_PROVIDER_LINE)).toBeTruthy();
+  });
+
+  it('says a deletion’s own note on the first run variant, where there is no returning phone left', async () => {
+    // The one case a band gated on `returning` alone would swallow whole.
+    // Deleting an account ends the session and clears the Google account on
+    // this phone in one act, so `hasPreviousSignIn` answers false by the time
+    // this screen mounts, and the sentence the product owes that gardener is
+    // the only thing there is to say. See `deleteAccount` in `removal/write.ts`.
+    await drawSignIn('light', false, neverAnswers, NO_INSETS, SIGN_IN_STAYED);
+
+    expect(line(SIGN_IN_STAYED)).toBeTruthy();
+    expect(screen.queryByText(RETURNING_PROVIDER_LINE)).toBeNull();
+    // Still the first run variant in every other respect, because that is what
+    // a phone with no account on it is.
+    expect(line(FIRST_RUN_TITLE)).toBeTruthy();
+    expect(line(FIRST_RUN_NOTE)).toBeTruthy();
   });
 });
