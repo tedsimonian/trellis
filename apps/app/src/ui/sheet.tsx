@@ -21,8 +21,8 @@ import { Pressable } from './pressable';
  * the gardener is looking at. Android's own back gesture reaches the same
  * handler, so nothing is trapped.
  *
- * The shell is one component rather than one per sheet, because three copies of
- * a scrim and a raised box is how three sheets come to be dimmed to three
+ * The shell is one component rather than one per sheet, because a copy of a
+ * scrim and a raised box per sheet is how sheets come to be dimmed to different
  * depths. The season sheet keeps its own surface, and only its own: it measures
  * its height and animates its arrival by hand, which is a behaviour rather than
  * a drawing, and folding that into this shell would put an animation nobody

@@ -6,6 +6,7 @@ import { FAILED_HEADING, TRY_AGAIN } from '../day/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { drawn, styleOf } from '../ui/drawn.test-helper';
 import {
+  CLOSE_AND_KEEP_THE_HOUR,
   FROST_WARNINGS_ONLY,
   HOW_I_REACH_YOU,
   HOW_OFTEN_SHOULD_I_WRITE,
@@ -117,7 +118,7 @@ const BACK = 'Back';
  * the row that opens this screen is itself held back until then, so on a phone
  * the screen can only ever mount with the gardener's own answer already in hand.
  * That matters to the list of hours, which takes the hour that stands once, when
- * it is built. See `HourList` and `reachRows` in `you-screen.tsx`.
+ * the sheet holding it is opened. See `reachRows` in `you-screen.tsx`.
  */
 function Screen(): React.JSX.Element | null {
   const reach = useReach();
@@ -167,6 +168,36 @@ const FIRST_HOUR = CHOOSABLE_HOURS[0] ?? 0;
 const SECOND_HOUR = CHOOSABLE_HOURS[1] ?? 0;
 const LAST_HOUR = CHOOSABLE_HOURS.at(-1) ?? 0;
 
+/**
+ * What a screen reader hears in place of the row that states the hour.
+ *
+ * `PickRow` reads its name and its caption out as one phrase, so that row and
+ * the row for the same hour inside the sheet it opens carry two different
+ * names. That is what lets each case below say which of the two it means, while
+ * the sheet is up and both are in the tree.
+ *
+ * @param hour - The hour the row states.
+ * @returns The row's own name.
+ */
+function hourRow(hour: number): string {
+  return `${hourLabel(hour)}, ${WHEN_IT_ARRIVES}`;
+}
+
+/**
+ * Opens the list of hours from the row that states the standing one.
+ *
+ * @param standing - The hour on the account, which is what the row states.
+ */
+async function openTheHours(standing: number): Promise<void> {
+  await userEvent.press(screen.getByRole('button', { name: hourRow(standing) }));
+}
+
+/**
+ * How many surfaces ask when the message arrives while the sheet is up: the row
+ * at rest, and the sheet answering it.
+ */
+const THE_ROW_AND_THE_SHEET = 2;
+
 beforeEach(() => {
   account.held = ACCOUNT_DEFAULT_REACH;
   account.refuses = false;
@@ -214,14 +245,27 @@ describe.each(SCHEMES)('the shape the card draws, in %s', (scheme) => {
   });
 });
 
-describe('the hour, which is a list and not fourteen controls', () => {
+describe('the hour, which is one row and a list behind it', () => {
+  it('states the hour that stands, and draws no list until it is asked for', async () => {
+    account.held = { enabled: true, hourLocal: FIRST_HOUR };
+    await draw();
+
+    // The captain's playtest of 3 September 2026: fourteen rows under the two
+    // answers made the list the tallest thing on a screen whose question is
+    // asked above it, so the screen states the hour and holds the rest back.
+    expect(screen.getByRole('button', { name: hourRow(FIRST_HOUR) })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: hourLabel(SECOND_HOUR) })).toBeNull();
+    expect(screen.queryByText(hourBoundLine(CHOOSABLE_HOURS))).toBeNull();
+  });
+
   it('draws each hour as a row rather than as a control of its own', async () => {
     await draw();
+    await openTheHours(FIRST_HOUR);
 
     // The card refuses the other reading by name: fourteen 56dp boxes each
     // carrying a 2dp boundary "reads as fourteen decisions rather than as one
     // list". A row carries a hairline between it and the row above and nothing
-    // around it, which the two answers above it do carry.
+    // around it, which the two answers behind the sheet do carry.
     const row = screen.getByRole('button', { name: hourLabel(FIRST_HOUR) });
     const answer = screen.getByRole('button', { name: FROST_WARNINGS_ONLY });
 
@@ -230,10 +274,14 @@ describe('the hour, which is a list and not fourteen controls', () => {
     expect(styleOf(row)['minHeight']).toBe(tokens.touch.control);
   });
 
-  it('says where the list stops, so it does not read as one that failed to load', async () => {
+  it('asks the question again over the list, and says where the list stops', async () => {
     await draw();
+    await openTheHours(FIRST_HOUR);
 
-    expect(screen.getByText(WHEN_IT_ARRIVES)).toBeTruthy();
+    // The row asks it at rest and the sheet asks it while it is being answered,
+    // and the bound is said rather than hidden, so a list that stops at 20:00
+    // does not read as one that failed to load the rest.
+    expect(screen.getAllByText(WHEN_IT_ARRIVES)).toHaveLength(THE_ROW_AND_THE_SHEET);
     expect(screen.getByText(hourBoundLine(CHOOSABLE_HOURS))).toBeTruthy();
   });
 
@@ -244,6 +292,7 @@ describe('the hour, which is a list and not fourteen controls', () => {
     // last hour of the day drawn is the proof.
     account.held = { enabled: true, hourLocal: LAST_HOUR };
     await draw();
+    await openTheHours(LAST_HOUR);
 
     expect(screen.getByRole('button', { name: hourLabel(LAST_HOUR) })).toBeTruthy();
   });
@@ -251,6 +300,7 @@ describe('the hour, which is a list and not fourteen controls', () => {
   it('marks the hour that stands with a fill and a tick, and announces it', async () => {
     account.held = { enabled: true, hourLocal: FIRST_HOUR };
     await draw();
+    await openTheHours(FIRST_HOUR);
 
     const standing = screen.getByRole('button', { name: hourLabel(FIRST_HOUR) });
     const other = screen.getByRole('button', { name: hourLabel(SECOND_HOUR) });
@@ -262,14 +312,27 @@ describe('the hour, which is a list and not fourteen controls', () => {
     expect(other.props['accessibilityState']).toMatchObject({ selected: false });
   });
 
+  it('goes away by its scrim, which is named by what pressing it does', async () => {
+    await draw();
+    await openTheHours(FIRST_HOUR);
+
+    await userEvent.press(screen.getByRole('button', { name: CLOSE_AND_KEEP_THE_HOUR }));
+
+    // No sheet in this product carries a close control, so the scrim's own name
+    // is the whole of what a gardener who cannot see the sheet edge is told,
+    // and leaving by it settles nothing.
+    expect(screen.queryByRole('button', { name: hourLabel(SECOND_HOUR) })).toBeNull();
+    expect(account.writes).toHaveLength(0);
+  });
+
   it('offers no hour at all with the daily message off', async () => {
-    account.held = { enabled: false, hourLocal: 7 };
+    account.held = { enabled: false, hourLocal: FIRST_HOUR };
     await draw();
 
     // The hour is a detail of one of the two answers rather than a second
     // question, so with that answer gone there is nothing to ask.
     expect(screen.queryByText(WHEN_IT_ARRIVES)).toBeNull();
-    expect(screen.queryByRole('button', { name: hourLabel(FIRST_HOUR) })).toBeNull();
+    expect(screen.queryByRole('button', { name: hourRow(FIRST_HOUR) })).toBeNull();
   });
 });
 
@@ -304,6 +367,7 @@ describe('what a press does, which is the whole act', () => {
 
   it('moves the hour on the account, and that survives a restart too', async () => {
     await draw();
+    await openTheHours(FIRST_HOUR);
 
     await userEvent.press(screen.getByRole('button', { name: hourLabel(SECOND_HOUR) }));
     await waitFor(() => {
@@ -311,10 +375,11 @@ describe('what a press does, which is the whole act', () => {
     });
 
     expect(account.writes.at(0)).toStrictEqual({ enabled: true, hourLocal: SECOND_HOUR });
+    // One press is the whole act: the sheet is spent by it, and the row behind
+    // it states the answer, which is the receipt the card asks for.
+    expect(screen.queryByRole('button', { name: CLOSE_AND_KEEP_THE_HOUR })).toBeNull();
     await restart();
-    expect(
-      screen.getByRole('button', { name: hourLabel(SECOND_HOUR) }).props['accessibilityState'],
-    ).toMatchObject({ selected: true });
+    expect(screen.getByRole('button', { name: hourRow(SECOND_HOUR) })).toBeTruthy();
   });
 });
 
@@ -410,6 +475,7 @@ describe('when the phone will let nothing through', () => {
     // "Both answers and all fourteen hours still press and still store... an
     // hour chosen here is the hour the message arrives at on the day
     // notifications come back on."
+    await openTheHours(FIRST_HOUR);
     await userEvent.press(screen.getByRole('button', { name: hourLabel(SECOND_HOUR) }));
 
     await waitFor(() => {

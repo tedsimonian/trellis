@@ -1,63 +1,44 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import type { UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { deviceDateOf } from '../day/calendar';
 import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { useFootPadding } from '../ui/screen-edges';
-import { Disclosure, OutlineButton } from '../ui/controls';
-import { FiguresTable } from '../ui/figures-table';
-import { Band } from '../ui/band';
+import { OutlineButton } from '../ui/controls';
 import { FailureCard } from '../ui/statements';
-import { useClock } from '../use-clock';
 import type { AccountCity } from '../you/city';
 import { FAILED_HEADING } from '../day/copy';
-import {
-  BACK_TO_YOU,
-  CHANGE_MY_CITY,
-  HIDE_WHERE_THESE_COME_FROM,
-  PLACE_TITLE,
-  WHAT_THE_RECORD_SAYS,
-  WHERE_THESE_COME_FROM,
-  couldNotSaveCity,
-} from '../you/copy';
+import { BACK_TO_YOU, CHANGE_MY_CITY, PLACE_TITLE, couldNotSaveCity } from '../you/copy';
 import { placeDetail, type PlaceDetail } from '../you/place';
 
 /**
- * The city screen: which city a new bed is planned against, where the zone and
- * the frost date came from, and the way to change the city.
+ * The city screen: which city a new bed is planned against, the zone it is in,
+ * and the way to change the city.
  *
- * The You tab states two of these figures on one row, and a gardener who taps
- * that row is asking the question the row cannot answer on its own: says who?
- * So this screen states the place the numbers belong to, the map the zone came
- * off, the whole of both frost bands rather than only their medians, and the
- * note the derivation wrote down about how it counted them.
+ * **It states two things and offers one control**, on the captain's playtest of
+ * 3 September 2026. It used to state what a city is for, which map named the
+ * zone, the whole of both frost bands, the note the derivation wrote down, the
+ * terrain guard's own caution and a disclosure naming where the figures were
+ * read from, and the captain called every one of those unnecessary. So the
+ * screen keeps the city, the zone as a bare figure, and the control, and the
+ * sentence that used to sit under the control went with the rest: the captain
+ * asked for the control rather than for prose around it.
  *
  * **It corrects as well as states, as of 24 August 2026.** Setting up promises
  * "Wrong city? You can change it any time" and nothing anywhere kept that
  * promise, so this screen carries the control `screens-your-city.html` draws.
  * What a change reaches is the captain's own decision: a new bed and no bed that
- * already stands, which is why the sentence at the foot is read before the
- * control is pressed and why nothing is confirmed afterwards.
+ * already stands.
  *
  * **It is drawn from the city and not from the garden.** `you/city.ts` answers
  * which city that is: the place the garden is in until a gardener changes it,
  * and the place they chose from then on.
  *
- * **It leads with the city, in the serif at `displayHeader`, with what that city
- * is for straight under it.** That is the card's own arrangement, and it is the
- * same three facts onboarding's give-back hands over, so a gardener meets them
- * a second time in an order they have already read. The table under it is the
- * design system's `table.data`: the one place in this product a figure is stated
- * on its own rather than inside a sentence.
- *
- * **The terrain guard is said here or nowhere.** `guardFrostDates` pulls the
- * planting window in at both ends where a cell's own two hardiness figures
- * disagree, and until now the app computed that warning and drew it on no
- * surface at all. It belongs beside the dates it is about, in the tone
- * `component-states.html` gives a figure the product is less sure of than usual.
+ * **It leads with the city, in the serif at `displayHeader`.** That is the
+ * card's own arrangement, and it is the first of the three facts onboarding's
+ * give-back hands over, so a gardener meets it a second time in an order they
+ * have already read.
  */
 
 function createStyles(scheme: ColorScheme) {
@@ -86,46 +67,16 @@ function createStyles(scheme: ColorScheme) {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
     },
-    // A panel title, at the step the task detail view and the Garden tab already
-    // set one: a legend over a block, muted, never a heading that competes with
-    // the screen's own.
-    panelTitle: {
-      ...textStyle('labelSmall'),
-      color: color('text.muted', scheme),
-      marginTop: tokens.space.xs,
-    },
-    // What changing the city would and would not do, at the foot of the screen.
-    // `screens-your-city.html` puts it under the control rather than over it:
-    // it is read before the control is pressed, and it is what the screen offers
-    // instead of a confirmation.
-    foot: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
-    },
     // The city itself, in the serif, at the step the card sets it. It is the
-    // subject of the screen: everything under it is true because a new bed would
+    // subject of the screen: the zone under it is true because a new bed would
     // be planned here and nowhere else.
     place: {
       ...textStyle('displayHeader'),
       color: color('text.primary', scheme),
     },
-    // What the city is for, straight under it, which is the card's own line at
-    // its own step.
-    what: {
-      ...textStyle('bodyLarge'),
-      color: color('text.secondary', scheme),
-      marginTop: tokens.space['2xs'],
-    },
-    // Which map named the zone, under it, in the ink a sentence explaining a
-    // fact above it takes.
-    zoneFrom: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
-      marginTop: tokens.space['2xs'],
-    },
     // The zone, at the step the account screen states its one fact at. It is a
-    // heading over the table rather than the screen's subject, which is why it
-    // is not the serif.
+    // fact under the city rather than the screen's subject, which is why it is
+    // not the serif.
     zoneLabel: {
       ...textStyle('titleMedium'),
       color: color('text.primary', scheme),
@@ -159,26 +110,8 @@ function PlaceBody({
     <View style={styles.body}>
       <View>
         <Text style={styles.place}>{detail.where}</Text>
-        <Text style={styles.what}>{detail.what}</Text>
-      </View>
-      <View>
         <Text style={styles.zoneLabel}>{detail.zone}</Text>
-        <Text style={styles.zoneFrom}>{detail.zoneFrom}</Text>
       </View>
-      <View>
-        <Text style={styles.panelTitle}>{WHAT_THE_RECORD_SAYS}</Text>
-        <FiguresTable columns="nameLed" rows={detail.figures} />
-      </View>
-      {/* Due and the alert, which is the hue and the mark `component-states.html`
-          gives a caution about how certain a figure the product is already showing
-          really is. A number the gardener will act on, which the product knows
-          less about than usual, has to say so where the number is. */}
-      {detail.warning === null ? null : <Band hue="due" mark="alert" sentence={detail.warning} />}
-      <Disclosure
-        closed={WHERE_THESE_COME_FROM}
-        open={HIDE_WHERE_THESE_COME_FROM}
-        text={detail.sourceNote}
-      />
       {/* Over the control and never under it, because that control is the retry
           it offers, and with none of its own for the same reason. The city above
           it has not moved, because nothing is stated until it is stored. */}
@@ -187,7 +120,6 @@ function PlaceBody({
           this is a way out of the screen rather than the thing the screen exists
           to state, and the statement above it is what the gardener came for. */}
       <OutlineButton label={CHANGE_MY_CITY} onPress={onChange} />
-      <Text style={styles.foot}>{detail.foot}</Text>
     </View>
   );
 }
@@ -195,18 +127,11 @@ function PlaceBody({
 /**
  * The city screen.
  *
- * The clock is read here, at the edge, because the two frost bands are day
- * numbers and have to be placed into the year being lived through. Everything
- * downstream of `placeDetail` takes the day as an argument.
- *
- * The city and the count of beds are handed in rather than read here, because
- * one is the account's answer and the other is the garden's, and the route above
- * already holds both. The foot sentence is a claim about the two together.
+ * Nothing here reads the clock any more: both figures are the city's own, and
+ * neither is a day of the year that has to be placed into the year being lived
+ * through.
  *
  * @param props.city - The city a new bed is planned against.
- * @param props.beds - How many spaces the gardener has.
- * @param props.units - The gardener's two unit settings, which every figure is
- *        written in.
  * @param props.saveFailed - Whether the last change could not be kept, which is
  *        the one thing this screen says that is not read off the record.
  * @param props.onBack - The way back to the You tab.
@@ -215,21 +140,16 @@ function PlaceBody({
  */
 export function PlaceScreen({
   city,
-  beds,
-  units,
   saveFailed,
   onBack,
   onChange,
 }: {
   readonly city: AccountCity;
-  readonly beds: number;
-  readonly units: UnitPreferences;
   readonly saveFailed: boolean;
   readonly onBack: () => void;
   readonly onChange: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
-  const today = deviceDateOf(useClock());
   const footPadding = useFootPadding(tokens.space.md);
 
   return (
@@ -238,7 +158,7 @@ export function PlaceScreen({
         <BackBar backLabel={BACK_TO_YOU} onBack={onBack} title={PLACE_TITLE} />
         <ScrollView contentContainerStyle={[styles.list, { paddingBottom: footPadding }]}>
           <PlaceBody
-            detail={placeDetail(city, today, units, beds)}
+            detail={placeDetail(city)}
             failure={saveFailed ? couldNotSaveCity(city.location.label) : null}
             onChange={onChange}
           />

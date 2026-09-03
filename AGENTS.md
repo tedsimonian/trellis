@@ -1183,17 +1183,19 @@ Nothing caught it, because the frozen picture of it scored 0.998 and the compari
 `component-surfaces.html` states the question and the four tests: under `Your garden` the answer changes what the product plans, under `How I reach you` it changes what leaves the server, under `How I show it` it changes only how a stored figure is drawn and never what is stored or planned, and under `Your account` it is about the account rather than about the garden.
 There were three until 22 August 2026 and the third was called `The app`, which grouped by neither subject nor consequence: no question asked of a new setting would have kept a row out of it, and the notices had already landed there.
 `apps/app/src/screens/you-screen.tsx` draws them and `apps/app/src/you/copy.ts` names them.
-A group whose rows all wait on one read is drawn whole or not at all, because a heading over nothing reads as a screen that failed to load; `Your garden` is the exception and says why in the code, since its first two rows come off a season already on the device.
+A group whose rows all wait on one read is drawn whole or not at all, because a heading over nothing reads as a screen that failed to load; `Your garden` is the exception and says why in the code, since its first row comes off a season already on the device.
 
 **A licence document answers nothing, so the notices left that list.**
 They are read on the Account screen, under the block that names the build they are a property of, which is why `NoticesRoute` in `navigation.tsx` goes back to `Account` rather than to `You`.
 `component-sign-out.html` leaves that screen open to growing, and this is the first thing it grew.
 
 **Two rows the card had always drawn were built with the regrouping**, so the list was reordered once rather than twice.
-The weekly time budget is the third row under `Your garden`: it opens setting up's step 6 with the counter taken off, in `apps/app/src/screens/time-budget-screen.tsx`, and every string on it is imported from `onboarding/copy.ts` rather than written again.
+The weekly time budget is the second row under `Your garden`: it opens setting up's step 6 with the counter taken off, in `apps/app/src/screens/time-budget-screen.tsx`, and every string on it is imported from `onboarding/copy.ts` rather than written again.
 `set_time_budget` in `0034_a_week_can_be_changed.sql` is the write, through `apps/app/src/you/use-time-budget.ts`, which rolls the band back when the account refuses it for the reason the daily message does.
 Until then `create_garden` was the only writer and the answer given at setting up was the answer a gardener had for good.
-Bright light is the second row under `How I show it`, and `foundations-dark-theme.html` owns it: `apps/app/src/bright-light.ts` is the pure half, `apps/app/src/ambient-scheme.ts`'s `allowedOverride` is what the answer gates, and it gates the override rather than the sensor, so saying yes again is settled by the light the gardener is standing in.
+Bright light was the second row under `How I show it` and it is gone, on the captain's playtest of 3 September 2026: "no one knows what that is and it's hard to understand", and a setting whose subject a gardener cannot name is a setting they cannot answer.
+`apps/app/src/bright-light.ts` went with it, along with `allowedOverride` in `apps/app/src/ambient-scheme.ts`, which is the only thing that answer ever gated, and `BRIGHT_LIGHT_KEY` in `device-keys.ts`.
+**Nothing else in `ambient-scheme.ts` moved, and that is the whole of the care this removal needed**: the two ceilings, both readings and `resolveScheme` are `foundations-dark-theme.html`'s own rule that theme is a condition rather than a preference, so what the answer used to hold back now runs for every gardener and a dark screen is still never drawn into sunlight.
 The one-time band that card also draws, said on the day the first time the light overrules somebody, is **not built**; it is a slot on the day's band stack and a stored date that moves one way, and it is queued work rather than a decision.
 
 **A gardener can change their city, and what a change reaches is a new bed and nothing else.**
@@ -1259,7 +1261,11 @@ The last garden space is refused rather than deleted, because a season names at 
 
 **The daily message is answered on its own screen, and both answers live on the account.**
 `screens-daily-message.html` governs it, `apps/app/src/screens/daily-message-screen.tsx` draws it, and `apps/app/src/you/copy.ts` holds every word.
-Two answers and no toggle: a two-answer choice control for the state, and a `FlatList` of fourteen `PickRow` hours opened on the one that stands, which the card refuses to draw as fourteen buttons.
+Two answers and no toggle: a two-answer choice control for the state, and one row stating the hour that stands, which opens the sheet `apps/app/src/ui/hour-picker.tsx` draws.
+**The hours were fourteen rows on the screen itself until 3 September 2026**, when the captain's playtest called that list a waste of the screen and asked for a dropdown instead.
+The list inside the sheet is the card's own, unchanged, because the card's reasoning against fourteen buttons was never about where the list stood: it still opens on the hour that stands, and it still says where it stops rather than reading as a list that failed to load the rest.
+The card draws the list on the screen and argues for that arrangement in its own words, so the departure is staged in `docs/design-requests/2026-09-04-where-the-list-of-hours-belongs.md` rather than left silent.
+`CLOSE_AND_KEEP_THE_HOUR` is that sheet's scrim, marked as an extension where it is written; see "So every scrim carries a name".
 `set_digest_preference` is the write, through `apps/app/src/you/use-reach.ts`, which rolls the answer back when the account refuses it, because nothing is marked until it is stored and the answers are themselves the retry.
 So the failure card carries no control, which is what the card says.
 
@@ -1269,7 +1275,7 @@ Anything other than `granted` is the refused state and nothing branches on `canA
 It changes three surfaces: the refused notice and the way out of it on the daily-message screen, the promise sentence over the hours, and a third thing for the You tab's row to say.
 
 **Every key the app writes on the device is declared in `apps/app/src/device-keys.ts`, with an owner.**
-A `gardener` key holds something one person told the product and is cleared by the third act of `performSignOut`; a `handset` key describes this phone and survives, which today is the theme choice and the bright-light answer beside it.
+A `gardener` key holds something one person told the product and is cleared by the third act of `performSignOut`; a `handset` key describes this phone and survives, which today is the theme choice and the name this installation is measured under.
 The two unit settings are a gardener key, and what is under it is a copy of the account's own answer rather than the answer itself; see "The two unit settings live on the account".
 A store takes its key from that module rather than naming one, and `device-keys.test.ts` reads the app's own source to prove it: a key literal anywhere else, or an `AsyncStorage` call passing something the registry has not classified, fails the build.
 Until the app can read a garden back out of the database, leaving a gardener key behind shows the next person to sign in the last person's garden and never offers them onboarding.
@@ -1312,7 +1318,8 @@ The technique behind a figure and the reason a job is being asked for now are tw
 
 **Three surfaces state a figure in the design system's `table.data`, and exactly one component draws it.**
 `apps/app/src/ui/figures-table.tsx` is that component and `apps/app/src/figures.ts` is the row it takes: a name, and an answer as runs, where a run is either a measurement or the words standing around one.
-The task detail view, the place screen and onboarding's read-back all write that row, and none of them draws a table.
+The task detail view, onboarding's read-back and the confirmation that takes something out all write that row, and none of them draws a table.
+The city screen was one of them until 3 September 2026, when the captain's playtest took both frost bands off it.
 The runs are what let one row say `1.5 m` **by** `1 m`, and the read-back had hand-rolled a second table until 2026-08-22 because the row could not say it: that copy drew no hairline under any row and halved the cell's padding, which made the card 55dp shorter than the drawing of it.
 **Every step of `table.data td`'s `padding: 8px 12px` belongs to the cell, and the row carries the hairline and nothing else.**
 `CELL_PADDING` in that component is the pair, `space.xs` above and below and `space.sm` at each end, so the 12 is spent twice between two neighbouring cells and once at each outer edge of the table.
@@ -1339,7 +1346,7 @@ The scrim is how the sheet goes away, because a button on the sheet would compet
 **So every scrim carries a name, because it is the only way off the sheet it covers.**
 `SheetSurface` in `apps/app/src/ui/sheet.tsx` takes `dismissLabel` as a required prop, so a sheet built on it cannot be added unlabelled, and the season sheet draws its own scrim and states one beside it.
 Each name says what pressing it does rather than what it is, and each is written locally and marked as an extension, because the design system states the scrim and publishes no name for it.
-`docs/design-requests/2026-08-22-naming-the-scrim.md` holds the three wordings, why one shared string is wrong on two of the three sheets, and what the system is being asked to settle.
+`docs/design-requests/2026-08-22-naming-the-scrim.md` holds the four wordings, why one shared string is wrong on three of the four sheets, and what the system is being asked to settle.
 
 **A row of the sheet speaks for the occurrence the gardener can still act on.**
 A watering job re-issued every morning is one row, not seven, and the occurrence it speaks for is the earliest one that is neither answered nor past its own window.
@@ -3214,6 +3221,7 @@ The derived frost dates are correct at every lowland location tested and 52 days
 `packages/climate/src/frost-confidence.ts` detects that from the cell's own two hardiness figures and pulls the planting window in at both ends.
 It runs where a cell is read, not where it is derived, so `data/climate` stays a measurement; apply it at every edge that plans against a cell.
 `docs/climate-validation.md` holds the evidence and the figures.
+**The margin reaches every gardener and the warning beside it reaches none of them today**, since the captain's playtest of 3 September 2026 took the city screen back to the city and its zone: `climateWarning` is still carried on the season and on the account's city and is still printed by `pnpm simulate`, and no surface in the app draws it until the design system says where one goes.
 
 **A container and its fill are two questions.**
 `containers.kind` says what the thing is and `containers.growing_medium` says what is in it, and the second is the one that kills plants.
@@ -3311,8 +3319,9 @@ The engine composes it with `formatIsoDate`, which keeps the UTC reading visible
 Three slots carry a date onto a card, `needed_by`, `planting_out_date` and `closed_on`, and twenty-five template lines state one; all three stated the raw key until 24 August 2026, which was four families of card and fourteen hardening-off mornings each reading "Planting out on about 2027-05-10".
 `packages/task-engine/src/dates-a-gardener-reads.test.ts` is the gate and it has two halves that do not cover each other: the catalogue sweep renders every template from the fixture slot values, which catches the next template line to state a date, and the walk runs the real generator over a spring, which proves the fixture is honest about what the generator writes.
 A slot value is never parsed back, so this is a form and not a contract: only `WEATHER_CLAUSE_SLOT` is read by name anywhere.
-**Two dates are deliberately still written as keys.**
-`window_closes_on` in `apps/engine/src/read/recent.ts` is model-facing rather than gardener-facing, and the Place screen's provenance line states the archive request's own range, which is a data-source disclosure a person would quote back to Open-Meteo rather than an instruction to a gardener.
+**One date is deliberately still written as a key.**
+`window_closes_on` in `apps/engine/src/read/recent.ts` is model-facing rather than gardener-facing, so no gardener ever reads it.
+The city screen's provenance line was the second of them and it went on 3 September 2026, with every other sentence in the app whose subject was where a figure came from.
 
 **A comparison made in one unit and stated in another has to allow for both roundings, and `depthSuffices` is the only one this product makes.**
 `apps/app/src/onboarding/depth.ts`, read by the shortlist's refusal, by the container the add-a-plant flow chooses, and by the read-back line under the size questions, so no two screens can disagree about the same bed.
@@ -3625,7 +3634,8 @@ South and the unasked reading are unmoved by it, because both really are where t
 **The band is one component and its mark is a property of the band, never of its hue.**
 `apps/app/src/ui/band.tsx` draws it and `apps/app/src/band.ts` holds the table of which hue and which mark each state takes.
 `scenario-add-space.html` states the whole component and bans one drawing by name: a coloured rectangle with no boundary and no mark is not this component, because two bands in the resting hue say entirely different things and the glyph is the only thing telling them apart at arm's length in the sun.
-The quiet strip's bands are the readers today, and the sign-in and place screens are the other two callers.
+The quiet strip's bands are the readers today, and the sign-in and change-city screens are the others.
+The city screen was one until 3 September 2026, when the terrain guard came off it with everything else the captain called unnecessary there.
 
 **A glyph in a flex row must be given a box of its own size, because on the web it shrinks.**
 `react-native-svg` draws a bare `<svg>` on the web, which is a flex item with the CSS default of shrinking, so on a band whose sentence wraps the mark came out 10dp against the 20dp the system states; measured 2026-08-17.
@@ -3703,7 +3713,8 @@ Reach is spent only where it does not collide: the chip takes it top and bottom 
 **A mark that promises a destination is drawn only where the destination exists.**
 The captain settled it on 2026-08-12, drawing the You screen: a chevron on a row, or an arrow after a counted line, says the thing is a way through, and a mark on a row that leads nowhere is a control that does not behave.
 So the mark follows the handler rather than the shape, and a row or a line with no handler is drawn as a statement in the same box, with the same type and the same hairline, and is not a control at all.
-The same rule reaches the words on a row, not only the mark: the row counting the spaces on the You tab and the one control on a quiet day both promised a surface that does not exist, and both now say what they actually do, which is open the garden.
+The same rule reaches the words on a row, not only the mark: the one control on a quiet day promised a surface that does not exist, and it now says what it actually does, which is open the garden.
+The row counting the spaces on the You tab was corrected the same way and then went altogether, on the captain's playtest of 3 September 2026: "it just takes you to garden spaces", and a settings row whose whole act is opening a tab that is already one press away is a row that answers nothing.
 `scenario-quiet-day.html` is where that wording comes from; it draws the same control as "Look at the back beds" and calls it "one quiet way in to the garden".
 `CountedLine` in `apps/app/src/ui/controls.tsx` and `PickRow` in `apps/app/src/ui/pick-row.tsx` are both built that way, and each row that is waiting on a surface carries a one-line comment saying which one.
 The mark comes back with the destination and nothing else about the row changes.
@@ -3732,7 +3743,7 @@ That is also why `useScheme()` lags `useTheme().scheme` for 100 ms, and why the 
 
 **One part of the theme card is still not built**: the one-time band said on the day the first time the light overrules a setting.
 It is a slot on the day's band stack and a stored value that moves one way, never to told and back, and the card writes its sentence out.
-The switch that turns the behaviour off is the **Bright light** row, built on 22 August 2026; see "Two rows the card had always drawn".
+Nothing turns the behaviour off any more: the **Bright light** row was built on 22 August 2026 and removed on 3 September 2026, so the light rule runs for every gardener; see "Two rows the card had always drawn".
 The sensor sampling interval in `ambient-light.ts` is a local number: the system states no sampling rate, and the constant says what it was reasoned from.
 
 ## Motion

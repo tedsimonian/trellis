@@ -43,7 +43,7 @@ import type { ColorScheme } from '@trellis/design-tokens';
  * condition the decision was recorded with: hiding the bar takes the system
  * back control away, and on three-button navigation those buttons were the only
  * visible one. The tab bar, every pushed screen's back control, the onboarding
- * frame's chevron and the scrim over both sheets are all drawn by this product
+ * frame's chevron and the scrim over every sheet are all drawn by this product
  * and none of them was ever the system's.
  *
  * The insets go to nothing while the bars are hidden and come back while they

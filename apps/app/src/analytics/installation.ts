@@ -16,7 +16,7 @@
  * deleted along with an account is a record that was joined to that account, and
  * an identity that is cleared when a person leaves is an identity whose lifetime
  * traces theirs. So the id sits on the other side of that line, in
- * `device-keys.ts`, beside the theme and the bright-light answer.
+ * `device-keys.ts`, beside the theme.
  *
  * **It is unique, and it is deliberately not a secret.** Nothing is authorised
  * by it. PostHog's project key ships inside every installed copy of this app, so

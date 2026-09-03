@@ -1,5 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FAILED_HEADING } from '../day/copy';
 import { notificationsAreOn } from '../notify/permission-watch';
@@ -9,6 +10,7 @@ import { textStyle, useThemed } from '../theme';
 import { BackControl } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton, OutlineButton } from '../ui/controls';
+import { HourPickerSheet } from '../ui/hour-picker';
 import { Question } from '../ui/onboarding';
 import { PickRow } from '../ui/pick-row';
 import { useFootPadding } from '../ui/screen-edges';
@@ -24,7 +26,6 @@ import {
   WHEN_IT_ARRIVES,
   couldNotSaveSentence,
   frostPromise,
-  hourBoundLine,
   hourLabel,
   messagesPerDayLine,
 } from '../you/copy';
@@ -49,11 +50,15 @@ import type { ReachHandle } from '../you/use-reach';
  * "A toggle would state one of the two answers and leave the gardener to work
  * out the other, and the other is the one that matters: the frost warning."
  *
- * **The hours are a list and not fourteen controls**, which is the line the card
- * draws between the two: "A choice control is for answers a gardener weighs
- * against each other. A list is for targets a gardener finds... nobody compares
- * nine in the morning against ten." So they are the shared row, `bg.sunken` and
- * a tick on the one that stands, and the bound is said rather than hidden.
+ * **The hour is one row that opens a sheet**, on the captain's playtest of
+ * 3 September 2026: the fourteen hours were drawn in place under the answers,
+ * which made the list the tallest thing on a screen whose question is asked
+ * above it, and the captain asked for a dropdown instead. So the row states the
+ * hour that stands and `ui/hour-picker.tsx` is what it opens. The list inside
+ * that sheet is the card's own, unchanged: it is a list rather than fourteen
+ * controls, because "a choice control is for answers a gardener weighs against
+ * each other. A list is for targets a gardener finds... nobody compares nine in
+ * the morning against ten", and the bound is still said rather than hidden.
  *
  * **One press is the whole act and there is no Save**, and nothing is announced
  * afterwards: the change shows on the row that opened this screen, which the
@@ -67,19 +72,6 @@ import type { ReachHandle } from '../you/use-reach';
  * pressed, "which moves a control out from under the thumb that just pressed
  * it".
  */
-
-/**
- * How tall one hour row is, in dp.
- *
- * `touch.control`, which is what `PickRow` sets as its own minimum and what
- * `.pickrow` draws. The row's content is one 23dp line inside 8dp of padding
- * and a hairline, so the minimum is what the row actually measures and the
- * figure is exact rather than an estimate.
- *
- * It is stated because `FlatList` cannot open on the hour that stands without
- * knowing where the rows are. See `HourList`.
- */
-const HOUR_ROW_HEIGHT = tokens.touch.control;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -105,13 +97,6 @@ function createStyles(scheme: ColorScheme) {
     block: {
       flex: 1,
     },
-    // Where the list of hours stops, and why. `bodyMedium` in the secondary ink,
-    // as the card draws it, with the 8dp it leaves over the first row.
-    bound: {
-      ...textStyle('bodyMedium'),
-      color: color('text.secondary', scheme),
-      paddingBottom: tokens.space.xs,
-    },
     // The card and the way out of it are one block, so the control takes the sm
     // step above it; the answers are another, so it takes the lg step below.
     // The card states that outright: "Three full-width 56dp boxes in a stack
@@ -122,16 +107,11 @@ function createStyles(scheme: ColorScheme) {
       paddingBottom: tokens.space.lg,
       paddingTop: tokens.space.sm,
     },
-    // The heading over the hours, at the same step and in the same ink `PickGroup`
-    // draws a group heading on the tab this screen hangs off.
-    //
-    // Flush with the answers rather than inset the 8dp `PickGroup` insets its
-    // own. That inset puts a heading a little left of the names it labels, and
-    // the card draws this one at `margin: 16px 0 4px`, which is no inset at all.
-    groupLabel: {
-      ...textStyle('labelSmall'),
-      color: color('text.muted', scheme),
-      paddingBottom: tokens.space['2xs'],
+    // The row that opens the hours. The 16 over it is the gap the card left over
+    // the heading this row replaces, so the block below the promise stands off
+    // it by the same step it always did.
+    hourRow: {
+      alignSelf: 'stretch',
       paddingTop: tokens.space.md,
     },
     // What sits above the answers, which is the question, and either card the
@@ -230,8 +210,9 @@ function RefusedNotice({
  * The question, whatever the screen has to say before the answers, and the
  * answers themselves.
  *
- * It is the list's header rather than a block above it because the hours are a
- * `FlatList` and the whole screen is one scroll: see `HourList`.
+ * The hour is not here, because it is a detail of one of these answers rather
+ * than a third one: the screen draws it under the promise, and only while the
+ * answer it belongs to stands.
  *
  * @param props.reach - The stored answer and the ways to change it.
  * @param props.notificationsOn - Whether the phone will let anything through.
@@ -286,93 +267,18 @@ function Answers({
         />
       </View>
       <Text style={styles.promise}>{frostPromise(notificationsOn)}</Text>
-      {enabled ? (
-        <>
-          <Text style={styles.groupLabel}>{WHEN_IT_ARRIVES}</Text>
-          <Text style={styles.bound}>{hourBoundLine(CHOOSABLE_HOURS)}</Text>
-        </>
-      ) : null}
     </>
   );
 }
 
 /**
- * The whole screen, drawn as one list so that it can open on the hour that
- * stands.
- *
- * The card asks for a `FlatList` of the hours with `initialScrollIndex` on that
- * hour, and gives the reason: "The list runs in clock order, which is the only
- * order an hour list can be in, so an hour late in the day sits below the fold.
- * Without that, a gardener who set 18:00 arrives at a screen whose answer is off
- * the bottom and reads the list as having no answer at all."
- *
- * **Everything above the hours is that list's header**, because React Native
- * refuses a virtualised list inside a scroll view of the same orientation and
- * the card draws one scrolling screen rather than a scrolling list under a fixed
- * block. `getItemLayout` therefore states each row's offset within the list's
- * own rows and not within the content: the header's height is not known until it
- * has been laid out, and by the time the initial scroll runs the row it is
- * aiming at has been measured for real, which is the offset the list uses.
- *
- * **The hour that stands is read before the list is built, and it has to be.**
- * `initialScrollIndex` is taken once, when the list is constructed. The row that
- * opens this screen is drawn only once the account has answered, so the hour is
- * already the gardener's own by the time anything here mounts; see `reachRows`
- * in `you-screen.tsx`.
- *
- * @param props.reach - The stored answer and the ways to change it.
- * @param props.notificationsOn - Whether the phone will let anything through.
- * @param props.onOpenSettings - The way through where it will not.
- * @returns The list.
- */
-function HourList({
-  reach,
-  notificationsOn,
-  onOpenSettings,
-}: {
-  readonly reach: ReachHandle;
-  readonly notificationsOn: boolean;
-  readonly onOpenSettings: () => void;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const footPadding = useFootPadding(tokens.space.md);
-  const { enabled, hourLocal } = reach.reach;
-  const hours = enabled ? CHOOSABLE_HOURS : [];
-  const standing = hours.indexOf(hourLocal);
-
-  return (
-    <FlatList
-      contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}
-      data={hours}
-      getItemLayout={(_, index) => ({
-        index,
-        length: HOUR_ROW_HEIGHT,
-        offset: HOUR_ROW_HEIGHT * index,
-      })}
-      // A gardener whose hour is the first one is already looking at it, and
-      // asking a list to scroll to its own head is what makes React Native warn
-      // about an index it has not measured.
-      initialScrollIndex={standing > 0 ? standing : undefined}
-      keyExtractor={(hour) => String(hour)}
-      ListHeaderComponent={
-        <Answers notificationsOn={notificationsOn} onOpenSettings={onOpenSettings} reach={reach} />
-      }
-      renderItem={({ item, index }) => (
-        <PickRow
-          divided={index > 0}
-          label={hourLabel(item)}
-          onPress={() => {
-            reach.setHour(item);
-          }}
-          selected={item === hourLocal}
-        />
-      )}
-    />
-  );
-}
-
-/**
  * The screen the daily-message row opens.
+ *
+ * The hour is one row rather than a list, and it is drawn only while the daily
+ * message is on, because with frost warnings only there is no hour to state.
+ * The row carries the hour that stands as its own name and the question as the
+ * sentence under it, which is the shape every answered row on the You tab takes,
+ * and it draws the chevron `PickRow` gives a row that opens something.
  *
  * @param props.reach - The stored answer and the ways to change it.
  * @param props.onBack - The way back to the You tab.
@@ -386,11 +292,14 @@ export function DailyMessageScreen({
   readonly onBack: () => void;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const footPadding = useFootPadding(tokens.space.md);
+  const [pickingHour, setPickingHour] = useState(false);
   // Read again every time the app comes back to the front rather than once on
   // mount, which the card asks for by name: leaving for the phone's own settings
   // and coming back is the whole of what the refused state asks the gardener to
   // do. See `notify/permission-watch.ts`.
   const notificationsOn = notificationsAreOn(useNotificationPermission());
+  const { enabled, hourLocal } = reach.reach;
 
   return (
     <View style={styles.page}>
@@ -398,14 +307,40 @@ export function DailyMessageScreen({
         <View style={styles.bar}>
           <BackControl label={BACK_TO_YOU} onPress={onBack} />
         </View>
-        <HourList
-          notificationsOn={notificationsOn}
-          onOpenSettings={() => {
-            void openNotificationSettings();
-          }}
-          reach={reach}
-        />
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: footPadding }]}>
+          <Answers
+            notificationsOn={notificationsOn}
+            onOpenSettings={() => {
+              void openNotificationSettings();
+            }}
+            reach={reach}
+          />
+          {enabled ? (
+            <View style={styles.hourRow}>
+              <PickRow
+                caption={WHEN_IT_ARRIVES}
+                label={hourLabel(hourLocal)}
+                onPress={() => {
+                  setPickingHour(true);
+                }}
+              />
+            </View>
+          ) : null}
+        </ScrollView>
       </ContentBlock>
+      {pickingHour ? (
+        <HourPickerSheet
+          hour={hourLocal}
+          hours={CHOOSABLE_HOURS}
+          onDismiss={() => {
+            setPickingHour(false);
+          }}
+          onPick={(hour) => {
+            reach.setHour(hour);
+            setPickingHour(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

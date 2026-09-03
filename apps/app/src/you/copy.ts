@@ -1,6 +1,5 @@
-import type { UnitPreferences, WeeklyTimeBudget, ZoneSource } from '@trellis/domain';
+import type { UnitPreferences, WeeklyTimeBudget } from '@trellis/domain';
 
-import type { BrightLightChoice } from '../bright-light';
 import { capitalised, countWord } from '../day/copy';
 import { settingValueLabel } from '../settings';
 import { MESSAGES_PER_DAY, type Reach } from './reach';
@@ -18,8 +17,7 @@ import { MESSAGES_PER_DAY, type Reach } from './reach';
  * than naming a control, which is what lets the screen be read and understood
  * without opening anything. Nothing here asks for anything, and nothing here is
  * a number the product chose: the zone and the frost date come off the climate
- * cell, the count of spaces off the garden, and the delivery hour off the
- * account.
+ * cell, and the delivery hour off the account.
  */
 
 /** The title in the app bar. */
@@ -49,28 +47,10 @@ export const HOW_I_REACH_YOU = 'How I reach you';
 export const HOW_I_SHOW_IT = 'How I show it';
 export const YOUR_ACCOUNT = 'Your account';
 
-/** The four rows under `How I show it`, in the order the design system draws them. */
+/** The three rows under `How I show it`, in the order the design system draws them. */
 export const THEME = 'Theme';
-export const BRIGHT_LIGHT = 'Bright light';
 export const MEASUREMENTS = 'Measurements';
 export const TEMPERATURE = 'Temperature';
-
-/**
- * The two answers the bright-light row states, in the order one press moves
- * between them.
- *
- * `foundations-dark-theme.html` writes both and owns them, and it is explicit
- * that this is a value like every other row here rather than a toggle: one
- * press moves it to the other answer, "which is the whole choice".
- *
- * A `Record` over the vocabulary rather than `settingValueLabel`, which every
- * other row on this group uses: these two answers are sentences about what the
- * app will do and not the vocabulary's own values with a capital letter.
- */
-export const BRIGHT_LIGHT_ANSWER: Readonly<Record<BrightLightChoice, string>> = {
-  switches_to_light: 'Switches to light',
-  keeps_your_theme: 'Keeps your theme',
-};
 
 /** The one row under `Your account`, whose sentence is the address signed in with. */
 export const ACCOUNT = 'Account';
@@ -113,40 +93,6 @@ export function zoneLine(zone: string): string {
 export function lastFrostLine(day: string): string {
   return `Last frost around ${day}`;
 }
-
-/**
- * How many spaces the garden has.
- *
- * Digits rather than a word, which is the same reading `gardenMeta` takes of the
- * same count: this is a label on a row and not a count inside a sentence, so the
- * prose rule that spells one to nine does not reach it.
- *
- * @param count - How many spaces the gardener has.
- * @returns The row's own heading.
- */
-export function spacesLine(count: number): string {
-  return `${String(count)} ${count === 1 ? 'space' : 'spaces'}`;
-}
-
-/**
- * What that row leads to, which is the Garden tab and what a gardener can do
- * there to a space.
- *
- * `component-surfaces.html` wrote it "Add, rename or archive a space", and it
- * did none of the three until 2026-08-13, when it became the day's own way in to
- * the garden instead: the row switches to the Garden tab, and a mark promising a
- * destination is drawn only where the destination exists. Adding a space landed
- * behind that tab and renaming landed with the naming card, so two of the three
- * verbs came back and archiving did not, because nothing in this product
- * archives anything.
- *
- * **The card took the third verb out itself on 24 August 2026**, and put resting
- * in its place: the captain answered the same question with two acts that do
- * exist, which are resting a bed and deleting one, and the card names resting as
- * "the one of the two a gardener reaches this row looking for". So the verb the
- * row was missing is back, and it names something a gardener can now reach.
- */
-export const SEE_THE_GARDEN = 'Add, rename or rest a space';
 
 /**
  * What the weekly time budget row leads to, under the answer that stands.
@@ -411,6 +357,20 @@ export function hourBoundLine(hours: readonly number[]): string {
 }
 
 /**
+ * What pressing the scrim over the list of hours does.
+ *
+ * **An extension to the design system, marked as one.** The system states the
+ * scrim and states that a sheet carries no close control, and it publishes no
+ * name for the scrim, so a screen reader would announce the only way off the
+ * sheet as an unnamed button. This wording is the act rather than the shape,
+ * and it is the count sheet's own sentence said about an hour: the sheet has no
+ * confirm, because pressing an hour is already the change, so leaving it keeps
+ * what it says rather than discarding anything. See
+ * `docs/design-requests/2026-08-22-naming-the-scrim.md`.
+ */
+export const CLOSE_AND_KEEP_THE_HOUR = 'Close and keep the hour';
+
+/**
  * The heading on the card a phone that will let nothing through puts up.
  *
  * The card: "The row's headline with the two words that make it findable. A
@@ -614,11 +574,10 @@ export function zoneAndFrostLine(zone: string, day: string): string {
  * then the control as the retry. The answer it names is the city the screen is
  * still drawing, which is the one a new bed is still planned against.
  *
- * The words after the verb are the screen's own line, "This is what I plan a new
- * bed against", so the sentence a gardener reads after a failure and the
- * sentence they read before it name the same thing. It is in the agent's own
- * first person for the same reason that line is: the planning is the product's,
- * where getting a message and reading a figure are the gardener's.
+ * The words after the verb are what that city is for, which is a bed nobody has
+ * described yet and nothing already standing. It is in the agent's own first
+ * person for that reason: the planning is the product's, where getting a
+ * message and reading a figure are the gardener's.
  *
  * **An extension, marked as one.** `screens-your-city.html` publishes six
  * strings and none of them is a failure, because the card's own React Native
@@ -641,43 +600,8 @@ export function couldNotSaveCity(city: string): string {
  */
 export const PLACE_TITLE = 'Your city';
 
-/**
- * What the city on this screen is for, under the city itself.
- *
- * The card's own line, and it is the whole of the captain's decision said to a
- * gardener: this answer reaches a bed that does not exist yet, and no bed that
- * does.
- */
-export const WHAT_A_CITY_PLANS = 'This is what I plan a new bed against.';
-
 /** The control that opens the location question, which the card gives the outline. */
 export const CHANGE_MY_CITY = 'Change my city';
-
-/**
- * What changing the city will and will not do, at the foot of the screen.
- *
- * The card publishes it as "Your 5 beds are planned against Minneapolis, and
- * they keep it whatever you change this to. Each one says which city it is on
- * its own screen", and it is told before it is taken rather than confirmed
- * afterwards: the whole reason no confirmation is drawn is that this sentence
- * has already been read.
- *
- * **The singular is an agreement of the card's own sentence and is marked as
- * an extension.** The system publishes the plural alone, and "Your 1 beds" is
- * not a sentence; the second half is rephrased rather than inflected, which is
- * the cure `count-agreement.test.ts` states for exactly this. Everything else
- * is the card's, word for word.
- *
- * @param beds - How many spaces the gardener has.
- * @param city - The city they are all planned against.
- * @returns The sentence at the foot of the screen.
- */
-export function bedsKeepTheirCity(beds: number, city: string): string {
-  if (beds === 1) {
-    return `Your bed is planned against ${city}, and it keeps it whatever you change this to. Its own screen says which city it is.`;
-  }
-  return `Your ${String(beds)} beds are planned against ${city}, and they keep it whatever you change this to. Each one says which city it is on its own screen.`;
-}
 
 /**
  * What a change would do, on the band over the two controls of the give-back.
@@ -686,8 +610,10 @@ export function bedsKeepTheirCity(beds: number, city: string): string {
  * Portland." It is the resting band rather than a caution, because nothing here
  * has gone wrong and nothing is being warned about.
  *
- * The singular is the same agreement the sentence above makes, for the same
- * reason.
+ * **The singular is an agreement of the card's own sentence and is marked as an
+ * extension.** The system publishes the plural alone, and "Your 1 beds" is not a
+ * sentence, so the count is inflected, which is the cure
+ * `count-agreement.test.ts` states for exactly this.
  *
  * @param beds - How many spaces the gardener has.
  * @param kept - The city those beds keep.
@@ -737,107 +663,6 @@ export function keepCity(city: string): string {
  * asks the system for the other half.
  */
 export const A_LONGER_SEASON = 'That is a longer season than the one you have been gardening in.';
-
-/** The heading over the table of figures. */
-export const WHAT_THE_RECORD_SAYS = 'What the record says';
-
-/**
- * Which map or record named the zone.
- *
- * One sentence for each value of `zone_source`, written from that enumeration's
- * own rationale rather than from anything decided here: an official map beats a
- * derived value wherever one exists, and where none exists the figure is worked
- * out from the temperature record itself. A `Record` over the three, so a fourth
- * source cannot reach a gardener with no sentence for it.
- */
-export const ZONE_FROM: Readonly<Record<ZoneSource, string>> = {
-  usda_phzm: 'From the USDA plant hardiness zone map.',
-  nrcan: 'From the Natural Resources Canada hardiness map.',
-  derived: 'Worked out from the temperature record here, because no official map covers it.',
-};
-
-/**
- * The temperature the zone is read off.
- *
- * `mean_annual_extreme_min_c` is the mean of the yearly minimum temperatures
- * over the record, which is the quantity the USDA map divides into zones. It is
- * the first row because it is the reason the zone above it says what it says.
- */
-export const COLDEST_NIGHT = 'Coldest night, on average';
-
-/** The median of the spring band, which is the figure the You tab already states. */
-export const LAST_FROST = 'Last frost, most years';
-
-/**
- * The late end of the spring band.
- *
- * Odds rather than a hedge, which is voice rule 4: the ninetieth percentile is
- * a frost later than this in one year in ten, and that is the end a gardener
- * planning a tender crop is actually deciding against.
- */
-export const LATER_THAN_THAT = 'Later than that, one year in ten';
-
-/** The median of the autumn band. */
-export const FIRST_FROST = 'First frost, most years';
-
-/** The early end of the autumn band, stated as the same odds for the same reason. */
-export const EARLIER_THAN_THAT = 'Earlier than that, one year in ten';
-
-/** How long the season between the two medians is. */
-export const GROWING_SEASON = 'Growing season';
-
-/** The word after the count of days, which is not a unit the gardener chooses. */
-const DAYS = 'days';
-
-/**
- * The length of the season, as a figure in a table rather than in a sentence.
- *
- * `seasonLengthLine` in `onboarding/copy.ts` is the same number inside the
- * give-back's own sentence. This is the table's cell, and neither restates the
- * other's words.
- *
- * @param days - `growing_season_days` from the cell.
- * @returns The count and the word after it.
- */
-export function seasonDaysFigure(days: number): string {
-  return `${String(days)} ${DAYS}`;
-}
-
-/**
- * When the soil first reaches the temperature a warm-soil crop waits for.
- *
- * The temperature is a slot rather than a number typed into the sentence, which
- * is design system amendment A6: the gardener reads Celsius or Fahrenheit and
- * the figure arrives already written in whichever they chose.
- *
- * @param temperature - The gate, already formatted in the gardener's own scale.
- * @returns The row's own question.
- */
-export function soilWarmEnoughLine(temperature: string): string {
-  return `Soil reaches ${temperature}`;
-}
-
-/** The disclosure over the provenance, closed. */
-export const WHERE_THESE_COME_FROM = 'Where these numbers come from';
-
-/** The same control once the region under it is showing. */
-export const HIDE_WHERE_THESE_COME_FROM = 'Hide where they come from';
-
-/**
- * The lead sentence of that region, over the derivation's own note.
- *
- * The count of years is read from the constant the archive window is built with
- * rather than typed here, so the sentence cannot outlive the period it
- * describes. Everything after it is the note the derivation wrote down, which is
- * the one field the schema keeps for a person to check the figures against.
- *
- * @param years - `CLIMATE_NORMAL_PERIOD_YEARS`.
- * @param note - `source_note` from the cell.
- * @returns The whole of what the disclosure opens.
- */
-export function recordSourceText(years: number, note: string): string {
-  return `Counted from ${String(years)} years of daily records for this place. ${note}`;
-}
 
 /** The way out, which is the design system's outlined control. */
 export const SIGN_OUT = 'Sign out';

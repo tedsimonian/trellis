@@ -14,14 +14,11 @@ import { styleOf } from '../ui/drawn.test-helper';
 import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import {
   ACCOUNT,
-  BRIGHT_LIGHT,
-  BRIGHT_LIGHT_ANSWER,
   HOW_I_REACH_YOU,
   HOW_I_SHOW_IT,
   HOW_MANY_JOBS_A_WEEK,
   NOTIFICATIONS_ARE_OFF,
   MEASUREMENTS,
-  SEE_THE_GARDEN,
   SIGN_OUT,
   TEMPERATURE,
   THEME,
@@ -82,11 +79,8 @@ vi.mock('../notify/use-permission', () => ({
   refreshNotificationPermission: () => undefined,
 }));
 
-/** What the two palette rows were told to become, so a press can be read back. */
-const chosen = vi.hoisted<{ theme: string | null; brightLight: string | null }>(() => ({
-  theme: null,
-  brightLight: null,
-}));
+/** What the theme row was told to become, so a press can be read back. */
+const chosen = vi.hoisted<{ theme: string | null }>(() => ({ theme: null }));
 
 /**
  * The theme, fixed rather than resolved.
@@ -98,14 +92,10 @@ const chosen = vi.hoisted<{ theme: string | null; brightLight: string | null }>(
 vi.mock('../use-theme', () => ({
   useTheme: () => ({
     choice: 'system',
-    brightLight: 'switches_to_light',
     scheme: palette.scheme,
     ready: true,
     setChoice: (value: string) => {
       chosen.theme = value;
-    },
-    setBrightLight: (value: string) => {
-      chosen.brightLight = value;
     },
   }),
 }));
@@ -205,7 +195,7 @@ function unitsHandle(
  *
  * @param scheme - The palette to draw it in.
  * @param units - The two unit settings, or the metric defaults.
- * @param leads - Where each of the five rows that lead somewhere goes.
+ * @param leads - Where each of the four rows that lead somewhere goes.
  * @param reach - What the account says about being reached.
  * @param notifications - What the phone says about letting messages through.
  * @param timeBudget - What the account says the gardener's week holds.
@@ -215,7 +205,6 @@ async function draw(
   units: UnitPreferencesHandle = unitsHandle().handle,
   leads: {
     readonly place?: () => void;
-    readonly garden?: () => void;
     readonly account?: () => void;
     readonly message?: () => void;
     readonly time?: () => void;
@@ -226,7 +215,6 @@ async function draw(
 ): Promise<void> {
   palette.scheme = scheme;
   chosen.theme = null;
-  chosen.brightLight = null;
   platform.permission = notifications;
   await render(
     <ThemeProvider>
@@ -234,7 +222,6 @@ async function draw(
         <YouScreen
           city={cityOf(loadSeason(), null)}
           onOpenAccount={leads.account ?? (() => undefined)}
-          onOpenGarden={leads.garden ?? (() => undefined)}
           onOpenMessage={leads.message ?? (() => undefined)}
           onOpenPlace={leads.place ?? (() => undefined)}
           onOpenTime={leads.time ?? (() => undefined)}
@@ -308,15 +295,6 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
 });
 
 describe('what leads somewhere, and what does not', () => {
-  it('opens the Garden tab from the row that counts the spaces', async () => {
-    const opened = vi.fn();
-    await draw('light', unitsHandle().handle, { garden: opened });
-
-    await userEvent.press(screen.getByRole('button', { name: new RegExp(SEE_THE_GARDEN, 'u') }));
-
-    expect(opened).toHaveBeenCalledTimes(1);
-  });
-
   it('opens the account from the row that names it', async () => {
     const opened = vi.fn();
     await draw('light', unitsHandle().handle, { account: opened });
@@ -379,16 +357,11 @@ describe('what leads somewhere, and what does not', () => {
   });
 });
 
-describe('the four settings rows, which must do exactly what they did before', () => {
+describe('the three settings rows, which must do exactly what they did before', () => {
   it('states each answer in words rather than carrying a switch', async () => {
     await draw('light', unitsHandle('imperial', 'fahrenheit').handle);
 
     expect(screen.getByRole('button', { name: `${THEME}, System` })).toBeTruthy();
-    expect(
-      screen.getByRole('button', {
-        name: `${BRIGHT_LIGHT}, ${BRIGHT_LIGHT_ANSWER.switches_to_light}`,
-      }),
-    ).toBeTruthy();
     expect(screen.getByRole('button', { name: `${MEASUREMENTS}, Imperial` })).toBeTruthy();
     expect(screen.getByRole('button', { name: `${TEMPERATURE}, Fahrenheit` })).toBeTruthy();
   });
@@ -399,23 +372,6 @@ describe('the four settings rows, which must do exactly what they did before', (
     await userEvent.press(screen.getByRole('button', { name: `${THEME}, System` }));
 
     expect(chosen.theme).toBe('light');
-  });
-
-  it('moves the bright-light rule on to the other answer, and never the theme', async () => {
-    // `foundations-dark-theme.html` draws the row in both of its answers and
-    // says one press moves it between them, "which is the whole choice". It is
-    // its own setting: a gardener refusing to be overruled has not changed the
-    // palette they asked for.
-    await draw('light');
-
-    await userEvent.press(
-      screen.getByRole('button', {
-        name: `${BRIGHT_LIGHT}, ${BRIGHT_LIGHT_ANSWER.switches_to_light}`,
-      }),
-    );
-
-    expect(chosen.brightLight).toBe('keeps_your_theme');
-    expect(chosen.theme).toBeNull();
   });
 
   it('moves each unit setting on to the other one, and never the other setting', async () => {
@@ -468,12 +424,12 @@ describe('the weekly time budget, which is the one row of its group on the accou
       ready: false,
     });
 
-    // The zone and the count of spaces come off a season already on the device
-    // and are the only thing on this tab a gardener with no signal can be told,
-    // so the heading stands over them while the account is still answering.
-    // What the whole-or-nothing rule is about is a heading over nothing.
+    // The city and its zone come off a season already on the device and are the
+    // only thing on this tab a gardener with no signal can be told, so the
+    // heading stands over them while the account is still answering. What the
+    // whole-or-nothing rule is about is a heading over nothing.
     expect(screen.getByText(YOUR_GARDEN)).toBeTruthy();
-    expect(screen.getByText(SEE_THE_GARDEN)).toBeTruthy();
+    expect(screen.getByText(CITY)).toBeTruthy();
     expect(screen.queryByText(HOW_MANY_JOBS_A_WEEK)).toBeNull();
   });
 });

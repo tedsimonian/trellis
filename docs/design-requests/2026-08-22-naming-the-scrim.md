@@ -4,11 +4,13 @@ Staged for hand-back to the design project.
 Nothing here was written into the design system: firstmate owns every write to it.
 Each item names the card it belongs beside, what the app does today, and why.
 
-Raised 22 August 2026, naming all three of the sheet scrims the app draws.
+Raised 22 August 2026, naming all three of the sheet scrims the app drew that day.
 The control sweep named two of them, the day picker's and the season's; the group count on the Garden tab is the same omission and was found beside them.
 That sweep's own findings are in `data/trellis-every-control-does-something/report.md` on the firstmate box.
 
-## The one question behind all three
+A fourth sheet joined them on 3 September 2026, when the captain's playtest moved the daily message's hours off the screen and onto one, and it took a name of its own by the same rule.
+
+## The one question behind all four
 
 The system already settles two halves of this and leaves the third open.
 
@@ -25,16 +27,17 @@ Android's own back gesture still reached the same handler, so nobody was trapped
 
 ## What the app wrote, and what each wording has to be true about
 
-The app wrote the plainest thing that is true on each sheet rather than one shared string, because the three sheets are left in three different states and a single label would be wrong on two of them.
+The app wrote the plainest thing that is true on each sheet rather than one shared string, because the four sheets are left in three different states and a single label would be wrong on three of them.
 Each is a named constant in the copy module the sheet already reads, marked as an extension, and each is a one-line edit to change.
 
 | Sheet                                            | The wording                               | What it has to be true about                                                                                                                  |
 | ------------------------------------------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | The list of days a late completion is filed from | `Close without answering`                 | The sheet asks which day the work happened, and leaving it files nothing, so the question is still owed afterwards.                           |
 | The group count on a space                       | `Close and keep the count`                | This sheet has no confirm: each press of the counted field is already the change, so leaving it keeps what it says rather than discarding it. |
+| The hour the daily message arrives at            | `Close and keep the hour`                 | The same state one screen over: pressing an hour is already the change, so leaving it keeps the hour that stands.                             |
 | The whole season, over the day                   | `Close the season and go back to the day` | The season is drawn over the day rather than in place of it, so leaving it puts the day back rather than moving the gardener somewhere new.   |
 
-The rule the three share is that each states the act rather than the shape.
+The rule the four share is that each states the act rather than the shape.
 "Scrim", "overlay" and "dismiss" all name the thing being pressed; a gardener who cannot see the sheet needs to know what happens after the press, and on the group count in particular needs to know that nothing is being thrown away.
 
 The second wording is the one that could not be borrowed from the first.
@@ -46,7 +49,7 @@ The second wording is the one that could not be borrowed from the first.
 The app's reading is that it has to be one per sheet, because what the gardener is leaving differs, and the group count proves it: a single string cannot be true of a sheet that files nothing and a sheet whose every press has already been kept.
 If the system would rather publish one name for the scrim and change the group count so that it, too, files on a confirm, that is a different answer and this is the item to give it on.
 
-**Whether these three wordings are the system's voice.**
+**Whether these four wordings are the system's voice.**
 They were written locally because no card writes them, and the app deliberately did not argue the shape: it wrote something true so that the system has real copy to correct rather than an absence to fill.
 `voice-rules.html` is what they were held against, and none of them names a route, an identifier or a control that is not there.
 
@@ -60,4 +63,4 @@ It did not add a close control to any sheet.
 That would answer the accessibility finding by reversing a settled design decision, and the season sheet's own test counts its controls for exactly that reason.
 
 It did not draw anything.
-No colour, no size and no pixel moved: all three labels are read by a screen reader and by nothing else, so there is no capture to compare.
+No colour, no size and no pixel moved: all four labels are read by a screen reader and by nothing else, so there is no capture to compare.

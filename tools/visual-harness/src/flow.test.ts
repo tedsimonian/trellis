@@ -385,7 +385,7 @@ describe('a generated flow', () => {
   it.each([
     ['garden-purpose', 'Garden'],
     ['account', 'You'],
-    ['place-source', 'You'],
+    ['place', 'You'],
   ])('proves %s came off %s, because a rail stays beside a pushed screen', (name, destination) => {
     // The chrome check used to assert that no destination was current, which
     // is true of a bar and false of a rail. `navigation.tsx` keeps the rail up
@@ -470,9 +470,9 @@ describe('a generated flow', () => {
 
   it('scrolls only for a control that cannot be seen at all', () => {
     // Maestro scrolls a partly visible element fully into view, which would move
-    // a screen the shutter is about to take: `place-source` presses a disclosure
-    // that opens in place.
-    const section = sectionPressing(flow('place-source', 'light'), 'Where these numbers come from');
+    // a screen the shutter is about to take. `place` presses the zone row, which
+    // stands at the top of the You tab and needs no scroll at all.
+    const section = sectionPressing(flow('place', 'light'), 'Zone');
     const scroll = section.slice(0, section.indexOf('- scrollUntilVisible:'));
     expect(scroll).toContain('notVisible:');
   });

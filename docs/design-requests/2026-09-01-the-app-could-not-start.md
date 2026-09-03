@@ -30,7 +30,7 @@ One of the things this screen exists to survive is a provider throwing while it 
 
 It reads `useColorScheme()` instead, which is the platform's own answer and cannot fail, and it draws the palette that answer names.
 
-**What is lost:** the gardener's explicit Light or Dark choice, and the bright-light override.
+**What is lost:** the gardener's explicit Light or Dark choice, and the ambient rule that forces the light palette in bright light.
 A gardener who has set the app to Dark on a phone set to Light meets this screen in Light.
 That is accepted: it is one screen, seen once, and drawing the wrong palette is a great deal better than drawing nothing.
 

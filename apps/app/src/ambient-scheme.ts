@@ -1,7 +1,6 @@
 import { tokens, type ColorScheme } from '@trellis/design-tokens';
 import { sunlightCeiling } from '@trellis/design-tokens/sunlight';
 
-import { type BrightLightChoice } from './bright-light';
 import { type ThemeChoice } from './theme-choice';
 
 /**
@@ -110,32 +109,6 @@ export function nextOverride(current: AmbientOverride, reading: AmbientReading):
   if (reading.lux > LIGHT_ABOVE_LUX) return 'light';
   if (reading.lux < DARK_BELOW_LUX) return null;
   return current;
-}
-
-/**
- * The override, after the gardener has had their say about it.
- *
- * `foundations-dark-theme.html` draws the bright-light row and gives it two
- * answers, and this is the second one doing something: "Said no. The lux rule
- * stops running for this gardener, and the palette they asked for is the
- * palette they get."
- *
- * The reading itself is not stopped, and that is deliberate. `nextOverride`
- * above keeps following the light either way, so a gardener who moves the row
- * back to `Switches to light` is overruled by the light they are standing in
- * rather than by the light of whenever the sensor was last listened to. What
- * the answer gates is whether the override decides anything, which is what the
- * card means by the rule no longer running for them.
- *
- * @param brightLight - What the gardener said should happen in bright light.
- * @param override - Whatever the light has forced, if anything.
- * @returns The override to resolve with, which is nothing where they said no.
- */
-export function allowedOverride(
-  brightLight: BrightLightChoice,
-  override: AmbientOverride,
-): AmbientOverride {
-  return brightLight === 'keeps_your_theme' ? null : override;
 }
 
 /**

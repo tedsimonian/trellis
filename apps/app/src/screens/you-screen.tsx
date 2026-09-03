@@ -2,11 +2,8 @@ import type { Session } from '@supabase/supabase-js';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { nextBrightLight } from '../bright-light';
 import { dateOfDayOfYear, dayAndMonth, deviceDateOf } from '../day/calendar';
 import { FAILED_HEADING } from '../day/copy';
-import type { Season } from '../day/season';
-import { gardenOf } from '../garden/garden';
 import { notificationsAreOn } from '../notify/permission-watch';
 import { useNotificationPermission } from '../notify/use-permission';
 import { TIME_BUDGET_ANSWER } from '../onboarding/copy';
@@ -19,20 +16,16 @@ import { PickGroup, type PickRowProps } from '../ui/pick-row';
 import { useTabBottomInset } from '../ui/screen-edges';
 import { FailureCard } from '../ui/statements';
 import { useClock } from '../use-clock';
-import { useSeason } from '../use-season';
 import { nextLengthSystem, nextTemperatureUnit } from '../unit-preferences';
 import type { AccountCity } from '../you/city';
 import type { UnitPreferencesHandle } from '../use-unit-preferences';
 import {
   ACCOUNT,
-  BRIGHT_LIGHT,
-  BRIGHT_LIGHT_ANSWER,
   HOW_I_REACH_YOU,
   HOW_I_SHOW_IT,
   HOW_MANY_JOBS_A_WEEK,
   MEASUREMENTS,
   NO_ADDRESS,
-  SEE_THE_GARDEN,
   TEMPERATURE,
   THEME,
   YOUR_ACCOUNT,
@@ -41,7 +34,6 @@ import {
   couldNotSaveUnitsSentence,
   digestCaption,
   digestLine,
-  spacesLine,
   zoneAndFrostLine,
   zoneLine,
 } from '../you/copy';
@@ -164,46 +156,40 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * zone and the frost band are the sentence under it.
  *
  * Both of those are read rather than chosen. They come off the cell the city
- * plans against, and the count of spaces off the garden itself, so a gardener in
- * another place reads their own numbers.
+ * plans against, so a gardener in another place reads their own numbers.
  *
  * The frost band is stated as a day of the year, because a percentile taken over
  * thirty years belongs to no single one of them. It is placed back into the year
  * being lived through, which is why this needs the clock: the same band falls a
  * day earlier in a leap year.
  *
- * **The third row waits and the two above it do not**, which is the one place
- * this screen draws part of a group. The zone and the count of spaces are read
- * off a season already on the device, and they are the only thing on this tab a
- * gardener with no signal can be told at all; the weekly time budget is on the
- * account, because the engine plans against the account. Holding the heading
- * until the network answered would leave the top of the screen empty for as long
- * as that took, and leave it empty for good where it never answers. What the
+ * **The second row waits and the one above it does not**, which is the one place
+ * this screen draws part of a group. The city and its zone are read off a season
+ * already on the device, and they are the only thing on this tab a gardener with
+ * no signal can be told at all; the weekly time budget is on the account,
+ * because the engine plans against the account. Holding the heading until the
+ * network answered would leave the top of the screen empty for as long as that
+ * took, and leave it empty for good where it never answers. What the
  * whole-or-nothing rule below is actually about is a heading standing over
  * nothing, and a row that contradicts one already read: this row is neither,
- * because it is the third of three and it states a fact nothing else on the
+ * because it is the last of the group and it states a fact nothing else on the
  * screen restates.
  *
  * @param city - The city a new bed is planned against, which carries the cell
  *        the first row states.
- * @param season - The gardener's own season, which carries their spaces.
  * @param today - The date the phone thinks it is, in `YYYY-MM-DD` form.
  * @param timeBudget - What the account says the gardener's week holds.
  * @param onOpenPlace - Where the first row leads.
- * @param onOpenGarden - Where the second row leads.
- * @param onOpenTime - Where the third row leads.
+ * @param onOpenTime - Where the second row leads.
  * @returns The rows, in the order the design system draws them.
  */
 function gardenRows(
   city: AccountCity,
-  season: Season,
   today: string,
   timeBudget: TimeBudgetHandle,
   onOpenPlace: () => void,
-  onOpenGarden: () => void,
   onOpenTime: () => void,
 ): readonly PickRowProps[] {
-  const GARDEN = gardenOf(season);
   const { climate } = city;
   const frostDate = dateOfDayOfYear(today, climate.last_spring_frost.p50_day_of_year);
   // The zone is always known and the frost date is a second fact beside it, so a
@@ -213,9 +199,8 @@ function gardenRows(
   // and then nothing.
   //
   // Both shapes carry the chevron, because the surface it promises exists: the
-  // city screen, which states where a new bed would be planned, which map named
-  // the zone, the whole of both frost bands rather than the one median this row
-  // has room for, and the way to change the city.
+  // city screen, which states the city, the zone it is in, and the way to change
+  // the city.
   const place: readonly PickRowProps[] = [
     {
       label: city.location.label,
@@ -225,7 +210,6 @@ function gardenRows(
           : zoneAndFrostLine(climate.hardiness_zone, dayAndMonth(frostDate)),
       onPress: onOpenPlace,
     },
-    { label: spacesLine(GARDEN.spaces.length), caption: SEE_THE_GARDEN, onPress: onOpenGarden },
   ];
 
   if (!timeBudget.ready) return place;
@@ -297,21 +281,21 @@ function reachRows(
 /**
  * The rows whose answers change only how a stored figure is drawn.
  *
- * Theme, the bright-light rule under it, then the two units, which is the order
- * `component-surfaces.html` draws them in. That order is also the test the group
- * is named for, read outward: the first two decide which palette a figure is
- * drawn in and the last two decide which scale it is written in, and not one of
- * the four changes a stored value or a planned job. A gardener who reads feet
- * and a gardener who reads centimetres are handed the same work on the same
- * days.
+ * Theme, then the two units, which is the order `component-surfaces.html` draws
+ * them in. That order is also the test the group is named for, read outward: the
+ * first decides which palette a figure is drawn in and the last two decide which
+ * scale it is written in, and not one of the three changes a stored value or a
+ * planned job. A gardener who reads feet and a gardener who reads centimetres
+ * are handed the same work on the same days.
  *
  * The theme row is a row and not a prominence on purpose: the product already
  * switches palette by the light around the phone, so the row exists for the
  * gardener who wants to say something about that, rather than as a feature to be
- * found. The bright-light row is the other half of that sentence, and
- * `foundations-dark-theme.html` owns it: the switch is a model of a panel rather
- * than a measurement of one gardener's eyes, and "a rule nobody can turn off is
- * a product deciding it knows better than the person holding the phone".
+ * found. There was a `Bright light` row under it until 3 September 2026, which
+ * let a gardener hold their own palette in daylight; the captain removed it
+ * because nobody could tell what it was for. The rule it gated is gone with it
+ * and the ambient rule underneath is untouched, so a dark palette still gives
+ * way to the sun.
  *
  * Two unit rows and not one, per design system amendment A6: length and
  * temperature are chosen independently, because a bed in feet and a night in
@@ -319,15 +303,15 @@ function reachRows(
  * say it. The system's shipped copy draws the one row; this is the amendment
  * applied to it, and the card edit is routed back rather than made here.
  *
- * Each of the four states its answer on the right and moves to the next value on
- * a press. With two values that is the whole choice, and the row still reads as
+ * Each of the three states its answer on the right and moves to the next value
+ * on a press. With two values that is the whole choice, and the row still reads as
  * a value rather than as a switch, which is what the card requires. The day the
  * design system draws a chooser for a row with more than two answers, this opens
  * it instead.
  *
  * @param units - The unit settings and their setters.
  * @param theme - The palette settings and their setters.
- * @returns The four rows, in the order the design system draws them.
+ * @returns The three rows, in the order the design system draws them.
  */
 function appearanceRows(units: UnitPreferencesHandle, theme: ThemeHandle): readonly PickRowProps[] {
   const { preferences } = units;
@@ -338,17 +322,6 @@ function appearanceRows(units: UnitPreferencesHandle, theme: ThemeHandle): reado
       hint: `Changes it to ${settingValueLabel(nextThemeChoice(theme.choice))}`,
       onPress: () => {
         theme.setChoice(nextThemeChoice(theme.choice));
-      },
-    },
-    {
-      label: BRIGHT_LIGHT,
-      // Its own table rather than `settingValueLabel`, which every other row
-      // here uses: these two answers are sentences about what the app will do
-      // and not a vocabulary's values with a capital letter.
-      value: BRIGHT_LIGHT_ANSWER[theme.brightLight],
-      hint: `Changes it to ${BRIGHT_LIGHT_ANSWER[nextBrightLight(theme.brightLight)]}`,
-      onPress: () => {
-        theme.setBrightLight(nextBrightLight(theme.brightLight));
       },
     },
     {
@@ -475,7 +448,7 @@ function UnitsSaveFailure({
 /**
  * The `How I show it` group, drawn whole or not at all.
  *
- * Four device-held answers that settle together, so the group waits on both
+ * Three device-held answers that settle together, so the group waits on both
  * reads for the reason `ReachGroup` waits on its one.
  *
  * @param props.units - The account's two unit settings, and their setters.
@@ -501,7 +474,6 @@ function AppearanceGroup({
  * @param props.reach - What the account says about being reached.
  * @param props.timeBudget - What the account says the gardener's week holds.
  * @param props.onOpenPlace - Where the row stating the zone leads.
- * @param props.onOpenGarden - Where the row counting the spaces leads.
  * @param props.onOpenTime - Where the row stating the weekly time budget leads.
  * @param props.onOpenMessage - Where the row stating the daily message leads.
  * @param props.onOpenAccount - Where the account row leads.
@@ -513,7 +485,6 @@ export function YouScreen({
   reach,
   timeBudget,
   onOpenPlace,
-  onOpenGarden,
   onOpenTime,
   onOpenMessage,
   onOpenAccount,
@@ -524,7 +495,6 @@ export function YouScreen({
   readonly reach: ReachHandle;
   readonly timeBudget: TimeBudgetHandle;
   readonly onOpenPlace: () => void;
-  readonly onOpenGarden: () => void;
   readonly onOpenTime: () => void;
   readonly onOpenMessage: () => void;
   readonly onOpenAccount: () => void;
@@ -533,7 +503,6 @@ export function YouScreen({
   const tabInset = useTabBottomInset();
   const clock = useClock();
   const today = deviceDateOf(clock);
-  const season = useSeason();
   // A heading is never drawn over nothing, so two of the four groups decide for
   // themselves whether they can be drawn at all; `ReachGroup` and
   // `AppearanceGroup` each say what they are waiting on.
@@ -552,15 +521,7 @@ export function YouScreen({
         <ScrollView contentContainerStyle={styles.list}>
           <PickGroup
             label={YOUR_GARDEN}
-            rows={gardenRows(
-              city,
-              season,
-              today,
-              timeBudget,
-              onOpenPlace,
-              onOpenGarden,
-              onOpenTime,
-            )}
+            rows={gardenRows(city, today, timeBudget, onOpenPlace, onOpenTime)}
           />
           <ReachGroup onOpenMessage={onOpenMessage} reach={reach} />
           <UnitsSaveFailure units={units} />

@@ -46,11 +46,9 @@ const account = vi.hoisted<{
 vi.mock('../use-theme', () => ({
   useTheme: () => ({
     choice: 'system',
-    brightLight: 'switches_to_light',
     scheme: palette.scheme,
     ready: true,
     setChoice: () => undefined,
-    setBrightLight: () => undefined,
   }),
 }));
 

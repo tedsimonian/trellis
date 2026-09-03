@@ -927,8 +927,14 @@ const SPACE_NAME_ROW = 'What you call this space';
  */
 const CALL_IT_THAT = 'Call it that';
 
-/** What the city is for, under it, which only the city screen draws. */
-const WHAT_A_CITY_PLANS = 'This is what I plan a new bed against.';
+/**
+ * The one control on the city screen, which only that screen draws.
+ *
+ * The sentence this used to name went with the rest of the screen on the
+ * captain's playtest of 3 September 2026, which left the city, the zone and
+ * this control, so the control is what the screen is recognised by now.
+ */
+const CHANGE_THE_CITY = 'Change my city';
 
 /** The legend over the address, which only the account screen draws. */
 const SIGNED_IN_AS = 'Signed in as';
@@ -1464,23 +1470,14 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'place',
-    summary:
-      'Which city a new bed is planned against, what its climate record says, and the way to change it.',
+    summary: 'Which city a new bed is planned against, its zone, and the way to change it.',
     signedIn: true,
     // The place is a screen pushed over the You tab rather than a fifth
     // destination, and the browser title is the innermost focused route, so this
     // is what tells a picture of it from a picture of the list beneath.
     titledWhen: 'Place',
-    drawnWhen: WHAT_A_CITY_PLANS,
+    drawnWhen: CHANGE_THE_CITY,
     steps: ['You', ZONE_ROW],
-  },
-  {
-    name: 'place-source',
-    summary: 'The same screen with the note behind the figures open.',
-    signedIn: true,
-    titledWhen: 'Place',
-    drawnWhen: 'Hide where they come from',
-    steps: ['You', ZONE_ROW, 'Where these numbers come from'],
   },
   {
     name: 'time-budget',

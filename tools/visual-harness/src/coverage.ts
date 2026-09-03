@@ -381,11 +381,6 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   },
   {
     side: 'app',
-    surface: 'place-source',
-    why: 'The same, for the same reason, with the note behind the figures open.',
-  },
-  {
-    side: 'app',
     surface: 'time-budget',
     why: "How long the gardener's week is, reopened from the You tab. `component-surfaces.html` draws the row and `scenario-onboarding.html` draws the question with its counter on, and neither is this screen.",
   },
