@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 
+import { clearLandingNote } from './sign-in/landing-note';
 import { supabase } from './supabase';
 
 /**
@@ -31,6 +32,17 @@ function toState(session: Session | null): SessionState {
  * rather than copying it, which is why signing in from anywhere updates every
  * screen without a refetch.
  *
+ * **A session arriving is also where anything an act left waiting is cleared.**
+ * `sign-in/landing-note.ts` holds one sentence for the screen an act on the way
+ * out lands on, and the sign-in screen takes it once at mount; an act that could
+ * not end its session at all mounts no such screen, and the sentence would then
+ * sit there refusing every later act's for the life of the process. This is the
+ * one seam that already knows a session has been established, and it is where
+ * the last act is over by definition: whatever it could not say, this gardener
+ * is signed in now and it is not about them. Only an arrival clears, never every
+ * event carrying a session, because a token refreshing in the seconds after a
+ * deletion left its sentence would otherwise wipe it.
+ *
  * @returns The current session state.
  */
 export function useSession(): SessionState {
@@ -38,9 +50,12 @@ export function useSession(): SessionState {
 
   useEffect(() => {
     let subscribed = true;
+    let signedIn = false;
 
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       if (subscribed) {
+        if (session !== null && !signedIn) clearLandingNote();
+        signedIn = session !== null;
         setState(toState(session));
       }
     });

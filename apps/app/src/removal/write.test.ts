@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import type { SignOutOutcome } from '../sign-out';
+import { ACCOUNT_STILL_CACHED, performSignOut, type SignOutOutcome } from '../sign-out';
 import { SIGN_IN_STAYED } from './copy';
-import { HANDSET_NOTE_NOT_SAID, UNKNOWN_REASON, performRemoval, type RemovalSteps } from './write';
+import {
+  HANDSET_NOTE_NOT_SAID,
+  UNKNOWN_REASON,
+  performRemoval,
+  type EndSessionCall,
+  type RemovalSteps,
+} from './write';
 
 /**
  * What the account is told, and in which order.
@@ -65,6 +71,37 @@ function stepsThatWork(made: Made, refuse: string | null = null): RemovalSteps {
       return Promise.resolve(undefined);
     },
   };
+}
+
+/**
+ * A sign-out that is the real rule, with the cached Google account refusing.
+ *
+ * `performSignOut` rather than a stub, because what these cases claim is where
+ * that sentence falls in this act's own order, and only the rule that leaves it
+ * can say. The four calls are the ones `google-auth.ts` really hands it, with
+ * the two that reach a service recorded here instead.
+ *
+ * @param made - The log to record into.
+ * @returns The call this act's `endSession` is.
+ */
+function signsOutWithTheAccountStillCached(made: Made): EndSessionCall {
+  return () =>
+    performSignOut(
+      () => {
+        made.calls.push('sign out');
+        return Promise.resolve({ error: null });
+      },
+      () => Promise.reject(new Error('Play Services unavailable')),
+      () => Promise.resolve(undefined),
+      {
+        leave: (sentence) => {
+          made.calls.push(`note ${sentence}`);
+        },
+        takeBack: (sentence) => {
+          made.calls.push(`took back ${sentence}`);
+        },
+      },
+    );
 }
 
 /** The whole account act, in the order the four calls have to happen in. */
@@ -145,18 +182,24 @@ describe('deleting the account', () => {
     const made: Made = { calls: [] };
     const steps: RemovalSteps = {
       ...stepsThatWork(made),
-      endSession: () => {
-        made.calls.push('sign out');
-        return Promise.resolve({ kind: 'signed-out', note: 'The Google account stayed.' });
-      },
+      endSession: signsOutWithTheAccountStillCached(made),
     };
     expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
       kind: 'removed',
       unfinished: [],
     });
-    // Nothing is written to the log about it either, because the sign-out left
-    // that sentence itself and nothing was waiting to outrank it.
-    expect(made.calls).toStrictEqual(THE_WHOLE_ACT);
+    // The sign-out leaves that sentence in front of its own session call, for
+    // the reason this act leaves its own in front of the sign-out: the call that
+    // ends the session is the call that mounts the screen which reads it.
+    // Nothing is written to the log about it, because this act left nothing for
+    // it to lose to.
+    expect(made.calls).toStrictEqual([
+      'purge',
+      'identity',
+      `note ${ACCOUNT_STILL_CACHED}`,
+      'sign out',
+      'forget',
+    ]);
   });
 
   it('writes the handset note to the log where the sign-in identity outranked it', async () => {
@@ -171,16 +214,24 @@ describe('deleting the account', () => {
         made.calls.push('identity');
         return Promise.resolve({ error: { message: 'The platform kept it.' } });
       },
-      endSession: () => {
-        made.calls.push('sign out');
-        return Promise.resolve({ kind: 'signed-out', note: 'The Google account stayed.' });
-      },
+      endSession: signsOutWithTheAccountStillCached(made),
     };
 
     expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
       kind: 'removed',
       unfinished: ['The platform kept it.', HANDSET_NOTE_NOT_SAID],
     });
+    // Both are offered and both are offered before the session ends, which is
+    // what makes the precedence a real question rather than a hypothetical one:
+    // the band takes the first and `sign-in/landing-note.ts` refuses the second.
+    expect(made.calls).toStrictEqual([
+      'purge',
+      'identity',
+      `note ${SIGN_IN_STAYED}`,
+      `note ${ACCOUNT_STILL_CACHED}`,
+      'sign out',
+      'forget',
+    ]);
   });
 
   it('lets this handset go even where the session itself refused', async () => {

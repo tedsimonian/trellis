@@ -17,6 +17,12 @@ export type SignOutOutcome =
        * a failure for that reason. `component-sign-out.html` names the hole it
        * leaves: by the time there is something to say, the screen that would say
        * it has been replaced.
+       *
+       * The sentence itself is left on the way through rather than handed back
+       * here, because it has to be waiting before the session ends. This is what
+       * was left, for a caller that owns a precedence of its own and has to know
+       * which sentence it outranked; `deleteAccount` in `removal/write.ts` is
+       * the one such caller.
        */
       readonly note: string | null;
     }
@@ -50,6 +56,27 @@ export type ForgetAccountCall = () => PromiseLike<unknown>;
  * time this runs there is no screen of theirs left to say it on.
  */
 export type ForgetGardenerCall = () => PromiseLike<unknown>;
+
+/**
+ * Leaves the one sentence the screen this act lands on will say, and takes it
+ * back where no such screen was ever reached.
+ *
+ * Calls rather than an import, which is the split the three above already keep:
+ * the rule can then be driven with nothing behind it, and `google-auth.ts` is
+ * where it meets `sign-in/landing-note.ts`. Both are synchronous and answer
+ * nothing, because leaving a sentence cannot fail and there is nothing else to
+ * learn from it.
+ *
+ * They arrive as one argument rather than two, because leaving a sentence and
+ * taking it back are one act read forwards and backwards, and no caller can
+ * honestly hand over one half without the other.
+ */
+export interface LandingNoteCalls {
+  /** Leaves the sentence, where nothing graver is already waiting. */
+  readonly leave: (sentence: string) => void;
+  /** Takes back the sentence this act left, and only that one. */
+  readonly takeBack: (sentence: string) => void;
+}
 
 /**
  * What is said under the heading when the session call threw something that is
@@ -98,17 +125,56 @@ async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<s
 }
 
 /**
+ * Ends the Supabase session, reporting rather than propagating failure.
+ *
+ * Both of the two ways it reports one are read here. Supabase resolves to
+ * `{ error }` when the server refuses, and throws when it cannot be reached at
+ * all.
+ *
+ * @param endSession - How to end it.
+ * @returns Why the gardener is still signed in, or null where they are not.
+ */
+async function endSessionFailure(endSession: EndSessionCall): Promise<string | null> {
+  try {
+    const { error } = await endSession();
+    return error === null ? null : error.message;
+  } catch (error: unknown) {
+    return messageOf(error, STILL_SIGNED_IN);
+  }
+}
+
+/**
  * Ends the Supabase session and clears the cached Google account.
  *
- * Both halves, always, and in that order. Clearing only the Supabase session
- * leaves the next sign-in silently reusing the same Google account, which makes
- * signing in as somebody else look broken. That is why the second half runs in a
- * `finally`: the first half refusing is exactly the case where the account would
- * otherwise stay cached.
+ * Both halves, always. Clearing only the Supabase session leaves the next
+ * sign-in silently reusing the same Google account, which makes signing in as
+ * somebody else look broken, so the account half runs whichever way the session
+ * half answers.
  *
- * The session half reports failure two ways, and both are read. Supabase
- * resolves to `{ error }` when the server refuses, and throws when it cannot be
- * reached at all.
+ * **The cached account goes first, and that is the change of 4 September 2026.**
+ * It ran second until then, inside a `finally`, which is the same argument said
+ * a different way: it already ran unconditionally, so putting it in front
+ * changes when it runs and not whether it runs. What that buys is the sentence
+ * below. What Google still remembers is only known once this call has answered,
+ * and the sentence about it has to be left before the session ends or nobody
+ * ever reads it.
+ *
+ * **The sentence is left before the session ends, and that ordering is the whole
+ * of whether it is ever read.** `supabase.auth.signOut` tells its subscribers
+ * before it resolves, so by the time this function returns `useSession` has
+ * already answered null, the sign-in screen has already mounted and it has
+ * already taken whatever was waiting. Recording the note on the outcome this
+ * answers with therefore reached no sign-in screen on any run, and left the
+ * sentence sitting in module state for whichever one mounted next. See
+ * `sign-in/landing-note.ts`, which owns that ordering and the precedence between
+ * two sentences.
+ *
+ * **A session that refused takes the sentence back.** The gardener is still
+ * signed in on the screen they pressed from, so nothing mounted to say it, and
+ * it would be false by the time anything did: pressing again clears the cached
+ * account before it tries the session, so the retry that works reports nothing
+ * about Google at all. It takes back the sentence it left rather than emptying
+ * the band, so a removal note left in front of this call is untouched.
  *
  * **The two halves are two different answers, not one.** A session that refused
  * is a failure: the gardener is still signed in and the control is the retry.
@@ -131,26 +197,24 @@ async function forgetAccountFailure(forgetAccount: ForgetAccountCall): Promise<s
  * @param endSession - How to end the Supabase session.
  * @param forgetAccount - How to clear the cached Google account.
  * @param forgetGardener - How to clear what this phone holds for the gardener.
+ * @param landingNote - How to leave the one sentence the sign-in screen says,
+ *        and how to take it back.
  * @returns Whether the gardener is signed out, and what is left to say.
  */
 export async function performSignOut(
   endSession: EndSessionCall,
   forgetAccount: ForgetAccountCall,
   forgetGardener: ForgetGardenerCall,
+  landingNote: LandingNoteCalls,
 ): Promise<SignOutOutcome> {
-  let sessionFailure: string | null = null;
-  let accountFailure: string | null = null;
+  const accountFailure = await forgetAccountFailure(forgetAccount);
+  if (accountFailure !== null) landingNote.leave(accountFailure);
 
-  try {
-    const { error } = await endSession();
-    sessionFailure = error === null ? null : error.message;
-  } catch (error: unknown) {
-    sessionFailure = messageOf(error, STILL_SIGNED_IN);
-  } finally {
-    accountFailure = await forgetAccountFailure(forgetAccount);
+  const sessionFailure = await endSessionFailure(endSession);
+  if (sessionFailure !== null) {
+    if (accountFailure !== null) landingNote.takeBack(accountFailure);
+    return { kind: 'failed', message: sessionFailure };
   }
-
-  if (sessionFailure !== null) return { kind: 'failed', message: sessionFailure };
 
   await forgetGardener();
   return { kind: 'signed-out', note: accountFailure };

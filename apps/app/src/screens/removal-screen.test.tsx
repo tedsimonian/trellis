@@ -15,7 +15,8 @@ import type { Removal } from '../removal/ask';
 import { typedNameFor } from '../removal/typed-name';
 import { useRemoval } from '../removal/use-removal';
 import type { RemovalSteps } from '../removal/write';
-import { recordLandingNote, takeLandingNote } from '../sign-in/landing-note';
+import { clearLandingNote, recordLandingNote, takeLandingNote } from '../sign-in/landing-note';
+import { ACCOUNT_STILL_CACHED } from '../sign-out';
 import { ThemeProvider } from '../theme';
 import { FAILURE_CARD_ID } from '../ui/statements';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
@@ -135,10 +136,12 @@ const STEPS: RemovalSteps = {
     recordLandingNote(sentence);
   },
   endSession: () => {
-    told.push('sign out');
-    // The sign-out records its own note, exactly as `google-auth.ts` does, so
-    // the precedence between the two sentences is really exercised here.
+    // The sign-out leaves its own sentence in front of its own session call and
+    // never after it, exactly as `performSignOut` does. This one has nothing to
+    // say, which is the ordinary case and the one that used to wipe the sentence
+    // the deletion had just left.
     recordLandingNote(null);
+    told.push('sign out');
     return Promise.resolve({ kind: 'signed-out', note: null });
   },
   forgetGardener: () => {
@@ -350,6 +353,32 @@ describe('a deletion the engine could not finish', () => {
 
     expect(screen.queryByTestId(FAILURE_CARD_ID)).toBeNull();
     expect(closed).toBe(true);
+  });
+});
+
+describe('a sentence left over from an act nobody read', () => {
+  it('does not outlive that act, so this deletion says its own', async () => {
+    // The band is module state, so a sentence really can still be waiting when
+    // the next act runs: a sign-out whose session refused leaves one and mounts
+    // no sign-in screen to take it.
+    recordLandingNote(ACCOUNT_STILL_CACHED);
+
+    // The sign-in that answered it. `use-session.ts` empties the band the moment
+    // a session is established, which is the seam that already observes one
+    // arriving; `use-session.test.tsx` drives the hook itself.
+    clearLandingNote();
+
+    refuseIdentity = 'The platform kept it.';
+    await confirming({ kind: 'account' });
+    await typeTheWords();
+
+    await press(WORDS_BY_KIND.account.act);
+
+    // Without that, a sentence already waiting stands for the life of the
+    // process: the gardener deletes their account and reads a sentence about a
+    // Google account, and the one about their sign-in identity is written to the
+    // log as the loser of a precedence nobody was in.
+    expect(takeLandingNote()).toBe(SIGN_IN_STAYED);
   });
 });
 

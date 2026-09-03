@@ -10,7 +10,7 @@ import type { Session } from '@supabase/supabase-js';
 import { forgetGardener } from './device-store';
 import { env } from './env';
 import { ensureProfile } from './profile';
-import { recordLandingNote } from './sign-in/landing-note';
+import { recordLandingNote, withdrawLandingNote } from './sign-in/landing-note';
 import { performSignOut, type SignOutOutcome } from './sign-out';
 import { supabase } from './supabase';
 
@@ -215,24 +215,28 @@ export async function signInWithGoogle(): Promise<SignInOutcome> {
  * Ends the Supabase session and clears the cached Google account.
  *
  * The rule and its two failure paths live in `sign-out.ts`, which knows nothing
- * about Supabase or Play Services. This is the wiring: the three calls the rule
- * needs, and where the note goes.
- *
- * The note is left here rather than handed to the caller, because the caller is
- * the screen that is about to be replaced. See `sign-in/landing-note.ts`.
+ * about Supabase or Play Services. This is the wiring: the four calls the rule
+ * needs and nothing else.
  *
  * The third call is what this phone holds for the gardener. `device-keys.ts`
  * says which keys those are and why the theme is not one of them, and
  * `device-store.ts` is the removal.
  *
+ * The fourth is where the one sentence a gardener reads about this act is left,
+ * and the rule makes that call itself rather than reporting a note for this
+ * function to record. Recording it here was too late by three calls: ending the
+ * session is what replaces the screen, `supabase.auth.signOut` tells its
+ * subscribers before it resolves, and the sign-in screen takes what is waiting
+ * once at mount, so the sentence reached nobody and sat in module state for
+ * whichever sign-in screen mounted next. See `sign-in/landing-note.ts`.
+ *
  * @returns Whether the gardener is signed out, and what to say if not.
  */
 export async function signOut(): Promise<SignOutOutcome> {
-  const outcome = await performSignOut(
+  return await performSignOut(
     () => supabase.auth.signOut(),
     () => GoogleSignin.signOut(),
     forgetGardener,
+    { leave: recordLandingNote, takeBack: withdrawLandingNote },
   );
-  if (outcome.kind === 'signed-out') recordLandingNote(outcome.note);
-  return outcome;
 }

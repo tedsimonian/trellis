@@ -3,19 +3,30 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { SIGN_IN_STAYED } from '../removal/copy';
 import { ACCOUNT_STILL_CACHED } from '../sign-out';
 
-import { recordLandingNote, takeLandingNote } from './landing-note';
+import {
+  clearLandingNote,
+  recordLandingNote,
+  takeLandingNote,
+  withdrawLandingNote,
+} from './landing-note';
 
 /**
  * The sentence a half-finished act leaves for the screen it lands on.
  *
- * Three things about it are load bearing and none is obvious from the two
- * functions: taking it clears it, a later act with nothing to say clears
- * nothing, and where two sentences really are owed the first one stands.
+ * Four things about it are load bearing and none is obvious from the functions
+ * themselves: taking it clears it, a later act with nothing to say clears
+ * nothing, where two sentences really are owed the first one stands, and that
+ * standing lasts as long as the act rather than as long as the process.
  *
- * The middle one is the rule that was wrong. A deletion leaves its sentence and
- * then ends the session, and ending the session is itself an act that resolves
- * with nothing to say, so reading that as an instruction to forget wiped the
- * sentence before the sign-in screen could ever read it.
+ * The second was the rule that was wrong first. A deletion leaves its sentence
+ * and then ends the session, and ending the session is itself an act that
+ * resolves with nothing to say, so reading that as an instruction to forget
+ * wiped the sentence before the sign-in screen could ever read it.
+ *
+ * The fourth was the rule that was wrong next. Standing for ever is a different
+ * claim from standing, and the two are only the same where a sign-in screen
+ * really mounts: an act that could not end its session at all mounts none, so
+ * its sentence sat here refusing every later act's until the process ended.
  */
 
 /**
@@ -28,7 +39,7 @@ const NOTE = ACCOUNT_STILL_CACHED;
 const GRAVER = SIGN_IN_STAYED;
 
 beforeEach(() => {
-  takeLandingNote();
+  clearLandingNote();
 });
 
 describe('the landing note', () => {
@@ -71,15 +82,52 @@ describe('the landing note', () => {
     // the later one is about this handset alone.
     expect(takeLandingNote()).toBe(GRAVER);
   });
+});
 
-  it('says the next sentence once the waiting one has been taken', () => {
+describe('a sentence about an act that did not happen', () => {
+  it('is taken back by the act that left it', () => {
+    recordLandingNote(NOTE);
+    withdrawLandingNote(NOTE);
+
+    // A sign-out whose session refused leaves the gardener on the screen they
+    // pressed from, so nothing mounted to read this and the retry that works
+    // reports nothing about Google at all.
+    expect(takeLandingNote()).toBeNull();
+  });
+
+  it('leaves a graver one alone, because taking back is not emptying the band', () => {
     recordLandingNote(GRAVER);
-    takeLandingNote();
+    withdrawLandingNote(NOTE);
+
+    // The sign-out inside a deletion is exactly this: it offers its own
+    // sentence, is refused by the deletion's, and then takes back what it never
+    // got to leave. Emptying the band would take the deletion's with it.
+    expect(takeLandingNote()).toBe(GRAVER);
+  });
+});
+
+describe('a sentence nobody ever took', () => {
+  it('does not outlive the act, because a session arriving ends it', () => {
+    recordLandingNote(GRAVER);
+
+    // The act that left it could not end its session, so no sign-in screen
+    // mounted and nothing took it. What ends it instead is a session being
+    // established, which is `use-session.ts`: whatever that act could not say,
+    // this gardener is signed in now and it is not about them.
+    clearLandingNote();
+
+    expect(takeLandingNote()).toBeNull();
+  });
+
+  it('does not refuse the next act its own sentence', () => {
+    recordLandingNote(GRAVER);
+    clearLandingNote();
 
     recordLandingNote(NOTE);
 
-    // Standing is not the same as blocking. Nothing survives the screen the act
-    // lands on, so the next act starts with the band empty.
+    // The whole cost of the rule standing for ever: the next act to leave a
+    // sentence was silently refused, and the log line naming the loser said one
+    // sentence had outranked another when nobody had read either.
     expect(takeLandingNote()).toBe(NOTE);
   });
 });
