@@ -4040,7 +4040,7 @@ It watches every heading that screen can draw rather than one of them, because w
 
 **Neither command belongs in `ci.yml`.**
 They start servers and a browser, and that workflow is deliberately one that needs no service and no credential.
-`.github/workflows/visual-comparison.yml` is where the comparison runs instead, on the pull request alone, and it reports rather than gates; see "Continuous integration".
+The comparison is taken on the maintainer's own machine instead, by `pnpm shots compare --capture all`, and `.github/workflows/visual-comparison.yml` is kept on `workflow_dispatch` alone for a run somebody asks for by hand; see "Continuous integration".
 
 **Two versions stand between a commit and a picture, and the workflow pins both.**
 `chrome-devtools-axi` is the wrapper the harness spawns by name and `chrome-devtools-mcp` is the browser server that wrapper talks to, and the wrapper resolves its server per spawn: the `CHROME_DEVTOOLS_AXI_MCP_PATH` variable, then a global install, then `npx -y chrome-devtools-mcp@latest`.
@@ -4084,7 +4084,7 @@ Since 31 August 2026 the shipping pipeline starts itself on a push to `main`, an
 There is one shipping pipeline rather than two, because the second went with the second long-lived branch.
 Anything that builds, tests on a device or publishes an update belongs in `apps/app/.eas/workflows/`, never in `.github/workflows/`.
 
-`.github/workflows/visual-comparison.yml` is the one workflow that starts a service, because it drives a dev server and a browser; it runs on the pull request alone, it reports rather than gates, and it pins both the browser wrapper and the browser server underneath it. See "The visual harness".
+`.github/workflows/visual-comparison.yml` is the one workflow that starts a service, because it drives a dev server and a browser; **nothing starts it any more**, by the captain's decision of 4 September 2026, so the comparison is run on the maintainer's own machine and the workflow is kept on `workflow_dispatch` alone. It reports rather than gates, which is why the minutes were not worth spending: on pull request #350 the other three checks each came back in about a minute and this one was still running eighteen minutes later. It pins both the browser wrapper and the browser server underneath it. See "The visual harness".
 
 `scripts/dev-setup.sh` is the prerequisites walkthrough for a new machine, and `--check` reports what is in place without changing anything.
 Everything above its `STAGES` marker is a shared library that is identical across every script of its kind, so never hand-edit that part.

@@ -1,27 +1,39 @@
 name: Visual comparison
 
-# Every screen against a frozen picture of that same screen.
+# Every screen against the design system's own drawing of that same screen.
 #
 # This is its own workflow rather than a step in `ci.yml`, because `ci.yml` is
 # deliberately a gate that needs no service and no credential and this one starts
 # a dev server and a browser.
 #
-# **A green run here means the app has not changed since the baseline was taken.
-# It does not mean the app matches the design.** The prototype comparison was
-# retired on 21 August 2026 and a card-driven reference has still to be built.
-# `tools/visual-harness/README.md` says that in full and carries the register of
-# what was already wrong when the pictures were frozen, which is what a red run
-# should be read against.
+# **Nothing starts it any more, and that is the captain's decision of 4 September
+# 2026: "Run the comparison locally, not on github action."** On pull request
+# #350 the other three checks each came back in about a minute and this one was
+# still running eighteen minutes later, and it reports rather than gates, so
+# those minutes bought a report nobody was waiting on. The report is worth
+# having and it is not worth GitHub minutes, so it is taken on the maintainer's
+# own machine instead. `tools/visual-harness/README.md` carries the command and
+# what has to be in place for it.
 #
-# **It reports and it does not gate, and the reason has changed.** It used to be
-# that every pair drifted. Against a frozen picture of itself every pair matches,
-# so gating is now a check that can be green. What is not proved yet is that the
-# frozen pictures reproduce on a runner rather than only on the maintainer's box.
-# The first run of this workflow is that evidence.
+# **`workflow_dispatch` is what is left, deliberately.** The workflow is kept
+# rather than deleted because a run on a runner is still worth asking for by
+# hand: it is the only thing that can say whether the reference pictures
+# reproduce anywhere but the maintainer's box, which is the evidence the gate
+# below is waiting on. A dispatched run carries no paths filter, because
+# somebody asking for one has already decided it is worth taking.
 #
-# **Turning it into a gate is one word.** Add `--gate` to the comparison step
-# below, once a run here has come back clean. Tracked as issue #98 rather than as
-# this comment.
+# **A green run means the app is drawn as the design system draws it.**
+# `pnpm shots compare` judges against the vendored cards by default, which are
+# the design system's own specimens. `--reference baseline` asks the other
+# question, which is whether anything has moved since the pictures under
+# `baseline/` were frozen, and says nothing whatever about the design.
+# `tools/visual-harness/README.md` says which question each answers and carries
+# the register of what was already wrong when the baseline was taken, which is
+# what a red run of that half should be read against.
+#
+# **It reports and it does not gate.** Turning it into a gate is one word,
+# `--gate` on the comparison step below, and it is not this comment's to decide:
+# it is tracked as issue #98.
 #
 # A run that could not do its job still fails, with or without `--gate`: an
 # unreadable register entry, a stale one, a pair whose picture is missing, and a
@@ -32,31 +44,7 @@ name: Visual comparison
 # baseline, and it is not enough on its own, because this workflow gates nothing
 # and is not what merges a branch. `tools/visual-harness/src/frozen-together.test.ts`
 # runs in `ci.yml` and is what actually refuses one.
-#
-# It runs where it can say something: a change to the app is a change to one
-# side of the comparison, and a change to the harness is a change to the
-# instrument. Anything else leaves both sides where they were.
-#
-# **It runs once per change, on the pull request, and never again on the merge.**
-# A merge to the trunk re-reported on content the pull request had already
-# reported on minutes earlier, and this workflow gates nothing, so the second run
-# bought a report nobody was waiting on at the price of a full capture. That is
-# the whole of the saving and it needs no new machinery.
-#
-# `ci.yml` keeps its push trigger and the difference is not a preference. A
-# `pull_request` run tests the branch merged into the base as the base stood when
-# the run started, so a change that lands first makes that merge stale; the merge
-# run is the only one that tests what is really on the trunk. On 23 August 2026 a
-# branch six commits behind the trunk merged cleanly and the combined result
-# failed three tests. That argument is about a gate, and this workflow is not
-# one: a stale report is a report, and a second one costs half an hour.
 on:
-  pull_request:
-    paths:
-      - 'apps/app/**'
-      - 'packages/design-tokens/**'
-      - 'tools/visual-harness/**'
-      - '.github/workflows/visual-comparison.yml'
   workflow_dispatch:
 
 concurrency:
@@ -177,16 +165,17 @@ jobs:
       # One side is captured here and the other is checked in. The fresh side is
       # this repository's own code at the commit under test, because a comparison
       # against a stale app picture would prove nothing about the change being
-      # reviewed. The frozen side is `tools/visual-harness/baseline`, refreshed
-      # only by `pnpm shots baseline`, deliberately, by a person.
+      # reviewed. The reference side is the design system's own specimens, out of
+      # the vendored `tools/visual-harness/cards`, which are photographed in the
+      # same run; `--reference baseline` asks the frozen half instead, and that
+      # half is refreshed only by `pnpm shots baseline`, deliberately, by a
+      # person.
       #
-      # A frozen picture that is not there becomes a pair with the outcome
-      # `missing`, which is counted, printed and fails the run whether or not
-      # this is gating, so this job cannot pass by having skipped and a surface
-      # added without re-baselining is caught here.
+      # A pair this run could not judge is counted, printed and fails the run
+      # whether or not this is gating, so this job cannot pass by having skipped.
       #
       # Add `--gate` here to make drift fail the run. See the note at the top.
-      - name: Capture the app and compare it against the frozen pictures
+      - name: Capture the app and compare it against the design system's cards
         run: pnpm shots compare --capture all
 
       # Written whether the comparison passed or failed, because a green run that
