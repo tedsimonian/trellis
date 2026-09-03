@@ -493,10 +493,13 @@ export function AlertIcon({ size, color }: IconProps): React.JSX.Element {
 }
 
 /**
- * A plus, which is what stands inside the card that adds a space.
+ * A plus, which is what the counting panel steps up with and what stands in the
+ * control that adds a space.
  *
- * The heavier stroke, because it is drawn on a dashed box rather than beside a
- * word, and a thin cross inside a dashed outline is two weak lines arguing.
+ * The heavier stroke, because a thin cross at this size is two weak lines
+ * wherever it is drawn. It was argued off the dashed box the add card used to
+ * be, and that box went with the drawings on 3 September 2026; the stroke does
+ * not move with it, because the panel's own step target never had one.
  */
 export function PlusIcon({ size, color }: IconProps): React.JSX.Element {
   return (

@@ -43,8 +43,10 @@ import { NothingPlanted } from './nothing-planted';
  * **Nothing here is drawn.** A plant glyph, a bed, a pot and the ground the
  * whole scene stood on are gone from this tab, and `react-native-svg` is still
  * in the app because the icon set, the app mark and the window bar all render
- * through it. See the `Design system catch-up` note on the branch that made this
- * change: `garden-plot.html` and `garden-scale.html` both still draw the scene.
+ * through it. `garden-plot.html` and `garden-scale.html` both still draw the
+ * scene, and the whole of what each card now draws that the app does not is the
+ * `Design system catch-up` list in
+ * `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
  */
 
 function createStyles(scheme: ColorScheme) {
@@ -163,7 +165,13 @@ function PlantsView({
           name={plant.label}
           need={plant.need}
           next={plant.next}
-          onPress={onOpenPlant === null ? null : () => { onOpenPlant(plant.plantingId); }}
+          onPress={
+            onOpenPlant === null
+              ? null
+              : () => {
+                  onOpenPlant(plant.plantingId);
+                }
+          }
         />
       ))}
     </View>

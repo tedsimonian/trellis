@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { drawsSpaceRow } from '../garden/add-entry';
 import { cropOf, cropsOf, gardenSpaceOf } from '../garden/garden.test-helper';
 import { plantTally } from '../garden/planting';
-import { containerRung, spaceRung } from '../garden/scale';
+import { spaceRung } from '../garden/scale';
 import {
   gardenCaps,
   heldFromAddingAContainer,
@@ -105,14 +105,11 @@ describe('the container ceiling', () => {
     expect(caps.containers.reached).toBe(true);
   });
 
-  it('sits inside the rung the design system draws at full size', () => {
-    // The captain's own reasoning for the figure: a free garden is always drawn
-    // in the simplest form the ladder has. If either number moves without the
-    // other, this is where it shows.
-    const ceiling = FREE.garden.containers;
-    expect(ceiling).not.toBeNull();
-    expect(containerRung(ceiling ?? 0)).toBe('full');
-  });
+  // The figure was tied to the container ladder here until 3 September 2026, on
+  // the captain's own reasoning that a free garden is always drawn in the
+  // simplest form that ladder has. The ladder went with the drawing that day, so
+  // there is nothing left for the ceiling to be inside: what the plan holds is
+  // now a claim about the plan alone.
 });
 
 describe('the way in to adding a space, now that no plan stops one', () => {

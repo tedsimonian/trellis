@@ -53,11 +53,7 @@ export function SpaceSetupScreen({
       {setup.specs.length === 0 ? (
         <NothingPlanted />
       ) : (
-        <ContainerSpecList
-          onMark={onMark}
-          outstanding={setup.outstanding}
-          specs={setup.specs}
-        />
+        <ContainerSpecList onMark={onMark} outstanding={setup.outstanding} specs={setup.specs} />
       )}
     </PushedScreen>
   );

@@ -256,14 +256,16 @@ describe('the way in, on the Garden tab', () => {
           }}
           onAddSpace={() => undefined}
           onOpenName={() => undefined}
+          onOpenPlant={() => undefined}
           onOpenPurpose={() => undefined}
           onOpenSettings={() => undefined}
+          onOpenSetup={() => undefined}
           units={UNITS}
         />,
       ),
     );
     // The garden reads what the gardener has marked before it draws, which takes
-    // a frame, so nothing under the plot is there on the first one.
+    // a frame, so nothing under the bed's own name is there on the first one.
     await waitFor(() => {
       expect(screen.getByRole('button', { name: ADD_A_PLANT })).toBeTruthy();
     });

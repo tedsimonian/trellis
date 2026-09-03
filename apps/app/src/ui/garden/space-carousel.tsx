@@ -160,8 +160,9 @@ function SpaceCardView({
  * design system draws it as a dashed box with the plus inside it and the words
  * underneath, and that box was the drawing this row no longer holds; the dash
  * itself is spent on a resting bed one control over, so what tells this one
- * apart is the glyph rather than a second meaning for one mark. See the
- * `Design system catch-up` note on this row.
+ * apart is the glyph rather than a second meaning for one mark. The box is on
+ * the `Design system catch-up` list in
+ * `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
  *
  * The mark follows the handler, which is the rule the You screen's rows are
  * built on: a control that promises a destination is drawn only where the

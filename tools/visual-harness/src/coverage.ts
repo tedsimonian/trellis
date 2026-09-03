@@ -62,8 +62,15 @@ export interface Pairing {
  *
  * `null` is the third answer, and it is for the case the fallback below would
  * otherwise get wrong: a catalogued surface of the same name exists and is
- * still not the thing to judge this picture against. One surface takes it, and
- * `WITHOUT_REFERENCE` carries the reason.
+ * still not the thing to judge this picture against.
+ *
+ * Nothing takes it today, and it stays because what it guards against is the
+ * two catalogues sharing one naming scheme rather than any one surface. It was
+ * `garden-allotment-quiets` until 3 September 2026, when the captain's playtest
+ * took the drawing off the Garden tab: the folded panel that surface was about
+ * went with it, so the app has no screen of that name at all and the fallback
+ * has nothing to get wrong. The day a name collides again, this is where the
+ * pair is refused and `WITHOUT_REFERENCE` is where the reason goes.
  */
 const NAMED_COUNTERPARTS: Readonly<Record<string, string | null>> = {
   // `repo` is what this repository drew when the catalogue was written. The
@@ -73,9 +80,6 @@ const NAMED_COUNTERPARTS: Readonly<Record<string, string | null>> = {
   // on its bottom rung, which is one space drawn.
   garden: 'garden-space',
   'diary-filed': 'diary',
-  // Photographed scrolled to the panel it is named after, which the card draws
-  // inside its own frame. See `WITHOUT_REFERENCE`.
-  'garden-allotment-quiets': null,
   'garden-purpose': 'onboarding-5',
   'onboarding-live': 'onboarding-1',
   'onboarding-found': 'onboarding-1-allow',
@@ -151,8 +155,13 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   },
   {
     side: 'cards',
+    surface: 'garden-allotment',
+    why: "Rung three of `garden-scale.html`: one space of fourteen containers with the quiet ones folded away. The captain's playtest of 3 September 2026 took the drawing off the Garden tab and the fold went with it, so the app has no screen under this name to lay over it. `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md` is the running record of what each card still draws that the app does not.",
+  },
+  {
+    side: 'cards',
     surface: 'garden-allotment-quiets',
-    why: 'The app draws the disclosed quiet panel several hundred rows below the fold and its picture is scrolled to it, and `garden-scale.html` draws the whole space inside one 812 frame with the panel in it, so the two pictures are of different parts of one screen. The head of that space is judged whole by `garden-allotment` beside it.',
+    why: 'The same rung with its own disclosure open, and the same gap: the panel it discloses is what went, so there is no picture of the app to lay over either half of it.',
   },
   {
     side: 'cards',
@@ -336,23 +345,23 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   },
   {
     side: 'app',
-    surface: 'garden-count',
-    why: '`component-inputs.html` draws the counting panel and places it on no surface.',
+    surface: 'garden-plant',
+    why: "One plant, opened. `component-inputs.html` draws the counting panel and places it on no surface, and no card draws a screen for one plant at all. It was `garden-count` until 3 September 2026, when the count became one block of the plant's own screen rather than the whole of it.",
   },
   {
     side: 'app',
     surface: 'garden-waiting',
-    why: 'A crop chosen and waiting on its sowing window, with the two dates under its chip. Every garden the cards draw is drawn in a season already under way, so none of them holds a bed whose crop the calendar has not reached yet.',
+    why: "A crop chosen and waiting on its sowing window, with the two dates on the plant's own screen. Every garden the cards draw is drawn in a season already under way, so none of them holds a bed whose crop the calendar has not reached yet.",
   },
   {
     side: 'app',
     surface: 'garden-crowded',
-    why: 'No card draws a space that fills the picture. This is twelve beds in one box, which is the only way to see the drawing re-pack into more, smaller columns rather than grow taller.',
+    why: 'No card draws a space this full. This is twelve beds in one space, which is the count the plain list of what is in them has to stay readable at.',
   },
   {
     side: 'app',
-    surface: 'garden-allotment-quiets',
-    why: 'The disclosed quiet panel, which the app draws several hundred rows below the fold and the picture is therefore scrolled to. `garden-scale.html` draws that panel inside its own frame, so there is no picture of the same region to lay this one over. The head of that space is judged whole by `garden-allotment` beside it.',
+    surface: 'garden-setup',
+    why: '`garden-plot.html` draws what each plant needs to grow in as a block at the foot of the space rather than as a screen of its own, so there is no specimen for the screen the one setup control opens here.',
   },
   {
     side: 'app',

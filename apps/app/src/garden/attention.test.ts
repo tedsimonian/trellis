@@ -6,17 +6,15 @@ import { shortWeekdayName } from '../day/calendar';
 import { FROST_WORD } from '../day/copy';
 import { FROST_LOW_C, taskOf } from '../day/season.test-helper';
 import { whenByWeekday } from '../season/copy';
-import { PRESSURE_ORDER, needOf, needsByContainer, quietContainers, type Need } from './attention';
-import { gardenSpaceOf } from './garden.test-helper';
-import type { GlyphPlant } from './planting';
+import { PRESSURE_ORDER, needOf, needsByPlanting, type Need } from './attention';
 
 /**
  * What is asking for something, and in what words.
  *
  * There is no count on any row anywhere in this product. A number on the six
- * containers that are perfectly fine is precisely the crowding the ladder exists
- * to prevent, and kind and urgency are the same axis: the word already says
- * which kind of pressure the work is under.
+ * plants that are perfectly fine is precisely the crowding the ladder exists to
+ * prevent, and kind and urgency are the same axis: the word already says which
+ * kind of pressure the work is under.
  */
 
 /** The instant every assertion below is made at. */
@@ -58,34 +56,24 @@ describe('needOf', () => {
   });
 });
 
-describe('needsByContainer', () => {
-  const space = gardenSpaceOf({
-    id: 'space',
-    containers: [{ id: 'bed' }, { id: 'pot', kind: 'pot' }],
-    plantings: [
-      { id: 'in-bed', container: 'bed', crop: 'radish' },
-      { id: 'in-pot', container: 'pot', crop: 'radish' },
-    ],
-  });
-
-  it('shows the one job under the most pressure, because a ring is one statement', () => {
-    const needs = needsByContainer(
-      space,
+describe('needsByPlanting', () => {
+  it('says the one job under the most pressure, because a row is one statement', () => {
+    const needs = needsByPlanting(
       [
         taskOf({ id: 'soon', from: '2027-04-15', to: '2027-04-20', planting: 'in-bed' }),
         taskOf({ id: 'late', from: '2027-04-10', to: '2027-04-14', planting: 'in-bed' }),
       ],
       AT,
     );
-    expect(needs.get('bed')?.word).toBe('Late');
+    expect(needs.get('in-bed')?.word).toBe('Late');
   });
 
-  it('rings nothing for a job about the whole space rather than about a plant', () => {
+  it('carries no row for a job about the whole space rather than about a plant', () => {
     const task = {
       ...taskOf({ id: 'a', from: '2027-04-15', to: '2027-04-20' }),
       planting_id: null,
     };
-    expect(needsByContainer(space, [task], AT).size).toBe(0);
+    expect(needsByPlanting([task], AT).size).toBe(0);
   });
 });
 
@@ -110,23 +98,17 @@ const JOB: Readonly<Record<'cold' | 'late' | 'due' | 'growth' | 'rest', Task>> =
 };
 
 describe('the pressure ladder', () => {
-  const space = gardenSpaceOf({
-    id: 'space',
-    containers: [{ id: 'bed' }],
-    plantings: [{ id: 'in-bed', container: 'bed', crop: 'radish' }],
-  });
-
-  /** Those jobs, all in the one container the space holds. */
-  function inTheBed(jobs: readonly Task[]): readonly Task[] {
+  /** Those jobs, all about the one plant. */
+  function onThePlant(jobs: readonly Task[]): readonly Task[] {
     return jobs.map((job) => ({ ...job, planting_id: 'in-bed' }));
   }
 
-  /** What the ring on that container says, given the jobs open in it. */
+  /** What the row for that plant says, given the jobs open on it. */
   function ring(jobs: readonly Task[]): Need | undefined {
-    return needsByContainer(space, inTheBed(jobs), AT).get('bed');
+    return needsByPlanting(onThePlant(jobs), AT).get('in-bed');
   }
 
-  it('says frost on a container that is late as well, because a frost cannot be undone', () => {
+  it('says frost on a plant that is late as well, because a frost cannot be undone', () => {
     // Late handed in first, so the word can only come from the ladder.
     const need = ring([JOB.late, JOB.cold]);
     expect(need?.word).toBe(FROST_WORD);
@@ -148,40 +130,5 @@ describe('the pressure ladder', () => {
     // The list itself, so the four walked above and the pair the captain settled
     // cannot be re-ordered here without this failing as well.
     expect(PRESSURE_ORDER).toStrictEqual(['cold', 'late', 'due', 'growth', 'rest']);
-  });
-});
-
-/** A garden with nothing growing in it, for the rows this block is about. */
-const NO_PLANTS: ReadonlyMap<string, readonly GlyphPlant[]> = new Map();
-
-describe('quietContainers', () => {
-  it('lists what the drawing left out, soonest first and undated last', () => {
-    const space = gardenSpaceOf({
-      id: 'space',
-      containers: [{ id: 'one' }, { id: 'two' }, { id: 'three' }],
-      plantings: [
-        { id: 'p-one', container: 'one', crop: 'radish' },
-        { id: 'p-two', container: 'two', crop: 'radish' },
-        { id: 'p-three', container: 'three', crop: 'radish' },
-      ],
-    });
-    // What the season has ahead of today, which is where a quiet row's date
-    // comes from: a container with nothing open today has no task to read one off.
-    const ahead = new Map([
-      ['p-one', '2027-05-01'],
-      ['p-two', '2027-04-20'],
-    ]);
-    const quiet = quietContainers(space, new Set<string>(), ahead, NO_PLANTS);
-    expect(quiet.map((container) => container.containerId)).toStrictEqual(['two', 'one', 'three']);
-    expect(quiet.at(-1)?.next).toBeNull();
-    // The day and its month, and not the word Next: the panel's own sentence
-    // above the list has already said these are the next things each wants.
-    expect(quiet[0]?.next).toBe('20 Apr');
-  });
-
-  it('leaves out the containers the drawing is already showing', () => {
-    const space = gardenSpaceOf({ id: 'space', containers: [{ id: 'one' }, { id: 'two' }] });
-    const quiet = quietContainers(space, new Set(['one']), new Map(), NO_PLANTS);
-    expect(quiet.map((container) => container.containerId)).toStrictEqual(['two']);
   });
 });

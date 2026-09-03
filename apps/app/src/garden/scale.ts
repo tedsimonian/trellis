@@ -15,6 +15,15 @@ import { tokens } from '@trellis/design-tokens';
  * one is here with the reason it sits where it does, in the same way the day's
  * cap and its closing threshold are constants in `day/`.
  *
+ * The ladder is one rung set rather than two as of 3 September 2026. The second
+ * was the containers of one space, and every one of its three rungs was a
+ * statement about how the scene drew them: at full size, scaled down, or
+ * shortlisted to what was asking. The captain's playtest of that day took the
+ * scene off this tab, so nothing was left that could read an answer about how it
+ * drew. `garden-scale.html` still publishes that ladder; it is the first entry
+ * of the `Design system catch-up` list in
+ * `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
+ *
  * `containerCount` is not here. It moved to `@trellis/domain` when the free
  * tier's container ceiling landed, because the captain's reasoning for that
  * figure is that the ladder and the ceiling count the same things, and two
@@ -22,15 +31,18 @@ import { tokens } from '@trellis/design-tokens';
  */
 
 /**
- * The most space cards that fit the carousel row without it scrolling.
+ * The most controls that fit the switcher row without it scrolling.
  *
- * This is where the first rung breaks. Three spaces and the "Add a space" card
- * fill the row exactly; a fourth space starts it scrolling, and a space you have
+ * This is where the first rung breaks. Three spaces and the "Add a space"
+ * control fill the row; a fourth space starts it scrolling, and a space you have
  * to scroll to find is a space you forget you have.
  *
  * It is `layout.spaceCarouselVisible` rather than a four of its own, because
  * the count the ladder breaks at and the count the row is drawn to hold are one
- * figure and two copies of it would eventually stop agreeing.
+ * figure and two copies of it would eventually stop agreeing. The row is a row
+ * of controls sized to their own names since 3 September 2026 rather than one of
+ * drawn cards of a derived width, so what the token bounds is how many the row
+ * is drawn to hold rather than how wide each one is.
  */
 const CARDS_PER_CAROUSEL_ROW = tokens.layout.spaceCarouselVisible;
 
@@ -48,31 +60,11 @@ const CARDS_PER_CAROUSEL_ROW = tokens.layout.spaceCarouselVisible;
 const SPACES_MAKING_A_LARGE_INDEX = 12;
 
 /**
- * Containers a scene can hold at full size before it has to shrink them.
- *
- * Six is what fits the frame without the glyphs losing height, which is the
- * thing growth stages are told apart by.
- */
-const CONTAINERS_AT_FULL_SIZE = 6;
-
-/**
- * Containers above which the scene stops being a map and becomes a shortlist.
- *
- * The floor is a glyph and not a container: scaling stops when a plant glyph
- * would fall below the size at which its growth stages stop being
- * distinguishable, and at that point the drawing is decoration. Thirteen is
- * where that floor lands for the current glyph set, and it moves if the glyph
- * set changes. A gardener with fourteen containers does not need to see all
- * fourteen; they need to know which three to walk to.
- */
-const CONTAINERS_BEFORE_SHORTLIST = 12;
-
-/**
  * How the gardener moves between spaces, and what the tab opens on.
  *
  * `single` has no switcher at all, because the space is the garden. `carousel`
- * is a scrolling row of drawn cards under the plot. `index` is a screen of its
- * own, grouped into what is asking and what is quiet. `largeIndex` is that same
+ * is a scrolling row of controls over the space it opens on. `index` is a screen
+ * of its own, grouped into what is asking and what is quiet. `largeIndex` is that same
  * screen for a garden big enough that the index has to be found as well as
  * read, and it draws the same three groups with a field over them.
  *
@@ -100,48 +92,4 @@ export function spaceRung(spaces: number): SpaceRung {
   if (spaces <= 1) return 'single';
   if (spaces < CARDS_PER_CAROUSEL_ROW) return 'carousel';
   return spaces < SPACES_MAKING_A_LARGE_INDEX ? 'index' : 'largeIndex';
-}
-
-/** What the plot draws when a space holds this many containers. */
-export type ContainerRung = 'full' | 'scaled' | 'asking';
-
-/**
- * Which rung a space with this many containers sits on.
- *
- * @param containers - How many containers are in the space.
- * @returns The rung.
- */
-export function containerRung(containers: number): ContainerRung {
-  if (containers <= CONTAINERS_AT_FULL_SIZE) return 'full';
-  return containers <= CONTAINERS_BEFORE_SHORTLIST ? 'scaled' : 'asking';
-}
-
-/**
- * How wide one card in the space carousel is, on a track of a given width.
- *
- * Derived rather than fixed, so the rule the rung above rests on is literally
- * true on every screen: exactly four cards fit the row, which is three spaces
- * and "Add a space". A fixed width would keep the number and lose the rule the
- * moment a phone was wider or narrower than the one it was measured on.
- *
- * The arithmetic is the design system's own. `.spacecar button` is
- * `(100% - spaceCarouselPeek - spaceCarouselVisible x gap) / spaceCarouselVisible`,
- * where the hundred per cent is the track the row's own gutters leave. The peek
- * is what makes a fifth card show its edge rather than hide entirely, so the
- * gaps counted are one per card rather than one per join.
- *
- * The track is the container and never the whole window, because the rail is
- * not part of it: 372 on the reference phone, which lands the card on the 79dp
- * the design system publishes, and 320 at the 360dp floor, which lands it on
- * 66. The container fills, so the card fills with it and reaches 132.75 on the
- * captain's unfolded panel. Fed the window instead it gave 89 on the reference
- * phone, which is the gutters counted as track.
- *
- * @param trackWidth - The width the row of cards has to fill, gutters excluded.
- * @returns The card width, in density-independent pixels.
- */
-export function carouselCardWidth(trackWidth: number): number {
-  const gaps = tokens.touch.gap * CARDS_PER_CAROUSEL_ROW;
-  const spent = trackWidth - tokens.layout.spaceCarouselPeek - gaps;
-  return spent / CARDS_PER_CAROUSEL_ROW;
 }

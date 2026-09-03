@@ -440,9 +440,11 @@ describe('a generated flow', () => {
   it('scrolls to the sentence a surface names, where it names one', () => {
     // A surface whose subject is neither at the head nor at the foot says where
     // its own picture starts, and the phone scrolls down to that rather than to
-    // the words the arrival check is written on. `garden-allotment-quiets` is
-    // the one that does, and no phone can reach it, because it stands on a
-    // fixture garden, so the case is stated on a surface a phone can reach.
+    // the words the arrival check is written on. `garden-allotment-quiets` was
+    // the one that did, and it went with the folded panel on 3 September 2026,
+    // so no surface names a sentence today; it was already stated on a made-up
+    // surface over one a phone can reach, because that one stood on a fixture
+    // garden and no phone can reach one of those either.
     const scroll = scrollBlockIn(
       flowFor(
         { ...surface('garden-foot'), scrolledTo: { headOf: '11 containers are fine' } },

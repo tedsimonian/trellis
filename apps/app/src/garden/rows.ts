@@ -52,8 +52,9 @@ export interface SpaceRow {
    * True where the gardener has rested the bed.
    *
    * It is a fact about the row rather than a third value of `need`, because the
-   * drawing reads it twice and for two different things: the word on the right,
-   * and the dashed boundary the row's own box takes.
+   * word on the right of a resting bed is what the bed is rather than what it
+   * wants, and a row that carried it as a need would sort a resting bed in among
+   * the beds that are asking.
    */
   readonly resting: boolean;
 }
@@ -125,8 +126,9 @@ const NAMED_PLANTINGS_MAX = 3;
  *
  * `.index .sp .need` is `padding: 4px 10px`. The vertical half is the spacing
  * scale's 2xs step; the horizontal half falls between its xs and sm steps, so it
- * is stated rather than moved onto a step the system did not draw. The drawing
- * reads it from here for the same reason the thumbnail's width is here.
+ * is stated rather than moved onto a step the system did not draw. It is read
+ * from here rather than typed into the row, because the width the pill takes is
+ * width the line under the name does not get.
  */
 export const INDEX_PILL_PADDING_X = 10;
 
@@ -279,11 +281,7 @@ function tailFor(
  * @param track - How much room the line has, in dp.
  * @returns The line under the space's name.
  */
-function metaOf(
-  space: GardenSpace,
-  crops: ReadonlyMap<string, CropRecord>,
-  track: number,
-): string {
+function metaOf(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>, track: number): string {
   const held = containersNamed(uniformContainerKind(space.containers), containerCount(space));
   const head = sentenceCase(held);
   const tail = tailFor(space, crops, head, track);

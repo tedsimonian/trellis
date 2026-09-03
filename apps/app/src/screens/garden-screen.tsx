@@ -129,8 +129,15 @@ function OpenSpace({
   readonly garden: GardenHandle;
   readonly waysOut: GardenWaysOut;
 }): React.JSX.Element {
-  const { onOpenPlant, onOpenSetup, onOpenPurpose, onOpenName, onOpenSettings, onAddSpace, onAddPlanting } =
-    waysOut;
+  const {
+    onOpenPlant,
+    onOpenSetup,
+    onOpenPurpose,
+    onOpenName,
+    onOpenSettings,
+    onAddSpace,
+    onAddPlanting,
+  } = waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   return (

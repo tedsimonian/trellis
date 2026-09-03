@@ -1104,8 +1104,8 @@ A container is the window less the rail less `layout.screenGutter` each side, so
 `apps/app/src/ui/block.tsx` carries that floor and nothing else, and every screen wraps its bar and everything under it in one `ContentBlock` so a short child and a wide one cannot settle on different edges.
 A run of prose stops at `layout.proseMeasureMax`, which is 460, and `apps/app/src/ui/prose.ts` says what a run is and what the cap deliberately never reaches: a heading, a label, a kicker, a row, a control or a caption.
 **The cap is on the text, never on the thing holding it**: a card fills and the sentence inside it stops, so the card's boundary, its rule, its controls and its marks all take the full width.
-A drawn scene fills too, at the content region less `space.sm` each side, and its height is that width through the scene's own 348 by 230 space at every width.
-`layout.drawnBoxMinWidth` at 388 is a floor on how small a plant may be drawn and not a cap on the box; `layout.readingColumnMax`, `layout.drawnBoxMaxWidth` and `layout.drawnBoxMaxHeight` were removed with token version 4.0.0.
+**Nothing in the product draws a scene since 3 September 2026**, so `sceneWidth` and `useSceneWidth` are gone and no reading here is about a picture; `layout.drawnBoxMinWidth` and `layout.drawnBoxAspect` are tokens nothing reads.
+`layout.readingColumnMax`, `layout.drawnBoxMaxWidth` and `layout.drawnBoxMaxHeight` were removed with token version 4.0.0.
 Every figure above is a row of the table in `apps/app/src/layout/width.test.ts`.
 The narrowest supported width is 360; check every surface there as well as at 412.
 **`screens-at-every-width.html` still states the old capped column** and the design system's own screen-size card says so; treat that card as stale until it is redrawn.
@@ -1386,72 +1386,49 @@ The figure is clamped into the season it is counting inside, so it can never wal
 The book read `lastDate`, which is the last day the plan holds, until 25 August 2026: the plan runs to the autumn frost and the forecast runs about a week, so on the committed seeded season the day said the weather was last known on 24 August and the book, drawing the same band off the same season, said 14 October.
 The band's own sentence is "I have not been able to check your weather since", so one of the two was stating the plan's reach as the weather's.
 
-**The Garden tab is drawn from three primitives and holds no text inside the drawing.**
-`apps/app/src/garden/plot.ts` works the whole scene out as numbers, `apps/app/src/ui/garden/` fills each shape with a token, and nothing in between decides anything.
-A word inside an SVG scene would be drawn at the scene's own scale rather than at a step of the type scale, so it could honour neither the outdoor floor nor the phone's text size; anything the picture cannot carry is stated underneath it in real type, which is what the captions are.
-The frame never grows and there is no pan or zoom: a July scene is drawn in the same box as an April one and the plants get smaller inside it.
+**The Garden tab draws no picture at all, since the captain's playtest of 3 September 2026.**
+That playtest refused the drawn garden in those terms: the tab was "very hard to read and very hard to navigate", the scenes "take up to much space and do not match our current design system", and "we just have too much information shown at once".
+So a space is a card with its name and the few facts that matter, the plants in it are a plain list, a row of that list opens the plant, and what a bed still needs before anything can grow in it is one control reading `Let's go to setup` with a count under it.
+`garden/plot.ts`, `garden/glyph-palette.ts`, `ui/garden/plot-scene.tsx`, `plant-glyph.tsx`, `planting-site.tsx` and `space-thumbnail.tsx` are deleted with their tests, and `layout/width.ts`'s `sceneWidth` and `layout/use-width.ts`'s `useSceneWidth` go with them, because a scene was the only thing that ever read either.
+Everything on the tab takes the screen's own column now, because the drawing was the one thing in the product that reached further out than `layout.screenGutter`.
+**`react-native-svg` stays**, and that is measured rather than assumed: `fallow dead-code --trace-dependency react-native-svg` reports it used from `ui/app-mark.tsx`, `ui/icons.tsx`, `ui/onboarding.tsx` and `ui/window-bar.tsx`, and removing it would move the EAS fingerprint for nothing.
+`garden-plot.html`, `garden-scale.html` and `garden-planned-planting.html` all still draw the scene, and `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md` carries every string the change added along with the `Design system catch-up` list of every card that now draws something the app does not.
 
-**That box is a fixed 348 by 230, always, and the picture fills the width it is given.**
-The captain settled the shape on 2026-08-14 and reversed the size cap on 2026-08-17.
-`garden-plot.html`'s own `viewBox` is the shape, so `plotScene` returns the card's height and never the sum of its rows; a small garden gets more ground under it rather than a shorter picture.
-A garden too big for the box re-packs into more, smaller columns rather than growing the box, which is what `packToFit` in `apps/app/src/garden/plot.ts` does: the column count is the only lever, because a container's height is scaled from its column's width.
+**A plant opens, and its own screen is where a plant's own detail is drawn.**
+`apps/app/src/garden/plant.ts` decides it and `screens/plant-screen.tsx` draws it: the crop, how far along it is, where it stands, the counted field, every job open on it today under `Asking today`, and the two days its sowing is waiting on.
+Every figure is read off a module that already decides it, which is `group.ts` for what the plant is and `sowing-opens.ts` for the days, so the plant's screen and the bed's list can never disagree about the same plant.
+**It is a pushed screen rather than a sheet**, which is where it parts from the counted field it reaches: a sheet is for a detail that should not lose its place, and this answers more than a bed can carry over the top of itself, so it takes a bar, a title and a way back that a scrim cannot give it.
+It is also the one screen in the garden stack that draws a `TaskCard`, and it draws every job rather than the day's first few, because the Tasks screen is what decides how much a gardener is asked for in a morning and a plant's own screen is where they came to find out what that one plant wants.
 
-**Every figure inside that box is read off a card scene, and the card wins where the scale disagrees.**
-The first row of containers stands 14 under the ground layer, not a spacing step, because `garden-plot.html`, `garden-scale.html`'s rung one and its rung three all draw 14.
-A pot is drawn 62 of the 72 unit column it is packed into and its body tapers from a shoulder of 58 to a foot of 43, which is `garden-plot.html`'s own path.
-A tray stays two columns even though `garden-scale.html` draws one 312 of a scene 332 wide, because that container is a cold frame holding four seed trays and the vocabulary has no cold frame; widening it drops one of the two trays off an indoor sill.
-The sun sits at 0.62 of the scene over a space facing the midday sun, which two cards draw to the digit and neither states in words.
-Each of those is a named constant in `plot.ts` citing the scene it came from; read the card before moving one.
-There is no height ceiling any more: `sceneWidth` in `apps/app/src/layout/width.ts` answers the width and the height follows it through the fixed shape, so the picture is 388 by 256.44 on the reference phone and 603 by 398.53 on the captain's unfolded panel.
-How tall a scene may get on a wide screen is an open captain decision and nothing bounds it here.
-One scene serves both sizes and `drawnAs` is the only thing that changes between them: a thumbnail stands a couple of plants per container instead of the whole bed, because the same geometry shrunk to 57dp drew a plant five pixels across and said nothing was growing there at all.
-The ground and the containers are identical at both sizes, since a thumbnail that simplified those would be a different place.
+**Setting a bed up is one control and a screen behind it.**
+The captain's own words: "If you need the user to set up things then just have simple CTA's that will say let's go to setup Instead of showing a huge list of things that they need to do it is messy hard to read and hard to follow".
+`apps/app/src/garden/setup.ts` is the seam and holds no figure of its own, `screens/space-setup-screen.tsx` draws the list `ContainerSpecList` has drawn since 10 August 2026, and `garden/spec.ts` still decides every card on it, so the control and the screen can never disagree about how much is waiting.
+The control carries a count and never a list, which is the whole of what was asked for: a gardener deciding whether to walk over there needs to know there is something to do and roughly how much of it, and the screen is where each one is named.
+**It is absent rather than drawn where nothing is outstanding**, which is the rule a mark promising a destination already keeps, and the same screen is reached from the bed's own settings by a gardener who wants to read it anyway.
 
-**A container always shows its name under the drawing, and only the count waits for the threshold.**
-Captain's decision, 2026-08-12: `containers.label` is user-owned text rather than something the product generated, so hiding it hides something the gardener wrote, and a bed is called Bed one whether it holds two plants or twenty.
-The count is the half that waits, because a count beside four visible plants is the picture arguing with itself, and `plotMaxGlyphsPerContainer` is where it starts.
-`containerCaption` in `apps/app/src/garden/copy.ts` holds both halves and is the only thing that decides whether a container has a caption at all.
-Captions belong to `PlotSceneView` and never to `SceneDrawing`, which is what keeps them off a thumbnail: the row a thumbnail heads is already named.
-**A container is renamed from two places and both open one screen.**
-That was nowhere at all until `component-naming.html` landed: onboarding's derived name was the only one a gardener ever got, and this line said so.
-The naming block on the bed's own view carries a row for the bed and a row for every container in it, and the container's own settings carry `What you call them`; both open `NamingRoute`, which is why that screen is the one screen in the Garden stack reached from two depths and why its way back is one step rather than a jump to the garden's root.
-
-**There is one drawing of a garden scene, and a thumbnail is it at a smaller size.**
-`SceneDrawing` in `apps/app/src/ui/garden/plot-scene.tsx` is that drawing, and `space-thumbnail.tsx` is the same thing in a fixed box.
-Every thumbnail the design system draws, on the carousel card, on an index row and on a quiet container's row, carries the ground, each container in its own material and the plants standing in them, so a thumbnail that drew containers in one flat tone was a second drawing of a space that disagreed with the first.
-The one thing a thumbnail drops is the asking ring, because the word on the right of the row already says what the space wants.
-
-**The plot is the widest thing on a space screen, and the only thing wider than the gutter.**
-`garden-plot.html` and `garden-scale.html` both wrap the scene in `padding:0 12px`, which is `space.sm`, while the cards and chips under it stay at `layout.screenGutter`.
-A drawing that has become a shortlist of what is asking is the exception and stays in the gutter, because it sits under a heading naming what it is a shortlist of and both cards keep the two inside one group.
-
-**A planting the gardener has chosen and not yet put in is drawn, and never as a plant.**
-`apps/app/src/garden/stage.ts` answers `planned` beside the five growth stages, and `isInTheGround` is the one question every count on the tab turns on: `plantTally` answers what is in the soil and what is waiting as two numbers, and the container's tally caption counts a chosen crop apart from the same crop standing in it.
-The mark is `apps/app/src/ui/garden/planting-site.tsx`, and `PlantingSiteIcon` in `ui/icons.tsx` is the same mark at chip size: the dashed outline this system already spends on a thing that is here and not yet, standing in the cell and at the size the plant itself will take, so the picture does not move when the gardener sows.
+**A planting the gardener has chosen and not yet put in is said in words, and `isInTheGround` is the question every count turns on.**
+`apps/app/src/garden/stage.ts` answers `planned` beside the five growth stages, and `plantTally` answers what is in the soil and what is waiting as two numbers.
+The mark for it was a dashed outline standing in the scene where the plant would go, and `ui/garden/planting-site.tsx` went with the scene on 3 September 2026; `PlantingSiteIcon` in `ui/icons.tsx` is the same mark at chip size and stays, because the screen that has just added a plant still draws the chip row.
+A plant on a bed reads `Radish to plant` and never a count, because a count is a claim about a bed nobody has touched yet.
 **`garden-planned-planting.html` is the card for this whole state**, added on 22 August 2026 because the bundle drew nothing for it and the app therefore had nothing to follow.
-It owns the mark, rules that the mark is a garden mark and not a twenty-fifth icon, and states the four forms of the one sentence a space says about what it holds: `Nothing is in it yet` where the gardener has chosen nothing at all, `Three plants to plant.` where nothing is in the ground, `Four plants in two containers, and two more to plant.` where a bed is part sown, and `Four plants in two containers.` where everything is in.
-Only the first is drawn on the opened space, because the other three would repeat the chips; the other three are the switcher card's line, which is `spaceSummary` in `garden/copy.ts`.
-A chip reads `Radish to plant` and never a count, because a count is a claim about a bed nobody has touched yet.
-`empty` on a space means the gardener has chosen nothing for it, never that nothing is growing: calling an all-`planned` garden empty is what told a gardener their bed was empty on the day they filled it, above a chip for every crop in it, which is finding 3 of the fourth walkthrough.
-**Two cards in the bundle still disagree with it and are named on it rather than corrected.**
+It states four forms of the one sentence a space says about what it holds, and only `Nothing is in it yet` is drawn: the other three were the switcher card's line, and a card in a plain list already carries the space's name and the few facts that matter, so a sentence counting the same plants again is the crowding the captain refused on 3 September 2026.
+`empty` on a space means the gardener has chosen nothing for it, never that nothing is growing: calling an all-`planned` garden empty is what told a gardener their bed was empty on the day they filled it, which is finding 3 of the fourth walkthrough.
+**Two cards in the bundle still disagree with that card and are named on it rather than corrected.**
 `garden-scale.html` draws the index row for an all-`planned` space as `3 grow bags · empty until May`, where the app draws `3 grow bags · tomato`; and `scenario-add-planting.html` draws the sown mark as the confirmation for a plant that has only been chosen.
-Both are the captain's to settle, and until then neither the row nor that scene is changed.
-`ui/garden/planting-site.test.tsx` is the drawn half, and it earns its place the way `mark-appearance.test.ts` does: no pure module can prove that a chosen crop and a sown one are two drawings.
+Both are the captain's to settle, and until then neither the row nor that chip is changed.
 
 **The garden ladder is a set of counts, and each one is a named constant with its reason.**
-`apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the drawn carousel, 4 to 11 open on the garden index, and 12 upward is `largeIndex`, which draws the same three groups with the field that finds one bed over them.
+`apps/app/src/garden/scale.ts` holds all four: 1 space has no switcher, 2 to 3 get the switcher row, 4 to 11 open on the garden index, and 12 upward is `largeIndex`, which draws the same three groups with the field that finds one bed over them.
 That fourth rung was called `searchableIndex` until 22 August 2026 and was named for a search no surface drew; the field is built now, in `apps/app/src/garden/find.ts`, and the rung keeps the name of the index it draws because the search is one of the three things `garden-scale.html` asks for at that count and the other two are open.
 **No rung is a ceiling**, per the captain's ruling of 25 August 2026: every one of them draws every space the gardener has, and the largest is the arrangement a garden of forty is read in rather than the point one stops being drawn.
-Containers run 1 to 6 at full size, 7 to 12 scaled, and 13 upward become a shortlist of what is asking, because that is where a plant glyph falls under the size its growth stages can be told apart at.
-**That third rung is the plot's alone: a thumbnail has no third rung**, per `garden-scale.html` of 18 August 2026, because the floor the rung is derived from is a size on glass and every thumbnail is already under it at one container.
-`rungDrawnAt` in `apps/app/src/garden/plot.ts` is the cap, and reading the rung on a thumbnail instead drew every space of thirteen containers as a picture of soil, counted nowhere because `notDrawn` counts what the box could not fit rather than what a rung set aside.
-The carousel's card is derived from the container rather than fixed, so "exactly four cards fit the row" stays true at every width instead of only on the phone the system drew: 79dp on the reference phone, 66 at the floor and 132.75 on the captain's unfolded panel.
-The drawing inside it is that whole width, because the card spends nothing on padding: a 79dp card that inset its own thumbnail had 63dp left for words the design system draws on one line.
+**There was a second rung set until 3 September 2026 and it was the containers of one space**, at full size to 6, scaled to 12, and a shortlist of what is asking above that.
+Every one of those three rungs was a statement about how a scene drew a container, so the playtest that took the scene off this tab left nothing for any of them to be an answer about; `garden-scale.html` still publishes that ladder.
+The switcher is a row of controls sized to their own names rather than of cards of a derived width, so what `layout.spaceCarouselVisible` bounds is how many the row is drawn to hold rather than how wide each one is, and `CARDS_PER_CAROUSEL_ROW` reads that token rather than restating the four.
 **The seeded garden has one space, so the app itself only ever draws the bottom rung today.** Every rung above it is covered by `screen.test.ts` and `scale.test.ts` against hand-built gardens.
 
 **Both shapes of the Garden tab carry the way in to adding a space, and neither may lean on the other for it.**
-The row under the plot holds the add card on the two rungs that open on a space; the garden index holds the outlined control at the foot of its list on the two that open on the index.
-Reading the row as the only way in froze a garden at four spaces: the row is replaced by the index at four, the add card went with it, and the six steps went on working with nothing on the phone able to reach them.
+The switcher row holds the add control on the two rungs that open on a space; the garden index holds the outlined control at the foot of its list on the two that open on the index.
+Reading the row as the only way in froze a garden at four spaces: the row is replaced by the index at four, the add control went with it, and the six steps went on working with nothing on the phone able to reach them.
 The invariant is in `garden/screen.test.ts`, which asserts at every space count that the tab opens on one of the two shapes; each shape's own control is proved where it is drawn.
 The index can be drawn on any rung, because a garden whose open space cannot be found falls to it, so the control is never gated on the count.
 
@@ -1460,28 +1437,15 @@ The captain settled it on 21 August 2026, after a row read `4 containers · lett
 Shortening a crop name would invent an abbreviation the curated catalogue does not hold, and dropping to a bare count throws the naming away, so `Back beds` reads `4 containers · lettuce and 2 more`.
 `tailFor` in `apps/app/src/garden/rows.ts` is that ladder and it steps down rather than truncating: every crop named, then a named list closed with `and n more`, then `3 plantings`, then the head on its own.
 The count is of crops not named and never of plantings, it is a figure the row already holds rather than an estimate, and `cropsNotNamed` in `garden/copy.ts` writes it through the same `and` list builder the rest of that file uses.
-What fits is measured against the row's own track rather than against a character cap: `gardenIndex` takes a `trackWidth`, which `use-garden.ts` reads once with `useContainerWidth`, and the row subtracts its thumbnail, its two gaps and whichever of the status pill or the next date it draws on the right.
+What fits is measured against the row's own track rather than against a character cap: `gardenIndex` takes a `trackWidth`, which `use-garden.ts` reads once with `useContainerWidth`, and the row subtracts its one gap and whichever of the status pill or the next date it draws on the right.
+**The 56dp the thumbnail took is width the words now get**, since 3 September 2026: `Back beds` reads `4 containers · lettuce, radish, cherry tomato` on the reference phone, and the row the captain settled this on falls at the 360dp floor instead.
+Both figures are measured against the real face in `apps/app/src/garden/rows.test.ts` rather than counted.
 `numberOfLines={1}` stays on the row, because naming what fits is what stops the ellipsis and not a licence to take the guard off.
 
-**A plant glyph has a floor, and the picture stops shrinking when it reaches it.**
-`renderRule.plotGlyphMinSize` is 12 scene units, and `apps/app/src/garden/plot.ts` applies it in two places because one is not enough.
-`canPackDenser` refuses the next, narrower column count when it would put a plant under the floor, so a crowded garden stops shrinking and `rowsThatFit` leaves whole rows out.
-`glyphSize` then floors what is drawn, which is the half a pot needs: `soilOf` gives a pot the rim its plants stand on rather than a volume, so a pot holding three plants or more offered half a rim at every count and no amount of re-packing reaches that.
-The plants overlap instead, which is what a pot of seedlings looks like.
-Before this the picture went on shrinking past every readable size and past zero: 3.667 units at thirty raised beds, and -1.222 for windowsill trays at forty. See `data/trellis-ds-responsive/report.md` finding 3, re-run in full by `plot.test.ts`.
-
-**`notDrawn` counts what the picture meant to draw and could not fit, never what the shortlist rung set aside.**
-A space past 12 containers has already decided to draw only what is asking, and the heading over the drawing and the panel of quiet containers state that twice over, so the picture counting it again would be arguing with the screen it sits on.
-`sceneCaptions` in `garden/copy.ts` puts the whole caption block together, the leftover line last, and `ui/garden/plot-scene.tsx` renders what it is given.
-**What it counts is also named, because a count is not a way to reach anything.**
-`PlotScene.undrawn` is the picture's own set of the containers it meant to draw and could not, per container rather than per unit, and `crowdedContainers` in `garden/screen.ts` turns it into the folded panel the quiet containers already use, under `The ones not in the picture`.
-The two panels never overlap, because the crowded one is built by handing `quietContainers` everything already accounted for.
-The sentence under it says whose limit it was: a gardener who reads that three containers are missing has been told something about their bed unless the screen says it was the frame that ran out of room.
-
-**The row under the plot is drawn from one space up, and `apps/app/src/garden/add-entry.ts` is where that is decided.**
-The captain settled it on 13 August 2026, after the two cards were found to disagree, and both now say the same thing: `garden-plot.html` draws the row at one space holding the add card by itself, and `garden-scale.html`'s ladder answers for one space with "the add card alone in the row under it" while keeping "There is no switcher" beside it.
+**The switcher row is drawn from one space up, and `apps/app/src/garden/add-entry.ts` is where that is decided.**
+The captain settled it on 13 August 2026, after the two cards were found to disagree, and both now say the same thing: `garden-plot.html` draws the row at one space holding the add control by itself, and `garden-scale.html`'s ladder answers for one space with "the add card alone in the row under it" while keeping "There is no switcher" beside it.
 Switching and adding are two jobs sharing one row, and only switching needs a second space to exist.
-`garden/screen.ts` reads the two rules and nothing else does: `carousel: null` means no row, and `carousel: []` means the add card alone.
+`garden/screen.ts` reads the two rules and nothing else does: `carousel: null` means no row, and `carousel: []` means the add control alone.
 
 **A space's containers are named by their kind, and the category word is what a mixture is called.**
 `containersNamed` and `uniformContainerKind` in `packages/domain/src/garden.ts` are the whole rule, and the words come from the same enumeration `CONTAINER_KIND_NAMES` reads.
@@ -1490,7 +1454,7 @@ Open ground is never counted, because it has no units anybody owns.
 
 **A weekday names a date only where the surface it sits on is bounded to a week.**
 `shortDate` writes `Tue 20` for the window bar, which is at most a fortnight long.
-Anything that says when something will next want attention reaches as far ahead as the season does, so it takes `dayAndShortMonth`: the garden index writes `Next 20 Apr`, and a quiet container's row inside a space writes a bare `20 Apr`, because the panel's own sentence above the list has already said these are the next dates.
+Anything that says when something will next want attention reaches as far ahead as the season does, so it takes `dayAndShortMonth`: the garden index writes `Next 20 Apr`, and so does a plant's own row inside a space, because `nextOn` is the one wording and a list of plants carries no sentence over it saying every date under it is a next one.
 
 **A bare month names a month only where the surface cannot span a year, which is the same rule one level up.**
 Two surfaces in the product are not bounded to a year, because the plan keeps every day behind the current season that carries an answer: the season sheet groups a whole plan by month, and the diary's strip names every month the book holds.
@@ -1506,49 +1470,48 @@ Nothing on a surface inside one year moves at all, which is what makes the addit
 The captain settled it on 2026-08-09: "Make groups interactive, so if you have 12 tomatoes, then the whole tomato group is interactive, and same with other groups."
 `apps/app/src/garden/group.ts` is that unit, and the reason it is the planting is that the planting is the record the count lives on: a control acting on two records at once would have to decide which of them lost a plant, and no source says.
 **Three questions about a garden count three different things and none of them is the same number.**
-The drawing counts individual plants, because it asks how crowded the picture is.
+`plantTally` counts individual plants, because it answers what is in the soil and what is still waiting to go in.
 The plan counts plantings as records, because it asks how much garden there is, so growing a group from 1 to 40 moves no ceiling at all.
 This asks what a tap acts on, and the answer is the group.
 `group.test.ts` holds all three apart.
-The chips under the picture used to merge by crop and stop at two; a merge cannot say which sowing it is changing and a cap leaves a group unreachable, so they are now one per planting and uncapped.
-**A chip says how far along a plant is, and the ending is part of that.**
-`drawnStateOf` draws all three terminal statuses as `spent` on purpose and says the difference belongs in words rather than in a glyph, so `groupStateOf` reads the planting's own status and the chip says `finished` or `no harvest`; `voice-rules.html` bans the status's own word from anything a gardener reads.
-Folding `spent` into `growing` had a bed of ten plants the season was over for reading as ten plants growing, beside a picture of bare soil.
+The chips merged by crop and stopped at two until 9 August 2026; a merge cannot say which sowing it is changing and a cap leaves a group unreachable, so they became one per planting and uncapped, which is the shape the plant list inherited from them on 3 September 2026.
+**A plant says how far along it is, and the ending is part of that.**
+`drawnStateOf` drew all three terminal statuses as `spent` on purpose and said the difference belongs in words rather than in a glyph, so `groupStateOf` reads the planting's own status and the row says `finished` or `no harvest`; `voice-rules.html` bans the status's own word from anything a gardener reads.
+Folding `spent` into `growing` had a bed of ten plants the season was over for reading as ten plants growing.
 `ENDING_BY_STATUS` in `group.ts` is exhaustive over `PlantingStatus`, so a status added to the catalogue fails to compile rather than quietly becoming growing.
 
-**A status ending and a drawn ending are two readings and neither implies the other, so the chip reads both.**
+**A status ending and a stage ending are two readings and neither implies the other, so the label reads both.**
 `harvested` draws spent from any stage; `senescence` and `dormant` draw spent under any status, which `STAGE_BY_KEY` answers on purpose because a stage with no drawing would be bare soil where a plant is.
-Reading the status alone left six pairs of status and stage drawing a drained plant beside a chip counting it as one that was up, and `STATE_BY_GROWTH` in `group.ts` is the second half: it is exhaustive over `GrowthStage`, which is what `isInTheGround` now narrows to.
-The chip says `Spent`, which is `garden-plant-glyphs.html`'s own word for the shape, glossed there as "finished or lost"; it is never `finished`, because drained withholds which of the two happened and the status is the only thing that can say.
+Reading the status alone left six pairs of status and stage holding a drained plant beside a label counting it as one that was up, and `STATE_BY_GROWTH` in `group.ts` is the second half: it is exhaustive over `GrowthStage`, which is what `isInTheGround` now narrows to.
+The label says `Spent`, which is `garden-plant-glyphs.html`'s own word for the shape, glossed there as "finished or lost"; it is never `finished`, because drained withholds which of the two happened and the status is the only thing that can say.
 No curated record reaches either stage yet, so none of it is on a phone: `data/enums/stage_key.yaml` reserves both for the `end_of_life` family, and `group.test.ts` holds the six pairs so the day a record carries one the answer is already there.
-`plantTally` still counts a spent plant as planted, so the space summary and the container captions say nothing about an ending; that needs a third count and words the design system has not written.
+`plantTally` still counts a spent plant as planted, so nothing a space says about what it holds says anything about an ending; that needs a third count and words the design system has not written.
 
 **A plant is over at both ends of its life, and the second ending never reaches `failed`.**
-A `planned` planting every sowing window has closed on can never become `active`, so `end.ts` cannot reach it and the chip read `Cantaloupe to plant` on 31 October: a cantaloupe in `data/fixtures/minneapolis-melon-bed.yaml` gets one card in 245 days and a kale in the nine-crop bed gets none.
+A `planned` planting every sowing window has closed on can never become `active`, so `end.ts` cannot reach it and the label read `Cantaloupe to plant` on 31 October: a cantaloupe in `data/fixtures/minneapolis-melon-bed.yaml` gets one card in 245 days and a kale in the nine-crop bed gets none.
 `apps/app/src/garden/sowing-closed.ts` is that judgement and it needed no wiring: `sowingOutlookFor` already answers `{ kind: 'shut', on }`, and the season already carries the curated records and the guarded cell on the device.
 It is a fact about a sowing, so it speaks only for a planting whose `source` is `seed`, which is the same gate both sowing rules keep.
-The chip says `Past its sowing window`, which is `scenario-plant-list.html`'s own published label at 22 characters against `renderRule.kickerMaxChars`; the card's other three refusals are not the chip's, because `shut` is one engine answer and that label is the only one of them that names the thing that shut.
-The whole chip is not held to that cap and never was: a batch suffix already takes `Cantaloupe, no harvest, sown 15 Apr` past it.
+The label says `Past its sowing window`, which is `scenario-plant-list.html`'s own published one at 22 characters against `renderRule.kickerMaxChars`; the card's other three refusals are not the chip's, because `shut` is one engine answer and that label is the only one of them that names the thing that shut.
+The whole label is not held to that cap and never was: a batch suffix already takes `Cantaloupe, no harvest, sown 15 Apr` past it.
 
-**The other end of that ending is a sentence under the chip row, and it is carried rather than derived.**
-`Cantaloupe to plant` is a promise with no date on either side of it, so from 22 August 2026 the space screen states the two days the engine is waiting on: "I will not sow it until 3 May, and I will take no sowing after 5 May", which is the crop shortlist's own line said about a crop already chosen.
-`apps/app/src/garden/sowing-opens.ts` decides it, one line per crop and never one per planting, and `WaitingView` in `ui/garden/space-view.tsx` draws it as the shortlist row's own pair without the box that makes that row a choice.
+**The other end of that ending is a sentence on the plant's own screen, and it is carried rather than derived.**
+`Cantaloupe to plant` is a promise with no date on either side of it, so from 22 August 2026 the product states the two days the engine is waiting on: "I will not sow it until 3 May, and I will take no sowing after 5 May", which is the crop shortlist's own line said about a crop already chosen.
+`apps/app/src/garden/sowing-opens.ts` decides it, one line per crop and never one per planting, and `screens/plant-screen.tsx` draws it from 3 September 2026, where it was a block under the chip row on the opened space before.
 It is a statement rather than a control, so it carries no mark and opens nothing.
 The two ends reach their dates differently on purpose: a shut window is a judgement about a crop and a cell, so the phone derives it, while the day a sowing opens is the sowing rule's own window counted back from a frost-guarded planting-out date through the crop's lead weeks, so it arrives on the wire as a held reason and a second reading of it on the device would be a second copy of the rule.
-A shortlisted space folds these away with the chips and for the same reason, in the one panel that holds the whole roll call.
+
+**What `group.ts` decides is a label, and two surfaces draw it.**
+A plant's own row in a space and on its own screen since 3 September 2026, and the chip row `ui/garden/group-chips.tsx` draws on the screen that has just added a plant, which is the one chip row left; the same module answered a row of chips under a drawn bed before that, and the words are unchanged by the move.
 
 **Two tables in `group.ts` and `copy.ts` are keyed on `GroupState`, and `GROUP_STATES` is the list behind the type.**
 `Record<GroupState, ...>` is what makes an eighth state fail to compile; the run-time list is what makes it fail a test even if somebody widens one of those annotations to get past the compiler.
 `MARK_BY_STATE` is the second of them and it moved a decision out of the drawing: `GroupGlyph` chose its icon with a run of `if`s on the state, so a new state took the container's leaf by falling through.
-**A shortlisted space draws no chip row of its own**, per the captain's decision of 18 August 2026 and the rung `garden-scale.html` draws with nothing under the picture but the jobs and the panel of quiet containers: fifteen chips over five rows was most of a screen of scrolling on a fourteen container garden, and the picture above them had already stopped claiming to be the whole space.
-`garden/screen.ts` is where that is decided, so it is all of them or none of them and never a cap.
-**They are folded rather than dropped**, since 25 August 2026, because the counted field is reached from a chip and from nowhere else and a rung that dropped them was a rung on which a gardener could not change how many plants stood in their own bed.
-`SpaceView.folded` is that decision and `RollCall` in `ui/garden/space-view.tsx` is the drawing: the same disclosure panel this screen already uses twice, under `What is growing here`, with the space's own summary as its line because that sentence already carries every count there is.
-The rung is as quiet as the card asks and every group in a space of forty containers is one press away.
+**A shortlisted space drew no chip row of its own from 18 August 2026 and folded them into a panel from 25 August**, and both of those went on 3 September 2026 with the picture the rung was about.
+A bed draws one row per plant at every count now, so there is nothing to fold and nothing to cap: fifteen chips over five rows was most of a screen of scrolling, and fifteen rows in a plain list is a list.
 
 **A count is changed through the season store, and the store is handed a function rather than a total.**
 `setCount` on `useSeasonStore` folds `withPlantingCount` into whatever React holds, so two presses in one tick are two plants; working the total out in the render would work both out from the number that render was drawn with and keep only the second.
-That is the same rule `useUnitPreferences`, `useGarden` and `RecordProvider` each keep, and the same reason.
+That is the same rule `useUnitPreferences` and `RecordProvider` each keep, and the same reason.
 `countAfterStep` is the clamp, and it has a floor and deliberately no ceiling.
 **Changing a count does not re-plan, and that is a stated limit rather than an oversight**: `replaySeason` walks `forecast.days` forward, so replanning against the recording already on the device would shorten the season every time somebody pressed the stepper. The seam is `withPlantingCount` in `apps/app/src/day/season.ts` and it says so.
 
@@ -1614,7 +1577,7 @@ Adding a bridge changes the other walks' numbers, which is correct and is why th
 A plant that moves from a sill to a porch to a bed over one season would break a per-place diary into three, so the place is a line under each note and there is no per-plant view, no per-bed filter and nothing else that would turn one book into several.
 It draws that line on every entry, unlike the season sheet, because the diary card makes the place one of the four parts an entry is built from.
 `apps/app/src/diary/book.ts` holds that rule, and the month strip across the top is an indicator rather than a filter.
-It is also why tapping a plant in the Garden tab opens nothing: a per-plant log is the same book broken up again.
+It is also why tapping a plant in the Garden tab opens that plant and not a book: `screens/plant-screen.tsx` says what the plant is and what is asking for it today, and a log of everything that has happened to it would be this one book broken up again.
 
 **A completed task is what fills it, and the words come from the template.**
 Every template in `packages/task-engine/src/templates.ts` carries `diary_headline` and `diary_note` beside the three fields the card and the detail view use, written in the past tense, and both are held to the design system's caps by `copy-length.test.ts`.
@@ -1635,7 +1598,7 @@ Its three sentences are in `diary/copy.ts` rather than in a template, which is t
 
 The second is a plant whose sowing time ran out, which is the other end of the same silence and the larger one.
 `closingsOf` in `diary/book.ts` files it off `garden/sowing-closed.ts` and dates it the day the engine says the last window shut, which is a `SowWindow`'s own closing date and therefore the same day the sowing rules stop on.
-`scenario-plant-list.html` asks for exactly this entry on "Grow it anyway", so the chip and the entry are one promise and land together.
+`scenario-plant-list.html` asks for exactly this entry on "Grow it anyway", so the label and the entry are one promise and land together.
 Its own changed line is narrower than the ending's on purpose: the sowing stopped being planned, not the whole plan, because the plant is still in the garden.
 The two still dormant name the table they wait on: `CHANGED_RULES` wants a `diary_entries` row for a _job_ going wrong, and the first-of-the-year badge wants `planting_stage_events`.
 Neither can be lit from the answer log, so do not light one by inferring it; the constants that would fill them say why in full.
@@ -2165,7 +2128,7 @@ The run is the family's own ceiling from `WINDOW_BOUNDS_BY_FAMILY`, so it is one
 **The reason is then filed in the diary, once, on the day the crop was chosen.**
 `scenario-plant-list.html` has asked for it since the plant list was drawn and it had never been built, so the product warned a gardener once, on a screen they then left, and said nothing about it again.
 `apps/app/src/garden/chosen-anyway.ts` derives the reason rather than carrying it: `struggleFor` is the same judgement the row was drawn from and every input it reads is already on the device, so the entry says what the gardener read word for word rather than a second sentence written about the same crop.
-`sowingClosedOn` goes silent for that plant, so the chip on the Garden tab cannot argue with the card on the Tasks screen and the book cannot file "the last day it could have gone in was 5 May" about a plant that did not exist on 5 May.
+`sowingClosedOn` goes silent for that plant, so the plant's own row on the Garden tab cannot argue with the card on the Tasks screen and the book cannot file "the last day it could have gone in was 5 May" about a plant that did not exist on 5 May.
 It speaks only for a planting that is still `planned`, because `stage_entered_on` stops meaning the day the crop was chosen the moment the plant is sown; carrying the day the control was pressed is a column and a migration, and it is what the design card's own October example needs.
 Three sentences the design system does not publish are marked as extensions and staged in `docs/design-requests/2026-08-25-a-crop-taken-anyway.md`.
 
@@ -2696,8 +2659,10 @@ Eleven shapes are what a 44dp glyph can tell apart in sunlight and forty would n
 `leaf` is a step of the earth palette's own ramp, closed by `leaf_tone` in `data/enums/`, so a crop chooses a green the design system already publishes and never invents one.
 `crop_part` is the colour of the thing that is lifted, picked or cut, and it is a hex on the record because no palette of seventeen tones can carry it for forty crops.
 Three gates hold it up: `appearance-category` checks the shape against the crop category, `shared-silhouette` refuses two crops that would be one drawing, and `packages/domain/src/leaf-tone.test.ts` refuses a catalogue that no longer matches the palette.
-`apps/app/src/garden/glyph-palette.ts` turns the two colours into the tones the glyph fills, and a record carrying neither is drawn exactly as the design system's plant glyph card draws it.
-Five of the eleven silhouettes paint nothing from `crop_part`, so on the rosette, the herb, the allium, the brassica and the micro the leaf tone does all the work and the curated hex is stored and never shown.
+**Nothing in the app reads either colour since 3 September 2026.**
+`apps/app/src/garden/glyph-palette.ts` turned the two into the tones a plant glyph filled, and it went with the drawing the captain's playtest took off the Garden tab, so what a plant looks like is curated, gated, and drawn by `garden-plant-glyphs.html` alone.
+The three gates stay all the same, because the fields are the design system's own vocabulary rather than the app's: a record that stops matching the palette is a record that card cannot draw.
+Five of the eleven silhouettes paint nothing from `crop_part`, so on the rosette, the herb, the allium, the brassica and the micro the leaf tone does all the work in that card's own drawing and the curated hex is stored and never shown.
 The allium and the brassica do draw the part that is harvested, in a palette tone rather than the record's; the other three draw only leaf.
 The vine was a sixth until the design system drew a fruit for it, and the tuber and the tree carried one from the day they were drawn: each hangs its harvest clear of the foliage, because a harvest laid over a leaf off the same green ramp reads as more leaf.
 
@@ -3491,10 +3456,10 @@ What is still built once by hand is the two stylesheets every drawn file holds a
 `apps/app/react-compiler.test.ts` compiles a probe through the same Babel preset Metro loads and fails if the flag stops producing compiler output, because a build setting that quietly does nothing is the failure this is worth guarding.
 
 **A setter takes the previous value from React, never from the render it was drawn in.**
-`useUnitPreferences`, `useGarden` and `RecordProvider` each keep the gardener's answers, and each folds a change in with `setState(current => ...)`.
+`useUnitPreferences`, `SeasonProvider` and `RecordProvider` each keep the gardener's answers, and each folds a change in with `setState(current => ...)`.
 Two changes in one tick then keep both; building the next value from the render's own snapshot meant the second erased the first, in React state and in the device write that followed it.
 The write follows the settled value rather than being computed beside it, which is why each of the three stores writes from an effect and holds what the device already had, so the value just read is not written straight back.
-`use-unit-preferences.test.tsx`, `garden/use-garden.test.tsx` and `record/provider.test.tsx` press one control that makes two changes, which is the only shape that can catch this.
+`use-unit-preferences.test.tsx`, `garden/use-setup.test.tsx` and `record/provider.test.tsx` press one control that makes two changes, which is the only shape that can catch this.
 
 **Every change to the season stores the whole season, and that is measured rather than assumed.**
 `SeasonProvider` stringifies the whole wire whenever it moves, so one press of the counted field stores the entire season and a gardener going from three plants to fifteen stores it twelve times.
@@ -3567,10 +3532,8 @@ So a glyph that reads as needing to be smaller is a row that needs more room, an
 The last surviving 12 was the counted line's arrow, retired on 16 August 2026; at 20 it draws 12px of ink beside 15px of letters, so the weight argument it carried was never true.
 Hold a new glyph to `tokens.icon.size.*` in its own test, the way `ui/controls.test.tsx` and `ui/diary-entry.test.tsx` do.
 
-**A box that holds a drawing never carries a height.**
-Every one of them is `layout.drawnBoxAspect`, which is 9:7; the width comes from the column it sits in and the height follows.
-The three the app draws, in the space carousel, the space index and the folded panel of quiet containers, had each guessed that shape by eye and now all derive it.
-A chip that only states a fact is `layout.labelChipHeight`, and a chip you tick is a control and takes the touch floor instead.
+**A chip that only states a fact is `layout.labelChipHeight`, and a chip you tick is a control and takes the touch floor instead.**
+`layout.drawnBoxAspect` was the shape of every box that held a drawing, at 9:7, and the three boxes the app derived from it went with the drawn garden on 3 September 2026; nothing reads it now.
 
 **Token version 2.2.0 settled the narrative headings**, which the date header used to record as an open escalation.
 `displayHeader` at 22 over 28 is the header of a surface inside a screen, meaning the date at the top of the day and a sheet's title, and `displayStage` at 28 is the one thing on the day's stage.
@@ -3625,11 +3588,10 @@ Publishing it is therefore closing the ring rather than choosing somewhere to pu
 **The `viewBox` of 300 by 150 does not move**, because `.bearing` in the design system's own `ds-shared.css` divides by those two figures, so changing the box would force a shared-stylesheet edit; the ring is drawn as the ellipse the box already is for that reason.
 `ASPECT_ANSWERS` in `apps/app/src/onboarding/answers.ts` is the gate: `Bearing` is derived from it, so every table keyed on one fails to compile until it has a north entry, and `BEARING_PLACES` is written in compass order because `Compass` draws them in that table's own insertion order.
 **North is an answer and a falsy one**, so every reader of a stored `aspect_degrees` takes it with `??` and never `||`, and `bearingFromDegrees` is the one reading of it: `apps/app/src/garden/space-settings.ts` kept a `BEARING_DEGREES` table of its own until 29 August 2026 and would have told a gardener their north-facing bed was `Not sure which way`.
-**Where the sun sits is read along its own track, and a north-facing bed draws no disc at all.**
-`garden-plot.html` and `garden-scale.html` published the whole set of positions on 30 August 2026 and `sunAlongTrackOf` in `apps/app/src/garden/plot.ts` is that reading: north none, east the morning end at 18, south 215.76, west the evening end at 330, and the peak at 174 where nobody was asked.
-North is the sun passing to the south of the bed rather than a low sun, so a figure at either end would be the picture claiming it skims that horizon, and the unasked reading is not it either because that one means nobody was asked.
-The scene carries a share of the track rather than of its width, and `plot-scene.tsx` places the disc on the arc `sunPathOf` already returns, so it can never leave the path: reading the width instead put east and west a whole inset outside their own arc with half the disc off the scene.
-South and the unasked reading are unmoved by it, because both really are where the cards draw them.
+**Where the sun sat on a garden scene was read along its own track, and that went with the scene on 3 September 2026.**
+`garden-plot.html` and `garden-scale.html` published the whole set of positions on 30 August 2026, `sunAlongTrackOf` in `garden/plot.ts` was the reading, and both cards still draw the disc, so it is part of the scene row of the `Design system catch-up` list in
+`docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
+A stored bearing is read for words alone now, through `bearingFromDegrees` above, and `apps/app/src/onboarding/answers.ts` is still where the four of them are declared.
 
 **The band is one component and its mark is a property of the band, never of its hue.**
 `apps/app/src/ui/band.tsx` draws it and `apps/app/src/band.ts` holds the table of which hue and which mark each state takes.
@@ -3657,14 +3619,15 @@ Ask for a card rather than approximating what it says.
 
 **Drawing the Garden tab found the design cards looser than the token document, and the tokens won every time.**
 The cards' own SVGs carry a handful of colours the palette does not define: a grow-bag grey, an allium bulb, a flower centre and the scene's own label greys.
-Each one is drawn from the nearest real token instead, and `apps/app/src/ui/garden/plot-scene.tsx` and `plant-glyph.tsx` name which.
+Each one was drawn from the nearest real token instead, in `ui/garden/plot-scene.tsx` and `plant-glyph.tsx`, and both went with the drawing on 3 September 2026; the finding stands as the reason to ask a card for its intent rather than to eyedrop its SVG.
 Ask for the card's intent rather than eyedropping its SVG, and where the palette genuinely has no answer, take the gap back to the system.
 Three of that list came back named rather than substituted: the captain's decision of 2026-08-14 put the ground, the bed fill and the sun path arc into the palette as `earth.ground`, `earth.soilBed` and `earth.sunPath` at token version 3.4.0, which is what taking a gap back looks like when it lands.
 
 **No earth tone has a dark counterpart, and minting one would be a defect rather than filling a gap.**
-The family is one flat map of twenty tones with no second half, because a garden is a picture: it is dimmed rather than repainted, by `theme.sceneOpacity.dark` on the scene's own `Svg` and by nothing else.
-So the app draws the same hex in both palettes, and what a dark capture measures is the declared value at 0.88 over the canvas.
-The band under an indoor window is the one part of the picture the palette still has no answer for: `earth.ground` is the earth a space stands on and measures 1.088 from `earth.wall`, so the system keeps the two out of one drawing and that band stays `paper-200`, with the reason written where it is drawn.
+The family is one flat map of twenty tones with no second half, because a garden is a picture: it is dimmed rather than repainted, by `theme.sceneOpacity.dark` on the drawing's own `Svg` and by nothing else.
+**The app reads none of the twenty since 3 September 2026**, because the garden scene was the only thing that ever did, and the token that dimmed it is still read by `ui/app-mark.tsx`, which is the one drawing left that carries a whole picture rather than a glyph.
+So the rule holds and is about the cards rather than about a surface: a request for a dark earth tone is still answered by the opacity that is already there.
+The band under an indoor window is the one part of those cards' own picture the palette has no answer for: `earth.ground` is the earth a space stands on and measures 1.088 from `earth.wall`, so the system keeps the two out of one drawing.
 
 **One gap found drawing the Tasks screen is still waiting on the system rather than settled locally.**
 The status palette predates the heat family, so a heat task takes the blue the task card defines as "weather you cannot argue with", which is the closest true statement the system currently makes.
@@ -3706,9 +3669,9 @@ The one heading the broad reading had carried was the label over the free-text f
 **A control drawn under the touch floor reaches past its own ink; it is never grown to meet it.**
 `foundations-space-shape.html` is explicit: "48 is the pressable area, not the drawn control", and "every size in a screen drawing is the drawn size and the target is 48 regardless".
 It names four this app already draws under the floor, the season ring at 36 among them, and `hitSlop` is how every one of them gets there.
-So the plant chip under a garden plot stays at `layout.labelChipHeight` when it becomes the way into the counted field, because growing it to 48 would make the picture of a space disagree with `garden-plot.html` over an area with no ink in it.
-Reach is spent only where it does not collide: the chip takes it top and bottom and none at the sides, and its row gap becomes `space.lg` so two wrapped rows of targets still clear each other by the 8dp the same card puts between any two independent targets.
-`component-inputs.html` reads like a rebuttal of this and is not; the difference is raised in `docs/design-requests/2026-08-13-counted-groups.md`.
+Two surfaces spend it today, which are that ring in `ui/icons.tsx` and the four bearing targets over the compass in `ui/onboarding.tsx`.
+The plant chip under a garden plot was the third and it is gone: it stayed at `layout.labelChipHeight` while it was the way into the counted field, and reach was spent top and bottom and never at the sides so two wrapped rows of targets still cleared each other by 8dp.
+A plant is a row at the touch floor now, so nothing about it needs reach at all; `component-inputs.html` reads like a rebuttal of the rule and is not, and the difference is raised in `docs/design-requests/2026-08-13-counted-groups.md`.
 
 **A mark that promises a destination is drawn only where the destination exists.**
 The captain settled it on 2026-08-12, drawing the You screen: a chevron on a row, or an arrow after a counted line, says the thing is a way through, and a mark on a row that leads nowhere is a control that does not behave.
@@ -3770,7 +3733,7 @@ It is rooted in `apps/app`, because that is where React, React Native and the JS
 So the components under test render the same JavaScript that ships in the app, through `@testing-library/react-native`, on Android.
 The first two exist because a live defect got past the pure suite on 2026-08-10: `use-clock.test.tsx` for the day rollover, and `ui/garden/container-spec-card.test.tsx` for the have-or-need mark.
 The other three cover motion and the platform split, which are the same kind of thing: `theme.test.tsx`, `ui/skeleton.test.tsx` and `ui/elevation.test.tsx`.
-Three more cover the three stores, because a lost write only happens when two changes land in one tick and no pure module can hold a tick: `use-unit-preferences.test.tsx`, `garden/use-garden.test.tsx` and `record/provider.test.tsx`.
+Three more cover the three stores, because a lost write only happens when two changes land in one tick and no pure module can hold a tick: `use-unit-preferences.test.tsx`, `garden/use-setup.test.tsx` and `record/provider.test.tsx`.
 `head-strip.test.tsx` is the one that mounts `App` itself, because which view carries the head strip is a claim about the whole composition and no smaller module holds it; it stands down the leaves the app reaches at import time, which are the environment, the Supabase client, Play Services, the system bars, the bundled faces, push registration and a location fix.
 
 **`screens/onboarding-walkthrough.test.tsx` is the one test that walks the app the way a person does, and it is the only guard against a surface nobody can reach.**
@@ -3963,9 +3926,10 @@ Only the Garden tab reaches that flow, and only from a garden a browser has neve
 
 **A surface names which fixture garden it wants, and `harness-garden.ts` holds them all.**
 `prototype` is the eight-space garden the design system's garden cards are drawn on.
-`crowded` is one space of twelve beds and `garden-crowded` is its only surface: the prototype's largest space holds fourteen containers of which three ask, so its drawing shortlists rather than re-packs and no other picture shows what the drawing does when everything a space holds has to fit one fixed box.
+`crowded` is one space of twelve beds and `garden-crowded` is its only surface: it is the count the plain list has to stay readable at, and until 3 September 2026 it was the one picture of what a drawing did when everything a space held had to fit one fixed box.
 Six `status-*` gardens each put one job under one status on the day, and `sowing` puts the one job the three surfaces behind a card are reached from.
 `waiting` is one bed holding one cantaloupe the calendar has not reached yet, and `garden-waiting` is its only surface: the seeded season is a week of August with everything already growing, so nothing in the app's own garden waits on a sowing and the sentence that says when one opens could not be photographed at all.
+It photographs the plant rather than the bed from 3 September 2026, because that sentence moved onto the plant's own screen along with everything else about one plant.
 Its two dates are read out of the same `sowingOutlookFor` judgement the engine writes them from rather than typed into the fixture, and the fixture throws rather than falls back if that crop ever stops having a sowing ahead of the harness's own day.
 `resting` is one bed the rain is about to water on a day releasing nothing at all, and `day-resting` is its only surface: the seeded recording's rain never covers what a crop needs, so the app's own season holds one watering back for a can and none for rain, and the whole of the quiet day's reason could not be photographed.
 Its horizon is read off the crop record's own watering cadence at the stage the plant stands on, and it throws the same way; `harness-garden.test.ts` sweeps the day it is drawn on hour by hour, exactly as it does for the six status fixtures.

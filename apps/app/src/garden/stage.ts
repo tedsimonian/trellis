@@ -1,37 +1,39 @@
 import { assertNever, type Planting, type StageKey } from '@trellis/domain';
 
 /**
- * How far along a planting is, in the states the drawing has shapes for.
+ * How far along a planting is, in the states the product has words for.
  *
  * The crop record's stage spine is eleven keys long because the engine reasons
- * over it; the glyph set is four stages plus a spent state because that is what
- * a drawing can tell apart at 44dp in sunlight. This module is the join, and it
- * is here rather than in a component because it is a rule about the data.
+ * over it; this is four stages plus a spent state, because that is what the
+ * design system publishes a word for. The set was drawn as five silhouettes
+ * until the captain's playtest of 3 September 2026 took the drawing off the
+ * Garden tab, and it is unchanged by that: what a gardener is told about one
+ * plant is the same fold of the same spine, said rather than drawn. This module
+ * is the join, and it is here rather than in a component because it is a rule
+ * about the data.
  *
- * One thing the drawing has to say is not a stage at all: a planting the
- * gardener has chosen and not yet put in. It is drawn, because it is a real
- * fact about the garden, and it is drawn as a site rather than as a plant. See
- * `garden-planned-planting.html`, which is the card for that whole state.
- *
- * Growth is drawn as height and mass rather than as detail, which is why the
- * five states are so far apart: a glyph that changed only its internal detail
- * between stages would be identical under glare.
+ * One thing the product has to say is not a stage at all: a planting the
+ * gardener has chosen and not yet put in. It is stated, because it is a real
+ * fact about the garden, and it is stated as a plant to plant rather than as a
+ * plant. See `garden-planned-planting.html`, which is the card for that whole
+ * state.
  */
 
-/** The five states the plant glyphs are drawn in. */
+/** The five states a plant is said to be in. */
 export type GrowthStage = 'sown' | 'seedling' | 'growing' | 'ready' | 'spent';
 
-/** The state a planting the gardener has chosen and not yet put in is drawn as. */
+/** The state a planting the gardener has chosen and not yet put in carries. */
 export const PLANNED = 'planned' as const;
 
 /**
- * What the drawing has to say about one planting, which is one state more.
+ * What the product has to say about one planting, which is one state more.
  *
  * A crop the gardener chose and has not put in yet is a real fact about the
- * garden and the drawing states it, but it is not a growth stage: nothing is
- * growing. So it sits beside the five rather than inside them, and the drawing
- * gives it a mark of its own rather than the sown glyph. See
- * `ui/garden/planting-site.tsx`.
+ * garden and the product states it, but it is not a growth stage: nothing is
+ * growing. So it sits beside the five rather than inside them, and it is given a
+ * line of its own rather than the sown one. `PlantingSiteIcon` in `ui/icons.tsx`
+ * is the mark for it on the one row that still carries a mark, which is the chip
+ * row the add-planting screen draws.
  */
 export type DrawnState = typeof PLANNED | GrowthStage;
 
@@ -39,14 +41,15 @@ export type DrawnState = typeof PLANNED | GrowthStage;
  * Which drawn stage each key of the spine falls into.
  *
  * Sown and seedling are shared across every archetype on purpose: a lettuce
- * seedling and a chard seedling look the same, so they are drawn the same, and
- * a distinguishing detail there would be the interface inventing a fact.
+ * seedling and a chard seedling are at the same point of their own spines, so
+ * they are said the same way, and a distinguishing word there would be the
+ * product inventing a fact.
  *
  * The last three keys are the perennial cycle, which no curated record reaches
- * yet. They are answered anyway, because a stage with no drawing would be a
- * blank patch of soil where a plant is: `establishment` is a first-year plant
- * that has not produced, `dormant` has no top growth at all, and `bud_break` is
- * growth resuming.
+ * yet. They are answered anyway, because a stage with no fold would leave a row
+ * saying nothing about a plant that is really there: `establishment` is a
+ * first-year plant that has not produced, `dormant` has no top growth at all,
+ * and `bud_break` is growth resuming.
  */
 const STAGE_BY_KEY: Readonly<Record<StageKey, GrowthStage>> = {
   sown: 'sown',
@@ -98,29 +101,15 @@ export function drawnStateOf(planting: Planting): DrawnState {
 }
 
 /**
- * Whether a state draws the plant at its full size.
- *
- * The mature glyph overflows its cell, which is what turns five plants sitting
- * politely apart on an April grid into the closed canopy a bed actually has in
- * July. A spent plant does not: the gap it leaves behind is the fact worth
- * showing. Neither does a planting site, which is a mark on empty soil.
- *
- * @param state - The drawn state.
- * @returns True where the glyph overflows its cell.
- */
-export function isFullGrown(state: DrawnState): boolean {
-  return state === 'ready';
-}
-
-/**
  * Whether a state is a plant in the ground rather than a spot kept for one.
  *
  * The one question every count on the Garden tab turns on, asked here so that
- * the chips, the captions and the drawing cannot answer it three different ways.
+ * the counts, the rows and the setup control cannot answer it three different
+ * ways.
  *
  * It narrows the type as well as answering the question, because what is left
  * once the site is out of the way is exactly the five growth stages. That is
- * what lets `group.ts` fold the drawing onto its chip through a table the
+ * what lets `group.ts` fold a planting onto its label through a table the
  * compiler holds complete, rather than through a run of guesses ending in
  * "growing".
  *
@@ -129,96 +118,4 @@ export function isFullGrown(state: DrawnState): boolean {
  */
 export function isInTheGround(state: DrawnState): state is GrowthStage {
   return state !== PLANNED;
-}
-
-/**
- * The share a plant at its full size is given.
- *
- * One, which is the top of the ladder and the size the drawing has always given
- * it, because the mature overflow is applied on top of it and this must not move
- * that figure.
- */
-const NOT_CLIMBING = 1;
-
-/**
- * The share the two states that are not a growing plant are given: the bottom.
- *
- * A spent plant is the gap it left behind and a planting site is a mark on soil
- * with nothing in it, and taking the least room in its own cell is how a picture
- * says both. A spent plant was drawn at exactly the size of an established
- * growing plant until 2026-08-21, which is why a bed holding eleven picked
- * batches of radish and one still growing was drawn as twelve identical plants.
- *
- * The site takes it too, and takes it for a second reason: it stands where the
- * sown seed that replaces it will stand, and the bottom rung is where a sown
- * planting sits, so the picture does not jump on the morning it is sown.
- */
-const NOT_A_GROWING_PLANT = 0;
-
-/**
- * Whether a drawn state is a plant still on its way up.
- *
- * The four states the ladder runs through, which is every state that is really
- * a growing plant and is not yet at its full size.
- *
- * @param drawn - The drawn state.
- * @returns True where the plant is still climbing.
- */
-function isClimbing(drawn: DrawnState): boolean {
-  return drawn === 'sown' || drawn === 'seedling' || drawn === 'growing';
-}
-
-/**
- * How far along a list of climbing spine keys one key sits, as a share.
- *
- * Nought at the first key and one at the last, so the last stage before a plant
- * reaches its full size is drawn at exactly the size every plant was drawn at
- * before this ladder existed. A crop whose spine has one climbing stage, or a
- * key the spine does not carry, gets that same value, because there is no
- * ladder to climb and inventing a position on one would be the drawing making
- * up a fact.
- *
- * @param climbing - The climbing keys of a crop's own spine, in spine order.
- * @param key - Where the planting currently sits.
- * @returns The share, between nought and one.
- */
-function shareAlong(climbing: readonly StageKey[], key: StageKey): number {
-  const last = climbing.length - 1;
-  const index = climbing.indexOf(key);
-  if (last <= 0 || index < 0) return NOT_CLIMBING;
-  return index / last;
-}
-
-/**
- * Whether a spine key is one the plant is still growing through.
- *
- * @param key - A key of a crop's stage spine.
- * @returns True where a plant at that key is still climbing.
- */
-function isClimbingKey(key: StageKey): boolean {
-  return isClimbing(STAGE_BY_KEY[key]);
-}
-
-/**
- * How far along its own crop's spine a planting has come, as a share.
- *
- * The one figure that lets a bed carrying several batches of one crop draw them
- * at the sizes their ages have earned. It is read off the planting's own
- * `current_stage_key` against the crop record's own spine, so nothing is
- * estimated from a date and no growth curve is invented: a batch sown in June
- * is smaller than one sown in April because the engine has moved it through
- * fewer stages, which is the same fact the task cards are built on.
- *
- * The spine's own length is what the share is taken against, so a radish with
- * four climbing stages and a tomato with five each use every rung they have.
- *
- * @param planting - The planting.
- * @param spine - The stage keys of its crop's own spine, in spine order.
- * @returns The share, one at the top of the ladder and nought at the bottom.
- */
-export function growthShareOf(planting: Planting, spine: readonly StageKey[]): number {
-  const drawn = drawnStateOf(planting);
-  if (drawn === 'ready') return NOT_CLIMBING;
-  if (!isClimbing(drawn)) return NOT_A_GROWING_PLANT;
-  return shareAlong(spine.filter(isClimbingKey), planting.current_stage_key);
 }

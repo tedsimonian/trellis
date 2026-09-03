@@ -6,15 +6,20 @@ import {
   uniformContainerKind,
   withResting,
   type GardenSpace,
-  type HeldNote,
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { loadSeason, type Season } from '../day/season';
+import { loadSeason } from '../day/season';
 import { dayScreen } from '../day/state';
 import { REFERENCE_TRACK } from '../layout/widths.test-helper';
 import type { AnswerLog } from '../record/answers';
-import { FIND_A_SPACE, NOTHING_BY_THAT_NAME, RESTING, START_PLANNING_AGAIN } from './copy';
+import {
+  FIND_A_SPACE,
+  LETS_GO_TO_SETUP,
+  NOTHING_BY_THAT_NAME,
+  START_PLANNING_AGAIN,
+  stillToSetUp,
+} from './copy';
 import type { Garden } from './garden';
 import { SEEDED_CROPS, SEEDED_SPACE, cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { gardenScreen, type GardenInput } from './screen';
@@ -25,6 +30,11 @@ import { gardenScreen, type GardenInput } from './screen';
  * The ladder is the behaviour worth testing here, and none of it is drawn: which
  * shape the tab takes is a count, and a count is what a rendering test proves
  * worst and a value test proves exactly.
+ *
+ * The drawn scene went on 3 September 2026 and every case that described one
+ * went with it. What is left is what the captain's playtest of that day asked
+ * the tab to be: a space that says what it is, lists the plants in it, and
+ * carries the two ways on.
  */
 
 const SEASON = loadSeason();
@@ -42,22 +52,6 @@ const CROPS = cropsOf([cropOf('radish', 'Radish', 'root')]);
 /** The two curated records the all-chosen garden at the foot of this file plants. */
 const TWO_CROPS = cropsOf([cropOf('radish', 'Radish', 'root'), cropOf('basil', 'Basil', 'herb')]);
 
-/**
- * The seeded season with the shown day holding these reasons back.
- *
- * The one thing this tab reads off a held reason is the day the gardener is
- * looking at, so the fixture puts them there and leaves the rest of the season
- * exactly as the generator wrote it.
- *
- * @param held - What the day declined to ask for.
- * @returns The season.
- */
-function seasonHolding(held: readonly HeldNote[]): Season {
-  const [today, ...rest] = SEASON.days;
-  if (today === undefined) throw new Error('The seeded season has no day to hold anything on.');
-  return { ...SEASON, days: [{ ...today, held }, ...rest] };
-}
-
 /** A space with one bed and one thing growing in it. */
 function planted(id: string): GardenSpace {
   return gardenSpaceOf({
@@ -69,36 +63,14 @@ function planted(id: string): GardenSpace {
 }
 
 /**
- * A space of a given size, with one crop growing in the first container.
+ * A space of a given size, with one crop growing in each of its containers.
  *
- * The container count is what moves the space up the ladder, and one planting is
- * enough to give it a roll call to lose: what a chip says is a group, and how
- * many containers there are is the separate question the drawing answers.
+ * The container count is what moves the space up the ladder, and a planting in
+ * each of them is what gives the list a row per container to state: what a row
+ * says is a group, and how many containers there are is the separate question
+ * the heading over them answers.
  *
  * @param containers - How many containers the space holds.
- * @returns The space.
- */
-function crowded(containers: number): GardenSpace {
-  return gardenSpaceOf({
-    id: 'allotment',
-    containers: Array.from({ length: containers }, (_unused, index) => ({
-      id: `allotment-bed-${String(index)}`,
-    })),
-    plantings: [
-      { id: 'allotment-planting', container: 'allotment-bed-0', crop: 'radish', quantity: 4 },
-    ],
-  });
-}
-
-/**
- * A space whose containers the drawing cannot fit at a readable plant size.
- *
- * The same garden `plot.test.ts` measures the plant-size floor against: enough
- * beds to fill the box and enough plants in each that packing them denser puts
- * a plant under `renderRule.plotGlyphMinSize`. Each bed holds a planting of its
- * own, because it is the plants that crowd the picture.
- *
- * @param containers - How many beds the space holds.
  * @param plants - How many plants stand in each of them.
  * @returns The space.
  */
@@ -121,12 +93,12 @@ function packed(containers: number, plants: number): GardenSpace {
 function screenOf(
   spaces: readonly GardenSpace[],
   crops: ReadonlyMap<string, CropRecord>,
-  open: Partial<Pick<GardenInput, 'openSpaceId' | 'atIndex' | 'log' | 'season' | 'finding'>> = {},
+  open: Partial<Pick<GardenInput, 'openSpaceId' | 'atIndex' | 'log' | 'finding'>> = {},
 ) {
   const garden: Garden = { spaces, crops, climate: SEASON.climate };
   return gardenScreen({
     garden,
-    season: open.season ?? SEASON,
+    season: SEASON,
     today: TODAY,
     clock: CLOCK,
     units: METRIC,
@@ -154,7 +126,7 @@ describe('gardenScreen', () => {
     expect(screen.space?.name).toBe('one');
   });
 
-  it('puts two or three spaces in a carousel under the plot', () => {
+  it('puts two or three spaces in the switcher under the open one', () => {
     const screen = screenOf([planted('one'), planted('two'), planted('three')], CROPS);
     expect(screen.rung).toBe('carousel');
     expect(screen.carousel).toHaveLength(3);
@@ -179,12 +151,14 @@ describe('gardenScreen', () => {
     expect(screen.space?.meta).not.toContain(screen.space?.containers);
   });
 
-  it('counts what is in the space, and never the rows the block names it in', () => {
+  it('counts what is in the space, and names the bed itself once', () => {
     // A container is one thing the gardener named and any number of pots, so a
-    // lot of three grow bags is one naming row and three of this count. The
-    // heading it is drawn in sits over those rows, which is what makes the
-    // difference worth stating: it is the same string the index row and the
-    // carousel card write, so all three agree about how much is in the bed.
+    // lot of three grow bags is one thing named and three of this count. It is
+    // the same string the index row already writes, so the two agree about how
+    // much is in the bed. The block at the foot carries one naming row and it is
+    // the bed's: it carried one per container until 3 September 2026, and
+    // fifteen of them on one screen is most of what the captain's playtest of
+    // that day meant by too much shown at once.
     const space = gardenSpaceOf({
       id: 'one',
       containers: [
@@ -194,17 +168,10 @@ describe('gardenScreen', () => {
     });
     const screen = screenOf([space], CROPS);
     expect(screen.space?.containers).toBe(containersNamed(null, 4));
-    expect(screen.space?.names).toHaveLength(space.containers.length + 1);
+    expect(screen.space?.nameRow.target).toStrictEqual({ thing: 'space', spaceId: 'one' });
   });
 
-  it('draws what is growing on a carousel card, but never a ring', () => {
-    const screen = screenOf([planted('one'), planted('two')], CROPS);
-    const containers = screen.carousel?.flatMap((card) => card.scene.containers) ?? [];
-    expect(containers.flatMap((container) => container.glyphs).length).toBeGreaterThan(0);
-    expect(containers.some((container) => container.asking)).toBe(false);
-  });
-
-  it('opens on the index from four spaces, where the carousel row would scroll', () => {
+  it('opens on the index from four spaces, where the switcher row would scroll', () => {
     const spaces = ['a', 'b', 'c', 'd'].map(planted);
     const screen = screenOf(spaces, CROPS);
     expect(screen.rung).toBe('index');
@@ -245,168 +212,61 @@ describe('gardenScreen', () => {
     expect(screen.space?.empty).toBe(true);
   });
 
-  it('lists only the jobs open in the space being looked at', () => {
-    const screen = screenOf([SEEDED_SPACE, planted('other')], SEEDED_CROPS);
-    const opened = screenOf([SEEDED_SPACE, planted('other')], SEEDED_CROPS, {
-      openSpaceId: 'other',
-    });
-    for (const task of screen.space?.tasks ?? []) {
-      expect(task.garden_space_id).toBe(SEEDED_SPACE.id);
-    }
-    expect(opened.space?.tasks).toStrictEqual([]);
+  it('says a plant is asking only in the space being looked at', () => {
+    const spaces = [SEEDED_SPACE, planted('other')];
+    const seeded = screenOf(spaces, SEEDED_CROPS);
+    const other = screenOf(spaces, SEEDED_CROPS, { openSpaceId: 'other' });
+
+    // Stated as a requirement rather than assumed: a seed that released nothing
+    // into this space would make the assertion beside it true of nothing at all.
+    expect(seeded.space?.plants.some((row) => row.need !== null)).toBe(true);
+    expect(other.space?.plants.every((row) => row.need === null)).toBe(true);
   });
 
-  it('reads a spec card per planting off the curated records', () => {
+  it('carries one control to set the space up, counting the plants waiting there', () => {
+    // The captain settled it on 3 September 2026: one simple control that says
+    // let us go to setup, rather than a list of everything outstanding. So the
+    // space says how much is waiting and the screen behind the control says what
+    // each of it is. `setup.ts` is the one reading behind both, so the two can
+    // never disagree. Nothing has been said about owning any of it, and unknown
+    // is not fine.
     const screen = screenOf([SEEDED_SPACE], SEEDED_CROPS);
-    expect(screen.space?.specs).toHaveLength(SEEDED_SPACE.plantings.length);
-    // Nothing has been said about owning any of it, and unknown is not fine.
-    expect(screen.space?.outstanding).toBe(SEEDED_SPACE.plantings.length);
+
+    expect(screen.space?.setup?.label).toBe(LETS_GO_TO_SETUP);
+    expect(screen.space?.setup?.caption).toBe(stillToSetUp(SEEDED_SPACE.plantings.length));
   });
 
-  it('says nothing about a shortlist while the drawing is showing everything', () => {
-    const screen = screenOf([SEEDED_SPACE], SEEDED_CROPS);
-    expect(screen.space?.shortlist).toBeNull();
-    expect(screen.space?.quiet).toStrictEqual([]);
+  it('carries no such control on a bed with nothing planted in it', () => {
+    // A control that opens a screen with nothing on it is a control that does
+    // not behave, which is the rule a mark promising a destination already
+    // keeps.
+    const bare = gardenSpaceOf({ id: 'bare', containers: [{ id: 'bed' }] });
+    expect(screenOf([bare], CROPS).space?.setup).toBeNull();
   });
 
-  it('says what is growing under a picture that still holds the whole space', () => {
-    // The last count before the drawing gives up, which `scale.test.ts` holds
-    // from both sides. The roll call belongs on every rung whose picture is
-    // still the whole space, and every group on it, because a group is what a
-    // tap acts on.
-    const LAST_COUNT_DRAWN_WHOLE = 12;
-    const screen = screenOf([crowded(LAST_COUNT_DRAWN_WHOLE)], CROPS);
-
-    expect(screen.space?.shortlist).toBeNull();
-    expect(screen.space?.groups.map((group) => group.plantingId)).toStrictEqual([
-      'allotment-planting',
-    ]);
-  });
-
-  it('folds the roll call where the picture has become a shortlist, and keeps it', () => {
-    // The captain's decision of 18 August 2026 dropped the chip row on this rung
-    // and the ruling of 25 August 2026 folds it instead. The first decision is
-    // about how much of the screen the open row spends; dropping it spent the
-    // gardener's reach to buy that, because the counted field is opened from a
-    // chip and from nowhere else.
-    const FIRST_COUNT_SHORTLISTED = 13;
-    const screen = screenOf([crowded(FIRST_COUNT_SHORTLISTED)], CROPS);
-
-    expect(screen.space?.shortlist).not.toBeNull();
-    expect(screen.space?.folded).toBe(true);
-    expect(screen.space?.groups.map((group) => group.plantingId)).toStrictEqual([
-      'allotment-planting',
-    ]);
-    expect(screen.space?.foldedHeading).not.toBeNull();
-    expect(screen.space?.foldedSentence).not.toBeNull();
-  });
-
-  it('leaves the roll call open on every rung whose picture is the whole space', () => {
-    const LAST_COUNT_DRAWN_WHOLE = 12;
-    const screen = screenOf([crowded(LAST_COUNT_DRAWN_WHOLE)], CROPS);
-
-    expect(screen.space?.folded).toBe(false);
-    expect(screen.space?.foldedHeading).toBeNull();
-  });
-
-  it('reaches every group in a space of forty containers', () => {
-    // The acceptance the ruling of 25 August 2026 is held to: changing a plant
-    // count is reachable in a space of forty. Reachable means the chip is on the
-    // screen, because the chip is the one way to the counted field.
-    const FORTY_CONTAINERS = 40;
-    const screen = screenOf([crowded(FORTY_CONTAINERS)], CROPS);
-
-    expect(screen.space?.groups.map((group) => group.plantingId)).toStrictEqual([
-      'allotment-planting',
-    ]);
-  });
-
-  it('names every container the picture ran out of room for', () => {
-    // Twelve beds of a dozen plants each is the last count the scaled rung
-    // covers and it no longer fits at a size a gardener can read, which
-    // `plot.test.ts` measures from both sides. `notDrawn` counted what the box
-    // dropped and nothing named them, so those beds were on no surface at all.
-    const BEDS_THE_BOX_CANNOT_HOLD = 12;
-    const PLANTS_EACH = 12;
-    const screen = screenOf([packed(BEDS_THE_BOX_CANNOT_HOLD, PLANTS_EACH)], CROPS);
-    const space = screen.space;
-    if (space === null) throw new Error('The tab drew no space.');
-
-    expect(space.scene.notDrawn).toBeGreaterThan(0);
-    expect(space.crowded.length).toBeGreaterThan(0);
-    expect(space.crowdedHeading).not.toBeNull();
-    // Nothing is named twice: the quiet panel and this one are two reasons a
-    // container is not in the picture and one container has one of them.
-    const quiet = new Set(space.quiet.map((container) => container.containerId));
-    expect(space.crowded.every((container) => !quiet.has(container.containerId))).toBe(true);
-  });
-
-  it('accounts for every container in a space of forty, drawn or named', () => {
-    // The acceptance the ruling of 25 August 2026 states in full: a garden of
-    // forty containers draws every container it holds, or draws a stated,
-    // openable summary of what it set aside. Between the picture, the panel of
-    // quiet containers and the panel of the ones it could not fit, every
-    // container the gardener has is on the screen exactly once.
+  it('lists every plant in a bed of forty containers, and shortens nothing', () => {
+    // The acceptance the ruling of 25 August 2026 is held to, said about a list
+    // rather than about a picture: every plant in a bed of forty is on the
+    // screen, because a plant is what a tap acts on and a capped list would
+    // leave one unreachable while its neighbour kept a way in. The fold the chip
+    // row needed went with the chips, because a row is one line.
     const FORTY_CONTAINERS = 40;
     const PLANTS_EACH = 12;
     const space = screenOf([packed(FORTY_CONTAINERS, PLANTS_EACH)], CROPS).space;
     if (space === null) throw new Error('The tab drew no space.');
 
-    const drawn = new Set(space.scene.containers.map((one) => one.containerId));
-    const named = [
-      ...drawn,
-      ...space.quiet.map((one) => one.containerId),
-      ...space.crowded.map((one) => one.containerId),
-    ];
-
-    expect(new Set(named).size).toBe(FORTY_CONTAINERS);
-    expect(named).toHaveLength(FORTY_CONTAINERS);
+    expect(space.plants).toHaveLength(FORTY_CONTAINERS);
+    // Every row says which of the forty its plant stands in, because the bed
+    // holds more than one thing to plant in.
+    expect(space.plants.every((row) => row.where !== null)).toBe(true);
   });
 
-  it('says nothing about a crowded picture where the box held everything', () => {
-    const screen = screenOf([SEEDED_SPACE], SEEDED_CROPS);
-    expect(screen.space?.scene.notDrawn).toBe(0);
-    expect(screen.space?.crowded).toStrictEqual([]);
-    expect(screen.space?.crowdedHeading).toBeNull();
-  });
-
-  it('says when a chosen crop will be sown, from what the day held back', () => {
-    // The chip over it reads `Radish to plant`, which is a promise with no date
-    // in it. The two dates come off the wire rather than off a second reading of
-    // the sowing rule here. See `sowing-opens.ts`.
-    const screen = screenOf([planted('one')], CROPS, {
-      season: seasonHolding([
-        {
-          planting_id: 'one-planting',
-          reason: { kind: 'sowing_opens', opens_on: '2027-04-20', last_sowing_on: '2027-08-15' },
-        },
-      ]),
-    });
-
-    expect(screen.space?.waiting).toStrictEqual([
-      {
-        cropSlug: 'radish',
-        cropName: 'Radish',
-        sentence: 'I will not sow it until 20 April, and I will take no sowing after 15 August.',
-      },
-    ]);
-  });
-
-  it('folds the waiting line with the chips where the picture is a shortlist', () => {
-    // The same rung that folds the roll call folds this with it: every sentence
-    // in it is about a chip in the row above, so the two are one block.
-    const FIRST_COUNT_SHORTLISTED = 13;
-    const screen = screenOf([crowded(FIRST_COUNT_SHORTLISTED)], CROPS, {
-      season: seasonHolding([
-        {
-          planting_id: 'allotment-planting',
-          reason: { kind: 'sowing_opens', opens_on: '2027-04-20', last_sowing_on: '2027-08-15' },
-        },
-      ]),
-    });
-
-    expect(screen.space?.folded).toBe(true);
-    expect(screen.space?.waiting).toHaveLength(1);
+  it('leaves that off a row in a bed with one thing to plant in', () => {
+    // The bed is the container there, so naming it under every row would repeat
+    // the screen's own heading once per plant. `containerNameUnder` is the one
+    // place that is decided.
+    const screen = screenOf([planted('one')], CROPS);
+    expect(screen.space?.plants.map((row) => row.where)).toStrictEqual([null]);
   });
 });
 
@@ -445,35 +305,24 @@ describe('a space whose crops are all chosen and none of them in the ground', ()
     expect(screenOf([chosen(['radish', 'basil'])], TWO_CROPS).space?.empty).toBe(false);
   });
 
-  it('draws a planting site for each crop, and no plant', () => {
-    const screen = screenOf([chosen(['radish', 'basil'])], TWO_CROPS);
-    const glyphs = (screen.space?.scene.containers ?? []).flatMap((container) => container.glyphs);
-
-    expect(glyphs).toHaveLength(2);
-    expect(glyphs.every((glyph) => glyph.plant.state === 'planned')).toBe(true);
-  });
-
-  it('states a chip per crop, saying each one is still to plant', () => {
+  it('states a row per crop, saying each one is still to plant', () => {
     const screen = screenOf([chosen(['radish', 'basil'])], TWO_CROPS);
 
-    expect(screen.space?.groups.map((group) => group.label)).toStrictEqual([
+    expect(screen.space?.plants.map((row) => row.label)).toStrictEqual([
       'Radish to plant',
       'Basil to plant',
     ]);
   });
 
-  it('lists a spec card per crop, which is the half that was already right', () => {
-    expect(screenOf([chosen(['radish', 'basil'])], TWO_CROPS).space?.specs).toHaveLength(2);
+  it('offers one control to set the bed up, rather than a card for every crop', () => {
+    // The half that was already right was the cards; what was wrong was where
+    // they were. They are a screen now, and this is what says so.
+    const screen = screenOf([chosen(['radish', 'basil'])], TWO_CROPS);
+
+    expect(screen.space?.setup?.caption).toBe(stillToSetUp(2));
   });
 
-  it('never tells a card in the switcher that a chosen garden holds nothing', () => {
-    const screen = screenOf([chosen(['radish', 'basil']), planted('other')], TWO_CROPS);
-
-    expect(screen.carousel?.[0]?.meta).toBe('Two plants to plant.');
-    expect(screen.carousel?.[1]?.meta).toBe('Four plants in one container.');
-  });
-
-  it('states both counts on that card once one of them is sown', () => {
+  it('states both plants once one of them is sown', () => {
     const space = gardenSpaceOf({
       id: 'new-bed',
       name: 'Back bed',
@@ -493,7 +342,7 @@ describe('a space whose crops are all chosen and none of them in the ground', ()
     const screen = screenOf([space, planted('other')], TWO_CROPS);
 
     expect(screen.space?.empty).toBe(false);
-    expect(screen.carousel?.[0]?.meta).toBe('One plant in one container, and one more to plant.');
+    expect(screen.space?.plants.map((row) => row.plantingId)).toStrictEqual(['sown', 'waiting']);
   });
 });
 
@@ -501,10 +350,10 @@ describe('a space whose crops are all chosen and none of them in the ground', ()
  * The whole day, worked through, and then the tab beside it.
  *
  * The one behaviour the two tabs have to agree about: a job the day has finished
- * with must not still be lighting a bed up on the Garden tab. It is driven
- * through the real `dayScreen` rather than by answering the garden's own list,
- * because the gardener answers cards on the day and the fault was that the two
- * screens read the same log differently.
+ * with must not still be marking a plant as asking on the Garden tab. It is
+ * driven through the real `dayScreen` rather than by answering the garden's own
+ * list, because the gardener answers cards on the day and the fault was that the
+ * two screens read the same log differently.
  */
 describe('a day the gardener has worked through', () => {
   /** The rest of what the day's screen needs, none of which is under test here. */
@@ -552,21 +401,18 @@ describe('a day the gardener has worked through', () => {
     return { log, answered };
   }
 
-  it('leaves no bed on the Garden tab ringed as asking', () => {
+  it('leaves no plant on the Garden tab still asking', () => {
     const before = screenOf([SEEDED_SPACE], SEEDED_CROPS);
     // Stated as a requirement rather than assumed: a seed that released nothing
     // into this space would make the assertion below true of nothing at all.
-    expect(before.space?.tasks.length).toBeGreaterThan(0);
-    expect(before.space?.scene.containers.some((container) => container.asking)).toBe(true);
+    expect(before.space?.plants.some((row) => row.need !== null)).toBe(true);
 
     const { log, answered } = workThroughTheDay();
-    expect(answered).toBe(before.space?.tasks.length);
+    expect(answered).toBeGreaterThan(0);
     expect(day(log).stage.kind).toBe('finished');
 
     const after = screenOf([SEEDED_SPACE], SEEDED_CROPS, { log });
-    expect(after.space?.tasks).toStrictEqual([]);
-    expect(after.space?.needs.size).toBe(0);
-    expect(after.space?.scene.containers.some((container) => container.asking)).toBe(false);
+    expect(after.space?.plants.every((row) => row.need === null)).toBe(true);
   });
 
   it('leaves the day itself counting every one of them as done', () => {
@@ -590,13 +436,13 @@ describe('a bed the gardener has rested', () => {
     return withResting(planted(id), '2027-04-02');
   }
 
-  it('says so on its carousel card where the count would have been', () => {
-    // `garden-paused-space.html`: a card has room for one line under the name,
-    // and the count is the thing that gives way, because *Resting* is the more
-    // useful of the two at that size.
+  it('marks its card in the switcher, and leaves the bed beside it unmarked', () => {
+    // `garden-paused-space.html` is emphatic that a resting bed is never greyed,
+    // emptied or drawn faintly, so the card is marked and nothing is dimmed. The
+    // count that used to give way to the word went with the drawing over it on 3
+    // September 2026, so the card carries the name and the mark alone.
     const screen = screenOf([rested('one'), planted('two')], CROPS);
 
-    expect(screen.carousel?.[0]?.meta).toBe(RESTING);
     expect(screen.carousel?.[0]?.resting).toBe(true);
     expect(screen.carousel?.[1]?.resting).toBe(false);
   });

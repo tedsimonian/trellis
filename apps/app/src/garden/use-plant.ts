@@ -124,11 +124,7 @@ function detailOf(
  * @param units - The gardener's two unit settings, which every figure is written in.
  * @returns The screen and the one way to change it.
  */
-export function usePlant(
-  spaceId: string,
-  plantingId: string,
-  units: UnitPreferences,
-): PlantHandle {
+export function usePlant(spaceId: string, plantingId: string, units: UnitPreferences): PlantHandle {
   const season = useSeason();
   const garden = gardenOf(season);
   const clock = useClock();
@@ -142,9 +138,7 @@ export function usePlant(
   const at = instantOn(shown, clock);
 
   const plant =
-    log === null
-      ? null
-      : detailOf(garden, plantingId, { spaceId, season, shown, at, units, log });
+    log === null ? null : detailOf(garden, plantingId, { spaceId, season, shown, at, units, log });
 
   return {
     reading: log === null,

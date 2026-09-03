@@ -57,31 +57,41 @@ export const FROZEN_ON = '2026-08-22';
 /**
  * Everything known to be wrong in the frozen pictures.
  *
- * The first four came out of the drift count of 21 August 2026, which measured
- * the app against the design prototype and found the same seven pairs drifting
- * that walkthrough seven had found. Retiring the prototype comparison does not
- * make any of them right; it only stops the instrument reporting them.
+ * One of these came out of the drift count of 21 August 2026, which measured the
+ * app against the design prototype and found the same seven pairs drifting that
+ * walkthrough seven had found. Retiring the prototype comparison does not make it
+ * right; it only stops the instrument reporting it.
+ *
+ * Three others were statements about how the app drew a garden scene: a sky band
+ * and a sun over it with a ring round each container that was asking, 34 rows of
+ * gap above it where the card leaves 14, and thumbnails drawing container kinds
+ * where the card draws what is in the space. All three went on 3 September 2026,
+ * and they are gone rather than corrected, because the captain's playtest of that
+ * day took the scene off the tab and there is no drawing left for any of them to
+ * be wrong about. One entry stands where the three did, and it is wider than
+ * their sum: every garden picture in the baseline predates that change, so the
+ * whole of each garden pair is a difference rather than one block of it.
  */
 export const KNOWN_WRONG: readonly KnownWrong[] = [
   {
-    surfaces: ['garden-allotment', 'garden-space'],
-    what: "The app puts a sky band and a sun over the drawn scene, and rings each container that is asking for work in that container's own status colour. The garden cards draw the beds on plain ground with nothing above them and ring nothing at all.",
+    surfaces: [
+      'garden',
+      'garden-index',
+      'garden-index-foot',
+      'garden-space',
+      'garden-foot',
+      'garden-crowded',
+      'garden-waiting',
+      'garden-plant',
+      'garden-setup',
+    ],
+    what: "Every frozen picture of the Garden tab draws the scene the captain's playtest of 3 September 2026 took off it, so each of these pairs is a difference from top to bottom rather than in one block. Two of them are a difference of the other kind: `garden-plant` and `garden-setup` are surfaces that change made, so they have no frozen picture at all and their pairs come out missing.",
     evidence:
-      'docs/visual-comparison-garden-2026-08-18.md measures both blocks. The captain has answered the scene: the app wins on it. Still drifting against the archived prototype pictures on the day of the freeze: shape 0.660 light and 0.620 dark.',
-    waitingOn: null,
-  },
-  {
-    surfaces: ['garden-space'],
-    what: "The app leaves 34 rows between the space's meta line and the top of the drawn scene where the card leaves 14, so the scene and everything under it stand 23 rows lower. The scene is the same height on both sides, so this is a gap rather than a drawing.",
-    evidence:
-      'docs/visual-comparison-garden-2026-08-18.md, block by block. Still drifting on the day of the freeze: shape 0.729 light and 0.687 dark.',
-    waitingOn: "the captain, on what the space screen's head holds",
-  },
-  {
-    surfaces: ['garden-index'],
-    what: 'The thumbnails draw the container kinds, so several spaces come out as pale empty boxes even where the row beneath names the crops in them. The card draws what is in each space.',
-    evidence:
-      'docs/visual-comparison-garden-2026-08-18.md. Still drifting on the day of the freeze: shape 0.711 light and 0.686 dark.',
+      'docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md carries the playtest and every sentence the change added. apps/app/src/ui/garden/space-view.tsx is the plain list the scene became.',
+    // Nobody has to decide anything: it is a capture run, and the register's own
+    // rule is that these entries leave once it has been made. Reading every
+    // difference first is what AGENTS.md asks of a refreeze, and this entry is
+    // what says the reading is expected to be long.
     waitingOn: null,
   },
   {
@@ -107,14 +117,12 @@ export const KNOWN_WRONG: readonly KnownWrong[] = [
       'day-closing',
       'day-routine',
       'day-unconfirmed',
-      'garden',
-      'garden-space',
-      'garden-allotment',
+      'garden-plant',
       'task-detail',
       'task-detail-expanded',
       'diary-filed',
     ],
-    what: 'The task card headline is drawn at titleLarge everywhere. Token version 3.0.0 gave titleMedium a usage string that names "a task card in a list" outright, so every card in a list is one step too large.',
+    what: 'The task card headline is drawn at titleLarge everywhere. Token version 3.0.0 gave titleMedium a usage string that names "a task card in a list" outright, so every card in a list is one step too large. `garden`, `garden-space` and the retired `garden-allotment` were on this list until 3 September 2026, when what is asking about one plant moved onto that plant\'s own screen, which is `garden-plant` here.',
     evidence:
       'AGENTS.md, under "The design system"; the two steps\' own usage strings in packages/design-tokens/src/generated/tokens.json.',
     waitingOn: null,

@@ -80,9 +80,9 @@ describe('what a picture is called', () => {
     for (const theme of THEMES) {
       for (const side of ['proto', 'app'] as const) {
         for (const width of [DEVICE_WIDTH, UNFOLDED]) {
-          const file = captureFileName('garden-allotment-quiets', theme, side, width);
+          const file = captureFileName('garden-index-foot', theme, side, width);
           expect(readCaptureFileName(file)).toEqual({
-            surface: 'garden-allotment-quiets',
+            surface: 'garden-index-foot',
             theme,
             side,
             width,

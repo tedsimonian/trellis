@@ -74,9 +74,10 @@ export interface PrototypeSurface {
  *
  * `index`, `carousel` and `allotment` are the three gardens the design system's
  * own garden cards draw, one per rung of the ladder those cards state. `crowded`
- * is one space of twelve beds, which exists because no space of those three can
- * show the picture re-packing: `harness-garden.ts` says why for all four. The
- * names are the values `use-garden.harness.ts` reads.
+ * is one space of twelve beds, which is the count the space screen used to
+ * shortlist and fold at and is now the count its plain list has to stay readable
+ * at: `harness-garden.ts` says why for all four. The names are the values
+ * `use-garden.harness.ts` reads.
  */
 export type HarnessGarden =
   /** The seven spaces `garden-scale.html` sorts into an index, which is rung two. */
@@ -713,19 +714,6 @@ const GROWING_QUIETLY = 'Growing quietly';
  */
 const ADD_A_SPACE = 'Add a space';
 
-/** A container the allotment lists only once its quiet panel is open. */
-const QUIET_ROW = 'The strawberry row';
-
-/**
- * What the panel of folded containers on the allotment is called.
- *
- * A digit and not a word: `countWord` in `apps/app/src/day/copy.ts` spells out
- * one to nine and hands anything above that back as a numeral, so the allotment's
- * eleven quiet containers read as "11". The app draws the heading and this side
- * has to match it, which is why the number is here as the app writes it.
- */
-const QUIET_PANEL_HEADING = '11 containers are fine';
-
 /**
  * The words in the middle of the day card's accessible name, which is how the
  * detail view is reached.
@@ -857,18 +845,44 @@ const FROST_WARNINGS_ONLY = DAILY_MESSAGE_OFF_ROW;
 const THIS_SPACE = 'This space';
 
 /**
- * The group chip under the picture on the fixture garden's own back beds.
+ * One plant on the fixture garden's own back beds, as the row that opens it.
  *
- * The chip states the crop and how many of it there are, which is the whole of
- * its label, so naming it here is naming the target rather than describing it.
- * It is the fixture's two lettuce in bed one, which is what `garden-plot.html`
- * draws there, and it is a control because it opens the counted field; the same
- * space's other chips open the same sheet.
+ * The fixture's two lettuce in bed one. It was a chip under the picture until
+ * 3 September 2026 and it is a row of the space's own list now, and the words
+ * did not move: `plantChip` writes the label either way, so the crop and how
+ * many of it there are is still the whole of what a person would call this
+ * target and `clickByName` matches it inside the row's own name.
  */
-const GROUP_CHIP = 'Lettuce 2';
+const PLANT_ROW = 'Lettuce 2';
 
-/** The question the counted field asks, which nothing under it on the space draws. */
+/**
+ * The one plant the waiting garden holds, as the row that opens it.
+ *
+ * `to plant` and never a count, because the gardener has chosen this crop and
+ * not sown it: a count there would be a claim about a bed nobody has touched.
+ * `tallyPlanned` in `apps/app/src/garden/copy.ts` writes it.
+ */
+const WAITING_PLANT_ROW = 'Cantaloupe to plant';
+
+/** The question the counted field asks, which nothing else on the plant draws. */
 const HOW_MANY_OF_THEM = 'How many of them?';
+
+/**
+ * The one control on a space that leads to setting it up.
+ *
+ * The captain's own words of 3 September 2026, which is why the apostrophe is
+ * in it: "just have simple CTA's that will say let's go to setup".
+ */
+const LETS_GO_TO_SETUP = "Let's go to setup";
+
+/**
+ * The heading over the list that control opens, which nothing else draws.
+ *
+ * It was the heading over a block at the foot of the space until 3 September
+ * 2026, so `garden` and `garden-foot` both used to draw it. It is a screen of
+ * its own now, and it is what tells that screen from the space behind it.
+ */
+const WHAT_EACH_NEEDS = 'What each one needs to grow in';
 
 /**
  * The purpose row at the foot of a space, which is what opens the screen behind it.
@@ -1249,12 +1263,15 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // index. `The garden` is the index's title and this surface never draws it.
     drawnWhen: 'Back yard raised bed',
     // On a phone the garden is the gardener's own, so the seeded name above is
-    // not on the screen. `WHAT_EACH_NEEDS` in `apps/app/src/garden/copy.ts` is
-    // the heading over the list of what each plant needs to grow in, drawn by
-    // `container-spec-card.tsx` and by no other surface, on whatever space the
-    // tab opens on. It draws wherever that space holds a planting, which is the
-    // one condition this check carries.
-    drawnWhenOnDevice: 'What each one needs to grow in',
+    // not on the screen. `WHAT_IS_GROWING_HERE` in `apps/app/src/garden/copy.ts`
+    // is the heading over the list of plants an opened space draws, on whatever
+    // space the tab opens on, and it draws wherever that space holds a planting,
+    // which is the one condition this check carries.
+    //
+    // It was `WHAT_EACH_NEEDS` until 3 September 2026, on the same condition:
+    // that heading stood over a block at the foot of this screen and is a pushed
+    // screen of its own now, so `garden-setup` is where it is waited on.
+    drawnWhenOnDevice: 'What is growing here',
     steps: ['Garden'],
   },
   {
@@ -1283,7 +1300,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'garden-space',
-    summary: 'Garden, one space drawn: ground, containers and plant glyphs.',
+    summary: 'Garden, one space opened: every plant in it as a plain list.',
     signedIn: true,
     titledWhen: 'Garden',
     drawnWhen: BACK_BEDS,
@@ -1294,60 +1311,56 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'garden-waiting',
-    summary: 'Garden, one crop chosen and waiting: the two dates its sowing is between.',
+    summary: 'One plant chosen and waiting: the two dates its sowing is between.',
     signedIn: true,
-    titledWhen: 'Garden',
+    // The plant is a pushed screen over the bed, so the route on top is its own
+    // rather than the tab's. It was the tab until 3 September 2026, when the
+    // sentence moved off the space with everything else about one plant.
+    titledWhen: 'Plant',
     // The sentence itself, which is the whole of what this surface is for. It
-    // is the crop shortlist's own line, said on the Garden tab about a crop
-    // already chosen, and `held/spoken.ts` is the one place either surface takes
-    // it from. The dates are the fixture's own, so the claim stops at the part
+    // is the crop shortlist's own line, said about a crop already chosen, and
+    // `held/spoken.ts` is the one place either surface takes it from. The dates
+    // are the fixture's own, so the claim stops at the part
     // `onboarding/copy.ts` holds as a literal.
     drawnWhen: 'I will not sow it until',
-    steps: ['Garden'],
+    steps: ['Garden', WAITING_PLANT_ROW],
     fixtureGarden: 'waiting',
   },
   {
-    name: 'garden-count',
-    summary: 'The counted field on one group, over the space it is in.',
+    name: 'garden-plant',
+    summary: 'One plant, opened: where it stands, what is asking for it, and how many there are.',
     signedIn: true,
-    // A sheet rather than a pushed screen, so the route beneath it is still the
-    // Garden tab and the title is still the tab's.
-    titledWhen: 'Garden',
+    // A pushed screen and no longer the sheet the counted field was drawn in, so
+    // the route on top is the plant's own rather than the tab beneath it. It was
+    // `garden-count` until 3 September 2026 and the count is one block of it
+    // now: the captain asked for a plant that opens for more, so the surface is
+    // the screen rather than the one field on it.
+    titledWhen: 'Plant',
     drawnWhen: HOW_MANY_OF_THEM,
-    steps: ['Garden', GROUP_CHIP],
+    // One press and not two: the carousel garden opens on the back beds, so the
+    // row this presses is a row of that space's own list of plants.
+    steps: ['Garden', PLANT_ROW],
     fixtureGarden: 'carousel',
   },
   {
-    name: 'garden-allotment',
-    summary: 'Garden, one space of fourteen containers, with the quiets folded away.',
+    name: 'garden-setup',
+    summary: "What every plant in one bed needs to grow in, behind the space's one setup control.",
     signedIn: true,
-    titledWhen: 'Garden',
-    drawnWhen: QUIET_PANEL_HEADING,
-    // A garden of one space has no switcher over it, so the tab opens on the
-    // allotment itself and there is no row to press.
-    steps: ['Garden'],
-    fixtureGarden: 'allotment',
-  },
-  {
-    name: 'garden-allotment-quiets',
-    summary: 'The same space with the eleven quiet containers disclosed.',
-    signedIn: true,
-    titledWhen: 'Garden',
-    drawnWhen: QUIET_ROW,
-    steps: ['Garden', QUIET_PANEL_HEADING],
-    // The panel is the whole subject of this surface and the app draws it
-    // several hundred rows below the fold, under a scene, two task cards and
-    // the roll call of what is growing here. Photographed at the head this was
-    // byte for byte the picture of `garden-allotment` beside it, in both
-    // palettes, so the surface reported on a disclosure it never held. The
-    // picture therefore starts at the panel's own heading, which is the row the
-    // step above pressed to open it.
-    scrolledTo: { headOf: QUIET_PANEL_HEADING },
-    fixtureGarden: 'allotment',
+    // A pushed screen over the bed, like the plant beside it.
+    titledWhen: 'Setup',
+    // The heading over the list, which is what tells this screen from the space
+    // that opened it. It stood at the foot of that space until 3 September 2026;
+    // the captain refused the list there, so it is a screen behind one control.
+    drawnWhen: WHAT_EACH_NEEDS,
+    // The app's own garden rather than a fixture, because nothing on this screen
+    // is keyed to a job or to a count: the seeded space holds four plants and
+    // none of them has been answered, so all four are outstanding and the
+    // control that opens this is drawn.
+    steps: ['Garden', LETS_GO_TO_SETUP],
   },
   {
     name: 'garden-crowded',
-    summary: 'Garden, twelve beds in one space: the picture re-packed to hold them.',
+    summary: 'Garden, twelve beds in one space: the count the plain list has to stay readable at.',
     signedIn: true,
     titledWhen: 'Garden',
     // The crowded garden's only space, which the tab opens straight onto

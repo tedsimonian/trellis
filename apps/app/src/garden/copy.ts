@@ -788,25 +788,28 @@ export function stillToSetUp(outstanding: number): string {
 /**
  * What a crop the gardener has chosen and not yet put in is called.
  *
- * The one phrase this state needs, written once and read by the chip, by the
- * container caption and by the carousel card, because three spellings of one
+ * The one phrase this state needs, written once, because three spellings of one
  * fact is how a screen starts contradicting itself. Built from the verb the
  * design system already publishes on the control that plants a crop.
+ *
+ * It was read by the chip, by the caption a container drew under the scene and
+ * by the line on a switcher card until 3 September 2026. The captain's playtest
+ * of that day took both of those away, so the chip's own three words are the
+ * whole of it and `plantChip` is the one reader left.
  */
 const TO_PLANT = 'to plant';
 
 /**
- * What a container's caption calls a crop that is chosen and not yet in.
+ * What a plant that is chosen and not yet in is called.
  *
- * The caption is a count and a name, so the state has to travel on the name, and
- * they are the same three words the chip uses: a gardener reading "40 radish to
- * plant" under the picture and "Radish to plant" beside it is reading one fact
- * twice rather than two facts.
+ * The state travels on the name rather than on a count, which is what the
+ * caption under the drawn container needed and what the row still needs: a
+ * count is a claim about a bed nobody has touched yet.
  *
  * @param cropName - The crop's own name.
- * @returns The name the caption counts.
+ * @returns The name the label states.
  */
-export function tallyPlanned(cropName: string): string {
+function tallyPlanned(cropName: string): string {
   return `${cropName} ${TO_PLANT}`;
 }
 
