@@ -115,8 +115,8 @@ function subscribe(onChange: () => void): Unlisten {
  * `resolveScheme` is the only thing between the two, and the override it takes
  * has one value: a palette that does not match the setting's own resolution is
  * the light rule having its say. Derived rather than assumed to be absent,
- * because a stand-in that quietly dropped the bright-light rule would draw a
- * dark picture of a screen the app would draw light.
+ * because a stand-in that quietly dropped the ambient rule would draw a dark
+ * picture of a screen the app would draw light.
  *
  * @param real - What the real hook answered.
  * @param systemScheme - What the phone's own appearance setting says.

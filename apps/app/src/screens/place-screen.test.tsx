@@ -4,35 +4,24 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { FAILED_HEADING } from '../day/copy';
 import { loadSeason } from '../day/season';
-import { METRIC } from '../day/season.test-helper';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
-import { drawn, styleOf } from '../ui/drawn.test-helper';
+import { styleOf } from '../ui/drawn.test-helper';
 import { cityOf, type AccountCity } from '../you/city';
-import {
-  BACK_TO_YOU,
-  CHANGE_MY_CITY,
-  HIDE_WHERE_THESE_COME_FROM,
-  PLACE_TITLE,
-  WHAT_A_CITY_PLANS,
-  WHAT_THE_RECORD_SAYS,
-  WHERE_THESE_COME_FROM,
-  bedsKeepTheirCity,
-  couldNotSaveCity,
-  zoneLine,
-} from '../you/copy';
+import { BACK_TO_YOU, CHANGE_MY_CITY, PLACE_TITLE, couldNotSaveCity, zoneLine } from '../you/copy';
 import { PlaceScreen } from './place-screen';
 
 /**
  * The city screen, held to `screens-your-city.html` and to the design system.
  *
- * The card draws the city at its own display step over the line that says what
- * the city is for, an outlined control, and the sentence at the foot that is
- * read instead of a confirmation. The rest is what the system already draws:
- * the app bar the account screen carries, the panel title the task detail view
- * sets over its own table, and the disclosure that opens the provenance.
- * `place.test.ts` proves what it says.
+ * The card draws the city at its own display step and an outlined control under
+ * it, and since the captain's playtest of 3 September 2026 that and the zone are
+ * the whole screen: what a city is for, which map named the zone, both frost
+ * bands, the derivation note, the terrain guard and the provenance disclosure
+ * all went. So this file counts what is drawn as well as reading it, because the
+ * thing worth guarding on a screen cut back to three is a fourth thing quietly
+ * returning. `place.test.ts` proves what it says.
  *
- * Both palettes, because the band and the muted ink swap ends between them.
+ * Both palettes, because the ink swaps ends between them.
  */
 
 /** The palette the screen is drawn in, swapped per test. */
@@ -56,12 +45,6 @@ vi.mock('../use-theme', () => ({
 
 /** Both palettes, because every colour on this screen swaps ends between them. */
 const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
-
-/** What the terrain guard says where a cell's own two hardiness figures disagree. */
-const GUARDED = 'Frost dates here are less certain than usual.';
-
-/** How many beds the foot sentence counts, where a test does not care which. */
-const ONE_BED = 1;
 
 /** The city the seeded garden is in, which is what the screen opens on. */
 function seededCity(): AccountCity {
@@ -87,16 +70,7 @@ async function draw(
   palette.scheme = scheme;
   await render(
     <ThemeProvider>
-      {/* Metric, because the conversion itself is proved in `place.test.ts`
-          against both settings and this file is about the drawing. */}
-      <PlaceScreen
-        beds={ONE_BED}
-        city={city}
-        onBack={onBack}
-        onChange={onChange}
-        saveFailed={saveFailed}
-        units={METRIC}
-      />
+      <PlaceScreen city={city} onBack={onBack} onChange={onChange} saveFailed={saveFailed} />
     </ThemeProvider>,
   );
 }
@@ -124,41 +98,38 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
     });
   });
 
-  it('says what the city is for straight under it, at the card’s own step', async () => {
-    await draw(scheme);
+  it('states the zone as a bare figure under it, at the step a fact takes', async () => {
+    const city = seededCity();
+    await draw(scheme, city);
 
-    expect(styleOf(screen.getByText(WHAT_A_CITY_PLANS))).toMatchObject({
-      color: color('text.secondary', scheme),
-      fontSize: tokens.type.scale.bodyLarge.size,
-    });
-  });
-
-  it('sets the legend over the table at the muted small-label step', async () => {
-    await draw(scheme);
-
-    expect(styleOf(screen.getByText(WHAT_THE_RECORD_SAYS))).toMatchObject({
-      color: color('text.muted', scheme),
-      fontSize: tokens.type.scale.labelSmall.size,
+    expect(styleOf(screen.getByText(zoneLine(city.climate.hardiness_zone)))).toMatchObject({
+      color: color('text.primary', scheme),
+      fontSize: tokens.type.scale.titleMedium.size,
     });
   });
 });
 
-describe('what the screen says without being opened', () => {
-  it('states the zone and which map named it', async () => {
+/**
+ * How many sentences the screen states: the title in the bar, the city, the
+ * zone, and the label on the control.
+ *
+ * Counted because the captain asked for a screen with nothing else on it, and a
+ * sentence added back is exactly the thing that would not otherwise fail.
+ */
+const SENTENCES_ON_THE_SCREEN = 4;
+
+describe('what the screen says', () => {
+  it('states the city, the zone and the control, and nothing else at all', async () => {
     const city = seededCity();
     await draw('light', city);
 
-    expect(screen.getByText(zoneLine(city.climate.hardiness_zone))).toBeTruthy();
-  });
-
-  it('keeps the provenance closed, and opens it on a press', async () => {
-    await draw('light');
-
-    expect(screen.queryByText(HIDE_WHERE_THESE_COME_FROM)).toBeNull();
-
-    await userEvent.press(screen.getByRole('button', { name: WHERE_THESE_COME_FROM }));
-
-    expect(screen.getByText(HIDE_WHERE_THESE_COME_FROM)).toBeTruthy();
+    expect(screen.getAllByText(/.+/u).map((line) => String(line.props['children']))).toEqual([
+      PLACE_TITLE,
+      city.location.label,
+      zoneLine(city.climate.hardiness_zone),
+      CHANGE_MY_CITY,
+    ]);
+    expect(screen.getAllByText(/.+/u)).toHaveLength(SENTENCES_ON_THE_SCREEN);
   });
 
   it('leads back to the You tab from the one glyph in its bar', async () => {
@@ -170,12 +141,9 @@ describe('what the screen says without being opened', () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
-  it('offers the way to change the city, and says what a change would reach', async () => {
+  it('offers the way to change the city', async () => {
     const change = vi.fn();
-    const city = seededCity();
-    await draw('light', city, () => undefined, change);
-
-    expect(screen.getByText(bedsKeepTheirCity(ONE_BED, city.location.label))).toBeTruthy();
+    await draw('light', seededCity(), () => undefined, change);
 
     await userEvent.press(screen.getByRole('button', { name: CHANGE_MY_CITY }));
 
@@ -183,35 +151,14 @@ describe('what the screen says without being opened', () => {
   });
 });
 
-describe.each(SCHEMES)('the terrain guard, in %s', (scheme) => {
-  it('draws no band at all where the dates need no warning', async () => {
-    await draw(scheme, { ...seededCity(), climateWarning: null });
-
-    expect(screen.queryByText(GUARDED)).toBeNull();
-  });
-
-  it('states the warning in the tone the system gives a figure it is less sure of', async () => {
-    await draw(scheme, { ...seededCity(), climateWarning: GUARDED });
-
-    const sentence = screen.getByText(GUARDED);
-    const band = drawn(sentence.parent, 'band around the terrain warning');
-
-    expect(styleOf(sentence)).toMatchObject({ color: color('status.due.ink', scheme) });
-    expect(styleOf(band)).toMatchObject({
-      backgroundColor: color('status.due.surface', scheme),
-      borderColor: color('status.due.line', scheme),
-    });
-  });
-});
-
 /**
- * How many controls the screen carries: the way back, the disclosure over the
- * source note, and the way to change the city.
+ * How many controls the screen carries: the way back and the way to change the
+ * city.
  *
  * Counted so that the failure card cannot quietly grow one of its own: it offers
  * no retry, because the control under it already is one.
  */
-const CONTROLS_ON_THE_SCREEN = 3;
+const CONTROLS_ON_THE_SCREEN = 2;
 
 describe('a change the device would not keep', () => {
   it('says nothing at all where the last change was kept', async () => {

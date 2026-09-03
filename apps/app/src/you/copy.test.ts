@@ -19,7 +19,6 @@ import {
   hourLabel,
   lastFrostLine,
   messagesPerDayLine,
-  spacesLine,
   zoneLine,
 } from './copy';
 import { settingValueLabel } from '../settings';
@@ -56,16 +55,6 @@ describe('what the screen says about the garden’s own place', () => {
 
   it('hedges the frost date, because the figure behind it is a median of thirty years', () => {
     expect(lastFrostLine('12 April')).toBe('Last frost around 12 April');
-  });
-
-  it('counts the spaces in digits, as the garden’s own meta line does', () => {
-    expect(spacesLine(8)).toBe('8 spaces');
-  });
-
-  it('says space rather than spaces where there is one', () => {
-    // The garden the app opens on has exactly one, so this is the drawn case
-    // rather than the edge case.
-    expect(spacesLine(1)).toBe('1 space');
   });
 });
 

@@ -115,7 +115,7 @@ The presses are the card's own controls, in order, resolved inside the specimen 
 
 ## The app side
 
-Sixty-five names, which is what `pnpm shots:app --list` prints, and every one of them is judged.
+Seventy names, which is what `pnpm shots:app --list` prints, and every one of them is judged.
 Forty-four of them were photographed and never compared while the prototype was the other side of the pair, because the prototype had no drawing of them; that is over.
 The notes in the counterpart column about a screen the prototype never drew are kept as the record of which those were.
 
@@ -229,7 +229,6 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `garden-settings`         | The same, then the row at the foot of the space that names what the bed is planned against. | None. `garden-space-settings.html` draws the screen, and the prototype was made before a space had settings at all.                                                                                                                                                                                                                             |
 | `garden-resting`          | The same, then the row that says whether the bed is being tended.                           | None. `garden-paused-space.html` draws the screen, and nothing in the prototype rests a bed.                                                                                                                                                                                                                                                    |
 | `place`                   | Stub session, the You tab, then the row that states the zone.                               | None. The prototype draws the chevron and no screen behind it, and no card draws it either.                                                                                                                                                                                                                                                     |
-| `place-source`            | The same, then the control called Where these numbers come from.                            | None, for the same reason.                                                                                                                                                                                                                                                                                                                      |
 | `daily-message`           | Stub session, the You tab, then the row that states the daily message.                      | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                                                                    |
 | `daily-message-off`       | The same, with the account saying the daily message is off, so no hour is offered.          | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                                                                    |
 | `daily-message-refused`   | The same, with the phone saying notifications are off for Trellis.                          | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                                                                    |
@@ -303,7 +302,7 @@ A step that opens an animated surface is waited out rather than raced: `STEP_SET
 ## The device route
 
 `--via device` drives a real phone to a surface rather than photographing whatever is open, so it accepts the same names as the app side and they mean the same screens.
-It reaches 14 of the 69 and refuses the other 55 by name.
+It reaches 13 of the 70 and refuses the other 57 by name.
 `pnpm shots:app --via device --list` prints the whole table, with the reason on each refusal.
 
 **Reachable.**
@@ -321,7 +320,6 @@ It reaches 14 of the 69 and refuses the other 55 by name.
 | `garden-settings` | The bed's own settings, over the garden.            |
 | `garden-resting`  | Whether the product plans for that bed at all.      |
 | `place`           | Adding a place, from the garden.                    |
-| `place-source`    | The same flow, on the source question.              |
 | `notices`         | The account screen, then the row that names them.   |
 | `account`         | The You tab's last row.                             |
 
@@ -331,7 +329,7 @@ A surface that trips two rules is counted once, under the first that holds, whic
 
 | Count | Surfaces                                                                                                                                                                                                                            | Why                                                                                                                                             |
 | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 18    | every `onboarding-*`, `add-space-grow`, `add-space-name`                                                                                                                                                                            | Onboarding is opened by naming a screen, and the stand-in reads that name out of a store only the app itself can write on a phone.              |
+| 20    | every `onboarding-*`, `add-space-grow`, `add-space-name`                                                                                                                                                                            | Onboarding is opened by naming a screen, and the stand-in reads that name out of a store only the app itself can write on a phone.              |
 | 18    | every `day-*`, `garden-index`, `garden-index-foot`, `garden-space`, `garden-count`, `garden-allotment`, `garden-allotment-quiets`, `garden-crowded`, `garden-waiting`, `season-sheet-garden`, `task-detail`, `task-detail-expanded` | Each is drawn on a fixture garden, linked in off a mark only the app itself can write on a phone.                                               |
 | 5     | every `signin-*`                                                                                                                                                                                                                    | Each is drawn with no session, and the only way to reach that on a phone is `clearState`, which would sign the captain out of their own garden. |
 | 5     | every `notice-*`                                                                                                                                                                                                                    | The quiet strip's state is named off a mark only the app can write, and four of the five cannot be arrived at on a phone either.                |
@@ -343,7 +341,7 @@ A surface that trips two rules is counted once, under the first that holds, whic
 | 1     | `diary-filed`                                                                                                                                                                                                                       | Reaching it answers one of the captain's own jobs, which files a real entry in their real diary.                                                |
 | 1     | `garden-out-of-reach`                                                                                                                                                                                                               | What the read of the garden answered is named off a mark only the app can write, and without one the read really happens.                       |
 
-49 of the 55 are the same fact wearing different clothes.
+51 of the 57 are the same fact wearing different clothes.
 The browser route reaches a stand-in by writing a mark into `localStorage` from outside the app, before the bundle loads.
 A phone has that store too, because `harness-device-storage.harness.ts` installs one under the harness flag, but it lives inside the app's own process, so every mark still reads as absent and the stand-in delegates to the real module and draws the real thing.
 Lifting that is a change to the app, not to this harness: a mark would have to arrive from outside, such as through an intent extra on the launch, and `use-onboarding.harness.ts` is where it would start.
@@ -351,13 +349,13 @@ Lifting that is a change to the app, not to this harness: a mark would have to a
 The other six are refused because the cost is the captain's rather than the harness's, and no change to the app makes them free.
 Five of them would sign the captain out of their own garden and the sixth would write in their diary.
 
-**Two of the ten are recognised by something other than the web route's sentence.**
+**Two of the thirteen are recognised by something other than the web route's sentence.**
 `drawnWhen` describes a surface as the browser route stages it, on the seeded Minneapolis garden.
 A phone drives the gardener's own garden, so a sentence out of the seeded one is somebody else's bed: `garden` is recognised on a phone by the heading over the list of what each plant needs, which is product copy, through `drawnWhenOnDevice`.
 `season-sheet` is the other: its sheet covers the tab bar, so the chrome half of its arrival check is the one a pushed screen makes rather than the one a destination makes, through `coversTheTabBar`.
 Neither is a looser check. Both are the same claim made against something that is true on a phone.
 
-**One of the ten depends on the day.**
+**One of the thirteen depends on the day.**
 `tasks` is recognised by the day's job card, and the captain's own garden had no job at all on 14 or 17 August 2026: the day drew "Nothing needs you today."
 It is refused by the arrival check on such a day rather than photographed empty, which is correct and is not a defect.
 Capture it on a day the garden is asking for something.

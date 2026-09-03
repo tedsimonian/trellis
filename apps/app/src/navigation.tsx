@@ -176,20 +176,17 @@ import { useHeadPadding } from './ui/screen-edges';
  * device constant, because a window can be resized without the device changing.
  *
  * **Five screens are pushed over You, for the same reason.** A You row that
- * carries a chevron means the screen changes, and all but one of the chevrons
- * that tab draws change it to a screen in this stack: the zone row opens the
- * place the garden is in, the weekly time budget row opens how much time the
- * week holds, the daily-message row opens what the product sends, and the
- * account row opens the account. `component-sign-out.html` puts the one control
- * that ends the session on the last of those rather than at the foot of the
- * list. The fifth is opened from that screen instead of from the list: the
- * notices answer nothing, so the four-group rule on the tab has no group for
- * them, and they read under the build they are a property of. The one chevron
- * that pushes nothing here is the spaces row: `gardenRows` in
- * `screens/you-screen.tsx` gives it a caption and a handler and no value, which
- * is what `ui/pick-row.tsx` draws the mark from, and `onOpenGarden` below calls
- * `tabs.navigate('Garden')`, so that chevron crosses to another destination
- * rather than pushing a screen here.
+ * carries a chevron means the screen changes, and every chevron that tab draws
+ * changes it to a screen in this stack: the city row opens the place the garden
+ * is in, the weekly time budget row opens how much time the week holds, the
+ * daily-message row opens what the product sends, and the account row opens the
+ * account. `component-sign-out.html` puts the one control that ends the session
+ * on the last of those rather than at the foot of the list. The fifth is opened
+ * from that screen instead of from the list: the notices answer nothing, so the
+ * four-group rule on the tab has no group for them, and they read under the
+ * build they are a property of. There was a spaces row that crossed to the
+ * Garden tab rather than pushing anything here, until the captain removed it on
+ * 3 September 2026: it took a gardener somewhere the tab bar already reaches.
  *
  * **The task detail view is a screen pushed over Tasks, not a fifth
  * destination.** It is one job in full, reached by tapping the card that job is
@@ -1935,15 +1932,11 @@ function YouScreenRoute({
 }: NativeStackScreenProps<YouStackParamList, 'You'>): React.JSX.Element {
   const { session, units, reach, timeBudget, city } = useAccount();
   const season = useSeason();
-  const tabs = useNavigation<BottomTabNavigationProp<TabParamList>>();
   return (
     <YouScreen
       city={cityOf(season, city.stored)}
       onOpenAccount={() => {
         navigation.navigate('Account');
-      }}
-      onOpenGarden={() => {
-        tabs.navigate('Garden');
       }}
       onOpenMessage={() => {
         navigation.navigate('Message');
@@ -1988,11 +1981,10 @@ function TimeBudgetRoute({
 function PlaceRoute({
   navigation,
 }: NativeStackScreenProps<YouStackParamList, 'Place'>): React.JSX.Element {
-  const { units, city } = useAccount();
+  const { city } = useAccount();
   const season = useSeason();
   return (
     <PlaceScreen
-      beds={season.spaces.length}
       city={cityOf(season, city.stored)}
       onBack={() => {
         navigation.popTo('You');
@@ -2003,7 +1995,6 @@ function PlaceRoute({
       // The change is written on the way off the flow, so the screen it lands
       // back on is where a device that would not keep it has to say so.
       saveFailed={city.saveFailed}
-      units={units.preferences}
     />
   );
 }

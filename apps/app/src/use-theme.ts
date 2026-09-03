@@ -4,14 +4,8 @@ import { useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { watchAmbientLight } from './ambient-light';
-import {
-  allowedOverride,
-  nextOverride,
-  resolveScheme,
-  type AmbientOverride,
-} from './ambient-scheme';
-import { brightLightFrom, type BrightLightChoice } from './bright-light';
-import { BRIGHT_LIGHT_KEY, THEME_CHOICE_KEY } from './device-keys';
+import { nextOverride, resolveScheme, type AmbientOverride } from './ambient-scheme';
+import { THEME_CHOICE_KEY } from './device-keys';
 import { themeChoiceFrom, type ThemeChoice } from './theme-choice';
 
 /**
@@ -25,17 +19,11 @@ import { themeChoiceFrom, type ThemeChoice } from './theme-choice';
 export interface ThemeHandle {
   /** What the gardener chose, which is what the You tab states. */
   readonly choice: ThemeChoice;
-  /**
-   * What they said should happen when the sun is on the screen, which is the
-   * row directly under the theme on the same tab.
-   */
-  readonly brightLight: BrightLightChoice;
   /** The palette every surface draws in, after the light has had its say. */
   readonly scheme: ColorScheme;
   /** True once device storage has been read, so a stored choice does not flash. */
   readonly ready: boolean;
   readonly setChoice: (value: ThemeChoice) => void;
-  readonly setBrightLight: (value: BrightLightChoice) => void;
 }
 
 /**
@@ -51,33 +39,31 @@ export interface ThemeHandle {
  * on the You tab while standing in the sun, and gets it back the moment they go
  * indoors.
  *
- * **Both answers are read in one pass**, so the first frame is drawn from the
- * pair rather than from the theme with the light rule still at its default.
- * Reading them separately would draw a light palette for one frame to a
- * gardener who had asked to keep their own, which is the flash `ready` exists
- * to prevent.
+ * **The stored choice is read before anything is drawn**, which is what `ready`
+ * is for: a gardener who set Dark must not read one light frame on the way to
+ * it.
  *
- * @returns The two settings, the palette, and the two setters.
+ * There was a second stored answer here until 3 September 2026, which was the
+ * bright-light row, and it gated whether the light could overrule the setting at
+ * all. The captain removed the row because nobody could tell what it was for,
+ * and the gate went with it: the light rule now runs for every gardener, which
+ * is what `foundations-dark-theme.html` calls the condition rather than the
+ * preference.
+ *
+ * @returns The setting, the palette, and the setter.
  */
 export function useTheme(): ThemeHandle {
   const systemScheme: ColorScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const [choice, setChoiceState] = useState<ThemeChoice>(() => themeChoiceFrom(null));
-  const [brightLight, setBrightLightState] = useState<BrightLightChoice>(() =>
-    brightLightFrom(null),
-  );
   const [ready, setReady] = useState(false);
   const [override, setOverride] = useState<AmbientOverride>(null);
 
   useEffect(() => {
     let subscribed = true;
 
-    void Promise.all([
-      AsyncStorage.getItem(THEME_CHOICE_KEY),
-      AsyncStorage.getItem(BRIGHT_LIGHT_KEY),
-    ]).then(([storedChoice, storedBrightLight]) => {
+    void AsyncStorage.getItem(THEME_CHOICE_KEY).then((storedChoice) => {
       if (!subscribed) return;
       setChoiceState(themeChoiceFrom(storedChoice));
-      setBrightLightState(brightLightFrom(storedBrightLight));
       setReady(true);
     });
 
@@ -96,16 +82,11 @@ export function useTheme(): ThemeHandle {
 
   return {
     choice,
-    brightLight,
-    scheme: resolveScheme(choice, systemScheme, allowedOverride(brightLight, override)),
+    scheme: resolveScheme(choice, systemScheme, override),
     ready,
     setChoice: (value) => {
       setChoiceState(value);
       void AsyncStorage.setItem(THEME_CHOICE_KEY, value);
-    },
-    setBrightLight: (value) => {
-      setBrightLightState(value);
-      void AsyncStorage.setItem(BRIGHT_LIGHT_KEY, value);
     },
   };
 }

@@ -85,7 +85,7 @@ export const KNOWN_WRONG: readonly KnownWrong[] = [
     waitingOn: null,
   },
   {
-    surfaces: ['onboarding-read-back', 'task-detail', 'task-detail-expanded', 'place'],
+    surfaces: ['onboarding-read-back', 'task-detail', 'task-detail-expanded'],
     what: "How a measurement is marked out in a figures table is unsettled. Two design cards draw both cells in primary ink and mark the figure with weight; the app puts the row name in secondary ink and marks the figure by ink at one weight throughout, because the type scale publishes no 15 over 22 at weight 600. The same component reads the class's 12dp cell padding as an inter-column gap rather than as padding inside each cell.",
     evidence:
       'docs/visual-comparison-read-back-drift-2026-08-22.md, measured figure by figure. Still drifting on the day of the freeze: shape 0.829 light and 0.854 dark.',
