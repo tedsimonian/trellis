@@ -319,7 +319,7 @@ It reaches 13 of the 70 and refuses the other 57 by name.
 | `garden-name`     | The naming screen over the garden.                  |
 | `garden-settings` | The bed's own settings, over the garden.            |
 | `garden-resting`  | Whether the product plans for that bed at all.      |
-| `place`           | Adding a place, from the garden.                    |
+| `place`           | The You tab, then the row that states the zone.     |
 | `notices`         | The account screen, then the row that names them.   |
 | `account`         | The You tab's last row.                             |
 

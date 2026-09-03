@@ -41,23 +41,23 @@ It is the least wrong of four rather than the right one.
 The ask is a mark for this band, from the published set or as a fifth.
 A fifth would be a real addition to the iconography and is the captain's call rather than something the app should mint quietly.
 
-## 3. The count in both sentences is published only in the plural
+## 3. The count in the give-back's sentence is published only in the plural
 
-Two sentences on these screens count the gardener's beds:
-
-> Your 5 beds are planned against Minneapolis, and they keep it whatever you change this to. Each one says which city it is on its own screen.
+One sentence on these screens counts the gardener's beds:
 
 > Your 5 beds keep Minneapolis. New beds will use Portland.
 
 A gardener with one bed is the common case on a first season, and "Your 1 beds" is not a sentence.
-The app inflects the count and rephrases the second half of the first sentence, which is the cure `count-agreement.test.ts` already states for a sentence agreement alone cannot rescue:
-
-> Your bed is planned against Minneapolis, and it keeps it whatever you change this to. Its own screen says which city it is.
+The app inflects the count, which is the cure `count-agreement.test.ts` already states:
 
 > Your bed keeps Minneapolis. New beds will use Portland.
 
-Both are marked as extensions where they are written, in `apps/app/src/you/copy.ts`.
-The system publishing its own singular would retire both.
+It is marked as an extension where it is written, in `apps/app/src/you/copy.ts`.
+The system publishing its own singular would retire the item.
+
+There were two such sentences until 3 September 2026.
+The city screen carried the other, at the foot, saying what changing the city would and would not reach, and the captain's playtest took it off with everything else that screen stated beyond the city and its zone.
+So the plural is now a question about the give-back alone.
 
 ## 4. The city screen has no published failure state
 

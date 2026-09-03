@@ -1345,7 +1345,7 @@ The scrim is how the sheet goes away, because a button on the sheet would compet
 **So every scrim carries a name, because it is the only way off the sheet it covers.**
 `SheetSurface` in `apps/app/src/ui/sheet.tsx` takes `dismissLabel` as a required prop, so a sheet built on it cannot be added unlabelled, and the season sheet draws its own scrim and states one beside it.
 Each name says what pressing it does rather than what it is, and each is written locally and marked as an extension, because the design system states the scrim and publishes no name for it.
-`docs/design-requests/2026-08-22-naming-the-scrim.md` holds the three wordings, why one shared string is wrong on two of the three sheets, and what the system is being asked to settle.
+`docs/design-requests/2026-08-22-naming-the-scrim.md` holds the four wordings, why one shared string is wrong on three of the four sheets, and what the system is being asked to settle.
 
 **A row of the sheet speaks for the occurrence the gardener can still act on.**
 A watering job re-issued every morning is one row, not seven, and the occurrence it speaks for is the earliest one that is neither answered nor past its own window.
@@ -3220,6 +3220,7 @@ The derived frost dates are correct at every lowland location tested and 52 days
 `packages/climate/src/frost-confidence.ts` detects that from the cell's own two hardiness figures and pulls the planting window in at both ends.
 It runs where a cell is read, not where it is derived, so `data/climate` stays a measurement; apply it at every edge that plans against a cell.
 `docs/climate-validation.md` holds the evidence and the figures.
+**The margin reaches every gardener and the warning beside it reaches none of them today**, since the captain's playtest of 3 September 2026 took the city screen back to the city and its zone: `climateWarning` is still carried on the season and on the account's city and is still printed by `pnpm simulate`, and no surface in the app draws it until the design system says where one goes.
 
 **A container and its fill are two questions.**
 `containers.kind` says what the thing is and `containers.growing_medium` says what is in it, and the second is the one that kills plants.
