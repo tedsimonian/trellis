@@ -17,7 +17,7 @@ The same card's carousel lists `Porch step` as a space of its own, beside Back b
 
 Three readings, and the app can only draw one.
 
-The harness fixture now draws what the scene draws, on the captain's instruction of 15 August 2026: a third container of two pots, captioned `Porch step`, holding two cherry tomato seedlings.
+The harness fixture now holds what the scene draws, on the captain's instruction of 15 August 2026: a third container of two pots, captioned `Porch step`, holding two cherry tomato seedlings.
 `apps/app/src/garden/harness-garden.ts` says so where it is made.
 
 **What the system needs to settle.** Whether the porch step's pots stand inside the Back beds space or beside it as their own space.
@@ -47,8 +47,10 @@ The card's Back beds hold `Lettuce 2` in bed one and `Radish sown` in bed two, f
 
 This was recorded on 15 August as two different gardens, on the ground that the repository curates neither lettuce nor carrot.
 That was wrong when it was written: both records were added on 12 August 2026 with the rest of the catalogue, and `apps/app/src/generated/crop-catalogue.ts` has carried them since.
-The fixture now plants two lettuce seedlings in bed one and one sown radish in bed two, so the app draws the card's own scene and its chip row reads `Lettuce 2` and `Radish sown`.
+The fixture now plants two lettuce seedlings in bed one and one sown radish in bed two, so on 18 August 2026 the app drew the card's own scene and its chip row read `Lettuce 2` and `Radish sown`.
 See `docs/visual-comparison-garden-2026-08-18.md`.
+The fixture is unchanged and both of those labels are unchanged; what draws them is a plain list of plants rather than a chip row under a scene, since the captain's playtest of 3 September 2026 took the drawing off the Garden tab.
+`docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md` is what the tab draws now, and it lists every card of that garden the app no longer follows.
 
 **What the system still needs to settle.** The index card names the same space `lettuce, radish, carrots`, and the space card's own scene draws no carrot in either bed.
 The fixture follows the scene, because the scene is what the space screen is judged against.

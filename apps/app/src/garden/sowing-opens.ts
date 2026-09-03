@@ -8,7 +8,7 @@ import { HELD_SENTENCE } from '../held/spoken';
  *
  * **The other end of `sowing-closed.ts`.** That module speaks for a plant the
  * calendar has run past; this one speaks for a plant the calendar has not
- * reached yet. Between them the chip's `to plant` stops being a promise with no
+ * reached yet. Between them a plant's own `to plant` stops being a promise with no
  * date on either side of it: a cantaloupe reads its refusal in October and its
  * two dates in February, and says nothing at all only in the weeks when a sowing
  * really is open.

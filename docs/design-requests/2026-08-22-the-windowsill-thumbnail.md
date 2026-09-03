@@ -54,7 +54,11 @@ So `th-sill` was the only thumbnail on the two garden cards writing raw hex wher
 
 ## Nothing in the app changed, and nothing needed to
 
-The app carries no hand-drawn thumbnail symbols.
-`apps/app/src/ui/garden/space-thumbnail.tsx` draws every thumbnail through the same `SceneDrawing` the full-size plot uses, and `plot-scene.tsx` reads every colour off `@trellis/design-tokens` with no hex literal in it.
-The box behind a thumbnail is already `bg.sunken`, in `space-carousel.tsx`, `space-index.tsx` and `space-view.tsx`.
+The app carried no hand-drawn thumbnail symbols.
+It drew every thumbnail through the same drawing the full-size plot used, and that drawing read every colour off `@trellis/design-tokens` with no hex literal in it.
+The box behind a thumbnail was already `bg.sunken`.
 So the app was already drawing what the cards are now corrected to.
+
+**The app draws no thumbnail at all from 3 September 2026**, when the captain's playtest took the drawing off the Garden tab: an index row is words alone and the space switcher is a row of pills.
+So the three corrected cards keep a symbol the app no longer has a counterpart for, which is one row of the `Design system catch-up` list in `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
+Nothing above is withdrawn by that: the three copies of `th-sill` still had to agree with each other and with the palette, and they still do.

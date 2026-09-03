@@ -10,6 +10,12 @@ Four ceilings were found in the app and none of them was a plan.
 Each is answered below with what the app now draws, and every string named here is written locally and marked as an extension where it is written.
 They are proposals rather than settled copy.
 
+**Two of the four were answered again on 3 September 2026, by the captain's playtest rather than by a drawing that grows.**
+The drawing itself went that day, so items 2 and 3 below describe a picture and a folded panel the app no longer draws: a bed draws one row per plant at every count, which is nothing to fold and nothing for a frame to run out of room for.
+`The ones not in the picture` and the sentence under it went with the picture they were about.
+`What is growing here` survived and now heads that plain list on every bed rather than a panel on the largest ones; `apps/app/src/garden/copy.ts` says so where it is written, and it is staged again in `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
+Items 1 and 4 are untouched, and the ruling above holds either way: what a gardener builds is still capped by nothing.
+
 ## 1. The count question could not express a real number
 
 `scenario-four-questions.html` draws the fifth question, _how many of them_, as four choice controls: one, two, three, and `Four or more`.

@@ -69,31 +69,32 @@ Both dates or neither, because the sentence names both ends and half of it is no
 | Family                 | Shapes | Entries | Why the app says nothing                                                                                                                                                                                                                                                                                                       |
 | ---------------------- | -----: | ------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `greenhouse.condition` |      6 |    3055 | "No curated greenhouse target for the seedling stage, so the engine has no number to state." That is a curation gap, and the answer to it is curating the target rather than telling a gardener the product has a hole in it.                                                                                                  |
-| `transplant`           |      9 |    2679 | Stage-spine bookkeeping and the hardening-off count. Where the plants have got to is what the Garden tab's picture and its chip already say, in a form a gardener can act on.                                                                                                                                                  |
+| `transplant`           |      9 |    2679 | Stage-spine bookkeeping and the hardening-off count. Where the plants have got to is what the Garden tab's plant list already says, in a form a gardener can act on.                                                                                                                                                           |
 | `observe.confirm`      |     16 |    1606 | Two things, and neither belongs on a wire. "One question about a plant is enough for one morning" is a fact about the product's own pacing rather than about the garden. "The radish typically takes 10 more days to reach harvest" is a growth fact whose home is the design system's nine-day rest card, which is not built. |
 | `harden_off`           |      3 |    1276 | Run bookkeeping: which day of the run is next, and whether the run is done. The run itself is a card a day, so the gardener is already being told.                                                                                                                                                                             |
 | `sow.succession`       |      3 |    1253 | Chain bookkeeping: when the next sowing falls due, and that one is already on the list.                                                                                                                                                                                                                                        |
 | `acquire`              |      3 |    1166 | Lead-time bookkeeping, counted back from the job the item is for.                                                                                                                                                                                                                                                              |
-| `sow.indoor`           |      2 |    1306 | The window that has shut. `garden/sowing-closed.ts` already draws that ending on the chip and files it in the diary, derived on the device from the same judgement, and a copy on the wire would be a second answer to one question.                                                                                           |
+| `sow.indoor`           |      2 |    1306 | The window that has shut. `garden/sowing-closed.ts` already draws that ending on the plant's own row and files it in the diary, derived on the device from the same judgement, and a copy on the wire would be a second answer to one question.                                                                                |
 | `greenhouse.vent`      |      2 |     663 | Weather bookkeeping about a structure rather than about a plant. It is also the one family that reasons over the whole house and then names one planting to speak for it, so the note would hang off a plant that had nothing to do with the decision.                                                                         |
 | `heat.protect`         |      1 |     402 | "The shade over these plants is already up until 3 July." The gardener put it up, so they know.                                                                                                                                                                                                                                |
 | `frost.protect`        |      3 |      28 | Lookahead bookkeeping: a frost beyond the band's own horizon. Saying it would be the product warning about a frost it has decided not to warn about.                                                                                                                                                                           |
 | `sow.direct` (soil)    |      1 |     162 | "Soil temperature 8.9 C is below the 10 C minimum for this crop." The design system publishes no sentence stating a soil temperature to a gardener, and this one would put two temperatures through the unit layer to say a plant is not late.                                                                                 |
 
 The general rule behind that column: a held reason is worth saying when it answers "why is nothing happening" with something the gardener could not see for themselves and might otherwise read as the product being broken.
-Bookkeeping, pacing and facts the picture already carries are none of those.
+Bookkeeping, pacing and facts the Garden tab already states are none of those.
 
 ## What is drawn, and where
 
-**The Garden tab.**
-A crop the gardener has chosen and cannot sow yet stands under a chip reading `Cantaloupe to plant`, which is a promise with no date on it.
-Under the chip row the space screen now states the two dates the engine is waiting on, in the crop shortlist's own sentence: "I will not sow it until 3 May, and I will take no sowing after 5 May."
+**A plant's own screen.**
+A crop the gardener has chosen and cannot sow yet reads `Cantaloupe to plant`, which is a promise with no date on it.
+The plant's own screen states the two dates the engine is waiting on beside it, in the crop shortlist's own sentence: "I will not sow it until 3 May, and I will take no sowing after 5 May."
 It is a statement rather than a control, so it carries no mark and opens nothing.
-`apps/app/src/garden/sowing-opens.ts` decides it and `SpaceViewBody` draws it.
+`apps/app/src/garden/sowing-opens.ts` decides it and `screens/plant-screen.tsx` draws it.
+It was a block under the chip row on the opened space until 3 September 2026, when the captain's playtest took the drawing off the Garden tab and a plant opened for more; see `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
 
 This is the other end of the ending PR 246 built.
 That one speaks for a plant the calendar has run past; this one speaks for a plant the calendar has not reached yet.
-Between them the chip's `to plant` is silent about the calendar only in the weeks when a sowing really is open.
+Between them `to plant` is silent about the calendar only in the weeks when a sowing really is open.
 
 The two ends reach their dates differently, and deliberately.
 A shut window is a judgement about a crop and a cell, so the phone derives it through `sowingOutlookFor` with nothing plumbed.

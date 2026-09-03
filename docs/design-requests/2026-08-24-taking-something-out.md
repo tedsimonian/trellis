@@ -67,6 +67,14 @@ The Garden tab's chips open the counted field and nothing else, and tapping a pl
 
 Both are wiring rather than new work on this screen: `useOpenRemoval` in `apps/app/src/navigation.tsx` takes either removal today, `removalAsk` already counts both, and `0037_before_something_is_gone.sql` already holds both writes.
 
+**Both doors were opened on 24 August 2026 and neither is owed now.**
+The two screens the card hangs them off were built that day: `Take these out` is the last row of a container's own settings, and taking a plant out is what follows the gardener answering that a crop is finished.
+
+**A plant also opens now, and it is not that door.**
+The captain's playtest of 3 September 2026 took the drawing off the Garden tab, so a plant is a row in a plain list and pressing it opens the plant's own screen; `The Garden tab's chips open the counted field and nothing else` above describes a surface the app no longer draws.
+What has not changed is the reason it opens no book: that screen states what the plant is and what is asking for it today, and a log of everything that has happened to it would still be the one diary broken up again.
+`docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md` is what the Garden tab draws now.
+
 ## One consequence worth stating
 
 A diary entry filed against a space that has been deleted keeps its entry and loses its place line.
