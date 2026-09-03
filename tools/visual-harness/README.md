@@ -464,9 +464,9 @@ The three above are the exception, and the reason is worth stating: an entry des
 
 ## The surfaces the cards have no reference for
 
-The app has 70 catalogued surfaces and the design system has 30, so a cards comparison judges 19 pairs and leaves 51 app surfaces with nothing to be judged against.
+The app has 69 catalogued surfaces and the design system has 30, so a cards comparison judges 19 pairs and leaves 50 app surfaces with nothing to be judged against.
 
-**Those 51 are reported rather than dropped**, each with its own sentence saying why the cards have no counterpart for it, on the run's own output and in the written report.
+**Those 50 are reported rather than dropped**, each with its own sentence saying why the cards have no counterpart for it, on the run's own output and in the written report.
 A surface that quietly left the report would read as coverage nobody has to think about, which is the failure this whole instrument exists to refuse: a screen nothing looks at is a screen nothing looks at, and the honest form of that is a line saying so.
 `WITHOUT_REFERENCE` in `src/coverage.ts` is that list, in the shape `WITHOUT_COUNTERPART` already used for the prototype.
 
