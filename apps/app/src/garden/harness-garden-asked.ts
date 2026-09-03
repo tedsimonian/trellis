@@ -37,8 +37,20 @@ import { STATUS_KEYS, type StatusFixture } from './harness-garden';
  */
 const HARNESS_GARDEN_KEY = 'trellis.harness.garden.v1';
 
-/** The eight-space garden the design system's own garden cards are drawn on. */
-export const PROTOTYPE_GARDEN = 'prototype';
+/**
+ * The seven spaces `garden-scale.html` sorts into an index, which is rung two.
+ *
+ * There were eight until 3 September 2026, when the fixture was re-cut against
+ * the design system's own cards instead of against the prototype's gardener.
+ * `harness-garden.ts` says what each of the three garden-card fixtures draws.
+ */
+export const INDEX_GARDEN = 'index';
+
+/** The three spaces `garden-plot.html` draws its carousel over, which is rung one. */
+export const CAROUSEL_GARDEN = 'carousel';
+
+/** The one space of fourteen containers `garden-scale.html` opens, which is rung three. */
+export const ALLOTMENT_GARDEN = 'allotment';
 
 /** The one space of twelve beds, which is the garden the picture has to re-pack. */
 export const CROWDED_GARDEN = 'crowded';
@@ -91,7 +103,9 @@ const STATUS_PREFIX = 'status-';
  * names a private half is a type a caller cannot write down.
  */
 export type PlainGarden =
-  | typeof PROTOTYPE_GARDEN
+  | typeof INDEX_GARDEN
+  | typeof CAROUSEL_GARDEN
+  | typeof ALLOTMENT_GARDEN
   | typeof CROWDED_GARDEN
   | typeof SOWING_GARDEN
   | typeof WAITING_GARDEN
@@ -108,11 +122,13 @@ export type HarnessGarden = PlainGarden | `status-${StatusFixture}`;
 /**
  * The gardens whose name is the whole of what the flag says.
  *
- * A list rather than a chain of comparisons, so a sixth one is a row here and
+ * A list rather than a chain of comparisons, so the next one is a row here and
  * the recognising below stays one decision.
  */
 export const PLAIN_GARDENS: readonly PlainGarden[] = [
-  PROTOTYPE_GARDEN,
+  INDEX_GARDEN,
+  CAROUSEL_GARDEN,
+  ALLOTMENT_GARDEN,
   CROWDED_GARDEN,
   SOWING_GARDEN,
   WAITING_GARDEN,
@@ -133,7 +149,8 @@ export function statusAsked(name: string): StatusFixture | null {
 /**
  * Which fixture garden the harness asked for, or null for the app's own.
  *
- * `prototype` is the eight-space garden the design system draws, `crowded` is
+ * `index`, `carousel` and `allotment` are the three gardens the design system's
+ * own garden cards draw, one per rung of its ladder, `crowded` is
  * the one space of twelve beds the re-packing needs, `sowing` is the one bed
  * holding the one job the surfaces behind a card are reached from, `waiting` is
  * the one bed whose crop the calendar has not reached yet, and `resting` is the

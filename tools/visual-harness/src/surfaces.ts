@@ -32,13 +32,19 @@ export interface PrototypeSurface {
 /**
  * Which garden the harness stands the app on.
  *
- * `prototype` is the eight-space garden the design system's own garden cards are
- * drawn on. `crowded` is one space of twelve beds, which exists because no space
- * of the first one can show the picture re-packing: `harness-garden.ts` says why
- * for both. The names are the values `use-garden.harness.ts` reads.
+ * `index`, `carousel` and `allotment` are the three gardens the design system's
+ * own garden cards draw, one per rung of the ladder those cards state. `crowded`
+ * is one space of twelve beds, which exists because no space of those three can
+ * show the picture re-packing: `harness-garden.ts` says why for all four. The
+ * names are the values `use-garden.harness.ts` reads.
  */
 export type HarnessGarden =
-  | 'prototype'
+  /** The seven spaces `garden-scale.html` sorts into an index, which is rung two. */
+  | 'index'
+  /** The three spaces `garden-plot.html` draws its carousel over, which is rung one. */
+  | 'carousel'
+  /** The one space of fourteen containers `garden-scale.html` opens, which is rung three. */
+  | 'allotment'
   | 'crowded'
   /**
    * One bed holding one job, so the day opens on a job this repository states
@@ -519,13 +525,15 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
  * surface is opened on its own screen for the reason `onboardingAt` gives.
  */
 /**
- * The two spaces the harness opens from the index.
+ * The space the carousel garden opens on, which is what its heading reads.
  *
- * A row is one control with several lines of text on it, so its accessible name
- * is the whole row read out. These name the part of it a person would call the
- * row, and `clickByName` matches the rest.
+ * Each of the three garden fixtures opens straight onto what it is for, so no
+ * switcher row is pressed to reach any of them: this garden's first space is
+ * the back beds and the allotment garden holds one space. It was a pair of row
+ * names until 3 September 2026, when the one eight-space fixture became the
+ * three the cards draw.
  */
-const GARDEN_ROW = { backBeds: 'Back beds', allotment: 'Allotment' } as const;
+const BACK_BEDS = 'Back beds';
 
 /** The one space of the crowded garden, which no other surface names. */
 const CROWDED_SPACE = 'Twelve beds';
@@ -1028,7 +1036,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'season-sheet-garden',
-    summary: 'The same sheet over a garden of eight spaces, where each row says which one.',
+    summary: 'The same sheet over a garden of seven spaces, where each row says which one.',
     signedIn: true,
     titledWhen: 'Tasks',
     drawnWhen: 'Your first season',
@@ -1036,7 +1044,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // The place line under a row is drawn only where a garden holds more than
     // one space, because at one space the space is the garden. The seeded season
     // has one, so this is the only surface that can photograph it.
-    fixtureGarden: 'prototype',
+    fixtureGarden: 'index',
   },
   {
     name: 'task-detail',
@@ -1083,12 +1091,12 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'garden-index',
-    summary: 'Garden, the index: eight spaces sorted by what needs you.',
+    summary: 'Garden, the index: seven spaces sorted by what needs you.',
     signedIn: true,
     titledWhen: 'Garden',
     drawnWhen: GROWING_QUIETLY,
     steps: ['Garden'],
-    fixtureGarden: 'prototype',
+    fixtureGarden: 'index',
   },
   {
     name: 'garden-index-foot',
@@ -1097,22 +1105,24 @@ export const APP_SURFACES: readonly AppSurface[] = [
     signedIn: true,
     titledWhen: 'Garden',
     // The control itself, which is the whole reason this surface is separate
-    // from `garden-index`: on a garden of eight spaces the foot of the list is
+    // from `garden-index`: on a garden of seven spaces the foot of the list is
     // below the fold, so the picture of the index above shows neither the
     // sentence that closes it nor the way in to adding another space.
     drawnWhen: ADD_A_SPACE,
     steps: ['Garden'],
     scrolledTo: 'foot',
-    fixtureGarden: 'prototype',
+    fixtureGarden: 'index',
   },
   {
     name: 'garden-space',
     summary: 'Garden, one space drawn: ground, containers and plant glyphs.',
     signedIn: true,
     titledWhen: 'Garden',
-    drawnWhen: GARDEN_ROW.backBeds,
-    steps: ['Garden', GARDEN_ROW.backBeds],
-    fixtureGarden: 'prototype',
+    drawnWhen: BACK_BEDS,
+    // No row is pressed, because the carousel garden's first space is the back
+    // beds and a garden of three opens on a space rather than on the index.
+    steps: ['Garden'],
+    fixtureGarden: 'carousel',
   },
   {
     name: 'garden-waiting',
@@ -1136,8 +1146,8 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // Garden tab and the title is still the tab's.
     titledWhen: 'Garden',
     drawnWhen: HOW_MANY_OF_THEM,
-    steps: ['Garden', GARDEN_ROW.backBeds, GROUP_CHIP],
-    fixtureGarden: 'prototype',
+    steps: ['Garden', GROUP_CHIP],
+    fixtureGarden: 'carousel',
   },
   {
     name: 'garden-allotment',
@@ -1145,8 +1155,10 @@ export const APP_SURFACES: readonly AppSurface[] = [
     signedIn: true,
     titledWhen: 'Garden',
     drawnWhen: QUIET_PANEL_HEADING,
-    steps: ['Garden', GARDEN_ROW.allotment],
-    fixtureGarden: 'prototype',
+    // A garden of one space has no switcher over it, so the tab opens on the
+    // allotment itself and there is no row to press.
+    steps: ['Garden'],
+    fixtureGarden: 'allotment',
   },
   {
     name: 'garden-allotment-quiets',
@@ -1154,7 +1166,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     signedIn: true,
     titledWhen: 'Garden',
     drawnWhen: QUIET_ROW,
-    steps: ['Garden', GARDEN_ROW.allotment, QUIET_PANEL_HEADING],
+    steps: ['Garden', QUIET_PANEL_HEADING],
     // The panel is the whole subject of this surface and the app draws it
     // several hundred rows below the fold, under a scene, two task cards and
     // the roll call of what is growing here. Photographed at the head this was
@@ -1163,7 +1175,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // picture therefore starts at the panel's own heading, which is the row the
     // step above pressed to open it.
     scrolledTo: { headOf: QUIET_PANEL_HEADING },
-    fixtureGarden: 'prototype',
+    fixtureGarden: 'allotment',
   },
   {
     name: 'garden-crowded',

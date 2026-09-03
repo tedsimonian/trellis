@@ -412,7 +412,7 @@ export function gardenMeta(spaces: number, plantings: number): string {
  * How many plantings something holds, in digits.
  *
  * Digits rather than a word, which is the reading the garden heading's own line
- * already takes: `8 spaces · 45 plantings` on `garden-scale.html`, and
+ * already takes: `7 spaces · 31 plantings` on `garden-scale.html`, and
  * `Open ground · 9 plantings` on the index row underneath it. The two are one
  * count of one thing said twice, so they are written once here.
  *

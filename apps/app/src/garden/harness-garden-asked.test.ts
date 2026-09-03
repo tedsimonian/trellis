@@ -38,7 +38,7 @@ describe('a name the flag can hold', () => {
     expect(harnessGardenNamed('')).toBeNull();
     expect(harnessGardenNamed('status-')).toBeNull();
     expect(harnessGardenNamed('status-nobody-drew-this')).toBeNull();
-    expect(statusAsked('prototype')).toBeNull();
+    expect(statusAsked('index')).toBeNull();
   });
 });
 
