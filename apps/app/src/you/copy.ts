@@ -17,8 +17,7 @@ import { MESSAGES_PER_DAY, type Reach } from './reach';
  * than naming a control, which is what lets the screen be read and understood
  * without opening anything. Nothing here asks for anything, and nothing here is
  * a number the product chose: the zone and the frost date come off the climate
- * cell, the count of spaces off the garden, and the delivery hour off the
- * account.
+ * cell, and the delivery hour off the account.
  */
 
 /** The title in the app bar. */
@@ -575,11 +574,10 @@ export function zoneAndFrostLine(zone: string, day: string): string {
  * then the control as the retry. The answer it names is the city the screen is
  * still drawing, which is the one a new bed is still planned against.
  *
- * The words after the verb are the screen's own line, "This is what I plan a new
- * bed against", so the sentence a gardener reads after a failure and the
- * sentence they read before it name the same thing. It is in the agent's own
- * first person for the same reason that line is: the planning is the product's,
- * where getting a message and reading a figure are the gardener's.
+ * The words after the verb are what that city is for, which is a bed nobody has
+ * described yet and nothing already standing. It is in the agent's own first
+ * person for that reason: the planning is the product's, where getting a
+ * message and reading a figure are the gardener's.
  *
  * **An extension, marked as one.** `screens-your-city.html` publishes six
  * strings and none of them is a failure, because the card's own React Native
@@ -612,8 +610,10 @@ export const CHANGE_MY_CITY = 'Change my city';
  * Portland." It is the resting band rather than a caution, because nothing here
  * has gone wrong and nothing is being warned about.
  *
- * The singular is the same agreement the sentence above makes, for the same
- * reason.
+ * **The singular is an agreement of the card's own sentence and is marked as an
+ * extension.** The system publishes the plural alone, and "Your 1 beds" is not a
+ * sentence, so the count is inflected, which is the cure
+ * `count-agreement.test.ts` states for exactly this.
  *
  * @param beds - How many spaces the gardener has.
  * @param kept - The city those beds keep.
