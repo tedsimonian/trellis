@@ -224,7 +224,8 @@ Change the sentence, date the reading, run `pnpm figures:generate`, and commit w
 **One branch, one deployed environment, one set of credentials.**
 `main` is the trunk and takes the work, and a merge into it is the release.
 There were two long-lived branches with an environment each until 31 August 2026, and the captain collapsed them that day.
-The second branch was merged into `main` and deleted on GitHub, keeping both histories; the Vercel custom environment it deployed to was deleted along with its five credentials and the domain `trellis-engine-dev.tedsimonian.dev`; and the EAS build profile, channel and update branch that carried its name went with it.
+The second branch was merged into `main` and deleted on GitHub, keeping both histories; the Vercel custom environment it deployed to was deleted along with its five credentials and the domain `trellis-engine-dev.tedsimonian.dev`; and the EAS build profile and update branch that carried its name went with it.
+**The EAS channel of that name did not go, and it is still there**, which "EAS holds fewer of those names than this table does" below records along with what still points at it.
 So there is nothing left to promote between, and everything this product ships is production.
 
 **Four build profiles in `apps/app/eas.json`, and one of them ships.**
@@ -254,9 +255,13 @@ That is also the measurement that chose it for `internal`: the three required pu
 `apps/app/eas.json` says the same thing where somebody changing a profile will read it.
 
 **EAS holds fewer of those names than this table does, and the reading is dated.**
-Checked on 29 August 2026 with `pnpm eas channel:list`, `pnpm eas branch:list` and `pnpm eas build:list`, all three read-only, and not re-checked since.
-EAS held two channels, `development` and `preview`, and two update branches, `development` with nothing published to it and `preview` carrying every update group there is.
-So the `production` channel did not exist there, and neither did an update branch of that name; the same is true of `internal`, which was declared on 1 September 2026 and has never been built.
+Re-read on 3 September 2026 with `pnpm eas channel:list` and `pnpm eas branch:list`, both read-only, over a reading first taken on 29 August 2026 that also ran `pnpm eas build:list`.
+EAS holds three channels, `develop`, `development` and `preview`, and two update branches, `development` with nothing published to it and `preview` carrying every update group there is.
+So the `production` channel does not exist there, and neither does an update branch of that name; the same is true of `internal`, which was declared on 1 September 2026 and has never been built.
+**`develop` is the one name in the other direction, and it is a leftover rather than a lane.**
+It is Active with no update branch pointed at it, so an update published to it reaches nothing at all and nothing anywhere reports that; the 29 August reading counted two channels and missed it.
+Nothing targets it, swept on 3 September 2026 over `apps/app/eas.json`, `apps/app/.eas/workflows/`, `apps/app/scripts/` and the root `package.json`: every match on those letters is the separate name `development` or a note recording the build profile that was deleted on 31 August 2026.
+Deleting a channel is the captain's, so it is left where it is and written down instead.
 The build list said why: no build had ever run on the `production` profile, and the most recent build of any kind was `72715cc3-1b09-47dd-94e4-eaa7c273c545` of 22 August 2026, which named the profile and channel `preview` and errored anyway.
 That is the same build "A prebuild artefact does not move the fingerprint today" below reads for its `Runtime version mismatch`, and it was the last thing to reach EAS from here.
 **None of that is a defect and nothing here is to be renamed for it**: EAS makes a channel and an update branch on the first build and the first update that name one, so both appear the first time the production pipeline runs.
@@ -1032,7 +1037,10 @@ So merging a stand-down does not by itself end the incident for the branches alr
 **A custom environment is told apart from a pull request by `VERCEL_TARGET_ENV` and never by `VERCEL_ENV`**, because a Vercel custom environment is a branch deployment, so both read `preview` in `VERCEL_ENV`.
 There is no custom environment on the project since the staging lane was deleted on 31 August 2026, so that pair is carrying nothing today and stays because reading `VERCEL_ENV` alone would stand the next one down in silence.
 Nothing is deleted and the schema is untouched, and `forecastChanged` is served everywhere because it is not a schedule: a stood down deployment serves one function and every other deployment serves three.
-**Production is deployed by hand and nothing in this repository does it**, so a change to what the crons do reaches production only when somebody deploys it there.
+**A merge into `main` deploys production, and Vercel's own GitHub integration is what does it**, so a change to what the crons do reaches production when it lands on `main`.
+Read off the project's deployment record on 3 September 2026: every merge since the collapse of 31 August 2026 has produced a `production` deployment carrying that merge's own commit on `main`, created within seconds of the push that landed it and marked as the integration's rather than as a run from somebody's checkout.
+This said the opposite until that reading, on a record of two production deployments up to 31 August, both dated 13 August and both carrying a feature worktree's commit, which is what `vercel --prod` from a checkout looks like.
+That was a fact about where the work was landing rather than about the integration: `main` was already the production branch and nothing was reaching it, so the first commit to arrive after the collapse was the merge itself and it deployed without anybody asking.
 
 **A deployment that would register a cron it cannot run refuses the whole route.**
 `refuseUnrunnableSchedules` in `apps/engine/src/schedules.ts`, called from `apps/engine/src/handler.ts`.
@@ -1751,6 +1759,12 @@ Adding the `internal` profile took the android fingerprint from `de9bd4338eb02a0
 So a change to `eas.json` is a native change however purely JavaScript the rest of the branch is, and it has to be planned for as one: the next build is a build rather than an update, and every handset already out there stops receiving updates until it takes that build.
 That is what makes the reading below worth taking before assuming an update will reach anybody.
 
+**A comment is a change to `eas.json` like any other, measured on 3 September 2026.**
+The file's own note about the `develop` build profile says the profile's channel went with it, which is false: the profile and its update branch went and the EAS channel of that name is still Active, which "EAS holds fewer of those names than this table does" above records.
+Correcting that sentence and nothing else took the android fingerprint from `550954c85be79070d04e0d81cea6e912f5d68ec9` to `627079f0b9e008f0f3faf3ee8aca9591c6807208`, on trees differing in nothing but those two lines of comment.
+So the sentence is left where it is and the correction is made above instead, because a native change is a thing to plan for rather than a side effect of correcting prose, and this file is not a fingerprint source.
+The day something else moves that fingerprint is the day to carry the comment with it.
+
 **A build already installed can be orphaned by the trunk without anybody deciding to, and `pnpm eas fingerprint:compare --build-id <id>` is what says so.**
 It reads the fingerprint recorded on a real build and names the sources that differ from this tree's, which is a stronger answer than comparing two hashes because it says what moved.
 Worked on 1 September 2026 against `1293b874-2e54-4846-baf2-20ad3971a645`, the build on the captain's handset: version code 47, profile `develop`, commit `ae325585`, runtime version `8a59f21d31b7f16de81350ae82bac0a4826bbb89`.
@@ -1884,6 +1898,17 @@ An EAS worker cannot read either file, so `pnpm app:env:push` copies the declare
 It is the only thing that writes them: `.env` fills `development` and `preview`, and `.env.production` fills `production`.
 Every value goes up as `plaintext` in every environment, because each one ships inside the installed app, and hiding it from the maintainer would not hide it from anybody holding the app.
 Run it after changing any of them, and run it before the first `production` build, because `app.config.ts` refuses to return a config when a required value is missing.
+
+**`EXPO_PUBLIC_ENGINE_URL` is `https://trellis-engine.tedsimonian.dev` in both files and in all three EAS environments, since 3 September 2026.**
+There is one trunk, one Vercel project and one deployed lane, so there is one address at which `apps/engine` answers, and the two files carry the same one for the reason they carry the same Supabase project: the shape is kept for the divergence it would show rather than because the halves differ.
+It had never reached a build at all before that day, so account deletion on any installed build stopped with the sign-in intact, which is what "A deletion that got half way says so" above describes.
+A value only reaches a handset through a build or an update that reads its EAS environment, so an app already installed carries whatever it was built with until the next one.
+
+**An address is established from the deployment record and never from the name.**
+Until 3 September 2026 `.env` named `https://trellis-engine-dev.tedsimonian.dev`, on a reading taken on 29 August that was true that day: the second long-lived branch deployed to a Vercel custom environment behind that domain, and it answered 405 on `GET /api/identity` and 401 on `DELETE`.
+The collapse of 31 August deleted that environment and that domain, and the name outlived them, because `tedsimonian.dev` is on Vercel's own nameservers and every subdomain of it resolves to Vercel's edge whether or not a deployment stands behind one.
+So the dead name answered 404 with `x-vercel-error: DEPLOYMENT_NOT_FOUND` rather than failing to resolve, and pushing it would have looked like configuring the app rather than breaking it.
+**404 is a name with nothing behind it, and 405 on `GET` beside 401 on `DELETE` is the route's own guard answering**, which is the cheap probe; `vercel inspect <url>` is the record behind it, and it names the deployment, its target and the functions its build carries.
 
 ## Measuring the product
 

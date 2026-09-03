@@ -257,9 +257,14 @@ The Vercel project is `trellis-engine`, with `apps/engine` as its root directory
 A pull request still gets a branch deployment, which reads `Preview` and is stood down from the crons.
 The staging lane that took every push to the second long-lived branch was deleted on 31 August 2026 along with that branch, its five credentials and the domain `trellis-engine-dev.tedsimonian.dev`, so there is one deployed lane.
 
-**Production is deployed by hand and nothing in this repository does it.**
-The project's deployment record showed only two production deployments up to 31 August 2026, both dated 13 August and both carrying the commit of a feature worktree, which is what a `vercel --prod` run from a checkout looks like.
-So **a change here reaches production only when somebody deploys it there**, and that is the sentence to read beside "Where the hourly crons run" above: merging a change to what the crons do does not change what production is running, and the deployment that carries it does.
+**A merge into `main` deploys production, and Vercel's own GitHub integration is what does it.**
+Read off the project's deployment record on 3 September 2026: every merge since the collapse has produced a `production` deployment carrying that merge's own commit on `main`, created within seconds of the push that landed it and marked as the integration's rather than as a run from somebody's checkout.
+So **a change here reaches production when it lands on `main`**, and that is the sentence to read beside "Where the hourly crons run" above: merging a change to what the crons do is what changes what production is running.
+
+**This said the opposite until that reading, and the collapse is what moved it.**
+The record behind the old sentence was two production deployments up to 31 August 2026, both dated 13 August and both carrying the commit of a feature worktree, which is what a `vercel --prod` run from a checkout looks like.
+That was a fact about where the work was landing rather than about the integration: `main` was already the project's production branch, and every change was going to the second long-lived branch, which took a preview deployment like any other push.
+So the first commit to reach `main` after the collapse was the merge itself, and it deployed to production without anybody asking.
 
 **The deployed function is bundled, and it is the only thing in this repository that is.**
 Every workspace package here declares `"exports": { ".": "./src/index.ts" }`, which is what lets Metro and `tsx` read the source directly and is the reason the repository has no build step.
