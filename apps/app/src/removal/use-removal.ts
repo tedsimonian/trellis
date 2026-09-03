@@ -5,7 +5,6 @@ import { deviceDateOf } from '../day/calendar';
 import { bookRows } from '../diary/book';
 import { logFailure } from '../log';
 import { useRecord } from '../record/provider';
-import { recordLandingNote } from '../sign-in/landing-note';
 import { useClock } from '../use-clock';
 import { useSeason, useSeasonStore } from '../use-season';
 
@@ -45,7 +44,7 @@ export interface RemovalHandle {
    * still standing in front of it: everything they had is exactly as it was, and
    * the control under the card is the retry. A deletion that took the account
    * and could not take the sign-in with it does not come back here, because by
-   * then this screen has gone; see `RemovalNote` in `write.ts`.
+   * then this screen has gone; see `RemovalOutcome` in `write.ts`.
    */
   readonly failed: boolean;
   /**
@@ -180,15 +179,13 @@ export function useRemoval(
       setFailed(true);
       return;
     }
-    if (outcome.note !== null) {
-      // The same two halves the failure above gets, said in the two places they
-      // belong: the reason to the log, and the sentence to the screen this act
-      // is about to land the gardener on. It is left rather than drawn because
-      // ending the session replaces this screen before anything on it could be
-      // read; see `sign-in/landing-note.ts`.
-      logFailure('removal', outcome.note.reason);
-      recordLandingNote(outcome.note.sentence);
-    }
+    // The reason half of everything the act could not finish. The sentence half
+    // was left on the way through, because ending the session replaces this
+    // screen before anything written here could be read; see `deleteAccount` in
+    // `write.ts` and `sign-in/landing-note.ts`. Every reason is written and not
+    // only the first, because an act that could not finish twice is two things
+    // a maintainer has to be able to read.
+    for (const reason of outcome.unfinished) logFailure('removal', reason);
     // The account is not folded here. Deleting it ends the session in the same
     // act and lets this handset go with it, so there is no season left to take
     // a space out of. See `deleteAccount` in `write.ts`.
@@ -206,9 +203,11 @@ export function useRemoval(
     type: typed.type,
     armed: typed.armed,
     // Refused rather than merely drawn shut, so a surface that came to draw the
-    // control differently could not reach the act with the field unanswered.
+    // control differently could not reach the act with the field unanswered, or
+    // send a second one behind a write that is already in the air. The control
+    // draws both of those today and neither of them is the control's to decide.
     act: () => {
-      if (!typed.armed) return;
+      if (!typed.armed || working) return;
       void run();
     },
     // Shut while the write is in the air, which is what the controls draw. It is

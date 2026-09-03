@@ -76,7 +76,7 @@ export interface RemovalAsk {
    * One card and one wording, because there is one way the act can stop:
    * nothing was written and the thing is exactly as it was. A deletion that
    * wrote the account away and could not take the sign-in with it is not this,
-   * and does not come back here at all; see `RemovalNote` in `write.ts`.
+   * and does not come back here at all; see `RemovalOutcome` in `write.ts`.
    */
   readonly failure: RemovalCardWords;
   /**

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { SignOutOutcome } from '../sign-out';
 import { SIGN_IN_STAYED } from './copy';
-import { UNKNOWN_REASON, performRemoval, type RemovalSteps } from './write';
+import { HANDSET_NOTE_NOT_SAID, UNKNOWN_REASON, performRemoval, type RemovalSteps } from './write';
 
 /**
  * What the account is told, and in which order.
@@ -13,6 +13,12 @@ import { UNKNOWN_REASON, performRemoval, type RemovalSteps } from './write';
  * the sign-in identity is deleted and both before the session is ended, because
  * each of those orders is the only one that leaves nothing behind. And a
  * deletion that got half way says so rather than reporting a deletion.
+ *
+ * **When the sentence is left is a claim of its own and it is made here.**
+ * Ending the session replaces the screen the gardener is standing on, so a
+ * sentence left after that call is a sentence nobody reads. Every case below
+ * that leaves one reads it off the call order rather than off the returned
+ * value, because the order is the whole of what makes it reachable.
  */
 
 const ON = '2026-08-24T09:00:00.000Z';
@@ -47,6 +53,9 @@ function stepsThatWork(made: Made, refuse: string | null = null): RemovalSteps {
       made.calls.push(`planting ${plantingId} ${on}`);
       return Promise.resolve(answer);
     },
+    leaveNote: (sentence) => {
+      made.calls.push(`note ${sentence}`);
+    },
     endSession: () => {
       made.calls.push('sign out');
       return Promise.resolve(SIGNED_OUT);
@@ -71,7 +80,7 @@ describe('each of the four callers', () => {
     ] as const) {
       const made: Made = { calls: [] };
       const outcome = await performRemoval(stepsThatWork(made), removal, ON);
-      expect(outcome).toStrictEqual({ kind: 'removed', note: null });
+      expect(outcome).toStrictEqual({ kind: 'removed', unfinished: [] });
       expect(made.calls).toStrictEqual(expected);
     }
   });
@@ -116,11 +125,17 @@ describe('deleting the account', () => {
 
     const outcome = await performRemoval(steps, { kind: 'account' }, ON);
 
-    expect(outcome).toStrictEqual({
-      kind: 'removed',
-      note: { sentence: SIGN_IN_STAYED, reason: 'The platform kept it.' },
-    });
-    expect(made.calls).toStrictEqual(THE_WHOLE_ACT);
+    expect(outcome).toStrictEqual({ kind: 'removed', unfinished: ['The platform kept it.'] });
+    // And the sentence is left before the session ends rather than after it,
+    // which is the whole of whether the sign-in screen ever reads it: ending the
+    // session is what mounts that screen, and it takes what is waiting once.
+    expect(made.calls).toStrictEqual([
+      'purge',
+      'identity',
+      `note ${SIGN_IN_STAYED}`,
+      'sign out',
+      'forget',
+    ]);
   });
 
   it('is removed even where the sign-out afterwards had something to report', async () => {
@@ -137,7 +152,34 @@ describe('deleting the account', () => {
     };
     expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
       kind: 'removed',
-      note: null,
+      unfinished: [],
+    });
+    // Nothing is written to the log about it either, because the sign-out left
+    // that sentence itself and nothing was waiting to outrank it.
+    expect(made.calls).toStrictEqual(THE_WHOLE_ACT);
+  });
+
+  it('writes the handset note to the log where the sign-in identity outranked it', async () => {
+    // Only one band is drawn and the sign-in identity is the graver of the two
+    // facts, so the sentence about this handset loses. It is named for a
+    // maintainer rather than dropped, because a sentence nobody sees and nobody
+    // records is a sentence that was never written.
+    const made: Made = { calls: [] };
+    const steps: RemovalSteps = {
+      ...stepsThatWork(made),
+      deleteIdentity: () => {
+        made.calls.push('identity');
+        return Promise.resolve({ error: { message: 'The platform kept it.' } });
+      },
+      endSession: () => {
+        made.calls.push('sign out');
+        return Promise.resolve({ kind: 'signed-out', note: 'The Google account stayed.' });
+      },
+    };
+
+    expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
+      kind: 'removed',
+      unfinished: ['The platform kept it.', HANDSET_NOTE_NOT_SAID],
     });
   });
 
@@ -158,9 +200,41 @@ describe('deleting the account', () => {
 
     expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
       kind: 'removed',
-      note: null,
+      unfinished: ['That token names nobody.'],
     });
     expect(made.calls).toStrictEqual(THE_WHOLE_ACT);
+  });
+
+  it('finishes the act where the session and the store both threw', async () => {
+    // Neither of the last two calls may stop this. By the time they run the
+    // purge has landed, so a rejection thrown out of here would leave the
+    // confirmation screen drawn as working for ever, with no way off it and an
+    // account that no longer exists behind it.
+    const made: Made = { calls: [] };
+    const steps: RemovalSteps = {
+      ...stepsThatWork(made),
+      endSession: () => Promise.reject(new Error('The session client threw.')),
+      forgetGardener: () => Promise.reject(new Error('Device storage threw.')),
+    };
+
+    expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
+      kind: 'removed',
+      unfinished: ['The session client threw.', 'Device storage threw.'],
+    });
+  });
+
+  it('has something to write in the log where the session threw a bare value', async () => {
+    const made: Made = { calls: [] };
+    const steps: RemovalSteps = {
+      ...stepsThatWork(made),
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a native module really can reject with a bare value, and that is the case under test
+      endSession: () => Promise.reject('nope'),
+    };
+
+    expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
+      kind: 'removed',
+      unfinished: [UNKNOWN_REASON],
+    });
   });
 });
 
@@ -201,11 +275,8 @@ describe('a write that did not happen', () => {
       { kind: 'account' },
       ON,
     );
-    expect(outcome).toStrictEqual({
-      kind: 'removed',
-      note: { sentence: SIGN_IN_STAYED, reason: 'Network request failed' },
-    });
-    expect(made.calls).toStrictEqual(['purge', 'sign out', 'forget']);
+    expect(outcome).toStrictEqual({ kind: 'removed', unfinished: ['Network request failed'] });
+    expect(made.calls).toStrictEqual(['purge', `note ${SIGN_IN_STAYED}`, 'sign out', 'forget']);
   });
 
   it('has something to write in the log even where the client threw a bare value', async () => {

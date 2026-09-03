@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { SignOutOutcome } from '../sign-out';
 
+import { SIGN_IN_STAYED } from './copy';
 import { NO_ENGINE_ADDRESS, askToDeleteTheIdentity, type SendCall } from './identity-call';
 import { performRemoval, type RemovalOutcome, type RemovalSteps } from './write';
 
@@ -27,19 +28,22 @@ const TOKEN = 'a-session';
 const SIGNED_OUT: SignOutOutcome = { kind: 'signed-out', note: null };
 
 /** The whole act, in the order the calls have to happen in. */
-const THE_WHOLE_ACT = ['purge', 'identity', 'sign out', 'forget'];
+const THE_WHOLE_ACT = ['purge', 'identity', 'note', 'sign out', 'forget'];
 
 /** What one press did: which calls were made, and what left the phone. */
 interface Press {
   readonly calls: string[];
   readonly sent: string[];
   readonly outcome: RemovalOutcome;
+  /** The sentence left for the sign-in screen, or null where none was. */
+  readonly note: string | null;
 }
 
 /** Presses the act on a build that carries no engine address. */
 async function pressed(): Promise<Press> {
   const calls: string[] = [];
   const sent: string[] = [];
+  let note: string | null = null;
   const send: SendCall = (request) => {
     sent.push(request.url);
     return Promise.resolve({ status: 200, text: () => Promise.resolve('{"deleted":true}') });
@@ -56,6 +60,10 @@ async function pressed(): Promise<Press> {
     archiveSpace: () => Promise.resolve({ error: null }),
     archiveContainer: () => Promise.resolve({ error: null }),
     removePlanting: () => Promise.resolve({ error: null }),
+    leaveNote: (sentence) => {
+      calls.push('note');
+      note = sentence;
+    },
     endSession: () => {
       calls.push('sign out');
       return Promise.resolve(SIGNED_OUT);
@@ -66,7 +74,7 @@ async function pressed(): Promise<Press> {
     },
   };
   const outcome = await performRemoval(steps, { kind: 'account' }, ON);
-  return { calls, sent, outcome };
+  return { calls, sent, outcome, note };
 }
 
 describe('a deletion on a build with no engine address', () => {
@@ -86,6 +94,15 @@ describe('a deletion on a build with no engine address', () => {
   it('says what is still here, in the log, without asking for a press that cannot work', async () => {
     const { outcome } = await pressed();
     if (outcome.kind !== 'removed') throw new Error('The act did not finish.');
-    expect(outcome.note?.reason).toBe(NO_ENGINE_ADDRESS);
+    expect(outcome.unfinished).toStrictEqual([NO_ENGINE_ADDRESS]);
+  });
+
+  it('leaves the sentence for the sign-in screen before the session ends', async () => {
+    // Which is the whole of whether the gardener ever reads it. Ending the
+    // session is what replaces the screen they are standing on with the sign-in
+    // screen, and that screen takes whatever is waiting once, at mount.
+    const { calls, note } = await pressed();
+    expect(note).toBe(SIGN_IN_STAYED);
+    expect(calls.indexOf('note')).toBeLessThan(calls.indexOf('sign out'));
   });
 });

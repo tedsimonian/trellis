@@ -1,6 +1,7 @@
 import { forgetGardener } from '../device-store';
 import { env } from '../env';
 import { signOut } from '../google-auth';
+import { recordLandingNote } from '../sign-in/landing-note';
 import { supabase } from '../supabase';
 
 import { askToDeleteTheIdentity, NO_SESSION, type SendCall } from './identity-call';
@@ -27,6 +28,12 @@ import type { RemovalCallAnswer, RemovalSteps } from './write';
  * and `apps/app/src/env-contract.ts` keeps that key out of this bundle, so the
  * phone asks the engine and the engine holds the credential. See
  * `packages/domain/src/identity.ts`.
+ *
+ * The sixth is not a call to anything at all. A deletion that could not take the
+ * sign-in identity away has a sentence to say and no screen of its own left to
+ * say it on, so it leaves one for the sign-in screen; `sign-in/landing-note.ts`
+ * carries it there and owns which sentence wins where an act leaves more than
+ * one. When it is left is `write.ts`, and it is the ordering that matters.
  *
  * Wiring with no decision in it. What the identity call's three answers mean is
  * `identity-call.ts`, and what the act does with them is `write.ts`.
@@ -120,6 +127,7 @@ export const removalSteps: RemovalSteps = {
       .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
     return { error };
   },
+  leaveNote: recordLandingNote,
   endSession: signOut,
   forgetGardener,
 };

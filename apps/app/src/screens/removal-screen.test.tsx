@@ -4,11 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { METRIC, seasonOf } from '../day/season.test-helper';
 import { RecordProvider } from '../record/provider';
-import { ACCOUNT_CLOSING, ASK_BY_KIND, ROW_NAME, WORDS_BY_KIND } from '../removal/copy';
+import {
+  ACCOUNT_CLOSING,
+  ASK_BY_KIND,
+  ROW_NAME,
+  SIGN_IN_STAYED,
+  WORDS_BY_KIND,
+} from '../removal/copy';
 import type { Removal } from '../removal/ask';
 import { typedNameFor } from '../removal/typed-name';
 import { useRemoval } from '../removal/use-removal';
 import type { RemovalSteps } from '../removal/write';
+import { recordLandingNote, takeLandingNote } from '../sign-in/landing-note';
 import { ThemeProvider } from '../theme';
 import { FAILURE_CARD_ID } from '../ui/statements';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
@@ -89,6 +96,15 @@ let closed = false;
 /** Whether the next call the account is told is refused. */
 let refuse: string | null = null;
 
+/**
+ * Whether the engine refuses the identity call alone.
+ *
+ * Its own flag rather than `refuse`, because that is the state the defect lived
+ * in: the purge lands and takes the account with it, and only the second write
+ * does not happen.
+ */
+let refuseIdentity: string | null = null;
+
 /** The seven calls, recorded rather than made. */
 const STEPS: RemovalSteps = {
   purgeAccount: () => {
@@ -97,7 +113,8 @@ const STEPS: RemovalSteps = {
   },
   deleteIdentity: () => {
     told.push('identity');
-    return Promise.resolve({ error: refuse === null ? null : { message: refuse } });
+    const message = refuseIdentity ?? refuse;
+    return Promise.resolve({ error: message === null ? null : { message } });
   },
   archiveSpace: (spaceId) => {
     told.push(`space ${spaceId}`);
@@ -111,8 +128,17 @@ const STEPS: RemovalSteps = {
     told.push(`planting ${plantingId}`);
     return Promise.resolve({ error: refuse === null ? null : { message: refuse } });
   },
+  // The real store, so what the sign-in screen would read is what is asserted
+  // rather than what this file was handed.
+  leaveNote: (sentence) => {
+    told.push('note');
+    recordLandingNote(sentence);
+  },
   endSession: () => {
     told.push('sign out');
+    // The sign-out records its own note, exactly as `google-auth.ts` does, so
+    // the precedence between the two sentences is really exercised here.
+    recordLandingNote(null);
     return Promise.resolve({ kind: 'signed-out', note: null });
   },
   forgetGardener: () => {
@@ -229,6 +255,8 @@ beforeEach(() => {
   dropped = [];
   closed = false;
   refuse = null;
+  refuseIdentity = null;
+  takeLandingNote();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 
@@ -290,6 +318,38 @@ describe('going through with it', () => {
     // of.
     expect(told).toStrictEqual(['purge', 'identity', 'sign out', 'forget']);
     expect(dropped).toStrictEqual([]);
+  });
+});
+
+describe('a deletion the engine could not finish', () => {
+  it('leaves the sentence where the sign-in screen will read it, before the session ends', async () => {
+    // The state the defect lived in: the purge landed, so the account has gone
+    // and none of it comes back, and only the identity call did not happen.
+    // Ending the session is what replaces this screen with the sign-in screen,
+    // and that screen takes what is waiting once at mount, so a sentence left
+    // after the session ends is a sentence nobody reads.
+    refuseIdentity = 'The platform kept it.';
+    await confirming({ kind: 'account' });
+    await typeTheWords();
+
+    await press(WORDS_BY_KIND.account.act);
+
+    expect(told).toStrictEqual(['purge', 'identity', 'note', 'sign out', 'forget']);
+    expect(takeLandingNote()).toBe(SIGN_IN_STAYED);
+  });
+
+  it('finishes the act rather than holding the gardener on a screen they cannot use', async () => {
+    // By then the account no longer exists, so *Keep my account* names nothing
+    // and a second press would ask the engine with a session belonging to
+    // nobody. There is no failure card and the screen closes.
+    refuseIdentity = 'The platform kept it.';
+    await confirming({ kind: 'account' });
+    await typeTheWords();
+
+    await press(WORDS_BY_KIND.account.act);
+
+    expect(screen.queryByTestId(FAILURE_CARD_ID)).toBeNull();
+    expect(closed).toBe(true);
   });
 });
 
