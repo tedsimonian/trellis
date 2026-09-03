@@ -53,23 +53,66 @@ function sowingFactOf(note: HeldNote): SowingOpensReason | null {
   return note.reason.kind === SOWING_OPENS ? note.reason : null;
 }
 
+/** How many sowing facts a planting may carry and still be spoken for. */
+const ONE_WINDOW = 1;
+
+/**
+ * Every sowing fact the day held for one planting, in the order the wire holds them.
+ *
+ * @param notes - What the day held back, from the season wire.
+ * @param plantingId - Which plant is being asked about.
+ * @returns The facts, which is usually none or one.
+ */
+function sowingFactsFor(
+  notes: readonly HeldNote[],
+  plantingId: string,
+): readonly SowingOpensReason[] {
+  const facts: SowingOpensReason[] = [];
+  for (const note of notes) {
+    if (note.planting_id !== plantingId) continue;
+    const fact = sowingFactOf(note);
+    if (fact !== null) facts.push(fact);
+  }
+  return facts;
+}
+
 /**
  * The sowing one planting is waiting on, or null where the day held none for it.
+ *
+ * **One fact or silence, and never a pick between two.** A day can hold more
+ * than one `sowing_opens` note for one planting: a crop publishing both ways of
+ * starting reaches both sowing rules, each of them holds for its own window and
+ * each writes its own note. So a plant can be waiting on two days at once, and
+ * the wire says which planting each note is about and never which window.
+ *
+ * **`raised_under_cover` is deliberately not read for it.** It says which way
+ * this plant is being started, which is the half that would matter, and it
+ * still leaves no way to match a note to a window: the note carries `opens_on`
+ * and `last_sowing_on` and nothing naming the rule behind it. Reading the route
+ * would license a guess rather than settle one. Taking the earlier of the two
+ * days is the same guess in another coat, because which window opens first is a
+ * consequence of the order the rules run in rather than a fact the curated
+ * catalogue states.
+ *
+ * So a planting carrying two facts is answered with silence, whatever the route
+ * says, which is the refusal this module already makes for a crop the catalogue
+ * has no record of: the screen states a day it can stand behind, or it states
+ * none. Speaking one of the two would be the finding this seam was narrowed to
+ * fix said one level down, which is a date on the screen for a reason that is
+ * not about the plant in front of the gardener.
+ *
+ * **Whether the engine should write two notes for one planting is filed on its
+ * own.** It is a question about what the generator raises for every gardener
+ * rather than about what one screen says, so it is not answered here and this
+ * silence is not a repair of it.
  *
  * @param notes - What the day held back, from the season wire.
  * @param plantingId - Which plant is being asked about.
  * @returns The fact, or null.
  */
-function sowingFactFor(
-  notes: readonly HeldNote[],
-  plantingId: string,
-): SowingOpensReason | null {
-  for (const note of notes) {
-    if (note.planting_id !== plantingId) continue;
-    const fact = sowingFactOf(note);
-    if (fact !== null) return fact;
-  }
-  return null;
+function sowingFactFor(notes: readonly HeldNote[], plantingId: string): SowingOpensReason | null {
+  const facts = sowingFactsFor(notes, plantingId);
+  return facts.length === ONE_WINDOW ? (facts[0] ?? null) : null;
 }
 
 /**

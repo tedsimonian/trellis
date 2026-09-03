@@ -32,6 +32,34 @@ const TWO_SOWINGS = gardenSpaceOf({
 });
 
 /**
+ * The same bed with one chosen radish, started the way the test says.
+ *
+ * Three answers rather than two, because that is what the column carries: the
+ * gardener said a tray, said the seed went where it grows, or has said nothing.
+ *
+ * @param raisedUnderCover - Which of the three, with undefined for nobody having said.
+ * @returns The bed.
+ */
+function bedStartedBy(raisedUnderCover: boolean | undefined) {
+  return gardenSpaceOf({
+    id: 'back-bed',
+    containers: [{ id: 'bed-1', kind: 'raised_bed' }],
+    plantings: [
+      {
+        id: 'planting-radish',
+        container: 'bed-1',
+        crop: 'radish',
+        raisedUnderCover,
+        status: 'planned',
+      },
+    ],
+  });
+}
+
+/** Every answer a planting can carry about the way it is being started. */
+const EVERY_ROUTE: readonly (boolean | undefined)[] = [true, false, undefined];
+
+/**
  * One sowing the engine is still waiting on.
  *
  * @param plantingId - Which planting it speaks for.
@@ -87,6 +115,43 @@ describe('waitingToSow', () => {
 
     expect(waitingToSow(TWO_SOWINGS, CROPS, held, 'first')).toBeNull();
     expect(waitingToSow(TWO_SOWINGS, CROPS, held, 'second')?.plantingId).toBe('second');
+  });
+
+  it('says nothing where the day held two windows for one plant', () => {
+    // A crop publishing both ways of starting reaches both sowing rules, each
+    // holds for its own window, and each writes a note naming neither. So the
+    // day carries two days for one plant and nothing on the wire says which is
+    // which. Speaking the first of them is a date on the screen chosen by the
+    // order the rules happen to run in.
+    const bothWindows = [
+      waitingOn('planting-radish', '2027-05-03', '2027-08-15'),
+      waitingOn('planting-radish', '2027-03-22', '2027-08-15'),
+    ];
+    const theOtherWayRound = [...bothWindows].reverse();
+
+    for (const route of EVERY_ROUTE) {
+      const bed = bedStartedBy(route);
+
+      // Silent whichever way the plant is being started, because the route says
+      // which window would be the plant's and still cannot say which note is.
+      expect(waitingToSow(bed, CROPS, bothWindows, 'planting-radish')).toBeNull();
+      // And silent whichever order the wire holds them in, which is the half
+      // that makes it a refusal rather than a different pick.
+      expect(waitingToSow(bed, CROPS, theOtherWayRound, 'planting-radish')).toBeNull();
+    }
+  });
+
+  it('still says the one window a plant started either way is waiting on', () => {
+    // The silence above is about the second note and not about the route, so a
+    // day holding one window speaks for the plant however it is being started.
+    for (const route of EVERY_ROUTE) {
+      const bed = bedStartedBy(route);
+      const held = [waitingOn('planting-radish', '2027-05-03', '2027-08-15')];
+
+      expect(waitingToSow(bed, CROPS, held, 'planting-radish')?.sentence).toBe(
+        'I will not sow it until 3 May, and I will take no sowing after 15 August.',
+      );
+    }
   });
 
   it('says nothing about a planting in somebody else’s bed', () => {

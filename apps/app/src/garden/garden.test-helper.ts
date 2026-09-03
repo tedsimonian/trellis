@@ -133,6 +133,16 @@ export interface PlantingFixture {
    * bought plants is not waiting on a sowing at all.
    */
   readonly source?: PlantingSource;
+  /**
+   * Which way it is being started, where a test is about a sowing window.
+   *
+   * Three answers rather than two, which is what the column carries: true is a
+   * tray on a bench, false is the seed going straight where it will grow, and
+   * left off is nobody having said. Absent is what almost every fixture here
+   * wants, because it is what a garden written before the question existed
+   * carries.
+   */
+  readonly raisedUnderCover?: boolean;
   /** The day it went in, where a test is about telling two batches apart. */
   readonly startedOn?: string;
   /**
@@ -325,6 +335,7 @@ function plantingRowOf(planting: PlantingFixture) {
     crop_slug: planting.crop,
     quantity: planting.quantity ?? 1,
     source: planting.source ?? 'seed',
+    raised_under_cover: planting.raisedUnderCover,
     status: planting.status ?? 'active',
     current_stage_key: standingOn(planting),
     stage_entered_on: stageEnteredOn(planting, wentIn),

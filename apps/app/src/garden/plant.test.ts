@@ -169,6 +169,52 @@ describe('plantDetail', () => {
     ).toBe('later-radishes');
   });
 
+  it('says nothing about a sowing where the day held two windows for the plant', () => {
+    // A crop publishing both ways of starting reaches both sowing rules, so the
+    // day can hold two windows for one plant and neither note says which of them
+    // it is about. The screen states a day it can stand behind or none, and it
+    // says none whichever way the gardener is starting this plant and whichever
+    // order the wire holds the two notes in. See `sowing-opens.ts`.
+    const outdoors: HeldNote = {
+      planting_id: 'radishes',
+      reason: { kind: 'sowing_opens', opens_on: '2027-05-03', last_sowing_on: '2027-08-15' },
+    };
+    const underCover: HeldNote = {
+      planting_id: 'radishes',
+      reason: { kind: 'sowing_opens', opens_on: '2027-03-22', last_sowing_on: '2027-08-15' },
+    };
+
+    for (const raisedUnderCover of [true, false, undefined]) {
+      const bed = gardenSpaceOf({
+        id: 'back-beds',
+        name: 'Back beds',
+        containers: [{ id: 'first', label: 'The first bed' }],
+        plantings: [
+          {
+            id: 'radishes',
+            container: 'first',
+            crop: 'radish',
+            raisedUnderCover,
+            status: 'planned',
+          },
+        ],
+      });
+      const garden: Garden = { ...GARDEN, spaces: [bed] };
+
+      const both = { shown: TODAY, held: [outdoors, underCover] };
+      const theOtherWayRound = { shown: TODAY, held: [underCover, outdoors] };
+      const one = { shown: TODAY, held: [outdoors] };
+
+      expect(plantDetail(bed, garden, 'radishes', [], both)?.waiting).toBeNull();
+      expect(plantDetail(bed, garden, 'radishes', [], theOtherWayRound)?.waiting).toBeNull();
+      // The one-window answer is unchanged by any of it, so the silence above is
+      // about the second note rather than about the route.
+      expect(plantDetail(bed, garden, 'radishes', [], one)?.waiting?.sentence).toBe(
+        'I will not sow it until 3 May, and I will take no sowing after 15 August.',
+      );
+    }
+  });
+
   it('answers null where the garden no longer holds the plant', () => {
     // The screen is a route, so it can be standing when the plant under it goes.
     // Null rather than a throw, which is the answer `groupNamed` already gives.

@@ -424,15 +424,15 @@ function createStyles(scheme: ColorScheme) {
     // it drew a grey band across the top of every tab the day the strip moved
     // here. Measured 17 August 2026 at 823dp: `#F2F2F2` against the canvas's
     // own `#F7F0E5`.
+    scene: {
+      backgroundColor: color('bg.canvas', scheme),
+    },
     // The whole page in the canvas colour, and nothing on it. It is what a
     // route draws for the one frame before the answer log has landed: see
     // `PlantRoute`, and `GardenScreen` for the same frame one level up.
     page: {
       backgroundColor: color('bg.canvas', scheme),
       flex: 1,
-    },
-    scene: {
-      backgroundColor: color('bg.canvas', scheme),
     },
   });
 }

@@ -31,7 +31,7 @@ import {
 /**
  * The container spec card, as content rather than as drawing.
  *
- * One card per plant, and its real job is the mark. A specification nobody has
+ * One card per group, and its real job is the mark. A specification nobody has
  * confirmed is a document; a specification with a have-or-need mark against it
  * is a job, which is why the control at the foot of the list counts what is
  * outstanding instead of saying continue.
@@ -57,7 +57,7 @@ export interface SpecBlock {
   readonly body: string;
 }
 
-/** One plant's specification. */
+/** One group's specification. */
 export interface ContainerSpec {
   readonly plantingId: string;
   readonly cropName: string;

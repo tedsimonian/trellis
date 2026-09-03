@@ -12,7 +12,7 @@ import { containerSpecs, outstandingCount, type ContainerSpec } from './spec';
  * go to setup instead of showing a huge list of things that they need to do it
  * is messy hard to read and hard to follow".
  *
- * So the list of what every plant in a bed needs to grow in is a screen rather
+ * So the list of what every group in a bed needs to grow in is a screen rather
  * than a block at the foot of the space, and the space carries one control that
  * leads to it. Nothing about the list itself changes: `spec.ts` still decides
  * every card on it and `outstandingCount` is still the one count of what is not
@@ -41,7 +41,7 @@ export interface SetupCall {
  * wants to read what their plants are standing in reaches the same screen
  * through the space's own settings.
  *
- * @param outstanding - How many of the space's plants still need something.
+ * @param outstanding - How many of the space's groups still need something.
  * @returns The control, or null.
  */
 export function setupCall(outstanding: number): SetupCall | null {
@@ -54,7 +54,7 @@ export interface SetupScreen {
   readonly spaceId: string;
   /** The bed's own name, which is what the bar over the screen says. */
   readonly name: string;
-  /** One card per plant, in the order the gardener added them. */
+  /** One card per group, in the order the gardener added them. */
   readonly specs: readonly ContainerSpec[];
   /** How many of those are not sorted, which is what the foot of the list counts. */
   readonly outstanding: number;
