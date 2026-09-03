@@ -1,0 +1,268 @@
+<!-- @dsCard group="Screens" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trellis - The sign-in screen</title>
+<link rel="stylesheet" href="ds-shared.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5.2 5.2L20 6.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.2V12l3.2 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.4a4 4 0 010-8 5.6 5.6 0 0110.6 1.5 3.5 3.5 0 01-.6 6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.4 17.6l-1 3M12.4 17.6l-1 3M16.4 17.6l-1 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.6 4.6 0 010-9.2 6 6 0 0111.5 1.6A3.9 3.9 0 0117.6 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.4v2.6M12 19v2.6M3.4 12H6M18 12h2.6M5.9 5.9l1.8 1.8M16.3 16.3l1.8 1.8M18.1 5.9l-1.8 1.8M7.7 16.3l-1.8 1.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-frost" viewBox="0 0 24 24"><path d="M12 2.6v18.8M4 7.3l16 9.4M20 7.3L4 16.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M9.4 4.3L12 6.7l2.6-2.4M9.4 19.7L12 17.3l2.6 2.4M4.4 11.1L5 8l3.1.5M19.6 12.9L19 16l-3.1-.5M4.4 12.9L5 16l3.1-.5M19.6 11.1L19 8l-3.1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2s6.2 6.8 6.2 10.6a6.2 6.2 0 11-12.4 0C5.8 10 12 3.2 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4.4 19.6C2.8 13.9 6 5.3 19.6 4.4 20 15 13.6 21.2 4.4 19.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.4 19.6C8 15.5 12 12.4 16.6 10.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 21.4V10.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 12.4c-4.2 0-6.2-2.6-6.2-6.2 4.2 0 6.2 2.2 6.2 6.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13.4c4.2 0 6.2-2.6 6.2-6.8-4.2 0-6.2 2.6-6.2 6.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><rect x="2.6" y="6.8" width="18.8" height="13.6" rx="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13.6" r="3.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.8 6.8l1.5-2.6h3.4l1.5 2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4.6v14.8M4.6 12h14.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2l8.8 15.6H3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.8v4.4M12 17v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.4A2.6 2.6 0 016.6 2.8H20v15.4H6.6A2.6 2.6 0 004 20.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20.8a2.6 2.6 0 012.6-2.6H20v3H6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-signal" viewBox="0 0 24 24"><path d="M3 20h3.2v-6H3zM10.4 20h3.2V9h-3.2zM17.8 20H21V4h-3.2z" fill="currentColor"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 8.5a15 15 0 0119 0M6 12.5a10 10 0 0112 0M9.5 16.5a5 5 0 015 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="20" r="1.3" fill="currentColor"/></symbol>
+<symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="9" width="11" height="6" rx="1" fill="currentColor"/><path d="M21 10.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-pot" viewBox="0 0 24 24"><path d="M4.6 8h14.8l-1.5 11.6a2.2 2.2 0 01-2.2 1.9H8.3a2.2 2.2 0 01-2.2-1.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="3" y="4.8" width="18" height="3.4" rx="1.4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-bed" viewBox="0 0 24 24"><rect x="2.4" y="6.6" width="19.2" height="11.4" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.4 10.4h19.2M8.6 6.6V18M15.4 6.6V18" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-window" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="17.2" height="14.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.4v14.2M3.4 10.5h17.2M2 20.6h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.4 9.4a2.7 2.7 0 015.2.9c0 1.8-2.6 2.2-2.6 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17.2v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<!-- The app mark, as this screen wears it: the leaf alone. Every coordinate,
+     the transform and the colour are the ones foundations-app-mark.html
+     publishes, so this card, that card and the generated splash are one
+     drawing rather than three. The midrib is cut through the blade rather than
+     drawn over it, so the screen's own canvas shows through the vein. -->
+<mask id="brand-midrib" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="#FFFFFF"/><path d="M4.4 19.6C8 15.5 12 12.4 16.6 10.4" fill="none" stroke="#000000" stroke-width="2" stroke-linecap="round"/></mask>
+<symbol id="brand-mark" viewBox="21 21 66 66"><g transform="translate(54 54) rotate(-25) scale(2.775) translate(-11.82 -12.125)"><path d="M4.4 19.6C2.8 13.9 6 5.3 19.6 4.4 20 15 13.6 21.2 4.4 19.6z" style="fill:var(--earth-leaf3)" mask="url(#brand-midrib)"/></g></symbol>
+</defs></svg>
+<div class="themebar">
+  <span class="themebar-label">Theme</span>
+  <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+  <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+  <button type="button" data-theme-set="system" aria-pressed="false">System</button>
+</div>
+<main class="page">
+  <header class="page-head">
+    <p class="eyebrow">Trellis design system &middot; Screens</p>
+    <h1 class="page-title">The sign-in screen</h1>
+    <p class="standfirst">The first surface anybody sees, and the only one with no way past it. A mark, a name, one sentence about what the product does, and one control. This card is where that screen is settled; <a href="scenario-onboarding.html">the onboarding scenario</a> sketches it as step zero of a flow.</p>
+  </header>
+
+<h2 class="section">Two variants, and which one is drawn is a fact rather than a guess</h2>
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:20</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:24px 0">
+      <svg class="scene" style="width:44px;height:44px"><use href="#brand-mark"/></svg>
+      <h1 class="t-displayLarge" style="margin:16px 0 0">Trellis</h1>
+      <p class="t-bodyLarge" style="margin:12px 0 0;color:var(--text-secondary)">Tell me where you live and what you have to grow in. I will tell you what to do, one thing at a time, all season.</p>
+    </div>
+    <div style="flex:0 0 auto;padding-bottom:16px">
+      <button class="btn-google"><i class="g"></i>Continue with Google</button>
+      <p class="t-bodyMedium" style="margin:12px 0 0;color:var(--text-muted);text-align:center">You will not be asked for anything else until it is needed.</p>
+    </div>
+  </div><div class="homebar"><i></i></div></div></div></div>
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>08:02</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:24px 0">
+      <svg class="scene" style="width:44px;height:44px"><use href="#brand-mark"/></svg>
+      <h1 class="t-displayLarge" style="margin:16px 0 0">Welcome back</h1>
+    </div>
+    <div style="flex:0 0 auto;padding-bottom:16px">
+      <div class="weatherband rest" style="margin-bottom:12px"><svg><use href="#i-question"/></svg><span>You signed in with Google last time.</span></div>
+      <button class="btn-google"><i class="g"></i>Continue with Google</button>
+    </div>
+  </div><div class="homebar"><i></i></div></div></div></div>
+</div>
+<p class="caption" style="max-width:74ch">Left, a first run: the product's name, and what it promises to do, in the second person. Right, a phone that has signed in before: <b>Welcome back</b>, and the provider stated rather than guessed at. Play Services holds the answer to which one is drawn, so the returning line is a read and not an assumption.</p>
+
+<div class="rule warn"><span class="rule-key">One line the onboarding scenario draws, and this screen does not</span>That card pairs <b>Welcome back</b> with a sentence about how long the gardener has been away and that nothing has gone wrong. It is the right sentence and it cannot be said here: a signed-out app has read no garden, so the number of days and the claim that nothing went wrong would both be invented, which is <a href="voice-rules.html">the one thing the voice rules forbid outright</a>. The sentence belongs to the first surface after the session opens, and it arrives when the surface that can source it does.</div>
+
+<h2 class="section">The one control this system does not own</h2>
+<p class="lede">Everything else in this system is drawn by this system. This button is drawn by Google, and the design system is not the source of truth for any part of it: its fill, its stroke, its corner radius, its label font, its padding and its mark are all fixed by <a href="https://developers.google.com/identity/branding-guidelines">Sign in with Google Branding Guidelines</a>. That page opens by saying that following it is <b>required for app verification</b>, so this is a submission gate and not a preference. Captain's decision, 13 August 2026.</p>
+
+<div class="rule warn"><span class="rule-key">This note is here because a reader will otherwise correct it back</span>A foreign logo on a card of ours reads as a mistake, and the obvious repair is to put our own mark back on our own control. It is not a mistake. It is the one place in the product where the system stops being the source of truth, and this paragraph is what stands between that fact and somebody helpfully undoing it.</div>
+
+<div class="rule no"><span class="rule-key">Why swapping the glyph alone was not enough</span>The decision was first framed as a glyph swap: our tick out, Google's mark in, on our own primary control. Google's rules refuse exactly that, in their own words. <b>Don't put the standard color Google &ldquo;G&rdquo; icon on a colored background other than light, dark, or neutral.</b> <code class="inline">action.primaryFill</code> is <code class="inline">#191715</code> in the light palette and <code class="inline">#f1eadf</code> in the dark one, and neither is any of the three. So the whole control moves or none of it does, and what is drawn above is Google's button rather than ours wearing Google's mark.</div>
+
+<h3 class="sub">Fixed by Google, and never to be made a token</h3>
+<p class="lede">A token is a value this system owns, and this system owns none of these. Three of them land on one of ours at the scale the captain chose, which is why that scale was chosen: the mark falls on <code class="inline">icon.size.md</code>, the gap on <code class="inline">space.sm</code> and the height on <code class="inline">touch.min</code>. Those are arithmetic, not ownership, and a reader who finds 14.4 or 4.8 next to them is looking at the same arithmetic landing nowhere.</p>
+<div class="scroller"><table class="data">
+  <thead><tr><th>What</th><th class="num">Google's figure</th><th class="num">Here, at 1.2</th><th>Where Google states it</th></tr></thead>
+  <tbody>
+    <tr><td class="key">Height</td><td class="num">40</td><td class="num">48</td><td>The dimensioned drawing, Android and Web. iOS is 44</td></tr>
+    <tr><td class="key">Corner radius</td><td class="num">4</td><td class="num">4.8</td><td>The same drawing. A pill is the other permitted shape</td></tr>
+    <tr><td class="key">The mark</td><td class="num">20</td><td class="num">24</td><td>&ldquo;you can't change the size or color of the Google &lsquo;G&rsquo; logo&rdquo;</td></tr>
+    <tr><td class="key">Before the mark</td><td class="num">12</td><td class="num">14.4</td><td>The padding rule and the drawing</td></tr>
+    <tr><td class="key">After the mark</td><td class="num">10</td><td class="num">12</td><td>The same</td></tr>
+    <tr><td class="key">After the label</td><td class="num">12</td><td class="num">14.4</td><td>The same</td></tr>
+    <tr><td class="key">Label</td><td class="num">14 / 20</td><td class="num">16.8 / 24</td><td>Google Sans Medium, stated in the colour table</td></tr>
+    <tr><td class="key">Stroke</td><td class="num">1 inside</td><td class="num">1</td><td>The colour table, which is where it is stated rather than the drawing, so it sits with the colours and has no scale either</td></tr>
+    <tr><td class="key">Light theme, in the light palette</td><td class="num"><code class="inline">#FFFFFF</code></td><td class="num">Unscaled</td><td>Stroke <code class="inline">#747775</code>, ink <code class="inline">#1F1F1F</code>. A colour has no scale</td></tr>
+    <tr><td class="key">Neutral theme, in the dark palette</td><td class="num"><code class="inline">#F2F2F2</code></td><td class="num">Unscaled</td><td>No stroke at all, ink <code class="inline">#1F1F1F</code></td></tr>
+  </tbody>
+</table></div>
+<p class="caption" style="max-width:74ch">Refused by name, each one in Google's own Don't column: a monochrome G, a mark of our own, an older G, a fourth fill, and the bare word <b>Google</b> as the label. The words on the control may only be <b>Sign in with Google</b>, <b>Sign up with Google</b> or <b>Continue with Google</b>, localised. That is also the one place this control is exempt from <a href="voice-rules.html">our own voice rules</a>: a label here is not a verb the gardener would say, it is one of three strings Google permits, and a voice pass that warms it up loses the release.</p>
+
+<div class="rule"><span class="rule-key">What is still ours</span>Where the control sits, what is said above it and under it, how wide it is, which of the three permitted labels it carries, and <b>every state past the resting one</b>. Google publishes the resting state and nothing else: hover, pressed, focus and disabled appear nowhere in its rules, and its own colour table is headed &ldquo;The default state of the buttons are shown below&rdquo;. So the focus ring above is ours and is drawn at <code class="inline">focus.ringWidth</code> like every other control, and it needs nothing special, because <a href="component-controls.html">the controls card</a> already draws that ring to read against a card, against the canvas and against a fill alike. The scale is ours inside one sentence of Google's: <b>you can scale the button as needed for different devices and screen sizes, but you must preserve the aspect ratio so that the Google logo is not stretched</b>. Every figure in the table therefore moves together or not at all. The width is the exception Google draws itself, because its own rendered button takes a width up to 400 at a fixed height.</div>
+
+<div class="rule"><span class="rule-key">Pressed: the fill steps a quarter of the way to its own ink</span><a href="component-controls.html">The controls card</a> states a pressed control as <b>a step up the ink ramp, not an opacity change</b>, and that ramp is a direction rather than a palette. Measured on our own control, <code class="inline">action.primaryFill</code> to <code class="inline">action.primaryFillPressed</code> covers 24.7 per cent of the way from the fill to the label it carries in the light palette and 25.3 per cent in the dark: a quarter, in both. This fill walks the same quarter toward the ink Google already puts on it, so Google's light <code class="inline">#FFFFFF</code> becomes <code class="inline">#C7C7C7</code> and its neutral <code class="inline">#F2F2F2</code> becomes <code class="inline">#BDBDBD</code>, each a quarter of the way to <code class="inline">#1F1F1F</code>. Captain's decision, 14 August 2026.</div>
+
+<div class="pair2">
+  <div class="forcelight"><p class="panel-title">Light palette &middot; at rest, then pressed</p><div style="display:grid;gap:12px"><button class="btn-google" style="max-width:372px"><i class="g"></i>Continue with Google</button><button class="btn-google" style="max-width:372px;background:var(--google-fill-pressed)"><i class="g"></i>Continue with Google</button></div></div>
+  <div class="forcedark"><p class="panel-title">Dark palette &middot; at rest, then pressed</p><div style="display:grid;gap:12px"><button class="btn-google" style="max-width:372px"><i class="g"></i>Continue with Google</button><button class="btn-google" style="max-width:372px;background:var(--google-fill-pressed)"><i class="g"></i>Continue with Google</button></div></div>
+</div>
+<p class="caption" style="max-width:74ch">Measured off these two pictures rather than read back off the rule. In the light palette the pressed fill stands at <b>1.49:1</b> against <code class="inline">bg.canvas</code> where the resting fill stands at 1.13:1, so the control that barely lifts off the paper at rest lifts further off it while it is held. In the dark palette the neutral fill goes from 16.25:1 against the canvas to <b>9.68:1</b>. Google's ink is untouched and reads at 9.75:1 and 8.77:1 on the two pressed fills, against 8.81:1 for our own dark primary on its own pressed fill, so the press costs the label nothing a gardener would meet. Google's stroke is untouched too and still bounds the control against the paper at 4.00:1; against the darker fill inside it, it falls from 4.53:1 to 2.68:1, which is a line within the control rather than the line that ends it. Measured 14 August 2026.</p>
+
+<div class="rule no"><span class="rule-key">What the press may not do</span>It may not fade the control. Google's mark is a four-colour gradient and its rules do not allow its colour to be changed, so an opacity change on the control is an opacity change on the mark; it is refused here for the same reason <a href="component-controls.html">the controls card</a> refuses <code class="inline">TouchableOpacity</code>, which is that it drops the contrast at the moment somebody is looking at it. It may not darken the stroke and the label alone either, which would give the one control on this screen a quieter press than every control behind it. The stroke, the ink, the mark, the radius, the padding and the type all stay where Google put them, and no fourth resting fill is introduced: this is a fill the control wears while a finger is on it.</div>
+
+<div class="rule warn"><span class="rule-key">The paper behind it is ours, and that is the measurement worth making</span>Google's fills are not our canvas colours, so how far the control stands off the paper is measured rather than assumed. Google's light theme fill sits at 1.13:1 against <code class="inline">bg.canvas</code> in the light palette and is held by its outline at 4.00:1. Its dark theme fill measures <b>1.02:1</b> against the dark canvas, under the 1.03 that <code class="inline">sunlight.floors.decorative</code> allows a thing which only decorates, leaving the whole edge of the control to a 1dp line that <a href="foundations-space-shape.html">our own line scale</a> calls the weight that decorates, and Google fixes that stroke at 1 inside so it cannot be thickened. Google's neutral theme measures <b>16.25:1</b> there and needs no stroke at all, and it carries the same polarity the dark palette's own <code class="inline">action.primaryFill</code> already has. So the light palette takes Google's light theme and the dark palette takes Google's neutral. Measured 13 August 2026.</div>
+
+<div class="rule rn"><span class="rule-key">The mark is a picture file, and it has to be</span>Google's current mark is not the four flat colours anybody remembers, and those four values appear nowhere in the 2026 asset bundle. It is one G masked over a conic gradient, which Google's own file carries in a <code class="inline">foreignObject</code>. Inlined in a page it draws correctly. Referenced through <code class="inline">&lt;use&gt;</code> it does not, because its mask and its blurs are <code class="inline">userSpaceOnUse</code> and resolve in the referring element's space rather than the symbol's. Loaded as a CSS background or an <code class="inline">img</code> it does not either, because an SVG used as an image never renders the HTML inside a <code class="inline">foreignObject</code>. <code class="inline">react-native-svg</code> draws none of it. So this card and the phone show the same file, <code class="inline">google-g.png</code>, Google's own and unaltered, and the phone takes the @1x to @4x rasters out of Google's bundle. Measured 13 August 2026.</div>
+
+<div class="rule rn"><span class="rule-key">The label is set in Google Sans for real</span>Google Sans is under the Open Font Licence, which it was not when this screen was first drawn, so the face Google names is the face that is drawn rather than one that is approximated. The app registers Google Sans Medium beside Source Serif 4 and records it in the licence file, and it is used nowhere else in the product. A family React Native cannot find substitutes silently rather than failing, which is the same reason the display serif is held behind a gate.</div>
+
+<h2 class="section">While it runs, and when it will not</h2>
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:20</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:24px 0">
+      <svg class="scene" style="width:44px;height:44px"><use href="#brand-mark"/></svg>
+      <h1 class="t-displayLarge" style="margin:16px 0 0">Trellis</h1>
+      <p class="t-bodyLarge" style="margin:12px 0 0;color:var(--text-secondary)">Tell me where you live and what you have to grow in. I will tell you what to do, one thing at a time, all season.</p>
+    </div>
+    <div style="flex:0 0 auto;padding-bottom:16px">
+      <button class="btn-google" aria-busy="true" style="background:var(--google-fill-pressed)"><i class="g"></i><span style="display:inline-flex;gap:4px;align-items:center">Signing you in<span style="width:6px;height:6px;border-radius:var(--radius-pill);background:currentColor;opacity:.9"></span><span style="width:6px;height:6px;border-radius:var(--radius-pill);background:currentColor;opacity:.55"></span><span style="width:6px;height:6px;border-radius:var(--radius-pill);background:currentColor;opacity:.25"></span></span></button>
+      <p class="t-bodyMedium" style="margin:12px 0 0;color:var(--text-muted);text-align:center">You will not be asked for anything else until it is needed.</p>
+    </div>
+  </div><div class="homebar"><i></i></div></div></div></div>
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:21</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:24px 0">
+      <svg class="scene" style="width:44px;height:44px"><use href="#brand-mark"/></svg>
+      <h1 class="t-displayLarge" style="margin:16px 0 0">Trellis</h1>
+      <p class="t-bodyLarge" style="margin:12px 0 0;color:var(--text-secondary)">Tell me where you live and what you have to grow in. I will tell you what to do, one thing at a time, all season.</p>
+    </div>
+    <div style="flex:0 0 auto;padding-bottom:16px">
+      <div class="card ruled late" style="margin-bottom:12px"><h5>I could not sign you in.</h5><p>This phone needs an up-to-date Google Play Services. Update it, then try again.</p></div>
+      <button class="btn-google"><i class="g"></i>Continue with Google</button>
+      <p class="t-bodyMedium" style="margin:12px 0 0;color:var(--text-muted);text-align:center">You will not be asked for anything else until it is needed.</p>
+    </div>
+  </div><div class="homebar"><i></i></div></div></div></div>
+</div>
+<p class="caption" style="max-width:74ch">Left, the control's working state. The label becomes a verb and the control never becomes a spinner, which is <a href="component-controls.html">the controls card</a>'s own rule, because the gardener has to be able to read what they pressed. The other half of that rule now applies here too: the fill is at the pressed step, which is what the controls card's own working panel draws, and it could not be until the step above existed. The mark stays where it was, so nothing on the control moves sideways at the moment it is being watched. Right, a sign-in that did not happen.</p>
+
+<div class="rule"><span class="rule-key">A failure sits above the control, not under it</span><a href="component-states.html">The states card</a> draws a genuine failure as a ruled card that says what happened, says what is safe, and offers one action. On this screen that action is already on the screen, so the card carries no second control and the primary underneath it is the retry. That is also why the failure goes above: a message under the control would put the reason after the only thing that can act on it.</div>
+
+<div class="rule"><span class="rule-key">A cancelled sign-in is drawn as nothing at all</span>Closing the account chooser is an ordinary thing to do. It clears whatever was showing and returns the screen to its waiting state. An error surface after a deliberate cancel reads as a broken app, and it is the most common way this screen is reached twice.</div>
+
+<div class="rule no"><span class="rule-key">The failure never says why in the platform's words</span>The heading is the agent's, always: <b>I could not sign you in.</b> The sentence under it names the reason in words a gardener uses. Where the platform reports a code the product knows, it is reworded; where it does not, the platform's own sentence is shown rather than a friendly invention, because a made-up reason hides the one detail that would identify it. <a href="voice-rules.html">Error, invalid and failed</a> never reach the screen either way.</div>
+
+<h2 class="section">Every measurement on the screen</h2>
+<div class="scroller"><table class="data">
+  <thead><tr><th>What</th><th class="num">Value</th><th>Token</th></tr></thead>
+  <tbody>
+    <tr><td class="key">Side margin</td><td class="num">20</td><td><code class="inline">layout.screenGutter</code></td></tr>
+    <tr><td class="key">The mark</td><td class="num">44</td><td><code class="inline">icon.size.2xl</code>, which is the largest step the icon scale has</td></tr>
+    <tr><td class="key">Mark to title</td><td class="num">16</td><td><code class="inline">space.md</code></td></tr>
+    <tr><td class="key">Title</td><td class="num">32 / 38</td><td><code class="inline">type.scale.displayLarge</code>, the serif, at the one step reserved for a screen that is only a title</td></tr>
+    <tr><td class="key">Title to promise</td><td class="num">12</td><td><code class="inline">space.sm</code></td></tr>
+    <tr><td class="key">The promise</td><td class="num">17 / 25</td><td><code class="inline">type.scale.bodyLarge</code> in <code class="inline">text.secondary</code>, which is the outdoor floor for prose</td></tr>
+    <tr><td class="key">Stage padding</td><td class="num">24</td><td><code class="inline">space.lg</code>, above and below</td></tr>
+    <tr><td class="key">The control</td><td class="num">48</td><td>Google's, not ours. Its own 40 scaled by 1.2, full width, radius 4.8. It lands on <code class="inline">touch.min</code> by arithmetic and not by rule</td></tr>
+    <tr><td class="key">Its mark</td><td class="num">24</td><td>Google's, not ours. Its own 20 at the same 1.2, 12 from the label, and 14.4 from each end of the control</td></tr>
+    <tr><td class="key">Band or failure to control</td><td class="num">12</td><td><code class="inline">space.sm</code></td></tr>
+    <tr><td class="key">Control to note</td><td class="num">12</td><td><code class="inline">space.sm</code></td></tr>
+    <tr><td class="key">Under the control</td><td class="num">16</td><td><code class="inline">space.md</code>, measured from the phone's own bottom inset rather than from the glass</td></tr>
+  </tbody>
+</table></div>
+<p class="caption">The stage takes whatever height the foot leaves it and centres itself in that height, and it scrolls once it stops fitting. The foot does not scroll. At the largest system font size a three line promise under a 32dp title would otherwise push the mark off the top of a short phone with nothing to scroll back to.</p>
+
+<h2 class="section">The mark</h2>
+<div class="grid two">
+  <div class="panel"><p class="panel-title">At 44dp, both palettes</p>
+    <div class="pair2">
+      <div class="forcelight" style="display:grid;place-items:center;min-height:120px"><svg class="scene" style="width:44px;height:44px"><use href="#brand-mark"/></svg></div>
+      <div class="forcedark" style="display:grid;place-items:center;min-height:120px"><svg class="scene" style="width:44px;height:44px"><use href="#brand-mark"/></svg></div>
+    </div>
+  </div>
+  <div class="panel"><p class="panel-title">What it is made of</p>
+    <p style="margin:0 0 8px;font-size:15px;line-height:1.55">The leaf from <a href="foundations-app-mark.html">the app mark</a>, alone. Filled rather than stroked, in <code class="inline">earth.leaf3</code>, stood 25 degrees off the axis the icon set draws its <b>leaf</b> glyph on, and cropped to the 66 unit safe circle that mark is drawn to. Its midrib is cut through the blade rather than painted over it, so what shows in the vein is the screen's own canvas.</p>
+    <p style="margin:0;font-size:15px;line-height:1.55">Nothing is imported and nothing is drawn twice. This is the same path data, the same transform and the same crop as <code class="inline">splash-mark.svg</code>, which is the file the app icon generator writes: one drawing, worn by the splash and by this screen, so the two cannot drift apart.</p>
+  </div>
+</div>
+<div class="rule"><span class="rule-key">The slot is settled, and it is the leaf without the trellis</span>Captain's decision, 12 August 2026. This card carried a provisional mark from the day it was drawn, a trellis frame with the icon set's leaf inside it, and <a href="foundations-app-mark.html">the app mark</a> then arrived as a square with a ground. Neither is what a screen slot wants. A sign-in screen is <b>already drawn on the product's paper</b>, so a trellis behind the leaf is wallpaper rather than a ground, which is the argument the splash had already won. It also makes the splash and the first screen read as one moment rather than as two drawings. <b>The app draws exactly this</b>, in <code class="inline">apps/app/src/ui/app-mark.tsx</code>, from the same source the splash file is generated from.</div>
+<div class="rule"><span class="rule-key">Why it is 44</span><code class="inline">icon.size.2xl</code>, the largest step <a href="foundations-iconography.html">the icon scale</a> has. The mark earns that step by filling the box it is given rather than by growing past the scale, and this drawing does: the leaf is scaled until its ink fills the safe circle it is cropped to, less one unit of margin, so there is no slack in the square. The provisional mark needed a bigger box than the scale had, because its frame used under two thirds of the width it was given.</div>
+<div class="rule"><span class="rule-key">It supersedes the bare leaf on the onboarding scenario</span><a href="scenario-onboarding.html">That card</a> draws the icon set's <b>leaf</b> glyph on its own in this slot, stroked on its 24 unit box, which is the icon set doing a job the icon set was not drawn for: a glyph beside the word Trellis reads as an illustration of the sentence rather than as a mark. The leaf here is the same plant and not the same drawing, because it is filled, stood upright and drawn to the mark's own box. The scenario should take this symbol the next time it is edited.</div>
+<div class="rule"><span class="rule-key">In the dark palette it is dimmed, not repainted</span><code class="inline">theme.sceneOpacity.dark</code>, which is what <a href="foundations-dark-theme.html">the dark theme card</a> says happens to a picture, and what the dark splash already does with this same leaf. The green is <code class="inline">earth.leaf3</code> in both palettes rather than a role that flips: it is a plant, not a status. Dimmed on the dark canvas it measures 3.69:1, above the 3:1 a mark is held to.</div>
+
+<h2 class="section">What the screen never gains</h2>
+<div class="grid three">
+  <div class="panel"><p class="panel-title">A second provider</p><p style="margin:0;font-size:15px">Apple sign-in is deferred to store submission. Until it exists there is one control, and a returning gardener is told which provider they used rather than being asked to remember.</p></div>
+  <div class="panel"><p class="panel-title">A way past it</p><p style="margin:0;font-size:15px">No skip, no guest mode, no look around first. The whole product is a garden that belongs to somebody, and there is nothing to show a phone that is nobody's.</p></div>
+  <div class="panel"><p class="panel-title">A field</p><p style="margin:0;font-size:15px">No address, no password, no terms checkbox. The product asks almost nothing anywhere, and this is the screen where that promise is either made or broken.</p></div>
+</div>
+<div class="rule"><span class="rule-key">The note under the control is the promise, not a disclaimer</span><b>You will not be asked for anything else until it is needed.</b> Everything after this screen is questions, and this is the sentence that says none of them is being asked yet. It is not legal text and it never becomes legal text: if a consent line is ever required it is a separate line with its own control, and it does not quietly replace this one.</div>
+
+<h2 class="section">Focus</h2>
+<p class="lede">One control on the screen means the focus ring is the whole of the keyboard and switch-access story here, so it has to be right rather than present. It is an ink outline with a paper halo: <code class="inline">focus.ringWidth</code> at 3dp, <code class="inline">focus.ringOffset</code> and <code class="inline">focus.haloWidth</code> at 2dp each. An outline is not a border, so it does not sit on the line scale and is not thinned onto it.</p>
+<div class="panel"><button class="btn-google" style="max-width:372px;outline:var(--focus-ring-width) solid var(--focus-ring);outline-offset:var(--focus-ring-offset);box-shadow:0 0 0 var(--focus-halo-width) var(--focus-halo)"><i class="g"></i>Continue with Google</button></div>
+
+<div class="rule rn"><span class="rule-key">React Native</span>The title is a display step, which means it is set in Source Serif 4 for real. An unregistered family substitutes silently rather than failing, so the first frame has to be held until the font is registered, and this is the screen where that matters most because it is the first one anybody sees. The foot's 16dp is added to <code class="inline">insets.bottom</code> from <code class="inline">react-native-safe-area-context</code> rather than drawn from the edge of the glass: Android gesture navigation and three button navigation give different insets on the same device. The stage is a <code class="inline">ScrollView</code> whose content container carries <code class="inline">flexGrow: 1</code> and <code class="inline">justifyContent: 'center'</code>, which is what centres it while it fits and scrolls it when it does not.</div>
+</main>
+<script>
+/*
+ * The preview theme switch.
+ *
+ * Three states rather than two. "System" is the honest default for a browser,
+ * but the design system's reference theme is light, so a reviewer who has not
+ * chosen gets light and can reach the other two deliberately. The choice is
+ * held in localStorage so that flipping through the cards does not mean
+ * pressing the same button on every one.
+ *
+ * This is not how the app works. In React Native there is no data attribute and
+ * no media query: the resolved scheme is read once at the root and put on a
+ * context, and it is overridden by ambient light above theme.autoLightAboveLux.
+ * See the Sunlight legibility card.
+ */
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll('[data-theme-set]');
+  var KEY = 'trellis-ds-theme';
+  var media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function resolve(choice) {
+    return choice === 'system' ? (media.matches ? 'dark' : 'light') : choice;
+  }
+
+  function apply(choice) {
+    root.setAttribute('data-theme', resolve(choice));
+    buttons.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.themeSet === choice));
+    });
+  }
+
+  var stored = null;
+  try { stored = window.localStorage.getItem(KEY); } catch (error) { stored = null; }
+  var current = stored === 'dark' || stored === 'system' ? stored : 'light';
+
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      current = button.dataset.themeSet;
+      try { window.localStorage.setItem(KEY, current); } catch (error) { /* private mode */ }
+      apply(current);
+    });
+  });
+  media.addEventListener('change', function () { if (current === 'system') apply(current); });
+  apply(current);
+}());
+</script>
+</body>
+</html>

@@ -1,29 +1,69 @@
 # The visual harness
 
-Two commands that photograph, one that judges, and one that freezes the pictures the judging reads.
+Three commands that photograph, one that judges, and one that freezes the pictures the judging reads.
 
 ```
-pnpm shots:proto                       # every prototype surface, both palettes
+pnpm shots cards                       # every design-system specimen a catalogue entry names, both palettes
 pnpm shots:app                         # every app surface the app has today, both palettes
+pnpm shots:proto                       # every prototype surface, both palettes. Needs a pull nobody has
 pnpm shots compare                     # read those pictures back and say how far apart they are
 pnpm shots baseline                    # re-photograph the app into the checked-in baseline
 ```
 
-## What a green run means, and what it no longer means
+## The two references, and which question each answers
 
-**A green `pnpm shots compare` means the app has not changed since we last looked.**
-**It does not mean the app matches the design.**
+`pnpm shots compare` judges the app against one of two halves, and `--reference` is which.
 
-Every app surface is judged against a frozen picture of that same surface, taken on 2026-08-22 and checked in under `baseline/`.
-So this is a regression detector over roughly a hundred and thirty pictures, and a red run says a picture moved and points at where.
+**`cards` is the default, and a green run means the app is drawn as the design system draws it.**
+The reference picture is the design system's own specimen, cut out of the card it is drawn on and photographed at the phone's own 412 by 812.
+The cards are vendored under `cards/`; "Where the cards come from" below says what is in there and how it is refreshed.
 
-Until 21 August 2026 it was a design check: each screen was judged against a drawing of it pulled from the design prototype.
+**`baseline` is the other, and a green run means nothing has moved since the pictures under `baseline/` were frozen.**
+That is a regression detector and it says nothing whatever about the design: it makes every rendering it was pointed at correct by definition.
+Read "What was already wrong when the pictures were frozen" below before treating one of its red runs as a regression.
+
+The two are two questions rather than two settings of one, so a run says which it asked, on the report's own front page and in the page title of the written report.
+
+Until 21 August 2026 there was a third: each screen was judged against a drawing pulled from the design prototype.
 The prototype is a frozen artefact that no machine we have can refresh, it was drawn before several settled decisions, and the comparison had been wrong in the same seven places since walkthrough six.
-The captain retired that comparison and re-based this one on the app's own screens, and a card-driven reference will be built deliberately in its place.
-**Until that exists, nothing this instrument prints is evidence that a screen is drawn correctly.**
+The captain retired it, and the cards reference is what was built in its place.
+The prototype pictures it read are kept under `prototype-archive/`, because they are the only surviving photograph of the drawings.
 
-Read "What was already wrong when the pictures were frozen" below before treating a red run as a regression.
-The prototype pictures the old comparison read are kept under `prototype-archive/`, because they are the only surviving photograph of the drawings and the card-driven reference will want them.
+## Where the cards come from
+
+A card is a page of the design system rather than a running product.
+It draws several phone specimens down one desktop column with the reasoning between them, so **every picture is of one specimen and never of the page around it**: a picture of the design system talking to a designer laid over a picture of the app would be a comparison of two different kinds of thing.
+
+A catalogue entry that has a specimen carries a `card` field naming three things, and that is the whole contract for a card-backed surface: the card file, a CSS selector for the one `.screen` the surface is drawn on, and an optional ordered list of presses that reach a named state through the card's own controls.
+The selector has to match exactly one element or the capture fails by name, because the cards carry no per-specimen identifier and every selector is therefore a structural path: a card refreshed with a figure added above one of them must fail loudly rather than photograph its neighbour under this name.
+
+**`cards/` is a vendored copy and never an edit.**
+Reaching the design project needs a credential and CI deliberately has none, so the comparison reads a copy in the repository.
+The two copies are byte-identical by intention: where this repository needs a card changed, the change is made in the design project and pulled, so a later refresh cannot quietly undo it.
+
+Refresh it with one command, rather than copying files by hand:
+
+```
+pnpm cards:pull --from <the directory a fresh pull of the design project is in>
+```
+
+Pulling the design project itself is firstmate's, exactly as `pnpm design:pull` is, because only firstmate holds the credential and every write to that project is firstmate's too.
+So this command takes a directory somebody has already pulled into, and copies out of it.
+
+**What it copies is derived rather than listed**, in `src/vendored-cards.ts`: the card file behind every catalogue entry, the shared stylesheet those cards load, and every asset any of them names.
+An `<a href>` from one card to another is deliberately not followed, because the cards cross-reference each other heavily and the capture never navigates: it opens the card the catalogue names and photographs a specimen on it.
+Anything in `cards/` that nothing reads any more is taken out, so a card that stops backing an entry cannot sit there looking like coverage.
+`src/vendored-cards.test.ts` asks the same question of the checked-in copy in the pure suite, so a branch that names a card nobody vendored fails in CI rather than at capture time on a machine with a browser.
+
+**The handset the specimen stands in is hidden for the picture, and so are its words.**
+Every `.screen` the design system draws carries a status bar with a clock, a signal, a wifi and a battery glyph, and a home bar with the pill at the foot.
+Those are the phone the drawing is standing in rather than anything the product draws: nothing in `apps/app` writes a time of day at the top of a screen, and a browser has no operating system to draw one for it.
+Reading them made every pair drift on a line no app could ever answer for, and on 3 September 2026 the sign-in pair scored shape 0.984 and colour 1.000 and was still reported as drifted over the card's own `18:20`.
+They are hidden with `visibility` rather than removed, so the strip keeps the room it takes and the specimen is still the 812 the design system draws.
+
+**The stylesheet check is part of the capture rather than something a person remembers.**
+A card served without `ds-shared.css` renders as unstyled markup on a white page, which scores as catastrophic drift rather than as the missing file it is, so the palette is asserted in the browser before any picture is trusted: the link is there, its sheet loaded, and the canvas is really the colour that palette declares.
+The palette itself is set by writing `data-theme` on the root element and clearing the card's own stored answer first, never by pressing the card's theme bar, because a press stores a choice that then outlives the run.
 
 ## The two pictures of a pair
 
@@ -108,24 +148,26 @@ Every run prints which widths it judged and says plainly that it says nothing ab
 
 ## The flags
 
-| Flag                              | What it does                                                                                                                                    |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--surface a,b,c`                 | Capture only these. Defaults to every surface the side has.                                                                                     |
-| `--theme light` or `--theme dark` | Capture one palette. Defaults to both.                                                                                                          |
-| `--out <dir>`                     | Where the pictures go. Relative paths resolve against the repository root.                                                                      |
-| `--list`                          | Print the surface names this side accepts, with a line on each.                                                                                 |
-| `--proto-dir <dir>`               | Where the prototype was pulled to. Prototype side only.                                                                                         |
-| `--frame <w>[x<h>],...`           | Photograph the app at these rectangles as well. `412x812` by default. Web route only.                                                           |
-| `--port <n>`                      | Override the app's dev server port. 19006 by default. App side only.                                                                            |
-| `--proto-port <n>`                | Override the prototype server's port. 4321 by default. Prototype and baseline only.                                                             |
-| `--face-port <n>`                 | Override the pinned face server's port. 4322 by default. Both capture sides.                                                                    |
-| `--via web` or `--via device`     | Which app route to use. App side only, `web` by default.                                                                                        |
-| `--serial <id>`                   | Which phone to drive, when `adb` sees more than one. Device route only.                                                                         |
-| `--width <n,...>`                 | Judge only these widths. Compare only, defaults to every width it finds.                                                                        |
-| `--capture missing\|all`          | Capture the app before judging: the surfaces missing a picture or a words reading, or every one of them. Only `all` re-takes one already there. |
-| `--baseline <dir>`                | Where the frozen pictures are. Compare and baseline only.                                                                                       |
+| Flag                              | What it does                                                                                                                                                                        |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--surface a,b,c`                 | Capture only these. Defaults to every surface the side has.                                                                                                                         |
+| `--theme light` or `--theme dark` | Capture one palette. Defaults to both.                                                                                                                                              |
+| `--out <dir>`                     | Where the pictures go. Relative paths resolve against the repository root.                                                                                                          |
+| `--list`                          | Print the surface names this side accepts, with a line on each.                                                                                                                     |
+| `--proto-dir <dir>`               | Where the prototype was pulled to. Prototype side only.                                                                                                                             |
+| `--frame <w>[x<h>],...`           | Photograph the app at these rectangles as well. `412x812` by default. Web route only.                                                                                               |
+| `--port <n>`                      | Override the app's dev server port. 19006 by default. App side only.                                                                                                                |
+| `--proto-port <n>`                | Override the prototype server's port. 4321 by default. Prototype and baseline only.                                                                                                 |
+| `--cards-port <n>`                | Override the cards server's port. 4323 by default. Cards side and a cards comparison.                                                                                               |
+| `--reference cards\|baseline`     | Which half to judge the app against. Compare only, `cards` by default.                                                                                                              |
+| `--face-port <n>`                 | Override the pinned face server's port. 4322 by default. Both capture sides.                                                                                                        |
+| `--via web` or `--via device`     | Which app route to use. App side only, `web` by default.                                                                                                                            |
+| `--serial <id>`                   | Which phone to drive, when `adb` sees more than one. Device route only.                                                                                                             |
+| `--width <n,...>`                 | Judge only these widths. Compare only, defaults to every width it finds.                                                                                                            |
+| `--capture missing\|all`          | Capture before judging: the surfaces missing a picture or a words reading, or every one of them. Only `all` re-takes one already there. On a cards comparison it takes both halves. |
+| `--baseline <dir>`                | Where the frozen pictures are. Compare and baseline only.                                                                                                                           |
 
-`SURFACES.md` beside this file lists every name and the exact prototype state behind it.
+`SURFACES.md` beside this file lists every name, the card and specimen behind it, and the exact state each side is reached in.
 
 ## What the comparison proves, and what it does not
 
@@ -415,6 +457,20 @@ The old prototype comparison was run one last time over the fresh captures, agai
 Nothing else in that run drifted, so those eight pairs are the whole of what the prototype comparison was still finding when it was retired.
 
 **An entry leaves `src/known-wrong.ts` when the thing it names is fixed and the baseline has been re-taken for it, and not before.**
+
+## The surfaces the cards have no reference for
+
+The app has 71 catalogued surfaces and the design system has 30, so a cards comparison judges 19 pairs and leaves 52 app surfaces with nothing to be judged against.
+
+**Those 52 are reported rather than dropped**, each with its own sentence saying why the cards have no counterpart for it, on the run's own output and in the written report.
+A surface that quietly left the report would read as coverage nobody has to think about, which is the failure this whole instrument exists to refuse: a screen nothing looks at is a screen nothing looks at, and the honest form of that is a line saying so.
+`WITHOUT_REFERENCE` in `src/coverage.ts` is that list, in the shape `WITHOUT_COUNTERPART` already used for the prototype.
+
+**Seven of them are one gap rather than seven**, and it is the design system's to close.
+Three cards draw their screen as a panel laid out in the page rather than as a phone specimen, so there is no picture of a screen for the app's to be laid over: the task detail view, both of its states, the four questions of setting up's third step, and the plant list.
+`trellis-three-cards-gain-a-phone-specimen` is the queued request for a specimen on each, and every one of those seven reasons names it, so the seven read as one request rather than as seven separate problems.
+
+The other reasons are ordinary and each is stated where it is: a card that names each job of its own hand-built three-job day where the app draws whatever the season released, a state the harness does not drive the app into, and a screen the design system has not drawn at all.
 
 ## What a run prints
 

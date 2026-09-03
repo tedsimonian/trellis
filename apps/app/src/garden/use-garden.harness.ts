@@ -2,9 +2,11 @@ import type { UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 
 import {
+  ALLOTMENT_GARDEN,
+  CAROUSEL_GARDEN,
   CROWDED_GARDEN,
+  INDEX_GARDEN,
   PLAIN_GARDENS,
-  PROTOTYPE_GARDEN,
   RESTING_GARDEN,
   SOWING_GARDEN,
   WAITING_GARDEN,
@@ -14,13 +16,17 @@ import {
   type PlainGarden,
 } from './harness-garden-asked';
 import {
+  HARNESS_ALLOTMENT_GARDEN,
+  HARNESS_ALLOTMENT_SEASON,
+  HARNESS_CAROUSEL_GARDEN,
+  HARNESS_CAROUSEL_SEASON,
   HARNESS_CLOCK,
   HARNESS_CROWDED_GARDEN,
   HARNESS_CROWDED_SEASON,
-  HARNESS_GARDEN,
+  HARNESS_INDEX_GARDEN,
+  HARNESS_INDEX_SEASON,
   HARNESS_RESTING_GARDEN,
   HARNESS_RESTING_SEASON,
-  HARNESS_SEASON,
   HARNESS_SOWING_GARDEN,
   HARNESS_SOWING_SEASON,
   HARNESS_TODAY,
@@ -64,7 +70,9 @@ import type { Garden } from './garden';
 const PLAIN_FIXTURES: Readonly<
   Record<PlainGarden, { readonly garden: Garden; readonly season: Season }>
 > = {
-  [PROTOTYPE_GARDEN]: { garden: HARNESS_GARDEN, season: HARNESS_SEASON },
+  [INDEX_GARDEN]: { garden: HARNESS_INDEX_GARDEN, season: HARNESS_INDEX_SEASON },
+  [CAROUSEL_GARDEN]: { garden: HARNESS_CAROUSEL_GARDEN, season: HARNESS_CAROUSEL_SEASON },
+  [ALLOTMENT_GARDEN]: { garden: HARNESS_ALLOTMENT_GARDEN, season: HARNESS_ALLOTMENT_SEASON },
   [CROWDED_GARDEN]: { garden: HARNESS_CROWDED_GARDEN, season: HARNESS_CROWDED_SEASON },
   [SOWING_GARDEN]: { garden: HARNESS_SOWING_GARDEN, season: HARNESS_SOWING_SEASON },
   [WAITING_GARDEN]: { garden: HARNESS_WAITING_GARDEN, season: HARNESS_WAITING_SEASON },
@@ -145,8 +153,8 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
       openSpaceId,
       atIndex,
       // Nothing is answered on a fixture garden. The harness photographs the
-      // garden the design system's own cards are drawn on, and every job on it
-      // is still asking; an answer log here would be a state no card states.
+      // gardens the design system's own cards draw, and every job on them is
+      // still asking; an answer log here would be a state no card states.
       log: [],
       // The real reading, so a photograph of the index is a photograph of what
       // the phone the harness is imitating would actually name.
@@ -204,7 +212,7 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
 export function useGarden(units: UnitPreferences): GardenHandle {
   const asked = harnessGardenAsked();
   const real = useRealGarden(units);
-  const fixture = useFixtureGarden(units, asked ?? PROTOTYPE_GARDEN);
+  const fixture = useFixtureGarden(units, asked ?? INDEX_GARDEN);
   return asked === null ? real : fixture;
 }
 

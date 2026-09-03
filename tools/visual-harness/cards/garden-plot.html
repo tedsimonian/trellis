@@ -1,0 +1,924 @@
+<!-- @dsCard group="Garden" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trellis - The garden space</title>
+<link rel="stylesheet" href="ds-shared.css">
+<style>
+/* The control that goes up a level from a space, in the app bar. It is drawn
+   at labelSmall inside a pill, which is not a shape ds-shared.css carries.
+
+   The canvas ground this card used to declare, and the button reset beside it,
+   are in ds-shared.css now: the reset it asked for unscoped on 12 August 2026
+   was made on 30 August, and the whole of the reasoning went with it. */
+
+.appbar .up{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto;font-size:12px;line-height:15px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--text-muted);border:2px solid var(--border-strong);border-radius:var(--radius-pill);padding:8px 12px;min-height:40px}
+.appbar .up svg{width:20px;height:20px}
+
+/* The chip row drawn at the phone's own width and on the phone's own base, so
+   a chip measured on this page measures what a chip measures on a handset.
+   It is garden-scale.html's .rowbox said about a row of chips rather than a
+   row of spaces: 412 of screen, layout.screenGutter each side, and the 16 on
+   1.45 that .screen sets, because the type foundations put a floor of 23.2 on
+   a line height declared inline and a box drawn at this page's own base would
+   not carry it. The edge is an outline rather than a border, because a border
+   is inside the box under this system's own box-sizing and would leave the row
+   370 of track where the phone leaves it 372. The button reset in
+   ds-shared.css already covers button.chip wherever it stands, so nothing is
+   reset here. */
+.chipbox{width:412px;max-width:100%;background:var(--bg-canvas);outline:1px solid var(--border-hairline);border-radius:var(--radius-md);padding:16px 20px;font-size:16px;line-height:1.45}
+.chipbox .chiprow{display:flex;column-gap:8px;row-gap:24px;flex-wrap:wrap}
+.chipbox-title{font-size:13px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--text-muted);margin:20px 0 8px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5.2 5.2L20 6.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.2V12l3.2 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.4a4 4 0 010-8 5.6 5.6 0 0110.6 1.5 3.5 3.5 0 01-.6 6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.4 17.6l-1 3M12.4 17.6l-1 3M16.4 17.6l-1 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.6 4.6 0 010-9.2 6 6 0 0111.5 1.6A3.9 3.9 0 0117.6 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.4v2.6M12 19v2.6M3.4 12H6M18 12h2.6M5.9 5.9l1.8 1.8M16.3 16.3l1.8 1.8M18.1 5.9l-1.8 1.8M7.7 16.3l-1.8 1.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-frost" viewBox="0 0 24 24"><path d="M12 2.6v18.8M4 7.3l16 9.4M20 7.3L4 16.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M9.4 4.3L12 6.7l2.6-2.4M9.4 19.7L12 17.3l2.6 2.4M4.4 11.1L5 8l3.1.5M19.6 12.9L19 16l-3.1-.5M4.4 12.9L5 16l3.1-.5M19.6 11.1L19 8l-3.1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2s6.2 6.8 6.2 10.6a6.2 6.2 0 11-12.4 0C5.8 10 12 3.2 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4.4 19.6C2.8 13.9 6 5.3 19.6 4.4 20 15 13.6 21.2 4.4 19.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.4 19.6C8 15.5 12 12.4 16.6 10.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 21.4V10.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 12.4c-4.2 0-6.2-2.6-6.2-6.2 4.2 0 6.2 2.2 6.2 6.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13.4c4.2 0 6.2-2.6 6.2-6.8-4.2 0-6.2 2.6-6.2 6.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><rect x="2.6" y="6.8" width="18.8" height="13.6" rx="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13.6" r="3.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.8 6.8l1.5-2.6h3.4l1.5 2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4.6v14.8M4.6 12h14.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2l8.8 15.6H3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.8v4.4M12 17v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.4A2.6 2.6 0 016.6 2.8H20v15.4H6.6A2.6 2.6 0 004 20.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20.8a2.6 2.6 0 012.6-2.6H20v3H6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-signal" viewBox="0 0 24 24"><path d="M3 20h3.2v-6H3zM10.4 20h3.2V9h-3.2zM17.8 20H21V4h-3.2z" fill="currentColor"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 8.5a15 15 0 0119 0M6 12.5a10 10 0 0112 0M9.5 16.5a5 5 0 015 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="20" r="1.3" fill="currentColor"/></symbol>
+<symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="9" width="11" height="6" rx="1" fill="currentColor"/><path d="M21 10.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-pot" viewBox="0 0 24 24"><path d="M4.6 8h14.8l-1.5 11.6a2.2 2.2 0 01-2.2 1.9H8.3a2.2 2.2 0 01-2.2-1.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="3" y="4.8" width="18" height="3.4" rx="1.4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-bed" viewBox="0 0 24 24"><rect x="2.4" y="6.6" width="19.2" height="11.4" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.4 10.4h19.2M8.6 6.6V18M15.4 6.6V18" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-window" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="17.2" height="14.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.4v14.2M3.4 10.5h17.2M2 20.6h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.4 9.4a2.7 2.7 0 015.2.9c0 1.8-2.6 2.2-2.6 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17.2v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</defs></svg>
+<div class="themebar">
+  <span class="themebar-label">Theme</span>
+  <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+  <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+  <button type="button" data-theme-set="system" aria-pressed="false">System</button>
+</div>
+<main class="page">
+  <header class="page-head">
+    <p class="eyebrow">Trellis design system &middot; Garden</p>
+    <h1 class="page-title">The garden space</h1>
+    <p class="standfirst">A space is drawn, not described. The plot is a flat top-down scene built from three primitives: a ground layer, container shapes, and plant glyphs that change with growth stage.</p>
+  </header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+
+<symbol id="g-sown" viewBox="0 0 40 40">
+  <circle cx="14" cy="33" r="1.8" style="fill:var(--earth-soilWet)"/>
+  <circle cx="21" cy="34.4" r="1.8" style="fill:var(--earth-soilWet)"/>
+  <circle cx="27" cy="32.6" r="1.8" style="fill:var(--earth-soilWet)"/>
+  <path d="M8 36h24" style="stroke:var(--earth-soilWet)" stroke-width="1.4" stroke-dasharray="3 3" stroke-linecap="round" opacity=".85"/>
+</symbol>
+
+<symbol id="g-seedling" viewBox="0 0 40 40">
+  <path d="M20 36V27" style="stroke:var(--earth-leaf3)" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="14.4" cy="25.4" rx="5.4" ry="3.2" transform="rotate(-24 14.4 25.4)" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="25.6" cy="25.4" rx="5.4" ry="3.2" transform="rotate(24 25.6 25.4)" style="fill:var(--earth-leaf1)"/>
+</symbol>
+
+<symbol id="g-rosette-growing" viewBox="0 0 40 40">
+  <ellipse cx="20" cy="30" rx="12" ry="7" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="20" cy="27.6" rx="8" ry="5" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="20" cy="25.8" rx="4.2" ry="3" style="fill:var(--earth-leaf1)"/>
+</symbol>
+<symbol id="g-rosette-mature" viewBox="0 0 40 40">
+  <ellipse cx="20" cy="28" rx="17" ry="9.4" style="fill:var(--earth-leaf4)"/>
+  <ellipse cx="20" cy="25.4" rx="12.6" ry="7.4" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="20" cy="23" rx="8" ry="5" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="20" cy="21" rx="3.8" ry="2.8" style="fill:var(--earth-leaf1)"/>
+</symbol>
+
+<symbol id="g-root-growing" viewBox="0 0 40 40">
+  <path d="M20 30c-4.4-2-6.6-5.6-6.6-9.6 3.4 1 5.6 3.2 6.6 6.4 1-3.2 3.2-5.4 6.6-6.4 0 4-2.2 7.6-6.6 9.6z" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="20" cy="32.4" rx="4" ry="3.2" style="fill:var(--earth-root)" opacity=".55"/>
+</symbol>
+<symbol id="g-root-mature" viewBox="0 0 40 40">
+  <path d="M20 26c-5.4-2.4-8-6.6-8-11.6 4.2 1.2 6.8 3.8 8 7.8 1.2-4 3.8-6.6 8-7.8 0 5-2.6 9.2-8 11.6z" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="20" cy="30.4" rx="7" ry="5.6" style="fill:var(--earth-root)"/>
+  <path d="M20 36v2.6" style="stroke:var(--earth-root)" stroke-width="1.6" stroke-linecap="round"/>
+</symbol>
+<symbol id="g-tuber-growing" viewBox="0 0 40 40">
+  <path d="M20 36V26" style="stroke:var(--earth-leaf3)" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="20" cy="23.6" rx="10.4" ry="5" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="14.2" cy="20.4" rx="6.2" ry="3.8" transform="rotate(-12 14.2 20.4)" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="25.6" cy="21" rx="5.8" ry="3.6" transform="rotate(14 25.6 21)" style="fill:var(--earth-leaf1)"/>
+  <ellipse cx="19.6" cy="17.6" rx="4.4" ry="3" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="13.4" cy="33.4" rx="3.2" ry="2.6" style="fill:var(--earth-root)" opacity=".55"/>
+  <ellipse cx="26.6" cy="33.4" rx="3.2" ry="2.6" style="fill:var(--earth-root)" opacity=".55"/>
+</symbol>
+<symbol id="g-tuber-mature" viewBox="0 0 40 40">
+  <path d="M20 36V24" style="stroke:var(--earth-leaf4)" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="20" cy="21.4" rx="13.2" ry="6" style="fill:var(--earth-leaf4)"/>
+  <ellipse cx="12.4" cy="17.4" rx="7.6" ry="4.4" transform="rotate(-14 12.4 17.4)" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="27.4" cy="18" rx="7.2" ry="4.2" transform="rotate(14 27.4 18)" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="19.4" cy="13.8" rx="5.6" ry="3.8" style="fill:var(--earth-leaf1)"/>
+  <path d="M10.8 31.4C14 34.4 26 34.4 29.2 31.4" fill="none" style="stroke:var(--earth-leaf4)" stroke-width="1.6" stroke-linecap="round"/>
+  <ellipse cx="10.8" cy="31.8" rx="3.6" ry="3" style="fill:var(--earth-root)"/>
+  <ellipse cx="20" cy="33" rx="3.9" ry="3" style="fill:var(--earth-root)"/>
+  <ellipse cx="29.2" cy="31.8" rx="3.6" ry="3" style="fill:var(--earth-root)"/>
+</symbol>
+
+<symbol id="g-fruiting-growing" viewBox="0 0 40 40">
+  <path d="M20 36V18" style="stroke:var(--earth-leaf3)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M20 24c-4.6 0-7-2.2-7-6.2 4 0 6.4 2 7 6.2zM20 26.6c4.6 0 7-2.2 7-6.4-4 0-6.4 2.2-7 6.4z" style="fill:var(--earth-leaf2)"/>
+  <path d="M20 19.4c-3.6 0-5.6-1.8-5.6-5 3.2 0 5.2 1.6 5.6 5z" style="fill:var(--earth-leaf1)"/>
+</symbol>
+<symbol id="g-fruiting-mature" viewBox="0 0 40 40">
+  <path d="M20 36V7" style="stroke:var(--earth-leaf4)" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M20 17c-5.6 0-8.6-2.6-8.6-7.4 4.8 0 7.8 2.4 8.6 7.4zM20 24c5.6 0 8.6-2.6 8.6-7.6-4.8 0-7.8 2.6-8.6 7.6zM20 30c-5.6 0-8.6-2.6-8.6-7.4 4.8 0 7.8 2.4 8.6 7.4z" style="fill:var(--earth-leaf3)"/>
+  <circle cx="26.4" cy="26.6" r="4.2" style="fill:var(--earth-fruit)"/>
+  <circle cx="14.6" cy="20.4" r="3.4" style="fill:var(--earth-fruit)"/>
+</symbol>
+
+<symbol id="g-vine-growing" viewBox="0 0 40 40">
+  <path d="M20 36c0-6 4-8 8-9" style="stroke:var(--earth-leaf3)" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="14" cy="29" rx="6" ry="4.4" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="27" cy="25" rx="5.2" ry="4" style="fill:var(--earth-leaf1)"/>
+</symbol>
+<symbol id="g-vine-mature" viewBox="0 0 40 40">
+  <path d="M20 36c-1-9 3-13 9-15M20 36c1-7-4-10-9-11" style="stroke:var(--earth-leaf4)" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="11" cy="24" rx="7.4" ry="5.4" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="28.4" cy="19" rx="7" ry="5.2" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="19.4" cy="13.4" rx="6" ry="4.6" style="fill:var(--earth-leaf1)"/>
+  <ellipse cx="27" cy="25.5" rx="6.4" ry="4.4" style="fill:var(--earth-leaf4)"/>
+  <ellipse cx="17" cy="32.25" rx="8.4" ry="3.6" transform="rotate(-8 17 32.25)" style="fill:var(--earth-fruit)"/>
+</symbol>
+
+<symbol id="g-herb-growing" viewBox="0 0 40 40">
+  <path d="M20 36V24" style="stroke:var(--earth-leaf3)" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="14.6" cy="25.6" rx="5" ry="3.4" transform="rotate(-22 14.6 25.6)" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="25.4" cy="25.6" rx="5" ry="3.4" transform="rotate(22 25.4 25.6)" style="fill:var(--earth-leaf1)"/>
+  <ellipse cx="20" cy="21.4" rx="4.2" ry="3" style="fill:var(--earth-leaf2)"/>
+</symbol>
+<symbol id="g-herb-mature" viewBox="0 0 40 40">
+  <path d="M20 36V14" style="stroke:var(--earth-leaf4)" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="11.6" cy="27" rx="6.4" ry="4.2" transform="rotate(-22 11.6 27)" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="28.4" cy="27" rx="6.4" ry="4.2" transform="rotate(22 28.4 27)" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="12.6" cy="19.6" rx="5.8" ry="3.8" transform="rotate(-24 12.6 19.6)" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="27.4" cy="19.6" rx="5.8" ry="3.8" transform="rotate(24 27.4 19.6)" style="fill:var(--earth-leaf1)"/>
+  <ellipse cx="20" cy="13.6" rx="5" ry="3.4" style="fill:var(--earth-leaf1)"/>
+</symbol>
+
+<symbol id="g-allium-growing" viewBox="0 0 40 40">
+  <path d="M17.4 36V23M20 36V20.4M22.6 36V24" style="stroke:var(--earth-leaf2)" stroke-width="2.4" stroke-linecap="round"/>
+</symbol>
+<symbol id="g-allium-mature" viewBox="0 0 40 40">
+  <path d="M15.4 36C15 22 13.6 16 12 11" style="stroke:var(--earth-leaf3)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <path d="M20 36V8" style="stroke:var(--earth-leaf2)" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M24.6 36C25 22 26.4 16 28 12" style="stroke:var(--earth-leaf1)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <ellipse cx="20" cy="34" rx="4.4" ry="3" style="fill:var(--earth-bulb)"/>
+</symbol>
+
+<symbol id="g-brassica-growing" viewBox="0 0 40 40">
+  <path d="M20 36V25" style="stroke:var(--earth-leaf4)" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="12.4" cy="27.4" rx="7" ry="4.4" transform="rotate(-16 12.4 27.4)" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="27.6" cy="27.4" rx="7" ry="4.4" transform="rotate(16 27.6 27.4)" style="fill:var(--earth-leaf2)"/>
+</symbol>
+<symbol id="g-brassica-mature" viewBox="0 0 40 40">
+  <path d="M20 36V16" style="stroke:var(--earth-leaf4)" stroke-width="2.4" stroke-linecap="round"/>
+  <ellipse cx="9.6" cy="29" rx="8.6" ry="5" transform="rotate(-18 9.6 29)" style="fill:var(--earth-leaf4)"/>
+  <ellipse cx="30.4" cy="29" rx="8.6" ry="5" transform="rotate(18 30.4 29)" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="11.4" cy="21.4" rx="7.4" ry="4.4" transform="rotate(-22 11.4 21.4)" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="28.6" cy="21.4" rx="7.4" ry="4.4" transform="rotate(22 28.6 21.4)" style="fill:var(--earth-leaf2)"/>
+  <circle cx="20" cy="15.4" r="6" style="fill:var(--earth-leaf2)"/>
+  <circle cx="20" cy="15.4" r="3.2" style="fill:var(--earth-leaf1)"/>
+</symbol>
+
+<symbol id="g-flower-growing" viewBox="0 0 40 40">
+  <path d="M20 36V22" style="stroke:var(--earth-leaf3)" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="14.6" cy="27" rx="5" ry="3" transform="rotate(-24 14.6 27)" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="25.4" cy="27" rx="5" ry="3" transform="rotate(24 25.4 27)" style="fill:var(--earth-leaf1)"/>
+  <circle cx="20" cy="20.4" r="3" style="fill:var(--earth-leaf1)"/>
+</symbol>
+<symbol id="g-flower-mature" viewBox="0 0 40 40">
+  <path d="M20 36V16" style="stroke:var(--earth-leaf4)" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="13" cy="28" rx="6" ry="3.6" transform="rotate(-24 13 28)" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="27" cy="28" rx="6" ry="3.6" transform="rotate(24 27 28)" style="fill:var(--earth-leaf2)"/>
+  <circle cx="20" cy="10.4" r="4" style="fill:var(--earth-bloom)"/>
+  <circle cx="14.4" cy="13.4" r="3.4" style="fill:var(--earth-bloom)"/>
+  <circle cx="25.6" cy="13.4" r="3.4" style="fill:var(--earth-bloom)"/>
+  <circle cx="20" cy="16.6" r="3.4" style="fill:var(--earth-bloom)"/>
+  <circle cx="20" cy="13.4" r="2.6" style="fill:var(--earth-bloomCentre)"/>
+</symbol>
+<symbol id="g-tree-growing" viewBox="0 0 40 40">
+  <path d="M20 36V25" style="stroke:var(--earth-timber)" stroke-width="2.6" stroke-linecap="round"/>
+  <ellipse cx="20" cy="19.6" rx="9" ry="7.2" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="16.4" cy="16.4" rx="5.4" ry="4.4" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="24" cy="17" rx="4.8" ry="4" style="fill:var(--earth-leaf1)"/>
+</symbol>
+<symbol id="g-tree-mature" viewBox="0 0 40 40">
+  <path d="M20 36V21.6" style="stroke:var(--earth-timber)" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M20 29L14 23.6M20 29l6-5.4" fill="none" style="stroke:var(--earth-timber)" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="20" cy="17" rx="12.6" ry="8.6" style="fill:var(--earth-leaf4)"/>
+  <ellipse cx="12.6" cy="13" rx="7.6" ry="5.6" style="fill:var(--earth-leaf3)"/>
+  <ellipse cx="27.4" cy="13" rx="7.6" ry="5.6" style="fill:var(--earth-leaf2)"/>
+  <ellipse cx="20" cy="9.2" rx="6.6" ry="4.8" style="fill:var(--earth-leaf1)"/>
+  <circle cx="12.4" cy="30.2" r="3.4" style="fill:var(--earth-fruit)"/>
+  <circle cx="27.8" cy="30.8" r="3.2" style="fill:var(--earth-fruit)"/>
+</symbol>
+
+<symbol id="g-micro-growing" viewBox="0 0 40 40">
+  <path d="M9 36V29M13 36V27.4M17 36V28.6M21 36V27M25 36V28.8M29 36V27.6M33 36V29.2" style="stroke:var(--earth-leaf2)" stroke-width="2" stroke-linecap="round"/>
+</symbol>
+<symbol id="g-micro-mature" viewBox="0 0 40 40">
+  <path d="M8 36V22M11.4 36V19M15 36V21M18.6 36V18M22.2 36V20.6M25.8 36V18.6M29.4 36V21.4M33 36V19.6" style="stroke:var(--earth-leaf3)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M8 24.6c1.6-1.6 3-1.6 4.6 0M18.6 20.6c1.6-1.6 3-1.6 4.6 0M25.8 21.2c1.6-1.6 3-1.6 4.6 0" style="stroke:var(--earth-leaf1)" stroke-width="2" fill="none" stroke-linecap="round"/>
+</symbol>
+<symbol id="th-bed" viewBox="0 0 56 44"><rect width="56" height="44" style="fill:var(--earth-ground)"/><rect x="4" y="8" width="48" height="28" rx="4" style="fill:var(--earth-timber)"/><rect x="8" y="12" width="40" height="20" rx="2.5" style="fill:var(--earth-soilBed)"/><use href="#g-seedling" x="10" y="10" width="22" height="22"/><use href="#g-sown" x="30" y="10" width="20" height="20"/></symbol>
+<symbol id="th-pots" viewBox="0 0 56 44"><rect width="56" height="44" style="fill:var(--earth-ground)"/><path d="M8 22h16l-2 14h-12z" style="fill:var(--earth-terracotta)"/><path d="M32 22h16l-2 14h-12z" style="fill:var(--earth-terracotta)"/><rect x="7" y="19" width="18" height="4" rx="2" style="fill:var(--earth-soilRim)"/><rect x="31" y="19" width="18" height="4" rx="2" style="fill:var(--earth-soilRim)"/><use href="#g-seedling" x="6" y="2" width="20" height="20"/><use href="#g-seedling" x="30" y="2" width="20" height="20"/></symbol>
+<symbol id="th-sill" viewBox="0 0 56 44"><rect width="56" height="44" style="fill:var(--bg-sunken)"/><rect x="6" y="4" width="44" height="24" rx="2" style="fill:var(--earth-glass)"/><path d="M28 4v24M6 16h44" style="stroke:var(--earth-glazingBar)" stroke-width="1.6"/><rect x="4" y="28" width="48" height="5" rx="2" style="fill:var(--earth-stone)"/><use href="#g-herb-growing" x="11" y="10" width="18" height="18"/><use href="#g-rosette-growing" x="29" y="10" width="18" height="18"/></symbol>
+
+</defs></svg>
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>07:42</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar"><div style="flex:1 1 auto;min-width:0"><div class="title">Back beds</div><div class="meta">Outdoors &middot; south &middot; 6 h sun</div></div></div>
+  <div class="scroll">
+    <div style="padding:0 12px"><svg viewBox="0 0 348 230" class="scene" style="display:block;width:100%" role="img" aria-label="South facing, 6 h sun">
+      <rect x="0" y="0" width="348" height="230" rx="14" style="fill:var(--earth-sky)"/>
+      <rect x="0" y="30" width="348" height="200" rx="14" style="fill:var(--earth-ground)"/>
+      <path d="M18 30a156 22 0 01312 0" fill="none" style="stroke:var(--earth-sunPath)" stroke-width="1.6" stroke-dasharray="4 4"/>
+      <circle cx="215.76" cy="16" r="7" style="fill:var(--earth-bloom)"/>
+      <rect x="12" y="44" width="156" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="19" y="51" width="142" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="26" y="69" width="62" height="62"/>
+      <use href="#g-seedling" x="92" y="69" width="62" height="62"/>
+      <rect x="180" y="44" width="156" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="187" y="51" width="142" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-sown" x="224" y="63" width="68" height="68"/>
+      <path d="M24 173h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="22" y="166" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="27" y="168" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="25.450000000000003" y="120.9" width="55.099999999999994" height="55.099999999999994"/>
+      <path d="M96 173h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="94" y="166" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="99" y="168" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="97.45" y="120.9" width="55.099999999999994" height="55.099999999999994"/>
+      <rect x="19" y="163" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+      <rect x="91" y="163" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+    </svg><div class="scenecap"><span>Bed one</span><span>Bed two</span><span>Porch step</span></div></div>
+    <div class="spacecar">
+      <button type="button" aria-current="true"><span class="thumb"><svg><use href="#th-bed"/></svg></span><b>Back beds</b><small>5 plants</small></button>
+      <button type="button"><span class="thumb"><svg><use href="#th-pots"/></svg></span><b>Porch step</b><small>2 pots</small></button>
+      <button type="button"><span class="thumb"><svg><use href="#th-sill"/></svg></span><b>Kitchen sill</b><small>2 plants</small></button>
+      <button type="button"><span class="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6v14.8M4.6 12h14.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><b style="color:var(--text-secondary)">Add a space</b></button>
+    </div>
+    <div style="padding:16px 20px 0">
+      <div class="card ruled cold">
+        <h5>Move the tomato seedlings under cover</h5>
+        <p>The two pots on the porch step. Frost on Thursday.</p>
+        <div class="statusline cold"><svg><use href="#i-frost"/></svg>Frost before Thursday</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <span class="chip"><svg><use href="#i-leaf"/></svg>Lettuce 2</span>
+        <span class="chip"><svg><use href="#i-seed"/></svg>Radish sown</span>
+        <span class="chip"><svg><use href="#i-pot"/></svg>Tomato 2</span>
+      </div>
+    </div>
+    <div style="padding:16px 12px 8px">
+      <p style="margin:0 8px 4px;display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:15px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--text-muted)"><span>This space</span><span style="margin-left:auto;font-weight:400;letter-spacing:0;text-transform:none;font-size:13px">Two raised beds</span></p>
+      <button class="pickrow"><span><b>Something to eat</b><small>What this bed is for</small></span><span style="margin-left:auto;color:var(--text-muted)"><svg style="width:20px;height:20px"><use href="#i-right"/></svg></span></button>
+    </div>
+  </div><nav class="tabbar" aria-label="Main"><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Tasks</button><button type="button" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.2" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="12.8" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 5.2v6M15 12.8v6" stroke="currentColor" stroke-width="2"/></svg>Garden</button><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 5.6A2.4 2.4 0 016.8 3.2H19.6v14.4H6.8a2.4 2.4 0 00-2.4 2.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.4 20a2.4 2.4 0 012.4-2.4H19.6v3.2H6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Diary</button><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.9 20.2c.7-4 3.7-6.2 7.1-6.2s6.4 2.2 7.1 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>You</button></nav><div class="homebar"><i></i></div></div></div></div>
+  <div style="flex:1 1 320px;min-width:280px">
+    <h2 class="section" style="margin-top:0">Three primitives, and nothing else</h2>
+    <div class="scroller"><table class="data"><thead><tr><th class="key">Layer</th><th>What it draws</th></tr></thead><tbody>
+      <tr><td class="key">Ground</td><td>Outdoors: a sky band, the sun path for the space's aspect, and earth. Indoors: a wall, a window and the light falling from it onto a sill.</td></tr>
+      <tr><td class="key">Containers</td><td>Raised bed, pot, tray, grow bag, and open ground. Each is a rounded shape with a rim and a soil fill that darkens when the soil is known to be wet.</td></tr>
+      <tr><td class="key">Plants</td><td>One glyph per planting, standing on the soil line, sized by the density rule and drawn at the planting's current growth stage.</td></tr>
+    </tbody></table></div>
+    <div class="rule"><span class="rule-key">The scene is drawn in palette tones, not in hexes</span>The ground under a space is <code class="inline">earth.ground</code>, the fill inside a container is <code class="inline">earth.soilBed</code>, and the arc over the sky band is <code class="inline">earth.sunPath</code>. Each is drawn here as <code class="inline">var(--earth-ground)</code> and its two siblings, so moving a palette entry moves every drawing that uses it. None of the three has a dark counterpart, and no earth tone does: a garden is a picture, so it is dimmed rather than repainted.</div>
+    <div class="rule"><span class="rule-key">Where the disc stands, for every bearing a bed can face</span>The path is the sun&rsquo;s whole day, so it is the same arc whichever way the space faces and only the disc moves along it. It moves along the track&rsquo;s own span rather than along the scene&rsquo;s width: the arc leaves the ground at 18 and meets it again at 330, so a disc placed by the width alone stands 18 units outside its own path at each end, and at 348 wide it is drawn half off the scene. On that span east takes the morning end at 18, south stays at 215.76, which is the 0.62 of the width this card has always drawn, and west takes the evening end at 330. A space nobody was asked about takes the peak at 174, which claims nothing about when. <b>A north-facing bed has no disc at all.</b> <a href="scenario-onboarding.html">Onboarding</a> published north on 29 August 2026 and its sentence is that <em>the sun passes to the south of it</em>, so the sun does not cross the sky this scene shows. What that bed does get is at the two ends of the track, and the track draws both of them already. A disc at either end would say the bed faces the morning or the evening sun, a disc at the peak would be the answer for a bed nobody has asked about, and there is no third place on a track for a bearing whose light arrives at both ends of it. Settled 30 August 2026, because the app was clamping north onto the track and drawing it exactly where an east-facing bed sits.</div>
+    <div class="rule"><span class="rule-key">The disc says when the light arrives and never how much of it there is</span>The four readings above are the shape of the day rather than a ranking of the light, and they are deliberately not ordered by how much sun each bearing gets: west sits at the far end of the track and gets no more of the day than east sitting at the near one. <a href="scenario-onboarding.html">Onboarding</a> settled that on 29 August 2026, where the rule reads <em>a bearing states the shape of the day and never a figure</em>, and how much sun a bed gets is its own answer asked two questions earlier. So a north-facing bed reading as the darkest bed in the garden is carried by that answer and by the shade it stands in, and never by where this disc sits. Anything that ordered the four positions by how much sun each one gets would be this card stating a figure the bearing is not allowed to state, and it would have to draw east and west alike, which <a href="scenario-onboarding.html">onboarding</a> refuses by name.</div>
+  <div class="rule"><span class="rule-key">No word is drawn inside the picture</span>A label inside a drawing has to survive whatever the drawing does behind it, and it cannot: it is drawn at the scene&rsquo;s own scale rather than at a step of the type scale, so it holds no floor and does not grow when the phone&rsquo;s text size does. Every name, count and figure is stated underneath the drawing instead, in real type. The space&rsquo;s own aspect is not a caption at all: the app bar already carries it, and the drawing carries it as its description for a gardener who cannot see it.</div>
+    <div class="rule"><span class="rule-key">What a caption is made of</span><code class="inline">bodyMedium</code> in the muted ink, one line per container, 8dp under the drawing and 4dp apart. A container is captioned when the picture can no longer be counted by eye, at which point the line reads its name, then what is in it, one entry per crop in the order it was planted, then one clause counting the plants that are <a href="garden-plant-glyphs.html">spent</a>. Below that threshold the plants are all there and countable, and a count beside four visible plants is the picture arguing with itself. The name is set off by a middot and the entries by a comma, because the line carries three kinds of thing and one separator would put all three at one level: <b>Bed two &middot; 9 Beetroot, 5 Onion, 4 spent</b>. <a href="garden-density.html">The density rule</a> holds the whole of it.</div>
+    <div class="rule"><span class="rule-key">The count on a card in the carousel states what is standing, and takes no clause</span>A plant that is <a href="garden-plant-glyphs.html">spent</a> is not counted as planted on any surface, so <b>5 plants</b> below is five plants still standing however many the bed has been through. The clause <a href="garden-density.html">the caption</a> carries is not added here, and that is measured rather than judged: the card is <code class="inline">(container - 24 - 4 &times; 8) / 4</code>, which is 79dp on the 412dp screen and 66dp at the 360dp floor, and its line is 12 over 16. <em>3 plants</em> is 42.65dp on one line and <em>3 plants, 48 spent</em> is 94.30dp on two. Where nothing is standing the card reads <b>48 spent</b>, 46.31dp and one line at both widths, because a card reading <em>0 plants</em> says nothing about a bed that has had a season in it. Measured 31 August 2026.</div>
+    <div class="rule"><span class="rule-key">Switching spaces is a carousel, not a header row</span>The spaces sit in a scrolling row of drawn cards directly under the plot, at a size where the drawing still reads, with &ldquo;Add a space&rdquo; as the last card. The current space is marked by an ink border and by the app bar title, never by a colour. <a href="garden-scale.html">A garden that grows</a> sets the count at which the carousel gives way to the index, and the count at which it begins. Switching and adding are two jobs sharing one row, and only switching needs a second space to exist, so the row is drawn from one space up and the carousel starts at two.</div>
+    <div class="rule"><span class="rule-key">The plot is time-aware, and the timeline is its clock</span>This is the join between the two directions the captain picked. The plot renders the garden <em>as at a date</em>. Move back through the diary and the plot redraws at that date, so watching the garden grow costs nothing extra: it is the diary and the drawing being the same data.</div>
+  </div>
+</div>
+
+<h2 class="section">The bar and the scroll, and the line between them</h2>
+<p class="lede">The garden is a fixed bar over a scroller, and nothing was drawn between them. The bar is 61.84dp high, it takes the canvas through rather than painting one of its own, and its bottom border is 0. The scroller under it takes the canvas too. So a card, a chip row or a heading passing under the bar meets no line, no ground and no tonal step, and it is cut off mid-stroke by a bar a gardener cannot tell it apart from. Three of the frames on this card overflow the window, by 191, 60 and 191 against the 579dp they have at 412. Measured 31 August 2026 in the repository&rsquo;s own pinned Roboto, in the rig <em>What the pill is made of</em> above describes.</p>
+
+<div class="grid two">
+  <div class="panel"><p class="panel-title">What it drew</p>
+    <div class="canvas-ground" style="padding:0;overflow:hidden">
+        <div class="appbar"><div style="flex:1 1 auto;min-width:0"><div class="title">Back beds</div><div class="meta">Outdoors &middot; south &middot; 6 h sun</div></div></div>
+      <div style="height:104px;overflow:hidden"><div style="margin-top:-30px;padding:0 20px">
+      <div class="card ruled cold">
+        <h5>Move the tomato seedlings under cover</h5>
+        <p>The two pots on the porch step. Frost on Thursday.</p>
+        <div class="statusline cold"><svg><use href="#i-frost"/></svg>Frost before Thursday</div>
+      </div>
+      </div></div>
+    </div>
+    <p class="caption">The bar over the scroller at a scroll offset of 30, with the boundary rule taken off inline so this panel can still draw it. The card&rsquo;s own boundary runs up to the bar and stops, and there is nothing to say which stroke belongs to which surface.</p>
+  </div>
+  <div class="panel"><p class="panel-title">What it draws</p>
+    <div class="canvas-ground" style="padding:0;overflow:hidden">
+        <div class="appbar"><div style="flex:1 1 auto;min-width:0"><div class="title">Back beds</div><div class="meta">Outdoors &middot; south &middot; 6 h sun</div></div></div>
+      <div style="height:104px;overflow:hidden;border-top:1px solid var(--border-hairline)"><div style="margin-top:-30px;padding:0 20px">
+      <div class="card ruled cold">
+        <h5>Move the tomato seedlings under cover</h5>
+        <p>The two pots on the porch step. Frost on Thursday.</p>
+        <div class="statusline cold"><svg><use href="#i-frost"/></svg>Frost before Thursday</div>
+      </div>
+      </div></div>
+    </div>
+    <p class="caption">The same offset with the hairline at the boundary. One line, 1dp, on the scroller&rsquo;s own top edge. The card still passes under the bar, and now it passes under something.</p>
+  </div>
+</div>
+
+<div class="rule"><span class="rule-key">A hairline separates a fixed head from what scrolls under it</span>Settled 31 August 2026, on this system&rsquo;s own drawing rather than on taste. Every boundary this system already draws between fixed chrome and what moves is a hairline: <a href="component-surfaces.html">the sheet&rsquo;s head</a> draws one below itself, <a href="timeline-diary-entry.html">the diary&rsquo;s month strip</a> draws one below itself, the tab bar draws one above itself and the navigation rail draws one beside itself. <code class="inline">tokens.json</code> 4.0.0 says of <code class="inline">elevation.flat</code>, which is what a tab surface is, that <em>a hairline and a tonal step do the work</em>, and it says of <code class="inline">elevation.sheet</code> that it is <em>the only upward shadow in the product</em>, so a shadow under the bar would be the second. A fade would be the first gradient in the product that is not the window bar&rsquo;s spent hatch, which is the only gradient <code class="inline">ds-shared.css</code> holds, in its two declarations. <b>The answer was in the system four times over and the bar was the one place it had not reached.</b></div>
+
+<div class="rule"><span class="rule-key">One line at the boundary, so a head of one element and a head of three read alike</span>The line is drawn on the scroller&rsquo;s own top edge rather than on whichever element happens to be last in the head. Counted over the 40 cards in this bundle on 31 August 2026: of 86 scrollers, 53 are headed by the bar alone, 20 by the bar and the progress track a flow draws under it, and 3 by the bar and the diary&rsquo;s month strip. Drawing the line on the bar instead would put a second one 38.39dp above the strip&rsquo;s own, which is the strip&rsquo;s exact height, and that pair of lines would box the strip into the control <a href="timeline-diary-entry.html">the diary</a> says it is not. Every head therefore gets one line wherever it ends, and no card chooses.</div>
+
+<div class="rule"><span class="rule-key">The status bar is the phone&rsquo;s chrome and not the product&rsquo;s, so nothing is drawn under it</span>Ten of the 86 scrollers sit directly under the status bar, on the narrative screens that carry no bar of their own: <a href="component-confirm-destructive.html">the confirmation</a>, <a href="scenario-coming-back.html">coming back</a>, <a href="scenario-offer-to-pause.html">the offer to rest</a>, <a href="voice-is-it-finished.html">is it finished</a>, <a href="scenario-what-is-fixed.html">what is fixed</a> and the first step of <a href="scenario-onboarding.html">setting up</a>. A line under the clock would be this product ruling off something it does not own, so those ten draw none.</div>
+
+<div class="rule"><span class="rule-key">A heading that overlays what scrolls under it carries a ground as well as a line</span>A line stops the eye and it does not stop the text. Where a heading sits inside the scroller and content passes beneath it rather than beside it, it takes the canvas as its own background too. This system already draws exactly that once: <code class="inline">.themebar</code>, the light and dark control at the top of every one of these cards, is the only <code class="inline">position: sticky</code> in the bundle and it carries <code class="inline">background: var(--bg-canvas)</code> with a hairline below. It is stated here because the product has one construction of that shape that no card draws, which is a list whose group headings stick, and a heading with a line and no ground shows the entries straight through it.</div>
+
+<div class="rule warn"><span class="rule-key">What the line costs, and it is not nothing</span>Every scroller in the product loses 1dp of visible height, because the boundary is a real border on a flexed box. That is what a boundary costs and it is the cheapest of the three the system had to choose between: a shadow costs a second upward shadow in a product that publishes one, and a fade costs the first gradient in the product that is not <a href="timeline-window-bar.html">the window bar&rsquo;s</a> spent hatch, along with a height nobody has measured. The line is also the only one of the three that reads at arm&rsquo;s length in sunlight, which is the condition <a href="foundations-dark-theme.html">the theme</a> is measured under.</div>
+
+<div class="rule warn"><span class="rule-key">This rule is drawn here because it was found here, and it governs 22 cards</span>The bar over a scroller is not the garden&rsquo;s. It is every pushed screen&rsquo;s and every tab&rsquo;s, and 22 of the 40 cards in this bundle draw one. So the mechanism is in <code class="inline">ds-shared.css</code>, where all 86 scrollers inherit it rather than each card choosing, and the words are here because this is the surface it was measured on. <b>Read this as a system rule that happens to be written on a garden card.</b> Its settled home is <a href="component-surfaces.html">the surfaces card</a>, beside the sheet&rsquo;s own head, and moving it there is a tidy-up for whoever next edits that card rather than a change to anything drawn.</div>
+
+<h2 class="section">The same space, reached from the index</h2>
+<p class="lede">From four spaces up the carousel is gone and a gardener reaches a space through <a href="garden-scale.html">the garden index</a>, so the bar over the space carries the way back up to it. That pill is the only thing on this screen the size of the garden changes, and it is what makes the room on the line a hard figure rather than a comfortable one. The bar has 372dp across and the pill and the gap after it take 129.98 in this page&rsquo;s own sans, which leaves the line 242.02. Three facts fit that at every value a gardener can give; four do not. The line therefore carries three facts on this screen and on the one above, and the fourth is read in full somewhere it fits.</p>
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>07:42</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar"><span class="up"><svg><use href="#i-up"/></svg>Garden</span><div style="flex:1 1 auto;min-width:0"><div class="title">Back beds</div><div class="meta">Outdoors &middot; south &middot; 6 h sun</div></div></div>
+  <div class="scroll">
+    <div style="padding:0 12px"><svg viewBox="0 0 348 230" class="scene" style="display:block;width:100%" role="img" aria-label="South facing, 6 h sun">
+      <rect x="0" y="0" width="348" height="230" rx="14" style="fill:var(--earth-sky)"/>
+      <rect x="0" y="30" width="348" height="200" rx="14" style="fill:var(--earth-ground)"/>
+      <path d="M18 30a156 22 0 01312 0" fill="none" style="stroke:var(--earth-sunPath)" stroke-width="1.6" stroke-dasharray="4 4"/>
+      <circle cx="215.76" cy="16" r="7" style="fill:var(--earth-bloom)"/>
+      <rect x="12" y="44" width="156" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="19" y="51" width="142" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="26" y="69" width="62" height="62"/>
+      <use href="#g-seedling" x="92" y="69" width="62" height="62"/>
+      <rect x="180" y="44" width="156" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="187" y="51" width="142" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-sown" x="224" y="63" width="68" height="68"/>
+      <path d="M24 173h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="22" y="166" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="27" y="168" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="25.450000000000003" y="120.9" width="55.099999999999994" height="55.099999999999994"/>
+      <path d="M96 173h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="94" y="166" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="99" y="168" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="97.45" y="120.9" width="55.099999999999994" height="55.099999999999994"/>
+      <rect x="19" y="163" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+      <rect x="91" y="163" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+    </svg><div class="scenecap"><span>Bed one</span><span>Bed two</span><span>Porch step</span></div></div>
+    <div style="padding:16px 20px 0">
+      <div class="card ruled cold">
+        <h5>Move the tomato seedlings under cover</h5>
+        <p>The two pots on the porch step. Frost on Thursday.</p>
+        <div class="statusline cold"><svg><use href="#i-frost"/></svg>Frost before Thursday</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <span class="chip"><svg><use href="#i-leaf"/></svg>Lettuce 2</span>
+        <span class="chip"><svg><use href="#i-seed"/></svg>Radish sown</span>
+        <span class="chip"><svg><use href="#i-pot"/></svg>Tomato 2</span>
+      </div>
+    </div>
+    <div style="padding:16px 12px 8px">
+      <p style="margin:0 8px 4px;display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:15px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--text-muted)"><span>This space</span><span style="margin-left:auto;font-weight:400;letter-spacing:0;text-transform:none;font-size:13px">Two raised beds</span></p>
+      <button class="pickrow"><span><b>Something to eat</b><small>What this bed is for</small></span><span style="margin-left:auto;color:var(--text-muted)"><svg style="width:20px;height:20px"><use href="#i-right"/></svg></span></button>
+    </div>
+  </div><nav class="tabbar" aria-label="Main"><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Tasks</button><button type="button" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.2" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="12.8" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 5.2v6M15 12.8v6" stroke="currentColor" stroke-width="2"/></svg>Garden</button><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 5.6A2.4 2.4 0 016.8 3.2H19.6v14.4H6.8a2.4 2.4 0 00-2.4 2.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.4 20a2.4 2.4 0 012.4-2.4H19.6v3.2H6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Diary</button><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.9 20.2c.7-4 3.7-6.2 7.1-6.2s6.4 2.2 7.1 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>You</button></nav><div class="homebar"><i></i></div></div></div></div>
+  <div style="flex:1 1 320px;min-width:280px">
+    <div class="rule yes" style="margin-top:0"><span class="rule-key">The line drops what is in the space, and that fact moves over the block that names it</span>Three of the four facts are things nowhere else on the screen says: where the space is, which way it faces, and how much sun it gets. What is in it is the fourth, and it is the only one with somewhere else to be, because the block at the foot of the screen already lists every container by name. So it moves to the right of that block&rsquo;s own label, where it is read together with the things it is about, and the bar keeps the three facts that have no other home. It moves on every space and not only on this one: see the rule under this one. The block is drawn on its own further down this card, under <em>What it is for, changed on the space</em>. Settled 20 August 2026, after four facts beside the pill wrapped the bar and pushed the whole screen down a line.</div>
+    <div class="rule yes"><span class="rule-key">Three facts, always, whichever way the gardener reached the space</span>This card drew four facts in the specimen at the top of it until 22 August 2026, and three here, which made the line a function of the route rather than of the bed. Reach a space from the index and it would have told you three things; reach it directly and it would have told you four. The content of a screen follows the thing it describes and not the way in, and the fourth fact is the one already repeated below the drawing anyway. So the line is three facts everywhere, both specimens draw it, and what is in the space stands over the block that names it on both. The app had already settled it: <code class="inline">spaceMeta</code> has built three parts unconditionally since 20 August 2026, so this is the card catching up rather than a new behaviour to build. Decided by firstmate under the captain&rsquo;s standing design authority; the captain has not been asked about it.</div>
+    <div class="rule"><span class="rule-key">Measured on the phone as well as on this page</span>The figures above are this page&rsquo;s own, in the browser&rsquo;s sans at the 13px the card draws the line at. The phone draws the line at <code class="inline">bodyMedium</code> in Roboto and the pill&rsquo;s word at <code class="inline">labelSmall</code>, which gives 372 of track, 108.36 of pill, 12 of gap and 251.64 for the line, against 287.64 for these four facts and 170.78 for these three. The two rows above that name a worst garden are the phone&rsquo;s figures throughout, and the rule under this one is how the worst of them was found. Both faces agree, so the answer is a property of the line rather than of the face it was measured in. Every figure in this table was re-taken on 30 August 2026 in the repository&rsquo;s own pinned Roboto: the four line figures first, and the pill, the gap and the track after them in the same rig. The three line figures whose line did not change read between 0.99 and 1.29 narrower than the first pass had them, and no answer in this table turns on the difference. <b>The pill is the one figure that did not come back</b>, and <em>What the pill is made of</em> below says what it is built from and what that costs the line.</div>
+    <div class="rule"><span class="rule-key">How the worst line was found, over four bearings and no bearing at all</span>The line is facts joined by a middot with a space each side, so it costs the width of its parts and 11.359375 a join: measured over all thirty lines, that sum and the line itself never differ by more than 0.03125, which is a rounding step. So the widest line is the widest of each part, and the sweep is small enough to state in full. The exposures are <em>Outdoors</em> at 61.89, <em>In the greenhouse</em> at 119.28 and <em>Indoors</em> at 50.77, and there are no others. The bearings are the four <a href="scenario-onboarding.html">setting up</a> publishes: <em>south</em> at 37.73, <em>north</em> at 35.47, <em>west</em> at 31.88 and <em>east</em> at 28.77. <b>No bearing at all is that card&rsquo;s fifth route rather than a sixth case</b>: a gardener who says they are not sure is answered rather than skipped, and the answer is that the bed is planned against the hours they gave rather than against a bearing, so the line has no bearing to carry. Every digit is the same width in this face, 8.4375, so an hours figure costs 8.4375 a digit and nothing else, and the hours in a day never run past two of them. Three exposures by five answers by two lengths of hours figure is thirty lines. The widest is <em>In the greenhouse &middot; south &middot; 12 h sun</em> at 236.59 and the shortest is <em>Indoors &middot; 6 h sun</em> at 110.55, so all thirty fit the 251.64, the widest of them with 15.05 to spare. <b>The fourth bearing is the second widest and does not move the worst line</b>, standing 2.27 behind south. Measured 30 August 2026 at <code class="inline">bodyMedium</code> in the repository&rsquo;s own pinned Roboto, which is the face the visual harness draws with and not this page&rsquo;s own sans.</div>
+    <div class="rule"><span class="rule-key">What the pill is made of, and why its two old figures did not come back</span>The pill is 56 of chrome and its own word, and the chrome is the same 56 in both faces: 2 of boundary and 12 of padding at each end, the 20 glyph <a href="foundations-iconography.html">the iconography foundations</a> put the floor at, and the 8 between that glyph and the word. The word is <em>Garden</em> at <code class="inline">labelSmall</code>, which is 12 on 15 at weight 700, uppercased, with 0.9 of tracking, and it draws 61.98 in this page&rsquo;s own sans and 52.36 in the pinned Roboto. So the pill is 117.98 here and 108.36 on the phone, and <b>the 9.63 between the two is the face and nothing else</b>. <b>The track and the gap are measured rather than declared.</b> The bar is 412 across and <code class="inline">.appbar</code> pays the 20dp gutter at each end, and the pill&rsquo;s own left edge and the title block&rsquo;s own right edge each stand exactly 20 in from the bar&rsquo;s, which leaves the track 372; the gap is the 12 from the pill&rsquo;s right edge to the title block&rsquo;s left. That leaves the line 242.02 here and 251.64 on the phone, and the widest line the vocabularies can make fits both, at 235.83 here and 236.59 there. <b>The pill read 102.42 here and 100.05 on the phone until 30 August 2026, and neither figure came back.</b> Every line figure in this table did reproduce to the digit in the same rig, so the face had not moved under them. The phone figure is within 0.69 of what this pill measures with a 13 glyph and a 6 gap, and the page figure matches no construction that was tried, so the two are replaced rather than reconciled. <b>A face added to a page without a weight range draws the word at 400 whatever the rule asks for</b>, and <code class="inline">document.fonts.check</code> answers true all the same, which reads the pill 108.06 rather than 108.36. The figures here declare the file&rsquo;s own 100 to 900 axis, which is what the visual harness declares for the same reason. <b>That 13 and that 6 are what the app still draws</b>, citing this card for both, which is 9 less of chrome than the 20 and the 8 above: a handset&rsquo;s pill is 9 narrower than this one until it follows the floor. Measured 30 August 2026 in the same rig as the rule above.</div>
+    <div class="rule"><span class="rule-key">Nothing else on the screen changes</span>The plot, the cards under it and the block at the foot are the same drawing as the space reached from the carousel. Only two things move: the pill arrives in the bar, and the carousel under the plot is gone, because from four spaces up there is nothing to switch between there. <a href="garden-scale.html">A garden that grows</a> sets both counts.</div>
+  </div>
+</div>
+<div class="scroller" style="margin-top:16px"><table class="data">
+      <thead><tr><th class="key">Measurement</th><th>Value</th><th>Where it comes from</th></tr></thead>
+      <tbody>
+        <tr><td class="key">The bar&rsquo;s own track</td><td class="num">372dp</td><td>The 412dp screen less the 20dp gutter each side, which is what every control on a screen measures.</td></tr>
+        <tr><td class="key">The pill, and the gap after it</td><td class="num">129.98dp</td><td>Measured on this page, where the browser&rsquo;s own sans is DejaVu Sans: the pill draws 117.98 and <code class="inline">.appbar</code> sets a 12dp gap. It read 102.42 until 30 August 2026 and nothing reproduces that figure; the rule <em>What the pill is made of</em> says what the pill is built from and what was tried.</td></tr>
+        <tr><td class="key">What is left for the line</td><td class="num">242.02dp</td><td>The track less the two above. The title block is the only part of the bar that gives.</td></tr>
+        <tr><td class="key">The four facts, this garden</td><td class="num">284.55dp</td><td><em>Outdoors &middot; two raised beds &middot; south &middot; 6 h sun</em>, which is 42.53 over. It wraps to a second row and takes the screen under it down with it.</td></tr>
+        <tr><td class="key">The four facts, the worst garden</td><td class="num">301.11dp</td><td><em>In the greenhouse &middot; 12 beds &middot; south &middot; 12 h sun</em>, measured on the phone. It read <em>west</em> until 30 August 2026, which was never the widest bearing and left the row 5.86 under its own claim. The count of containers is a figure a gardener can grow, so this is the worst line the three bounded vocabularies can make beside one count rather than a worst outright: a fourth fact that fits one garden is a fourth fact that does not fit the next.</td></tr>
+        <tr><td class="key">The three facts, this garden</td><td class="num">168.97dp</td><td><em>Outdoors &middot; south &middot; 6 h sun</em>, with 73.05dp to spare.</td></tr>
+        <tr><td class="key">The three facts, the worst garden</td><td class="num">236.59dp</td><td><em>In the greenhouse &middot; south &middot; 12 h sun</em>, measured on the phone against the 251.64 it has there, which it fits with 15.05 to spare. Every one of the thirty lines the three vocabularies can make fits, and the shortest of them is 110.55. The rule above, <em>How the worst line was found</em>, says how the thirty were counted.</td></tr>
+      </tbody>
+    </table></div>
+
+<h2 class="section">The asking ring</h2>
+<p class="lede">A container with something to say wears a ring, and that is the only mark a container ever wears. One ring and never a badge, one hue and never a count: kind and urgency are the same axis in this system, so the colour already says which kind of pressure the work is under, and what the work actually <em>is</em> sits in the cards below the picture where it can be read.</p>
+<div class="grid two">
+  <div class="panel"><p class="panel-title">Quiet, and asking</p>
+    <svg viewBox="0 0 348 96" class="scene" style="display:block;width:100%" role="img" aria-label="The same pot, quiet and then asking">
+      <rect x="0" y="0" width="348" height="96" rx="14" style="fill:var(--earth-ground)"/>
+      <path d="M50 34h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="48" y="27" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="53" y="29" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="51.45" y="-18.1" width="55.1" height="55.1"/>
+      <path d="M240 34h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="238" y="27" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="243" y="29" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="241.45" y="-18.1" width="55.1" height="55.1"/>
+      <rect x="235" y="24" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+    </svg>
+    <p class="caption">The same pot twice. Nothing about the container changes when it starts asking, and nothing is added inside it; the ring goes round the outside of what is already there.</p>
+  </div>
+  <div class="panel"><p class="panel-title">The five hues</p>
+    <svg viewBox="0 0 348 96" class="scene" style="display:block;width:100%" role="img" aria-label="The ring in each of the five status hues">
+      <rect x="0" y="0" width="348" height="96" rx="14" style="fill:var(--earth-ground)"/>
+      <rect x="14" y="26" width="52" height="44" rx="6" style="fill:var(--earth-timber)"/><rect x="19" y="31" width="42" height="34" rx="4" style="fill:var(--earth-soilBed)"/>
+      <rect x="11" y="23" width="58" height="50" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+      <rect x="82" y="26" width="52" height="44" rx="6" style="fill:var(--earth-timber)"/><rect x="87" y="31" width="42" height="34" rx="4" style="fill:var(--earth-soilBed)"/>
+      <rect x="79" y="23" width="58" height="50" rx="10" fill="none" style="stroke:var(--status-late-base)" stroke-width="4"/>
+      <rect x="150" y="26" width="52" height="44" rx="6" style="fill:var(--earth-timber)"/><rect x="155" y="31" width="42" height="34" rx="4" style="fill:var(--earth-soilBed)"/>
+      <rect x="147" y="23" width="58" height="50" rx="10" fill="none" style="stroke:var(--status-due-base)" stroke-width="4"/>
+      <rect x="218" y="26" width="52" height="44" rx="6" style="fill:var(--earth-timber)"/><rect x="223" y="31" width="42" height="34" rx="4" style="fill:var(--earth-soilBed)"/>
+      <rect x="215" y="23" width="58" height="50" rx="10" fill="none" style="stroke:var(--status-growth-base)" stroke-width="4"/>
+      <rect x="286" y="26" width="52" height="44" rx="6" style="fill:var(--earth-timber)"/><rect x="291" y="31" width="42" height="34" rx="4" style="fill:var(--earth-soilBed)"/>
+      <rect x="283" y="23" width="58" height="50" rx="10" fill="none" style="stroke:var(--status-rest-base)" stroke-width="4"/>
+    </svg>
+    <p class="caption">Cold, late, due, growth, rest. The base step of each status family, which is the step this system paints a shape with rather than writes a word in.</p>
+  </div>
+</div>
+<div class="scroller"><table class="data">
+  <thead><tr><th class="key">Measurement</th><th>Value</th><th>Why that one</th></tr></thead>
+  <tbody>
+    <tr><td class="key">Offset</td><td class="num">3dp</td><td>Outside the container&rsquo;s own edge, on every side, so the ring never eats into the soil or the plants standing in it.</td></tr>
+    <tr><td class="key">Weight</td><td class="num"><code class="inline">border.heavy</code></td><td>The weight this system gives a line that carries state. A hairline reads as a rim on the container and a meaningful line reads as part of the drawing.</td></tr>
+    <tr><td class="key">Radius</td><td class="num"><code class="inline">radius.sm</code></td><td>One step out from the container&rsquo;s own corner, so the two curves stay concentric at the offset above.</td></tr>
+    <tr><td class="key">Colour</td><td class="num"><code class="inline">status.*.base</code></td><td>The one hue of whatever the container is under the most pressure about. It is a status colour, so it is the one part of a scene that is repainted for the dark palette.</td></tr>
+  </tbody>
+</table></div>
+<div class="rule"><span class="rule-key">One ring per container, whatever it is asking</span>A container with more than one job open shows the one under the most pressure, in the order cold, late, due, growth, rest. The ring and the caption are one statement and a container cannot make two. A job about the whole space rather than about a plant rings nothing at all: it belongs to the space, and the cards below the picture already carry it.</div>
+<div class="rule rn"><span class="rule-key">React Native</span>A <code class="inline">Rect</code> with no fill inside the scene&rsquo;s own <code class="inline">Svg</code>, drawn after the container and its plants so it is never overlapped by a mature glyph. The stroke straddles the path in SVG, so a 3dp offset at <code class="inline">border.heavy</code> puts ink from 1dp to 5dp outside the container&rsquo;s edge, and the scene&rsquo;s gutter has to stay wider than that.</div>
+
+<h2 class="section">Changing how many there are, which is the one thing the picture cannot do</h2>
+<p class="lede">The captain settled it on 9 August 2026: <em>make groups interactive, so if you have 12 tomatoes, then the whole tomato group is interactive, and same with other groups</em>. Until 29 August 2026 no card drew that anywhere. <a href="component-inputs.html">The inputs card</a> drew the counting panel in a panel of its own and said nothing about where in the product it appears, and this card and <a href="garden-density.html">the density rules</a> both drew counts on a garden with no control on one, so a gardener could read how many tomatoes they had and never change it. This is that panel drawn in place. Nothing here is new: every piece is something the system already publishes, and the table under the drawing says which.</p>
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>07:42</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar"><div style="flex:1 1 auto;min-width:0"><div class="title">Back beds</div><div class="meta">Outdoors &middot; south &middot; 6 h sun</div></div></div>
+  <div class="scroll">
+    <div style="padding:0 12px"><svg viewBox="0 0 348 230" class="scene" style="display:block;width:100%" role="img" aria-label="South facing, 6 h sun">
+      <rect x="0" y="0" width="348" height="230" rx="14" style="fill:var(--earth-sky)"/>
+      <rect x="0" y="30" width="348" height="200" rx="14" style="fill:var(--earth-ground)"/>
+      <path d="M18 30a156 22 0 01312 0" fill="none" style="stroke:var(--earth-sunPath)" stroke-width="1.6" stroke-dasharray="4 4"/>
+      <circle cx="215.76" cy="16" r="7" style="fill:var(--earth-bloom)"/>
+      <rect x="12" y="44" width="156" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="19" y="51" width="142" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="26" y="69" width="62" height="62"/>
+      <use href="#g-seedling" x="92" y="69" width="62" height="62"/>
+      <rect x="180" y="44" width="156" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="187" y="51" width="142" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-sown" x="224" y="63" width="68" height="68"/>
+      <path d="M24 173h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="22" y="166" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="27" y="168" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="25.450000000000003" y="120.9" width="55.099999999999994" height="55.099999999999994"/>
+      <path d="M96 173h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="94" y="166" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="99" y="168" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="97.45" y="120.9" width="55.099999999999994" height="55.099999999999994"/>
+      <rect x="19" y="163" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+      <rect x="91" y="163" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+    </svg><div class="scenecap"><span>Bed one</span><span>Bed two</span><span>Porch step</span></div></div>
+    <div class="spacecar">
+      <button type="button" aria-current="true"><span class="thumb"><svg><use href="#th-bed"/></svg></span><b>Back beds</b><small>5 plants</small></button>
+      <button type="button"><span class="thumb"><svg><use href="#th-pots"/></svg></span><b>Porch step</b><small>2 pots</small></button>
+      <button type="button"><span class="thumb"><svg><use href="#th-sill"/></svg></span><b>Kitchen sill</b><small>2 plants</small></button>
+      <button type="button"><span class="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6v14.8M4.6 12h14.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><b style="color:var(--text-secondary)">Add a space</b></button>
+    </div>
+    <div style="padding:16px 20px 0">
+      <div class="card ruled cold">
+        <h5>Move the tomato seedlings under cover</h5>
+        <p>The two pots on the porch step. Frost on Thursday.</p>
+        <div class="statusline cold"><svg><use href="#i-frost"/></svg>Frost before Thursday</div>
+      </div>
+      <div style="display:flex;column-gap:8px;row-gap:24px;flex-wrap:wrap;margin-top:12px">
+        <button class="chip" type="button"><svg><use href="#i-leaf"/></svg>Lettuce 2</button>
+        <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Radish sown</button>
+        <button class="chip" type="button" aria-expanded="true"><svg><use href="#i-pot"/></svg>Tomato 2</button>
+      </div>
+    </div>
+    <div style="padding:16px 12px 8px">
+      <p style="margin:0 8px 4px;display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:15px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--text-muted)"><span>This space</span><span style="margin-left:auto;font-weight:400;letter-spacing:0;text-transform:none;font-size:13px">Two raised beds</span></p>
+      <button class="pickrow"><span><b>Something to eat</b><small>What this bed is for</small></span><span style="margin-left:auto;color:var(--text-muted)"><svg style="width:20px;height:20px"><use href="#i-right"/></svg></span></button>
+    </div>
+  </div><nav class="tabbar" aria-label="Main"><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Tasks</button><button type="button" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.2" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="12.8" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 5.2v6M15 12.8v6" stroke="currentColor" stroke-width="2"/></svg>Garden</button><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 5.6A2.4 2.4 0 016.8 3.2H19.6v14.4H6.8a2.4 2.4 0 00-2.4 2.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.4 20a2.4 2.4 0 012.4-2.4H19.6v3.2H6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Diary</button><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.9 20.2c.7-4 3.7-6.2 7.1-6.2s6.4 2.2 7.1 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>You</button></nav><div class="homebar"><i></i></div><div style="position:absolute;inset:0;background:var(--scrim-color);opacity:var(--scrim-opacity)"></div><div class="sheet up" style="position:absolute;left:0;right:0;bottom:0"><div class="grab"></div><h5 class="t-displayHeader" style="margin:0 0 4px">How many of them?</h5><p class="t-bodyMedium" style="color:var(--text-secondary);margin:0 0 16px">Tomato, in the two pots on the porch step.</p><div style="display:flex;align-items:center;gap:12px;padding-bottom:8px"><button class="btn-choice" type="button" aria-label="One fewer" style="width:56px;min-height:56px;flex:0 0 auto"><svg style="width:24px;height:24px"><use href="#i-minus"/></svg></button><span style="flex:1 1 auto;text-align:center"><span class="t-actionTitle">2</span><span class="t-bodyMedium" style="display:block;color:var(--text-secondary)">plants</span></span><button class="btn-choice" type="button" aria-label="One more" style="width:56px;min-height:56px;flex:0 0 auto"><svg style="width:24px;height:24px"><use href="#i-plus"/></svg></button></div></div></div></div></div>
+  <div style="flex:1 1 320px;min-width:280px">
+    <div class="scroller"><table class="data"><thead><tr><th class="key">Piece</th><th>What it is, and where it is published</th></tr></thead><tbody>
+      <tr><td class="key">The surface</td><td>A sheet. <a href="component-surfaces.html">The surfaces card</a> gives the sheet to a detail that should not lose its place, and says of this tab that a sheet keeps the space you are in named above it. The space is still drawn behind the scrim, so the count is changed with the bed in view.</td></tr>
+      <tr><td class="key">The way off it</td><td>The scrim, which is how every sheet in this product goes away. No close control, and no confirm control either: each press is the change, which is the choice screens&rsquo; own rule that one press is the whole act.</td></tr>
+      <tr><td class="key">The heading</td><td><em>How many of them?</em>, which is <a href="scenario-four-questions.html">setting up&rsquo;s</a> own question about a count, at <code class="inline">displayHeader</code>, whose stated use names a sheet&rsquo;s title. A second wording of a settled question would be two questions.</td></tr>
+      <tr><td class="key">The line under it</td><td>The crop and the container it stands in, at <code class="inline">bodyMedium</code>. It is there because the chips are one per planting rather than one per crop, so the heading alone does not say which group is being changed. It names the container whether or not the chip that opened it does, because the sheet is the surface the act happens on and states the whole of what is being changed. See the section below on what a chip carries.</td></tr>
+      <tr><td class="key">The field</td><td>The counting panel exactly as <a href="component-inputs.html">the inputs card</a> draws it: two 56dp targets with the value between them, <code class="inline">minus</code> and <code class="inline">plus</code>, each labelled, the number at <code class="inline">actionTitle</code> and the thing counted named under it at <code class="inline">bodyMedium</code>.</td></tr>
+      <tr><td class="key">The way in</td><td>The plant chip under the picture, which is the only per-group surface on this tab that can carry the touch floor. The rule below measures the alternatives.</td></tr>
+    </tbody></table></div>
+    <div class="rule"><span class="rule-key">The chip is the only place the target can go, and each alternative was measured</span>A plant inside the drawing cannot carry it: a shape inside an SVG takes no touch prop in this product, because it cannot carry the focus ring, and a glyph cell in a bed of twelve measures about 26dp on a 412dp screen. The caption lines under the picture cannot: they stack 4dp apart, and two 48dp targets 4dp apart break <a href="component-inputs.html">the inputs card&rsquo;s</a> own rule about the space between two independent targets. So it is the chip, and the chip is the whole of it: there is no second way in from the app bar, which <a href="component-controls.html">the controls card</a> permits an icon-only control on for back, close and camera and nothing else, ever.</div>
+    <div class="rule"><span class="rule-key">The chip stays 32dp and reaches to 48</span>It is drawn at <code class="inline">layout.labelChipHeight</code> whether it opens the field or not, because <a href="foundations-space-shape.html">the space and shape foundations</a> settle it for the whole product: 48 is the pressable area and not the drawn control, and every size in a screen drawing is the drawn size. A chip that opens something reaches 8dp past its own ink above and below. Reach at the sides is nought, because a chip is already far past the floor across and reach there would put two chips&rsquo; targets closer than the 8dp the same card puts between any two independent targets. Two rows of chips therefore stand <code class="inline">space.lg</code> apart rather than <code class="inline">touch.gap</code>, which is the 8 plus two reaches of 8, and the row above draws that gap. The reach itself is not drawn, for the reason the foundations card gives: a drawing cannot show an area with no ink in it.</div>
+    <div class="rule yes"><span class="rule-key">One chip per planting, and a chip names the one thing that tells it apart</span>A count lives on a planting, so a control acting on two plantings at once would have to decide which of them lost a plant, and no source says. The chips are therefore one per planting and uncapped, where they were merged per crop and capped at two while they were only statements. That is right about a control and it had a cost: two sowings of one crop at the same stage and the same count drew the same chip twice, and the allotment garden <a href="garden-scale.html">the ladder</a> describes holds fourteen chips of which ten repeat. <b>A chip states the crop and its count, and adds the one fact that tells it apart from any sibling chip of the same crop. Where it has no sibling it adds nothing</b>, which is most chips in most gardens, so the common case gains no noise. A sibling standing in a different container is told apart by that container&rsquo;s name, which is text the gardener wrote and the picture already draws underneath. A sibling standing in the same container is told apart by the sowing date, because inside one container the sowing is the only thing separating two successions. Neither fact is new vocabulary, which is the bar this system sets for an addition: both are already drawn on this screen. Raised 13 August 2026, settled by the captain 29 August 2026, and drawn in the section under this one.</div>
+    <div class="rule rn"><span class="rule-key">React Native</span>The chip is a <code class="inline">Pressable</code> like every other control in the app, so it carries the focus ring from the one place that draws it, and its reach is <code class="inline">hitSlop</code> rather than a bigger box. The sheet is the surface the tab already uses, and the field is the app&rsquo;s own counted field with nothing added: the sheet supplies the heading, the line under it and the scrim, and the field supplies the rest.</div>
+  </div>
+</div>
+<h2 class="section">Two of one crop, and the fact that tells them apart</h2>
+<p class="lede">The row above is a garden where every chip is the only one of its crop, and it is unchanged: a chip with no sibling carries nothing it did not carry on 13 August 2026. The case that had to be settled is the allotment <a href="garden-scale.html">the ladder</a> draws, where fourteen chips hold ten repeats. A row of identical controls is a row where a press is a guess, and this is what that row reads now.</p>
+<p class="chipbox-title">The ten repeats, as they were drawn</p>
+<div class="chipbox">
+  <div class="chiprow">
+    <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Squash sown</button>
+    <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Squash sown</button>
+    <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Squash sown</button>
+    <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Squash sown</button>
+    <button class="chip" type="button"><svg><use href="#i-leaf"/></svg>Radish 24</button>
+    <button class="chip" type="button"><svg><use href="#i-leaf"/></svg>Radish 24</button>
+    <button class="chip" type="button"><svg><use href="#i-leaf"/></svg>Strawberry 6</button>
+    <button class="chip" type="button"><svg><use href="#i-leaf"/></svg>Strawberry 6</button>
+    <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Bean sown</button>
+    <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Bean sown</button>
+  </div>
+</div>
+<p class="chipbox-title">The same ten, each naming what tells it apart</p>
+<div class="chipbox">
+  <div class="chiprow">
+    <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Squash sown 6 Apr</button>
+    <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Squash sown 8 Apr</button>
+    <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Squash sown 10 Apr</button>
+    <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Squash sown 13 Apr</button>
+    <button class="chip" type="button"><svg><use href="#i-leaf"/></svg>Radish 24 &middot; sown 23 Mar</button>
+    <button class="chip" type="button"><svg><use href="#i-leaf"/></svg>Radish 24 &middot; sown 6 Apr</button>
+    <button class="chip" type="button"><svg><use href="#i-leaf"/></svg>Strawberry 6 &middot; The strawberry row</button>
+    <button class="chip" type="button"><svg><use href="#i-leaf"/></svg>Strawberry 6 &middot; Pot by the shed</button>
+    <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Bean sown &middot; The bean trench</button>
+    <button class="chip" type="button"><svg><use href="#i-seed"/></svg>Bean sown &middot; Spare tray</button>
+  </div>
+</div>
+<p class="caption"><b>The ten repeats of the Allotment, before and after, drawn at the phone&rsquo;s own width.</b> Four trays of squash in the cold frame and two radish sowings in bed seven all share a container, so those six take the sowing date. The strawberries in the row and in the pot by the shed, and the beans in the trench and in the spare tray, stand in containers of their own, so those four take the container&rsquo;s name. The other four plantings in that garden have no sibling and are not drawn here, because nothing about them changes. Every container and every crop named is one <a href="garden-scale.html">the ladder</a> already gives that garden.</p>
+<div class="rule"><span class="rule-key">How the app decides, per chip and never per row</span>Two chips are siblings when they are two plantings of the same crop, and a row is one space&rsquo;s chips, so the test never reaches past the space the gardener is standing in. <b>The trigger is the sibling and not the collision.</b> Two chips of one crop reading different counts are told apart today and they still take the fact, because the count is the one thing on a chip that the chip exists to change: a name that appeared the moment somebody pressed minus and went away again when they pressed plus would be worse than the repeat it was added to fix. Where a chip shares its container with any sibling it takes the date, whatever else is true of it, because the container&rsquo;s name cannot separate those two and the sowing can. So a crop sown twice in one bed and once in another reads its two bed chips by date and its third by container name, and that row is read on two axes rather than one. That is the settled rule applied a chip at a time rather than a third rule beside it.</div>
+<div class="rule warn"><span class="rule-key">What is left over, and why nothing is invented to close it</span>Two plantings, one container, one sowing day. The count is already on the chip, so two such chips differ the moment their counts do, and what is genuinely left over is two plantings alike in every fact this product states about them: same crop, same container, same day, same number. <b>Those two read alike, and nothing is added to separate them.</b> Every candidate is a figure nobody wrote, whether it is an ordinal, a place in the row or an identifier, and the bar for an addition here is that the thing added is already drawn somewhere else. None of those is. It settles itself on the first press, because two plantings with one number between them are one press apart from carrying two, and until then either chip opens the count for its own planting and a gardener who meant the other one is changing a group that is the same in every stated respect.</div>
+<div class="rule"><span class="rule-key">The added fact takes the chip&rsquo;s own step and the chip&rsquo;s own ink, and both halves were measured</span>It is set after a middle dot with a space each side, which is the separator this product already draws in the app bar&rsquo;s meta line, on an index row and under a scene, and it is the same size, the same weight and the same ink as the crop name it follows. <b>There is no smaller step to take.</b> The chip is <code class="inline">counted</code> at 13.5 on 19 at weight 600, and <a href="foundations-type.html">the type foundations</a> publish nothing under it in sentence case: <code class="inline">label</code> at 13 and <code class="inline">labelSmall</code> at 12 are capitals by definition, and the one sentence-case step below 15, <code class="inline">legend</code>, is the window bar&rsquo;s and nothing else. A fact a gardener reads in order to press the right control is not a candidate for the smallest thing on the screen in any case. <b>And there is no lighter ink to take.</b> The only ink under the chip&rsquo;s own is <code class="inline">text.muted</code>, and on <code class="inline">bg.sunken</code> the sunlight results publish that pair as large text: it measures 4.79:1 in the light palette and 5.28:1 in the dark, and 2.37 and 2.58 at each palette&rsquo;s own gate, which is bright overcast for light and open shade for dark. All four sit under the 7:1 and the 2.6 this system asks of body text. So the lighter ink is one the system has already sized for large text, and the fact is drawn at the smallest sentence-case step the scale has, which is the opposite of large text. Setting the fact lighter than the crop name would put the half a gardener has to read below the half they do not. <b>The chip&rsquo;s own pair is not among the twenty-seven measured, and it is worth saying what it reads.</b> <code class="inline">text.secondary</code> on <code class="inline">bg.sunken</code> measures 6.64:1 in the light palette and 9.49:1 in the dark, and 2.63 and 4.13 at each palette&rsquo;s own gate, computed on the published model rather than published with it. Every <code class="inline">text.secondary</code> pair that is published carries the body floor, and against that floor this one clears the gate figure of 2.6 in both palettes and sits 0.36 under the 7:1 in light. That is true of every chip this system already draws rather than of the fact added to one, so it is recorded here and changed nowhere.</div>
+<div class="rule"><span class="rule-key">Where the chip&rsquo;s own word is the one the fact completes, the fact finishes that word</span>A chip states a count where there is something to count and a state word where there is not, so a tray that has been sown reads <em>Squash sown</em>. Adding the date after a dot would give <em>Squash sown &middot; sown 6 Apr</em>, which says the same word twice, so the date finishes the word the chip already has and the chip reads <em>Squash sown 6 Apr</em>. A chip carrying a count has no such word, so it takes the dot and the date needs one of its own: <em>Radish 24 &middot; sown 23 Mar</em>. The word is needed, because a bare date beside a container on this tab already means the next day that container wants something, which is the opposite of what a sowing date says. A container&rsquo;s name never joins a word this way and always takes the dot, and its capital is the gardener&rsquo;s own rather than this product&rsquo;s.</div>
+<div class="rule"><span class="rule-key">The chip gets wider, never shorter, and the target does not move</span>Measured at the phone&rsquo;s 412dp, where the row has 372 of track, and on the face a handset draws rather than this page&rsquo;s own. The widest of the ten was <b>132.58dp</b> before and is <b>256.22dp</b> after, both read off this card&rsquo;s own chips in the pinned Roboto at the <code class="inline">counted</code> step&rsquo;s own weight of 600. They read 132.50 and 252.73 until 31 August 2026, which is the same two strings in the same face at weight 400: the face was pinned and the weight was not, which is the trap the pill table above already names. Neither correction changes what the row does. The fill, the radius, the 12dp of padding at each end and the 8dp of reach above and below are all untouched, and <code class="inline">.chip</code> is a <code class="inline">min-height</code> of 32 rather than a height, so a chip that needs more room takes it downward from a floor it already clears. Two rows stand <code class="inline">space.lg</code> apart whatever is in them, which leaves the 8dp <a href="foundations-space-shape.html">the space foundations</a> ask between two independent targets. <b>One chip the vocabulary allows takes a second line, and it is drawn rather than truncated.</b> The worst this vocabulary can make is a fifteen character crop name, a count, and the 28 characters <a href="component-naming.html">the naming card</a> caps a container label at, which is <em>French marigold 24 &middot; Pot by the shed, spare trays</em>: French marigold is the longest name in the curated catalogue and that label is the cap exactly. In ordinary garden words that is <b>347.28dp</b> and stands on one line. In capitals, which a gardener may perfectly well type and which is the case that cap was derived at, the crop name is this product&rsquo;s own copy and only the label goes up, so it wants <b>382.78dp</b> and the row is 372, so it wraps to two lines and stands 38dp tall. Both are the pinned Roboto at weight 600, re-measured 31 August 2026 against the published 348.11 and 386.95, which named no string and so could not be reproduced; the string is named here so the next reader can. Nothing is shortened, because a crop name or a gardener&rsquo;s own label cut in half is an abbreviation nobody wrote, and <a href="foundations-type.html">the type foundations</a> build every row to grow rather than fixing its height. What does move is how many chips stand on one line: these ten took five lines before and take eight lines after. <b>Reaching a group on a space with many of them is an open question of its own</b>, raised by the row growing rather than by this rule, and it is left where it was raised.</div>
+<div class="rule was"><span class="rule-key">Two shapes were rejected, and they stay rejected</span><b>Merging the label and splitting the target</b>, so that one chip states the crop and opens a list of its groups, is refused on two counts: it needs a second surface this system does not draw, and it puts a list between the gardener and a count that is one press away today. <b>Leaving the repeats</b> and reading the row as a list rather than as a summary is refused because a row of identical controls is a row where a press is a guess. The two facts that were taken are taken together rather than one of them, because neither alone separates every pair: a container&rsquo;s name cannot separate two successions in one bed, and a sowing date is the wrong thing to read across two beds sown on one morning.</div>
+
+<h2 class="section">Indoors is genuinely different, not a relabelled outdoors</h2>
+<p class="lede">The vision ships indoor spaces in the first release, and indoor is not outdoor with the weather switched off. Three things had to be drawn rather than labelled.</p>
+<div class="grid two">
+  <div class="panel"><p class="panel-title">Outdoors &middot; back beds</p><div><svg viewBox="0 0 348 230" class="scene" style="display:block;width:100%" role="img" aria-label="South facing, 6 h sun">
+      <rect x="0" y="0" width="348" height="230" rx="14" style="fill:var(--earth-sky)"/>
+      <rect x="0" y="30" width="348" height="200" rx="14" style="fill:var(--earth-ground)"/>
+      <path d="M18 30a156 22 0 01312 0" fill="none" style="stroke:var(--earth-sunPath)" stroke-width="1.6" stroke-dasharray="4 4"/>
+      <circle cx="215.76" cy="16" r="7" style="fill:var(--earth-bloom)"/>
+      <rect x="12" y="44" width="156" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="19" y="51" width="142" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="26" y="69" width="62" height="62"/>
+      <use href="#g-seedling" x="92" y="69" width="62" height="62"/>
+      <rect x="180" y="44" width="156" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="187" y="51" width="142" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-sown" x="224" y="63" width="68" height="68"/>
+      <path d="M24 173h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="22" y="166" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="27" y="168" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="25.450000000000003" y="120.9" width="55.099999999999994" height="55.099999999999994"/>
+      <path d="M96 173h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="94" y="166" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="99" y="168" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="97.45" y="120.9" width="55.099999999999994" height="55.099999999999994"/>
+      <rect x="19" y="163" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+      <rect x="91" y="163" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+    </svg><div class="scenecap"><span>Bed one</span><span>Bed two</span><span>Porch step</span></div></div>
+    <ul style="margin:8px 0 0;padding-left:18px;font-size:14.5px;line-height:1.6;color:var(--text-secondary)">
+      <li>Sky band and a dashed sun path across it, drawn for the space's aspect.</li>
+      <li>Earth ground. Beds and open ground are available containers.</li>
+      <li>Weather layer is live: rain, frost and wet soil all render here.</li>
+    </ul>
+  </div>
+  <div class="panel"><p class="panel-title">Indoors &middot; kitchen sill</p><div><svg viewBox="0 0 348 230" class="scene" style="display:block;width:100%" role="img" aria-label="East window, morning sun">
+      <rect x="0" y="0" width="348" height="230" rx="14" style="fill:var(--earth-wall)"/>
+      <rect x="26" y="12" width="296" height="120" rx="4" style="fill:var(--earth-glass);stroke:var(--earth-glazingBar)" stroke-width="3"/>
+      <path d="M174 12v120M26 72h296" style="stroke:var(--earth-glazingBar)" stroke-width="3"/>
+      <path d="M26 132l30 26h236l30-26z" fill="#F6EFDD" opacity=".85"/>
+      <rect x="8" y="132" width="332" height="9" rx="3" style="fill:var(--earth-stone)"/>
+      <path d="M30 159h56l-7.359999999999999 43a4 4 0 01-4 3h-33.28a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="28" y="152" width="60" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="33" y="154" width="50" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="31.400000000000002" y="108.80000000000001" width="53.199999999999996" height="53.199999999999996"/>
+      <path d="M104 159h56l-7.359999999999999 43a4 4 0 01-4 3h-33.28a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="102" y="152" width="60" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="107" y="154" width="50" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-herb-mature" x="105.4" y="108.80000000000001" width="53.199999999999996" height="53.199999999999996"/>
+      <g opacity="0.45"><path d="M190 165h52l-7.12 37a4 4 0 01-4 3h-29.759999999999998a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="188" y="158" width="56" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="193" y="160" width="46" height="4" rx="2" style="fill:var(--earth-soilBed)"/><path d="M258 165h52l-7.12 37a4 4 0 01-4 3h-29.759999999999998a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="256" y="158" width="56" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="261" y="160" width="46" height="4" rx="2" style="fill:var(--earth-soilBed)"/></g>
+    </svg><div class="scenecap"><span>2 pots free</span></div></div>
+    <ul style="margin:8px 0 0;padding-left:18px;font-size:14.5px;line-height:1.6;color:var(--text-secondary)">
+      <li>No sky. Light comes from one rectangle the user can point at, which is also how they told us the aspect.</li>
+      <li>The ground is a sill. Only pots and trays are offered.</li>
+      <li>No weather layer at all, because <code class="inline">exposure = indoor</code> means no rule that reads a forecast ever fires.</li>
+    </ul>
+  </div>
+</div>
+<div class="rule warn"><span class="rule-key">A greenhouse is drawn as outdoors with the rain removed</span>The build plan implements greenhouse as outdoor with a frost offset and rain suppressed, because a real greenhouse thermal model needs data nobody has. The drawing follows the same honesty: a greenhouse gets the sky band with a glass frame over it, and never gets a rain layer.</div>
+
+<h2 class="section">Empty, which is where every space starts</h2>
+<div class="grid two">
+  <div class="panel"><p class="panel-title">A new outdoor space</p>
+    <svg viewBox="0 0 348 170" class="scene" style="display:block;width:100%" role="img" aria-label="South facing, 6 h sun">
+      <rect x="0" y="0" width="348" height="170" rx="14" style="fill:var(--earth-sky)"/>
+      <rect x="0" y="30" width="348" height="140" rx="14" style="fill:var(--earth-ground)"/>
+      <path d="M18 30a156 22 0 01312 0" fill="none" style="stroke:var(--earth-sunPath)" stroke-width="1.6" stroke-dasharray="4 4"/>
+      <circle cx="215.76" cy="16" r="7" style="fill:var(--earth-bloom)"/>
+      <rect x="12" y="44" width="324" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="19" y="51" width="310" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+    </svg>
+    <div class="scenecap"><span>One raised bed</span></div>
+    <p class="caption">The bed is drawn before anything is in it. The empty state of this product is a <b>place</b>, not an illustration of a place, and that is what makes the first planting feel like it went somewhere.</p>
+  </div>
+  <div class="panel"><p class="panel-title">The rule</p>
+    <div class="rule"><span class="rule-key">No empty-state illustration</span>A generic drawing of a watering can with the words "nothing here yet" is the thing this product must not do. The space itself is the empty state. It is already the user&rsquo;s, it is already the right shape, and the only thing missing is a plant.</div>
+  </div>
+</div>
+
+<h2 class="section">Adding a second space is six steps, not seven</h2>
+<p class="lede">&ldquo;Add a space&rdquo; sits in the row under the plot: on its own at one space, and last in the carousel from two. It opens the same flow <a href="scenario-onboarding.html">onboarding</a> runs, with everything that belongs to the account already answered. A gardener who has used this product for a season should never be asked their own postcode again.</p>
+
+<div class="grid two">
+  <div class="panel"><p class="panel-title">One space: the row is the add card</p>
+    <div class="canvas-ground"><div class="spacecar">
+      <button type="button"><span class="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6v14.8M4.6 12h14.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><b style="color:var(--text-secondary)">Add a space</b></button>
+    </div></div>
+    <p class="caption">The add card on its own, in the slot the carousel fills later. No card is drawn for the space itself, because it is already the whole screen above this row and <a href="garden-scale.html">the ladder</a> rules that furniture out. The card keeps its derived width rather than stretching to fill the row, so the row a gardener learns at one space is the row they keep at four.</p>
+  </div>
+  <div class="panel"><p class="panel-title">Two spaces and up: the carousel</p>
+    <div class="canvas-ground"><div class="spacecar">
+      <button type="button" aria-current="true"><span class="thumb"><svg><use href="#th-bed"/></svg></span><b>Back beds</b><small>5 plants</small></button>
+      <button type="button"><span class="thumb"><svg><use href="#th-pots"/></svg></span><b>Porch step</b><small>2 pots</small></button>
+      <button type="button"><span class="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6v14.8M4.6 12h14.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><b style="color:var(--text-secondary)">Add a space</b></button>
+    </div></div>
+    <p class="caption">The same row once there is something to switch between, with the add card still last. Nothing about the add card changes when the second space arrives.</p>
+  </div>
+</div>
+<div class="rule"><span class="rule-key">The row is drawn from one space, and it is the whole of the way in on this surface</span>Settled 13 August 2026. A gardener who has just finished setting up has exactly one space, so a way in that begins at two is no way in at all. The row is therefore drawn from one space up, holding the add card by itself until there is a second space to switch to. This is the system&rsquo;s own card in the system&rsquo;s own slot: no new component, and no second way in from <a href="component-surfaces.html">You</a>, which would contradict the rule below about where the count is set.</div>
+<div class="rule was"><span class="rule-key">This rule used to say the row is drawn at every count, and the row stops at three</span>Corrected 22 August 2026. <a href="garden-scale.html">The ladder</a> replaces the plot and the row under it with the garden index at four spaces, so &ldquo;every count&rdquo; was only ever true of the counts this card draws. The app read the sentence as written: the add card lived in that row and nowhere else, so a garden that reached four spaces could never reach five, and the six steps went on working with nothing on the phone able to reach them. The way in on the index is the outlined control at the foot of its list, which <a href="garden-scale.html">the ladder</a> settles and draws. Nothing on this surface changes; the sentence above now says which surface it is speaking for.</div>
+<div class="scroller"><table class="data">
+  <thead><tr><th class="key">Question</th><th>Second space</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td class="key">Where you live</td><td><span class="stamp quiet">Carried over</span></td><td>Account level. One gardener, one place, and it is editable in <em>You</em> for the gardener who moves.</td></tr>
+    <tr><td class="key">Where you grow</td><td><span class="stamp ok">Asked</span></td><td>A greenhouse behind the same house is a different space with a different task model. It cannot be inherited from the first one.</td></tr>
+    <tr><td class="key">The space</td><td><span class="stamp ok">Asked</span></td><td>Size, and what containers are already in it. Bands or a photograph, never a typed number.</td></tr>
+    <tr><td class="key">Which way it faces</td><td><span class="stamp ok">Asked</span></td><td>Two beds in one garden routinely face differently, and this is the input the whole sun model rests on.</td></tr>
+    <tr><td class="key">What it is for</td><td><span class="stamp ok">Asked</span></td><td>Space level. The shortlist it decides is computed for this space, so handing the new bed the last bed&rsquo;s answer would be answering it for the gardener. Changed on the space afterwards, below.</td></tr>
+    <tr><td class="key">How much time</td><td><span class="stamp quiet">Carried over</span></td><td>Account level, and the reason it must be: time is a budget across the whole garden. Asking per space would let two spaces each claim an hour a week from a gardener who has one.</td></tr>
+    <tr><td class="key">What to grow</td><td><span class="stamp ok">Asked</span></td><td>The shortlist is computed for this space, so it is a different shortlist. Nothing is pre-ticked here either.</td></tr>
+    <tr><td class="key">Name it</td><td><span class="stamp ok">Asked</span></td><td>Its own step this time, rather than folded into the confirmation. With one space a name is a label; with two it is how the gardener tells their spaces apart in the carousel and how tasks say where to go.</td></tr>
+  </tbody>
+</table></div>
+<p class="caption">Six asked, two carried over. Units are carried over as well, from the same account settings, so the second space is measured in whatever the first one was.</p>
+<div class="rule"><span class="rule-key">Nothing is asked twice, and that is a rule about the data model</span>The two carried-over answers are account level because they describe the gardener, and the six asked are space level because they describe a place. That split is what makes the subset a subset rather than a shortened questionnaire, and it is the same split that decides where each answer is edited later: a space question is changed on the space, an account question is changed in <a href="component-surfaces.html">You</a>.</div>
+<div class="rule warn"><span class="rule-key">What it is for moved from carried over to asked, and this is why</span>It was listed as account level here, on the reading that food or flowers is a fact about the gardener rather than about a bed. It is not, and three things say so. It is stored on the space; the shortlist it decides is computed for that space; and <a href="scenario-onboarding.html">setting up</a> states that purpose has no skip, because a shortlist assembled without it is the agent guessing at the one thing it was told never to guess at. Handing a new bed the last bed&rsquo;s answer is that guess. So the second space is asked, and the answer is changed on the space rather than in <a href="component-surfaces.html">You</a>.</div>
+<div class="rule warn"><span class="rule-key">The row under the plot is where this starts, so it is where the count is set</span>&ldquo;Add a space&rdquo; must not look like a heavier commitment than it is. The flow behind it is six screens, and saying so on the first of them is worth more than any reassurance about how quick it will be.</div>
+
+<div class="rule"><span class="rule-key">The row is in the flow, and it is not a pinned foot</span>Settled 31 August 2026. This card has said twice that the row is <em>directly under the plot</em> and <em>the row under the plot</em>, and all three frames above draw it inside the scroller, so the drawing and the words already agreed. What was missing was the measurement that decides it. In the repository&rsquo;s own pinned Roboto the whole row stands above the fold at both supported widths with nothing scrolled: at 412 it is 131.44dp tall and runs from 339.42 to 470.86 in a 579dp window, leaving 108.14 under it, and at 360 it is 122.33 tall and runs from 305.06 to 427.39, leaving 151.61. <b>A gardener never has to scroll to reach it</b>, on either width, in any of the frames this card draws.</div>
+
+<div class="rule"><span class="rule-key">The precedent for pinning turns on reachability, and reachability is not at issue here</span><a href="scenario-onboarding.html">Setting up</a> pins the control that ends a step, and the reason it gives is that the control is the one thing on the screen a gardener has to be able to reach and that not finding it costs them the whole flow. That is a measured claim there: its step 7 is 1020 of content in 643 of window, and the control sits at 940, which is 297 below the fold. Neither half of it is true of this row. It is above the fold at rest, and a gardener who never finds it still has their garden, their plan and every other space they already described. <b>A pin is for a control the surface cannot otherwise deliver, and this surface delivers this one.</b></div>
+
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>07:42</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar"><div style="flex:1 1 auto;min-width:0"><div class="title">Back beds</div><div class="meta">Outdoors &middot; south &middot; 6 h sun</div></div></div>
+  <div class="scroll">
+    <div style="padding:0 12px"><svg viewBox="0 0 348 230" class="scene" style="display:block;width:100%" role="img" aria-label="South facing, 6 h sun">
+      <rect x="0" y="0" width="348" height="230" rx="14" style="fill:var(--earth-sky)"/>
+      <rect x="0" y="30" width="348" height="200" rx="14" style="fill:var(--earth-ground)"/>
+      <path d="M18 30a156 22 0 01312 0" fill="none" style="stroke:var(--earth-sunPath)" stroke-width="1.6" stroke-dasharray="4 4"/>
+      <circle cx="215.76" cy="16" r="7" style="fill:var(--earth-bloom)"/>
+      <rect x="12" y="44" width="156" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="19" y="51" width="142" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="26" y="69" width="62" height="62"/>
+      <use href="#g-seedling" x="92" y="69" width="62" height="62"/>
+      <rect x="180" y="44" width="156" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="187" y="51" width="142" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-sown" x="224" y="63" width="68" height="68"/>
+      <path d="M24 173h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="22" y="166" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="27" y="168" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="25.450000000000003" y="120.9" width="55.099999999999994" height="55.099999999999994"/>
+      <path d="M96 173h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="94" y="166" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="99" y="168" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="97.45" y="120.9" width="55.099999999999994" height="55.099999999999994"/>
+      <rect x="19" y="163" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+      <rect x="91" y="163" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+    </svg><div class="scenecap"><span>Bed one</span><span>Bed two</span><span>Porch step</span></div></div>
+    <div class="spacecar">
+      <button type="button" aria-current="true"><span class="thumb"><svg><use href="#th-bed"/></svg></span><b>Back beds</b><small>5 plants</small></button>
+      <button type="button"><span class="thumb"><svg><use href="#th-pots"/></svg></span><b>Porch step</b><small>2 pots</small></button>
+      <button type="button"><span class="thumb"><svg><use href="#th-sill"/></svg></span><b>Kitchen sill</b><small>2 plants</small></button>
+      <button type="button"><span class="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6v14.8M4.6 12h14.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><b style="color:var(--text-secondary)">Add a space</b></button>
+    </div>
+    <div style="padding:16px 20px 0">
+      <div class="card ruled cold">
+        <h5>Move the tomato seedlings under cover</h5>
+        <p>The two pots on the porch step. Frost on Thursday.</p>
+        <div class="statusline cold"><svg><use href="#i-frost"/></svg>Frost before Thursday</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <span class="chip"><svg><use href="#i-leaf"/></svg>Lettuce 2</span>
+        <span class="chip"><svg><use href="#i-seed"/></svg>Radish sown</span>
+        <span class="chip"><svg><use href="#i-pot"/></svg>Tomato 2</span>
+      </div>
+    </div>
+    <div style="padding:16px 12px 8px">
+      <p style="margin:0 8px 4px;display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:15px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--text-muted)"><span>This space</span><span style="margin-left:auto;font-weight:400;letter-spacing:0;text-transform:none;font-size:13px">Two raised beds</span></p>
+      <button class="pickrow"><span><b>Something to eat</b><small>What this bed is for</small></span><span style="margin-left:auto;color:var(--text-muted)"><svg style="width:20px;height:20px"><use href="#i-right"/></svg></span></button>
+    </div>
+  </div><nav class="tabbar" aria-label="Main"><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Tasks</button><button type="button" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.2" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="12.8" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 5.2v6M15 12.8v6" stroke="currentColor" stroke-width="2"/></svg>Garden</button><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 5.6A2.4 2.4 0 016.8 3.2H19.6v14.4H6.8a2.4 2.4 0 00-2.4 2.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.4 20a2.4 2.4 0 012.4-2.4H19.6v3.2H6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Diary</button><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.9 20.2c.7-4 3.7-6.2 7.1-6.2s6.4 2.2 7.1 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>You</button></nav><div class="homebar"><i></i></div></div></div></div>
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>07:42</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar"><div style="flex:1 1 auto;min-width:0"><div class="title">Back beds</div><div class="meta">Outdoors &middot; south &middot; 6 h sun</div></div></div>
+  <div class="scroll">
+    <div style="padding:0 12px"><svg viewBox="0 0 348 230" class="scene" style="display:block;width:100%" role="img" aria-label="South facing, 6 h sun">
+      <rect x="0" y="0" width="348" height="230" rx="14" style="fill:var(--earth-sky)"/>
+      <rect x="0" y="30" width="348" height="200" rx="14" style="fill:var(--earth-ground)"/>
+      <path d="M18 30a156 22 0 01312 0" fill="none" style="stroke:var(--earth-sunPath)" stroke-width="1.6" stroke-dasharray="4 4"/>
+      <circle cx="215.76" cy="16" r="7" style="fill:var(--earth-bloom)"/>
+      <rect x="12" y="44" width="156" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="19" y="51" width="142" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="26" y="69" width="62" height="62"/>
+      <use href="#g-seedling" x="92" y="69" width="62" height="62"/>
+      <rect x="180" y="44" width="156" height="96" rx="8" style="fill:var(--earth-timber)"/>
+      <rect x="187" y="51" width="142" height="82" rx="5" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-sown" x="224" y="63" width="68" height="68"/>
+      <path d="M24 173h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="22" y="166" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="27" y="168" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="25.450000000000003" y="120.9" width="55.099999999999994" height="55.099999999999994"/>
+      <path d="M96 173h58l-7.48 45a4 4 0 01-4 3h-35.04a4 4 0 01-4-3z" style="fill:var(--earth-terracotta)"/>
+      <rect x="94" y="166" width="62" height="7" rx="3" style="fill:var(--earth-soilRim)"/>
+      <rect x="99" y="168" width="52" height="4" rx="2" style="fill:var(--earth-soilBed)"/>
+      <use href="#g-seedling" x="97.45" y="120.9" width="55.099999999999994" height="55.099999999999994"/>
+      <rect x="19" y="163" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+      <rect x="91" y="163" width="68" height="61" rx="10" fill="none" style="stroke:var(--status-cold-base)" stroke-width="4"/>
+    </svg><div class="scenecap"><span>Bed one</span><span>Bed two</span><span>Porch step</span></div></div>
+    <div style="padding:16px 20px 0">
+      <div class="card ruled cold">
+        <h5>Move the tomato seedlings under cover</h5>
+        <p>The two pots on the porch step. Frost on Thursday.</p>
+        <div class="statusline cold"><svg><use href="#i-frost"/></svg>Frost before Thursday</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <span class="chip"><svg><use href="#i-leaf"/></svg>Lettuce 2</span>
+        <span class="chip"><svg><use href="#i-seed"/></svg>Radish sown</span>
+        <span class="chip"><svg><use href="#i-pot"/></svg>Tomato 2</span>
+      </div>
+    </div>
+    <div style="padding:16px 12px 8px">
+      <p style="margin:0 8px 4px;display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:15px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--text-muted)"><span>This space</span><span style="margin-left:auto;font-weight:400;letter-spacing:0;text-transform:none;font-size:13px">Two raised beds</span></p>
+      <button class="pickrow"><span><b>Something to eat</b><small>What this bed is for</small></span><span style="margin-left:auto;color:var(--text-muted)"><svg style="width:20px;height:20px"><use href="#i-right"/></svg></span></button>
+    </div>
+  </div>
+    <div class="spacecar" style="flex:0 0 auto;border-bottom:0;border-top:1px solid var(--border-hairline)">
+      <button type="button" aria-current="true"><span class="thumb"><svg><use href="#th-bed"/></svg></span><b>Back beds</b><small>5 plants</small></button>
+      <button type="button"><span class="thumb"><svg><use href="#th-pots"/></svg></span><b>Porch step</b><small>2 pots</small></button>
+      <button type="button"><span class="thumb"><svg><use href="#th-sill"/></svg></span><b>Kitchen sill</b><small>2 plants</small></button>
+      <button type="button"><span class="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6v14.8M4.6 12h14.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><b style="color:var(--text-secondary)">Add a space</b></button>
+    </div>
+<nav class="tabbar" aria-label="Main"><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 6.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Tasks</button><button type="button" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.2" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="12.8" width="18" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 5.2v6M15 12.8v6" stroke="currentColor" stroke-width="2"/></svg>Garden</button><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 5.6A2.4 2.4 0 016.8 3.2H19.6v14.4H6.8a2.4 2.4 0 00-2.4 2.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.4 20a2.4 2.4 0 012.4-2.4H19.6v3.2H6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Diary</button><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.9 20.2c.7-4 3.7-6.2 7.1-6.2s6.4 2.2 7.1 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>You</button></nav><div class="homebar"><i></i></div></div></div></div>
+</div>
+<div class="grid two">
+  <p class="caption"><b>In the flow, which is what this card draws.</b> The row scrolls with the plot it belongs to. The plot gets the whole window above the tab bar, and the boundary the row draws is on its own bottom edge, because what it separates itself from is the content below it.</p>
+  <p class="caption"><b>Pinned, which is the option not taken.</b> The same markup with the row moved out of the scroller to sit between it and the tab bar. Two things change and neither is free: the plot loses 131.44dp of the 579dp window at 412 and 122.33 of it at 360, permanently, so this frame has 448dp of scroller where the one beside it has 579, and the row&rsquo;s hairline has to move from its bottom edge to its top, because a pinned row separates itself from what is above it instead.</p>
+</div>
+
+<div class="rule warn"><span class="rule-key">What pinning would cost, stated rather than implied</span>131.44dp of 579 at 412 is 22.70 per cent of the window, and 122.33 of 579 at 360 is 21.13 per cent. It is spent on every garden screen, on every space, for the whole life of the app, to reach a control that is already on the screen. The plot is a fixed 348 by 230 box that fills the width it is given, so what the pin takes comes out of what is drawn under it: the task card, the chips and the one answer at the foot. <b>A permanent fifth of the window is not a rounding error and there is no measured problem it solves.</b></div>
+
+<div class="rule warn"><span class="rule-key">A pinned row needs a third change that moving it does not imply</span><code class="inline">.spacecar</code> declares no <code class="inline">flex</code> of its own, because it has never been a direct child of a screen. Every element that really is pinned in this system declares <code class="inline">flex: 0 0 auto</code>, and the status bar, the bar, the tab bar and the home bar all do. Dropped into the screen&rsquo;s flex column without it, the row is shrunk along with everything else the column has to fit: drawn that way on 31 August 2026 it came out 105.05dp against its own 131.44, which is 26.39 of its own height, and the drawn cards inside it were clipped. The frame above carries the declaration so that it draws the option honestly. <b>Three changes, then, and not one</b>, which is itself part of the answer: a construction that needs the element moved, its boundary flipped and its flex declared is a construction being fought rather than followed.</div>
+
+<div class="rule warn"><span class="rule-key">The app pins it, and it moved the hairline to do so</span>Measured on 31 August 2026 against <code class="inline">apps/app/src/screens/garden-screen.tsx</code>: the carousel is a sibling of the scroller rather than a child of it, so it is a pinned foot, and its container draws <code class="inline">borderTopWidth</code> where this card draws a bottom border. Both halves follow from the one construction, which is why they are one finding and not two. The label wrap the row was reported for is a separate thing and is already answered: the app raised its name to two lines on 20 August 2026, and the reason recorded beside it, that not one of this card&rsquo;s four names wraps, is true at 412 and false at 360, where <em>Add a space</em> is the one name that does. The app is right and the reason it wrote down is not.</div>
+
+<h2 class="section">Three strings this flow needs that no card wrote</h2>
+<p class="lede">Each is built out of vocabulary the system already publishes rather than written fresh. Raised 13 August 2026, building the flow, and all three are settled: the first two on the day they were raised, and the plan-moved line on 14 August 2026. The last of the three gained a second slot on 17 August 2026, when <a href="scenario-add-planting.html">adding a plant</a> reached the same strip.</p>
+<div class="scroller"><table class="data">
+  <thead><tr><th class="key">String</th><th>Where it is</th><th>What it is built from</th></tr></thead>
+  <tbody>
+    <tr><td class="key">Add this space</td><td>The control on the last step, which closes the flow.</td><td>The card that opens the flow says <em>Add a space</em>, and no card wrote the one that closes it. <em>This</em> is the word this card already keeps for one particular space, which is why the purpose question below reads <em>What is this bed for?</em> and the row over it reads <em>This space</em>.</td></tr>
+    <tr><td class="key">Adding it&hellip;</td><td>The same control while the space is written and the plan rebuilt.</td><td>The label is the state, which is the rule every other working control in this flow follows. <a href="component-states.html">The states card</a> gives this product no spinner, and <a href="component-controls.html">a control mid-act</a> draws its working state rather than greying out.</td></tr>
+    <tr><td class="key">The plan-moved line</td><td>The quiet strip on the day after a space or a plant is added.</td><td><a href="voice-rules.html">The voice rules</a>: the agent&rsquo;s own <em>I</em>, the action first and the reason behind it, and a number rather than an adjective. <a href="voice-confirmation.html">Confirmation</a> on a consequence the gardener can see.</td></tr>
+  </tbody>
+</table></div>
+<div class="rule"><span class="rule-key">The plan-moved line is settled, and this card owns the wording</span>It reads: <em>I have moved three jobs to fit your new space in. Your week is shared across the whole garden.</em> It exists because of the decision of 12 August 2026, that adding a space re-plans from today across every space under the one shared weekly budget. Work already promised can move, and the gardener has to be told rather than have their plan quietly rewritten. No card had written that sentence, because no card had that decision in front of it, so it was raised here as a proposal on 13 August 2026 and the captain took it as written on 14 August 2026. It is the system&rsquo;s wording now rather than one card&rsquo;s suggestion, and the app draws this sentence and no other. The number is counted, not written: <em>three</em> is the specimen, and one job reads <em>one job</em>.</div>
+<div class="rule"><span class="rule-key">The noun is a slot on the same terms, settled 17 August 2026</span><a href="scenario-add-planting.html">Adding a plant</a> re-plans the same way, from today, across the whole garden, under the one shared weekly budget, so it is the same event and it says the same line. The captain settled the one word that has to move: the noun joins the number as a counted slot in the sentence above. <b>One sentence, not two.</b> A second sentence written for plants would be two wordings of one settled line, and saying nothing after a re-plan is ruled out by the decision of 12 August 2026. The slot is filled by what was added and counted the way the jobs are, so a gardener who ticked two crops in one pass reads <em>your new plants</em>. Nothing else in the line moves: same opening, same second sentence, same hue and mark on the strip, and the same once and then never.</div>
+<div class="grid two">
+  <div class="panel"><p class="panel-title">The noun reading <em>space</em></p>
+    <div class="weatherband rest"><svg><use href="#i-clock"/></svg><span>I have moved three jobs to fit your new space in. Your week is shared across the whole garden.</span></div>
+    <p class="caption">A space was added, so the slot reads <em>space</em>. This is the sentence the captain took on 14 August 2026, unchanged.</p>
+  </div>
+  <div class="panel"><p class="panel-title">The noun reading <em>plant</em></p>
+    <div class="weatherband rest"><svg><use href="#i-clock"/></svg><span>I have moved two jobs to fit your new plant in. Your week is shared across the whole garden.</span></div>
+    <p class="caption">A plant was added, so the slot reads <em>plant</em>, and the jobs are counted for this plan rather than carried over, which is why the specimen reads two. Two crops ticked in one pass read <em>plants</em>.</p>
+  </div>
+</div>
+<div class="rule"><span class="rule-key">Three shorter forms were considered, and they stay rejected</span>Dropping the second sentence obeys every voice rule and is the shortest form, but it leaves the gardener a consequence with no cause, when the shared week is the whole reason the jobs moved. Naming the space is warmer, and the gardener has just typed that name, but it puts free text into a line no cap can hold, which is why no headline in this product carries one. <em>Three jobs have moved</em> is passive and hides the agent behind the plan, which is what <a href="voice-rules.html">the voice rules</a> give the agent its own <em>I</em> to prevent.</div>
+
+<div class="rule"><span class="rule-key">The six steps are drawn on their own card</span><a href="scenario-add-space.html">Adding a space</a> draws every one of them with the six-step count under it, draws the three states of the control that closes the flow, and draws the strip the plan-moved line above is said on. This card stays the one that decides which six are asked and what each of the three strings is; that one draws them. Added 17 August 2026, when the free space allowance was raised and this flow stopped being a path nobody could take.</div>
+
+<div class="rule"><span class="rule-key">Adding a plant to a space that already exists is a different flow, and it is drawn on its own card</span>The row above adds a place. Putting something in a place the gardener already has needs a way in of its own, on the space, and <a href="scenario-add-planting.html">adding a plant</a> settles it: the outlined control under the roll call of what is growing there, one question rather than six, and the shortlist recomputed for a bed part way through a season. The one word of the plan-moved line above that has to move when what was added is a plant rather than a space is settled here, as the slot drawn under the line itself. That card carries the plan ceiling, which is the one refusal this flow has and does hold the gardener at a door. This rule named a second refusal until 18 August 2026, for a bed with no room left in it; the captain retired it that day, and that card carries the reason. Added 17 August 2026.</div>
+
+<h2 class="section">What it is for, changed on the space</h2>
+<p class="lede">Step 5 of <a href="scenario-onboarding.html">setting up</a> asks what a bed is for and closes by telling the gardener to change it whenever they like, without saying where. This is where. The answer belongs to one bed, so it is a row at the foot of that bed rather than a row in <a href="component-surfaces.html">You</a>, and the screen behind it is step 5 with the step counter taken off and the answer that stands marked.</p>
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>07:44</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar"><button class="btn-icon" aria-label="Back"><svg style="width:24px;height:24px"><use href="#i-left"/></svg></button><div style="flex:1 1 auto;min-width:0"><div class="title">Back beds</div></div></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:24px 0">
+      <h1 class="t-actionTitle" style="margin:0 0 16px">What is this bed for?</h1>
+      <button class="btn-choice" style="justify-content:flex-start;gap:12px;margin-bottom:8px;border-color:var(--action-primaryFill);border-width:4px" aria-pressed="true"><svg style="width:24px;height:24px"><use href="#i-seed"/></svg>Something to eat<svg style="width:20px;height:20px;margin-left:auto"><use href="#i-check"/></svg></button>
+      <button class="btn-choice" style="justify-content:flex-start;gap:12px;margin-bottom:8px"><svg style="width:24px;height:24px"><use href="#i-leaf"/></svg>Flowers to look at</button>
+      <button class="btn-choice" style="justify-content:flex-start;gap:12px;margin-bottom:8px"><svg style="width:24px;height:24px"><use href="#i-pot"/></svg>Both</button>
+      <button class="btn-choice" style="justify-content:flex-start;gap:12px"><svg style="width:24px;height:24px"><use href="#i-question"/></svg>I just want to try it</button>
+      <p class="t-bodyMedium" style="margin:16px 0 0;color:var(--text-muted)">It changes what I put in front of you next.</p>
+    </div></div><div class="homebar"><i></i></div></div></div></div>
+  <div style="flex:1 1 320px;min-width:280px">
+    <div class="panel" style="box-shadow:none;margin-bottom:16px"><p class="panel-title">The row, at the foot of the space</p><div class="canvas-ground">
+      <p style="margin:0 8px 4px;display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:15px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--text-muted)"><span>This space</span><span style="margin-left:auto;font-weight:400;letter-spacing:0;text-transform:none;font-size:13px">Two raised beds</span></p>
+      <button class="pickrow"><span><b>Something to eat</b><small>What this bed is for</small></span><span style="margin-left:auto;color:var(--text-muted)"><svg style="width:20px;height:20px"><use href="#i-right"/></svg></span></button>
+    </div><p class="caption">Drawn on the canvas, which is what it sits on. It is <a href="component-surfaces.html">the settings row from the You tab</a> unchanged, chevron and all, because the same shape has to mean the same thing in both places. What is in the space stands at the right of the label, which is where it went when the app bar ran out of room for it beside a back control.</p></div>
+    <div class="rule"><span class="rule-key">The drawing first, then what is asking, then the one line that is an answer</span>The row is the last thing on the space, under a label of its own, because everything above it is what the space is doing and this is the only line on the screen the gardener wrote rather than the agent worked out. The app bar goes on carrying what the space <em>is</em> and does not take the purpose as a fifth item: the meta line is not a control, and a fact a gardener can change has to be one. On a space as full as this one the row is below the fold and is reached by scrolling the space the gardener is already looking at, which is the right trade: the alternative is a mark in the app bar, and <a href="component-controls.html">the controls card</a> permits an icon-only control for back, close and camera and nothing else, ever.</div>
+    <div class="rule"><span class="rule-key">The space is named in the app bar, which setting up did not have to do</span>Step 5 asks about the only bed there is. Here the same question is asked in a garden that holds seven, so the pushed screen carries the space&rsquo;s name beside the back control and the question keeps the word <em>this</em>. It is the one thing added to that drawing, and it is added because the sentence would otherwise be ambiguous rather than for decoration.</div>
+    <div class="rule"><span class="rule-key">Every word here is a word setting up already wrote, and two of its sentences are dropped</span>What is left is the question, the four answers and <em>It changes what I put in front of you next</em>, each in the slot step 5 puts it in. Two sentences go. <em>This is the one thing I cannot work out from anywhere else</em> is a reason for asking a stranger, not a reason for changing an answer. <em>Change it whenever you like</em> goes because this surface <em>is</em> the change, and telling a gardener they may change something while they are changing it is the product not listening. Nothing is written to fill the gap, because a new sentence here would be a second wording of a settled question.</div>
+    <div class="rule warn"><span class="rule-key">The third sentence is dropped for a harder reason</span>Step 5 also says <em>Your bed suits food and flowers equally well</em>, which is true of a south-facing bed with six hours of sun and false of a shaded one. In setting up it is said about the one bed the gardener has just described. Said on every space it would be a claim the agent has to derive per bed and cannot make about all of them, so it stays where it was earned.</div>
+    <div class="rule warn"><span class="rule-key">What a new answer changes, and what it cannot</span>Purpose is read by the crop shortlist and by nothing else, which is what <em>purpose changes what, time changes how many</em> means. So it changes what is offered next and nothing else: a bed that was for food and is now for flowers keeps its radishes, its tasks and its diary. <em>It changes what I put in front of you next</em> is the whole of that promise, and the word <em>next</em> is carrying it: a gardener changing this answer has every reason to fear the product will tidy the bed for them, and the sentence they are given says it will not.</div>
+    <div class="rule warn"><span class="rule-key">Four answers, and the four glyphs are kept</span>They are the four <a href="scenario-onboarding.html">setting up</a> draws, in the same order, with the same glyphs at the same 24dp, because a gardener changing an answer should meet the question they answered. The tick sits at the far end of the marked row rather than before the label, which is the one departure from step 6&rsquo;s marking: on a row that already opens with a glyph, a second glyph before the words would read as two icons arguing.</div>
+  </div>
+</div>
+
+<div class="rule rn"><span class="rule-key">React Native</span>All of this is <code class="inline">react-native-svg</code>: <code class="inline">Rect</code>, <code class="inline">Ellipse</code>, <code class="inline">Path</code>, <code class="inline">G</code>, <code class="inline">Use</code> and <code class="inline">Text</code>. Nothing here uses a gradient, a filter, a mask or a CSS transform, so it ports as written. Two real constraints. First, <code class="inline">Use</code> with <code class="inline">href</code> works but symbol reuse across a large scene is where <code class="inline">react-native-svg</code> is slowest, so a scene above roughly forty nodes should be measured rather than assumed. Second, hit testing on SVG children needs an explicit <code class="inline">onPress</code> per element and does not bubble the way DOM events do, so tapping a plant means giving every glyph its own pressable wrapper. Three performance rules follow from that and are worth writing down now: the sprite is a module-level constant rather than JSX rebuilt on each render, the scene component is memoised against the planting list so a timeline scroll does not redraw the garden, and any animation is applied to a wrapping <code class="inline">View</code> rather than to the SVG node, because animating the SVG forces a re-rasterise of the whole scene on Android.</div>
+<pre class="code">&lt;Svg viewBox={`0 0 ${width} ${height}`} width=&quot;100%&quot;&gt;
+  &lt;Defs&gt;{glyphSymbols}&lt;/Defs&gt;
+  {containers.map((c) =&gt; &lt;Container key={c.id} {...c} onPressPlanting={openPlanting} /&gt;)}
+&lt;/Svg&gt;</pre>
+
+</main>
+<script>
+/*
+ * The preview theme switch.
+ *
+ * Three states rather than two. "System" is the honest default for a browser,
+ * but the design system's reference theme is light, so a reviewer who has not
+ * chosen gets light and can reach the other two deliberately. The choice is
+ * held in localStorage so that flipping through the cards does not mean
+ * pressing the same button on every one.
+ *
+ * This is not how the app works. In React Native there is no data attribute and
+ * no media query: the resolved scheme is read once at the root and put on a
+ * context, and it is overridden by ambient light above theme.autoLightAboveLux.
+ * See the Sunlight legibility card.
+ */
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll('[data-theme-set]');
+  var KEY = 'trellis-ds-theme';
+  var media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function resolve(choice) {
+    return choice === 'system' ? (media.matches ? 'dark' : 'light') : choice;
+  }
+
+  function apply(choice) {
+    root.setAttribute('data-theme', resolve(choice));
+    buttons.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.themeSet === choice));
+    });
+  }
+
+  var stored = null;
+  try { stored = window.localStorage.getItem(KEY); } catch (error) { stored = null; }
+  var current = stored === 'dark' || stored === 'system' ? stored : 'light';
+
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      current = button.dataset.themeSet;
+      try { window.localStorage.setItem(KEY, current); } catch (error) { /* private mode */ }
+      apply(current);
+    });
+  });
+  media.addEventListener('change', function () { if (current === 'system') apply(current); });
+  apply(current);
+}());
+</script>
+</body>
+</html>

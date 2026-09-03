@@ -167,7 +167,7 @@ describe('gardenScreen', () => {
     // went into the body. `garden/copy.ts` is where the decision is written and
     // `ui/garden/space-view.test.tsx` is where the body is read.
     const screen = screenOf([planted('one')], CROPS);
-    expect(screen.space?.meta).toBe('Outdoors · 7 h sun');
+    expect(screen.space?.meta).toBe('Outdoors · 6 h sun');
   });
 
   it('names a space by the kind it holds, where the body has room for it', () => {

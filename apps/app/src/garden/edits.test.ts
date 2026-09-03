@@ -220,7 +220,7 @@ describe('answersIn', () => {
       // names, so it is stated from the garden like the count beside it.
       containers: { 'space-1-radish': 'space-1-bed', 'space-1-radish-2': 'space-1-bed' },
       covers: {},
-      sun: { 'space-1': { hours: 7, shade: 'light' } },
+      sun: { 'space-1': { hours: 6, shade: 'light' } },
       // The bed is in the open sky, so it has nothing fitted in it to say
       // anything about.
       thermometers: {},

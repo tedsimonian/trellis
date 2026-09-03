@@ -7,6 +7,7 @@
     "**/*.harness.{ts,tsx}"
   ],
   "ignoreUnresolvedImports": ["../dist/inngest.js", "../dist/identity.js"],
+  "ignorePatterns": ["tools/visual-harness/cards/**"],
   "workspaces": {
     "patterns": ["apps/*", "packages/*", "tools/*"]
   },

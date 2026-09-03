@@ -19,6 +19,36 @@
  */
 export type PrototypeState = Readonly<Record<string, unknown>>;
 
+/**
+ * Where the design system draws a surface, and how to reach the state it draws.
+ *
+ * This is the whole contract for a card-backed surface. A card is a page of the
+ * design system with several phone specimens on it, so a surface names the card
+ * file, one CSS selector that picks its own specimen out of that page, and the
+ * clicks that move the specimen to the state this surface is about.
+ *
+ * The selector has to match exactly one element and `cards.ts` refuses a run
+ * where it matches none or several: the cards carry no per-specimen identifier,
+ * so every selector here is a structural path and a card that is refreshed with
+ * a specimen added above one of them has to fail loudly rather than photograph
+ * the neighbour under this name.
+ */
+export interface Card {
+  /** The card's file name, inside `../cards`. */
+  readonly file: string;
+  /** A CSS selector for the one `.screen` this surface is drawn on. */
+  readonly specimen: string;
+  /**
+   * The specimen's own controls, pressed in order before the shutter.
+   *
+   * CSS selectors rather than accessible names, because a card's specimen is
+   * redrawn by its own script after each press, so each one is resolved again
+   * against the specimen at the moment it is pressed. Each has to match at
+   * least one element, and the first is the one pressed.
+   */
+  readonly clicks?: readonly string[];
+}
+
 /** One surface of the prototype. */
 export interface PrototypeSurface {
   /** What the harness calls it, and what its file is named after. */
@@ -27,18 +57,34 @@ export interface PrototypeSurface {
   readonly summary: string;
   /** The state patch that reaches it. */
   readonly state: PrototypeState;
+  /**
+   * The design system's own drawing of this surface, where it draws one.
+   *
+   * Absent on the eight surfaces the cards have no specimen of, and
+   * `coverage.ts` names every one of them with the reason. Absent is never a
+   * gap to fill in with the nearest picture: a surface the design system draws
+   * as a panel rather than as a phone has no reference, and saying so is the
+   * honest answer.
+   */
+  readonly card?: Card;
 }
 
 /**
  * Which garden the harness stands the app on.
  *
- * `prototype` is the eight-space garden the design system's own garden cards are
- * drawn on. `crowded` is one space of twelve beds, which exists because no space
- * of the first one can show the picture re-packing: `harness-garden.ts` says why
- * for both. The names are the values `use-garden.harness.ts` reads.
+ * `index`, `carousel` and `allotment` are the three gardens the design system's
+ * own garden cards draw, one per rung of the ladder those cards state. `crowded`
+ * is one space of twelve beds, which exists because no space of those three can
+ * show the picture re-packing: `harness-garden.ts` says why for all four. The
+ * names are the values `use-garden.harness.ts` reads.
  */
 export type HarnessGarden =
-  | 'prototype'
+  /** The seven spaces `garden-scale.html` sorts into an index, which is rung two. */
+  | 'index'
+  /** The three spaces `garden-plot.html` draws its carousel over, which is rung one. */
+  | 'carousel'
+  /** The one space of fourteen containers `garden-scale.html` opens, which is rung three. */
+  | 'allotment'
   | 'crowded'
   /**
    * One bed holding one job, so the day opens on a job this repository states
@@ -357,31 +403,66 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
     name: 'repo',
     summary: 'Sign-in, as the repository rendered it when the prototype was drawn.',
     state: { flow: 'repo' },
+    // The first of the card's four specimens, which is a first run at rest.
+    card: {
+      file: 'screens-sign-in.html',
+      specimen: '.page > .row:nth-of-type(1) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'tasks',
     summary: 'Tasks, the season screen, on the first of three jobs.',
     state: { job: 0 },
+    // The card's own interactive day, under `A day with work in it`. Its script
+    // redraws `#aRoot` on every press, so the four states of the stack and the
+    // season sheet are all this one specimen with different presses in front of it.
+    card: {
+      file: 'screens-season-today.html',
+      specimen: '.screen:has(#aRoot)',
+    },
   },
   {
     name: 'tasks-second',
     summary: 'Tasks, on the second job.',
     state: { job: 1 },
+    card: {
+      file: 'screens-season-today.html',
+      specimen: '.screen:has(#aRoot)',
+      clicks: ['.btn-primary[data-go]'],
+    },
   },
   {
     name: 'tasks-third',
     summary: 'Tasks, on the third and last job.',
     state: { job: 2 },
+    card: {
+      file: 'screens-season-today.html',
+      specimen: '.screen:has(#aRoot)',
+      clicks: ['.btn-primary[data-go]', '.btn-primary[data-go]'],
+    },
   },
   {
     name: 'tasks-done',
     summary: 'Tasks, with the day finished and the next thing named.',
     state: { job: 3 },
+    card: {
+      file: 'screens-season-today.html',
+      specimen: '.screen:has(#aRoot)',
+      clicks: ['.btn-primary[data-go]', '.btn-primary[data-go]', '.btn-primary[data-go]'],
+    },
   },
   {
     name: 'season-sheet',
     summary: 'The whole season, in the sheet over the Tasks screen.',
     state: { sheet: true },
+    // The same specimen with the sheet raised. The bar's own season control
+    // rather than the link at the foot, because both carry `data-season` and the
+    // one in the bar is on the screen whichever job the stack is showing.
+    card: {
+      file: 'screens-season-today.html',
+      specimen: '.screen:has(#aRoot)',
+      clicks: ['.season[data-season]'],
+    },
   },
   {
     name: 'task-detail',
@@ -397,41 +478,86 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
     name: 'garden-index',
     summary: 'Garden, the index: seven spaces sorted by what needs you.',
     state: { tab: 'garden', garden: 'index' },
+    // Rung two of the ladder the card states: seven spaces sorted into an index.
+    card: {
+      file: 'garden-scale.html',
+      specimen: '.page > .cols:nth-of-type(2) > .fig:nth-of-type(2) .screen',
+    },
   },
   {
     name: 'garden-space',
     summary: 'Garden, one space drawn: ground, containers and plant glyphs.',
     state: { tab: 'garden', garden: 'space' },
+    // The card's opening scene, which is the space the whole page anatomises.
+    // `garden-scale.html` draws its own three-space rung one and the two cards
+    // draw two different Back beds; `harness-garden.ts` says why the fixture
+    // follows this one.
+    card: {
+      file: 'garden-plot.html',
+      specimen: '.page > .row:nth-of-type(1) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'garden-allotment',
     summary: 'Garden, one space of fourteen containers, with the quiets folded away.',
     state: { tab: 'garden', garden: 'allotment' },
+    // Rung three: one space of fourteen containers with the quiets folded away.
+    card: {
+      file: 'garden-scale.html',
+      specimen: '.page > .cols:nth-of-type(2) > .fig:nth-of-type(3) .screen',
+    },
   },
   {
     name: 'garden-allotment-quiets',
     summary: 'The same space with the eleven quiet containers disclosed.',
     state: { tab: 'garden', garden: 'allotment', quiets: true },
+    // The same specimen with its own disclosure open.
+    card: {
+      file: 'garden-scale.html',
+      specimen: '.page > .cols:nth-of-type(2) > .fig:nth-of-type(3) .screen',
+      clicks: ['#qBtn'],
+    },
   },
   {
     name: 'diary',
     summary: 'Diary, one book for the whole garden, filed by date.',
     state: { tab: 'diary' },
+    // The book itself, which is the card's opening specimen; the second is the
+    // screen that adds a note to it.
+    card: {
+      file: 'timeline-diary-entry.html',
+      specimen: '.page > .row:nth-of-type(1) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'you',
     summary: 'You, stated as values rather than switches.',
     state: { tab: 'you' },
+    // The second of the card's four specimens, which is the whole You tab.
+    card: {
+      file: 'component-surfaces.html',
+      specimen: '.page > .row:nth-of-type(2) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'onboarding-0',
     summary: 'Onboarding, first run.',
     state: { flow: 'onboarding', step: 0 },
+    // `Trellis`, the first run.
+    card: {
+      file: 'scenario-onboarding.html',
+      specimen: '.page > .row:nth-of-type(8) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'onboarding-1',
     summary: 'Onboarding, step one.',
     state: { flow: 'onboarding', step: 1 },
+    // `Where do you live?`
+    card: {
+      file: 'scenario-onboarding.html',
+      specimen: '.page > .row:nth-of-type(10) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'onboarding-1-ask',
@@ -442,11 +568,21 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
     name: 'onboarding-1-allow',
     summary: 'Onboarding, step 1c: the place it found, its zone and its two frost dates.',
     state: { flow: 'onboarding', step: 1.8 },
+    // `Found you`, which is Portland, Oregon and its two frost dates.
+    card: {
+      file: 'scenario-onboarding.html',
+      specimen: '.page > .row:nth-of-type(10) > .phone:nth-of-type(3) .screen',
+    },
   },
   {
     name: 'onboarding-2',
     summary: 'Onboarding, step two.',
     state: { flow: 'onboarding', step: 2 },
+    // `Where will you grow?`
+    card: {
+      file: 'scenario-onboarding.html',
+      specimen: '.page > .row:nth-of-type(12) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'onboarding-3',
@@ -472,26 +608,53 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
     name: 'onboarding-3-read-back',
     summary: 'Onboarding, the read-back the questions end on.',
     state: { flow: 'onboarding', step: 3.8 },
+    // The card's one phone specimen: `Here is what I have`. The four questions
+    // above it are panels rather than screens, which is why they have no card.
+    card: {
+      file: 'scenario-four-questions.html',
+      specimen: '.page > .row:nth-of-type(7) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'onboarding-4',
     summary: 'Onboarding, step four.',
     state: { flow: 'onboarding', step: 4 },
+    // `Which way does it face?`
+    card: {
+      file: 'scenario-onboarding.html',
+      specimen: '.page > .row:nth-of-type(14) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'onboarding-5',
     summary: 'Onboarding, step five: what the bed is for.',
     state: { flow: 'onboarding', step: 5 },
+    // `What is this bed for?`
+    card: {
+      file: 'scenario-onboarding.html',
+      specimen: '.page > .row:nth-of-type(14) > .phone:nth-of-type(2) .screen',
+    },
   },
   {
     name: 'onboarding-6',
     summary: 'Onboarding, step six.',
     state: { flow: 'onboarding', step: 6 },
+    // `How much time do you have?`, which `component-surfaces.html` draws again
+    // as one of its own four specimens.
+    card: {
+      file: 'scenario-onboarding.html',
+      specimen: '.page > .row:nth-of-type(14) > .phone:nth-of-type(3) .screen',
+    },
   },
   {
     name: 'onboarding-7',
     summary: 'Onboarding, step seven, the last one before anything is written.',
     state: { flow: 'onboarding', step: 7 },
+    // `Four that suit this bed`, the shortlist.
+    card: {
+      file: 'scenario-onboarding.html',
+      specimen: '.page > .row:nth-of-type(23) > .phone:nth-of-type(1) .screen',
+    },
   },
   {
     name: 'plants',
@@ -502,6 +665,11 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
     name: 'lock',
     summary: 'The lock screen: one digest a day and one frost interrupt.',
     state: { flow: 'lock' },
+    // The quiet morning, which is the first of the card's two lock screens.
+    card: {
+      file: 'scenario-notifications.html',
+      specimen: '.page > .row:nth-of-type(4) > .phone:nth-of-type(1) .screen',
+    },
   },
 ];
 
@@ -519,13 +687,15 @@ export const PROTOTYPE_SURFACES: readonly PrototypeSurface[] = [
  * surface is opened on its own screen for the reason `onboardingAt` gives.
  */
 /**
- * The two spaces the harness opens from the index.
+ * The space the carousel garden opens on, which is what its heading reads.
  *
- * A row is one control with several lines of text on it, so its accessible name
- * is the whole row read out. These name the part of it a person would call the
- * row, and `clickByName` matches the rest.
+ * Each of the three garden fixtures opens straight onto what it is for, so no
+ * switcher row is pressed to reach any of them: this garden's first space is
+ * the back beds and the allotment garden holds one space. It was a pair of row
+ * names until 3 September 2026, when the one eight-space fixture became the
+ * three the cards draw.
  */
-const GARDEN_ROW = { backBeds: 'Back beds', allotment: 'Allotment' } as const;
+const BACK_BEDS = 'Back beds';
 
 /** The one space of the crowded garden, which no other surface names. */
 const CROWDED_SPACE = 'Twelve beds';
@@ -1028,7 +1198,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'season-sheet-garden',
-    summary: 'The same sheet over a garden of eight spaces, where each row says which one.',
+    summary: 'The same sheet over a garden of seven spaces, where each row says which one.',
     signedIn: true,
     titledWhen: 'Tasks',
     drawnWhen: 'Your first season',
@@ -1036,7 +1206,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // The place line under a row is drawn only where a garden holds more than
     // one space, because at one space the space is the garden. The seeded season
     // has one, so this is the only surface that can photograph it.
-    fixtureGarden: 'prototype',
+    fixtureGarden: 'index',
   },
   {
     name: 'task-detail',
@@ -1083,12 +1253,12 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'garden-index',
-    summary: 'Garden, the index: eight spaces sorted by what needs you.',
+    summary: 'Garden, the index: seven spaces sorted by what needs you.',
     signedIn: true,
     titledWhen: 'Garden',
     drawnWhen: GROWING_QUIETLY,
     steps: ['Garden'],
-    fixtureGarden: 'prototype',
+    fixtureGarden: 'index',
   },
   {
     name: 'garden-index-foot',
@@ -1097,22 +1267,24 @@ export const APP_SURFACES: readonly AppSurface[] = [
     signedIn: true,
     titledWhen: 'Garden',
     // The control itself, which is the whole reason this surface is separate
-    // from `garden-index`: on a garden of eight spaces the foot of the list is
+    // from `garden-index`: on a garden of seven spaces the foot of the list is
     // below the fold, so the picture of the index above shows neither the
     // sentence that closes it nor the way in to adding another space.
     drawnWhen: ADD_A_SPACE,
     steps: ['Garden'],
     scrolledTo: 'foot',
-    fixtureGarden: 'prototype',
+    fixtureGarden: 'index',
   },
   {
     name: 'garden-space',
     summary: 'Garden, one space drawn: ground, containers and plant glyphs.',
     signedIn: true,
     titledWhen: 'Garden',
-    drawnWhen: GARDEN_ROW.backBeds,
-    steps: ['Garden', GARDEN_ROW.backBeds],
-    fixtureGarden: 'prototype',
+    drawnWhen: BACK_BEDS,
+    // No row is pressed, because the carousel garden's first space is the back
+    // beds and a garden of three opens on a space rather than on the index.
+    steps: ['Garden'],
+    fixtureGarden: 'carousel',
   },
   {
     name: 'garden-waiting',
@@ -1136,8 +1308,8 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // Garden tab and the title is still the tab's.
     titledWhen: 'Garden',
     drawnWhen: HOW_MANY_OF_THEM,
-    steps: ['Garden', GARDEN_ROW.backBeds, GROUP_CHIP],
-    fixtureGarden: 'prototype',
+    steps: ['Garden', GROUP_CHIP],
+    fixtureGarden: 'carousel',
   },
   {
     name: 'garden-allotment',
@@ -1145,8 +1317,10 @@ export const APP_SURFACES: readonly AppSurface[] = [
     signedIn: true,
     titledWhen: 'Garden',
     drawnWhen: QUIET_PANEL_HEADING,
-    steps: ['Garden', GARDEN_ROW.allotment],
-    fixtureGarden: 'prototype',
+    // A garden of one space has no switcher over it, so the tab opens on the
+    // allotment itself and there is no row to press.
+    steps: ['Garden'],
+    fixtureGarden: 'allotment',
   },
   {
     name: 'garden-allotment-quiets',
@@ -1154,7 +1328,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     signedIn: true,
     titledWhen: 'Garden',
     drawnWhen: QUIET_ROW,
-    steps: ['Garden', GARDEN_ROW.allotment, QUIET_PANEL_HEADING],
+    steps: ['Garden', QUIET_PANEL_HEADING],
     // The panel is the whole subject of this surface and the app draws it
     // several hundred rows below the fold, under a scene, two task cards and
     // the roll call of what is growing here. Photographed at the head this was
@@ -1163,7 +1337,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // picture therefore starts at the panel's own heading, which is the row the
     // step above pressed to open it.
     scrolledTo: { headOf: QUIET_PANEL_HEADING },
-    fixtureGarden: 'prototype',
+    fixtureGarden: 'allotment',
   },
   {
     name: 'garden-crowded',

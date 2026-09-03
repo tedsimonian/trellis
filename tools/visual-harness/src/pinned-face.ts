@@ -5,10 +5,10 @@ import { REPO_ROOT } from '@trellis/config';
 import { tokens } from '@trellis/design-tokens';
 
 import * as chrome from './chrome.js';
-import { LOOPBACK, serveDirectory } from './server.js';
+import { LOOPBACK, serveFiles } from './server.js';
 
 /**
- * One sans face, served to both sides of the comparison out of one file.
+ * Two sans faces, served to both sides of the comparison out of two files.
  *
  * Neither side names a file for its text. The prototype's stylesheet asks for
  * `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`, and the app asks
@@ -85,6 +85,43 @@ const FACE_FAMILY = 'Trellis Harness Sans';
 export const PINNED_FACE_WEIGHT_RANGE = '100 900';
 
 /**
+ * The second face, which is Google's own on Google's own control.
+ *
+ * `ds-shared.css` sets the sign-in button in `'Google Sans', Roboto,
+ * system-ui, sans-serif`, and the app sets the same control in the copy of
+ * Google Sans Medium it bundles for app verification. So one side names a file
+ * and the other names a stack, and on a capture machine that stack resolves to
+ * whatever is installed: the card's button was drawn in the machine's own sans
+ * against the app's real Google Sans, which is a difference about this Linux box
+ * rather than about the product.
+ *
+ * The app's own file is served rather than a second copy of it, because a face
+ * committed twice is a face that can be updated once. It stays where its licence
+ * and README sit, and `serveFiles` is what lets one server hand over two files
+ * from two directories.
+ *
+ * Nothing about this reaches the app's page. React Native registers the face as
+ * `GoogleSans-Medium`, which is one name and not a stack, so the app is already
+ * drawing the file this serves and the rules below are inert there.
+ */
+const GOOGLE_FACE_PATH = join(REPO_ROOT, 'apps/app/assets/fonts/GoogleSans-Medium.ttf');
+
+/** What the served file is called, which is what its own rule asks for. */
+const GOOGLE_FACE_FILE = 'GoogleSans-Medium.ttf';
+
+/** The family the card's own stack opens with, and so the name the face is declared under. */
+const GOOGLE_FACE_FAMILY = 'Google Sans';
+
+/**
+ * The weight of that file, which is the one Google names.
+ *
+ * Medium is 500 and `.btn-google` asks for 500, so the file answers the rule
+ * exactly rather than being thickened or thinned by the renderer. A static cut,
+ * unlike the pinned Roboto, so the weight is a figure rather than a range.
+ */
+const GOOGLE_FACE_WEIGHT = '500';
+
+/**
  * The width the face is pinned at, as a percentage of normal.
  *
  * The file carries a `wdth` axis running 75 to 100 with 100 as its default.
@@ -149,8 +186,8 @@ function textWeights(): readonly string[] {
  * @param port - The port the face is served on.
  * @returns An absolute URL.
  */
-function faceUrl(port: number): string {
-  return `http://${LOOPBACK}:${String(port)}/${encodeURIComponent(FACE_FILE)}`;
+function faceUrl(port: number, file: string = FACE_FILE): string {
+  return `http://${LOOPBACK}:${String(port)}/${encodeURIComponent(file)}`;
 }
 
 /**
@@ -175,7 +212,10 @@ function faceStylesheet(port: number): string {
   return [
     `@font-face{font-family:'${FACE_FAMILY}';src:url('${faceUrl(port)}') format('truetype');` +
       `font-weight:${PINNED_FACE_WEIGHT_RANGE};font-stretch:${FACE_WIDTH};font-style:normal;font-display:block}`,
+    `@font-face{font-family:'${GOOGLE_FACE_FAMILY}';src:url('${faceUrl(port, GOOGLE_FACE_FILE)}') format('truetype');` +
+      `font-weight:${GOOGLE_FACE_WEIGHT};font-style:normal;font-display:block}`,
     `:root{--font-text:'${FACE_FAMILY}',sans-serif!important}`,
+    `:root{--font-google:'${GOOGLE_FACE_FAMILY}',sans-serif!important}`,
     `html,body{font-family:'${FACE_FAMILY}',sans-serif}`,
   ].join('');
 }
@@ -399,7 +439,11 @@ function pinFailure(pinned: Pinned, port: number): string {
  * @throws {Error} When the port is already answering.
  */
 export async function servePinnedFace(port: number): Promise<Server> {
-  return await serveDirectory(FACE_DIRECTORY, FACE_FILE, port);
+  return await serveFiles(
+    { [FACE_FILE]: PINNED_FACE_PATH, [GOOGLE_FACE_FILE]: GOOGLE_FACE_PATH },
+    FACE_FILE,
+    port,
+  );
 }
 
 /**
@@ -415,9 +459,10 @@ export async function servePinnedFace(port: number): Promise<Server> {
  *   something else.
  */
 export async function pinTextFace(port: number): Promise<void> {
-  const faces = textWeights().map(
-    (weight) => `${weight} ${String(FACE_CHECK_SIZE_PX)}px "${FACE_FAMILY}"`,
-  );
+  const faces = [
+    ...textWeights().map((weight) => `${weight} ${String(FACE_CHECK_SIZE_PX)}px "${FACE_FAMILY}"`),
+    `${GOOGLE_FACE_WEIGHT} ${String(FACE_CHECK_SIZE_PX)}px "${GOOGLE_FACE_FAMILY}"`,
+  ];
   const pinned = await chrome.evaluate<Pinned>(pinSource(port, faces));
   if (pinned.state === 'pinned') return;
   throw new Error(pinFailure(pinned, port));

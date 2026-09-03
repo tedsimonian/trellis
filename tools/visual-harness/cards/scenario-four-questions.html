@@ -1,0 +1,407 @@
+<!-- @dsCard group="Scenarios" -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trellis - The six questions about the space</title>
+<link rel="stylesheet" href="ds-shared.css">
+<style>
+
+/* The five question panels are headed with the line the phone itself draws over
+   each question. That line is product voice, not a heading this card wrote, and
+   in .panel-title it was indistinguishable from the card's own labelling: on
+   16 August 2026 all ten panel titles here computed to the same 13px at weight
+   700, 0.9 tracking, uppercase, in text.muted, so "1 of 4 - what and how many"
+   and "Where each figure came from" were one picture.
+
+   So the five are drawn the way the phone draws them. The prototype writes each
+   one as a .t-label in text.muted standing on the screen's own canvas, and the
+   usage string on type.scale.label names kickers, so the mark is the lettering
+   the gardener actually reads rather than a badge invented here. The ground is
+   the same device .canvas-ground above uses: the app's surface, shown through a
+   card that is itself raised.
+
+   The type comes from .t-label and is not restated. Only the ground, the ink
+   and the box belong here. The padding is space.xs over space.sm rather than
+   the 12 all round above, because that ground holds a stack of 56dp controls
+   and this one holds a single line of label. */
+.screen-string {
+  display: block;
+  background: var(--bg-canvas);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+/* The figures table as the gardener reads it, which is not how table.data draws
+   one by default.
+
+   table.data is documentation chrome. It is the table this page states its own
+   measurements and provenance in, and eleven cards share it. The read-back
+   inside the phone below is not that: it is a surface a gardener sees, and it
+   is one of the three surfaces in the product that state a figure this way.
+   Marking the figure inside it is therefore a product decision rather than a
+   page-styling one, and until 24 August 2026 this card made it with <b>, which
+   is a second weight.
+
+   Captain's decision, 24 August 2026: the marking is by ink, not by weight.
+   The row name is text.secondary, the figure is text.primary, and the weight is
+   one throughout. Following the card as it was drawn needed a type step the
+   scale does not publish, which made it not merely a preference but unbuildable
+   without extending the scale for one table.
+
+   It is a class of this card's for the same reason .screen-string above is one:
+   the shared sheet cannot tell a table the card wrote from a table the product
+   draws, and teaching it the difference is a change to a file this design
+   system shares, which is raised rather than made here. The other two surfaces
+   that draw a product figures table, the task detail view and the place screen,
+   are owed the same class on their own cards.
+
+   Nothing about the box, the hairline or the padding moves: those are already
+   right and are stated in the rules under the specimen. */
+.figures td { color: var(--text-primary); font-weight: 400; }
+.figures td:first-child { color: var(--text-secondary); }
+
+/* A documentation cell that must not break, for the one table on this card that
+   carries a crop and a depth together. ds-shared.css does not publish it, and
+   every card in this staging set that needs it declares the same two selectors
+   locally rather than the shared sheet growing a rule. Teaching the shared sheet
+   is a change to a file both projects hold byte for byte, so it is raised rather
+   than made. */
+table.data td.nw, table.data th.nw { white-space: nowrap; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5.2 5.2L20 6.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.2V12l3.2 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.4a4 4 0 010-8 5.6 5.6 0 0110.6 1.5 3.5 3.5 0 01-.6 6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.4 17.6l-1 3M12.4 17.6l-1 3M16.4 17.6l-1 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.6 4.6 0 010-9.2 6 6 0 0111.5 1.6A3.9 3.9 0 0117.6 18z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.4v2.6M12 19v2.6M3.4 12H6M18 12h2.6M5.9 5.9l1.8 1.8M16.3 16.3l1.8 1.8M18.1 5.9l-1.8 1.8M7.7 16.3l-1.8 1.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-frost" viewBox="0 0 24 24"><path d="M12 2.6v18.8M4 7.3l16 9.4M20 7.3L4 16.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M9.4 4.3L12 6.7l2.6-2.4M9.4 19.7L12 17.3l2.6 2.4M4.4 11.1L5 8l3.1.5M19.6 12.9L19 16l-3.1-.5M4.4 12.9L5 16l3.1-.5M19.6 11.1L19 8l-3.1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2s6.2 6.8 6.2 10.6a6.2 6.2 0 11-12.4 0C5.8 10 12 3.2 12 3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4.4 19.6C2.8 13.9 6 5.3 19.6 4.4 20 15 13.6 21.2 4.4 19.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.4 19.6C8 15.5 12 12.4 16.6 10.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 21.4V10.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M12 12.4c-4.2 0-6.2-2.6-6.2-6.2 4.2 0 6.2 2.2 6.2 6.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 13.4c4.2 0 6.2-2.6 6.2-6.8-4.2 0-6.2 2.6-6.2 6.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><rect x="2.6" y="6.8" width="18.8" height="13.6" rx="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13.6" r="3.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.8 6.8l1.5-2.6h3.4l1.5 2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4.6v14.8M4.6 12h14.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.2l8.8 15.6H3.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.8v4.4M12 17v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.4A2.6 2.6 0 016.6 2.8H20v15.4H6.6A2.6 2.6 0 004 20.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20.8a2.6 2.6 0 012.6-2.6H20v3H6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-signal" viewBox="0 0 24 24"><path d="M3 20h3.2v-6H3zM10.4 20h3.2V9h-3.2zM17.8 20H21V4h-3.2z" fill="currentColor"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 8.5a15 15 0 0119 0M6 12.5a10 10 0 0112 0M9.5 16.5a5 5 0 015 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="20" r="1.3" fill="currentColor"/></symbol>
+<symbol id="i-battery" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="9" width="11" height="6" rx="1" fill="currentColor"/><path d="M21 10.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-pot" viewBox="0 0 24 24"><path d="M4.6 8h14.8l-1.5 11.6a2.2 2.2 0 01-2.2 1.9H8.3a2.2 2.2 0 01-2.2-1.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="3" y="4.8" width="18" height="3.4" rx="1.4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-bed" viewBox="0 0 24 24"><rect x="2.4" y="6.6" width="19.2" height="11.4" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.4 10.4h19.2M8.6 6.6V18M15.4 6.6V18" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-window" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="17.2" height="14.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.4v14.2M3.4 10.5h17.2M2 20.6h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.4 9.4a2.7 2.7 0 015.2.9c0 1.8-2.6 2.2-2.6 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17.2v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</defs></svg>
+<div class="themebar">
+  <span class="themebar-label">Theme</span>
+  <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+  <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+  <button type="button" data-theme-set="system" aria-pressed="false">System</button>
+</div>
+<main class="page">
+  <header class="page-head">
+    <p class="eyebrow">Trellis design system &middot; Scenarios</p>
+    <h1 class="page-title">The six questions about the space</h1>
+    <p class="standfirst">Step 3 of onboarding, for the gardener who will not or cannot give a photograph. The card that names this route calls it the real path, not a fallback. Until now only the photograph route was drawn, so a gardener who declined the camera reached an undesigned screen.</p>
+  </header>
+
+<h2 class="section">The six questions are the photograph, asked out loud</h2>
+<p class="lede">A photograph in this product does not assert anything. It produces observations the gardener then confirms one at a time. So the questions are not a reduced version of the photo route: five of the six are the same facts, gathered by asking instead of by looking. The sixth is how much sun the bed gets, which is the one thing on this list a photograph cannot produce at all, and the second rule under the table says why it is asked here anyway. Both routes end on the same screen and write the same data.</p>
+
+<div class="scroller"><table class="data"><thead><tr><th>#</th><th>What the photo says it can see</th><th>The question that replaces it</th><th>Answered as</th></tr></thead><tbody>
+<tr><td class="num"><b>1</b></td><td>&ldquo;Two raised beds&rdquo;</td><td>How many places will you plant in, and what are they?</td><td>A count and a kind</td></tr>
+<tr><td class="num"><b>2</b></td><td>&ldquo;About 1.2 m each&rdquo;</td><td>How big is each one?</td><td>A band</td></tr>
+<tr><td class="num"><b>3</b></td><td><em>Nothing.</em> One frame is one moment, and a count of hours is a claim about a whole day</td><td>How much sun does it get?</td><td>A band</td></tr>
+<tr><td class="num"><b>4</b></td><td>&ldquo;A fence along the back, tall enough to shade the far bed&rdquo;</td><td>Is anything beside it tall enough to put it in shadow?</td><td>A choice</td></tr>
+<tr><td class="num"><b>5</b></td><td>&ldquo;Mostly open sky, no tree cover overhead&rdquo;</td><td>Is anything over the top of it?</td><td>A choice</td></tr>
+<tr><td class="num"><b>6</b></td><td>&ldquo;Soil in both, nothing standing in them yet&rdquo;</td><td>Is there soil in it already? Is anything growing in it?</td><td>Two choices</td></tr>
+</tbody></table></div>
+
+<div class="rule"><span class="rule-key">The count moved from four to five on 24 August 2026, and this is why</span>A container now records whether it is already filled and whether something is already growing in it. That is the captain&rsquo;s decision of the same day, and both answers are drawn on <a href="garden-containers.html">the container card</a>, which owns them. They are asked when a container is described, and setting up is where a gardener describes their first container, so they land in step 3. <b>The contract at the foot of this card is a test rather than a number</b>, and both answers fail all three parts of it. Neither is computable, because nothing in this product can see a bed. Neither belongs to a later step, because both change what step 7 offers and what the first morning asks for. And neither can be left out of a first season: a gardener who joins in June and whose planted bed is on record as empty is handed seed to buy and seed to sow for what is already in the ground. So the count moved rather than the questions being refused. The framing settles it as squarely as the test does, because these questions are the photograph asked out loud, and a photograph of a bed shows the soil in it and the plants standing in it more plainly than it shows anything else on this list.</div>
+
+<div class="rule"><span class="rule-key">The count moved from five to six on 25 August 2026, and this one the photograph could never have answered</span>The gardener is asked <b>how much sun the bed gets</b>. Until that day the product answered it for itself: a flat six hours was written onto every space on every route, behind a facing screen that promised to correct it as things grew, and there was nothing anywhere that could. <b>That is the contract&rsquo;s first part failing rather than passing it.</b> The test asks whether a question is computable, and an assumed figure is not a computed one: nothing in this product had measured that bed, so what looked like a value the flow could skip was a guess wearing a number. <b>The bands are read off the curated catalogue rather than chosen here.</b> Every crop record states the least sun it will grow on, and across the whole catalogue those figures are exactly three: four hours, six hours and eight. Those three are the only places a band may cut, so the words a gardener reads and the arithmetic behind them are one fact, and a record curated at a fourth figure fails a test rather than passing quietly. <b>It is asked third, among the questions about the light</b>, which is what moved the two below it: what is beside the bed is now four, what is above it is five, and what is in the container is six. And it is the one of the six that this card&rsquo;s own framing does not cover. A photograph is one frame and a count of hours is a claim about a whole day, so the mapping at the head of this card is five of six rather than all of it. The equality with the photo route is unaffected, because that route never produced this observation either: it was assumed on both branches. Captain&rsquo;s decision, 25 August 2026. <a href="scenario-onboarding.html">Setting up</a> carries the same move on the step row and on the compass, which now states <em>when</em> the light arrives and never how much of it there is.</div>
+
+<h2 class="section">The first five questions, drawn</h2>
+<p class="lede">The sixth is two screens of its own and it is drawn on <a href="garden-containers.html">the container card</a> rather than a second time here, for the reason that card gives for not redrawing the size questions: a settled question drawn twice is how two surfaces come to ask one thing in two different ways. One decision per screen, in the same shape as every other onboarding step. Nothing is pre-ticked and nothing is typed. The line at the head of each panel below is <b>drawn on the phone</b>, over the question, and is not this card labelling its own panels. It stands on the app&rsquo;s own canvas in the app&rsquo;s own lettering for that reason, and every other panel title on this card is a heading the card wrote.</p>
+
+<div class="grid two">
+
+  <div class="panel"><p class="t-label screen-string">1 of 6 &middot; what and how many</p>
+    <div class="card">
+      <p class="caption">18:22 &nbsp;&middot;&nbsp; 3 of 7</p>
+      <h5 class="t-titleLarge">What will you plant in?</h5>
+      <p>Pick the one that fits best. You can add more later.</p>
+      <div class="canvas-ground" style="margin-top:12px">
+        <button class="btn-choice">A bed in the ground</button>
+        <button class="btn-choice">A raised bed</button>
+        <button class="btn-choice">Pots or containers</button>
+        <button class="btn-choice">A grow bag</button>
+      </div>
+      <p class="caption" style="margin-top:12px">Then: <b>How many of them?</b> One, two, three, and an answer open at the upper end that leads to <a href="component-inputs.html">the counting panel</a>. The rule below says why.</p>
+    </div>
+  </div>
+
+  <div class="panel"><p class="t-label screen-string">2 of 6 &middot; how big</p>
+    <div class="card">
+      <p class="caption">18:22 &nbsp;&middot;&nbsp; 3 of 7</p>
+      <h5 class="t-titleLarge">How long is each bed?</h5>
+      <p>Near enough is fine. Compare it to something you already know the size of.</p>
+      <div class="canvas-ground" style="margin-top:12px">
+        <button class="btn-choice">Under 1 m</button>
+        <button class="btn-choice">1 m to 2 m</button>
+        <button class="btn-choice">2 m to 4 m</button>
+        <button class="btn-choice">Longer than 4 m</button>
+      </div>
+      <p class="caption" style="margin-top:12px">Then the same shape for <b>how wide</b> and <b>how deep the soil is</b>. A container asks only for its depth, because its volume follows from the kind and the depth.</p>
+    </div>
+  </div>
+
+  <div class="panel"><p class="t-label screen-string">3 of 6 &middot; how much sun</p>
+    <div class="card">
+      <p class="caption">18:23 &nbsp;&middot;&nbsp; 3 of 7</p>
+      <h5 class="t-titleLarge">How much sun does it get?</h5>
+      <p>Near enough on a bright day. If you have not watched it, say so and I will plan for the middle.</p>
+      <div class="canvas-ground" style="margin-top:12px">
+        <button class="btn-choice">Less than 4 hours</button>
+        <button class="btn-choice">4 to 6 hours</button>
+        <button class="btn-choice">6 to 8 hours</button>
+        <button class="btn-choice">8 hours or more</button>
+        <button class="btn-choice">I have not watched it</button>
+      </div>
+      <p class="caption" style="margin-top:12px">Five answers rather than four, and the vague one is last, where every other vocabulary in this flow puts it. <b>It is a real answer</b>: it plans at six hours, which is what every garden in this product was planned against before the question existed. A closed band plans at its own middle and the open one plans at its boundary, because overstating the sun offers a crop that then fails in the ground, while understating it only moves that crop onto the list that will struggle, where <em>Grow it anyway</em> stands on every row.</p>
+    </div>
+  </div>
+
+  <div class="panel"><p class="t-label screen-string">4 of 6 &middot; what is beside it</p>
+    <div class="card">
+      <p class="caption">18:23 &nbsp;&middot;&nbsp; 3 of 7</p>
+      <h5 class="t-titleLarge">Is anything tall right next to it?</h5>
+      <p>A fence, a wall or a hedge on the sunny side takes hours off the day.</p>
+      <div class="canvas-ground" style="margin-top:12px">
+        <button class="btn-choice">Nothing, it is open on all sides</button>
+        <button class="btn-choice">Something on one side</button>
+        <button class="btn-choice">Something on two or more sides</button>
+        <button class="btn-choice">I am not sure</button>
+      </div>
+      <p class="caption" style="margin-top:12px">Not sure is a real answer here and is treated as open. Sun is measured again by what actually grows, so a wrong guess corrects itself within a season.</p>
+    </div>
+  </div>
+
+  <div class="panel"><p class="t-label screen-string">5 of 6 &middot; what is above it</p>
+    <div class="card">
+      <p class="caption">18:23 &nbsp;&middot;&nbsp; 3 of 7</p>
+      <h5 class="t-titleLarge">Is anything over the top of it?</h5>
+      <p>Look straight up from where the plants will be.</p>
+      <div class="canvas-ground" style="margin-top:12px">
+        <button class="btn-choice">Open sky</button>
+        <button class="btn-choice">Under a tree</button>
+        <button class="btn-choice">Under a roof or balcony</button>
+        <button class="btn-choice">Partly, at one end</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="rule"><span class="rule-key">The exact answers are a convenience, and the shape of a control never states a ceiling</span>Question 1&rsquo;s three exact answers are there because most gardeners press one of them and are finished, not because a fourth container is unusual. The answer above them is open at the upper end and always leads to <a href="component-inputs.html">the counting panel</a>, which has no top, so nothing a gardener owns is unsayable. That is the same shape question 2 already takes, where <em>Longer than 4 m</em> is open at one end and <a href="foundations-space-shape.html">the space and shape foundations</a> ask only that no band be open at both. <b>No ceiling is ever read off the shape of a control.</b> A plan that meters a count states the number, and the interface reads it and says so above the answers; the interface never states one of its own, and a question offering three exact answers is not a claim that three is the limit. The captain&rsquo;s two standing instructions settle it together: nothing is held behind a plan while the first release is being tested, because everything has to be reachable to be tried, and the interface has to draw a very large garden with many containers and may never hold one back on interface grounds. <a href="component-inputs.html">The inputs card</a> owns the rule and states it in full. Recorded 29 August 2026.</div>
+
+
+<div class="rule"><span class="rule-key">The line over each question is drawn on the phone, and this card draws it as such</span><b>&ldquo;1 of 6 &middot; what and how many&rdquo;</b> and its five fellows are product voice. The app draws one over every screen of step 3 and the prototype draws it too, each as a <code class="inline">type.scale.label</code> in <code class="inline">text.muted</code> standing on the screen&rsquo;s own canvas, which is the step whose usage string names kickers. They sat in this card&rsquo;s <code class="inline">.panel-title</code> until 16 August 2026, computing to the same 13 uppercase in the same muted ink as every documentation label here, so nothing on the page said which of the two a reader was looking at, and the question went to the captain rather than being answerable from the card. <b>Why the line exists at all:</b> question one takes two screens and question two takes three in a bed, and every one of those five counts <b>3 of 7</b> on the step bar above it. For five screens running this line is the only thing still holding the promise the last panel of this card makes, which is the count. Captain&rsquo;s decision, 16 August 2026: the line stays on the phone, and neither the app nor the prototype changes. <b>Its number has moved twice</b>, on 24 August 2026 when the count went to five and on 25 August 2026 when the sun question took it to six, so every one of these lines reads <em>of 6</em> and there are six of them. <b>The number is a rank rather than an ordinal</b>, and a place under cover is what makes the difference visible: it is never asked what is above it, so its five questions carry the ordinals one, two, three, four and six while the line over them still counts one through five of five. The ordinal is the question&rsquo;s identity and the rank is what the gardener reads. Nothing else about the line changes, and the 16 August ruling is untouched: what it settled was where the line lives, not what it counts to.</div>
+
+<h2 class="section">Both routes end here</h2>
+<p class="lede">The gardener who answered and the gardener who photographed reach the same screen, and it shows the working figures back. A number the product will plan with is never held back from the person whose garden it is. It is drawn here as a screen rather than as a panel, because where its two answers stand is the thing this section states.</p>
+
+<div class="row" style="gap:24px;align-items:flex-start">
+  <div class="phone"><div class="phone-shell"><div class="screen tall"><div class="statusbar"><span>18:24</span><span class="sbi"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></span></div>
+  <div class="appbar" style="justify-content:space-between">
+    <button class="btn-icon" type="button" aria-label="Back"><svg style="width:24px;height:24px"><use href="#i-left"/></svg></button>
+  </div>
+  <div class="steps"><div class="track"><i style="width:43%"></i></div><span class="count">3 of 7</span></div>
+  <div class="scroll" style="display:flex;flex-direction:column;padding:0 20px">
+    <div style="flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:24px 0">
+      <div class="card ruled growth">
+        <h5 class="t-titleLarge">Here is what I have</h5>
+        <div class="scroller"><table class="data figures"><tbody>
+          <tr><td>Two raised beds</td><td class="num">1.5 m by 1 m</td></tr>
+          <tr><td>Soil depth</td><td class="num">45 cm</td></tr>
+          <tr><td>Growing area</td><td class="num">1.5 m&sup2; each</td></tr>
+          <tr><td>Shaded from</td><td>one side</td></tr>
+          <tr><td>Overhead</td><td>open sky</td></tr>
+        </tbody></table></div>
+        <p class="caption" style="margin-top:12px">That is shallow for the deepest rooting crops. The cantaloupe wants 61 cm.</p>
+      </div>
+    </div>
+    <div style="flex:0 0 auto;padding-bottom:16px">
+      <button class="btn-primary" type="button">That is right</button>
+      <div style="height:8px"></div>
+      <button class="btn-outline" type="button">Change something</button>
+    </div></div><div class="homebar"><i></i></div></div></div></div>
+  <div style="flex:1 1 320px;min-width:280px">
+    <div class="rule"><span class="rule-key">Both answers stand at the foot of the screen</span>The read-back is a step of setting up, so it keeps that flow&rsquo;s own foot: the stage above it scrolls and centres, the foot does not move, and the two controls sit in <code class="inline">layout.screenGutter</code> with <code class="inline">space.md</code> under the pair and <code class="inline">space.xs</code> between them, over whatever the phone reserves below that. Neither one goes inside the card. A control drawn inside the thing it confirms reads as belonging to that thing rather than to the screen, and the gardener has to find it before they can agree.</div>
+    <div class="rule"><span class="rule-key">Change something is the outlined control, at full width</span>The second answer is a real control and it is <a href="component-controls.html">the outlined one</a>: full width, <code class="inline">touch.control</code> tall, radius <code class="inline">radius.md</code>, a <code class="inline">border.meaningful</code> boundary in <code class="inline">action.outline</code> and no fill. Not the quiet control, which is a way out of a screen, and not the disclosure, which explains the thing above it and is not a way anywhere. This is a second way through the same step, so it is a boundary under a fill: two answers of unequal weight, in the order they are offered, in the one place the thumb is already resting.</div>
+    <div class="rule"><span class="rule-key">Change something goes back to the questions, and keeps what was answered</span>It reopens the last question rather than restarting the six, because a gardener who wants to fix one band should not have to retype three they were happy with. The read-back is reached again from the last question, so agreeing is always one press away from wherever the correction was made.</div>
+  </div>
+</div>
+
+<div class="grid two">
+  <div class="panel"><p class="panel-title">Where each figure came from</p>
+    <div class="scroller"><table class="data"><thead><tr><th>Figure</th><th>Source</th></tr></thead><tbody>
+      <tr><td>1.5 m by 1 m</td><td>The two length bands the gardener picked, each taken at its middle</td></tr>
+      <tr><td>45 cm</td><td>The depth band the gardener picked, taken at its middle</td></tr>
+      <tr><td>1.5 m&sup2;</td><td>Computed, never asked</td></tr>
+      <tr><td>61 cm</td><td>Read from the cantaloupe crop record, which is the deepest rooting one there is</td></tr>
+    </tbody></table></div>
+    <p class="caption" style="margin-top:12px">The band is what the gardener can answer honestly. The figure is what the agent computes with. Showing the figure is what lets them catch a band they misjudged. <b>Every figure above is one the bands can really produce</b>, which the four this card drew until 24 August 2026 were not: see the section under this pair.</p>
+  </div>
+  <div class="panel"><p class="panel-title">The two answers, in words</p>
+    <div class="scroller"><table class="data"><thead><tr><th>Answer</th><th>Control</th><th>What it does</th></tr></thead><tbody>
+      <tr><td>That is right</td><td>Primary, full width, <code class="inline">touch.primary</code></td><td>Takes the figures as correct and goes on to step 4</td></tr>
+      <tr><td>Change something</td><td>Outlined, full width, <code class="inline">touch.control</code></td><td>Goes back to the last question, keeping every answer</td></tr>
+    </tbody></table></div>
+    <p class="caption" style="margin-top:12px">Two controls and never a third. There is no way to skip the read-back, because a figure the gardener has not seen is a figure they cannot correct.</p>
+  </div>
+</div>
+
+<h2 class="section">The read-back, corrected</h2>
+<p class="lede">Three corrections, taken by the captain on 24 August 2026, and the specimen redrawn afterwards because it could not be corrected while the table above it was frozen. Each is written here rather than quietly applied, because all three had been read off this card and built into the app.</p>
+
+<div class="rule was"><span class="rule-key">A figure was marked by weight, and the marking is by ink</span>The row name is <code class="inline">text.secondary</code>, the figure is <code class="inline">text.primary</code>, and <b>the weight is one throughout</b>. This card drew the figure in a second weight against a name in the primary ink, which is the reverse of both halves. The app was already right, and it was right for a reason worth keeping: following the card as drawn needs a semibold body step, and the scale publishes none. <code class="inline">bodyMedium</code> is 15 on 22 at weight 400, and the nearest semibold is <code class="inline">titleMedium</code> at 17 on 23, which is a heading step and would draw the figure larger than the row it stands in. So this was not a preference between two buildable drawings; it was a drawing that could not be built without extending the type scale for one table. Captain&rsquo;s decision, 24 August 2026.</div>
+
+<div class="rule"><span class="rule-key">The twelve in this table is padding inside a cell, and never a gap between two columns</span>Stated because two app implementations read it the other way. The cell is <code class="inline">padding: 8px 12px</code>: <code class="inline">space.xs</code> above and below and <code class="inline">space.sm</code> at each end, so the 12 is spent <b>twice</b> between two neighbouring cells and once at each outer edge of the table. Read as a single gap between the columns it collapses to 12 across the middle and nought at the two ends, which pulls the figure hard against the right edge of the card and moves the hairline&rsquo;s own inset. The hairline is <code class="inline">border.hairline</code> in <code class="inline">border.hairline</code> ink under every row including the last, and the table takes no margin of its own: the first cell&rsquo;s own padding is the gap to whatever stands above it. Captain&rsquo;s decision, 24 August 2026, and this card was already drawing it correctly.</div>
+
+<div class="rule was"><span class="rule-key">The verdict promised a list the gardener has not made</span><em>Deep enough for everything on your list</em> was said at step 3 of 7, and the list is made at step 7. There is no list yet, and the sentence was never about one: the figure under it is read from whichever curated record states the largest rooting depth, out of every record there is. So the claim is about the whole catalogue and it now says so. It reads <em>Deep enough for anything I could suggest. The deepest rooting one is the {crop}, at {depth}.</em> Only the first half moves, which is the smallest true change and leaves the naming sentence exactly as it was. The other verdict, <em>That is shallow for the deepest rooting crops. The {crop} wants {depth}.</em>, never claimed a list and is unchanged.</div>
+
+<h3 class="sub">Which crops the verdict is measured against, corrected</h3>
+<p class="lede">Captain&rsquo;s decision, 24 August 2026, and it is the fourth correction to this read-back. The verdict compares the bed against <b>the deepest rooting crop I would actually offer that space</b>, and never against the deepest in the whole catalogue. Telling four gardeners in five that their bed is shallow on the strength of a melon they could never grow there is a false statement about their garden.</p>
+
+<div class="rule was"><span class="rule-key">The catalogue has a cliff in it, and the whole verdict was standing on the wrong side of it</span>Two curated records ask for 61 cm and every other record in the catalogue asks for 30.5 cm or less. There is nothing in between. So the comparison set does not shade the answer, it picks one of two numbers, and reading the whole catalogue picked 61 for every gardener whatever they were describing. Four of the five depth bands fall short of 61 in both unit systems, which is where <em>four in five</em> comes from: it is the ladder, not an estimate.</div>
+
+<div class="rule"><span class="rule-key">The set is what the space could grow before its depth is looked at, which is the one reading that is not circular</span>Depth cannot narrow the set the depth verdict is measured against, or the deepest crop left in it always fits and the verdict can only ever say yes. So the set is every curated record this space passes on its other counts: the season where the gardener lives, whether it is under cover, whether the kind of container suits the crop, and whether there is a way of starting it that ends in this space. Every one of those is known at step 3, and the product already computes exactly this set for the shortlist at step 7.</div>
+
+<div class="rule"><span class="rule-key">The set moves with the day as well as with the space, and that is correct rather than awkward</span>A crop whose sowing has run out for the year is not one I would offer, so it leaves the set. In Minneapolis both 61 cm records are gone by the first of June, because their outdoor sowing runs from 3 May to 5 May and nothing follows it. So the same bed described in March and in June is measured against two different crops, which is the honest answer both times.</div>
+
+<h3 class="sub">What the correction moves, measured</h3>
+<p class="lede">Run over the curated catalogue as it stands, for a Minneapolis cell, at the middle figure of every depth band in both unit systems. The verdict is the same in metric and in imperial at every row, so one column carries both.</p>
+<div class="scroller"><table class="data"><thead><tr><th>The space being described</th><th>Deepest crop I would offer it</th><th>Bands that read deep enough, before</th><th>After</th></tr></thead><tbody>
+  <tr><td class="key">An open bed in March</td><td class="nw">Cantaloupe, 61 cm</td><td class="num">1 of 5</td><td class="num">1 of 5</td></tr>
+  <tr><td class="key">The same bed in June</td><td class="nw">Courgette, 30.5 cm</td><td class="num">1 of 5</td><td class="num">2 of 5</td></tr>
+  <tr><td class="key">A pot or a grow bag</td><td class="nw">Aubergine, 30.5 cm</td><td class="num">1 of 5</td><td class="num">2 of 5</td></tr>
+  <tr><td class="key">A windowsill tray</td><td class="nw">Basil, 10.2 cm</td><td class="num">1 of 5</td><td class="num">5 of 5</td></tr>
+</tbody></table></div>
+<div class="rule warn"><span class="rule-key">The specimen on this card does not move, and it is drawn that way deliberately</span>An open bed in Minneapolis in March really can grow a cantaloupe, so the melon is in that gardener&rsquo;s own set and 45 cm really is shallow for it. The correction does not rescue this specimen and must not: it takes the sentence from a true claim about a catalogue to a true claim about <em>this</em> bed, which is a different thing from making it kinder. Where it changes the answer is the sill, the tray, the pot and the bed described later in the year, and on a windowsill tray it reverses the whole ladder.</div>
+
+<div class="rule"><span class="rule-key">Only the first verdict needed new words, and it already has them</span><em>Deep enough for anything I could suggest</em> was written for the correction above this one, to stop the sentence promising a list. Under the narrowed set it becomes exactly true rather than nearly: what I could suggest is now what I could suggest <b>here</b>. The other verdict is unchanged and needs no change, because <em>that is shallow for the deepest rooting crops</em> names the crop in the very next sentence, so the gardener reads which one it means rather than having to guess how wide the claim is.</div>
+
+<h3 class="sub">Both verdicts, and which of the five depths reaches which</h3>
+<p class="lede">The specimen above draws the shallow verdict, which is what four of the five depth answers produce. That is not a defect this card can fix and it is not what these corrections were about, but a card whose only drawing shows the rare answer is how the wrong figures got here in the first place, so both are drawn and the whole ladder is stated.</p>
+<div class="grid two">
+  <div class="panel"><p class="panel-title">The other verdict, at the deepest answer</p>
+    <div class="canvas-ground">
+      <div class="card ruled growth">
+        <h5 class="t-titleLarge">Here is what I have</h5>
+        <div class="scroller"><table class="data figures"><tbody>
+          <tr><td>Two raised beds</td><td class="num">1.5 m by 1 m</td></tr>
+          <tr><td>Soil depth</td><td class="num">Deeper than 60 cm</td></tr>
+          <tr><td>Growing area</td><td class="num">1.5 m&sup2; each</td></tr>
+          <tr><td>Shaded from</td><td>one side</td></tr>
+          <tr><td>Overhead</td><td>open sky</td></tr>
+        </tbody></table></div>
+        <p class="caption" style="margin-top:12px">Deep enough for anything I could suggest. The deepest rooting one is the cantaloupe, at 61 cm.</p>
+      </div>
+    </div>
+    <p class="caption">The same bed at the deepest answer. It is also the one row shape this card had never drawn: a band open at one end has no middle, so the row states the words the gardener pressed with the planning figure marked out inside them, rather than printing a boundary bare as though it were a measurement they gave.</p>
+  </div>
+  <div class="panel"><p class="panel-title">Every depth answer against the deepest crop</p>
+    <div class="scroller"><table class="data">
+      <thead><tr><th>What the gardener pressed</th><th class="num">Planned as</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr><td>Under 10 cm</td><td class="num">10 cm</td><td>Shallow</td></tr>
+        <tr><td>10 cm to 20 cm</td><td class="num">15 cm</td><td>Shallow</td></tr>
+        <tr><td>20 cm to 30 cm</td><td class="num">25 cm</td><td>Shallow</td></tr>
+        <tr><td>30 cm to 60 cm</td><td class="num">45 cm</td><td>Shallow</td></tr>
+        <tr><td>Deeper than 60 cm</td><td class="num">60 cm</td><td>Deep enough</td></tr>
+      </tbody>
+    </table></div>
+    <p class="caption">Measured against the curated catalogue as it stands on 24 August 2026, whose deepest rooting record is the cantaloupe at 61 cm. The imperial ladder answers the same way at every rung. <b>The deep-enough verdict is reached from one answer of five</b>, and in metric it is reached by one centimetre.</p>
+  </div>
+</div>
+<div class="rule warn"><span class="rule-key">Four gardeners in five are told their bed is shallow, and that is a product question rather than a wording one</span>The sentence is true either way, so nothing here is dishonest: a bed of 45 cm really is shallow for a cantaloupe. What is worth raising is that the comparison is against the deepest record in the whole catalogue, so a bed deep enough for everything a gardener is likely to want still reads as short. Two answers are available and neither is this card&rsquo;s to take. The comparison could narrow to what the shortlist will really offer this space, which is what <a href="scenario-plant-list.html">the plant list</a> already computes; or the deepest band could be split, since <code class="inline">61 cm</code> falls one centimetre outside a boundary the band table draws at 60. Raised 24 August 2026.</div>
+<div class="rule"><span class="rule-key">None of the four figures this card drew before today could be produced by the questions above it</span>Not one of them. <b>0.6 m</b> is under the narrowest length band, which is answered as 1 m. <b>35 cm</b> falls between two depth bands, which are answered as 25 and 45. <b>0.9 m&sup2;</b> followed from the first two. And <b>the cherry tomato at 31 cm</b> is not the deepest rooting record and never was the one this line reads. The specimen was drawn before the bands were, and a card that states figures a gardener cannot reach is a card the app cannot be checked against, which is how three of them were built and shipped.</div>
+
+<h2 class="section">Rules</h2>
+<div class="grid two">
+  <div class="panel"><p class="panel-title">Never ask for a dimension the product can work out</p>
+    <p class="caption">Sowing depth, spacing, container volume and water are never asked. They are research, and asking hands back the homework this product exists to remove. Only two of the six garden quantities are ever asked for, and both are things only the gardener can see.</p>
+  </div>
+  <div class="panel"><p class="panel-title">Every band is a number with a unit</p>
+    <p class="caption">No band is open at both ends, and every boundary is something a gardener can judge by eye. A folk measure is banned here as everywhere: no hand deep, no bucket-sized, no pace it out.</p>
+  </div>
+  <div class="panel"><p class="panel-title">The units shown are the gardener&rsquo;s own</p>
+    <p class="caption">Length is an account setting. A gardener set to imperial sees the same four bands drawn against feet, and the figure stated back is in feet too. The band boundaries are chosen per unit system rather than converted, because &ldquo;3 ft 3 in to 6 ft 7 in&rdquo; is not a band anybody can answer.</p>
+  </div>
+  <div class="panel"><p class="panel-title">Six questions, and never a seventh</p>
+    <p class="caption">The count is the contract, and the contract is the test rather than the number. Anything a seventh question would gather is either computable, or belongs to a later step, or is not needed to plan a first season. It read four until 24 August 2026 and has moved twice since: once for two answers about the container, which a photograph would have read off the bed anyway, and once for how much sun the bed gets, which the product had been answering by assuming. All three fail all three parts of that test. The sun is the one of the six a photograph could never have pre-filled, so the equality with the photo route now rests on the test alone rather than on the photograph as well.</p>
+  </div>
+</div>
+
+<h2 class="section">The greenhouse branch</h2>
+<p class="lede">A greenhouse chosen at step 2 takes a different branch, because its temperature, moisture and light come from the curated crop records rather than the outdoor forecast. Questions 1, 2 and 3 are unchanged, and the sun is asked under glass exactly as it is in the open, because glass moves the temperature rather than the hours. Question 4 becomes whether it is shaded from outside, and question 5 is not asked at all, because a greenhouse is by definition covered. Question 6 is asked exactly as it is outdoors: a bed under glass is filled or it is not, and something is standing in it or nothing is, and neither of those is a fact the roof changes. <b>So a greenhouse is asked five of the six, and the ordinals it carries are one, two, three, four and six.</b> The line over each question counts the ones that were asked rather than the ordinals, so it reads <em>1 of 5</em> through <em>5 of 5</em> and no gardener ever meets a number the flow then skips.</p>
+
+</main>
+<script>
+/*
+ * The preview theme switch.
+ *
+ * Three states rather than two. "System" is the honest default for a browser,
+ * but the design system's reference theme is light, so a reviewer who has not
+ * chosen gets light and can reach the other two deliberately. The choice is
+ * held in localStorage so that flipping through the cards does not mean
+ * pressing the same button on every one.
+ *
+ * This is not how the app works. In React Native there is no data attribute and
+ * no media query: the resolved scheme is read once at the root and put on a
+ * context, and it is overridden by ambient light above theme.autoLightAboveLux.
+ * See the Sunlight legibility card.
+ */
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll('[data-theme-set]');
+  var KEY = 'trellis-ds-theme';
+  var media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function resolve(choice) {
+    return choice === 'system' ? (media.matches ? 'dark' : 'light') : choice;
+  }
+
+  function apply(choice) {
+    root.setAttribute('data-theme', resolve(choice));
+    buttons.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.themeSet === choice));
+    });
+  }
+
+  var stored = null;
+  try { stored = window.localStorage.getItem(KEY); } catch (error) { stored = null; }
+  var current = stored === 'dark' || stored === 'system' ? stored : 'light';
+
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      current = button.dataset.themeSet;
+      try { window.localStorage.setItem(KEY, current); } catch (error) { /* private mode */ }
+      apply(current);
+    });
+  });
+  media.addEventListener('change', function () { if (current === 'system') apply(current); });
+  apply(current);
+}());
+</script>
+
+</body>
+</html>

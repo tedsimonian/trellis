@@ -29,9 +29,12 @@ import type { Garden } from './garden';
  * time from one curated space, so the running app sits on the bottom rung of
  * both ladders: one space and four containers. Two of the three garden surfaces
  * the design system draws are therefore unreachable in the app, and a surface
- * with no picture cannot be reviewed against the prototype. This stands in for
- * the gardener the prototype draws, who has eight spaces and an allotment of
- * fourteen containers.
+ * with no picture cannot be reviewed against the design system's own cards. So
+ * this file states three gardens, one per rung of the ladder those cards draw:
+ * the three spaces `garden-plot.html` carries a carousel over, the seven
+ * `garden-scale.html` sorts into an index, and the one allotment of fourteen
+ * containers it opens on rung three. They are three gardens and not one,
+ * because no single garden can be on two rungs of the ladder at once.
  *
  * **It goes away when onboarding lands.** The real app reaches both surfaces the
  * moment a gardener has more than one space. What is missing is the flow that
@@ -43,11 +46,11 @@ import type { Garden } from './garden';
  * kind and every job is one of the templates the engine actually writes. This
  * file arranges them and states nothing of its own.
  *
- * **It plants what the prototype planted, wherever the catalogue curates it.**
+ * **It plants what the cards plant, wherever the catalogue curates it.**
  * The catalogue has held every curated record since onboarding landed on 12
  * August 2026, and the app hands the whole of it to the garden it draws, so the
  * old rule that this fixture could reach only the seeded season's three crops
- * stopped being true that day. Seven of the prototype's crops are still
+ * stopped being true that day. Seven of the cards' crops are still
  * uncurated and each one is named where it is stood in for: `ALLOTMENT_CROPS`
  * carries six of them and the greenhouse carries the seventh. A stand-in is the
  * curated crop whose drawn silhouette is nearest, because the silhouette and its
@@ -59,12 +62,12 @@ import type { Garden } from './garden';
  */
 
 /**
- * The curated crops the prototype's own garden names, by slug.
+ * The curated crops the cards' own gardens name, by slug.
  *
  * Each one is a record in `data/crops`, so a garden built out of these is a
  * garden the app could really hold. The four stand-in constants below are kept
  * apart from these, because a stand-in is a statement about what the catalogue
- * is missing rather than about what the prototype drew.
+ * is missing rather than about what the cards drew.
  */
 const BASIL = 'basil';
 const TOMATO = 'cherry-tomato';
@@ -83,7 +86,7 @@ const PEPPER = 'sweet-pepper';
  * and two colours and nothing else: an allium is the upright bunch of leaves an
  * onion, a leek and an asparagus spear all read as, a root is the shape a potato
  * is lifted as, and chard is the leaf-and-stalk clump rhubarb draws. Every use
- * of one names the prototype's own crop beside it.
+ * of one names the card's own crop beside it.
  */
 const ALLIUM = 'spring-onion';
 const ROOT = 'carrot';
@@ -269,16 +272,16 @@ const ALLOTMENT_REST: readonly ContainerFixture[] = [
 interface AllotmentPlanting {
   /** The curated crop, by slug. */
   readonly crop: string;
-  /** How many plants, where the prototype's own drawing counts them. */
+  /** How many plants, where the card's own drawing counts them. */
   readonly quantity?: number;
-  /** How far along, where the prototype's own glyph says which stage it drew. */
+  /** How far along, where the card's own glyph says which stage it drew. */
   readonly stage?: StageKey;
 }
 
 /**
  * Which crop each allotment container holds, one planting apiece.
  *
- * The prototype names a crop on eleven of the fourteen. Its quiet list writes
+ * `garden-scale.html` names a crop on eleven of the fourteen. Its quiet list writes
  * five of them, from bed one naming onions to bed six naming leeks; its two
  * cards name the radishes in bed seven and the squash in the cold frame; and
  * four container labels are themselves a crop, which is the strawberry row, the
@@ -287,11 +290,11 @@ interface AllotmentPlanting {
  * the spare tray name nothing at all and plant what the garden already grows.
  *
  * Five of the eleven are curated and are planted as written. The other six carry
- * the prototype's own word in a comment beside the stand-in, so a reader can
+ * the card's own word in a comment beside the stand-in, so a reader can
  * check the claim against `data/crops` and disprove it the day one is curated.
  *
  * The three containers the drawing shortlists carry a count and a stage as well,
- * because the prototype draws their plants rather than only naming them: two
+ * because the card draws their plants rather than only naming them: two
  * growing rosettes in bed four, two seedlings in bed seven and four sown marks
  * across the cold frame.
  */
@@ -303,7 +306,7 @@ const ALLOTMENT_CROPS: Readonly<Record<string, AllotmentPlanting>> = {
   // Potatoes. Not curated, and a tuber is lifted the way the root silhouette is.
   'plot-bed-three': { crop: ROOT },
   'plot-bed-four': { crop: LETTUCE, quantity: 2 },
-  // Brassicas. The prototype names the family rather than a crop, and cabbage is one.
+  // Brassicas. The card names the family rather than a crop, and cabbage is one.
   'plot-bed-five': { crop: CABBAGE },
   // Leeks. Not curated, and an allium again.
   'plot-bed-six': { crop: ALLIUM },
@@ -320,7 +323,7 @@ const ALLOTMENT_CROPS: Readonly<Record<string, AllotmentPlanting>> = {
   'plot-bean-trench': { crop: BEAN },
 };
 
-/** How many plants an allotment container holds where the prototype counts none. */
+/** How many plants an allotment container holds where the card counts none. */
 const ALLOTMENT_QUANTITY = 4;
 
 /** One planting per allotment container, named after the container it sits in. */
@@ -358,8 +361,21 @@ const BORDER_PLANTINGS: readonly PlantingFixture[] = Array.from(
   }),
 );
 
-/** The eight spaces, in the order the prototype's index lists them. */
-const SPACES: readonly SpaceFixture[] = [
+/**
+ * The seven spaces `garden-scale.html` draws on its index rung, in its order.
+ *
+ * Three of them are asking and four are not, which is the split the card's own
+ * closing sentence states: "Three spaces want something this week. The other
+ * four are fine". There is no allotment among them, and that absence is the
+ * whole of what this fixture was re-cut for: it held eight spaces because it was
+ * cut against the prototype's gardener, and the card the app is measured against
+ * draws seven.
+ *
+ * The allotment did not go anywhere. It is a garden of its own below, because
+ * the card draws it as one space opened rather than as a row of this index, and
+ * a garden holding both cannot draw either rung as the card draws it.
+ */
+const INDEX_SPACES: readonly SpaceFixture[] = [
   {
     id: 'porch-step',
     name: 'Porch step',
@@ -383,25 +399,19 @@ const SPACES: readonly SpaceFixture[] = [
     id: 'back-beds',
     name: 'Back beds',
     aspect: 180,
-    // Capitalised as `garden-plot.html` captions this exact scene, which is the
-    // one the card draws: a container's caption states the gardener's own text
-    // verbatim, so the casing has to be right in the fixture rather than
-    // corrected on the way out.
+    // Two beds and nothing else, because the row this space is judged against
+    // reads `2 beds · lettuce, radish, carrots`. The same bed carries a third
+    // container in the carousel garden below, where it is judged against
+    // `garden-plot.html`'s own scene instead: the two cards draw two different
+    // Back beds, so each fixture follows the card that photographs it rather
+    // than one of them being corrected against the other.
     containers: [
       { id: 'bed-one', kind: 'raised_bed', label: 'Bed one' },
       { id: 'bed-two', kind: 'raised_bed', label: 'Bed two' },
-      // The third container the card's scene draws, under the two beds: two
-      // terracotta pots captioned `Porch step`, which its own carousel card
-      // calls `2 pots`. Without it the app drew bare ground across the whole
-      // lower half of the box, and the pair's colour score read the terracotta
-      // the design draws there as a difference.
-      { id: 'beds-porch-pots', kind: 'pot', label: 'Porch step', quantity: PORCH_POTS },
     ],
-    // What the card's own scene draws and its chip row counts: `Lettuce 2`,
-    // `Radish sown`, `Tomato 2`, which is the five plants its carousel counts.
-    // The index card says `lettuce, radish, carrots` about the same space and
-    // its scene draws no carrot, so the scene is what this follows; see
-    // `docs/design-requests/2026-08-15-what-the-back-beds-hold.md`.
+    // Three plantings and three crops, which is what makes the row name all
+    // three of them: `garden-scale.html`'s own table says a row states its crops
+    // at three plantings or fewer and a count of them past that.
     plantings: [
       {
         id: 'bed-one-lettuce',
@@ -411,34 +421,17 @@ const SPACES: readonly SpaceFixture[] = [
         stage: 'seedling',
       },
       { id: 'bed-two-radish', container: 'bed-two', crop: RADISH, quantity: 1, stage: 'sown' },
-      // One plant per pot, and tomato at the seedling stage because the card
-      // names both twice: the chip under the scene reads `Tomato 2` and the job
-      // on it is `Move the tomato seedlings under cover`, drawn with the same
-      // seedling glyph the two beds above it use.
-      {
-        id: 'beds-porch-tomato',
-        container: 'beds-porch-pots',
-        crop: TOMATO,
-        quantity: PORCH_POTS,
-        stage: 'seedling',
-      },
+      { id: 'bed-two-carrot', container: 'bed-two', crop: ROOT, quantity: 2, stage: 'sown' },
     ],
-  },
-  {
-    id: 'allotment',
-    name: 'Allotment',
-    aspect: 180,
-    containers: [...ALLOTMENT_BEDS, ...ALLOTMENT_REST],
-    plantings: ALLOTMENT_PLANTINGS,
   },
   {
     id: 'greenhouse',
     name: 'Greenhouse',
     exposure: 'greenhouse',
     containers: [{ id: 'greenhouse-pots', kind: 'pot', label: 'pots', quantity: 6 }],
-    // `6 pots · peppers, chillies` on the prototype's index. The pepper is
-    // curated and the chilli is not, so this row names one crop where the
-    // prototype names two, and that is the seventh stand-in.
+    // `6 pots · peppers, chillies` on the card's own row. The pepper is curated
+    // and the chilli is not, so this row names one crop where the card names
+    // two, and that is the seventh stand-in.
     plantings: [
       { id: 'greenhouse-pepper', container: 'greenhouse-pots', crop: PEPPER, quantity: 6 },
     ],
@@ -479,14 +472,124 @@ const SPACES: readonly SpaceFixture[] = [
 ];
 
 /**
- * The jobs open on the day the fixture is drawn on.
+ * The three spaces `garden-plot.html` draws its carousel over, in its order.
  *
- * Four spaces are asking and four are not, which is the split the prototype's
- * index draws, and each of the three kinds of pressure a row can be under is on
- * the screen once: a window already past its deadline, a window the weather is
- * closing, and a window that closes on a day that can be named.
+ * Back beds first, because the card opens on it and `spaceOf` opens on the first
+ * space where nothing else is asked for. The other two are the cards beside it
+ * in the row, and the row's own counts are what each space holds: `Back beds 5
+ * plants`, `Porch step 2 pots` and `Kitchen sill 2 plants`.
+ *
+ * It is a garden of its own rather than three rows of the index above, because
+ * the ladder in `scale.ts` draws a carousel at two or three spaces and the index
+ * from four: a seven-space garden opens on the index and draws no carousel at
+ * all, so the surface `garden-plot.html` photographs was unreachable while one
+ * fixture served both cards.
  */
-const OPEN_TODAY: readonly CandidateSpec[] = [
+const CAROUSEL_SPACES: readonly SpaceFixture[] = [
+  {
+    id: 'back-beds',
+    name: 'Back beds',
+    aspect: 180,
+    // Capitalised as `garden-plot.html` captions this exact scene, which is the
+    // one the card draws: a container's caption states the gardener's own text
+    // verbatim, so the casing has to be right in the fixture rather than
+    // corrected on the way out.
+    containers: [
+      { id: 'bed-one', kind: 'raised_bed', label: 'Bed one' },
+      { id: 'bed-two', kind: 'raised_bed', label: 'Bed two' },
+      // The third container the card's scene draws, under the two beds: two
+      // terracotta pots captioned `Porch step`, which its own carousel card
+      // calls `2 pots`. Without it the app drew bare ground across the whole
+      // lower half of the box, and the pair's colour score read the terracotta
+      // the design draws there as a difference.
+      { id: 'beds-porch-pots', kind: 'pot', label: 'Porch step', quantity: PORCH_POTS },
+    ],
+    // What the card's own scene draws and its chip row counts: `Lettuce 2`,
+    // `Radish sown`, `Tomato 2`, which is the five plants its carousel counts.
+    plantings: [
+      {
+        id: 'bed-one-lettuce',
+        container: 'bed-one',
+        crop: LETTUCE,
+        quantity: 2,
+        stage: 'seedling',
+      },
+      { id: 'bed-two-radish', container: 'bed-two', crop: RADISH, quantity: 1, stage: 'sown' },
+      // One plant per pot, and tomato at the seedling stage because the card
+      // names both twice: the chip under the scene reads `Tomato 2` and the job
+      // on it is `Move the tomato seedlings under cover`, drawn with the same
+      // seedling glyph the two beds above it use.
+      {
+        id: 'beds-porch-tomato',
+        container: 'beds-porch-pots',
+        crop: TOMATO,
+        quantity: PORCH_POTS,
+        stage: 'seedling',
+      },
+    ],
+  },
+  {
+    id: 'carousel-porch-step',
+    name: 'Porch step',
+    // `Porch step 2 pots` on the card's own carousel, which is two pots holding
+    // the two tomato seedlings the opened scene beside it draws.
+    containers: [
+      { id: 'carousel-porch-pots', kind: 'pot', label: 'pots by the door', quantity: PORCH_POTS },
+    ],
+    plantings: [
+      {
+        id: 'carousel-porch-tomato',
+        container: 'carousel-porch-pots',
+        crop: TOMATO,
+        quantity: PORCH_POTS,
+        stage: 'seedling',
+      },
+    ],
+  },
+  {
+    id: 'carousel-kitchen-sill',
+    name: 'Kitchen sill',
+    exposure: 'indoor',
+    // `Kitchen sill 2 plants`, which is the one count that card's carousel
+    // states about this space, in two seed trays on the sill.
+    containers: [
+      { id: 'carousel-sill-trays', kind: 'windowsill_tray', label: 'seed trays', quantity: 2 },
+    ],
+    plantings: [
+      { id: 'carousel-sill-basil', container: 'carousel-sill-trays', crop: BASIL, quantity: 2 },
+    ],
+  },
+];
+
+/**
+ * The one space of fourteen containers `garden-scale.html` draws on rung three.
+ *
+ * One space and not eight, because the rung is a picture of a space opened: its
+ * app bar reads `Allotment` over `14 containers · 3 asking`, its scene draws the
+ * three that are asking, and its dashed panel folds the other eleven away. A
+ * garden holding this space beside the seven above would draw an index of eight
+ * on the rung the card draws seven on.
+ */
+const ALLOTMENT_SPACES: readonly SpaceFixture[] = [
+  {
+    id: 'allotment',
+    name: 'Allotment',
+    aspect: 180,
+    containers: [...ALLOTMENT_BEDS, ...ALLOTMENT_REST],
+    plantings: ALLOTMENT_PLANTINGS,
+  },
+];
+
+/**
+ * The jobs open on the index garden's own day.
+ *
+ * Three spaces asking and four quiet, which is the split `garden-scale.html`
+ * draws, and each of the three kinds of pressure a row can be under is on the
+ * screen once: a window already past its deadline, a window the weather is
+ * closing, and a window that closes on a day that can be named. The card's own
+ * three words are `Frost`, `Late` and `By Sat`, in that order.
+ */
+const INDEX_OPEN_TODAY: readonly CandidateSpec[] = [
   {
     id: 'porch-frost',
     space: 'porch-step',
@@ -510,6 +613,36 @@ const OPEN_TODAY: readonly CandidateSpec[] = [
     from: '2027-04-14',
     to: '2027-04-18',
   },
+];
+
+/**
+ * The one job open on the carousel garden's own day.
+ *
+ * `garden-plot.html` draws one card over its opened space, headed `Move the
+ * tomato seedlings under cover` and ruled in the cold hue, about the two pots on
+ * the porch step rather than about either bed. So the job names the planting
+ * standing in those pots, and its status line reads the frost the card states.
+ */
+const CAROUSEL_OPEN_TODAY: readonly CandidateSpec[] = [
+  {
+    id: 'beds-porch-frost',
+    space: 'back-beds',
+    planting: 'beds-porch-tomato',
+    from: '2027-04-15',
+    to: '2027-04-18',
+    weather: true,
+    frostLowC: FROST_LOW_C,
+  },
+];
+
+/**
+ * The jobs open on the allotment garden's own day.
+ *
+ * Three of fourteen containers, which is what the app bar counts and what the
+ * scene rings: the cold frame under the cold hue, and bed seven and bed four
+ * under the growth one.
+ */
+const ALLOTMENT_OPEN_TODAY: readonly CandidateSpec[] = [
   {
     id: 'plot-cold-frame-frost',
     space: 'allotment',
@@ -536,30 +669,44 @@ const OPEN_TODAY: readonly CandidateSpec[] = [
 ];
 
 /**
- * When each part of the garden will next want something.
+ * When each quiet space of the index garden will next want something.
  *
  * A quiet row says when it will next speak up, and that answer is read out of
  * the season ahead rather than off today's jobs, so a fixture that stopped at
- * today would draw eight rows saying nothing is dated. One job per quiet space
- * and per quiet allotment container, on the days the prototype names.
+ * today would draw four rows saying nothing is dated. The days are the card's
+ * own: `Next 20 Apr`, `Next 27 Apr` and `Next 4 May` twice.
  */
-const AHEAD: Readonly<Record<string, readonly string[]>> = {
-  '2027-04-20': ['greenhouse-pepper', 'plot-bed-one-planting', 'plot-bed-two-planting'],
-  '2027-04-27': ['border-radish', 'plot-bed-three-planting'],
-  '2027-05-04': [
-    'propagator-squash',
-    'alley-tomato',
-    'plot-bed-five-planting',
-    'plot-bed-six-planting',
-  ],
+const INDEX_AHEAD: Readonly<Record<string, readonly string[]>> = {
+  '2027-04-20': ['greenhouse-pepper'],
+  '2027-04-27': ['border-radish'],
+  '2027-05-04': ['propagator-squash', 'alley-tomato'],
+};
+
+/**
+ * When each quiet container of the allotment will next want something.
+ *
+ * The eleven rows of the card's own dashed panel, on the days it writes beside
+ * them, from the asparagus bed on 20 April to the bean trench on 25 May. The
+ * panel's own line names the soonest of them, so a fixture that dated none of
+ * them would draw a panel that could not say when.
+ */
+const ALLOTMENT_AHEAD: Readonly<Record<string, readonly string[]>> = {
+  '2027-04-20': ['plot-bed-one-planting', 'plot-bed-two-planting'],
+  '2027-04-27': ['plot-bed-three-planting'],
+  '2027-05-04': ['plot-bed-five-planting', 'plot-bed-six-planting'],
   '2027-05-11': ['plot-strawberry-row-planting', 'plot-shed-pot-planting'],
   '2027-05-18': ['plot-rhubarb-pot-planting', 'plot-herb-pot-planting'],
   '2027-05-25': ['plot-spare-tray-planting', 'plot-bean-trench-planting'],
 };
 
-/** Which space each planting belongs to, so a candidate can name it. */
+/**
+ * Which space each planting belongs to, so a candidate can name it.
+ *
+ * Over all three gardens at once, because `dayAhead` below is shared and a map
+ * per garden would be three places for the same fact.
+ */
 const SPACE_BY_PLANTING: ReadonlyMap<string, string> = new Map(
-  SPACES.flatMap((space) =>
+  [...INDEX_SPACES, ...CAROUSEL_SPACES, ...ALLOTMENT_SPACES].flatMap((space) =>
     (space.plantings ?? []).map((planting) => [planting.id, space.id] as const),
   ),
 );
@@ -610,26 +757,23 @@ function nextDay(date: string): string {
 }
 
 /**
- * The eight spaces, through the real schema.
+ * A fixture's spaces through the real schema, as the list a season takes.
  *
- * A tuple, because a season is typed as holding at least one space and this is
- * the fixture a season now stands on as well as a garden. `SPACES` is a literal
- * in this file, so the first element is there by construction; the throw is what
- * says so to the type system rather than a case that can happen.
+ * A tuple, because a season is typed as holding at least one space. Each list
+ * below is a literal in this file, so the first element is there by
+ * construction; the throw is what says so to the type system rather than a case
+ * that can happen.
+ *
+ * @param spaces - The fixture spaces.
+ * @param name - What the garden is called, for the refusal.
+ * @returns Those spaces, through the schema.
+ * @throws {Error} When the list is empty.
  */
-const GARDEN_SPACES = ((): Spaces => {
-  const [first, ...rest] = SPACES.map((space) => gardenSpaceOf(space));
-  if (first === undefined) throw new Error('The harness garden names no space.');
+function gardenSpacesOf(spaces: readonly SpaceFixture[], name: string): Spaces {
+  const [first, ...rest] = spaces.map((space) => gardenSpaceOf(space));
+  if (first === undefined) throw new Error(`The ${name} harness garden names no space.`);
   return [first, ...rest];
-})();
-
-/**
- * The curated records behind what these spaces plant.
- *
- * Read once, because both the garden and the season below carry the same map
- * and a second read would be a second copy of the same records.
- */
-const GARDEN_CROPS = curatedCropsIn(GARDEN_SPACES);
+}
 
 /**
  * The cell every garden in this file is planned against.
@@ -643,41 +787,83 @@ const GARDEN_CROPS = curatedCropsIn(GARDEN_SPACES);
 const HARNESS_CLIMATE = loadSeason().climate;
 
 /**
- * The garden the harness draws.
+ * One fixture garden and the season it is drawn against.
+ *
+ * The two are built together because they carry the same spaces and the same
+ * curated records: a season claiming a garden it does not hold is a season whose
+ * jobs belong to somebody else's beds, and every surface that resolves a job's
+ * space by identifier then says nothing about any of them.
+ *
+ * @param spaces - The fixture spaces.
+ * @param name - What the garden is called, for the refusal `gardenSpacesOf` makes.
+ * @param today - The jobs open on the day it is drawn on.
+ * @param ahead - When each quiet part of it will next want something.
+ * @returns The garden and the season.
+ */
+function fixtureOf(
+  spaces: readonly SpaceFixture[],
+  name: string,
+  today: readonly CandidateSpec[],
+  ahead: Readonly<Record<string, readonly string[]>> = {},
+): { readonly garden: Garden; readonly season: Season } {
+  const drawn = gardenSpacesOf(spaces, name);
+  const crops = curatedCropsIn(drawn);
+  return {
+    garden: { spaces: drawn, crops, climate: HARNESS_CLIMATE },
+    season: {
+      ...loadSeason(),
+      spaces: drawn,
+      crops,
+      days: [
+        {
+          date: HARNESS_TODAY,
+          released: today.map((spec) => candidateOf(spec)),
+          held: [],
+          withdrawn: [],
+        },
+        ...Object.entries(ahead).map(([date, plantings]) => dayAhead(date, plantings)),
+      ],
+    },
+  };
+}
+
+/**
+ * The garden `garden-scale.html`'s index rung draws, and its season.
  *
  * The crop records come out of the whole curated catalogue, narrowed to what
  * these spaces plant, which is exactly what `restore.ts` hands the real app.
- */
-export const HARNESS_GARDEN: Garden = {
-  spaces: GARDEN_SPACES,
-  crops: GARDEN_CROPS,
-  climate: HARNESS_CLIMATE,
-};
-
-/**
- * The season those spaces are drawn against: today's jobs, then the season ahead.
  *
- * It carries the fixture's own spaces rather than the seeded one's. Every job
- * below names a space out of `SPACES`, so a season claiming the seeded garden's
- * single bed was a season whose jobs belonged to a garden it did not hold, and
- * every surface that resolves a job's space by identifier correctly said nothing
- * about all of them. It is also what makes the sheet's place line drawable: a
- * garden of one space names no space on any row, by design.
+ * **The card's own count of plantings is not reachable from its own rows.** Its
+ * app bar reads `7 spaces · 31 plantings` and its row table states that a row
+ * names its crops at three plantings or fewer and counts them past that, so the
+ * six rows drawing crop names hold at most eighteen plantings between them and
+ * the seventh states nine on its face. Twenty-seven is the most a garden drawing
+ * those seven rows can hold, and this one holds twenty, which is one planting
+ * per crop each row names. The count went from `8 spaces · 45 plantings` to `7
+ * spaces · 31 plantings` when the allotment left the rung, so the figure is the
+ * old one less that space's fourteen containers rather than a count of anything
+ * the card draws. Padding the fixture to reach it would put plantings in beds
+ * the card says are not there, so the difference is reported rather than faked.
  */
-export const HARNESS_SEASON: Season = {
-  ...loadSeason(),
-  spaces: GARDEN_SPACES,
-  crops: GARDEN_CROPS,
-  days: [
-    {
-      date: HARNESS_TODAY,
-      released: OPEN_TODAY.map((spec) => candidateOf(spec)),
-      held: [],
-      withdrawn: [],
-    },
-    ...Object.entries(AHEAD).map(([date, plantings]) => dayAhead(date, plantings)),
-  ],
-};
+const INDEX_FIXTURE = fixtureOf(INDEX_SPACES, 'index', INDEX_OPEN_TODAY, INDEX_AHEAD);
+
+/** The garden `garden-plot.html` draws its carousel over, and its season. */
+const CAROUSEL_FIXTURE = fixtureOf(CAROUSEL_SPACES, 'carousel', CAROUSEL_OPEN_TODAY);
+
+/** The one space `garden-scale.html`'s third rung draws, and its season. */
+const ALLOTMENT_FIXTURE = fixtureOf(
+  ALLOTMENT_SPACES,
+  'allotment',
+  ALLOTMENT_OPEN_TODAY,
+  ALLOTMENT_AHEAD,
+);
+
+export const HARNESS_INDEX_GARDEN: Garden = INDEX_FIXTURE.garden;
+export const HARNESS_INDEX_SEASON: Season = INDEX_FIXTURE.season;
+export const HARNESS_CAROUSEL_GARDEN: Garden = CAROUSEL_FIXTURE.garden;
+export const HARNESS_CAROUSEL_SEASON: Season = CAROUSEL_FIXTURE.season;
+export const HARNESS_ALLOTMENT_GARDEN: Garden = ALLOTMENT_FIXTURE.garden;
+export const HARNESS_ALLOTMENT_SEASON: Season = ALLOTMENT_FIXTURE.season;
 
 /**
  * How many beds the crowded garden holds.
@@ -714,15 +900,15 @@ const CROWDED_CROPS = [RADISH, BASIL, TOMATO] as const;
  *
  * The captain settled on 14 August 2026 that a garden too big for the box
  * re-packs into more, smaller columns rather than growing the box taller. No
- * space in the garden above can show it: the prototype's largest holds fourteen
+ * space in any garden above can show it: the allotment holds fourteen
  * containers and three of them ask, so the drawing shortlists to those three and
  * draws them at full size. This is the one garden in the repository that puts
  * every container it has into one fixed box, which is what the re-packing is
  * for.
  *
- * It is a second gardener rather than a ninth space, deliberately. Adding a
- * space to the garden above would move the index's own counts and the sentence
- * under them, and those are the picture the design system is compared against.
+ * It is a fourth garden rather than an eighth space of the index, deliberately.
+ * Adding a space there would move the index's own counts and the sentence under
+ * them, and those are the picture the design system is compared against.
  */
 const CROWDED_SPACES = ((): Spaces => [
   gardenSpaceOf({
@@ -755,7 +941,7 @@ export const HARNESS_CROWDED_GARDEN: Garden = {
  * Nothing in this garden is asking for anything, because the surface is about
  * how twelve containers pack into one box and a ring on one of them would be a
  * second thing to look at. The season still has to be the fixture's own spaces,
- * for the reason `HARNESS_SEASON` gives.
+ * for the reason `fixtureOf` above gives.
  */
 export const HARNESS_CROWDED_SEASON: Season = {
   ...loadSeason(),

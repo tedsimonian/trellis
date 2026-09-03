@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { contactSheet } from './contact-sheet.js';
 import type { AppliedExclusion, Comparison, CoverageCounts, PairOutcome } from './compare.js';
 import { coverageOf } from './compare.js';
+import type { ReferenceKind } from './coverage.js';
 import { captureFileName, type Theme } from './device.js';
 import { FROZEN_ON, KNOWN_WRONG } from './known-wrong.js';
 import { judgedShare, type PairMeasurement } from './measure.js';
@@ -23,12 +24,18 @@ import { CELL_FLOOR, COLOUR_FLOOR, STRUCTURE_FLOOR } from './thresholds.js';
 import { CHANGES_QUOTED, type WordsOutcome } from './words.js';
 
 /**
- * What the page is called, in the tab and at the top of it.
+ * What the page is called, in the tab and at the top of it, per reference.
  *
- * It read "Every screen against its drawing" until the prototype comparison was
- * retired, and a drawing is exactly what the other side is no longer.
+ * Two titles rather than one, because the two references answer two different
+ * questions: the cards are the design system's own drawing of a screen, so a
+ * run against them says whether the app matches what was designed, and the
+ * frozen photograph says only whether anything moved since it was taken. A page
+ * that named neither is a page a reader can take for the other one.
  */
-const PAGE_TITLE = 'Every screen against the picture we froze of it';
+const PAGE_TITLE: Readonly<Record<ReferenceKind, string>> = {
+  cards: 'Every screen against the card we drew it on',
+  baseline: 'Every screen against the picture we froze of it',
+};
 
 /** How a score is written, to three places, which is what the floors are stated to. */
 const SCORE_PLACES = 3;
@@ -435,6 +442,59 @@ function gatingNote(gating: boolean): string {
 }
 
 /**
+ * What a green run means, which is a different sentence per reference.
+ *
+ * The block a reader opens the page on, because a comparison whose meaning has
+ * to be worked out from which flag somebody passed is a comparison that gets
+ * misread.
+ *
+ * @param reference - Which half the app was judged against.
+ * @returns The markup.
+ */
+function whatAGreenRunMeans(reference: ReferenceKind): string {
+  if (reference === 'cards') {
+    return `<div class="what">
+<h2>What a green run means</h2>
+<p><b>It means the app is drawn the way the design system draws it.</b></p>
+<p>Every pair below is one app surface against the design system's own specimen of that screen, photographed out of the cards vendored at <code>tools/visual-harness/cards</code>.
+The cards are the source of truth for anything a gardener sees, so a red run says the app and the design disagree and the contact sheet says where.</p>
+<p>What it does not cover is the app surfaces no card draws a specimen of. Those are named further down, each with the reason, rather than counted as pairs that matched.</p>
+</div>`;
+  }
+  return `<div class="what">
+<h2>What a green run means</h2>
+<p><b>It means the app has not changed since we last looked. It does not mean the app matches the design.</b></p>
+<p>Every app surface is judged against a frozen picture of that same surface, taken on ${FROZEN_ON} and checked in at <code>tools/visual-harness/baseline</code>.
+So this is a regression detector. A red run says a picture moved, and the contact sheet says where.</p>
+<p>The design check is <code>pnpm shots compare</code> without <code>--reference baseline</code>, which judges the app against the design system's own cards.</p>
+</div>`;
+}
+
+/**
+ * The app surfaces this run had no reference for, each with its reason.
+ *
+ * A hole in the coverage is a finding rather than an absence, so it is on the
+ * page: a report naming the pairs it judged and nothing else reads as though
+ * the whole catalogue was checked.
+ *
+ * @param comparison - The run.
+ * @returns The markup, or an empty string where every surface had a reference.
+ */
+function unreferencedSection(comparison: Comparison): string {
+  if (comparison.unreferenced.length === 0) return '';
+  const entries = comparison.unreferenced
+    .map(
+      (each) =>
+        `<li><b>${escaped(each.surface)}</b> <span class="muted">${escaped(each.why)}</span></li>`,
+    )
+    .join('\n');
+  return `<h2>The surfaces with no reference</h2>
+<p class="lede">Nothing on this page says anything about these ${String(comparison.unreferenced.length)} app surfaces, because the design system draws no specimen of a screen to judge them against.
+They are named rather than dropped, so the coverage above is read as the share of the catalogue it really is.</p>
+<ul class="reasons">${entries}</ul>`;
+}
+
+/**
  * The whole page.
  *
  * @param comparison - The run.
@@ -456,22 +516,13 @@ function indexPage(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${PAGE_TITLE}</title>
+<title>${PAGE_TITLE[comparison.reference]}</title>
 <style>${STYLE}</style>
 </head>
 <body>
 <main>
-<h1>${PAGE_TITLE}</h1>
-<div class="what">
-<h2>What a green run means</h2>
-<p><b>It means the app has not changed since we last looked. It does not mean the app matches the design.</b></p>
-<p>Every app surface is judged against a frozen picture of that same surface, taken on ${FROZEN_ON} and checked in at <code>tools/visual-harness/baseline</code>.
-So this is a regression detector. A red run says a picture moved, and the contact sheet says where.</p>
-<p>It used to be a design check: each screen was judged against a drawing of it pulled from the design prototype.
-That prototype is a frozen artefact no machine we have can refresh, it was drawn before several settled decisions, and the comparison had been wrong in the same seven places since walkthrough six.
-The captain retired it on 21 August 2026 and a card-driven reference will be built deliberately in its place.
-Until then, nothing on this page is evidence that a screen is drawn correctly.</p>
-</div>
+<h1>${PAGE_TITLE[comparison.reference]}</h1>
+${whatAGreenRunMeans(comparison.reference)}
 <p class="lede">A pair matches when its shape scores ${STRUCTURE_FLOOR.toFixed(2)} or better, when its colours score ${COLOUR_FLOOR.toFixed(2)} or better over the parts both sides draw the same, and when both sides say exactly the same words.
 The share is how much of the picture fell through ${CELL_FLOOR.toFixed(2)} cell by cell, which is what the third panel of a contact sheet paints.</p>
 <p class="lede">The words are read off the page at the moment the picture is taken and frozen beside it, because the picture cannot see a sentence swapped for another sentence of about the same length: three merged copy changes scored 0.975, 0.995 and 0.996 and all three were reported as matching.
@@ -494,6 +545,8 @@ ${faultsSection(comparison)}
 
 <h2>What the register excused</h2>
 ${exclusions.length === 0 ? '<p class="muted">Nothing. Every pair was judged whole.</p>' : `<ul class="reasons">${exclusions.join('\n')}</ul>`}
+
+${unreferencedSection(comparison)}
 
 <h2>What was already wrong when these pictures were frozen</h2>
 <p class="lede">A re-baseline makes every rendering correct by definition, and several of these were not.

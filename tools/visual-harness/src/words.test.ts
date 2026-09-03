@@ -145,7 +145,7 @@ describe('a comparison of two identical pictures', () => {
     baseline = await mkdtemp(join(tmpdir(), 'trellis-words-frozen-'));
     request = {
       directory,
-      baseline,
+      reference: { kind: 'baseline', directory: baseline },
       surfaces: [SURFACE],
       themes: ['light'],
       widths: [DEVICE_WIDTH],

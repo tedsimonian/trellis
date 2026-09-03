@@ -16,12 +16,12 @@ step: 0, picks: [true, true, true, false], plants: false, theme: 'light'
 
 `tools/visual-harness/src/surfaces.ts` is the machine-readable version of this table, and it is the one that is true if the two ever disagree.
 
-**Every app surface is judged, against a frozen picture of that same surface.**
+**Every app surface is either judged or reported as having no reference, and never quietly dropped.**
 `src/coverage.ts` is the machine-readable half of that and `src/coverage.test.ts` holds it against the app catalogue, so a surface cannot go on being silently skipped.
-The prototype comparison was retired on 21 August 2026; `README.md` says what a green run means now.
+`README.md` says which two references a comparison can ask about and what a green run against each of them means.
 
-The counterpart column in the app table below is kept as a record rather than as a pairing.
-It says which prototype drawing each screen used to be judged against, which is what the card-driven reference still to be built will want, and nothing reads it.
+The counterpart column in the app table below is the pairing a cards comparison reads, where the catalogue entry it names has a specimen.
+Where that entry is drawn as a panel rather than as a phone, the app surface is reported as unreferenced with the reason, which `WITHOUT_REFERENCE` in `src/coverage.ts` carries.
 
 Every picture here is at 412 by 812, which is the one width the design system draws.
 A capture at any other width writes the width into the file name after an `@`, and the comparison discovers the widths from the directory rather than from a list.
@@ -71,6 +71,47 @@ The six fractional steps are named after the state machine's own transitions rat
 `onboarding-1-ask` and `onboarding-1-allow` had each other's sentence: 1.5 is the operating system's sheet and 1.8 is the screen that follows an allow.
 `onboarding-3-photo` drove step 3.5, which the prototype has no state at, so its picture was one flat colour in both palettes and the comparison scored the app against it eight times without saying anything.
 The camera route is gone from the prototype and its own note says so, so step 3 is the first of the four questions, 3.2, 3.4 and 3.6 are the other three, and the read-back is at 3.8 under a name that says what it draws.
+
+## The cards side
+
+The same thirty names, said about the design system's own cards rather than about the prototype.
+Twenty-two of them have a specimen and are what `pnpm shots cards --list` prints; the other eight are drawn as a panel laid out in the page rather than as a phone, so there is nothing of the right shape to photograph and `README.md` says what happens to the app surfaces behind them.
+
+The specimen is a CSS selector for the one `.screen` the surface is drawn on, and it has to match exactly one element or the capture fails by name.
+The presses are the card's own controls, in order, resolved inside the specimen and resolved again on every press, because the card's script redraws its specimen and rebinds after each one.
+
+| Name                      | Card                           | Specimen                                                       | Presses                                                                       |
+| ------------------------- | ------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `repo`                    | `screens-sign-in.html`         | `.page > .row:nth-of-type(1) > .phone:nth-of-type(1) .screen`  |                                                                               |
+| `tasks`                   | `screens-season-today.html`    | `.screen:has(#aRoot)`                                          |                                                                               |
+| `tasks-second`            | `screens-season-today.html`    | `.screen:has(#aRoot)`                                          | `.btn-primary[data-go]`                                                       |
+| `tasks-third`             | `screens-season-today.html`    | `.screen:has(#aRoot)`                                          | `.btn-primary[data-go] then .btn-primary[data-go]`                            |
+| `tasks-done`              | `screens-season-today.html`    | `.screen:has(#aRoot)`                                          | `.btn-primary[data-go] then .btn-primary[data-go] then .btn-primary[data-go]` |
+| `season-sheet`            | `screens-season-today.html`    | `.screen:has(#aRoot)`                                          | `.season[data-season]`                                                        |
+| `task-detail`             | No specimen                    |                                                                |                                                                               |
+| `task-detail-expanded`    | No specimen                    |                                                                |                                                                               |
+| `garden-index`            | `garden-scale.html`            | `.page > .cols:nth-of-type(2) > .fig:nth-of-type(2) .screen`   |                                                                               |
+| `garden-space`            | `garden-plot.html`             | `.page > .row:nth-of-type(1) > .phone:nth-of-type(1) .screen`  |                                                                               |
+| `garden-allotment`        | `garden-scale.html`            | `.page > .cols:nth-of-type(2) > .fig:nth-of-type(3) .screen`   |                                                                               |
+| `garden-allotment-quiets` | `garden-scale.html`            | `.page > .cols:nth-of-type(2) > .fig:nth-of-type(3) .screen`   | `#qBtn`                                                                       |
+| `diary`                   | `timeline-diary-entry.html`    | `.page > .row:nth-of-type(1) > .phone:nth-of-type(1) .screen`  |                                                                               |
+| `you`                     | `component-surfaces.html`      | `.page > .row:nth-of-type(2) > .phone:nth-of-type(1) .screen`  |                                                                               |
+| `onboarding-0`            | `scenario-onboarding.html`     | `.page > .row:nth-of-type(8) > .phone:nth-of-type(1) .screen`  |                                                                               |
+| `onboarding-1`            | `scenario-onboarding.html`     | `.page > .row:nth-of-type(10) > .phone:nth-of-type(1) .screen` |                                                                               |
+| `onboarding-1-ask`        | No specimen                    |                                                                |                                                                               |
+| `onboarding-1-allow`      | `scenario-onboarding.html`     | `.page > .row:nth-of-type(10) > .phone:nth-of-type(3) .screen` |                                                                               |
+| `onboarding-2`            | `scenario-onboarding.html`     | `.page > .row:nth-of-type(12) > .phone:nth-of-type(1) .screen` |                                                                               |
+| `onboarding-3`            | No specimen                    |                                                                |                                                                               |
+| `onboarding-3-q2`         | No specimen                    |                                                                |                                                                               |
+| `onboarding-3-q3`         | No specimen                    |                                                                |                                                                               |
+| `onboarding-3-q4`         | No specimen                    |                                                                |                                                                               |
+| `onboarding-3-read-back`  | `scenario-four-questions.html` | `.page > .row:nth-of-type(7) > .phone:nth-of-type(1) .screen`  |                                                                               |
+| `onboarding-4`            | `scenario-onboarding.html`     | `.page > .row:nth-of-type(14) > .phone:nth-of-type(1) .screen` |                                                                               |
+| `onboarding-5`            | `scenario-onboarding.html`     | `.page > .row:nth-of-type(14) > .phone:nth-of-type(2) .screen` |                                                                               |
+| `onboarding-6`            | `scenario-onboarding.html`     | `.page > .row:nth-of-type(14) > .phone:nth-of-type(3) .screen` |                                                                               |
+| `onboarding-7`            | `scenario-onboarding.html`     | `.page > .row:nth-of-type(23) > .phone:nth-of-type(1) .screen` |                                                                               |
+| `plants`                  | No specimen                    |                                                                |                                                                               |
+| `lock`                    | `scenario-notifications.html`  | `.page > .row:nth-of-type(4) > .phone:nth-of-type(1) .screen`  |                                                                               |
 
 ## The app side
 
@@ -337,6 +378,9 @@ A run now names each picture it could not take, says what the phone never drew, 
 Add it to `PROTOTYPE_SURFACES` or `APP_SURFACES` in `src/surfaces.ts`, then add its row above.
 An app surface is judged from the moment it is in that catalogue, so the baseline has to gain its two pictures in the same change: `pnpm shots baseline --surface <name>` takes them, and a surface with no frozen picture is a `missing` pair that fails the run.
 A prototype surface needs the state patch that reaches it.
+A catalogue surface the design system draws as a phone also needs a `card`: the card file, a CSS selector matching exactly one `.screen`, and the presses that reach a named state, in order.
+Without one it is a surface the cards cannot photograph, so give the app surface behind it an entry in `WITHOUT_REFERENCE` saying why rather than leaving it to fall out of the report.
+Vendor the card in the same change, with `pnpm cards:pull --from <a fresh pull>`, because `src/vendored-cards.test.ts` fails on a card the catalogue names and the repository does not hold.
 An app surface needs whether it is behind the session, and the accessible names of the controls pressed after load, in order.
 An onboarding surface needs `onboardingAt` instead: the route's own name, and a question index after a colon for step three.
 A surface whose subject is below the fold needs `scrolledTo`, which is `foot` where the design system puts that subject last and `{ headOf: '...' }` naming the sentence the picture starts at where it puts it anywhere else.

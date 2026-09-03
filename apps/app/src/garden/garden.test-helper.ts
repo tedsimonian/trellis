@@ -13,6 +13,7 @@ import {
   type StageKey,
 } from '@trellis/domain';
 
+import { ASSUMED_SUN_HOURS } from '../onboarding/answers';
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 
@@ -158,7 +159,14 @@ export interface SpaceFixture {
   readonly plantings?: readonly PlantingFixture[];
   /** What the gardener said it is for, where a test is about the shortlist. */
   readonly purpose?: SpacePurpose;
-  /** How much sun it gets, where a test is about what will grow there. */
+  /**
+   * How much sun it gets, where a test is about what will grow there.
+   *
+   * Left off, it is `ASSUMED_SUN_HOURS`, which is what every space written
+   * before the question existed carries and what `garden-plot.html` draws on
+   * its own space. It was a bare 7 until 3 September 2026, which is a figure no
+   * band plans at and no card states.
+   */
   readonly sunHours?: number;
 }
 
@@ -222,7 +230,7 @@ export function gardenSpaceOf(spec: SpaceFixture): GardenSpace {
     aspect_degrees: spec.aspect,
     purpose: spec.purpose,
     greenhouse: spec.exposure === 'greenhouse' ? UNHEATED : undefined,
-    sun_hours_estimate: spec.sunHours ?? 7,
+    sun_hours_estimate: spec.sunHours ?? ASSUMED_SUN_HOURS,
     shade_level: 'light',
     grow_light: 'none',
     containers: spec.containers.map((container) => ({

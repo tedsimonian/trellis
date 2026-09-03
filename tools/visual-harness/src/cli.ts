@@ -6,15 +6,19 @@ import { argument, REPO_ROOT } from '@trellis/config';
 
 import { captureAppDevice } from './app-device.js';
 import { APP_PORT, captureAppWeb } from './app-web.js';
+import { cardSurfaces, captureCards, CARDS_PORT } from './cards.js';
 import * as chrome from './chrome.js';
 import {
   anythingDrifted,
   compare,
   missingCaptures,
+  missingReferences,
   runCouldNotDoItsJob,
   type Comparison,
   type CompareRequest,
+  type Reference,
 } from './compare.js';
+import { referencedCards, REFERENCE_KINDS, type ReferenceKind } from './coverage.js';
 import { DRAWN_FRAME, frameFrom, isTheme, THEMES, type Frame, type Theme } from './device.js';
 import { DIVERGENCES } from './divergences.js';
 import { drivable, unreachableReason } from './flow.js';
@@ -25,9 +29,12 @@ import { writeReport } from './report.js';
 import { APP_SURFACES, PROTOTYPE_SURFACES, selectSurfaces, type AppSurface } from './surfaces.js';
 
 /**
- * `pnpm shots proto`, `pnpm shots app` and `pnpm shots compare`: two commands
+ * `pnpm shots cards`, `pnpm shots app` and `pnpm shots compare`: two commands
  * that write PNGs of the same surfaces at the same size into one directory, and
  * one that reads them back and says by how much they differ.
+ *
+ * `pnpm shots proto` is the retired third capture command; see
+ * `DEFAULT_PROTOTYPE_DIR` for why it is still here.
  *
  * Every flag is a long flag with a value, which is the shape every other command
  * in this repository takes.
@@ -65,9 +72,10 @@ const DEFAULT_BASELINE_DIR = 'tools/visual-harness/baseline';
 /** How the command explains itself. */
 const USAGE = `
 Usage:
+  pnpm shots cards    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--cards-port <n>] [--face-port <n>] [--list]
   pnpm shots proto    [--surface <name,...>] [--theme light|dark] [--out <dir>] [--proto-dir <dir>] [--proto-port <n>] [--face-port <n>] [--list]
   pnpm shots app      [--surface <name,...>] [--theme light|dark] [--out <dir>] [--frame <w>[x<h>],...] [--port <n>] [--face-port <n>] [--via web|device] [--serial <id>] [--list]
-  pnpm shots compare  [--surface <name,...>] [--theme light|dark] [--out <dir>] [--width <n,...>] [--capture missing|all] [--baseline <dir>] [--gate]
+  pnpm shots compare  [--surface <name,...>] [--theme light|dark] [--out <dir>] [--width <n,...>] [--capture missing|all] [--reference cards|baseline] [--baseline <dir>] [--port <n>] [--cards-port <n>] [--face-port <n>] [--gate]
   pnpm shots baseline [--surface <name,...>] [--theme light|dark] [--baseline <dir>] [--port <n>] [--face-port <n>]
 
 The two capture commands write <out>/<surface>.<theme>.<side>.png, in both
@@ -75,8 +83,10 @@ palettes unless --theme names one. --surface takes a comma separated list and
 defaults to every surface the side has, and --via device defaults to every
 surface a phone can be driven to.
 
-The app side writes a .txt of the same name beside each picture, holding every
-word that screen was drawing when the shutter opened, one line per piece of copy.
+Every browser capture writes a .txt of the same name beside each picture, holding
+every word that screen was drawing when the shutter opened, one line per piece of
+copy. A card's reading is scoped to the specimen, so it holds what that phone
+drew and none of the design system's prose around it.
 That is the half of a pair the pixels cannot answer for: a sentence swapped for
 another sentence of about the same length moves no score far enough to fail. The
 reading opens by naming the picture it was read off, so the two halves of one
@@ -92,20 +102,25 @@ rotated panel states both. The device side is captured at the phone's own size
 and density, and writes device-frames.json beside the pictures saying what those
 are.
 
-compare judges every app surface against the frozen picture and the frozen words
-of that same surface in the checked-in baseline, at every width it finds, and
-writes a contact sheet for each pair whose picture drifted and an index.html
-beside them. A pair whose words differ has drifted whatever its picture came to,
-and its changed lines are quoted rather than drawn. --capture takes the app's
-pictures first: missing for the ones the output directory does not hold, and all
-to retake every one of them whether it is there or not. A comparison after a code
-change wants all, or a pnpm shots app run of its own first.
+compare judges every app surface against a reference half, at every width it
+finds, and writes a contact sheet for each pair whose picture drifted and an
+index.html beside them. A pair whose words differ has drifted whatever its
+picture came to, and its changed lines are quoted rather than drawn. --capture
+takes the pictures first: missing for the ones the output directory does not
+hold, and all to retake every one of them whether it is there or not. A
+comparison after a code change wants all, or a capture run of its own first.
 
-A green compare means the app has not changed since the baseline was taken. It
-does not mean the app matches the design: the prototype comparison was retired on
-21 August 2026 and a card-driven reference has still to be built. README.md says
-that in full, and carries the register of what was already wrong when the
-pictures were frozen.
+--reference says which half, and the two are two questions rather than two
+settings of one. cards is the default and is the design system's own drawings,
+captured from the vendored copy in ../cards, so a green run means the app is
+drawn as the card draws it. baseline is the frozen photograph of the app in
+../baseline, so a green run means nothing has moved since that freeze and says
+nothing at all about the design.
+
+An app surface the cards have no counterpart for is reported as unreferenced,
+with the reason it has none, rather than being dropped from the report or given
+a reference it does not have. README.md carries that list and the register of
+what was already wrong when the baseline pictures were frozen.
 
 compare reports and does not gate. Drift is printed, drawn and counted, and does
 not fail the command; --gate makes it fail. A run that could not do its job fails
@@ -159,7 +174,10 @@ function requestedThemes(): readonly Theme[] {
  * @returns The port to use.
  * @throws {Error} When the flag is not a port number.
  */
-function requestedPort(flag: 'port' | 'proto-port' | 'face-port', fallback: number): number {
+function requestedPort(
+  flag: 'port' | 'proto-port' | 'cards-port' | 'face-port',
+  fallback: number,
+): number {
   const value = argument(flag);
   if (value === undefined) return fallback;
   const port = Number(value);
@@ -228,6 +246,34 @@ async function runPrototype(
     themes: requestedThemes(),
     outputDirectory: await outputDirectory(),
     port: requestedPort('proto-port', PROTOTYPE_PORT),
+    facePort: requestedPort('face-port', PINNED_FACE_PORT),
+  });
+}
+
+/**
+ * Captures the cards side, which is the design system's own drawing of a screen.
+ *
+ * Every catalogued surface the cards draw a specimen of, unless `--surface`
+ * names some. A named surface the cards do not draw is simply not captured
+ * rather than refused, because the same names run against the app side, where
+ * every one of them is real.
+ *
+ * @param names - The surfaces to capture, defaulting to whatever `--surface` named.
+ * @returns Every file that was written.
+ */
+async function runCards(
+  names: readonly string[] = requestedSurfaces(),
+): Promise<readonly string[]> {
+  if (process.argv.includes('--list')) {
+    listSurfaces([...cardSurfaces(referencedCards())]);
+    return [];
+  }
+  const wanted = names.length === 0 ? referencedCards() : names;
+  return await captureCards({
+    surfaces: cardSurfaces(wanted),
+    themes: requestedThemes(),
+    outputDirectory: await outputDirectory(),
+    port: requestedPort('cards-port', CARDS_PORT),
     facePort: requestedPort('face-port', PINNED_FACE_PORT),
   });
 }
@@ -457,7 +503,87 @@ function requestedCapture(): (typeof CAPTURE_MODES)[number] | null {
 }
 
 /**
- * Takes the app's pictures before a comparison, where any were asked for.
+ * Reads `--reference`, which is what the app is judged against.
+ *
+ * The cards by default, because "does the app match what we designed" is the
+ * question this comparison exists to answer. The frozen baseline is the other
+ * question, which is whether anything moved since somebody last looked, and it
+ * stays reachable by name.
+ *
+ * @returns Which half to judge against.
+ * @throws {Error} When the flag names something that is not one.
+ */
+function requestedReferenceKind(): ReferenceKind {
+  const value = argument('reference') ?? REFERENCE_KINDS[0];
+  if (!(REFERENCE_KINDS as readonly string[]).includes(value)) {
+    throw new Error(`--reference takes ${REFERENCE_KINDS.join(' or ')}, not ${value}.`);
+  }
+  return value as ReferenceKind;
+}
+
+/**
+ * Where the reference side's pictures are.
+ *
+ * The cards are photographed into the output directory beside the app, because
+ * the two carry different sides in their own names and so cannot be mistaken
+ * for each other; the frozen baseline is a directory of its own that
+ * `--baseline` moves.
+ *
+ * @param kind - Which half is being judged against.
+ * @param directory - The output directory, which is where the cards land.
+ * @returns The reference.
+ */
+async function referenceFor(kind: ReferenceKind, directory: string): Promise<Reference> {
+  if (kind === 'cards') return { kind, directory };
+  return { kind, directory: await madeDirectory(argument('baseline') ?? DEFAULT_BASELINE_DIR) };
+}
+
+/**
+ * Takes the reference half, where this harness is the one that photographs it.
+ *
+ * The frozen baseline is never taken here, because it is a picture of an older
+ * app rather than of anything a run can draw again; see `DEFAULT_BASELINE_DIR`.
+ *
+ * @param mode - What to capture.
+ * @param request - What the comparison is about to read.
+ */
+async function captureTheReference(
+  mode: (typeof CAPTURE_MODES)[number],
+  request: CompareRequest,
+): Promise<void> {
+  if (request.reference.kind !== 'cards') return;
+  if (mode === 'all') {
+    await runCards();
+    return;
+  }
+  const references = await missingReferences(request);
+  if (references.length > 0) await runCards(references);
+}
+
+/**
+ * Takes the app's own half.
+ *
+ * @param mode - What to capture.
+ * @param request - What the comparison is about to read.
+ */
+async function captureTheApp(
+  mode: (typeof CAPTURE_MODES)[number],
+  request: CompareRequest,
+): Promise<void> {
+  if (mode === 'all') {
+    await runApp();
+    return;
+  }
+  const absent = await missingCaptures(request);
+  if (absent.length > 0) await runApp(absent);
+}
+
+/**
+ * Takes the pictures a comparison is about to read, where any were asked for.
+ *
+ * The reference first and the app after it, because the two halves each start a
+ * server of their own and a run that took them the other way about would be
+ * judging today's app against whichever cards happened to be on the disk.
  *
  * @param mode - What to capture, or null to capture nothing.
  * @param request - What the comparison is about to read.
@@ -467,12 +593,8 @@ async function captureBeforeComparing(
   request: CompareRequest,
 ): Promise<void> {
   if (mode === null) return;
-  if (mode === 'all') {
-    await runApp();
-    return;
-  }
-  const absent = await missingCaptures(request);
-  if (absent.length > 0) await runApp(absent);
+  await captureTheReference(mode, request);
+  await captureTheApp(mode, request);
 }
 
 /**
@@ -500,7 +622,7 @@ async function runCompare(): Promise<readonly string[]> {
   const directory = await outputDirectory();
   const request: CompareRequest = {
     directory,
-    baseline: await madeDirectory(argument('baseline') ?? DEFAULT_BASELINE_DIR),
+    reference: await referenceFor(requestedReferenceKind(), directory),
     surfaces: requestedSurfaces(),
     themes: requestedThemes(),
     widths: requestedWidths(),
@@ -566,8 +688,8 @@ function report(written: readonly string[]): void {
   if (written.length > 0) process.stdout.write(`${String(written.length)} pictures.\n`);
 }
 
-/** The four things a run can be asked to do. */
-const SIDES = ['proto', 'app', 'compare', 'baseline'] as const;
+/** The five things a run can be asked to do. */
+const SIDES = ['cards', 'proto', 'app', 'compare', 'baseline'] as const;
 
 /**
  * Reads the one positional argument.
@@ -610,16 +732,28 @@ async function closeTheBrowser(): Promise<void> {
 }
 
 /**
- * Runs whichever of the three was named.
+ * What each side runs, one entry per side.
+ *
+ * A total record rather than a run of comparisons, so a sixth side added to
+ * `SIDES` fails to compile until it has a runner, where a chain of `if`s would
+ * have handed it whichever one the last line happened to return.
+ */
+const RUNNERS: Readonly<Record<(typeof SIDES)[number], () => Promise<readonly string[]>>> = {
+  cards: runCards,
+  proto: runPrototype,
+  app: runApp,
+  compare: runCompare,
+  baseline: runBaseline,
+};
+
+/**
+ * Runs whichever of the five was named.
  *
  * @param side - Which one.
  * @returns Every file it wrote, for the run to report.
  */
 async function runSide(side: (typeof SIDES)[number]): Promise<readonly string[]> {
-  if (side === 'proto') return await runPrototype();
-  if (side === 'app') return await runApp();
-  if (side === 'baseline') return await runBaseline();
-  return await runCompare();
+  return await RUNNERS[side]();
 }
 
 /** Runs whichever side was named. */
