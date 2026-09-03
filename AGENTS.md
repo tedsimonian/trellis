@@ -1388,7 +1388,7 @@ The band's own sentence is "I have not been able to check your weather since", s
 
 **The Garden tab draws no picture at all, since the captain's playtest of 3 September 2026.**
 That playtest refused the drawn garden in those terms: the tab was "very hard to read and very hard to navigate", the scenes "take up to much space and do not match our current design system", and "we just have too much information shown at once".
-So a space is a card with its name and the few facts that matter, the plants in it are a plain list, a row of that list opens the plant, and what a bed still needs before anything can grow in it is one control reading `Let's go to setup` with a count under it.
+So a space is a card with its name and the few facts that matter, the plants in it are a plain list, a row of that list opens the plant, and what a bed still needs before anything can grow in it is one control reading `Let's go to setup` with one sentence under it saying setting up is not finished.
 `garden/plot.ts`, `garden/glyph-palette.ts`, `ui/garden/plot-scene.tsx`, `plant-glyph.tsx`, `planting-site.tsx` and `space-thumbnail.tsx` are deleted with their tests, and `layout/width.ts`'s `sceneWidth` and `layout/use-width.ts`'s `useSceneWidth` go with them, because a scene was the only thing that ever read either.
 Everything on the tab takes the screen's own column now, because the drawing was the one thing in the product that reached further out than `layout.screenGutter`.
 **`react-native-svg` stays**, and that is measured rather than assumed: `fallow dead-code --trace-dependency react-native-svg` reports it used from `ui/app-mark.tsx`, `ui/icons.tsx`, `ui/onboarding.tsx` and `ui/window-bar.tsx`, and removing it would move the EAS fingerprint for nothing.
@@ -1402,8 +1402,11 @@ It is also the one screen in the garden stack that draws a `TaskCard`, and it dr
 
 **Setting a bed up is one control and a screen behind it.**
 The captain's own words: "If you need the user to set up things then just have simple CTA's that will say let's go to setup Instead of showing a huge list of things that they need to do it is messy hard to read and hard to follow".
-`apps/app/src/garden/setup.ts` is the seam and holds no figure of its own, `screens/space-setup-screen.tsx` draws the list `ContainerSpecList` has drawn since 10 August 2026, and `garden/spec.ts` still decides every card on it, so the control and the screen can never disagree about how much is waiting.
-The control carries a count and never a list, which is the whole of what was asked for: a gardener deciding whether to walk over there needs to know there is something to do and roughly how much of it, and the screen is where each one is named.
+`apps/app/src/garden/setup.ts` is the seam and holds no figure of its own, `screens/space-setup-screen.tsx` draws the list `ContainerSpecList` has drawn since 10 August 2026, and `garden/spec.ts` still decides every card on it, so whether the control is drawn and what the screen behind it holds are one reading of one bed.
+**The control carries no count at all**, which is firstmate's decision of 4 September 2026: it carried one until then, the figure is of plantings because `containerSpecs` writes one card per planting, and neither noun the sentence could reach was the answer, since `plant` was false about what was counted and `group` is this repository's own word for what a tap acts on rather than a gardener's.
+So the count is dropped rather than reworded, which is the captain's own instruction of 3 September 2026 read as it was written: a simple call to action rather than a list of everything outstanding.
+Losing the number costs a beginner nothing, because it previewed what the screen one press behind the control states in full, and it is the second branch of this file's own rule that a list's count is either guarded by a test or is not written as a number at all.
+Should the voice ever need a figure there, the noun is `planting` and `plantings`, which is what that screen draws one card of.
 **It is absent rather than drawn where nothing is outstanding**, which is the rule a mark promising a destination already keeps, and the same screen is reached from the bed's own settings by a gardener who wants to read it anyway.
 
 **A planting the gardener has chosen and not yet put in is said in words, and `isInTheGround` is the question every count turns on.**

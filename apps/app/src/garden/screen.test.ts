@@ -18,7 +18,7 @@ import {
   LETS_GO_TO_SETUP,
   NOTHING_BY_THAT_NAME,
   START_PLANNING_AGAIN,
-  stillToSetUp,
+  STILL_TO_SET_UP,
 } from './copy';
 import type { Garden } from './garden';
 import { SEEDED_CROPS, SEEDED_SPACE, cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
@@ -223,17 +223,17 @@ describe('gardenScreen', () => {
     expect(other.space?.plants.every((row) => row.need === null)).toBe(true);
   });
 
-  it('carries one control to set the space up, counting the plants waiting there', () => {
+  it('carries one control to set the space up, saying under it that it is unfinished', () => {
     // The captain settled it on 3 September 2026: one simple control that says
     // let us go to setup, rather than a list of everything outstanding. So the
-    // space says how much is waiting and the screen behind the control says what
-    // each of it is. `setup.ts` is the one reading behind both, so the two can
-    // never disagree. Nothing has been said about owning any of it, and unknown
-    // is not fine.
+    // space says setting up is unfinished and the screen behind the control says
+    // what each thing is. `setup.ts` is the one reading behind both, so the two
+    // can never disagree. Nothing has been said about owning any of it, and
+    // unknown is not fine.
     const screen = screenOf([SEEDED_SPACE], SEEDED_CROPS);
 
     expect(screen.space?.setup?.label).toBe(LETS_GO_TO_SETUP);
-    expect(screen.space?.setup?.caption).toBe(stillToSetUp(SEEDED_SPACE.plantings.length));
+    expect(screen.space?.setup?.caption).toBe(STILL_TO_SET_UP);
   });
 
   it('carries no such control on a bed with nothing planted in it', () => {
@@ -319,7 +319,10 @@ describe('a space whose crops are all chosen and none of them in the ground', ()
     // they were. They are a screen now, and this is what says so.
     const screen = screenOf([chosen(['radish', 'basil'])], TWO_CROPS);
 
-    expect(screen.space?.setup?.caption).toBe(stillToSetUp(2));
+    expect(screen.space?.setup).toStrictEqual({
+      label: LETS_GO_TO_SETUP,
+      caption: STILL_TO_SET_UP,
+    });
   });
 
   it('states both plants once one of them is sown', () => {

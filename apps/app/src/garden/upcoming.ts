@@ -3,9 +3,9 @@ import type { Season } from '../day/season';
 /**
  * When each part of the garden will next want something.
  *
- * The garden index and the panel of quiet containers both say "next" on a row
- * that is asking for nothing today, and neither could get that answer from
- * today's jobs: a space with nothing open today has no task to read a date off.
+ * The garden index and a plant's own row inside a space both say "next" on a
+ * row that is asking for nothing today, and neither could get that answer from
+ * today's jobs: a row with nothing open today has no task to read a date off.
  * So it is read out of the season ahead instead, which is the same list the day
  * itself is built from.
  *
@@ -57,8 +57,8 @@ export function nextDayBySpace(season: Season, after: string): ReadonlyMap<strin
  * When each planting will next want something.
  *
  * Keyed by planting rather than by container because that is what a candidate
- * carries; the screen maps it onto containers, which is where the space knows
- * what sits in what.
+ * carries, which is the grain its one reader asks at: a plant's own row in a
+ * space looks its own planting up and draws the date on that row.
  *
  * @param season - The seeded season.
  * @param after - The day being looked at. Excluded.

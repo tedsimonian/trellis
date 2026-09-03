@@ -18,7 +18,7 @@ Nothing on this tab is drawn any more: the ground, the containers, the plant gly
 Tapping a row of that list opens the plant's own screen, which says what the plant is, what is asking for it today, and what the calendar is holding its sowing for.
 
 **Setting up is one control.**
-The list of what every plant in a bed needs to grow in is a screen rather than a block at the foot of the space, and the space carries one control reading `Let's go to setup` with a count under it.
+The list of what every plant in a bed needs to grow in is a screen rather than a block at the foot of the space, and the space carries one control reading `Let's go to setup` with one sentence under it saying setting up is not finished.
 
 The system draws none of this, so everything below is either a string it does not publish or a shape it publishes differently.
 `react-native-svg` stays in the app: `ui/app-mark.tsx`, `ui/icons.tsx`, `ui/onboarding.tsx` and `ui/window-bar.tsx` all draw through it, so the dependency is unchanged and the EAS fingerprint does not move.
@@ -27,22 +27,25 @@ The system draws none of this, so everything below is either a string it does no
 
 Every string here is written in `apps/app/src/garden/copy.ts` and marked as an extension where it is written.
 
-| String                                               | Where it is drawn                              | What it says                                              |
-| ---------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------- |
-| `Let's go to setup`                                  | The one control at the foot of an opened space | The captain's own words of 3 September 2026               |
-| `One group here still needs something to grow in.`   | Under that control, at one                     | How much is waiting, and never what it is                 |
-| `Three groups here still need something to grow in.` | Under that control, above one                  | The same, counted                                         |
-| `What is growing here`                               | The heading over a space's plant list          | What is under it, counting nothing                        |
-| `See how this plant is doing`                        | What a screen reader says of a plant row       | The verb, then what is behind the row                     |
-| `Asking today`                                       | The heading over the jobs open on one plant    | The system's own label, read one level down               |
-| `Nothing is asking for this one today.`              | A plant's own screen with nothing open on it   | That the plant is fine and there is nothing to go out for |
-| `Back beds`                                          | The line under a plant's own title             | Where the plant stands, bed first and container second    |
-| `The bed is here before anything is in it.`          | A space with nothing planted in it             | One word moved, and the shape did not                     |
+| String                                      | Where it is drawn                              | What it says                                               |
+| ------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------- |
+| `Let's go to setup`                         | The one control at the foot of an opened space | The captain's own words of 3 September 2026                |
+| `Setting this bed up is not finished.`      | Under that control                             | That setting up is unfinished, and never how much of it is |
+| `What is growing here`                      | The heading over a space's plant list          | What is under it, counting nothing                         |
+| `See how this plant is doing`               | What a screen reader says of a plant row       | The verb, then what is behind the row                      |
+| `Asking today`                              | The heading over the jobs open on one plant    | The system's own label, read one level down                |
+| `Nothing is asking for this one today.`     | A plant's own screen with nothing open on it   | That the plant is fine and there is nothing to go out for  |
+| `Back beds`                                 | The line under a plant's own title             | Where the plant stands, bed first and container second     |
+| `The bed is here before anything is in it.` | A space with nothing planted in it             | One word moved, and the shape did not                      |
 
-**The count under the control is a count and never a list.**
-That is the whole of what the captain asked for: a gardener deciding whether to walk over there needs to know there is something to do and how much of it, and the screen behind it is where each one is named.
-It counts groups rather than marks, because a group is what the screen behind it draws one card for.
-The group is the name AGENTS.md already gives the thing a tap acts on, and it is the one of the three counts a garden is read in that agrees with the number of cards on the screen this control opens.
+**The line under the control carries no count at all**, which is firstmate's decision of 4 September 2026.
+It carried one until then and no noun could hold it.
+The figure is of plantings, because `containerSpecs` writes one card per planting, so `plant` was false about what was being counted; and `group` is this repository's own word for the thing a tap acts on rather than a word a gardener uses about their own bed.
+Neither is the answer, so the count is dropped rather than reworded.
+The way out is the captain's own instruction of 3 September 2026, which asked for a simple call to action instead of a list of everything outstanding, and a sentence saying setting up is not finished is exactly that.
+Losing the number costs a beginner nothing, because it was a preview of what the screen one press behind the control states in full, card by card and named.
+It is also the second branch of AGENTS.md's own rule that a list's count is either guarded by a test or is not written as a number at all.
+Should the product's voice ever need a figure here, the noun is `planting` and `plantings`, which is what the screen draws one card of and what the plan already counts.
 
 **The control is absent where nothing is outstanding**, rather than drawn saying there is nothing to do.
 That is the rule the You screen's rows already keep: a mark promising a destination is drawn only where the destination exists, and a control that leads to a screen with nothing on it is a control that does not behave.

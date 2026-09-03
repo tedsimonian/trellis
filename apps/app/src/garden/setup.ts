@@ -1,7 +1,7 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import type { GardenSpace, UnitPreferences } from '@trellis/domain';
 
-import { LETS_GO_TO_SETUP, stillToSetUp } from './copy';
+import { LETS_GO_TO_SETUP, STILL_TO_SET_UP } from './copy';
 import { containerSpecs, outstandingCount, type ContainerSpec } from './spec';
 
 /**
@@ -16,8 +16,8 @@ import { containerSpecs, outstandingCount, type ContainerSpec } from './spec';
  * than a block at the foot of the space, and the space carries one control that
  * leads to it. Nothing about the list itself changes: `spec.ts` still decides
  * every card on it and `outstandingCount` is still the one count of what is not
- * sorted, so the control and the screen behind it can never disagree about how
- * much is waiting.
+ * sorted, so whether the control is drawn and what the screen behind it holds
+ * are one reading rather than two.
  *
  * This module is the seam and holds no figure of its own. It exists so the
  * control and the screen are built from one reading of one space, which is what
@@ -28,7 +28,7 @@ import { containerSpecs, outstandingCount, type ContainerSpec } from './spec';
 export interface SetupCall {
   /** What the control says, which is the captain's own words. */
   readonly label: string;
-  /** What sits under it, saying how much is waiting rather than what it is. */
+  /** What sits under it, saying setting up is unfinished rather than how much of it is. */
   readonly caption: string;
 }
 
@@ -46,7 +46,7 @@ export interface SetupCall {
  */
 export function setupCall(outstanding: number): SetupCall | null {
   if (outstanding <= 0) return null;
-  return { label: LETS_GO_TO_SETUP, caption: stillToSetUp(outstanding) };
+  return { label: LETS_GO_TO_SETUP, caption: STILL_TO_SET_UP };
 }
 
 /** The screen that control opens. */

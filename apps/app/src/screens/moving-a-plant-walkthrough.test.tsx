@@ -338,9 +338,9 @@ describe('the card that asks for a move', () => {
   });
 
   it('frees the container the plant came out of and fills the one it went into', async () => {
-    // The third requirement, read through a real reader rather than off the
-    // column: `plantsByContainer` is what the Garden tab draws each container's
-    // plants from, so how full each one is now follows the plant.
+    // The third requirement, counted off the column the move writes: `fillOf`
+    // sums each planting's own count under the container that planting names, so
+    // how full each one is now follows the plant.
     await openTheDay();
     await settled();
     const before = fillOf(READY);

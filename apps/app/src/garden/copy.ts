@@ -764,32 +764,20 @@ export const NOTHING_OUTSTANDING = 'Everything these plants need is already here
 export const LETS_GO_TO_SETUP = "Let's go to setup";
 
 /**
- * What sits under that control, saying how much is waiting there.
+ * What sits under that control, saying setting the bed up is not finished.
  *
- * A count and never a list, which is the whole of what the captain asked for: a
- * gardener deciding whether to walk over there needs to know there is something
- * to do and how much of it, and the screen this opens is where each one is named.
- * It counts groups rather than marks, because a group is what the screen behind
- * it draws one card for: `containerSpecs` writes one spec per planting and
- * `outstandingCount` counts the specs still owed something, so the figure a
- * gardener reads here and the cards they meet there are one count.
+ * It carries no number, which is firstmate's decision of 4 September 2026. It
+ * carried one until then and no noun could hold it: the figure is of plantings,
+ * so `plant` was false about what was being counted, and `group` is this
+ * repository's own word for what a tap acts on rather than a gardener's. The way
+ * out is the captain's own instruction of 3 September 2026, which asked for a
+ * simple call to action rather than a list, and the screen this opens states the
+ * whole of it one press later, so a beginner loses nothing by reading the figure
+ * there instead of here.
  *
- * **The group is the name AGENTS.md already gives this count**, which is the
- * thing a tap acts on. It is neither of the other two a garden is counted in:
- * `plantTally` counts the individual plants, so a bed of twelve radishes in one
- * sowing is twelve to that one and one card to this, and the plan counts
- * plantings as records, which is a question about how much garden there is.
- *
- * An extension, staged in the same request as the control above, and the noun is
- * an extension of its own: the design system publishes no word for this count.
- *
- * @param outstanding - How many of the space's groups still need something.
- * @returns The sentence under the control.
+ * An extension, staged in the same request as the control above.
  */
-export function stillToSetUp(outstanding: number): string {
-  if (outstanding === 1) return 'One group here still needs something to grow in.';
-  return `${countWordCapitalised(outstanding)} groups here still need something to grow in.`;
-}
+export const STILL_TO_SET_UP = 'Setting this bed up is not finished.';
 
 /**
  * What a crop the gardener has chosen and not yet put in is called.

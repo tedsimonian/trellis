@@ -9,13 +9,13 @@ import {
   LETS_GO_TO_SETUP,
   NOTHING_PLANTED,
   START_PLANNING_AGAIN,
+  STILL_TO_SET_UP,
   THIS_SPACE,
   WHAT_IS_GROWING_HERE,
   WHAT_THIS_BED_IS_FOR,
   restingSinceLine,
   spaceAspect,
   spaceMeta,
-  stillToSetUp,
 } from '../../garden/copy';
 import { gardenSpaceOf } from '../../garden/garden.test-helper';
 import { spaceNameRow, type NameTarget } from '../../garden/naming';
@@ -294,15 +294,16 @@ describe('the one control that leads to setting the space up', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
-  it('counts what is waiting on a line under the control', async () => {
-    // The line says how much rather than what, because naming it is the screen
-    // behind the control. It goes under rather than over: a failure's reason
-    // stands above the control that retries it, and nothing here has gone wrong.
+  it('says on a line under the control that setting up is not finished', async () => {
+    // The line says setting up is unfinished rather than what is left of it,
+    // because naming each thing is the screen behind the control. It goes under
+    // rather than over: a failure's reason stands above the control that retries
+    // it, and nothing here has gone wrong.
     await drawTheSpace('light', withSetup(A_FEW), { onOpenSetup: () => undefined });
 
-    expect(drawnOrderOf([LETS_GO_TO_SETUP, stillToSetUp(A_FEW)])).toEqual([
+    expect(drawnOrderOf([LETS_GO_TO_SETUP, STILL_TO_SET_UP])).toEqual([
       LETS_GO_TO_SETUP,
-      stillToSetUp(A_FEW),
+      STILL_TO_SET_UP,
     ]);
   });
 

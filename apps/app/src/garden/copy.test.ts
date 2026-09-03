@@ -2,15 +2,17 @@ import { tokens } from '@trellis/design-tokens';
 import { containersNamed } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
+import { countWord } from '../day/copy';
+
 import { GROUP_STATES } from './group';
 import {
   PAST_ITS_SOWING_WINDOW,
   SPENT,
+  STILL_TO_SET_UP,
   indexSummary,
   plantChip,
   spaceAspect,
   spaceMeta,
-  stillToSetUp,
 } from './copy';
 
 /**
@@ -148,20 +150,28 @@ describe('the label for a plant the season has drained', () => {
   });
 });
 
-describe('the count under the setup control', () => {
-  it('counts the groups the screen behind it draws a card for', () => {
-    // The figure has to agree with the number of cards a gardener meets when
-    // they press it, and `containerSpecs` writes one card per planting. So the
-    // noun is the group, which is the thing a tap acts on, and never the plants
-    // standing in the bed: one sowing of twelve radishes is twelve to
-    // `plantTally` and one card here.
-    expect(stillToSetUp(1)).toBe('One group here still needs something to grow in.');
-    expect(stillToSetUp(3)).toBe('Three groups here still need something to grow in.');
+describe('what sits under the setup control', () => {
+  it('says setting the bed up is not finished', () => {
+    expect(STILL_TO_SET_UP).toBe('Setting this bed up is not finished.');
   });
 
-  it('agrees with its own figure at both ends of the count', () => {
-    expect(stillToSetUp(1)).toContain('needs');
-    expect(stillToSetUp(2)).toContain('need something');
-    expect(stillToSetUp(2)).not.toContain('needs');
+  it('states no count at all, in a figure or in a word', () => {
+    // firstmate's decision of 4 September 2026. The sentence carried a count
+    // until then and no noun could hold it: the figure is of plantings, so
+    // `plant` was false about what was counted, and `group` is this
+    // repository's own word for what a tap acts on rather than a gardener's.
+    // The screen one press behind this states the whole list, so the figure is
+    // read there instead of here.
+    const counts = [1, 2, 3, 12];
+
+    expect(STILL_TO_SET_UP).not.toMatch(/\d/u);
+    for (const count of counts) {
+      expect(STILL_TO_SET_UP).not.toContain(countWord(count));
+    }
+  });
+
+  it('names neither noun a count here could have been of', () => {
+    expect(STILL_TO_SET_UP).not.toContain('group');
+    expect(STILL_TO_SET_UP).not.toContain('plant');
   });
 });

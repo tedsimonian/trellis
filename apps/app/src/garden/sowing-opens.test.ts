@@ -1,7 +1,7 @@
 import type { HeldNote } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { cropsOf, curatedCrop, gardenSpaceOf } from './garden.test-helper';
+import { cropsOf, curatedCrop, gardenSpaceOf, startedBy } from './garden.test-helper';
 import { waitingToSow } from './sowing-opens';
 
 /** Two crops a Minneapolis bed really holds, so the names on the lines are real ones. */
@@ -49,7 +49,7 @@ function bedStartedBy(raisedUnderCover: boolean | undefined) {
         id: 'planting-radish',
         container: 'bed-1',
         crop: 'radish',
-        raisedUnderCover,
+        ...startedBy(raisedUnderCover),
         status: 'planned',
       },
     ],

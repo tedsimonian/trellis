@@ -1,7 +1,7 @@
 import { defaultUnitPreferences, withSupplyMark, type GardenSpace } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { LETS_GO_TO_SETUP, stillToSetUp } from './copy';
+import { LETS_GO_TO_SETUP, STILL_TO_SET_UP } from './copy';
 import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { setupCall, setupScreen } from './setup';
 
@@ -13,8 +13,8 @@ import { setupCall, setupScreen } from './setup';
  * go to setup instead of showing a huge list of things that they need to do".
  * So what this file holds is that the control and the screen are one reading of
  * one bed. The list itself did not change and is proved in `spec.test.ts`; what
- * is new is that the count under the control and the count at the foot of the
- * screen can never disagree, because there is one of them.
+ * is new is that the control stands exactly while the screen behind it still has
+ * something owed on it, because one count decides both.
  */
 
 const METRIC = defaultUnitPreferences('DE');
@@ -47,12 +47,24 @@ function answeredFor(plantingId: string): GardenSpace {
   };
 }
 
+/**
+ * The same bed with every plant in it answered for.
+ *
+ * @returns The space.
+ */
+function answeredThroughout(): GardenSpace {
+  return {
+    ...SPACE,
+    plantings: SPACE.plantings.map((planting) => withSupplyMark(planting, 'container', 'have_it')),
+  };
+}
+
 describe('setupCall', () => {
-  it("says the captain's own words, and counts what is waiting under them", () => {
+  it("says the captain's own words, and says under them that setting up is unfinished", () => {
     const outstanding = 3;
     expect(setupCall(outstanding)).toStrictEqual({
       label: LETS_GO_TO_SETUP,
-      caption: stillToSetUp(outstanding),
+      caption: STILL_TO_SET_UP,
     });
   });
 
@@ -67,9 +79,9 @@ describe('setupCall', () => {
   it('is one control however much of the bed is waiting', () => {
     // The whole of what the captain asked for: the screen does not grow a
     // control as the work does, so a bed of one outstanding group and a bed of
-    // twelve are the same one press.
+    // twelve are the same one press under the same one sentence.
     const aBedful = 12;
-    expect(setupCall(1)?.label).toBe(setupCall(aBedful)?.label);
+    expect(setupCall(1)).toStrictEqual(setupCall(aBedful));
   });
 });
 
@@ -82,14 +94,20 @@ describe('setupScreen', () => {
     expect(screen.specs.map((spec) => spec.plantingId)).toStrictEqual(['radishes', 'basil']);
   });
 
-  it('counts what is not sorted, which is the count the control states', () => {
+  it('carries the control exactly while a card on the screen is still owed something', () => {
     // One count rather than two. The control on the space is built from
-    // `outstandingCount` over these same cards, so a bed cannot say two groups
-    // are waiting on the way in and three on the screen it opens.
-    const screen = setupScreen(SPACE, CROPS, METRIC);
+    // `outstandingCount` over these same cards, so a bed can never lead a
+    // gardener to a screen with nothing left on it to answer, and can never go
+    // quiet about a screen that still has something owed.
+    const waiting = setupScreen(SPACE, CROPS, METRIC);
+    const settled = setupScreen(answeredThroughout(), CROPS, METRIC);
 
-    expect(screen.outstanding).toBe(screen.specs.length);
-    expect(setupCall(screen.outstanding)?.caption).toBe(stillToSetUp(screen.specs.length));
+    expect(waiting.outstanding).toBe(waiting.specs.length);
+    expect(setupCall(waiting.outstanding)).not.toBeNull();
+
+    expect(settled.specs).toHaveLength(2);
+    expect(settled.outstanding).toBe(0);
+    expect(setupCall(settled.outstanding)).toBeNull();
   });
 
   it('counts an answered group off, and leaves its card on the screen', () => {

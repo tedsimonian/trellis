@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { loadSeason } from '../day/season';
 import { taskOf } from '../day/season.test-helper';
 import type { Garden } from './garden';
-import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
+import { cropOf, cropsOf, gardenSpaceOf, startedBy } from './garden.test-helper';
 import { plantDetail } from './plant';
 
 /**
@@ -194,7 +194,7 @@ describe('plantDetail', () => {
             id: 'radishes',
             container: 'first',
             crop: 'radish',
-            raisedUnderCover,
+            ...startedBy(raisedUnderCover),
             status: 'planned',
           },
         ],
