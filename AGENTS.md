@@ -1332,7 +1332,8 @@ Anything other than `granted` is the refused state and nothing branches on `canA
 It changes three surfaces: the refused notice and the way out of it on the daily-message screen, the promise sentence over the hours, and a third thing for the You tab's row to say.
 
 **Every key the app writes on the device is declared in `apps/app/src/device-keys.ts`, with an owner.**
-A `gardener` key holds something one person told the product and is cleared by the third act of `performSignOut`; a `handset` key describes this phone and survives, which today is the theme choice and the name this installation is measured under.
+A `gardener` key holds something one person told the product and is cleared by the last step of `performSignOut`, and only where the session that reaches it was really released; see "One owner for the departure".
+A `handset` key describes this phone and survives, which today is the theme choice and the name this installation is measured under.
 The two unit settings are a gardener key, and what is under it is a copy of the account's own answer rather than the answer itself; see "The two unit settings live on the account".
 A store takes its key from that module rather than naming one, and `device-keys.test.ts` reads the app's own source to prove it: a key literal anywhere else, or an `AsyncStorage` call passing something the registry has not classified, fails the build.
 Until the app can read a garden back out of the database, leaving a gardener key behind shows the next person to sign in the last person's garden and never offers them onboarding.
