@@ -94,6 +94,17 @@ export const SIGN_OUT_NOT_ANSWERED =
  * holding a session whose account has gone. That is the cost of releasing them,
  * and it is a smaller one than a screen with no way off it.
  *
+ * **Two further things follow from that, read on 4 September 2026.** The
+ * deletion path lets this handset go once the purge has landed whatever the
+ * sign-out answered, so a wait that ran out clears the gardener's own device
+ * keys while the session is still held: the season goes with them, the account
+ * behind that session answers no spaces, and setting up is drawn over a garden
+ * that reads as empty until the access token runs out and the session goes with
+ * it. And the two presses a released control allows can overlap, because the
+ * budget gives the control back while the first sign-out is still in flight, so
+ * both runs spend the one slot holding the sentence bound for the sign-in
+ * screen and the later of them can take back a sentence the earlier still owes.
+ *
  * @param endSession - The sign-out to wait on.
  * @returns The same call, answered by the budget where it has not answered
  *          itself. It is declared as a real promise rather than as
