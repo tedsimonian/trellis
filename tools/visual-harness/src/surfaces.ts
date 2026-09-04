@@ -781,16 +781,6 @@ const CONTINUE_WITH_GOOGLE = 'Continue with Google';
 const ACCOUNT_ROW = 'Account';
 
 /**
- * The notices row, which is on the account screen and no longer on the You tab.
- *
- * It was a row on that tab until 22 August 2026, under a group called `The app`.
- * The four groups the list has now are sorted by what an answer changes, and a
- * licence document answers nothing, so it reads under the build it is a
- * property of instead.
- */
-const NOTICES_ROW = 'Notices';
-
-/**
  * The weekly time budget row on the You tab, which is what opens its screen.
  *
  * The row states the band rather than naming a setting, which is the tab's own
@@ -798,16 +788,6 @@ const NOTICES_ROW = 'Notices';
  * name that answer through `timeBudgetAt`, so the two cannot disagree.
  */
 const TIME_BUDGET_ROW = 'About 30 minutes a week';
-
-/**
- * What the notices screen says above its list, which nothing else draws.
- *
- * The whole lead rather than a name off the list under it: every name on that
- * list is a package or a font, so a run recognising one of those would be
- * recognising a dependency rather than the product.
- */
-const NOTICES_LEAD =
-  "Trellis is built on other people's work, and carries some of it inside the app.";
 
 /**
  * The first row under "Your garden" on the You tab, which opens the city screen.
@@ -1571,16 +1551,6 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // gardener reads first and the one the row behind it repeats.
     drawnWhen: NOTIFICATIONS_ARE_OFF_FOR_TRELLIS,
     steps: ['You', DAILY_MESSAGE_REFUSED_ROW],
-  },
-  {
-    name: 'notices',
-    summary: 'Everything the app carries that somebody else owns, and the terms it is under.',
-    signedIn: true,
-    // A screen pushed over the You tab rather than a fifth destination, so the
-    // browser title is what tells a picture of it from the list beneath.
-    titledWhen: 'Notices',
-    drawnWhen: NOTICES_LEAD,
-    steps: ['You', ACCOUNT_ROW, NOTICES_ROW],
   },
   {
     name: 'account',

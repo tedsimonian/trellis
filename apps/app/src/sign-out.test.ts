@@ -8,6 +8,7 @@ import {
   type EndSessionCall,
   type ForgetAccountCall,
   type ForgetGardenerCall,
+  type LandingNoteCalls,
 } from './sign-out';
 
 /**
@@ -120,6 +121,40 @@ function handsetKeys(): readonly string[] {
   return DEVICE_KEYS.filter((entry) => entry.owner === 'handset').map((entry) => entry.key);
 }
 
+/** What happened, in order, across every call one sign-out made. */
+interface Made {
+  readonly calls: string[];
+}
+
+/**
+ * The band the sign-in screen reads, recorded into the same log as the calls
+ * around it.
+ *
+ * The claim these cases make is about *when* the sentence is left rather than
+ * about what the store does with it afterwards, and only one log shared with the
+ * other calls can say that, so the pair is recorded here and
+ * `sign-in/landing-note.test.ts` holds the store's own rules.
+ *
+ * @param made - The log to record into.
+ * @returns The two calls.
+ */
+function recording(made: Made): LandingNoteCalls {
+  return {
+    leave: (sentence) => {
+      made.calls.push(`leave ${sentence}`);
+    },
+    takeBack: (sentence) => {
+      made.calls.push(`take back ${sentence}`);
+    },
+  };
+}
+
+/** A band nothing reads, for the cases that are not about the sentence. */
+const IGNORED: LandingNoteCalls = {
+  leave: () => undefined,
+  takeBack: () => undefined,
+};
+
 describe('performSignOut', () => {
   it('signs the gardener out when both halves succeed', async () => {
     const session = endsWith(null);
@@ -129,6 +164,7 @@ describe('performSignOut', () => {
       session.call,
       account.call,
       deviceHoldingEverything().call,
+      IGNORED,
     );
 
     expect(outcome).toStrictEqual({ kind: 'signed-out', note: null });
@@ -143,6 +179,7 @@ describe('performSignOut', () => {
       endsWith({ message: 'Session already revoked' }).call,
       account.call,
       deviceHoldingEverything().call,
+      IGNORED,
     );
 
     // The resolved `{ error }` is the failure path that used to be discarded
@@ -157,6 +194,7 @@ describe('performSignOut', () => {
       endsWith({ message: 'Session already revoked' }).call,
       account.call,
       deviceHoldingEverything().call,
+      IGNORED,
     );
 
     expect(account.ran()).toBe(1);
@@ -169,6 +207,7 @@ describe('performSignOut', () => {
       endsThrowing(new Error('Network request failed')),
       account.call,
       deviceHoldingEverything().call,
+      IGNORED,
     );
 
     expect(outcome).toStrictEqual({ kind: 'failed', message: 'Network request failed' });
@@ -181,6 +220,7 @@ describe('performSignOut', () => {
       endsThrowing(new Error('Network request failed')),
       account.call,
       deviceHoldingEverything().call,
+      IGNORED,
     );
 
     // The defect this whole shape exists to prevent: a throw on the first half
@@ -194,6 +234,7 @@ describe('performSignOut', () => {
       endsThrowing('nope'),
       forgets().call,
       deviceHoldingEverything().call,
+      IGNORED,
     );
 
     // The sentence `component-sign-out.html` draws under the heading: two facts
@@ -206,6 +247,7 @@ describe('performSignOut', () => {
       endsWith(null).call,
       forgets(new Error('Play Services unavailable')).call,
       deviceHoldingEverything().call,
+      IGNORED,
     );
 
     // Not a failure. The session ended, so there is nothing on the screen to
@@ -224,6 +266,7 @@ describe('performSignOut', () => {
       endsWith(null).call,
       forgets('nope').call,
       deviceHoldingEverything().call,
+      IGNORED,
     );
 
     expect(outcome).toStrictEqual({ kind: 'signed-out', note: ACCOUNT_STILL_CACHED });
@@ -234,6 +277,7 @@ describe('performSignOut', () => {
       endsWith({ message: 'Session already revoked' }).call,
       forgets(new Error('Play Services unavailable')).call,
       deviceHoldingEverything().call,
+      IGNORED,
     );
 
     // The gardener is still signed in, so what Google remembers is not yet the
@@ -244,7 +288,7 @@ describe('performSignOut', () => {
   it('leaves nothing of the gardener on the phone', async () => {
     const device = deviceHoldingEverything();
 
-    const outcome = await performSignOut(endsWith(null).call, forgets().call, device.call);
+    const outcome = await performSignOut(endsWith(null).call, forgets().call, device.call, IGNORED);
 
     // The defect of the walkthrough of 2026-08-17: the session went, the Google
     // account went, and the gardener's season, answers, marks and outbox all
@@ -258,7 +302,7 @@ describe('performSignOut', () => {
   it('keeps what belongs to the phone rather than to the gardener', async () => {
     const device = deviceHoldingEverything();
 
-    await performSignOut(endsWith(null).call, forgets().call, device.call);
+    await performSignOut(endsWith(null).call, forgets().call, device.call, IGNORED);
 
     // Not an incidental survivor. The theme is an override of this phone's own
     // behaviour, and the phone is the same phone whoever is holding it.
@@ -272,6 +316,7 @@ describe('performSignOut', () => {
       endsWith(null).call,
       forgets(new Error('Play Services unavailable')).call,
       device.call,
+      IGNORED,
     );
 
     // The session ended, so this is somebody else's phone from here on, whatever
@@ -286,6 +331,7 @@ describe('performSignOut', () => {
       endsWith({ message: 'Session already revoked' }).call,
       forgets().call,
       device.call,
+      IGNORED,
     );
 
     expect(device.ran()).toBe(0);
@@ -296,10 +342,74 @@ describe('performSignOut', () => {
     const [first] = GARDENER_KEYS;
     const device = deviceHoldingEverything(first);
 
-    await performSignOut(endsWith(null).call, forgets().call, device.call);
+    await performSignOut(endsWith(null).call, forgets().call, device.call, IGNORED);
 
     // A store that refuses one key must not strand the rest: the residue is then
     // bounded to that one key rather than being the whole garden.
     expect(device.held()).toStrictEqual([first, ...handsetKeys()]);
+  });
+});
+
+describe('the sentence the sign-in screen reads', () => {
+  it('is left before the session ends, because ending the session is what mounts that screen', async () => {
+    // The defect this whole ordering answers. `supabase.auth.signOut` tells its
+    // subscribers before it resolves, so the sign-in screen has mounted and has
+    // already taken what was waiting by the time the call comes back; a sentence
+    // recorded on the outcome afterwards therefore reached nobody on any run.
+    const made: Made = { calls: [] };
+
+    await performSignOut(
+      () => {
+        made.calls.push('end session');
+        return Promise.resolve({ error: null });
+      },
+      () => {
+        made.calls.push('forget account');
+        return rejectsWith(new Error('Play Services unavailable'))();
+      },
+      deviceHoldingEverything().call,
+      recording(made),
+    );
+
+    // And the account is cleared first, because what Google still remembers is
+    // only known once that call has answered.
+    expect(made.calls).toStrictEqual([
+      'forget account',
+      `leave ${ACCOUNT_STILL_CACHED}`,
+      'end session',
+    ]);
+  });
+
+  it('is taken back where the session refused, because no screen mounted to say it', async () => {
+    const made: Made = { calls: [] };
+
+    const outcome = await performSignOut(
+      endsWith({ message: 'Session already revoked' }).call,
+      forgets(new Error('Play Services unavailable')).call,
+      deviceHoldingEverything().call,
+      recording(made),
+    );
+
+    // The gardener is still signed in on the screen they pressed from, and the
+    // sentence would be false by the time anything read it: pressing again
+    // clears the cached account before it tries the session.
+    expect(outcome).toStrictEqual({ kind: 'failed', message: 'Session already revoked' });
+    expect(made.calls).toStrictEqual([
+      `leave ${ACCOUNT_STILL_CACHED}`,
+      `take back ${ACCOUNT_STILL_CACHED}`,
+    ]);
+  });
+
+  it('is not left at all where there was nothing to say', async () => {
+    const made: Made = { calls: [] };
+
+    await performSignOut(
+      endsWith(null).call,
+      forgets().call,
+      deviceHoldingEverything().call,
+      recording(made),
+    );
+
+    expect(made.calls).toStrictEqual([]);
   });
 });

@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { FAILED_HEADING } from '../day/copy';
 import { loadSeason } from '../day/season';
-import { NOTICES_TITLE } from '../notices/copy';
 import { TIME_BUDGET_ANSWER } from '../onboarding/copy';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
 import { SeededSeasonProvider } from '../use-season.test-helper';
@@ -48,9 +47,8 @@ import { YouScreen } from './you-screen';
  *
  * **The four groups are sorted by what an answer changes**, which is the rule
  * `component-surfaces.html` states and the third group was renamed for on
- * 22 August 2026. What this file holds is the consequence a rename cannot be
- * proved by on its own: the notices are not on this list at all, because a
- * licence document answers nothing and so has no group.
+ * 22 August 2026. Every row this file reads is read through that rule: what a
+ * group holds is what the question puts there.
  *
  * **The way out is not on this screen and this file proves that too.**
  * `component-sign-out.html` moved it onto the Account screen the account row
@@ -267,17 +265,6 @@ describe.each(SCHEMES)('the shape of the screen, in %s', (scheme) => {
     expect(screen.getByText(CITY)).toBeTruthy();
     expect(screen.getByText(/^Zone /u)).toBeTruthy();
     expect(screen.getByRole('button', { name: new RegExp(`^${CITY}, Zone `, 'u') })).toBeTruthy();
-  });
-
-  it('keeps the notices off the list, because a licence document answers nothing', async () => {
-    await draw(scheme);
-
-    // They were a row under a group called "The app" until 22 August 2026, and
-    // that group is what the four-group rule replaced: there is no question you
-    // can ask of a document that puts it in one of these four. It reads on the
-    // Account screen instead, under the build it is a property of, which
-    // `account-screen.test.tsx` holds.
-    expect(screen.queryByText(NOTICES_TITLE)).toBeNull();
   });
 
   it('states what the account says about being reached, rather than a written-down hour', async () => {

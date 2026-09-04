@@ -43,10 +43,10 @@ Nothing here modifies the font.
 `SourceSerif4-LICENSE.md` is that notice, byte for byte out of the release, and `.prettierignore` keeps it that way.
 It is committed beside the font rather than left in a download, and `docs/licensing.md` records it with the project's other outside terms.
 
-The notice also reaches a reader inside the app, on the notices screen one press behind the You tab.
-It is not typed there: `pnpm notices:generate` reads the copyright line, the release and the licence address out of this file's own `name` table, and the licence text out of the file beside it.
-So a face swapped for a newer cut restates itself, and a third face committed here with no notice against it fails the build.
-See `docs/licensing.md` and `tools/notices`.
+The notice also reaches a reader inside the installed app, in the file itself.
+Clause 2 of the licence accepts delivery "in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user", and this release carries the copyright line at name 0, the licence at name 13 and its address at name 14.
+`bundled-fonts.tsx` registers the file byte for byte, so a face swapped for a newer cut brings its own notice with it and nothing about it is written down twice.
+There was a notices screen that stated it as well, from 19 August 2026 until 3 September 2026; `docs/licensing.md` records why it went and what each obligation rests on now.
 
 ## Google Sans Medium, on Google's own button
 

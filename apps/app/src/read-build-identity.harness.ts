@@ -15,7 +15,7 @@ import { readBuildIdentity as realReadBuildIdentity } from './read-build-identit
  *
  * The figures are the harness's own, and they are deliberately not plausible as
  * a real build: a picture of this screen is a picture of the block's shape, and
- * a reviewer must not read either number as a fact about anything.
+ * a reviewer must not read any of them as a fact about anything.
  *
  * **On a phone it delegates, and it did not until 19 August 2026.** This file
  * carried no condition of any kind, so a device build made under the harness
@@ -32,6 +32,9 @@ import { readBuildIdentity as realReadBuildIdentity } from './read-build-identit
  * the request rather than against the file that wrote it.
  */
 
+/** Where a real version would be. All zeroes, because no release has ever carried it. */
+const HARNESS_VERSION = '0.0.0';
+
 /** Where a real version code would be. Zero, because no build has ever carried it. */
 const HARNESS_VERSION_CODE = '0';
 
@@ -40,6 +43,7 @@ const HARNESS_COMMIT = '0000000000000000000000000000000000000000';
 
 /** What the harness draws where there is no build to read. */
 const HARNESS_IDENTITY: BuildIdentity = {
+  version: HARNESS_VERSION,
   versionCode: HARNESS_VERSION_CODE,
   commit: HARNESS_COMMIT,
 };

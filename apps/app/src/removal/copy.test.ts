@@ -10,7 +10,6 @@ import {
   BACK_TO_YOUR_GARDEN,
   BLOCK_HEADING,
   COULD_NOT,
-  COULD_NOT_FINISH,
   DELETE_ACCOUNT_ROW,
   DELETE_SPACE_ROW,
   LAST_SPACE_ROW,
@@ -21,6 +20,7 @@ import {
   SIGN_IN_STAYED,
   WORDS_BY_KIND,
   stillHereSentence,
+  typeToBeSure,
 } from './copy';
 
 /**
@@ -50,7 +50,6 @@ const EVERY_SENTENCE: readonly string[] = [
   BACK_TO_YOUR_GARDEN,
   BLOCK_HEADING,
   COULD_NOT,
-  COULD_NOT_FINISH,
   NOTHING_TO_TAKE_OUT,
   PLACE_CLOSING,
   PLANT_CLOSING,
@@ -65,6 +64,7 @@ const EVERY_SENTENCE: readonly string[] = [
   ...Object.values(ASK_BY_KIND).map((ask) => ask('the back beds')),
   ...Object.values(WORDS_BY_KIND).flatMap((words) => [words.act, words.working, words.wayBack]),
   stillHereSentence('The back beds'),
+  typeToBeSure(WORDS_BY_KIND.account.act),
 ];
 
 /**
@@ -108,6 +108,10 @@ describe('what the agent says before it takes something out', () => {
     expect(line).not.toContain('—');
   });
 
+  // `SIGN_IN_STAYED` is drawn on the sign-in screen's band rather than in a
+  // card, and the design system publishes no cap for a band at all. It is held
+  // to the card body's, which is the nearest published figure and the one it met
+  // while it was a card.
   it.each([ACCOUNT_CLOSING, PLACE_CLOSING, PLANT_CLOSING, NOTHING_TO_TAKE_OUT, SIGN_IN_STAYED])(
     'keeps a body sentence inside the card body cap: %s',
     (line) => {
@@ -134,16 +138,18 @@ describe('what the agent says before it takes something out', () => {
     expect(said).toContain('get any of it back');
   });
 
-  it('says what went and what is left where the sign-in stayed, and offers the press', () => {
-    // The one place on this screen where a failure is not good news. The
-    // gardener's garden really has gone, so the sentence has to say so before it
-    // offers anything, and the offer has to be a real one: pressing again is
-    // safe because `purge_profile` deletes a row that has already gone without
-    // complaint. See `removal/write.ts`.
+  it('says what went and what is left where the sign-in stayed, and asks for nothing', () => {
+    // The one sentence in this module that is not good news. The gardener's
+    // garden really has gone, so it says so first and says what is still here
+    // second, and it offers no press at all: it said "press again to finish it"
+    // until 3 September 2026, and on a build carrying no engine address that
+    // press could never work. See `removal/write.ts`.
     const said = SIGN_IN_STAYED.toLowerCase();
     expect(said).toContain('has gone');
     expect(said).toContain('none of it comes back');
-    expect(said).toContain('press again');
+    expect(said).toContain('still here');
+    expect(said).not.toContain('press');
+    expect(said).not.toContain('try again');
     // And it must not read as the other failure, which says nothing changed.
     expect(said).not.toContain('exactly as it was');
   });

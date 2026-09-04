@@ -34,8 +34,8 @@ import type { Reach } from './you/reach';
  * `AGENTS.md` names for earning a place here.
  */
 
-/** The build a phone would answer with, which is neither of the harness's figures. */
-const PHONE_BUILD: BuildIdentity = { versionCode: '412', commit: 'c0ffee' };
+/** The build a phone would answer with, which is none of the harness's figures. */
+const PHONE_BUILD: BuildIdentity = { version: '4.1.2', versionCode: '412', commit: 'c0ffee' };
 
 /** What the account would answer with, which is neither of the two named states. */
 const ACCOUNT_HOLDS: Reach = { enabled: false, hourLocal: 19 };
@@ -145,6 +145,7 @@ describe('the build identity', () => {
   it('draws figures nobody can read as a fact in a browser', () => {
     const identity = buildIdentityOn(BROWSER);
 
+    expect(identity.version).toBe('0.0.0');
     expect(identity.versionCode).toBe('0');
     expect(identity.commit).toBe('0'.repeat(COMMIT_LENGTH));
   });

@@ -63,10 +63,11 @@ import type { TimeBudgetHandle } from '../you/use-time-budget';
  *
  * There were three until 22 August 2026 and the third was called `The app`. It
  * grouped by neither subject nor consequence, so no question asked of a new
- * setting would have kept it out, and the notices had already landed in it: a
- * licence document filed between a display preference and an identity. The
- * notices left the list with the group, and are read on the Account screen under
- * the build that carries them.
+ * setting would have kept it out, and a list of third-party notices had already
+ * landed in it: a licence document filed between a display preference and an
+ * identity. That row left the list with the group, and the screen it opened
+ * went altogether on 3 September 2026; see `attribution-copy.ts` for what the
+ * Account screen keeps of it and why.
  *
  * **Every row that carries a chevron opens something.** The chevron says a row
  * is a way through, and a mark promising a destination the app does not have is
@@ -351,12 +352,12 @@ function appearanceRows(units: UnitPreferencesHandle, theme: ThemeHandle): reado
  * mounted this tree, so there is never a moment where this group has nothing to
  * say.
  *
- * **The notices are not here and are not anywhere on this list.** They were a
- * row under `The app` until 22 August 2026, and a licence document is not a
- * setting: there is no answer to change, so the four-group question has no
- * answer for it. It is read on the Account screen instead, under the build that
- * carries it, which is the one place in the product that already states what
- * this copy is made of.
+ * **The third-party notices are not here and are not anywhere on this list.**
+ * They were a row under `The app` until 22 August 2026, and a licence document
+ * is not a setting: there is no answer to change, so the four-group question
+ * has no answer for it. The screen behind that row went on 3 September 2026 on
+ * the captain's instruction, and the one credit it was the only answer to is
+ * stated on the Account screen; `attribution-copy.ts` says which and why.
  *
  * @param session - The live session, whose address the row states.
  * @param onOpenAccount - Where the row leads.
@@ -368,7 +369,7 @@ function accountRows(session: Session, onOpenAccount: () => void): readonly Pick
       label: ACCOUNT,
       caption: session.user.email ?? NO_ADDRESS,
       // A chevron, because the surface it promises exists: the Account screen,
-      // which states the account in full, lists what the build carries, and
+      // which states the account in full, names the version drawing it, and
       // holds the one control that ends the session.
       onPress: onOpenAccount,
     },

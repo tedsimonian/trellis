@@ -5,10 +5,10 @@ Recorded 24 August 2026, while building the one confirmation screen the captain'
 Section 5 of `data/trellis-captain-decisions/2026-08-24-mvp-scope-and-garden-spaces.md` says that every destructive option in the application gets a confirmation screen.
 `component-confirm-destructive.html` draws that screen in full, and the app now follows it: one surface, four callers, and nothing on it that a caller may set beyond the thing being named, the counted rows, the closing sentence and the two labels.
 
-This file is what the card left open.
-Four wordings are written locally and marked as extensions, and two doors the card names are not built because the screens they hang off do not exist yet.
+This file is what the card left open, and what the captain has since asked for over the top of it.
+Several wordings are written locally and marked as extensions, two doors the card names are not built because the screens they hang off do not exist yet, and one thing the card refuses by name is now built because the captain asked for it.
 
-## Four sentences the system does not publish
+## Sentences the system does not publish
 
 Each is written in the product's own voice and gated by `apps/app/src/removal/copy.test.ts`, which holds every one of them to the voice rules and to `renderRule.cardBodyMaxChars`.
 They are proposals rather than settled copy.
@@ -51,6 +51,35 @@ It names the asking because that is what the press really does: a hint promising
 
 The card draws this row as a fragment and leaves the screen it sits on to `component-sign-out.html`, which is open to growing.
 The counts are deliberately not on the row: a row that counted would be a row whose words changed every time a plant was sown, and the counts are on the screen it opens.
+
+## A typed name, which the card refuses by name
+
+Added 3 September 2026, after the captain playtested the account screen.
+
+`component-confirm-destructive.html` says in as many words that this screen carries "no bar, no back control, no status line, no countdown and no typed name".
+The captain asked for one anyway, and where the captain and a card disagree the captain wins:
+
+> when they click on delete my account it shows a confirmation dialog where they have to type in Delete my account in there and press ok to accept it This is to double make sure that account isn't deleted by accident
+
+So the account caller now draws a field above the two controls, and the act control is drawn shut until what is in it matches.
+Nothing new was invented for it: the field is the one `component-inputs.html` already publishes and the act stays the choice control the confirmation already draws, because the token set names no destructive colour role and inventing one here would be inventing a role rather than following the system.
+
+**It is the account and no other caller.**
+Deleting an account is the one act in this product that really deletes anything, which is what `0037_before_something_is_gone.sql` is built around; a space, a container and a plant are archived, keep their diary and can be described again.
+So the typed name is what separates the irreversible act from the three reversible ones rather than a tax on all four.
+
+**The phrase is the act control's own label read back**, which is `Delete my account` today, so the field can never ask for words no control on the screen names.
+
+**Case and surrounding whitespace are forgiven and nothing else is.**
+The captain's reason is that a phone keyboard capitalises the first letter on its own and failing a gardener for that is a trap rather than a safeguard, and the space a keyboard leaves after a word it completed is the same kind of keystroke.
+A partial match is refused, because forgiving that would make the field a formality.
+
+**The keyboard's own go key does nothing but put the keyboard away.**
+The captain asked for the words and then a press on the confirming control, and a return key that ran the act would put the most destructive thing in the product one keystroke from a gardener who was still reading.
+
+- The field's label: `Type Delete my account to be sure`
+
+What the system is being asked to settle is the field's place in the frame, its label, whether it carries a placeholder, how the shut act control is drawn on this screen, and whether the other three callers stay exactly as they are drawn today.
 
 ## Two doors that are owed and not built
 

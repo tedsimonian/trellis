@@ -25,8 +25,6 @@
     "brand:preview": "tsx tools/brand/src/cli.ts preview",
     "seed:generate": "tsx tools/season-seed/src/cli.ts generate",
     "seed:check": "tsx tools/season-seed/src/cli.ts check",
-    "notices:generate": "tsx tools/notices/src/cli.ts generate",
-    "notices:check": "tsx tools/notices/src/cli.ts check",
     "figures:generate": "tsx tools/simulator-figures/src/cli.ts generate",
     "figures:check": "tsx tools/simulator-figures/src/cli.ts check",
     "crops:validate": "tsx packages/crop-schema/src/cli.ts",
@@ -53,7 +51,7 @@
     "app:start": "pnpm --filter @trellis/app exec expo start --dev-client",
     "app:build:android": "tsx apps/app/scripts/eas.ts build --profile development --platform android",
     "app:env:push": "tsx apps/app/scripts/push-eas-env.ts",
-    "check": "pnpm run enums:check && pnpm run design:check && pnpm run brand:check && pnpm run seed:check && pnpm run notices:check && pnpm run figures:check && pnpm run typecheck && pnpm run lint && pnpm run format",
+    "check": "pnpm run enums:check && pnpm run design:check && pnpm run brand:check && pnpm run seed:check && pnpm run figures:check && pnpm run typecheck && pnpm run lint && pnpm run format",
     "gate": "fallow audit && pnpm run check"
   },
   "devDependencies": {

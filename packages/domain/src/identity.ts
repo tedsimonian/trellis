@@ -78,3 +78,77 @@ export const identityAnswerSchema = z.union([
 
 /** What the route answered. */
 export type IdentityAnswer = z.infer<typeof identityAnswerSchema>;
+
+/**
+ * Trailing slashes on the engine address, so joining the route cannot double
+ * one.
+ */
+const TRAILING_SLASHES = /\/+$/u;
+
+/** The one request that asks the engine to take a sign-in identity away. */
+export interface IdentityDeletionRequest {
+  /** Where to send it. */
+  readonly url: string;
+  /** What to send. */
+  readonly method: typeof IDENTITY_METHOD;
+  /** What to send it with, which is the session and nothing else. */
+  readonly headers: Readonly<Record<string, string>>;
+}
+
+/**
+ * Addresses the deletion.
+ *
+ * The session travels as the bearer and nothing else does: the engine reads who
+ * is asking off that token, so there is no identifier to send and a caller can
+ * only ever delete their own identity.
+ *
+ * It is here rather than on the phone for the reason the route and the answer
+ * shape are: the engine's own tests send this request and the phone sends it in
+ * earnest, and a second spelling of it is how the two ends come to disagree
+ * about a call neither of them can see the other make.
+ *
+ * @param engine - Where the engine answers.
+ * @param token - The session to ask with.
+ * @returns The request.
+ */
+export function identityDeletionRequest(engine: string, token: string): IdentityDeletionRequest {
+  return {
+    url: `${engine.replace(TRAILING_SLASHES, '')}${IDENTITY_ROUTE}`,
+    method: IDENTITY_METHOD,
+    headers: { authorization: `Bearer ${token}` },
+  };
+}
+
+/**
+ * Reads a body that should be JSON, without throwing on one that is not.
+ *
+ * A deployment answering an HTML gateway page is a real answer about the
+ * identity, so it has to become a sentence rather than an exception.
+ *
+ * @param body - Whatever came back.
+ * @returns The parsed body, or null where it was not JSON at all.
+ */
+function parsed(body: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What the engine said, read through the one schema.
+ *
+ * An answer that is not the shape this module declares is a refusal naming the
+ * status, because that is the only thing about it worth writing down. It never
+ * reaches a surface; see the schema above.
+ *
+ * @param status - The status it answered with.
+ * @param body - What it said.
+ * @returns The answer.
+ */
+export function identityAnswerIn(status: number, body: string): IdentityAnswer {
+  const answer = identityAnswerSchema.safeParse(parsed(body));
+  if (answer.success) return answer.data;
+  return { deleted: false, reason: `The engine answered ${String(status)}.` };
+}

@@ -1,10 +1,12 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { EdgeInsets } from 'react-native-safe-area-context';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { WEATHER_DATA, WEATHER_SOURCE, WEATHER_SOURCE_TERMS } from '../attribution-copy';
+import { NO_VERSION, THIS_VERSION, versionLine } from '../build-copy';
 import type { BuildIdentity } from '../build-identity';
-import { NOTICES_CAPTION, NOTICES_TITLE } from '../notices/copy';
+import { SIGN_OUT_NOT_ANSWERED, WRITE_TIMEOUT_MS, withinTheWaitBudget } from '../removal/budget';
 import { DELETE_ACCOUNT_ROW } from '../removal/copy';
 import { STILL_SIGNED_IN, type SignOutOutcome } from '../sign-out';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
@@ -14,15 +16,10 @@ import {
   BACK_TO_YOU,
   COULD_NOT_SIGN_YOU_OUT,
   NO_ADDRESS,
-  NO_BUILD_NUMBER,
-  NO_COMMIT,
   SIGNED_IN_AS,
   SIGNED_IN_WITH_GOOGLE,
   SIGNING_YOU_OUT,
   SIGN_OUT,
-  THIS_BUILD,
-  buildLine,
-  commitLine,
 } from '../you/copy';
 import { AccountScreen } from './account-screen';
 
@@ -77,21 +74,32 @@ const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
 /** The address the screen states. */
 const ADDRESS = 'gardener@trellis.invalid';
 
+/** The ordinal the block no longer states, kept so a test can prove it does not. */
+const A_VERSION_CODE = '19';
+
+/** The commit it no longer states either, abbreviated the way the old line abbreviated it. */
+const A_SHORT_COMMIT = '88f28ab';
+
 /**
  * A build, as the phone would read one.
  *
  * Supplied rather than read, which is the whole point of the screen taking it as
- * a prop: the two figures come off `expo-application` and the Expo manifest on a
+ * a prop: every figure comes off `expo-application` and the Expo manifest on a
  * device, and a test that could only assert a constant would pass on a screen
- * that had stopped reading either.
+ * that had stopped reading any of them.
+ *
+ * It carries the ordinal and the commit as well as the version, because what the
+ * block draws is now a subset of what it is handed and only an identity holding
+ * all three can prove the other two stayed off the screen.
  */
 const A_BUILD: BuildIdentity = {
-  versionCode: '19',
-  commit: '88f28ab5ea39108ade978de2d0d1adeedf0ece76',
+  version: '0.1.0',
+  versionCode: A_VERSION_CODE,
+  commit: `${A_SHORT_COMMIT}5ea39108ade978de2d0d1adeedf0ece76`,
 };
 
 /** A copy with no build behind it at all, which is what a browser draws. */
-const NO_BUILD: BuildIdentity = { versionCode: null, commit: null };
+const NO_BUILD: BuildIdentity = { version: null, versionCode: null, commit: null };
 
 /** A sign-out that never answers, for the tests that read the working drawing. */
 function neverAnswers(): Promise<SignOutOutcome> {
@@ -106,7 +114,6 @@ function neverAnswers(): Promise<SignOutOutcome> {
  * @param email - The address signed in with, or null.
  * @param onBack - The way back to the You tab.
  * @param build - Which build is drawing it.
- * @param onOpenNotices - Where the notices row leads.
  * @param onDeleteAccount - Where the last row leads.
  */
 async function draw(
@@ -115,7 +122,6 @@ async function draw(
   email: string | null = ADDRESS,
   onBack: () => void = () => undefined,
   build: BuildIdentity = A_BUILD,
-  onOpenNotices: () => void = () => undefined,
   onDeleteAccount: () => void = () => undefined,
 ): Promise<void> {
   palette.scheme = scheme;
@@ -126,7 +132,6 @@ async function draw(
         email={email}
         onBack={onBack}
         onDeleteAccount={onDeleteAccount}
-        onOpenNotices={onOpenNotices}
         onSignOut={onSignOut}
       />
     </ThemeProvider>,
@@ -181,46 +186,51 @@ describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
     expect(screen.getByText(NO_ADDRESS)).toBeTruthy();
   });
 
-  it('names the build drawing it, from the identity it was handed', async () => {
+  it('names the version drawing it, from the identity it was handed', async () => {
     // Finding 1 of the phone walkthrough of 2026-08-17: the captain's handset
     // ran a build four days and six builds behind the trunk and nothing
-    // anywhere said so. Both figures are asserted against what the supplied
+    // anywhere said so. The figure is asserted against what the supplied
     // identity yields rather than against a string, so a screen that started
     // drawing a constant fails here.
     await draw(scheme, neverAnswers, ADDRESS, () => undefined, A_BUILD);
 
-    expect(styleOf(screen.getByText(THIS_BUILD))).toMatchObject({
+    expect(styleOf(screen.getByText(THIS_VERSION))).toMatchObject({
       color: color('text.muted', scheme),
       fontSize: tokens.type.scale.label.size,
     });
-    expect(styleOf(screen.getByText(buildLine(A_BUILD.versionCode)))).toMatchObject({
+    expect(styleOf(screen.getByText(versionLine(A_BUILD.version)))).toMatchObject({
       color: color('text.primary', scheme),
       fontSize: tokens.type.scale.titleMedium.size,
     });
-    expect(styleOf(screen.getByText(commitLine(A_BUILD.commit)))).toMatchObject({
-      color: color('text.secondary', scheme),
-      fontSize: tokens.type.scale.bodyMedium.size,
-    });
+  });
+
+  it('states no build ordinal and no commit, whatever the identity holds', async () => {
+    // The captain's instruction of 3 September 2026: the block states the
+    // version of the build rather than "build 47 or build whatever number".
+    // Both discarded figures are still handed to the screen, so this fails the
+    // day either one finds its way back onto it.
+    await draw(scheme, neverAnswers, ADDRESS, () => undefined, A_BUILD);
+
+    expect(screen.queryByText(new RegExp(A_VERSION_CODE, 'u'))).toBeNull();
+    expect(screen.queryByText(new RegExp(A_SHORT_COMMIT, 'u'))).toBeNull();
   });
 
   it('draws that block in the same shape as the address, under it', async () => {
     await draw(scheme);
 
     // The card draws one legend-figure-sentence block and leaves the rest of
-    // the screen open. This is a second of the same block rather than a new
-    // one, and the account is what the screen is about, so it goes first. The
-    // notices come third, under the build they are the contents of, and the row
-    // that ends the account is last, which is what
+    // the screen open. Each of the three things the screen states is that same
+    // block rather than a new one, and the account is what the screen is about,
+    // so it goes first. The credit comes third, under the version it is a
+    // property of, and the row that ends the account is last, which is what
     // `component-confirm-destructive.html` asks for: no destructive act is ever
     // the first thing on a screen.
     const address = drawn(screen.getByText(SIGNED_IN_AS).parent, 'address block');
     const list = drawn(address.parent, 'list');
     expect(list.children).toHaveLength(4);
     expect(list.children[0]).toBe(address);
-    expect(list.children[1]).toBe(drawn(screen.getByText(THIS_BUILD).parent, 'build block'));
-    expect(list.children[2]).toBe(
-      drawn(screen.getByRole('button', { name: new RegExp(NOTICES_CAPTION, 'u') }), 'notices row'),
-    );
+    expect(list.children[1]).toBe(drawn(screen.getByText(THIS_VERSION).parent, 'version block'));
+    expect(list.children[2]).toBe(drawn(screen.getByText(WEATHER_DATA).parent, 'credit block'));
     expect(list.children[3]).toBe(
       drawn(
         screen.getByRole('button', { name: new RegExp(DELETE_ACCOUNT_ROW.label, 'u') }),
@@ -229,11 +239,10 @@ describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
     );
   });
 
-  it('states the absence where no build stands behind the copy', async () => {
+  it('states the absence where no copy names a version at all', async () => {
     await draw(scheme, neverAnswers, ADDRESS, () => undefined, NO_BUILD);
 
-    expect(screen.getByText(NO_BUILD_NUMBER)).toBeTruthy();
-    expect(screen.getByText(NO_COMMIT)).toBeTruthy();
+    expect(screen.getByText(NO_VERSION)).toBeTruthy();
   });
 
   it('carries one way back, at the target floor', async () => {
@@ -251,33 +260,35 @@ describe.each(SCHEMES)('what the screen states, in %s', (scheme) => {
   });
 });
 
-describe.each(SCHEMES)('the notices, which this screen now carries, in %s', (scheme) => {
+describe.each(SCHEMES)('the credit the weather data is owed, in %s', (scheme) => {
   /**
-   * They were a row on the You tab until 22 August 2026.
+   * It is the whole of what the notices screen left behind.
    *
-   * `component-surfaces.html` sorts that list by what an answer changes, and a
-   * licence document has no answer to change, so none of the four groups has a
-   * question that puts it there. It reads here instead, under the block that
-   * has just named which build is drawing the screen, because the list is a
-   * property of the build rather than of the gardener.
+   * That screen went on 3 September 2026 on the captain's instruction, and the
+   * one obligation it was the only answer to is this: the Open-Meteo
+   * measurements are published under CC BY 4.0 by the national weather services
+   * behind them, and that licence asks for the credit wherever the work is
+   * shown. `attribution-copy.ts` holds the reading behind the other three
+   * things that screen named and `docs/licensing.md` holds the whole of it.
    */
-  it('names them under the build, as a way through rather than a fact', async () => {
+  it('names the source and the terms it is published under', async () => {
     await draw(scheme);
 
-    expect(screen.getByText(NOTICES_TITLE)).toBeTruthy();
-    expect(screen.getByText(NOTICES_CAPTION)).toBeTruthy();
+    expect(screen.getByText(WEATHER_SOURCE)).toBeTruthy();
+    expect(screen.getByText(WEATHER_SOURCE_TERMS)).toBeTruthy();
   });
 
-  it('opens them from the row that names them', async () => {
-    // `docs/licensing.md` makes a screen listing what the app carries a gate on
-    // any public release, and a screen nobody can reach closes nothing. This is
-    // the reaching, and it moved with the row.
-    const opened = vi.fn();
-    await draw(scheme, neverAnswers, ADDRESS, () => undefined, A_BUILD, opened);
+  it('states it rather than promising a screen behind it', async () => {
+    // The mark follows the handler, so a row here would draw a chevron and a
+    // chevron says the screen changes. There is nothing left for it to change
+    // to, and the credit is met by being read rather than by being opened.
+    await draw(scheme);
 
-    await userEvent.press(screen.getByRole('button', { name: new RegExp(NOTICES_CAPTION, 'u') }));
-
-    expect(opened).toHaveBeenCalledTimes(1);
+    expect(styleOf(screen.getByText(WEATHER_DATA))).toMatchObject({
+      color: color('text.muted', scheme),
+      fontSize: tokens.type.scale.label.size,
+    });
+    expect(screen.queryByRole('button', { name: new RegExp(WEATHER_SOURCE, 'u') })).toBeNull();
   });
 });
 
@@ -432,7 +443,6 @@ describe.each(SCHEMES)('the row that ends the account, in %s', (scheme) => {
       ADDRESS,
       () => undefined,
       A_BUILD,
-      () => undefined,
       () => {
         opened.push(1);
       },
@@ -441,5 +451,117 @@ describe.each(SCHEMES)('the row that ends the account, in %s', (scheme) => {
     await userEvent.press(screen.getByRole('button', { name: ROW }));
 
     expect(opened).toHaveLength(1);
+  });
+});
+
+describe('the screen when the sign-out never answers', () => {
+  /**
+   * One palette rather than both, unlike every describe above it.
+   *
+   * Those assert a colour, and every colour on this screen swaps ends between
+   * the two. Nothing here is a colour: what is measured is whether a control
+   * came back and whether a card was drawn at all, and neither answer can differ
+   * by palette.
+   */
+  const SCHEME: ColorScheme = 'light';
+
+  /** What reached `apps/app/src/log.ts` while a case ran. */
+  let logged: string[] = [];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    logged = [];
+    vi.spyOn(console, 'warn').mockImplementation((line: unknown) => {
+      logged.push(String(line));
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  /**
+   * The gardener, pressing on this case's own clock.
+   *
+   * A press waits on a `setTimeout` between its parts, so the default instance
+   * never resolves while the clock is frozen. Block-bodied because
+   * `advanceTimersByTime` answers with the whole of `vi` and the callback
+   * answers nothing.
+   */
+  function gardener(): ReturnType<typeof userEvent.setup> {
+    return userEvent.setup({
+      advanceTimers: (delay: number) => {
+        vi.advanceTimersByTime(delay);
+      },
+    });
+  }
+
+  /** The call the route really hands this screen: a wedged sign-out, bounded. */
+  function neverSettles(): () => Promise<SignOutOutcome> {
+    return withinTheWaitBudget(() => new Promise<SignOutOutcome>(() => undefined));
+  }
+
+  it('gives the control back once the wait has run out', async () => {
+    // `performSignOut` reaches two native calls and neither takes a signal, so
+    // without the bound this control says *Signing you out* for the life of the
+    // process and there is no way off it. The release is the way back: the next
+    // press is the honest retry.
+    await draw(SCHEME, neverSettles());
+    const user = gardener();
+
+    await user.press(control());
+    expect(screen.getByRole('button', { name: new RegExp(SIGNING_YOU_OUT, 'u') })).toBeTruthy();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS);
+    });
+
+    expect(screen.queryByText(SIGNING_YOU_OUT)).toBeNull();
+    expect(control().props['accessibilityState']).toMatchObject({ busy: false, disabled: false });
+  });
+
+  it('draws no failure card, because nothing has failed', async () => {
+    // The sign-out underneath is still running and may yet end the session, and
+    // the reason the budget answers with is a maintainer line. Drawing it would
+    // put a maintainer's sentence on a gardener's surface and would say
+    // something failed when nothing has.
+    await draw(SCHEME, neverSettles());
+    const user = gardener();
+
+    await user.press(control());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS);
+    });
+
+    expect(screen.queryByText(COULD_NOT_SIGN_YOU_OUT)).toBeNull();
+    expect(screen.queryByText(SIGN_OUT_NOT_ANSWERED)).toBeNull();
+  });
+
+  it('writes the reason to the log instead, as the deletion path already does', async () => {
+    await draw(SCHEME, neverSettles());
+    const user = gardener();
+
+    await user.press(control());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS);
+    });
+
+    expect(logged).toContain(`trellis: sign-out: ${SIGN_OUT_NOT_ANSWERED}`);
+  });
+
+  it('still says a session that really refused, on the card it always drew', async () => {
+    // The two arrive in the same shape and only one of them is a failure. This
+    // is the half that must not move.
+    await draw(SCHEME, () =>
+      Promise.resolve<SignOutOutcome>({ kind: 'failed', message: STILL_SIGNED_IN }),
+    );
+    const user = gardener();
+
+    await user.press(control());
+
+    expect(screen.getByText(COULD_NOT_SIGN_YOU_OUT)).toBeTruthy();
+    expect(screen.getByText(STILL_SIGNED_IN)).toBeTruthy();
+    expect(logged).toHaveLength(0);
   });
 });

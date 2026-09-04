@@ -234,7 +234,6 @@ The task detail view is pushed over the Tasks tab rather than being a fifth dest
 | `daily-message-off`     | The same, with the account saying the daily message is off, so no hour is offered.          | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                                                                    |
 | `daily-message-refused` | The same, with the phone saying notifications are off for Trellis.                          | None. `screens-daily-message.html` draws it.                                                                                                                                                                                                                                                                                                    |
 | `time-budget`           | Stub session, the You tab, then the row that states how much time the week holds.           | None. `component-surfaces.html` draws the screen as setting up's step 6 with the counter taken off, so `onboarding-time` is the surface to read it beside.                                                                                                                                                                                      |
-| `notices`               | Stub session, the You tab, the account, then the row that names the notices.                | No prototype counterpart and no card either. `docs/licensing.md` is what asks for the screen.                                                                                                                                                                                                                                                   |
 | `account`               | Stub session, the You tab, then the row that names the account.                             | No prototype counterpart. `component-sign-out.html` draws it.                                                                                                                                                                                                                                                                                   |
 | `account-working`       | The same, then the control called Sign out, with a sign-out that never answers.             | No prototype counterpart. `component-sign-out.html` draws it.                                                                                                                                                                                                                                                                                   |
 | `account-failed`        | The same, with a sign-out that refuses.                                                     | No prototype counterpart. `component-sign-out.html` draws it.                                                                                                                                                                                                                                                                                   |
@@ -312,7 +311,7 @@ A step that opens an animated surface is waited out rather than raced: `STEP_SET
 ## The device route
 
 `--via device` drives a real phone to a surface rather than photographing whatever is open, so it accepts the same names as the app side and they mean the same screens.
-It reaches 14 of the 70 and refuses the other 56 by name.
+It reaches 13 of the 69 and refuses the other 56 by name.
 `pnpm shots:app --via device --list` prints the whole table, with the reason on each refusal.
 
 **Reachable.**
@@ -331,7 +330,6 @@ It reaches 14 of the 70 and refuses the other 56 by name.
 | `garden-settings` | The bed's own settings, over the garden.                  |
 | `garden-resting`  | Whether the product plans for that bed at all.            |
 | `place`           | The You tab, then the row that states the zone.           |
-| `notices`         | The account screen, then the row that names them.         |
 | `account`         | The You tab's last row.                                   |
 
 **Refused, grouped by the reason.**

@@ -134,6 +134,7 @@ vi.mock('expo-location', () => ({
 /** The way out of the product, which the You tab's stack wires up and this never presses. */
 vi.mock('../google-auth', () => ({
   signOut: () => Promise.reject(new Error('The walk never signs out.')),
+  signOutWithinTheBudget: () => Promise.reject(new Error('The walk never signs out.')),
 }));
 
 /** The account, of which these routes read the two unit settings and nothing else. */

@@ -46,7 +46,7 @@ The checks, in this order so it fails fast:
 2. `pnpm typecheck`
 3. `pnpm lint` and `pnpm format`
 
-Add `pnpm enums:check`, `pnpm design:check`, `pnpm brand:check`, `pnpm seed:check` and `pnpm notices:check` to that list, because a hand-edited generated artefact has to fail the build rather than drift quietly.
+Add `pnpm enums:check`, `pnpm design:check`, `pnpm brand:check` and `pnpm seed:check` to that list, because a hand-edited generated artefact has to fail the build rather than drift quietly.
 Add `pnpm figures:check` beside them, which is the same rule about a figure rather than an artefact: it re-measures the season-simulator runs this repository quotes and fails when one has moved.
 See "The figures the simulator is quoted for".
 
@@ -57,7 +57,7 @@ CI pins the fallow version and `pnpm gate` uses whichever one is installed here,
 **`pnpm lint` is the whole repository in more than one process, and it stopped being `eslint .` on 1 September 2026.**
 `tools/lint` is the whole of it: it walks the repository, packs it into chunks of at most `SOURCES_PER_CHUNK` source files and runs ESLint once per chunk, one chunk at a time, so a chunk's TypeScript programs are freed before the next one starts.
 No rule, no ignore and no file's own configuration changes; only how many programs one process holds at once does.
-The cause was measured rather than guessed: `projectService: true` under `strictTypeChecked` builds a program per `tsconfig.json` and this repository has 31 of them, which was 77 per cent of a 3.52 GiB peak and put the run about 12 per cent over the 2048 MB heap a GitHub-hosted runner's Node gives itself.
+The cause was measured rather than guessed: `projectService: true` under `strictTypeChecked` builds a program per `tsconfig.json` and this repository held 31 of them on the day it was measured, which was 77 per cent of a 3.52 GiB peak and put the run about 12 per cent over the 2048 MB heap a GitHub-hosted runner's Node gives itself.
 Run `33388117870` is what died of it, and it took every check after step 15 with it.
 **The chunks are derived and never written down**, because a hand-kept list of directories is a silent hole in the gate the day somebody adds one: a directory is kept whole where it fits the budget and replaced by **all** of its children where it does not, so the union of the chunks is the repository by construction, and `tools/lint/src/chunks.test.ts` asserts that over the real tree as well as over made-up ones.
 `tools/lint/README.md` carries every figure, why the budget is the number it is, and what raising the heap, the ESLint cache and `--concurrency` were each measured to be worth.
@@ -149,8 +149,6 @@ Other commands:
 | `pnpm design:check`            | Drift check: fails when the five design-token artefacts disagree, naming the keys.                                                                                                                          |
 | `pnpm seed:generate`           | Replays the engine over the seeded garden into the artefact the app opens on.                                                                                                                               |
 | `pnpm seed:check`              | Fails when that artefact and the curated data disagree.                                                                                                                                                     |
-| `pnpm notices:generate`        | Rewrites the third-party notices the app draws, from its own dependency tree and the bundled assets.                                                                                                        |
-| `pnpm notices:check`           | Fails when those notices and the dependency tree disagree.                                                                                                                                                  |
 | `pnpm figures:generate`        | Re-measures every season-simulator arm this repository quotes a figure from, into the committed reading.                                                                                                    |
 | `pnpm figures:check`           | Fails when a quoted simulator figure has moved, naming the sentence that has to change.                                                                                                                     |
 | `pnpm gate`                    | The whole branch gate, in CI's own order. See "Gate policy".                                                                                                                                                |
@@ -688,12 +686,44 @@ Deleting an auth user needs Supabase's admin API and the secret key, which plan 
 So an identity can never be deleted out from under a garden nobody could then reach or delete.
 The engine now bundles two routes rather than one, and `apps/engine/build.ts` holds both.
 
-**A deletion that got half way says so and does not report a deletion.**
-`apps/app/src/removal/write.ts` runs the four steps in the one order that leaves nothing behind: purge, identity, end the session, let this handset go.
-A purge that was refused stops with everything the gardener had, and an identity that stayed stops with `the_sign_in_stayed`, which draws its own failure card saying the garden has gone and the sign-in has not.
-**The second press is safe and that is a property**: `purge_profile` deletes a row that has already gone without complaining and `current_profile_id()` reads the session's own token rather than a table, so pressing the act again purges nothing and asks for the identity a second time.
-The handset is let go of unconditionally once the identity has gone, which is where this parts from `performSignOut`: that one leaves the device alone when the session call refuses, because the gardener is still signed in and it is still their garden, and here the account behind the session no longer exists, so what is left on the phone is a garden whose owner has gone.
-`EXPO_PUBLIC_ENGINE_URL` is where the engine answers and it is optional, so an app built before that deployment exists still builds; a deletion that cannot reach it stops with the sign-in intact and says so rather than reporting one that did not happen.
+**A deletion that got half way says so once, and never asks for a second press.**
+`apps/app/src/removal/write.ts` runs the five steps in the one order that leaves nothing behind: purge, identity, leave the sentence, end the session, let this handset go.
+A purge that was refused is the one state a retry is honest about, because nothing has been written and everything the gardener had is exactly as it was, so that one stops with the failure card over the control that is the retry.
+**An identity that stayed does not stop the act, and that is the change of 3 September 2026.**
+It did until that day, over a card offering another press, and the captain met the one build on which that press could never work: `EXPO_PUBLIC_ENGINE_URL` is optional, it reached the build environments on 3 September 2026 and not before, so an app installed earlier carries no engine address and the call answers without a request leaving the phone.
+The retry was the wrong shape whichever build it ran on, though, because by then the purge has landed: the account _Keep my account_ names no longer exists, and a second press asks the engine with a session belonging to nobody.
+So the act finishes, and what is still standing is left for the screen the gardener lands on, through `sign-in/landing-note.ts`, where the sign-in screen says it on its band in place of the provider line.
+That is `sign-out.ts`'s own line drawn one act along, and it is worth knowing in that shape: a failure is something the gardener can put right and carries the control that puts it right, and a note is something they cannot and carries none.
+**The sentence is left before the session ends, and that ordering is the whole of whether it is ever read.**
+It travelled back on the outcome and was recorded once the act had resolved until 4 September 2026, which is too late by three calls: `supabase.auth.signOut` tells its subscribers before it resolves, so `useSession` has already answered null, the sign-in screen has already mounted and `app.tsx` has already taken whatever was waiting, and what the act then left sat in module state for whichever sign-in screen mounted next.
+It is a `leaveNote` call on `RemovalSteps` now, wired in `removal/post-removal.ts` and made between the identity call and the sign-out, which is the last moment the screen it is for has not been drawn yet; `removal/write.test.ts` and `screens/removal-screen.test.tsx` each read that order off the calls rather than off the value.
+The sign-out was the same defect one act along and it is the same fix: `performSignOut` takes the pair of calls that leave a sentence and take one back, clears the cached Google account first because that is what makes the sentence knowable, and leaves it in front of its own session call, so after 4 September 2026 there is no `recordLandingNote` call anywhere in the app that runs after a session has ended.
+A session that then refused takes that sentence back rather than emptying the band, because the gardener is still on the screen they pressed from and the retry clears the cached account before it tries the session again; naming the sentence is what leaves a removal note left in front of it untouched.
+**One act can leave more than one sentence, and `sign-in/landing-note.ts` is the one place that says which is said.**
+It is several calls and each can fail on its own, so a deletion that could not take the sign-in identity away leaves its sentence and the sign-out that runs after it may have one of its own about this handset.
+A later act with nothing to say clears nothing, which is the rule that was wrong, because the sign-out inside the deletion resolves with nothing to say and so wiped the sentence the deletion had just left; and a sentence already waiting stands, because it was left by the earliest thing that could not be finished and names the deepest fact still standing, while a later one is about this handset alone.
+The loser is written to `apps/app/src/log.ts` rather than dropped, and nothing survives the screen the act lands on, because `takeLandingNote` clears as it reads and the sign-in screen calls it once at mount.
+**What a sentence already waiting does not do is outlive the act that left it**, which is the second half of that rule and was missing until 4 September 2026: an act that could not end its session at all mounts no sign-in screen, so nothing took its sentence and it went on outranking every later act's for the life of the process, which made the log line naming a loser untrue.
+`clearLandingNote` empties the band the moment a session is established, at the seam that already observes one arriving, which is `apps/app/src/use-session.ts`; only an arrival clears, because a token refreshing in the seconds after an act left its sentence would otherwise wipe it.
+**Neither of the last two calls may stop the act**, so both are guarded: by the time they run the purge has landed, and a rejection thrown out of them would leave the confirmation screen drawn as working for ever with no way off it and an account that no longer exists behind it.
+**Guarding them is not enough on its own, because a call that never settles is not a rejection**, so the wait on the sign-out is bounded as well, at the `RemovalSteps` seam in `removal/post-removal.ts` and by the same ten seconds that file already spends on its four writes.
+`withinTheWaitBudget` in `apps/app/src/removal/budget.ts` is that bound, and it is a bound on waiting rather than a cancellation: `performSignOut` reaches two native calls and neither of them takes a signal, so there is nothing to abort and the only thing left to bound is how long the act stands still for it.
+Bounding the pair at the seam rather than either call inside it covers both of them at once and keeps `sign-out.ts` and `removal/write.ts` taking their calls as arguments, which is this branch's own rule.
+**The same budget is spent on the Account screen's own sign-out, which is not a removal at all.**
+`google-auth.ts` builds the bounded call once beside the unbounded one, and `removal/post-removal.ts` and `navigation.tsx` both take that one export, because the two native calls underneath are the same two and a control saying it is working with no way off it is the same thing wherever it is drawn.
+So the helper sits under `removal/` and serves a path that is not one, which is a name that has outgrown its directory rather than a rule about where the budget may be spent.
+**The bound belongs to that module rather than to either caller, and that is what keeps a sign-out mid-flight photographable.**
+`metro.config.js` swaps `google-auth.harness.ts` in for the whole module under the visual harness, so a bound built inside it is swapped along with the call it wraps and the harness's own stand-in is outside the budget by construction rather than by a carve-out in shipped code.
+**What a wait that ran out shows the gardener differs by screen, because what stands behind them differs**: the confirmation has already purged the account, so it closes and the reason goes to the log, while the Account screen gives its control back to a gardener who still has an account, and the next press is the honest retry.
+Neither draws a failure card for it, because `SIGN_OUT_NOT_ANSWERED` is a maintainer line and nothing has failed.
+The Account screen is where the two are told apart, and it tells them apart by comparing against that module's own exported constant rather than against a second copy of the words, because a session that really refused still draws the ruled card there while a wait that ran out draws nothing at all.
+The confirmation makes no such comparison and needs none: by the time it reads an answer the purge has landed and neither outcome reaches a surface, so `letThisHandsetGo` carries whichever reason came back and `use-removal.ts` writes each of them to the log alike.
+A session that really refused is untouched by any of it and still says so on the ruled card, which is the line `sign-out.ts` already draws between a failure the gardener can put right and a note they cannot.
+**The ordering above is unchanged and the bound is placed where it cannot move it**: the sentence is still left before the session ends, and a sign-out that lands after the wait ran out really does end the session, so `useSession` answers null, `Root` swaps to the sign-in screen in the ordinary way, and the sentence that screen says is still the right one.
+**A wait that ran out is an unfinished thing rather than a failure**, because by then the purge has landed, so the act finishes exactly as it does when the identity call is refused: the reason joins `deleteAccount`'s own `unfinished` list, `use-removal.ts` writes it to `apps/app/src/log.ts`, and the confirmation releases through `setWorking(false)` and `onDone`, which is what puts the way back and the phone's own back gesture live again.
+**What that leaves open is named rather than worked around, and it is named in one place**: `withinTheWaitBudget`'s own docblock in `apps/app/src/removal/budget.ts` says what a bound on waiting leaves standing on each path, because that is where the property it all follows from is written down and a second copy here is a second thing to go stale.
+**What that costs is stated rather than hidden**: an engine failure a second press really would have cleared now leaves a sign-in identity standing with no profile behind it, which no gardener-facing path can reach, so it is a maintainer sweep on the engine's side rather than a control on this screen.
+The handset is let go of unconditionally once the purge has landed, which is where this parts from `performSignOut`: that one leaves the device alone when the session call refuses, because the gardener is still signed in and it is still their garden, and here the account behind the session no longer exists, so what is left on the phone is a garden whose owner has gone.
 
 **Whatever the analytics service knows a person by must not be derivable from anything a deletion removes.**
 The captain's ruling of 25 August 2026 keeps the analytics record, outside the product database, and that is only compatible with "there should be no way to restore it after" if the surviving record cannot be joined back to the person.
@@ -1185,9 +1215,10 @@ There were three until 22 August 2026 and the third was called `The app`, which 
 `apps/app/src/screens/you-screen.tsx` draws them and `apps/app/src/you/copy.ts` names them.
 A group whose rows all wait on one read is drawn whole or not at all, because a heading over nothing reads as a screen that failed to load; `Your garden` is the exception and says why in the code, since its first row comes off a season already on the device.
 
-**A licence document answers nothing, so the notices left that list.**
-They are read on the Account screen, under the block that names the build they are a property of, which is why `NoticesRoute` in `navigation.tsx` goes back to `Account` rather than to `You`.
-`component-sign-out.html` leaves that screen open to growing, and this is the first thing it grew.
+**A licence document answers nothing, so the notices left that list on 22 August 2026, and on 3 September 2026 they left the product.**
+The captain's instruction was that the screen carried information nobody needed, so the row, the screen, its route, `apps/app/src/notices/`, the generated artefact and the package that wrote it all went.
+`component-sign-out.html` leaves the Account screen open to growing, and what it grew is a credit rather than a row: `apps/app/src/attribution-copy.ts` states Open-Meteo and the terms its numbers are published under, under the version the build is drawing.
+See "Third-party notices, and the screen that carried them" below.
 
 **Two rows the card had always drawn were built with the regrouping**, so the list was reordered once rather than twice.
 The weekly time budget is the second row under `Your garden`: it opens setting up's step 6 with the counter taken off, in `apps/app/src/screens/time-budget-screen.tsx`, and every string on it is imported from `onboarding/copy.ts` rather than written again.
@@ -1257,7 +1288,15 @@ It is registered on a root stack above the tabs, in `navigation.tsx`, because th
 All four callers have a door: deleting an account is the last row of the account screen, deleting a space is the last row of the bed's own settings, taking a container out is the last row of the container's own screen, and taking a plant out is what follows the gardener answering that a crop is finished.
 The last two were built and unreachable until 24 August 2026, when the two screens `garden-containers.html` and `voice-is-it-finished.html` hang them off were built.
 **The write is awaited and never queued**, which is the one place in the app an answer does not reach the device first: a deletion that stands on the phone and never reached the account is a garden that comes back on the next handset, so the season is folded only after the account says yes and a failure leaves both copies exactly where they were.
-The last garden space is refused rather than deleted, because a season names at least one and `spacesOf` states that as a type; `docs/design-requests/2026-08-24-taking-something-out.md` holds that and the four sentences the design system has not published.
+The last garden space is refused rather than deleted, because a season names at least one and `spacesOf` states that as a type; `docs/design-requests/2026-08-24-taking-something-out.md` holds that and every sentence the design system has not published.
+
+**Deleting an account is typed out first, and no other caller is.**
+The captain asked for it on 3 September 2026, over a card that refuses a typed name by name, and where the captain and a card disagree the captain wins.
+`apps/app/src/removal/typed-name.ts` is the rule and it is the account alone, because that is the one caller that really deletes anything and the other three keep the diary and can be described again.
+The phrase is `WORDS_BY_KIND.account.act` read back rather than a second copy of the same three words, so the field can never ask for words no control on the screen names.
+**Case and surrounding whitespace are forgiven and nothing else is**, on the captain's own reasoning that a phone keyboard capitalises the first letter by itself and failing a gardener for that is a trap rather than a safeguard; a partial match is refused, or the field is a formality.
+**It is a refusal and not only a drawing**: `useRemoval` will not run the act while the words do not match, so a surface that came to draw the control differently could not reach the deletion, and the shut `ChoiceButton` is the drawing of that refusal.
+Nothing was invented for it: the field is `component-inputs.html`'s own and the act stays the choice control the confirmation already draws, because the token set names no destructive colour role.
 
 **The daily message is answered on its own screen, and both answers live on the account.**
 `screens-daily-message.html` governs it, `apps/app/src/screens/daily-message-screen.tsx` draws it, and `apps/app/src/you/copy.ts` holds every word.
@@ -1685,14 +1724,19 @@ It stays a named constant rather than being deleted, so that the day a surface h
 **The comment on that constant is the lesson worth carrying**: it described the design system as it stood for five days after the card had already landed, a walkthrough read it as current, and a captain's decision was spent on a question that was already answered.
 A comment or a line here that stands in for the design system is a claim about somebody else's work, and it goes stale without anything failing.
 
-**The Account screen names the build drawing it, and neither figure is written down.**
-The app drew no version anywhere until 2026-08-18, so nothing a gardener or the captain reported from a handset said which code produced it, and a phone sat four days and six builds behind the trunk for a week with nothing on any screen to say so.
+**The Account screen names the version drawing it, and no figure on it is written down.**
+The app drew nothing about itself anywhere until 2026-08-18, so nothing a gardener or the captain reported from a handset said which code produced it, and a phone sat four days and six builds behind the trunk for a week with nothing on any screen to say so.
 `apps/app/src/build-identity.ts` is the contract and `read-build-identity.ts` is the edge, in the split every other boundary in this app keeps, and `AccountScreen` takes the result as a prop so the block can be drawn and tested from a supplied identity.
-The version code is `expo-application`'s `nativeBuildVersion`, which reads Android's own package information: `eas.json` sets `appVersionSource: remote`, so EAS owns the version code and the app config never carries one, and anything reading the config would answer nothing on every build there has ever been.
+**It states a version rather than a build ordinal, and that is the captain's instruction of 3 September 2026**: a version is the one figure a gardener can read off the screen and say back over the phone, and `Build 47` is the number expo.dev files a build under.
+The commit went with it for the same reason, so the block is two lines rather than three.
+The version is `app.config.ts`'s own, read off the installed binary through `expo-application`'s `nativeApplicationVersion` and off the manifest through `expo-constants` where there is no binary to ask, and `build-copy.ts` says what the block reads where nothing names one at all.
+**The other two figures are kept and are the crash screen's alone.**
+The version code is `expo-application`'s `nativeBuildVersion`, which reads Android's own package information: `eas.json` sets `appVersionSource: remote`, so EAS owns it and the app config never carries one.
 The commit is `EAS_BUILD_GIT_COMMIT_HASH`, read in `build-env.ts` and published into the manifest by `app.config.ts` under one key both halves name.
-**It is a build variable and not an update one**, so a build that later takes an over-the-air update reads whatever that update's manifest carried, which today is nothing, and the row says the commit is not recorded rather than showing the build's own.
+**It is a build variable and not an update one**, so a build that later takes an over-the-air update reads whatever that update's manifest carried, which today is nothing, and the crash screen says the commit is not recorded rather than showing the build's own.
 That is the honest answer, because after an update the build's commit is no longer the commit the running JavaScript came from; closing it means giving the two `type: update` jobs a commit of their own.
-The design system draws no such block, so this is a second drawing of the one `component-sign-out.html` already states, with no new component and no new token, and it is routed back to the system rather than settled locally.
+So the two surfaces say different things about one build on purpose: a gardener reads a version they can quote, and a maintainer holding a stack trace reads the tree it came from.
+The design system draws no such block on either screen, so both are second drawings of the one `component-sign-out.html` already states, with no new component and no new token, and `docs/design-requests/2026-09-03-what-the-account-screen-states.md` is what routes this one back to the system.
 
 **Expo commands run inside the app, never at the repository root.**
 `expo` resolves from `apps/app` and does not resolve from the root, so a bare `npx expo` or `eas` command at the root fails with `ConfigError: Cannot determine the project's Expo SDK version because the module 'expo' is not installed`, or with `eas.json could not be found at <repo root>/eas.json`.
@@ -1881,7 +1925,7 @@ Run it after changing any of them, and run it before the first `production` buil
 
 **`EXPO_PUBLIC_ENGINE_URL` is `https://trellis-engine.tedsimonian.dev` in both files and in all three EAS environments, since 3 September 2026.**
 There is one trunk, one Vercel project and one deployed lane, so there is one address at which `apps/engine` answers, and the two files carry the same one for the reason they carry the same Supabase project: the shape is kept for the divergence it would show rather than because the halves differ.
-It had never reached a build at all before that day, so account deletion on any installed build stopped with the sign-in intact, which is what "A deletion that got half way says so" above describes.
+It had never reached a build at all before that day, so account deletion on any installed build stopped with the sign-in intact, which is what "A deletion that got half way says so once" above describes, along with the retry that was taken off it.
 A value only reaches a handset through a build or an update that reads its EAS environment, so an app already installed carries whatever it was built with until the next one.
 
 **An address is established from the deployment record and never from the name.**
@@ -1945,31 +1989,19 @@ A measurement is held in memory, survives a walk to the bottom of the garden and
 **The visual harness sends nothing**, and that is a property of the bundle: `configuration.harness.ts` answers null on both routes, so the whole boundary is cold under the flag.
 `analytics/harness-sends-nothing.test.ts` is that half and `apps/app/harness-inertness.test.ts` is the other, which is that no real module names a stand-in.
 
-## Third-party notices
+## Third-party notices, and the screen that carried them
 
-**The app carries a notices screen, and `docs/licensing.md` is why.**
-Two faces are bundled under the Open Font Licence, which asks for the copyright notice and the licence to travel with the file; Google's mark is drawn under branding rules that app verification checks; and Open-Meteo asks for attribution wherever its numbers are shown.
-Until 19 August 2026 an installed build carried all four and stated none of them, and the document named that as a gate on any public release.
-`apps/app/src/screens/notices-screen.tsx` is the surface, one press behind the **Notices** row on the Account screen, and `apps/app/src/notices/` is the decisions half.
-It was a row on the You tab until 22 August 2026; see "The You tab sorts its rows by what an answer changes".
+**There is no notices screen, and `docs/licensing.md` is the record of what each obligation rests on instead.**
+There was one from 19 August 2026 until 3 September 2026, one press behind a **Notices** row on the Account screen, and the captain took it out that day, on the reading that a generated list of package licences is not something a gardener has any use for.
+The row, `apps/app/src/screens/notices-screen.tsx`, `apps/app/src/notices/`, `apps/app/src/generated/notices.ts`, the `tools/notices` package that wrote it and both of its commands went together, and nothing replaces them.
 
-**The list is generated and must never be typed.**
-`pnpm notices:generate` writes `apps/app/src/generated/notices.ts` and `pnpm notices:check` refuses a copy the sources would not produce today; both are `tools/notices`.
-The reader is `pnpm licenses list`, which is pnpm's own, so nothing is installed to ask the question and nothing re-implements a resolver.
-Each package's licence text comes off the copy on disk; each font's name, release, copyright line and licence address come out of the font's own `name` table, and its licence text out of the file committed beside it.
-So no figure about a bundled face is written down twice, and a face swapped for a newer cut restates itself.
+**Three of the four obligations it carried are met without it, and one is not.**
+Both bundled faces carry their own copyright line, licence and address inside their `name` table and ship byte for byte, which is exactly what clause 2 of the Open Font Licence accepts; Google's mark is governed by the branding guidelines `apps/app/src/ui/google-button.tsx` satisfies rather than by an attribution screen; and Open-Meteo, which asks for attribution wherever its numbers are shown, is credited on the Account screen, because the Place screen names it without naming the licence and is reachable only by a gardener who already has a garden.
+The package licences are the one that is not: the permissive ones ask for their notice to travel with a distributed copy, that screen was the only place in an installed build they appeared, and nothing carries them now.
+So it is a gate on shipping in the same way the non-commercial term on Open-Meteo's free tier is, and both are the captain's to settle.
+`docs/licensing.md` holds the whole of it, including what was read out of each font's own `name` table on the day the screen went.
 
-**Four things are declared by hand and only four**, in `tools/notices/src/bundled.ts`: which terms cover the two faces, Google's mark and Open-Meteo.
-Everything else about them is read.
-A font committed in `apps/app/assets/fonts` that no entry claims fails the generator, which is the one way that table can rot.
-Adding a fifth also fails to typecheck until `NOTE_BY_BUNDLED_ID` in `apps/app/src/notices/copy.ts` says what it is, because the generated module states the identifiers as a union.
-
-**The package half is a superset of what the binary carries**, because `expo` and `react-native` declare their own build tooling as ordinary dependencies.
-Narrowing it would take a bundle, which no offline check can produce, or a hand-kept exclusion list, which is the thing a generated list exists to avoid.
-A notice too many is a notice; a notice too few is the failure.
-
-**The non-commercial term on Open-Meteo's free tier is untouched and is still a release gate**, and it is the captain's to settle rather than anything code can close.
-See `docs/licensing.md`.
+**Do not build a replacement screen**, because taking this one out was the captain's own instruction rather than a consequence of something else.
 
 ## The season the app opens on
 
@@ -2005,7 +2037,7 @@ A hold with no entry in the set carries nothing at all, which is the same rule a
 **`apps/app/src/held/spoken.ts` is the one place a held reason becomes words**, and the gate over that table is the gate over every held sentence the product can say.
 `spoken.test.ts` walks `HELD_REASON_KINDS` through it and holds each entry to `renderRule.cardBodyMaxChars`, the folk-measure vocabulary, the unit-token vocabulary and the three words `voice-rules.html` bans, at the longest thing a gardener reads rather than at one example: the rain clause is never drawn alone, so it is measured inside the joined quiet-day line, at every horizon the curated catalogue can produce.
 Silence is an entry too: a kind the app says nothing about is written `null` with the reason beside it, so it is a decision on the record.
-`eslint.config.mjs` names the file in the folk-measure and hardcoded-unit lists beside the nine copy modules.
+`eslint.config.mjs` names the file in the folk-measure and hardcoded-unit lists beside every copy module the app draws prose from.
 
 **The quiet day's rain sentence is said in the future tense, and the design card's past tense is the half that is wrong.**
 `scenario-quiet-day.html` publishes "Monday's rain covered the watering, and nothing has a window closing this week", calls it the whole load-bearing sentence and says this half is a measured rainfall.
@@ -2282,10 +2314,9 @@ The retry is deliberately one-sided and `reachability.ts` says why.
 Change the YAML and run `pnpm enums:generate`.
 `packages/design-tokens/src/generated/` comes from the design system instead; see "The design system".
 `apps/app/src/generated/seeded-season.ts` comes from the curated data run through the engine; see "The season the app opens on".
-`apps/app/src/generated/notices.ts` comes from the app's own dependency tree and the licence files beside the bundled assets; run `pnpm notices:generate`, and see "Third-party notices".
 `apps/app/assets/brand/` and its README come from `packages/app-mark`; run `pnpm brand:generate`, and never retouch a raster.
 `tools/simulator-figures/src/generated/simulator-figures.ts` comes from the season simulator run over the arms this repository quotes; run `pnpm figures:generate`, and see "The figures the simulator is quoted for".
-`tools/artefacts` is what all six generators write and check through, and `runArtefactCommand` is the command every one of them is: the same two words, the same formatting, and one implementation of the drift report.
+`tools/artefacts` is what all five generators write and check through, and `runArtefactCommand` is the command every one of them is: the same two words, the same formatting, and one implementation of the drift report.
 
 **Reading the curated world is `@trellis/garden-loader`, and every tool reads through it.**
 `tools/simulate`, `tools/simulate-season` and `tools/season-seed` all open the same three things before they can do anything, and each had grown its own copy with its own wording for the same failures.

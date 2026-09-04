@@ -44,7 +44,7 @@ No code changes, and no crop record changes.
 Open-Meteo asks for attribution when its data is shown.
 The simulator prints the provenance sentence with every run, and any screen that shows weather has to carry the same credit.
 The data itself is licensed CC BY 4.0 by the national weather services behind it.
-The notices screen described below carries that credit inside the app.
+The Account screen carries that credit inside the app, and the section below says why it is the surface that does.
 
 Attribution and the non-commercial term are two separate asks, and only the first of them is settled.
 
@@ -58,7 +58,7 @@ The licence allows bundling the font inside an application, including a paid one
 
 **The notice travels with the font.**
 Wherever the font goes, the copyright notice and the licence go with it.
-In this repository that is `apps/app/assets/fonts/SourceSerif4-LICENSE.md`, and in an installed build it is the notices screen described below.
+In this repository that is `apps/app/assets/fonts/SourceSerif4-LICENSE.md`, and in an installed build it is the font file itself, which carries the notice, the licence and its address in its own `name` table; the section below holds the reading.
 
 **The Reserved Font Name is `Source`.**
 A modified version of the font may not use it.
@@ -71,7 +71,7 @@ It is Google Sans Medium, version 13.002, under the same [SIL Open Font Licence 
 The file and the licence sit beside the serif in `apps/app/assets/fonts`, and the README there records where it came from and its checksum.
 
 The licence asks for the same two things the serif's does.
-The copyright notice travels with the font: Google's own licence file carries none, so the notice is the one inside the font, the README quotes it, and the notices screen described below reads it straight out of the file.
+The copyright notice travels with the font: Google's own licence file carries none, so the notice is the one inside the font, the README quotes it, and the bundled file carries it into every build in its own `name` table.
 The Reserved Font Name is `Google Sans`, and nothing here modifies the file.
 
 **Google's branding rules are separate from the licence and are the stricter of the two.**
@@ -87,36 +87,36 @@ They fix the whole control rather than the mark alone, which is why the app draw
 The mark's size and colours may not be changed, it may not be stretched, and it may not sit on a fill that is not one of Google's three.
 `apps/app/src/ui/google-button.tsx` states every figure and where Google states it.
 
-## The notices screen, and how it is kept honest
+## The notices screen went, and what each obligation rests on now
 
-Everything above that reaches an installed build has to reach the person holding it, not only this repository.
-`apps/app/src/screens/notices-screen.tsx` is that surface, one press behind the **Notices** row in the You tab's _The app_ group.
-It states the two bundled faces with their copyright lines and the whole Open Font Licence, Google's mark with the branding rules it is drawn under, Open-Meteo with the credit the national weather services behind it are owed, and every package in the app's own production dependency tree with the licence each one publishes.
+**The screen went on 3 September 2026, on the captain's instruction**, along with the row that opened it, `apps/app/src/notices/`, the generated `apps/app/src/generated/notices.ts`, the `tools/notices` package that wrote it and the two commands that ran it.
+It was a generated list one press behind a **Notices** row on the Account screen, and it stated the two bundled faces with their copyright lines and the whole Open Font Licence, Google's mark with the branding rules it is drawn under, Open-Meteo with the credit the national weather services behind it are owed, and every package in the app's own production dependency tree with the licence each one publishes.
 
-**The list is generated, never typed.**
-`pnpm notices:generate` writes `apps/app/src/generated/notices.ts`, and `pnpm notices:check` refuses a copy the sources would not produce today, which is the shape every other generated artefact in this repository is in.
-The reader is `pnpm licenses list`, which is pnpm's own: the package manager already walks the resolved tree, so nothing new is installed to ask the question and nothing here re-implements a resolver.
-Each package's licence text is read out of the copy on disk.
-Each font's name, release, copyright line and licence address are read out of the font's own `name` table, and its licence text out of the file committed beside it, so no figure about a bundled face is written down twice.
-`notices:check` is in `pnpm run check` and in continuous integration, so a dependency added without a regenerate fails the build rather than shipping unnoticed.
+**Three of the four things it carried are met without it, and each of those is settled by measurement rather than by argument.**
 
-**The package half is a superset of what the binary carries.**
-`expo` and `react-native` both declare their own command line tooling as ordinary dependencies, so Metro and the Expo command line are on the list and are not on the phone.
-Narrowing it would take either a bundle, which no offline check can produce, or a hand-kept list of what to leave out, which is the thing a generated list exists to avoid.
-A notice too many is a notice; a notice too few is the failure.
+**Both bundled faces state their own terms, and clause 2 of the Open Font Licence accepts exactly that.**
+The clause permits the notice to travel "in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user".
+Read out of the two committed files on 3 September 2026: `SourceSerif4-Semibold.ttf` holds `© 2014 - 2023 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.` at name 0, the licence description at name 13 and `http://scripts.sil.org/OFL` at name 14, and `GoogleSans-Medium.ttf` holds `Copyright 2025 The Google Sans Project Authors (github.com/googlefonts/googlesans)`, the same licence description and `https://openfontlicense.org`.
+`apps/app/src/bundled-fonts.tsx` registers both files byte for byte, so what an installed build carries is the released file with those fields still in it, and a face swapped for a newer cut brings its own notice with it.
 
-**A font committed in the app that the generator does not know about fails the build.**
-That is the one way the four hand-declared entries could rot: a third face arrives in `apps/app/assets/fonts` and is registered, and nothing else in the repository would notice it shipped without its notice.
-`tools/notices/src/bundled.ts` refuses an unclaimed font.
+**Google's mark is governed by the branding guidelines rather than by an attribution screen**, and `apps/app/src/ui/google-button.tsx` is what satisfies them; the section above says so in full.
 
-### What this closes, and what it does not
+**Open-Meteo is the one the screen was the only answer to, so the smallest thing that keeps it stays.**
+The Place screen already names Open-Meteo, in the provenance sentence it draws under the figures, and that sentence names no licence and is reachable only by a gardener who already has a garden.
+So the Account screen states the credit: `apps/app/src/attribution-copy.ts` holds the three strings and `apps/app/src/screens/account-screen.tsx` draws them under the version the build is running.
+It is a stated block rather than a row, because there is nothing behind it to open.
 
-The notice gate is closed.
-An installed build now carries the copyright notices and licences the Open Font Licence asks for, the branding terms Google's mark is drawn under, and the attribution Open-Meteo asks for.
+**The fourth is not met, and it is a gate on shipping.**
+Every package in the app's production dependency tree publishes a licence, and the permissive ones ask for the copyright notice and the licence text to travel with a distributed copy: the MIT licence asks for it in as many words, and Apache 2.0 section 4 asks for the licence and any `NOTICE` file beside it.
+The notices screen was the only place in an installed build those appeared, and nothing replaces it.
+So a build in the hands of anybody other than the person building it now ships without them.
+It is written down here rather than worked around, and what to do about it is the captain's: a screen is one answer, a licence document served beside the build is another, and neither is built.
 
-**The non-commercial term at the top of this file is untouched, and it is still a gate on shipping.**
-It is a product and business question rather than a code one, and it is the captain's to settle.
-Nothing on the notices screen claims a commercial licence, and nothing about the screen bought, switched or worked around one.
+### What this leaves
+
+**Two gates on shipping now rather than one.**
+The non-commercial term at the top of this file is untouched, and the package licences above join it.
+Both are product and business questions rather than code ones, and both are the captain's to settle.
 
 ## Roboto, served by the visual harness and shipped nowhere
 

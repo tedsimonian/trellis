@@ -185,6 +185,7 @@ vi.mock('expo-location', () => ({
  */
 vi.mock('../google-auth', () => ({
   signOut: () => Promise.reject(new Error('The walk never signs out.')),
+  signOutWithinTheBudget: () => Promise.reject(new Error('The walk never signs out.')),
 }));
 
 /**

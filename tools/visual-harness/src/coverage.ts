@@ -405,11 +405,6 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   },
   {
     side: 'app',
-    surface: 'notices',
-    why: 'No card at all. `docs/licensing.md` is what asks for the screen.',
-  },
-  {
-    side: 'app',
     surface: 'account',
     why: '`component-sign-out.html` draws it and the catalogue was written before that card existed.',
   },
