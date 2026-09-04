@@ -1,4 +1,3 @@
-import { forgetGardener } from '../device-store';
 import { env } from '../env';
 import { signOutWithinTheBudget } from '../google-auth';
 import { recordLandingNote } from '../sign-in/landing-note';
@@ -36,13 +35,19 @@ import type { RemovalCallAnswer, RemovalSteps } from './write';
  * carries it there and owns which sentence wins where an act leaves more than
  * one. When it is left is `write.ts`, and it is the ordering that matters.
  *
- * The seventh is the sign-out, and it is the one call here that is bounded by
- * waiting rather than by a signal: `performSignOut` reaches two native calls and
- * neither of them takes one, so the same budget is spent on how long the act
- * stands still for it. It is taken already bounded, as `signOutWithinTheBudget`
- * from `../google-auth`, which is the one place that ceiling is put on and is
- * where the Account screen's own sign-out takes it from too. `budget.ts` holds
- * the figure and the whole of that reasoning.
+ * The seventh is the whole departure, which is the session, this handset and the
+ * sentence about it, and it is the one call here that is bounded by waiting
+ * rather than by a signal: `performSignOut` reaches two native calls and neither
+ * of them takes one, so the same budget is spent on how long the act stands
+ * still for it. It is taken already bounded, as `signOutWithinTheBudget` from
+ * `../google-auth`, which is the one place that ceiling is put on and is where
+ * the Account screen's own sign-out takes it from too. `budget.ts` holds the
+ * figure and the whole of that reasoning.
+ *
+ * There is no eighth. This file wired a `forgetGardener` of its own until
+ * 5 September 2026, so the gardener's device keys were cleared twice under two
+ * rules that disagreed about a session still held; `write.ts` says what that
+ * cost and `../sign-out.ts` states the one rule that replaced them.
  *
  * Wiring with no decision in it. What the identity call's three answers mean is
  * `identity-call.ts`, and what the act does with them is `write.ts`.
@@ -127,5 +132,4 @@ export const removalSteps: RemovalSteps = {
   },
   leaveNote: recordLandingNote,
   endSession: signOutWithinTheBudget,
-  forgetGardener,
 };

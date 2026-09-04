@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ACCOUNT_STILL_CACHED, performSignOut, type SignOutOutcome } from '../sign-out';
+import { ACCOUNT_STILL_CACHED, performSignOut } from '../sign-out';
 import { SIGN_IN_STAYED } from './copy';
 import {
   HANDSET_NOTE_NOT_SAID,
@@ -25,10 +25,16 @@ import {
  * sentence left after that call is a sentence nobody reads. Every case below
  * that leaves one reads it off the call order rather than off the returned
  * value, because the order is the whole of what makes it reachable.
+ *
+ * **The departure is one step and this act does not take it apart.** It was two
+ * until 5 September 2026, and this file's own `forgetGardener` ran whatever the
+ * session had answered; `a-sign-out-that-never-answers.test.ts` is where what
+ * that cost is measured. So `departs` below is the real `performSignOut` rather
+ * than a stub, and every `sign out` and `forget` in a call log here is that rule
+ * making its own calls in its own order.
  */
 
 const ON = '2026-08-24T09:00:00.000Z';
-const SIGNED_OUT: SignOutOutcome = { kind: 'signed-out', note: null };
 
 /** A record of which call was made, in order, with what. */
 interface Made {
@@ -62,43 +68,51 @@ function stepsThatWork(made: Made, refuse: string | null = null): RemovalSteps {
     leaveNote: (sentence) => {
       made.calls.push(`note ${sentence}`);
     },
-    endSession: () => {
-      made.calls.push('sign out');
-      return Promise.resolve(SIGNED_OUT);
-    },
-    forgetGardener: () => {
-      made.calls.push('forget');
-      return Promise.resolve(undefined);
-    },
+    endSession: departs(made, null, false),
   };
 }
 
 /**
- * A sign-out that is the real rule, with the cached Google account refusing.
+ * The whole departure, as the real rule with each of its calls recorded here.
  *
- * `performSignOut` rather than a stub, because what these cases claim is where
- * that sentence falls in this act's own order, and only the rule that leaves it
- * can say. The four calls are the ones `google-auth.ts` really hands it, with
- * the two that reach a service recorded here instead.
+ * `performSignOut` rather than a stub, because this act hands the departure over
+ * whole and every claim below is about where that rule's own calls fall in this
+ * act's order: where the sentence about this handset is left, and whether the
+ * gardener's device keys go. Only the rule that owns those can say. The four
+ * arguments are the ones `google-auth.ts` really hands it, with the two that
+ * reach a service and the one that reaches the device recorded here instead.
  *
  * @param made - The log to record into.
+ * @param session - What the session refused with, or null where it released.
+ * @param accountStaysCached - Whether Play Services kept this account, which is
+ *        what gives the sign-out a sentence of its own to offer.
  * @returns The call this act's `endSession` is.
  */
-function signsOutWithTheAccountStillCached(made: Made): EndSessionCall {
+function departs(
+  made: Made,
+  session: { readonly message: string } | null,
+  accountStaysCached: boolean,
+): EndSessionCall {
   return () =>
     performSignOut(
       () => {
         made.calls.push('sign out');
-        return Promise.resolve({ error: null });
+        return Promise.resolve({ error: session });
       },
-      () => Promise.reject(new Error('Play Services unavailable')),
-      () => Promise.resolve(undefined),
+      () =>
+        accountStaysCached
+          ? Promise.reject(new Error('Play Services unavailable'))
+          : Promise.resolve(null),
+      () => {
+        made.calls.push('forget');
+        return Promise.resolve(undefined);
+      },
       {
-        leave: (sentence) => {
+        leave: (sentence: string) => {
           made.calls.push(`note ${sentence}`);
         },
-        takeBack: (sentence) => {
-          made.calls.push(`took back ${sentence}`);
+        takeBack: () => {
+          made.calls.push('took back');
         },
       },
     );
@@ -182,7 +196,7 @@ describe('deleting the account', () => {
     const made: Made = { calls: [] };
     const steps: RemovalSteps = {
       ...stepsThatWork(made),
-      endSession: signsOutWithTheAccountStillCached(made),
+      endSession: departs(made, null, true),
     };
     expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
       kind: 'removed',
@@ -214,7 +228,7 @@ describe('deleting the account', () => {
         made.calls.push('identity');
         return Promise.resolve({ error: { message: 'The platform kept it.' } });
       },
-      endSession: signsOutWithTheAccountStillCached(made),
+      endSession: departs(made, null, true),
     };
 
     expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
@@ -234,43 +248,41 @@ describe('deleting the account', () => {
     ]);
   });
 
-  it('lets this handset go even where the session itself refused', async () => {
-    // This is where deleting an account parts from signing out. A sign-out that
-    // could not end the session leaves the device alone, because the gardener is
-    // still signed in and it is still their garden. Here the account behind that
-    // session has gone, so what is left on the phone is a garden whose owner no
-    // longer exists, and the next person to sign in would be shown it.
+  it('leaves this handset alone where the session itself refused', async () => {
+    // This act does not decide that and no longer tries to. The session was not
+    // released, so it is still reaching the gardener's own keys, and the rule is
+    // `performSignOut`'s single one: nothing of the gardener's is let go of while
+    // the session that reaches it is still held. It ran a `forgetGardener` of its
+    // own here until 5 September 2026, on the reading that the account behind the
+    // session has gone, and `a-sign-out-that-never-answers.test.ts` measures what
+    // that cost on the case the reading is wrong about.
     const made: Made = { calls: [] };
     const steps: RemovalSteps = {
       ...stepsThatWork(made),
-      endSession: () => {
-        made.calls.push('sign out');
-        return Promise.resolve({ kind: 'failed', message: 'That token names nobody.' });
-      },
+      endSession: departs(made, { message: 'That token names nobody.' }, false),
     };
 
     expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
       kind: 'removed',
       unfinished: ['That token names nobody.'],
     });
-    expect(made.calls).toStrictEqual(THE_WHOLE_ACT);
+    expect(made.calls).toStrictEqual(['purge', 'identity', 'sign out', 'took back']);
   });
 
-  it('finishes the act where the session and the store both threw', async () => {
-    // Neither of the last two calls may stop this. By the time they run the
-    // purge has landed, so a rejection thrown out of here would leave the
-    // confirmation screen drawn as working for ever, with no way off it and an
-    // account that no longer exists behind it.
+  it('finishes the act where the departure threw', async () => {
+    // The departure may not stop this. By the time it runs the purge has landed,
+    // so a rejection thrown out of here would leave the confirmation screen drawn
+    // as working for ever, with no way off it and an account that no longer
+    // exists behind it.
     const made: Made = { calls: [] };
     const steps: RemovalSteps = {
       ...stepsThatWork(made),
       endSession: () => Promise.reject(new Error('The session client threw.')),
-      forgetGardener: () => Promise.reject(new Error('Device storage threw.')),
     };
 
     expect(await performRemoval(steps, { kind: 'account' }, ON)).toStrictEqual({
       kind: 'removed',
-      unfinished: ['The session client threw.', 'Device storage threw.'],
+      unfinished: ['The session client threw.'],
     });
   });
 

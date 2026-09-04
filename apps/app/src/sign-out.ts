@@ -1,3 +1,5 @@
+import type { LandingNote } from './sign-in/landing-note';
+
 /**
  * What ending a session did.
  *
@@ -56,27 +58,6 @@ export type ForgetAccountCall = () => PromiseLike<unknown>;
  * time this runs there is no screen of theirs left to say it on.
  */
 export type ForgetGardenerCall = () => PromiseLike<unknown>;
-
-/**
- * Leaves the one sentence the screen this act lands on will say, and takes it
- * back where no such screen was ever reached.
- *
- * Calls rather than an import, which is the split the three above already keep:
- * the rule can then be driven with nothing behind it, and `google-auth.ts` is
- * where it meets `sign-in/landing-note.ts`. Both are synchronous and answer
- * nothing, because leaving a sentence cannot fail and there is nothing else to
- * learn from it.
- *
- * They arrive as one argument rather than two, because leaving a sentence and
- * taking it back are one act read forwards and backwards, and no caller can
- * honestly hand over one half without the other.
- */
-export interface LandingNoteCalls {
-  /** Leaves the sentence, where nothing graver is already waiting. */
-  readonly leave: (sentence: string) => void;
-  /** Takes back the sentence this act left, and only that one. */
-  readonly takeBack: (sentence: string) => void;
-}
 
 /**
  * What is said under the heading when the session call threw something that is
@@ -144,75 +125,102 @@ async function endSessionFailure(endSession: EndSessionCall): Promise<string | n
 }
 
 /**
- * Ends the Supabase session and clears the cached Google account.
+ * Ends the session, lets this handset go, and leaves the one sentence about it.
  *
- * Both halves, always. Clearing only the Supabase session leaves the next
- * sign-in silently reusing the same Google account, which makes signing in as
- * somebody else look broken, so the account half runs whichever way the session
- * half answers.
+ * **This is the one owner of those three acts, and the order below is the whole
+ * of the rule.** It was two owners until 5 September 2026: this function let the
+ * handset go where the session had really ended, and `deleteAccount` in
+ * `removal/write.ts` let it go a second time, unconditionally, out of a `try`
+ * block sitting beside the one that ended the session. Two siblings in sequence
+ * are not an ordering, and the two rules they implied disagreed, so the deletion
+ * path cleared the gardener's own keys while the session was still held. The
+ * departure is handed over whole now, and this file states it once:
  *
- * **The cached account goes first, and that is the change of 4 September 2026.**
- * It ran second until then, inside a `finally`, which is the same argument said
- * a different way: it already ran unconditionally, so putting it in front
- * changes when it runs and not whether it runs. What that buys is the sentence
- * below. What Google still remembers is only known once this call has answered,
- * and the sentence about it has to be left before the session ends or nobody
- * ever reads it.
+ * 1. **Forget the cached Google account.** First, because what Google still
+ *    remembers is only known once this call has answered, and step 2 needs to
+ *    know it. It ran last, inside a `finally`, until 4 September 2026, which is
+ *    the same argument said a different way: it already ran unconditionally, so
+ *    putting it in front changes when it runs rather than whether it runs.
+ * 2. **Leave the sentence, where step 1 had something to say.** Before step 3,
+ *    because step 3 is what replaces the screen: `supabase.auth.signOut` tells
+ *    its subscribers before it resolves, so by the time this function returns
+ *    `useSession` has already answered null, the sign-in screen has already
+ *    mounted and it has already taken whatever was waiting. A sentence recorded
+ *    on the outcome this answers with therefore reached no sign-in screen on any
+ *    run, and sat in module state for whichever one mounted next.
+ * 3. **End the session.** The one act that decides the outcome, and the only one
+ *    the gardener can act on: a session that refused leaves them signed in on
+ *    the screen they pressed from, and the control in front of them is the
+ *    retry.
+ * 4. **Forget the gardener, and only where step 3 released the session.**
  *
- * **The sentence is left before the session ends, and that ordering is the whole
- * of whether it is ever read.** `supabase.auth.signOut` tells its subscribers
- * before it resolves, so by the time this function returns `useSession` has
- * already answered null, the sign-in screen has already mounted and it has
- * already taken whatever was waiting. Recording the note on the outcome this
- * answers with therefore reached no sign-in screen on any run, and left the
- * sentence sitting in module state for whichever one mounted next. See
- * `sign-in/landing-note.ts`, which owns that ordering and the precedence between
- * two sentences.
+ * **Step 4's gate is the rule, and it is stated rather than implied: nothing of
+ * the gardener's is let go of while the session that reaches it is still held.**
+ * Their season, their answers, what they own and what has not been sent all sit
+ * on this phone, and the app cannot read a garden back out of the database yet,
+ * so a session that really ended has to leave nothing behind or the next person
+ * to sign in is shown the last person's garden and is never offered onboarding.
+ * A session that was **not** released is the exact opposite case, and it is one
+ * case however it came about. It covers a refusal, where the gardener is still
+ * signed in and it is still their garden. It covers a wait that ran out, where
+ * the session is held by a call that has not answered: `withinTheWaitBudget` in
+ * `removal/budget.ts` bounds how long an act stands still and cancels nothing,
+ * so `admin.signOut` is still in flight, auth-js awaits it before it removes the
+ * session, and the session on this phone is live. Clearing the keys there is
+ * what drew the setting-up screen over a garden that had just been deleted: the
+ * device reads no season, the purged account answers no spaces, and the app
+ * concludes the gardener has never set one up. So the keys stay, and what
+ * protects the next gardener is `settleHandset` in `garden/claim.ts`, which is
+ * keyed on the auth user id and clears a garden another gardener claimed.
  *
- * **A session that refused takes the sentence back.** The gardener is still
- * signed in on the screen they pressed from, so nothing mounted to say it, and
- * it would be false by the time anything did: pressing again clears the cached
- * account before it tries the session, so the retry that works reports nothing
- * about Google at all. It takes back the sentence it left rather than emptying
- * the band, so a removal note left in front of this call is untouched.
+ * **A bounded wait cannot reorder any of it, and that is why the budget is a
+ * bound on waiting rather than a cancellation.** This function goes on running
+ * underneath after the act above it has been released, so where the sign-out
+ * lands afterwards step 3 really does release the session and step 4 really does
+ * run: `useSession` answers null, `Root` swaps to the sign-in screen in the
+ * ordinary way, and the sentence that screen says is still the one step 2 left.
+ * The gate is read at the moment the session answers rather than at the moment
+ * the caller gave up, so the ordering holds however long the caller waited.
  *
- * **The two halves are two different answers, not one.** A session that refused
- * is a failure: the gardener is still signed in and the control is the retry.
- * An account that stayed cached is not: the gardener is signed out and there is
- * nothing to press, so it comes back as a note on an outcome that succeeded.
- * Reporting the second as a failure is what put "I signed you out, but..." over
- * a control offering to sign them out again.
+ * **Both halves are always attempted, and only step 3 decides the answer.**
+ * Clearing only the Supabase session leaves the next sign-in silently reusing
+ * the same Google account, which makes signing in as somebody else look broken,
+ * so step 1 runs whichever way step 3 answers. And the two are two different
+ * answers rather than one: a session that refused is a failure, while an account
+ * that stayed cached comes back as a note on an outcome that succeeded, because
+ * the gardener is signed out and there is nothing to press. Reporting the second
+ * as a failure is what put "I signed you out, but..." over a control offering to
+ * sign them out again. When both fail only the session's message is carried,
+ * because the gardener is still signed in and what Google remembers is not yet
+ * the point.
  *
- * When both halves fail only the session's message is carried, because the
- * gardener is still signed in and what Google remembers is not yet the point.
- *
- * **A third act follows the two, and only when the session really ended.** The
- * gardener's season, their answers, what they own and what has not been sent all
- * sit on this phone, and the app cannot read a garden back out of the database
- * yet, so leaving them there shows the next person to sign in the last person's
- * garden and never offers them onboarding. A session that refused is exactly the
- * case where none of it may be touched: the gardener is still signed in, this is
- * still their garden, and the control in front of them is the retry.
+ * **A session that refused takes the sentence back.** Nothing mounted to say it,
+ * and it would be false by the time anything did: pressing again clears the
+ * cached account before it tries the session, so the retry that works reports
+ * nothing about Google at all. It takes back what this run is holding the band
+ * for rather than emptying the band, so a removal note left in front of this
+ * call and a sentence another run still owes are both untouched; the handle is
+ * what makes that true, and `sign-in/landing-note.ts` says why matching on the
+ * sentence itself could not.
  *
  * @param endSession - How to end the Supabase session.
  * @param forgetAccount - How to clear the cached Google account.
  * @param forgetGardener - How to clear what this phone holds for the gardener.
- * @param landingNote - How to leave the one sentence the sign-in screen says,
- *        and how to take it back.
+ * @param landingNote - This run's own hold on the band the sign-in screen reads.
  * @returns Whether the gardener is signed out, and what is left to say.
  */
 export async function performSignOut(
   endSession: EndSessionCall,
   forgetAccount: ForgetAccountCall,
   forgetGardener: ForgetGardenerCall,
-  landingNote: LandingNoteCalls,
+  landingNote: LandingNote,
 ): Promise<SignOutOutcome> {
   const accountFailure = await forgetAccountFailure(forgetAccount);
   if (accountFailure !== null) landingNote.leave(accountFailure);
 
   const sessionFailure = await endSessionFailure(endSession);
   if (sessionFailure !== null) {
-    if (accountFailure !== null) landingNote.takeBack(accountFailure);
+    landingNote.takeBack();
     return { kind: 'failed', message: sessionFailure };
   }
 

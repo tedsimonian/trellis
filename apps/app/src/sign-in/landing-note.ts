@@ -22,10 +22,22 @@
  * subscribers before it resolves, so `useSession` has already answered null, the
  * sign-in screen has already mounted and `takeLandingNote` has already run by
  * the time that call comes back. Both acts that can leave a sentence therefore
- * leave it in front of that call rather than after it, each through a call it is
- * handed: `performSignOut` in `sign-out.ts` and `deleteAccount` in
+ * leave it in front of that call rather than after it, each through a handle it
+ * is given: `performSignOut` in `sign-out.ts` and `deleteAccount` in
  * `removal/write.ts`. Recording one afterwards said nothing to anybody, and
  * there is no longer anywhere in the app that does it.
+ *
+ * **A sentence belongs to the run that left it, and that is what `openLandingNote`
+ * is for.** The band is one slot for the whole process, and two runs of one act
+ * can be alive at once: the wait budget in `removal/budget.ts` gives the control
+ * back after ten seconds while the sign-out underneath is still inside its own
+ * native call, so a second press starts a second run over the top of the first.
+ * Matching by value cannot tell those two apart, because both runs leave the
+ * same sentence, so the second run's `takeBack` cleared the sentence the first
+ * one still owed and the sign-in screen drew nothing at all. A handle carries an
+ * identity of its own instead, so the guard is *who left it* rather than *what
+ * it says*: a run takes back only a sentence it is still holding the band for,
+ * and one left by another run or by an act in front of it is untouched.
  *
  * **This module owns the precedence, and it is the only place that states it.**
  * One act on the way out can leave more than one sentence, because it is several
@@ -50,9 +62,10 @@
  * sign-out whose session refused leaves the gardener signed in on the screen
  * they pressed from, so no sign-in screen mounted to read what it had left and
  * the sentence would be false by the time one did, because the retry clears the
- * cached account before it tries the session again. `withdrawLandingNote` is how
- * that act takes its own sentence back, and it names the sentence rather than
- * emptying the band, so a removal note left in front of it is untouched.
+ * cached account before it tries the session again. `LandingNote.takeBack` is
+ * how that act takes its own sentence back, and the handle is what makes it its
+ * own: an act takes back what it is holding the band for and never what another
+ * run left, nor a removal note left in front of it.
  *
  * **Nothing outlives the act that left it.** `takeLandingNote` clears as it
  * reads and the sign-in screen calls it once at mount, so a sentence reaches
@@ -66,36 +79,72 @@
  * by an earlier act.
  */
 
+/**
+ * One act's own hold on the band.
+ *
+ * Two calls rather than two exported functions, because leaving a sentence and
+ * taking it back are one act read forwards and backwards, and because only a
+ * value minted per run can carry the identity that tells two overlapping runs
+ * apart. `sign-out.ts` takes one of these as an argument for the same reason
+ * every other call in that file is one: the rule can then be driven with nothing
+ * behind it.
+ */
+export interface LandingNote {
+  /** Leaves the sentence, where nothing graver is already waiting. */
+  readonly leave: (sentence: string) => void;
+  /** Takes back the sentence this run left, and only that one. */
+  readonly takeBack: () => void;
+}
+
 /** The sentence waiting to be said, or null where there is none. */
 let pending: string | null = null;
 
+/** Which run left what is waiting, or null where nobody is holding the band. */
+let heldBy: symbol | null = null;
+
+/**
+ * Opens the band for one run of one act.
+ *
+ * Called once per run rather than once per module, which is the whole of the run
+ * identity: the symbol minted here is private to this handle, so no other run
+ * and no other act can produce a value equal to it.
+ *
+ * @returns The two calls that run may make.
+ */
+export function openLandingNote(): LandingNote {
+  const run = Symbol('one act on the way out');
+  return {
+    leave: (sentence: string) => {
+      if (pending !== null) return;
+      pending = sentence;
+      heldBy = run;
+    },
+    takeBack: () => {
+      if (heldBy !== run) return;
+      pending = null;
+      heldBy = null;
+    },
+  };
+}
+
 /**
  * Leaves a sentence for the next sign-in screen, where nothing is waiting.
+ *
+ * The leave-only door, for an act that has nothing to take back: a deletion
+ * leaves its sentence about the sign-in identity and then finishes whatever else
+ * happens, so it never withdraws one. It opens a run of its own and drops the
+ * handle, which is what makes that unable to withdraw anything rather than
+ * merely unlikely to.
  *
  * @param note - What is still not true, or null where there is nothing to say.
  */
 export function recordLandingNote(note: string | null): void {
   if (note === null) return;
-  if (pending !== null) return;
-  pending = note;
+  openLandingNote().leave(note);
 }
 
 /**
- * Takes a sentence back, and only where it is still the one waiting.
- *
- * The act that left it is the only caller. Naming the sentence rather than
- * emptying the band is the whole of the guard: an act takes back its own and
- * never one another act left in front of it.
- *
- * @param note - The sentence this act left.
- */
-export function withdrawLandingNote(note: string): void {
-  if (pending !== note) return;
-  pending = null;
-}
-
-/**
- * Empties the band, whatever is in it.
+ * Empties the band, whatever is in it and whoever left it.
  *
  * Called where a session is established rather than where one ends, because a
  * sentence is about the act that left it and a gardener signing in has left that
@@ -103,15 +152,20 @@ export function withdrawLandingNote(note: string): void {
  */
 export function clearLandingNote(): void {
   pending = null;
+  heldBy = null;
 }
 
 /**
  * Takes whatever was left, and leaves nothing behind.
+ *
+ * The hold goes with the sentence, so a run whose sentence has already been said
+ * on a screen cannot take it back off that screen afterwards.
  *
  * @returns The sentence, or null where none was left.
  */
 export function takeLandingNote(): string | null {
   const note = pending;
   pending = null;
+  heldBy = null;
   return note;
 }

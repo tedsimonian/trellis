@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DEVICE_KEYS, GARDENER_KEYS, forgetGardenerState } from './device-keys';
+import type { LandingNote } from './sign-in/landing-note';
 import {
   ACCOUNT_STILL_CACHED,
   STILL_SIGNED_IN,
@@ -8,7 +9,6 @@ import {
   type EndSessionCall,
   type ForgetAccountCall,
   type ForgetGardenerCall,
-  type LandingNoteCalls,
 } from './sign-out';
 
 /**
@@ -138,19 +138,19 @@ interface Made {
  * @param made - The log to record into.
  * @returns The two calls.
  */
-function recording(made: Made): LandingNoteCalls {
+function recording(made: Made): LandingNote {
   return {
-    leave: (sentence) => {
+    leave: (sentence: string) => {
       made.calls.push(`leave ${sentence}`);
     },
-    takeBack: (sentence) => {
-      made.calls.push(`take back ${sentence}`);
+    takeBack: () => {
+      made.calls.push('take back');
     },
   };
 }
 
 /** A band nothing reads, for the cases that are not about the sentence. */
-const IGNORED: LandingNoteCalls = {
+const IGNORED: LandingNote = {
   leave: () => undefined,
   takeBack: () => undefined,
 };
@@ -394,10 +394,7 @@ describe('the sentence the sign-in screen reads', () => {
     // sentence would be false by the time anything read it: pressing again
     // clears the cached account before it tries the session.
     expect(outcome).toStrictEqual({ kind: 'failed', message: 'Session already revoked' });
-    expect(made.calls).toStrictEqual([
-      `leave ${ACCOUNT_STILL_CACHED}`,
-      `take back ${ACCOUNT_STILL_CACHED}`,
-    ]);
+    expect(made.calls).toStrictEqual([`leave ${ACCOUNT_STILL_CACHED}`, 'take back']);
   });
 
   it('is not left at all where there was nothing to say', async () => {
@@ -411,5 +408,22 @@ describe('the sentence the sign-in screen reads', () => {
     );
 
     expect(made.calls).toStrictEqual([]);
+  });
+
+  it('is taken back without naming a sentence, so the handle is the whole guard', async () => {
+    const made: Made = { calls: [] };
+
+    await performSignOut(
+      endsWith({ message: 'Session already revoked' }).call,
+      forgets().call,
+      deviceHoldingEverything().call,
+      recording(made),
+    );
+
+    // Nothing was left, so nothing is owed, and the call is made anyway. Which
+    // sentence goes is not this act's question to answer: the handle knows
+    // whether this run is holding the band, and `sign-in/landing-note.ts` says
+    // why matching on the sentence itself could not tell two runs apart.
+    expect(made.calls).toStrictEqual(['take back']);
   });
 });

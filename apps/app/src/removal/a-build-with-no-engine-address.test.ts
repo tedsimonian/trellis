@@ -28,7 +28,7 @@ const TOKEN = 'a-session';
 const SIGNED_OUT: SignOutOutcome = { kind: 'signed-out', note: null };
 
 /** The whole act, in the order the calls have to happen in. */
-const THE_WHOLE_ACT = ['purge', 'identity', 'note', 'sign out', 'forget'];
+const THE_WHOLE_ACT = ['purge', 'identity', 'note', 'sign out'];
 
 /** What one press did: which calls were made, and what left the phone. */
 interface Press {
@@ -67,10 +67,6 @@ async function pressed(): Promise<Press> {
     endSession: () => {
       calls.push('sign out');
       return Promise.resolve(SIGNED_OUT);
-    },
-    forgetGardener: () => {
-      calls.push('forget');
-      return Promise.resolve(undefined);
     },
   };
   const outcome = await performRemoval(steps, { kind: 'account' }, ON);

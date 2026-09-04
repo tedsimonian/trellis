@@ -5,18 +5,19 @@ import { ACCOUNT_STILL_CACHED } from '../sign-out';
 
 import {
   clearLandingNote,
+  openLandingNote,
   recordLandingNote,
   takeLandingNote,
-  withdrawLandingNote,
 } from './landing-note';
 
 /**
  * The sentence a half-finished act leaves for the screen it lands on.
  *
- * Four things about it are load bearing and none is obvious from the functions
+ * Five things about it are load bearing and none is obvious from the functions
  * themselves: taking it clears it, a later act with nothing to say clears
- * nothing, where two sentences really are owed the first one stands, and that
- * standing lasts as long as the act rather than as long as the process.
+ * nothing, where two sentences really are owed the first one stands, that
+ * standing lasts as long as the act rather than as long as the process, and a
+ * sentence can be taken back only by the run that left it.
  *
  * The second was the rule that was wrong first. A deletion leaves its sentence
  * and then ends the session, and ending the session is itself an act that
@@ -27,6 +28,12 @@ import {
  * claim from standing, and the two are only the same where a sign-in screen
  * really mounts: an act that could not end its session at all mounts none, so
  * its sentence sat here refusing every later act's until the process ended.
+ *
+ * The fifth was the rule that was wrong last, and it was wrong because it was
+ * written as a comparison against the sentence rather than against the act. Two
+ * runs of one act can be alive at once, both leave the same sentence, and a
+ * value comparison cannot tell them apart, so the later run took back what the
+ * earlier one still owed. That case is the last `describe` here.
  */
 
 /**
@@ -85,9 +92,10 @@ describe('the landing note', () => {
 });
 
 describe('a sentence about an act that did not happen', () => {
-  it('is taken back by the act that left it', () => {
-    recordLandingNote(NOTE);
-    withdrawLandingNote(NOTE);
+  it('is taken back by the run that left it', () => {
+    const run = openLandingNote();
+    run.leave(NOTE);
+    run.takeBack();
 
     // A sign-out whose session refused leaves the gardener on the screen they
     // pressed from, so nothing mounted to read this and the retry that works
@@ -97,11 +105,42 @@ describe('a sentence about an act that did not happen', () => {
 
   it('leaves a graver one alone, because taking back is not emptying the band', () => {
     recordLandingNote(GRAVER);
-    withdrawLandingNote(NOTE);
+    const run = openLandingNote();
+    run.leave(NOTE);
+    run.takeBack();
 
     // The sign-out inside a deletion is exactly this: it offers its own
     // sentence, is refused by the deletion's, and then takes back what it never
     // got to leave. Emptying the band would take the deletion's with it.
+    expect(takeLandingNote()).toBe(GRAVER);
+  });
+
+  it('is not taken back by a run that never left it', () => {
+    const held = openLandingNote();
+    held.leave(NOTE);
+
+    const other = openLandingNote();
+    other.leave(NOTE);
+    other.takeBack();
+
+    // Defect 2 of the hand-off, in its smallest form. Both runs say the same
+    // sentence, so a comparison against the sentence itself cannot tell the run
+    // that is holding the band from the one that was refused it, and the sign-in
+    // screen drew nothing at all.
+    expect(takeLandingNote()).toBe(NOTE);
+  });
+
+  it('cannot take back a sentence a screen has already been given', () => {
+    const run = openLandingNote();
+    run.leave(NOTE);
+    takeLandingNote();
+
+    recordLandingNote(GRAVER);
+    run.takeBack();
+
+    // The hold goes with the sentence. A run whose session refuses long after
+    // its own sentence was read on a screen would otherwise clear whatever a
+    // later act had left in the band since.
     expect(takeLandingNote()).toBe(GRAVER);
   });
 });
