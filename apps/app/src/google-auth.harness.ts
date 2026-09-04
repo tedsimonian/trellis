@@ -4,7 +4,6 @@ import {
   configureGoogleSignIn,
   hasSignedInBefore as realHasSignedInBefore,
   signInWithGoogle as realSignInWithGoogle,
-  signOut as realSignOut,
   signOutWithinTheBudget as realSignOutWithinTheBudget,
 } from './google-auth.ts';
 import { recordLandingNote } from './sign-in/landing-note';
@@ -116,24 +115,22 @@ export async function signInWithGoogle(): Promise<SignInOutcome> {
 /**
  * Ends the session, or does whatever the harness asked for instead.
  *
- * @returns Whether the gardener is signed out, and what to say if not.
- */
-export async function signOut(): Promise<SignOutOutcome> {
-  if (ASKED === 'account-working') return await neverAnswers<SignOutOutcome>();
-  if (ASKED === 'account-failed') return { kind: 'failed', message: STILL_SIGNED_IN };
-  return await realSignOut();
-}
-
-/**
- * The same, for the two surfaces that take the sign-out already bounded.
- *
- * The whole point of the first arm is that it is unbounded here. The real
+ * **The whole point of the first arm is that it is unbounded here.** The real
  * export spends the wait budget, which answers after ten seconds and releases
  * the control, and `account-working` is the frozen picture of that control still
  * working. Metro swaps this file in for the whole module, so the bound goes with
  * it and the state holds for as long as a capture needs rather than for ten
  * seconds, which is what keeps that surface a picture rather than a race against
  * a wall clock.
+ *
+ * **This is the only sign-out the module stands in for, because it is the only
+ * one anything reaches.** There was an unbounded `signOut` beside it until
+ * 5 September 2026, in the days when the two surfaces took the raw call and put
+ * the bound on themselves; `navigation.tsx` and `removal/post-removal.ts` both
+ * take the bounded export now, so the stand-in for the other one answered
+ * nobody. A dead arm in a file Metro swaps in wholesale is worse than a dead
+ * arm anywhere else, because no unit test loads this file at all and the only
+ * thing that would ever have run it is a capture.
  *
  * @returns Whether the gardener is signed out, and what to say if not.
  */

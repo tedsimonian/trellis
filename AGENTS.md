@@ -3821,9 +3821,16 @@ So a route guarded on its parameters is mounted with its own two props instead, 
 `apps/app/src/supabase.ts` reads its address out of the build's own manifest and pulls in a URL polyfill only Metro can load, so a screen that reaches it cannot be rendered under this suite.
 Setting up reaches it through `onboarding/post-garden.ts`, which is why the three drawn tests that render onboarding each `vi.mock` that one module.
 
+**A mock factory is typed only where the module is named as an `import`, and `vi.mock('./x', ...)` types nothing at all.**
+Vitest carries two overloads: given a path string the factory is `ModuleMockFactoryWithHelper`, whose return is `any`, and given `import('./x')` it is `Partial<typeof import('./x')>`, so a factory answering the wrong shape fails the typecheck.
+`head-strip.test.tsx` is what that costs when it is missed: three of its `./google-auth` keys answered `{ status }` where both of those unions are discriminated on `kind`, mirrored from the `useSession` mock above them, which really is on `status`.
+None of the three could occur, every read of the discriminant would have got `undefined`, and nothing anywhere failed, because `pnpm typecheck` does not reach an untyped factory and that file asserts about the head strip rather than about anything a sign-in or a sign-out answered.
+So write the `import` form for a new mock of a module this repository owns.
+**Every other mock in the repository is still written as a path and is deliberately not swept**, because a sweep of that size is its own piece of work and because the constraint bites differently on a third-party module: `Partial<typeof import('react-native-safe-area-context')>` is a whole package's surface, and a stand-in that answers its children rather than a real component does not satisfy it.
+
 **Do not sweep the app adding component tests.** A drawn test earns its place by covering something no pure module can express: platform wiring, or a shape the design system says two states must not share.
 
-Five things a drawn test needs to know:
+What a drawn test needs to know:
 
 - `render` is asynchronous in React Native Testing Library 14, so `await` it, and drive anything that updates state inside `act`.
 - The clock is one module-scope object that starts when its first screen mounts and stops when its last one goes, so a tree left mounted leaks into the next test. `apps/app/vitest.setup.ts` unmounts after each test, because the library's own cleanup only fires where `afterEach` is a global and Vitest's globals are off here.
