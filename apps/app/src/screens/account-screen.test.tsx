@@ -1,11 +1,12 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { EdgeInsets } from 'react-native-safe-area-context';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WEATHER_DATA, WEATHER_SOURCE, WEATHER_SOURCE_TERMS } from '../attribution-copy';
 import { NO_VERSION, THIS_VERSION, versionLine } from '../build-copy';
 import type { BuildIdentity } from '../build-identity';
+import { SIGN_OUT_NOT_ANSWERED, WRITE_TIMEOUT_MS, withinTheWaitBudget } from '../removal/budget';
 import { DELETE_ACCOUNT_ROW } from '../removal/copy';
 import { STILL_SIGNED_IN, type SignOutOutcome } from '../sign-out';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../theme';
@@ -450,5 +451,117 @@ describe.each(SCHEMES)('the row that ends the account, in %s', (scheme) => {
     await userEvent.press(screen.getByRole('button', { name: ROW }));
 
     expect(opened).toHaveLength(1);
+  });
+});
+
+describe('the screen when the sign-out never answers', () => {
+  /**
+   * One palette rather than both, unlike every describe above it.
+   *
+   * Those assert a colour, and every colour on this screen swaps ends between
+   * the two. Nothing here is a colour: what is measured is whether a control
+   * came back and whether a card was drawn at all, and neither answer can differ
+   * by palette.
+   */
+  const SCHEME: ColorScheme = 'light';
+
+  /** What reached `apps/app/src/log.ts` while a case ran. */
+  let logged: string[] = [];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    logged = [];
+    vi.spyOn(console, 'warn').mockImplementation((line: unknown) => {
+      logged.push(String(line));
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  /**
+   * The gardener, pressing on this case's own clock.
+   *
+   * A press waits on a `setTimeout` between its parts, so the default instance
+   * never resolves while the clock is frozen. Block-bodied because
+   * `advanceTimersByTime` answers with the whole of `vi` and the callback
+   * answers nothing.
+   */
+  function gardener(): ReturnType<typeof userEvent.setup> {
+    return userEvent.setup({
+      advanceTimers: (delay: number) => {
+        vi.advanceTimersByTime(delay);
+      },
+    });
+  }
+
+  /** The call the route really hands this screen: a wedged sign-out, bounded. */
+  function neverSettles(): () => Promise<SignOutOutcome> {
+    return withinTheWaitBudget(() => new Promise<SignOutOutcome>(() => undefined));
+  }
+
+  it('gives the control back once the wait has run out', async () => {
+    // `performSignOut` reaches two native calls and neither takes a signal, so
+    // without the bound this control says *Signing you out* for the life of the
+    // process and there is no way off it. The release is the way back: the next
+    // press is the honest retry.
+    await draw(SCHEME, neverSettles());
+    const user = gardener();
+
+    await user.press(control());
+    expect(screen.getByRole('button', { name: new RegExp(SIGNING_YOU_OUT, 'u') })).toBeTruthy();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS);
+    });
+
+    expect(screen.queryByText(SIGNING_YOU_OUT)).toBeNull();
+    expect(control().props['accessibilityState']).toMatchObject({ busy: false, disabled: false });
+  });
+
+  it('draws no failure card, because nothing has failed', async () => {
+    // The sign-out underneath is still running and may yet end the session, and
+    // the reason the budget answers with is a maintainer line. Drawing it would
+    // put a maintainer's sentence on a gardener's surface and would say
+    // something failed when nothing has.
+    await draw(SCHEME, neverSettles());
+    const user = gardener();
+
+    await user.press(control());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS);
+    });
+
+    expect(screen.queryByText(COULD_NOT_SIGN_YOU_OUT)).toBeNull();
+    expect(screen.queryByText(SIGN_OUT_NOT_ANSWERED)).toBeNull();
+  });
+
+  it('writes the reason to the log instead, as the deletion path already does', async () => {
+    await draw(SCHEME, neverSettles());
+    const user = gardener();
+
+    await user.press(control());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS);
+    });
+
+    expect(logged).toContain(`trellis: sign-out: ${SIGN_OUT_NOT_ANSWERED}`);
+  });
+
+  it('still says a session that really refused, on the card it always drew', async () => {
+    // The two arrive in the same shape and only one of them is a failure. This
+    // is the half that must not move.
+    await draw(SCHEME, () =>
+      Promise.resolve<SignOutOutcome>({ kind: 'failed', message: STILL_SIGNED_IN }),
+    );
+    const user = gardener();
+
+    await user.press(control());
+
+    expect(screen.getByText(COULD_NOT_SIGN_YOU_OUT)).toBeTruthy();
+    expect(screen.getByText(STILL_SIGNED_IN)).toBeTruthy();
+    expect(logged).toHaveLength(0);
   });
 });

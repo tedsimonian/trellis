@@ -3,12 +3,20 @@ import type { SignOutOutcome } from '../sign-out';
 import type { EndSessionCall } from './write';
 
 /**
- * How long a removal is willing to wait, and the one call it has to wait out.
+ * How long an act is willing to wait, and the one call it has to wait out.
  *
  * Every other call a removal makes takes a signal, so the ceiling on it is a
  * cancellation: the request is abandoned and the round trip really stops. The
  * sign-out is the one that takes none, so the same figure is spent here on the
  * only thing left to bound, which is how long the act stands still for it.
+ *
+ * **Both sign-outs spend it, and only one of them is a removal.**
+ * `post-removal.ts` spends it at the `RemovalSteps` seam and `navigation.tsx`
+ * spends it on the call it hands the Account screen, because the two native
+ * calls underneath are the same two and a control saying it is working with no
+ * way off it is the same thing wherever it is drawn. So this module sits under
+ * `removal/` and serves a path that is not one, which is a name that has
+ * outgrown its directory rather than a rule about where the budget is spent.
  *
  * It is a module of its own rather than a few lines of `post-removal.ts` because
  * the bound has to be reachable without the Supabase client and Play Services
@@ -36,10 +44,13 @@ export const WRITE_TIMEOUT_MS = 10_000;
  *
  * A maintainer line rather than gardener prose, in the shape `UNKNOWN_REASON`
  * and `HANDSET_NOTE_NOT_SAID` already take: no code and no reason reaches a
- * surface, and by the time this is written the screen the gardener pressed on is
- * closing. It says what is still open rather than what failed, because nothing
- * has: the account has gone and the session on this phone may yet end on its
- * own.
+ * surface, so neither spender of the budget ever draws it. It says what is still
+ * open rather than what failed, because nothing has: the sign-out underneath is
+ * still running and the session on this phone may yet end on its own.
+ *
+ * It is exported so a caller can tell this answer from a session that really
+ * refused, which is a comparison against this constant rather than against a
+ * second copy of the words.
  */
 export const SIGN_OUT_NOT_ANSWERED =
   'The sign-out did not answer in the time this act waits, so the act finished without it.';
@@ -71,6 +82,13 @@ export const SIGN_OUT_NOT_ANSWERED =
  * the confirmation releases rather than standing at *Deleting it...* over an
  * account that is not there.
  *
+ * **The Account screen spends the same budget on the same pair**, wrapped where
+ * `navigation.tsx` hands that screen its call, so a native call that wedges
+ * releases the control there as well. What differs is only what a wait that ran
+ * out costs: the removal's confirmation closes over an account that has gone,
+ * and the Account screen gives its control back to a gardener who still has one,
+ * where the next press is the honest retry.
+ *
  * **What it cannot do is make the session end.** Where the sign-out never lands
  * at all the gardener is off the confirmation screen and this phone is still
  * holding a session whose account has gone. That is the cost of releasing them,
@@ -78,9 +96,11 @@ export const SIGN_OUT_NOT_ANSWERED =
  *
  * @param endSession - The sign-out to wait on.
  * @returns The same call, answered by the budget where it has not answered
- *          itself.
+ *          itself. It is declared as a real promise rather than as
+ *          `EndSessionCall`, because a screen taking its own call as a prop asks
+ *          for one and the race here already builds one.
  */
-export function withinTheWaitBudget(endSession: EndSessionCall): EndSessionCall {
+export function withinTheWaitBudget(endSession: EndSessionCall): () => Promise<SignOutOutcome> {
   return async (): Promise<SignOutOutcome> => {
     let ranOut: ReturnType<typeof setTimeout> | undefined;
     try {

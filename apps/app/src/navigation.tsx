@@ -121,6 +121,7 @@ import { carriedFrom } from './onboarding/carry-over';
 import { lengthIn } from './onboarding/read-back';
 import { readBuildIdentity } from './read-build-identity';
 import type { Removal } from './removal/ask';
+import { withinTheWaitBudget } from './removal/budget';
 import { useRemoval } from './removal/use-removal';
 import { AccountScreen } from './screens/account-screen';
 import { DailyMessageScreen } from './screens/daily-message-screen';
@@ -2199,6 +2200,25 @@ function DailyMessageRoute({
  */
 const BUILD = readBuildIdentity();
 
+/**
+ * The sign-out the Account screen is handed, bounded by the wait budget.
+ *
+ * The screen releases its control when the call it was given settles, and
+ * `performSignOut` reaches two native calls that take no signal, so a wedged one
+ * leaves the control saying *Signing you out* for the life of the process with
+ * no way off it. `removal/budget.ts` already answers exactly that on the
+ * deletion path, so the same budget is spent here rather than a second figure
+ * being written down; the module's own docblock says why it still lives under
+ * `removal/`.
+ *
+ * Wrapped here rather than in `account-screen.tsx` so the screen goes on taking
+ * its call as an argument and nothing about its own contract moves, which is the
+ * split every boundary in this app keeps. Built once at module load beside the
+ * build identity, because a wrapper rebuilt per render would hand the screen a
+ * different call on every draw.
+ */
+const BOUNDED_SIGN_OUT = withinTheWaitBudget(signOut);
+
 /** The account in full, over the list it was opened from. */
 function AccountRoute({
   navigation,
@@ -2223,7 +2243,7 @@ function AccountRoute({
       // A sign-out that works ends the session, which takes this whole tree
       // down and leaves the sign-in screen in its place. Nothing here has to
       // navigate for that: `useSession` is what is watching.
-      onSignOut={signOut}
+      onSignOut={BOUNDED_SIGN_OUT}
     />
   );
 }

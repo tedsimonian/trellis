@@ -5,6 +5,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { WEATHER_DATA, WEATHER_SOURCE, WEATHER_SOURCE_TERMS } from '../attribution-copy';
 import { THIS_VERSION, versionLine } from '../build-copy';
 import type { BuildIdentity } from '../build-identity';
+import { logFailure } from '../log';
+import { SIGN_OUT_NOT_ANSWERED } from '../removal/budget';
 import { DELETE_ACCOUNT_ROW } from '../removal/copy';
 import type { SignOutOutcome } from '../sign-out';
 import { textStyle, useThemed } from '../theme';
@@ -217,6 +219,34 @@ function Fact({
 }
 
 /**
+ * Whether a `failed` sign-out is a wait that ran out rather than a refusal.
+ *
+ * The two arrive in the same shape and mean opposite things. A session that
+ * really refused is a failure: the gardener is still signed in, they can put it
+ * right, and the ruled card says so over the control that is the retry. A wait
+ * that ran out is not one: the call this screen was handed is bounded, because
+ * the two native calls behind it take no signal and a control that says it is
+ * working with no way off it is what the bound exists to prevent, so the
+ * sign-out underneath is still running and may yet end the session.
+ *
+ * The sentence behind it is a maintainer line rather than gardener prose, so
+ * drawing it would put a maintainer's words on a gardener's surface and would
+ * say something failed when nothing has. It goes to the log and the control
+ * releases, which is exactly what `use-removal.ts` already does with the same
+ * reason on the deletion path.
+ *
+ * It is told apart by `budget.ts`'s own exported constant rather than by a
+ * second copy of the words, because that module is where both the figure and
+ * the sentence are written down.
+ *
+ * @param outcome - What the sign-out answered.
+ * @returns True where the wait ran out rather than the session refusing.
+ */
+function theWaitRanOut(outcome: SignOutOutcome): boolean {
+  return outcome.kind === 'failed' && outcome.message === SIGN_OUT_NOT_ANSWERED;
+}
+
+/**
  * The Account screen.
  *
  * The pending flag and the failure are held here rather than in the control,
@@ -227,6 +257,10 @@ function Fact({
  * A sign-out that worked says nothing here. The session goes, this screen is
  * replaced by the sign-in screen, and anything left to say goes with it. See
  * `sign-in/landing-note.ts`.
+ *
+ * A sign-out that never answers says nothing here either, and the control coming
+ * back is the whole of what it leaves: the next press is the honest retry, and
+ * `theWaitRanOut` below is where that is told apart from a session that refused.
  *
  * @param props.build - Which build is drawing the screen.
  * @param props.email - The address signed in with, or null.
@@ -256,7 +290,12 @@ export function AccountScreen({
     setSigningOut(true);
     try {
       const outcome = await onSignOut();
-      setProblem(outcome.kind === 'failed' ? outcome.message : null);
+      if (theWaitRanOut(outcome)) {
+        logFailure('sign-out', SIGN_OUT_NOT_ANSWERED);
+        setProblem(null);
+      } else {
+        setProblem(outcome.kind === 'failed' ? outcome.message : null);
+      }
     } finally {
       setSigningOut(false);
     }
