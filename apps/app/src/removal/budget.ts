@@ -11,8 +11,9 @@ import type { EndSessionCall } from './write';
  * only thing left to bound, which is how long the act stands still for it.
  *
  * **Both sign-outs spend it, and only one of them is a removal.**
- * `post-removal.ts` spends it at the `RemovalSteps` seam and `navigation.tsx`
- * spends it on the call it hands the Account screen, because the two native
+ * `google-auth.ts` builds the bounded call once beside the unbounded one, and
+ * `post-removal.ts` and `navigation.tsx` both take that one export, because the
+ * two native
  * calls underneath are the same two and a control saying it is working with no
  * way off it is the same thing wherever it is drawn. So this module sits under
  * `removal/` and serves a path that is not one, which is a name that has
@@ -62,7 +63,7 @@ export const SIGN_OUT_NOT_ANSWERED =
  * difference between this and the four `AbortSignal.timeout` ceilings beside it.
  * `performSignOut` is two native calls and neither takes a signal, so there is
  * nothing to abort; what is bounded is how long the act ahead of the gardener
- * stands still. Wrapping the pair at the `RemovalSteps` seam covers both of them
+ * stands still. Wrapping the pair where the wiring builds it covers both of them
  * at once and leaves `sign-out.ts` and `write.ts` taking their calls as
  * arguments, which is this branch's own rule.
  *
@@ -82,9 +83,9 @@ export const SIGN_OUT_NOT_ANSWERED =
  * the confirmation releases rather than standing at *Deleting it...* over an
  * account that is not there.
  *
- * **The Account screen spends the same budget on the same pair**, wrapped where
- * `navigation.tsx` hands that screen its call, so a native call that wedges
- * releases the control there as well. What differs is only what a wait that ran
+ * **The Account screen spends the same budget on the same pair**, through that
+ * same bounded call, so a native call that wedges releases the control there as
+ * well. What differs is only what a wait that ran
  * out costs: the removal's confirmation closes over an account that has gone,
  * and the Account screen gives its control back to a gardener who still has one,
  * where the next press is the honest retry.

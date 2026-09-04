@@ -1,10 +1,10 @@
 import { forgetGardener } from '../device-store';
 import { env } from '../env';
-import { signOut } from '../google-auth';
+import { signOutWithinTheBudget } from '../google-auth';
 import { recordLandingNote } from '../sign-in/landing-note';
 import { supabase } from '../supabase';
 
-import { withinTheWaitBudget, WRITE_TIMEOUT_MS } from './budget';
+import { WRITE_TIMEOUT_MS } from './budget';
 import { askToDeleteTheIdentity, NO_SESSION, type SendCall } from './identity-call';
 import type { RemovalCallAnswer, RemovalSteps } from './write';
 
@@ -38,9 +38,11 @@ import type { RemovalCallAnswer, RemovalSteps } from './write';
  *
  * The seventh is the sign-out, and it is the one call here that is bounded by
  * waiting rather than by a signal: `performSignOut` reaches two native calls and
- * neither of them takes one, so `withinTheWaitBudget` spends the same budget on
- * how long the act stands still for it. `budget.ts` holds both the figure and
- * the whole of that reasoning.
+ * neither of them takes one, so the same budget is spent on how long the act
+ * stands still for it. It is taken already bounded, as `signOutWithinTheBudget`
+ * from `../google-auth`, which is the one place that ceiling is put on and is
+ * where the Account screen's own sign-out takes it from too. `budget.ts` holds
+ * the figure and the whole of that reasoning.
  *
  * Wiring with no decision in it. What the identity call's three answers mean is
  * `identity-call.ts`, and what the act does with them is `write.ts`.
@@ -124,6 +126,6 @@ export const removalSteps: RemovalSteps = {
     return { error };
   },
   leaveNote: recordLandingNote,
-  endSession: withinTheWaitBudget(signOut),
+  endSession: signOutWithinTheBudget,
   forgetGardener,
 };

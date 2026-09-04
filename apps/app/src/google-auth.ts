@@ -10,6 +10,7 @@ import type { Session } from '@supabase/supabase-js';
 import { forgetGardener } from './device-store';
 import { env } from './env';
 import { ensureProfile } from './profile';
+import { withinTheWaitBudget } from './removal/budget';
 import { recordLandingNote, withdrawLandingNote } from './sign-in/landing-note';
 import { performSignOut, type SignOutOutcome } from './sign-out';
 import { supabase } from './supabase';
@@ -240,3 +241,29 @@ export async function signOut(): Promise<SignOutOutcome> {
     { leave: recordLandingNote, takeBack: withdrawLandingNote },
   );
 }
+
+/**
+ * The same sign-out, with the wait on it bounded.
+ *
+ * Both spenders of the budget take this one export rather than wrapping a call
+ * of their own: `removal/post-removal.ts` hands it to the confirmation as the
+ * `endSession` step, and `navigation.tsx` hands it to the Account screen. The
+ * two native calls underneath are the same two either way, neither takes a
+ * signal, and a control saying it is working with no way off it is the same
+ * thing wherever it is drawn, so there is one ceiling and one place it is put
+ * on. `removal/budget.ts` holds the figure and the whole of that reasoning.
+ *
+ * **The bound belongs to this module rather than to either caller, and that is
+ * what keeps a sign-out mid-flight photographable.** `metro.config.js` swaps
+ * `google-auth.harness.ts` in for this whole module under the visual harness,
+ * so a bound built here is swapped along with the call it wraps and the
+ * harness's own stand-in is outside the budget by construction. A bound put on
+ * at each call site would instead be shipped code holding a stand-in to a ten
+ * second ceiling, and the frozen picture of the account screen mid sign-out
+ * would be a race against a wall clock.
+ *
+ * Built once at module load, which is safe because `withinTheWaitBudget` opens
+ * a fresh timer inside the call it returns rather than holding one in the
+ * closure, so two callers never share a timer or a deadline.
+ */
+export const signOutWithinTheBudget = withinTheWaitBudget(signOut);

@@ -5,6 +5,7 @@ import {
   hasSignedInBefore as realHasSignedInBefore,
   signInWithGoogle as realSignInWithGoogle,
   signOut as realSignOut,
+  signOutWithinTheBudget as realSignOutWithinTheBudget,
 } from './google-auth.ts';
 import { recordLandingNote } from './sign-in/landing-note';
 import { ACCOUNT_STILL_CACHED, STILL_SIGNED_IN, type SignOutOutcome } from './sign-out';
@@ -121,6 +122,25 @@ export async function signOut(): Promise<SignOutOutcome> {
   if (ASKED === 'account-working') return await neverAnswers<SignOutOutcome>();
   if (ASKED === 'account-failed') return { kind: 'failed', message: STILL_SIGNED_IN };
   return await realSignOut();
+}
+
+/**
+ * The same, for the two surfaces that take the sign-out already bounded.
+ *
+ * The whole point of the first arm is that it is unbounded here. The real
+ * export spends the wait budget, which answers after ten seconds and releases
+ * the control, and `account-working` is the frozen picture of that control still
+ * working. Metro swaps this file in for the whole module, so the bound goes with
+ * it and the state holds for as long as a capture needs rather than for ten
+ * seconds, which is what keeps that surface a picture rather than a race against
+ * a wall clock.
+ *
+ * @returns Whether the gardener is signed out, and what to say if not.
+ */
+export async function signOutWithinTheBudget(): Promise<SignOutOutcome> {
+  if (ASKED === 'account-working') return await neverAnswers<SignOutOutcome>();
+  if (ASKED === 'account-failed') return { kind: 'failed', message: STILL_SIGNED_IN };
+  return await realSignOutWithinTheBudget();
 }
 
 export { configureGoogleSignIn };

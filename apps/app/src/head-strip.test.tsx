@@ -88,6 +88,7 @@ vi.mock('./google-auth', () => ({
   hasSignedInBefore: () => false,
   signInWithGoogle: () => Promise.resolve({ status: 'signed-in' }),
   signOut: () => Promise.resolve({ status: 'signed-out' }),
+  signOutWithinTheBudget: () => Promise.resolve({ status: 'signed-out' }),
 }));
 
 /**

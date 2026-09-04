@@ -7,11 +7,13 @@ import { SIGN_OUT_NOT_ANSWERED, WRITE_TIMEOUT_MS, withinTheWaitBudget } from './
 /**
  * The bound on waiting, driven at the seam it is really spent at.
  *
- * Neither caller can be loaded outside Metro: `post-removal.ts` reaches the Expo
- * manifest, the Supabase client and Play Services at import, and `navigation.tsx`
- * is the whole navigator. So the two suites that drive them wrap a stand-in of
- * their own and prove the wrapper again rather than the wiring, and nothing
- * anywhere put the wrapper itself to the three questions it exists to answer.
+ * Nothing on the road it is really spent on can be loaded outside Metro:
+ * `google-auth.ts` builds the bounded call and reaches the Supabase client and
+ * Play Services at import, `post-removal.ts` reaches the Expo manifest beside
+ * them, and `navigation.tsx` is the whole navigator. So the two suites that
+ * drive those surfaces wrap a stand-in of their own and prove the wrapper again
+ * rather than the wiring, and nothing anywhere put the wrapper itself to the
+ * three questions it exists to answer.
  * This is that file, with nothing behind it.
  *
  * Every claim is made through the exported function against what it answered.
