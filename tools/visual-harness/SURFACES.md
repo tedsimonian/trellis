@@ -277,12 +277,7 @@ Nothing here is missing because it was hard.
 `lock` is a surface the app does not have.
 When it lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and it is judged from the first baseline that holds it.
 
-**The frozen pair for `garden-allotment` predates the cut of 3 September 2026 and is owed a refreeze**, because those two pictures draw the scene the captain's playtest took off the Garden tab and this surface photographs the plain list standing there now, which is the difference `src/known-wrong.ts` already names for every garden picture in the baseline.
-
-**`garden-plant` and `garden-setup` have no frozen picture at all and are owed their first pair**, as of 4 September 2026, when the four files frozen under `garden-count`, which is what `garden-plant` was called before a plant opened for more, and the four frozen under `garden-allotment-quiets`, which went with the folded panel, were deleted as pictures of stems this catalogue no longer holds, so both of these two report as a `missing` pair until the same capture pass the allotment is waiting on takes them.
-
-**The frozen pair for `place` predates the cut of 3 September 2026 and is owed a refreeze**, because the captain's playtest took the provenance line, both frost bands, the derivation note and the disclosure off that screen and the pictures still hold all of them.
-It is deliberately not in `src/known-wrong.ts`: that register records what was already wrong on the day the pictures were frozen, and this is a correct screen frozen before a later cut, so an entry there would file a deliberate cut as a defect.
+**`garden-plant` and `garden-setup` have no frozen picture at all and are owed their first pair**, as of 4 September 2026, when the four files frozen under `garden-count`, which is what `garden-plant` was called before a plant opened for more, and the four frozen under `garden-allotment-quiets`, which went with the folded panel, were deleted as pictures of stems this catalogue no longer holds, so both of these two report as a `missing` pair until a capture pass takes them.
 
 **Two surfaces are photographed scrolled, and `scrolledTo` on the surface is what asks for it.**
 It happens after the resize to the phone's width, because a box scrolled at one width is not scrolled to the same place at another.

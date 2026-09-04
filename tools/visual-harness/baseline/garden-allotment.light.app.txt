@@ -1,131 +1,60 @@
-picture sha256:d8f7f19e5b6eb3ac87eb8576977a0911451b1537e1fdd412942ed87a17c6813e
+picture sha256:b8825dc6baac181c260a352ecab30073b0a6edcecd92773390dc63373c07e61b
 
-Garden
 Allotment
-14 containers · 3 asking
-Asking today
-3 of 14
-Bed four
-Bed seven
-Seed trays, cold frame
-Cover the tomato
-Frost is likely, at about 70 percent, with a low around
-28°F
-. Cover the two pots on the bench.
-Thu 15
-Sat 17
-2 days left
-Frost
-Put a cane in for the tomato
-Push the cane in until it stands firm, a little clear of the stem, then tie the main stem to it loosely.
-Wed 14
-Sat 17
-2 days left
-Support window
-Put a cane in for the tomato
-Push the cane in until it stands firm, a little clear of the stem, then tie the main stem to it loosely.
-Wed 14
-Sun 18
-3 days left
-Support window
+Outdoors · south · 6 h sun
 What is growing here
-52 plants in 14 containers.
+Spring onion 4
+Bed one
+Next 20 Apr
+Spring onion 4
+Bed two
+Next 20 Apr
+Carrot 4
+Bed three
+Next 27 Apr
+Lettuce 2
+Bed four
+By Sun
+Cabbage 4
+Bed five
+Next 4 May
+Spring onion 4
+Bed six
+Next 4 May
+Radish 2
+Bed seven
+By Sat
+Winter squash sown
+Seed trays, cold frame
+Frost
+Spinach 4
+The strawberry row
+Next 11 May
+Cherry tomato 4
+Pot by the shed
+Next 11 May
+Swiss chard 4
+Rhubarb pot
+Next 18 May
+Basil 4
+Herb pot, by the gate
+Next 18 May
+Cherry tomato 4
+Spare tray
+Next 25 May
+Bush bean 4
+The bean trench
+Next 25 May
 Add a plant
-11 containers are fine
-Nothing to do in any of them. The soonest is on 20 April.
-What each one needs to grow in
-Spring onion
-Open ground or a raised bed, at least 6 in deep, holding 0.5 gallons.
-Not said
-Why a raised bed that size?
-Spring onion
-Open ground or a raised bed, at least 6 in deep, holding 0.5 gallons.
-Not said
-Why a raised bed that size?
-Carrot
-Open ground or a raised bed, at least 10 in deep, holding 0.5 gallons.
-Not said
-Why a raised bed that size?
-Lettuce
-Open ground or a raised bed, at least 6 in deep, holding 0.5 gallons.
-Not said
-Why a raised bed that size?
-Cabbage
-Open ground or a raised bed, at least 6 in deep, holding 5 gallons.
-Not said
-Why a raised bed that size?
-Spring onion
-Open ground or a raised bed, at least 6 in deep, holding 0.5 gallons.
-Not said
-Why a raised bed that size?
-Radish
-Open ground or a raised bed, at least 4 in deep, holding 0.5 gallons.
-Not said
-Why a raised bed that size?
-Winter squash
-Open ground or a raised bed, at least 12 in deep, holding 2 gallons.
-Not said
-Why a windowsill tray that size?
-Spinach
-Open ground or a raised bed, at least 4 in deep, holding 1 gallon.
-Not said
-Why that size?
-Cherry tomato
-Open ground or a raised bed, at least 12 in deep, holding 5 gallons.
-Not said
-Why a pot that size?
-Swiss chard
-Open ground or a raised bed, at least 8 in deep, holding 0.5 gallons.
-Not said
-Why a pot that size?
-Basil
-Open ground or a raised bed, at least 4 in deep.
-Not said
-Why a pot that size?
-Cherry tomato
-Open ground or a raised bed, at least 12 in deep, holding 5 gallons.
-Not said
-Why a windowsill tray that size?
-Bush bean
-Open ground or a raised bed, at least 8 in deep, holding 2 gallons.
-Not said
-Why that size?
-Put the 14 I need on the list
-You can mark them off as you get hold of them.
+Let's go to setup
+Setting this bed up is not finished.
 This space
 14 containers
 Allotment
 What you call this space
-Bed one
-What you call this bed
-Bed two
-What you call this bed
-Bed three
-What you call this bed
-Bed four
-What you call this bed
-Bed five
-What you call this bed
-Bed six
-What you call this bed
-Bed seven
-What you call this bed
-Seed trays, cold frame
-What you call this tray
-The strawberry row
-What you call this open ground
-Pot by the shed
-What you call this pot
-Rhubarb pot
-What you call this pot
-Herb pot, by the gate
-What you call this pot
-Spare tray
-What you call this tray
-The bean trench
-What you call this open ground
-Outdoors · south · 7 h sun
+Outdoors · south · 6 h sun
 What I plan this bed against
+Add a space
 Tasks
 Garden
 Diary

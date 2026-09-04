@@ -79,7 +79,6 @@ export const KNOWN_WRONG: readonly KnownWrong[] = [
       'garden-index',
       'garden-index-foot',
       'garden-space',
-      'garden-allotment',
       'garden-foot',
       'garden-crowded',
       'garden-waiting',
