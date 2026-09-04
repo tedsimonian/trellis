@@ -21,7 +21,7 @@ Worth saying first, because it is most of the screen.
 
 - The ruled card is `.card.ruled.late` restated from tokens: `bg.raised`, a hairline boundary, `radius.md`, and `border.heavy` down the leading edge in `status.late.base`.
 - Every colour is a role through `color()`, every gap and inset a spacing step, every text step a step of the published scale.
-- The build block reuses `THIS_BUILD`, `buildLine` and `commitLine` from `apps/app/src/you/copy.ts` word for word, which is the block `component-sign-out.html` already draws on the Account screen. A build identity said two ways would be two things to keep in step.
+- The build block reuses `THIS_BUILD`, `buildLine` and `commitLine` from `apps/app/src/you/copy.ts` word for word. That was the block the Account screen drew too until 3 September 2026, when the captain asked that screen for the app's own version instead; the two surfaces state different figures about one build on purpose now, and `2026-09-03-what-the-account-screen-states.md` beside this one is where that is settled. The three strings stay where they are, so this screen still says the version code and the commit a maintainer holding a stack trace needs.
 
 ## Departure 1: it reads the platform's palette, not `ThemeProvider`
 

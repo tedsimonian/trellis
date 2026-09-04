@@ -2037,7 +2037,7 @@ A hold with no entry in the set carries nothing at all, which is the same rule a
 **`apps/app/src/held/spoken.ts` is the one place a held reason becomes words**, and the gate over that table is the gate over every held sentence the product can say.
 `spoken.test.ts` walks `HELD_REASON_KINDS` through it and holds each entry to `renderRule.cardBodyMaxChars`, the folk-measure vocabulary, the unit-token vocabulary and the three words `voice-rules.html` bans, at the longest thing a gardener reads rather than at one example: the rain clause is never drawn alone, so it is measured inside the joined quiet-day line, at every horizon the curated catalogue can produce.
 Silence is an entry too: a kind the app says nothing about is written `null` with the reason beside it, so it is a decision on the record.
-`eslint.config.mjs` names the file in the folk-measure and hardcoded-unit lists beside the nine copy modules.
+`eslint.config.mjs` names the file in the folk-measure and hardcoded-unit lists beside every copy module the app draws prose from.
 
 **The quiet day's rain sentence is said in the future tense, and the design card's past tense is the half that is wrong.**
 `scenario-quiet-day.html` publishes "Monday's rain covered the watering, and nothing has a window closing this week", calls it the whole load-bearing sentence and says this half is a measured rainfall.
