@@ -262,13 +262,15 @@ That is also the measurement that chose it for `internal`: the three required pu
 **EAS holds fewer of those names than this table does, and the reading is dated.**
 Re-read on 3 September 2026 with `pnpm eas channel:list` and `pnpm eas branch:list`, both read-only, over a reading first taken on 29 August 2026 that also ran `pnpm eas build:list`.
 EAS holds three channels, `develop`, `development` and `preview`, and two update branches, `development` with nothing published to it and `preview` carrying every update group there is.
-So the `production` channel does not exist there, and neither does an update branch of that name; the same is true of `internal`, which was declared on 1 September 2026 and has never been built.
+So the `production` channel does not exist there, and neither does an update branch of that name.
+**`internal` is the one line of that reading which has since moved**: it was declared on 1 September 2026 and unbuilt when this was read, and EAS made the channel and the update branch of that name on 4 September 2026, on the first build that named the profile.
 **`develop` is the one name in the other direction, and it is a leftover rather than a lane.**
 It is Active with no update branch pointed at it, so an update published to it reaches nothing at all and nothing anywhere reports that; the 29 August reading counted two channels and missed it.
 Nothing targets it, swept on 3 September 2026 over `apps/app/eas.json`, `apps/app/.eas/workflows/`, `apps/app/scripts/` and the root `package.json`: every match on those letters is the separate name `development` or a note recording the build profile that was deleted on 31 August 2026.
 Deleting a channel is the captain's, so it is left where it is and written down instead.
 The build list said why: no build had ever run on the `production` profile, and the most recent build of any kind was `72715cc3-1b09-47dd-94e4-eaa7c273c545` of 22 August 2026, which named the profile and channel `preview` and errored anyway.
-That is the same build "A prebuild artefact does not move the fingerprint today" below reads for its `Runtime version mismatch`, and it was the last thing to reach EAS from here.
+That is the same build "A prebuild artefact does not move the fingerprint today" below reads for its `Runtime version mismatch`, and it was the last thing to reach EAS from here until 4 September 2026.
+That reading is also short by one build, because `1293b874-2e54-4846-baf2-20ad3971a645` of 29 August 2026 is newer than the one it names; what still holds is the half it was taken for, which is that no build has ever run on the `production` profile.
 **None of that is a defect and nothing here is to be renamed for it**: EAS makes a channel and an update branch on the first build and the first update that name one, so both appear the first time the production pipeline runs.
 That last part is EAS's own documented behaviour rather than something checked here, and the check that would settle it is running a pipeline, which costs a build.
 It is written down because a reader comparing this table against the live account today finds a name missing and has no way to tell that from a mistake.
@@ -1773,8 +1775,20 @@ Publishing under a reading taken of something EAS never saw is what is refused; 
 `@expo/fingerprint` resolves this project as managed exactly because the native directory is gitignored, and a managed project has `android/**/*` appended to its own ignore paths, so the directory hashes to null and the hasher skips it.
 Measured on 24 August 2026 against `@expo/fingerprint@0.20.9`: the hash was `805482b4` before an `expo prebuild --platform android` and `805482b4` after it, with and without the ignore paths eas-cli adds for a managed workflow, and the one difference between the two readings was `added dir android hash=null`.
 **So a fingerprint diff whose only line names `android` with the reason `bareNativeDir` has not explained anything**, because a null-hash source appears in a diff and contributes nothing to the hash.
-Build `72715cc3-1b09-47dd-94e4-eaa7c273c545` failed on `Runtime version mismatch` on 22 August 2026 and its diff named exactly that, and on these figures that directory cannot have been what differed; what really differed is still open.
-The candidate nobody has ruled out is the resolved Expo config, because `app.config.ts` builds it from the repository `.env`, which is gitignored and so reaches no worker, while on EAS the same values come from the `preview` environment; that is a hypothesis rather than a measurement, and `pnpm app:env:push` is what keeps the two halves the same.
+Build `72715cc3-1b09-47dd-94e4-eaa7c273c545` failed on `Runtime version mismatch` on 22 August 2026 and its diff named exactly that, and on these figures that directory cannot have been what differed.
+
+**What really differed is `extra.buildCommit`, and it is measured to the hash as of 4 September 2026.**
+`resolveBuildCommit` in `apps/app/build-env.ts` reads `EAS_BUILD_GIT_COMMIT_HASH`, which EAS sets on a build worker and nothing sets anywhere else, so `app.config.ts` publishes the commit into `extra` on EAS and null on a maintainer's own machine.
+The resolved Expo config is itself a fingerprint source, so the two sides hash it differently every time and the runtime version the CLI computes can never equal the one the worker computes.
+Build `2b106693-e0f3-4a50-9988-f13e0be0fd63` is the reading: it failed at `CONFIGURE_EXPO_UPDATES` naming `109d69145950af4f559c82d71c2f93819af72265` against `f7f927e4a72dc2c14d8767621786e273a228389e`, and its diff carried two entries, the `android` directory at a null hash and one changed `expoConfig` whose single differing key was `buildCommit`, empty here and the commit being built there.
+`eas fingerprint:generate --platform android --build-profile internal` then answered `109d6914...` with nothing set and `f7f927e4...` with `EAS_BUILD_GIT_COMMIT_HASH` set to that same commit, which reproduces both figures exactly.
+So the hypothesis this paragraph used to carry was half right: the resolved Expo config is what differs, and the environment values are not the part of it that differs, because `pnpm app:env:push` really has kept those two halves the same.
+
+**So no EAS build started from a maintainer's machine can pass that check, and none has since `d5d28759` of 22 August 2026**, which is the commit that put the build commit into `extra`.
+Build `1293b874-2e54-4846-baf2-20ad3971a645` of 29 August 2026 is what makes that a boundary rather than a guess: it finished, and its own commit `ae325585` predates `d5d28759`, so the config it fingerprinted carried no `buildCommit` at all.
+**The fix belongs in the repository and is the captain's**, because every candidate moves the fingerprint and so orphans every installed build from every future update: dropping the key, filling it from git where no worker set it, or skipping the `extra` section from the fingerprint.
+Until one lands, start a build with the commit supplied to the CLI, `EAS_BUILD_GIT_COMMIT_HASH=$(git rev-parse HEAD) pnpm eas build --profile internal --platform android`, which is not a way around the check: it hands the CLI the same true fact the worker reads for itself, so the two readings compare like with like and the artefact is the one a worker would have produced anyway.
+**An update published from here still cannot reach such a build**, because `eas update` resolves the runtime version the same way and answers `109d6914...` unless that same variable is set, which is the defect rather than a property of the workaround.
 
 **`eas.json` is a fingerprint source, so adding a build profile orphans every installed build from every future update.**
 Measured on 1 September 2026 with `pnpm eas fingerprint:generate --platform android --json`, which names its sources: `eas.json` is in that list, beside `build-env.ts`, `.gitignore`, `src/env-contract.ts`, `src/build-identity.ts`, `packages/design-tokens/src/generated/tokens.ts` and the brand rasters.
@@ -1871,6 +1885,12 @@ The two hashes are the same proof "Before you branch" already asks for at the ot
 `production-android.yml` is the one that ships: fingerprint the native project, publish an update when a matching build already exists, and build only when none does.
 There were two of it until 31 August 2026, one per branch, differing only in the environment, the profile and the update branch; the second went with the branch it shipped.
 `Base directory` in the project's GitHub settings on expo.dev has to be `apps/app`, because the app is not at the repository root and otherwise nothing is found.
+
+**EAS is not reading the workflow files where they are, measured on 4 September 2026, so no pipeline here can be started by ref.**
+`pnpm eas workflow:run .eas/workflows/internal-android.yml --ref main` resolved the file on disk and then answered `[GraphQL] Failed to read "/.eas/workflows/internal-android.yml"`, which is the repository root rather than `apps/app`.
+`eas workflow:list` says the same thing from the other side: EAS holds `develop-android.yml`, `production-android.yml`, `preview-android.yml` and `e2e-test-android.yml`, it has never heard of `internal-android.yml`, and the revision it holds of the shipping pipeline was last updated on 22 August 2026, which is nine days before the push trigger was written into that file.
+No build has ever run on the `production` profile, and before 4 September 2026 the newest build of any kind was `1293b874` of 29 August, so **nothing has shipped from a merge since the trigger was added** and the claim above that a merge ships a build is not true of the account as it stands.
+Whether that is the base directory, the connection, or workflow sync being off is settled in a dashboard the captain holds and no credential in this repository reaches, so it is written down rather than diagnosed further from here.
 
 **The trigger says when a run happens and the fingerprint says whether it spends a build**, and they are two different jobs rather than one control in two places.
 `apps/app/eas-workflows.test.ts` reads the shipped YAML and holds both halves: the shipping pipeline starts on a push to `main` and no other branch, with no paths filter, and every other workflow in the directory starts only when somebody asks.
