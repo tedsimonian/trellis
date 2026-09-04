@@ -1336,7 +1336,7 @@ A `gardener` key holds something one person told the product and is cleared by t
 A `handset` key describes this phone and survives, which today is the theme choice and the name this installation is measured under.
 The two unit settings are a gardener key, and what is under it is a copy of the account's own answer rather than the answer itself; see "The two unit settings live on the account".
 A store takes its key from that module rather than naming one, and `device-keys.test.ts` reads the app's own source to prove it: a key literal anywhere else, or an `AsyncStorage` call passing something the registry has not classified, fails the build.
-Until the app can read a garden back out of the database, leaving a gardener key behind shows the next person to sign in the last person's garden and never offers them onboarding.
+A gardener key stays on the phone where the session that reaches it is still held, and what protects the next gardener then is `settleHandset` in `apps/app/src/garden/claim.ts`, which is keyed on the auth user id and clears a garden another gardener claimed.
 
 **A failure the app has to say is `FailureCard` in `apps/app/src/ui/statements.tsx`**, which is `component-states.html`'s ruled card: the agent's own heading, the reason under it, and at most one action.
 The rule down its side is a hue axis rather than a fixed colour, defaulting to the rust of a failure, because from 23 August 2026 one case it draws is not one; see "The fifth absence is the Tasks stack's".
