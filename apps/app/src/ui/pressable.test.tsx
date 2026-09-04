@@ -7,8 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CompletionPicker } from '../day/completion';
 import { METRIC, taskOf } from '../day/season.test-helper';
 import { HIDE_THE_REASON, SHOW_THE_REASON } from '../garden/copy';
-import { colourOf, gardenSpaceOf } from '../garden/garden.test-helper';
-import { plotScene } from '../garden/plot';
+import { gardenSpaceOf } from '../garden/garden.test-helper';
+import { spaceNameRow } from '../garden/naming';
 import { settingsRowLine } from '../garden/space-settings';
 import type { GardenIndex } from '../garden/rows';
 import type { SpaceCard, SpaceView } from '../garden/screen';
@@ -294,10 +294,6 @@ function specFor(mark: ReadinessMark): ContainerSpec {
   return {
     plantingId: 'planting-one',
     cropName: 'Carrot',
-    archetype: 'root',
-    // Read off a curated record rather than typed in, because a colour written
-    // here would be a second claim about a plant that already has one.
-    ...colourOf('radish'),
     summary: 'A pot.',
     mark,
     reasonLabel: SHOW_THE_REASON,
@@ -329,17 +325,8 @@ const SPACE = gardenSpaceOf({
   containers: [{ id: 'bed-one' }, { id: 'bed-two' }],
 });
 
-const SCENE = plotScene({ space: SPACE, plants: new Map(), asking: new Set() });
-
 const CARDS: readonly SpaceCard[] = [
-  {
-    spaceId: 'back-beds',
-    name: SPACE_NAME,
-    meta: '4 plants',
-    current: true,
-    resting: false,
-    scene: SCENE,
-  },
+  { spaceId: 'back-beds', name: SPACE_NAME, current: true, resting: false },
 ];
 
 const INDEX: GardenIndex = {
@@ -347,7 +334,6 @@ const INDEX: GardenIndex = {
     {
       spaceId: 'back-beds',
       name: SPACE_NAME,
-      scene: SCENE,
       meta: '2 containers',
       need: { role: 'late', word: 'Late' },
       next: null,
@@ -361,41 +347,32 @@ const INDEX: GardenIndex = {
   spaces: 1,
 };
 
-/** What the panel of folded containers on an opened space is called here. */
-const QUIET_HEADING = '2 more containers';
+/** The one plant in the opened space, which is the row the ring is read off. */
+const PLANT_LABEL = 'Radish, 6 plants';
 
 const VIEW: SpaceView = {
-  settings: settingsRowLine(),
-  folded: false,
-  foldedHeading: null,
-  foldedSentence: null,
-  crowded: [],
-  crowdedHeading: null,
-  crowdedSentence: null,
-  resting: null,
   spaceId: 'back-beds',
   name: SPACE_NAME,
   meta: 'Outdoors · south · 6 h sun',
   containers: '2 containers',
-  shortlist: null,
-  askingCount: null,
-  scene: SCENE,
-  needs: new Map(),
-  groups: [],
-  tasks: [],
-  quiet: [],
-  quietHeading: QUIET_HEADING,
-  quietSentence: 'The soonest wants something on 20 Aug.',
-  // Nothing here is waiting on a sowing: every plant in this fixture is already in.
-  waiting: [],
-  specs: [],
-  outstanding: 0,
+  plants: [
+    {
+      plantingId: 'planting-one',
+      label: PLANT_LABEL,
+      where: 'The first bed',
+      need: null,
+      next: null,
+    },
+  ],
   empty: false,
+  setup: null,
   purpose: null,
-  names: [],
+  nameRow: spaceNameRow(SPACE),
+  settings: settingsRowLine(),
+  resting: null,
 };
 
-/** The instant the opened space is drawn at, which nothing here depends on. */
+/** The instant the day's own surfaces are drawn at, which nothing here depends on. */
 const AT = new Date('2027-04-15T09:00:00Z');
 
 /**
@@ -545,9 +522,9 @@ const CONTROLS: readonly ControlCase[] = [
     find: () => screen.getByRole('button', { name: new RegExp(SPACE_NAME, 'u') }),
   },
   {
-    what: "an opened space's folded panel",
-    surface: <SpaceViewBody at={AT} onMark={() => undefined} space={VIEW} units={METRIC} />,
-    find: () => screen.getByRole('button', { name: QUIET_HEADING }),
+    what: 'a plant row on an opened space',
+    surface: <SpaceViewBody onOpenPlant={() => undefined} space={VIEW} />,
+    find: () => screen.getByRole('button', { name: new RegExp(PLANT_LABEL, 'u') }),
   },
 ];
 

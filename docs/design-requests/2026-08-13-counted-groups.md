@@ -6,6 +6,12 @@ Each item names the card it belongs beside, what the app does today, and why.
 
 Raised 13 August 2026, making every counted field interactive with the group as the unit.
 
+**The way in was answered on 3 September 2026, by the captain's playtest rather than by the system.**
+The drawn garden went that day, and with it the chip row under the picture and the sheet the chip opened: a plant is a row in a plain list now, and pressing it opens the plant's own pushed screen with the counting panel one block of it.
+So items 1, 3 and 4 below describe a surface the app no longer draws, and they are kept as they were raised because each records why the app drew what it did.
+What the count itself is, and that it acts on one planting, is unchanged.
+`docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md` is what the Garden tab draws now and is the request the design system answers on.
+
 ## 1. No card draws a counted field on a garden surface
 
 `component-inputs.html` draws the counting panel once, in a panel of its own, and states the whole of it.

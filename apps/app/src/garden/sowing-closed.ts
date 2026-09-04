@@ -24,8 +24,8 @@ import { PLANNED } from './stage';
  * **It is derived rather than carried, and nothing had to be plumbed for it.**
  * `sowingOutlookFor` is the one judgement the crop shortlist and the sowing
  * rules already share, and `apps/app/src/use-season.tsx` already carries both
- * the curated records and the guarded climate cell on the device. So the chip
- * and the diary read the same answer the onboarding plant list reads, and no
+ * the curated records and the guarded climate cell on the device. So the plant's
+ * row and the diary read the same answer the onboarding plant list reads, and no
  * surface can come to a different conclusion about the same crop on the same
  * day.
  *
@@ -67,11 +67,11 @@ function isWaitingOnASowing(planting: Planting): boolean {
  * **The gardener's own calendar day, never an instant.** Both readers hand it
  * the same `YYYY-MM-DD` the rest of the app works in, because `sowingOutlookFor`
  * keeps a window open on the day it closes: an instant halfway through that day
- * reads shut while midnight of the same day reads open, so a chip and a diary
+ * reads shut while midnight of the same day reads open, so a row and a diary
  * entry fed two different granularities would disagree for one whole day, once a
  * year, per crop.
  *
- * @param planting - The planting the chip and the diary are speaking about.
+ * @param planting - The planting the row and the diary are speaking about.
  * @param crop - Its curated record, absent where the catalogue has none.
  * @param climate - The cell being planned against, terrain guard already applied.
  * @param exposure - What the space it would go into is exposed to.
@@ -96,7 +96,7 @@ export function sowingClosedOn(
  *
  * **The one plant this module must say nothing about.** `Grow it anyway` is a
  * real control as of 25 August 2026: a crop taken through it past its own window
- * is offered the sowing from the day it was taken, so a chip reading `Past its
+ * is offered the sowing from the day it was taken, so a row reading `Past its
  * sowing window` would sit on the Garden tab arguing with the card on the Tasks
  * screen, and `closingOf` in the diary would file "the last day it could have
  * gone in was 5 May, and it was still to plant" about a plant that did not exist

@@ -10,7 +10,7 @@ import { ThemeProvider } from '../theme';
 import { SEEDED_SEASON } from '../generated/seeded-season';
 import { Pressable } from '../ui/pressable';
 import { SeasonProvider, useSeasonStore } from '../use-season';
-import { useGarden } from './use-garden';
+import { useSetup } from './use-setup';
 
 /**
  * What happens when two plants are marked before either render lands.
@@ -21,9 +21,10 @@ import { useGarden } from './use-garden';
  * words: it is one "mark all" button, one undo or one batched retry away from
  * being real.
  *
- * The claim survived the mark moving off this hook and onto the planting on
- * 20 August 2026, and so does the test. The fold is the season store's now, and
- * what is proved here is that the tab's own tap goes through it: the store folds
+ * The claim survived the mark moving off that hook and onto the planting on
+ * 20 August 2026, and it survived the mark moving off the Garden tab and onto
+ * the setup screen on 3 September 2026. The fold is the season store's, and what
+ * is proved here is that the screen's own tap goes through it: the store folds
  * from what React holds, so two taps in one tick keep both answers in the garden
  * and in the write that follows it.
  *
@@ -80,15 +81,15 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
  * the first tap on their own card.
  */
 function Probe(): React.JSX.Element {
-  const garden = useGarden(UNITS);
+  const setup = useSetup(SPACE?.id ?? '', UNITS);
   return (
     <>
-      <Text testID={READY}>{garden.screen === null ? 'reading' : 'ready'}</Text>
+      <Text testID={READY}>{setup.setup === null ? 'reading' : 'ready'}</Text>
       <Pressable
         testID={BOTH}
         onPress={() => {
-          garden.mark(SPACE?.id ?? '', FIRST_PLANTING ?? '', 'not_said');
-          garden.mark(SPACE?.id ?? '', SECOND_PLANTING ?? '', 'not_said');
+          setup.mark(FIRST_PLANTING ?? '', 'not_said');
+          setup.mark(SECOND_PLANTING ?? '', 'not_said');
         }}
       />
     </>
@@ -98,10 +99,10 @@ function Probe(): React.JSX.Element {
 /**
  * The probe, once the device has answered with a garden.
  *
- * `useGarden` reads the season rather than the handle, because every screen
- * behind the tab bar is drawn on one and none of them has anything true to draw
- * without it. So the gate belongs above it here exactly as `app.tsx` puts it
- * above the tab shell.
+ * `useSetup` reads the season rather than a handle, because the screen is a
+ * route over the Garden tab and the tab itself has nothing true to draw without
+ * one. So the gate belongs above it here exactly as `app.tsx` puts it above the
+ * tab shell.
  */
 function Gate(): React.JSX.Element | null {
   return useSeasonStore().season === null ? null : <Probe />;

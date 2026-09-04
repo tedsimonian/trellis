@@ -358,7 +358,7 @@ function grownCrops(
  *
  * `removed` alone, and never the other two terminal values. A plant that
  * finished or came to nothing is still in the bed and the product has words for
- * both: the chip says the season for it is over and the drawing shows it spent.
+ * both: the plant's own row says the season for it is over.
  * A plant that was pulled is not there at all, which is the whole difference
  * `voice-is-it-finished.html` spends a rule on.
  */

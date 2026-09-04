@@ -28,9 +28,10 @@ export interface Garden {
    *
    * One cell for every space, because a garden is a place: the spaces a gardener
    * adds are the beds and pots at one address, and the season carries a single
-   * derived cell for it. It is here because the chip under the picture states one
-   * fact the bed cannot answer on its own, which is whether the calendar has run
-   * past a plant that is still waiting to go in. See `sowing-closed.ts`.
+   * derived cell for it. It is here because a plant's own row and its own screen
+   * state one fact the bed cannot answer on its own, which is whether the
+   * calendar has run past a plant that is still waiting to go in. See
+   * `sowing-closed.ts`.
    */
   readonly climate: ClimateCell;
 }
@@ -59,4 +60,22 @@ export function gardenOf(season: Season): Garden {
  */
 export function spaceOf(garden: Garden, id: string | null): GardenSpace | null {
   return garden.spaces.find((space) => space.id === id) ?? garden.spaces[0] ?? null;
+}
+
+/**
+ * One space by identifier, and null where the garden does not hold it.
+ *
+ * The exact lookup, which is what a pushed screen needs: the tab always has a
+ * space open and falls back to whatever is left, and a plant screen or a setup
+ * screen opened on a bed that has since gone must say so rather than quietly
+ * draw a different bed's plants under the name in its bar. That is the same
+ * answer `nameRowFor` gives for the same reason, and `missing-answer.ts` is what
+ * the caller draws for it.
+ *
+ * @param garden - The garden.
+ * @param id - The space the route names.
+ * @returns The space, or null.
+ */
+export function spaceNamed(garden: Garden, id: string): GardenSpace | null {
+  return garden.spaces.find((space) => space.id === id) ?? null;
 }

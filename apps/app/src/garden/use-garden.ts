@@ -1,4 +1,4 @@
-import type { ReadinessMark, UnitPreferences } from '@trellis/domain';
+import type { UnitPreferences } from '@trellis/domain';
 import { useState } from 'react';
 
 import { deviceDateOf } from '../day/calendar';
@@ -8,12 +8,10 @@ import { useRecord } from '../record/provider';
 import { useClock } from '../use-clock';
 import { useSeason, useSeasonStore } from '../use-season';
 import { gardenOf } from './garden';
-import { countAfterStep } from './group';
-import { nextMark } from './marks';
 import { gardenScreen, type GardenScreen } from './screen';
 
 /**
- * The Garden tab's state, and the three things that can change it.
+ * The Garden tab's state, and the things that can change it.
  *
  * The wall clock is not read here. It is read by the app's one clock, which the
  * Tasks tab and the diary read too, and handed down as an instant. Everything
@@ -47,31 +45,6 @@ export interface GardenHandle {
    */
   readonly find: (typed: string) => void;
   /**
-   * Moves one plant's have-or-need mark on to the gardener's other answer.
-   *
-   * The space as well as the plant, because the mark is written onto the
-   * planting in the gardener's own garden rather than into a store of this tab's
-   * own. That is the whole of the change of 20 August 2026: there was a device
-   * store here keyed on the plant alone, the engine reads a mark per plant and
-   * per supply off the planting, and the two never met.
-   */
-  readonly mark: (spaceId: string, plantingId: string, current: ReadinessMark) => void;
-  /** The group whose counted field is open, or null while none is. */
-  readonly counting: string | null;
-  /** Opens the counted field on one group. */
-  readonly openCount: (plantingId: string) => void;
-  /** Closes it, which changes nothing further. */
-  readonly closeCount: () => void;
-  /**
-   * Moves one group's count by one press of the counted field.
-   *
-   * The step and not the new total, because the count it is moving from is the
-   * season's rather than the sheet's: a second press landing in the same tick
-   * would otherwise be worked out from the number the first press was drawn
-   * with, and the two presses would count as one.
-   */
-  readonly count: (spaceId: string, plantingId: string, step: number) => void;
-  /**
    * Starts planning for a bed the gardener rested.
    *
    * The one control a resting bed carries, and it writes the same field the
@@ -85,8 +58,14 @@ export interface GardenHandle {
 /**
  * Follows the space the gardener is looking at.
  *
+ * It holds what the tab is open on and nothing about a plant. A plant's count
+ * and a bed's have-or-need marks were both here until 3 September 2026, when the
+ * counted field and the list of what each plant needs to grow in each moved to a
+ * screen of its own: `use-plant.ts` and `use-setup.ts` are those, and each holds
+ * the one answer its own screen collects.
+ *
  * @param units - The gardener's two unit settings, which every figure is written in.
- * @returns The screen and the three ways to change it.
+ * @returns The screen and the four ways to change it.
  */
 export function useGarden(units: UnitPreferences): GardenHandle {
   const SEASON = useSeason();
@@ -105,7 +84,6 @@ export function useGarden(units: UnitPreferences): GardenHandle {
   // job was marked done on the other tab.
   const log = useRecord().log;
   const [openSpaceId, setOpenSpaceId] = useState<string | null>(null);
-  const [counting, setCounting] = useState<string | null>(null);
   const [atIndex, setAtIndex] = useState(false);
   const [finding, setFinding] = useState('');
 
@@ -141,31 +119,6 @@ export function useGarden(units: UnitPreferences): GardenHandle {
     },
     find: (typed: string) => {
       setFinding(typed);
-    },
-    // The card knows the mark it is moving on from, which is what `current` is,
-    // and the garden it belongs to is the store's. `setSupplyMark` folds it into
-    // whatever React holds rather than into the season this render was drawn
-    // from, so marking two plants before either render lands keeps both.
-    //
-    // The container and no other supply, because the container spec card is what
-    // this mark is on. A supply the engine reads is marked by answering the job
-    // that asks for it; see `season/stocked.ts`.
-    mark: (spaceId: string, plantingId: string, current: ReadinessMark) => {
-      store.setSupplyMark(spaceId, plantingId, 'container', nextMark(current));
-    },
-    counting,
-    openCount: (plantingId: string) => {
-      setCounting(plantingId);
-    },
-    closeCount: () => {
-      setCounting(null);
-    },
-    // The step is handed on rather than a total, so the fold happens where the
-    // current count is. Two presses inside one tick are two plants; working the
-    // total out here would work both of them out from the number this render was
-    // drawn with and keep only the second.
-    count: (spaceId: string, plantingId: string, step: number) => {
-      store.setCount(spaceId, plantingId, (held) => countAfterStep(held, step));
     },
     // Null is being tended, which is what `withResting` reads it as. The day is
     // still handed over, because the rebuild behind it plans from today.

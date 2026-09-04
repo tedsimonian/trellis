@@ -25,6 +25,50 @@ const README = readFileSync(path.join(PACKAGE_ROOT, 'README.md'), 'utf8');
 /** How an ISO date is written, which is what the frozen day has to be. */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 
+/** How the table that repeats the register opens, which is the one table naming surfaces. */
+const REGISTER_TABLE_HEAD = '| Surfaces';
+
+/** A surface name inside a cell, which the README writes in code marks. */
+const SURFACE_NAME = /`([a-z0-9-]+)`/gu;
+
+/**
+ * The rows of the one README table that repeats the register.
+ *
+ * @returns Every line of it, the heading and the rule included.
+ * @throws {Error} When the README no longer carries that table at all.
+ */
+function registerTableRows(): readonly string[] {
+  const lines = README.split('\n');
+  const head = lines.findIndex((line) => line.startsWith(REGISTER_TABLE_HEAD));
+  if (head === -1) {
+    throw new Error(
+      `The README no longer carries the table that repeats the register. It opens ${REGISTER_TABLE_HEAD}.`,
+    );
+  }
+  const after = lines.slice(head + 1);
+  const end = after.findIndex((line) => !line.startsWith('|'));
+  return end === -1 ? after : after.slice(0, end);
+}
+
+/**
+ * Every surface that table names, read out of its first column alone.
+ *
+ * The table is the copy of the register `known-wrong.ts` points a reader at, so
+ * it is what this holds the register against. Reading the whole document instead
+ * is what let `garden-allotment` fall off the row on 3 September 2026 and pass
+ * unseen: the same name is written twice in the README's own prose about
+ * measurements taken before the freeze, so a substring test over the file found
+ * it there and reported a row that names it.
+ *
+ * @returns The names, once each.
+ */
+function surfacesNamedInTheReadmeTable(): ReadonlySet<string> {
+  const cells = registerTableRows().map((row) => row.split('|')[1] ?? '');
+  return new Set(
+    cells.flatMap((cell) => [...cell.matchAll(SURFACE_NAME)].map((found) => found[1] ?? '')),
+  );
+}
+
 describe('the register of what was already wrong', () => {
   it('says which day the pictures were frozen on', () => {
     expect(FROZEN_ON).toMatch(ISO_DATE);
@@ -46,9 +90,10 @@ describe('the register of what was already wrong', () => {
     }
   });
 
-  it('is repeated in the README, surface by surface', () => {
+  it('is repeated in the README table, surface by surface', () => {
     const named = [...new Set(KNOWN_WRONG.flatMap((entry) => entry.surfaces))];
-    expect(named.filter((surface) => !README.includes(surface))).toEqual([]);
+    const table = surfacesNamedInTheReadmeTable();
+    expect(named.filter((surface) => !table.has(surface))).toEqual([]);
   });
 
   it('is dated in the README as well, so the two cannot say different days', () => {

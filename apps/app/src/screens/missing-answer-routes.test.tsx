@@ -8,14 +8,17 @@ import {
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BACK } from '../day/copy';
+import { BACK, TAB_LABELS } from '../day/copy';
 import { loadSeason, type Season, type Spaces } from '../day/season';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import {
   ADD_A_PLANT,
   ADD_A_SPACE,
+  ASKING_TODAY,
   BACK_FROM_NAME,
+  BACK_FROM_PLANT,
   BACK_FROM_PURPOSE,
+  BACK_FROM_SETUP,
   CALL_IT_THAT,
   NO_NAME_HEADING,
   NO_NAME_SENTENCE,
@@ -25,6 +28,8 @@ import {
   NO_SPACE_SENTENCE,
   NO_WEEK_HEADING,
   NO_WEEK_SENTENCE,
+  plantStandsIn,
+  WHAT_EACH_NEEDS,
   WHAT_THIS_BED_IS_FOR,
   whatYouCall,
 } from '../garden/copy';
@@ -33,17 +38,18 @@ import { SCREEN_HAD_NOTHING_TO_DRAW } from '../missing-answer';
 import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
 import {
   askWhatYouCall,
+  HOW_MANY_OF_THEM,
   SPACE_NOUN,
   THREE_ANSWERS_I_WILL_HOLD_YOU_TO,
   WHAT_IS_THIS_BED_FOR,
   WHERE_WILL_YOU_GROW,
 } from '../onboarding/copy';
+import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
 
 /**
- * The four screens over the Garden tab that could be opened with nothing to
- * draw.
+ * Every screen over the Garden tab that could be opened with nothing to draw.
  *
  * The walkthrough of 19 August 2026 met a blank page four times: no bar, no
  * back control, no heading, no words and nothing in the log, with the system
@@ -53,6 +59,14 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
  * well. The fourth is the naming screen, built afterwards and to the same
  * shape, which has two ways of being opened with nothing: the bed itself may
  * have gone, and so may the one thing in it the row was about.
+ *
+ * The tab gained two more on 3 September 2026, when the captain's playtest took
+ * the drawn scene off it: one plant, which is what a row of the space's own list
+ * opens, and what every plant in the bed needs to grow in, which is what the
+ * setup control and the row on the bed's own settings both open. Each is a route
+ * over a bed that can go while the screen is standing, so each is built to the
+ * same shape rather than answering `null`, and each is here for the same reason
+ * the four above are.
  *
  * So every case here asserts the three things that were missing and none of
  * which a pure module can say: the screen states what is absent, it carries a
@@ -92,6 +106,12 @@ const SPACE_NAME = 'Back beds';
 
 /** An identifier no garden here holds, which is the space that went. */
 const NO_SUCH_SPACE = 'space-that-went';
+
+/** The one plant standing in that space, which is what a plant row opens. */
+const PLANTING_ID = 'row';
+
+/** An identifier that space does not hold, which is the plant that went. */
+const NO_SUCH_PLANTING = 'a-plant-that-went';
 
 /** Where all three routes land when the gardener leaves them. */
 const THE_GARDEN = 'Garden';
@@ -299,12 +319,15 @@ function storeOf(season: Season): SeasonHandle {
  * control to reach it with, is the whole of what "the gardener can get off this
  * screen" means.
  *
- * Four of the five routes jump to the garden's own name, because each is opened
- * from the garden and from nowhere else. The naming route takes one step
- * instead, because it is the one screen in this stack opened from two depths: a
- * bed's own row opens it from the Garden and a container's row opens it from
- * Garden, Settings, Containers, Container. It jumped until 25 August 2026, and
- * from the deeper of those two callers that threw three screens away.
+ * Three of these routes jump to the garden's own name, because each is opened
+ * from the garden and from nowhere else. The other three take one step. The
+ * naming route takes one because it is the one screen in this stack opened from
+ * two depths: a bed's own row opens it from the Garden and a container's row
+ * opens it from Garden, Settings, Containers, Container. It jumped until 25
+ * August 2026, and from the deeper of those two callers that threw three screens
+ * away. The plant and the setup screen take one because each is pushed straight
+ * off the bed, so one step is the bed and a jump would name a destination the
+ * step already reaches.
  *
  * @param name - The route's own name.
  * @param params - What it was opened with, or nothing for a route that takes
@@ -313,7 +336,11 @@ function storeOf(season: Season): SeasonHandle {
  */
 function stackProps(
   name: string,
-  params?: { readonly spaceId: string; readonly containerId?: string },
+  params?: {
+    readonly spaceId: string;
+    readonly containerId?: string;
+    readonly plantingId?: string;
+  },
 ): unknown {
   return {
     navigation: {
@@ -329,7 +356,13 @@ function stackProps(
 }
 
 /**
- * Whatever a route is drawn inside, which is the season and the palette.
+ * Whatever a route is drawn inside, which is the palette, the answer log and the
+ * season.
+ *
+ * The log is here because the plant screen reads it: a job the gardener has
+ * already dealt with is not still listed as asking on the plant it was about.
+ * Device storage answers nothing in this runner, so the log lands empty, which
+ * is a gardener who has answered nothing this morning.
  *
  * @param season - The gardener's garden.
  * @param children - The route.
@@ -338,9 +371,11 @@ function stackProps(
 function on(season: Season, children: React.ReactNode): React.JSX.Element {
   return (
     <ThemeProvider>
-      <SeasonContextForTests.Provider value={storeOf(season)}>
-        {children}
-      </SeasonContextForTests.Provider>
+      <RecordProvider>
+        <SeasonContextForTests.Provider value={storeOf(season)}>
+          {children}
+        </SeasonContextForTests.Provider>
+      </RecordProvider>
     </ThemeProvider>
   );
 }
@@ -398,6 +433,36 @@ function askingWhatABedIsFor(
 ): React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute> {
   return stackProps('Purpose', { spaceId }) as React.ComponentProps<
     typeof GARDEN_ROUTES_FOR_TESTS.SpacePurposeRoute
+  >;
+}
+
+/**
+ * The same for the route that opens one plant.
+ *
+ * @param spaceId - The bed it stands in.
+ * @param plantingId - The plant the row was about.
+ * @returns The props.
+ */
+function openingAPlant(
+  spaceId: string,
+  plantingId: string,
+): React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.PlantRoute> {
+  return stackProps('Plant', { spaceId, plantingId }) as React.ComponentProps<
+    typeof GARDEN_ROUTES_FOR_TESTS.PlantRoute
+  >;
+}
+
+/**
+ * The same for the route that says what every plant in a bed needs to grow in.
+ *
+ * @param spaceId - The bed it was opened on.
+ * @returns The props.
+ */
+function settingUpABed(
+  spaceId: string,
+): React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.SpaceSetupRoute> {
+  return stackProps('Setup', { spaceId }) as React.ComponentProps<
+    typeof GARDEN_ROUTES_FOR_TESTS.SpaceSetupRoute
   >;
 }
 
@@ -635,6 +700,112 @@ describe('what the gardener calls something', () => {
     expect(screen.getByText(CALL_IT_THAT)).toBeTruthy();
     expect(screen.queryByText(NO_SPACE_HEADING)).toBeNull();
     expect(screen.queryByText(NO_NAME_HEADING)).toBeNull();
+    expect(logged).toStrictEqual([]);
+  });
+});
+
+describe('one plant, opened', () => {
+  it('says the plant went where the identifier names nothing in the bed', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: 'thirty_minutes' }),
+        <GARDEN_ROUTES_FOR_TESTS.PlantRoute {...openingAPlant(SPACE_ID, NO_SUCH_PLANTING)} />,
+      ),
+    );
+
+    expect(screen.getByText(NO_NAME_HEADING)).toBeTruthy();
+    expect(screen.getByText(NO_NAME_SENTENCE)).toBeTruthy();
+    // The tab's own name over it, because the plant that would have titled the
+    // bar is the thing that is gone and the bed is one step behind the screen.
+    expect(screen.getByText(TAB_LABELS.garden)).toBeTruthy();
+
+    await pressTheWayBack(BACK_FROM_PLANT);
+
+    // One step rather than a jump, because this screen is pushed straight off
+    // the bed, so the step is the bed.
+    expect(leftFor).toStrictEqual([ONE_STEP_BACK]);
+    expect(logged).toContain(loggedLine(NO_NAME_REASON));
+  });
+
+  it('says the bed went where the identifier names no space', async () => {
+    // A bed that goes takes its plants with it, and the two absences are still
+    // two rather than one: the plant sentence promises that the bed and
+    // everything else in it are untouched, which is the opposite of what
+    // happened to a gardener whose bed is what went. So the route reads the bed
+    // beside the plant, which is the pair the naming screen already reads.
+    await render(
+      on(
+        seasonOf({ timeBudget: 'thirty_minutes' }),
+        <GARDEN_ROUTES_FOR_TESTS.PlantRoute {...openingAPlant(NO_SUCH_SPACE, PLANTING_ID)} />,
+      ),
+    );
+
+    expect(screen.getByText(NO_SPACE_HEADING)).toBeTruthy();
+    expect(screen.getByText(NO_SPACE_SENTENCE)).toBeTruthy();
+    expect(screen.queryByText(NO_NAME_HEADING)).toBeNull();
+    // The tab's own name over it either way, because the bed that would have
+    // titled the bar is the thing that is gone.
+    expect(screen.getByText(TAB_LABELS.garden)).toBeTruthy();
+
+    await pressTheWayBack(BACK_FROM_PLANT);
+
+    expect(leftFor).toStrictEqual([ONE_STEP_BACK]);
+    expect(logged).toContain(loggedLine(NO_SPACE_REASON));
+  });
+
+  it('opens the plant where the bed still holds it', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: 'thirty_minutes' }),
+        <GARDEN_ROUTES_FOR_TESTS.PlantRoute {...openingAPlant(SPACE_ID, PLANTING_ID)} />,
+      ),
+    );
+
+    // Where it stands, what is asking, and the one thing on the screen the
+    // gardener changes rather than reads. The bed names no container under it,
+    // because it holds one and naming both would say the same thing twice.
+    expect(screen.getByText(plantStandsIn(SPACE_NAME, null))).toBeTruthy();
+    expect(screen.getByText(ASKING_TODAY)).toBeTruthy();
+    expect(screen.getByText(HOW_MANY_OF_THEM)).toBeTruthy();
+    expect(screen.queryByText(NO_NAME_HEADING)).toBeNull();
+    expect(logged).toStrictEqual([]);
+  });
+});
+
+describe('what every plant in one bed needs to grow in', () => {
+  it('says the bed went where the identifier names no space', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: 'thirty_minutes' }),
+        <GARDEN_ROUTES_FOR_TESTS.SpaceSetupRoute {...settingUpABed(NO_SUCH_SPACE)} />,
+      ),
+    );
+
+    expect(screen.getByText(NO_SPACE_HEADING)).toBeTruthy();
+    expect(screen.getByText(NO_SPACE_SENTENCE)).toBeTruthy();
+    // The bar carries the heading the list would have carried, for the reason
+    // the purpose route gives: the bed that would have named it is what is gone.
+    expect(screen.getByText(WHAT_EACH_NEEDS)).toBeTruthy();
+
+    await pressTheWayBack(BACK_FROM_SETUP);
+
+    expect(leftFor).toStrictEqual([ONE_STEP_BACK]);
+    expect(logged).toContain(loggedLine(NO_SPACE_REASON));
+  });
+
+  it('draws the list where the bed is still there', async () => {
+    await render(
+      on(
+        seasonOf({ timeBudget: 'thirty_minutes' }),
+        <GARDEN_ROUTES_FOR_TESTS.SpaceSetupRoute {...settingUpABed(SPACE_ID)} />,
+      ),
+    );
+
+    // The bed names the bar and the list keeps its own heading, which is the
+    // whole of what moved off the space on 3 September 2026.
+    expect(screen.getByText(SPACE_NAME)).toBeTruthy();
+    expect(screen.getByText(WHAT_EACH_NEEDS)).toBeTruthy();
+    expect(screen.queryByText(NO_SPACE_HEADING)).toBeNull();
     expect(logged).toStrictEqual([]);
   });
 });

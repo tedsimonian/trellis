@@ -442,8 +442,7 @@ const INDEX_SPACES: readonly SpaceFixture[] = [
     containers: [{ id: 'border-ground', kind: 'ground', label: 'the border' }],
     // Nine plantings and not one planting of nine, because the card's own row
     // reads `Open ground · 9 plantings`: a border is sown a stretch at a time
-    // and each stretch is its own row in the schema. The drawing is unchanged
-    // either way, since a planting is drawn as the plants it stands for.
+    // and each stretch is its own row in the schema.
     plantings: BORDER_PLANTINGS,
   },
   {
@@ -462,9 +461,9 @@ const INDEX_SPACES: readonly SpaceFixture[] = [
     name: 'Side alley',
     containers: [{ id: 'alley-bags', kind: 'grow_bag', label: 'grow bags', quantity: 3 }],
     // `3 grow bags · empty until May`, which is the schema's own `planned`: a
-    // crop and a place chosen and nothing in the ground, so the drawing puts no
-    // plant in the bags. The planting still has to exist, because the row's
-    // `Next 4 May` is a job and a job is about a planting.
+    // crop and a place chosen and nothing in the ground. The planting still has
+    // to exist, because the row's `Next 4 May` is a job and a job is about a
+    // planting.
     plantings: [
       { id: 'alley-tomato', container: 'alley-bags', crop: TOMATO, quantity: 3, status: 'planned' },
     ],
@@ -868,10 +867,10 @@ export const HARNESS_ALLOTMENT_SEASON: Season = ALLOTMENT_FIXTURE.season;
 /**
  * How many beds the crowded garden holds.
  *
- * Twelve is the top of the rung that still draws every container a space has,
- * which is where the re-packing does all of its work: a thirteenth would send
- * the drawing to the shortlist instead and the picture would stop being about
- * how it packs. `scale.ts` states that rung and its reasoning.
+ * Twelve was the top of the rung that drew every container a space had, which is
+ * where the re-packing did all of its work. That rung set went with the drawings
+ * on 3 September 2026 and `scale.ts` says so; the count stays, because twelve
+ * containers is the length the plain list has to stay readable at.
  */
 const CROWDED_BEDS = 12;
 
@@ -896,19 +895,18 @@ const CROWDED_QUANTITY = 6;
 const CROWDED_CROPS = [RADISH, BASIL, TOMATO] as const;
 
 /**
- * A garden crowded enough to make the picture re-pack, and nothing else.
+ * One bed holding more plants than any other garden here, and nothing else.
  *
- * The captain settled on 14 August 2026 that a garden too big for the box
- * re-packs into more, smaller columns rather than growing the box taller. No
- * space in any garden above can show it: the allotment holds fourteen
- * containers and three of them ask, so the drawing shortlists to those three and
- * draws them at full size. This is the one garden in the repository that puts
- * every container it has into one fixed box, which is what the re-packing is
- * for.
+ * It was the one garden in the repository that put every container a space had
+ * into one fixed box, which is what the re-packing the captain settled on
+ * 14 August 2026 was measured on; that box went with the drawings on 3 September
+ * 2026. It stays because the question it asks is a plainer one now: a space of
+ * twelve beds is the length the plain list has to stay readable at, and no other
+ * garden here reaches it.
  *
  * It is a fourth garden rather than an eighth space of the index, deliberately.
  * Adding a space there would move the index's own counts and the sentence under
- * them, and those are the picture the design system is compared against.
+ * them, and those are what the design system is compared against.
  */
 const CROWDED_SPACES = ((): Spaces => [
   gardenSpaceOf({

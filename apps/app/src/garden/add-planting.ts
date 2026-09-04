@@ -255,7 +255,7 @@ export interface NewPlantingInput {
  * the ground the chosen container offers and the crop's own published standing
  * spacing, and the share it takes is this plant beside whatever else stands in
  * that container and whatever else is arriving with it. The count is still
- * corrected afterwards on the space, with the stepper under the plot.
+ * corrected afterwards on the plant's own screen, with the counted field.
  *
  * How it is started is the gardener's own answer where they were asked one, and
  * the reading `sourceForPick` has always made where nothing asked. Both flows

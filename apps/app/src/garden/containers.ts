@@ -191,8 +191,8 @@ export function containerList(space: GardenSpace, units: UnitPreferences): Conta
  * group is resting, because it is what the product is doing about the container
  * and it is true whether or not anything is growing in it; a group being tended
  * says nothing is growing in it where nothing is. A container that already holds
- * plants and is being tended says nothing about them here, because the picture
- * above the list already draws them and the row is about the container.
+ * plants and is being tended says nothing about them here, because the bed's own
+ * plant list already names them and the row is about the container.
  *
  * @param space - The space that holds it.
  * @param container - The container.

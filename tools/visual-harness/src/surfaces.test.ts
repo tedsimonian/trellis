@@ -72,18 +72,19 @@ const ALL_DRAWN = DRAWN_SOURCES.map((path) => readFileSync(join(REPO_ROOT, path)
 );
 
 /**
- * The surfaces whose line the product composes at run time, which no file holds.
+ * The set of exemptions is empty, and it is stated rather than removed.
  *
- * One, and it is named rather than detected: the allotment's quiet panel is
- * headed with a count, and `countWord` hands back a numeral above nine, so the
- * heading reads "11 containers are fine" and the file it comes from holds the
- * template. A search cannot see that, and guessing from whether a line carries a
- * digit would exempt any line that ever mentions a number.
+ * There was one until 3 September 2026: the allotment's quiet panel was headed
+ * with a count, `countWord` hands back a numeral above nine, so the heading read
+ * "11 containers are fine" and only the template behind it was in a file. The
+ * captain's playtest of that day took the drawing off the Garden tab and the
+ * folded panels went with it, so every surface is now recognised by a line one
+ * of the files above holds whole.
  *
  * Adding to this set is how the check gets quietly disabled, so add to it only
  * for a line the product really assembles, and say which words it assembles.
  */
-const COMPOSED_AT_RUN_TIME = new Set(['garden-allotment']);
+const COMPOSED_AT_RUN_TIME = new Set<string>();
 
 describe('APP_SURFACES', () => {
   it.each(
@@ -181,22 +182,12 @@ describe('the job on the stage', () => {
  * `garden-allotment-quiets` is why this exists. Photographed at the head it was
  * byte for byte the picture of `garden-allotment` beside it, in both palettes,
  * so the surface reported on a disclosure it never held and the comparison
- * counted the same drift twice.
+ * counted the same drift twice. Both of those surfaces went with the folded
+ * panel on 3 September 2026, so nothing names a sentence today and the rule is
+ * kept for the next surface that does: the two cases that named that panel are
+ * gone and the sweep below is what stands in their place.
  */
 describe('the scroll before the shutter', () => {
-  it('starts the allotment picture at the panel the surface is about', () => {
-    const surface = surfaceCalled('garden-allotment-quiets');
-
-    expect(surface.scrolledTo).toEqual({ headOf: '11 containers are fine' });
-  });
-
-  it('starts it at a control the run pressed, so the words are known to be there', () => {
-    const surface = surfaceCalled('garden-allotment-quiets');
-    const scrolledTo = surface.scrolledTo;
-
-    expect(typeof scrolledTo === 'object' && surface.steps.includes(scrolledTo.headOf)).toBe(true);
-  });
-
   it('names a sentence the run has already proved is on the screen, on every surface', () => {
     const guessed = APP_SURFACES.filter((surface) => {
       const scrolledTo = surface.scrolledTo;
@@ -218,11 +209,7 @@ describe('the scroll before the shutter', () => {
   it('photographs everything else at the head, which is where the prototype is drawn', () => {
     const scrolled = APP_SURFACES.filter((surface) => surface.scrolledTo !== undefined);
 
-    expect(scrolled.map((surface) => surface.name)).toEqual([
-      'garden-index-foot',
-      'garden-allotment-quiets',
-      'garden-foot',
-    ]);
+    expect(scrolled.map((surface) => surface.name)).toEqual(['garden-index-foot', 'garden-foot']);
   });
 });
 

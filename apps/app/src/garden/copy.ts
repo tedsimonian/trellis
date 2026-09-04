@@ -17,8 +17,6 @@ import {
   hoursPhrase,
 } from '../onboarding/copy';
 import type { GroupState } from './group';
-import type { PlantTally } from './planting';
-import type { PlotScene } from './plot';
 
 /**
  * Every sentence the Garden tab writes, in one file, and the one surface drawn
@@ -147,14 +145,34 @@ export const AT_THE_INDEX = 'Index';
 /** The word in the pill that steps back up from a space to that index. */
 export const UP_TO_GARDEN = 'Garden';
 
-/** The heading over a drawing that has become a shortlist of what is asking. */
+/**
+ * The heading over the jobs open on one plant.
+ *
+ * The design system's own label, which headed the shortlisted drawing on a space
+ * until 3 September 2026. With the drawing gone it heads the one list it is
+ * still true of, which is what a plant's own screen is asking for today: the
+ * words are the same claim about the same jobs, read one level down.
+ */
 export const ASKING_TODAY = 'Asking today';
+
+/**
+ * What a plant's own screen says where nothing is open on it.
+ *
+ * Said rather than left blank, because a heading over nothing reads as a screen
+ * that failed to load, and a gardener who tapped a plant to find out how it is
+ * doing has been answered: it is fine, and there is nothing to go out for.
+ *
+ * An extension. The design system draws no screen for one plant, so every string
+ * on it is one; see
+ * `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
+ */
+export const NOTHING_ASKING_FOR_THIS_PLANT = 'Nothing is asking for this one today.';
 
 /**
  * What opens the flow that adds a space, on both surfaces that offer it.
  *
- * The last card in the row under the plot, and the outlined control at the foot
- * of the garden index. One string, because it is one job: the two are told
+ * The last card in the switcher row, and the outlined control at the foot of the
+ * garden index. One string, because it is one job: the two are told
  * apart by where they are drawn rather than by how they read, which is the same
  * reading `ADD_A_PLANT` below is written against.
  */
@@ -334,30 +352,6 @@ export const NO_PURPOSE_SENTENCE =
   'Nobody has told me yet, so there is no answer on this screen to change. Everything in the bed itself is as you left it.';
 
 /**
- * What a screen reader says of a group chip, which states no destination itself.
- *
- * **An extension to the design system, marked as one.** It is the same shape as
- * the purpose row's hint above, which is the only other chevron-less control in
- * this tab that opens something: the verb, then the answer being changed. The
- * system writes no hint for a chip because no card draws a chip that is a
- * control on a garden. See `docs/design-requests/2026-08-13-counted-groups.md`.
- */
-export const CHANGE_HOW_MANY_THERE_ARE = 'Change how many there are';
-
-/**
- * What pressing the scrim over the group count does.
- *
- * **An extension to the design system, marked as one.** The system states the
- * scrim and states that this sheet carries no close control, and it publishes no
- * name for the scrim, so a screen reader announced the only way off the sheet as
- * an unnamed button. This wording is the act rather than the shape: the sheet
- * has no confirm either, because each press of the counted field is already the
- * change, so leaving it keeps what it says rather than discarding anything. See
- * `docs/design-requests/2026-08-22-naming-the-scrim.md`.
- */
-export const CLOSE_AND_KEEP_THE_COUNT = 'Close and keep the count';
-
-/**
  * What each target of the counted field does, for a screen reader.
  *
  * **Two extensions to the design system, marked as such.** The counting panel on
@@ -389,6 +383,12 @@ export const BACK_FROM_SUN = 'Back';
 
 /** The same, off one of the four bands a container's own answer is given in. */
 export const BACK_FROM_CONTAINER_ANSWER = 'Back';
+
+/** The same, off the screen one plant opens. */
+export const BACK_FROM_PLANT = 'Back';
+
+/** The same, off the screen the setup control and the settings row both open. */
+export const BACK_FROM_SETUP = 'Back';
 
 /** The two groups the garden index sorts its spaces into. */
 export const NEEDS_YOU_TODAY = 'Needs you today';
@@ -510,10 +510,10 @@ const SUN_UNIT = 'h sun';
  * whole screen down with them, which is finding 12 of the fifth walkthrough and
  * finding 7 of the fourth. Captain's decision, 20 August 2026.
  *
- * What is in it is the fact that goes, because it is the one the drawing under
- * this bar already answers, and because it is the only one of the four with
- * somewhere else to be said in words: `SpaceView.containers` states it over the
- * block that names every container. The other three are nowhere else at all.
+ * What is in it is the fact that goes, because it is the only one of the four
+ * with somewhere else to be said in words: `SpaceView.containers` states it over
+ * the block that names every container. The other three are nowhere else at
+ * all.
  *
  * **The aspect is here because it is nowhere else.** `garden-plot.html` takes
  * the words out of the drawing and says where they go instead: "The space's own
@@ -534,160 +534,60 @@ export function spaceMeta(exposure: string, aspect: string | null, sunHours: num
 }
 
 /**
- * The line under the drawing that says which container this is, and what is in it.
+ * The heading over the list of plants on an opened space.
  *
- * The name is unconditional. `containers.label` is what the gardener called the
- * thing rather than something the product generated, so hiding it hides
- * something they wrote, and a bed is called Bed one whether it holds two plants
- * or twenty. The count is the half that waits for the counting threshold,
- * because a count beside four visible plants is the picture arguing with itself.
- * Captain's decision, 2026-08-12.
+ * An extension, marked as one. It headed the panel a shortlisted space folded
+ * its chips into until 3 September 2026, when the chips, the fold and the
+ * drawing over them all went; the words are unchanged, because the question they
+ * ask is the one the list under them answers and it is now asked on every bed
+ * rather than on the largest ones.
  *
- * @param label - The container's own name, or null where this is not the first
- *        of the several containers one record stands for.
- * @param tally - What is in it, once there are too many plants to count by eye,
- *        or null below that.
- * @returns The caption, or null where the container has nothing to say.
- */
-export function containerCaption(label: string | null, tally: string | null): string | null {
-  if (label === null) return tally;
-  return tally === null ? label : `${label}${CAPTION_JOINER}${tally}`;
-}
-
-/**
- * What the picture says when it could not fit everything at a readable size.
+ * It names what is under it rather than counting anything, which is the whole of
+ * why it survived the chips: a count beside a list a gardener can see the whole
+ * of is the crowding this tab was made to remove.
  *
- * The design system's own rule for a scene at the plant-size floor: it stops
- * shrinking, draws as many containers as fit, and says how many it left out
- * underneath, in real type. Without the sentence the picture would be reporting
- * a garden it is not showing, which is worse than being one line longer.
- *
- * It counts and never apologises, and it says *more* because the containers it
- * names are the ones beyond those already drawn above it.
- *
- * @param count - How many containers the picture could not fit.
- * @returns The line, or null where the picture holds everything it meant to.
- */
-export function notInThePicture(count: number): string | null {
-  if (count <= 0) return null;
-  const containers = count === 1 ? 'container is' : 'containers are';
-  return `${countWordCapitalised(count)} more ${containers} not in the picture.`;
-}
-
-/** One line under a drawing, with the thing it speaks for. */
-export interface SceneCaption {
-  readonly key: string;
-  readonly line: string;
-}
-
-/** What the line about a crowded picture is keyed on, which is the picture itself. */
-const CROWDED_CAPTION_KEY = 'not-in-the-picture';
-
-/**
- * Everything a drawing cannot carry, in the order it is read.
- *
- * One line per container the picture drew, in the order the picture draws them,
- * and then the one line about what it could not draw at all. That order is the
- * picture's own: a gardener reads down the captions against the scene above
- * them, and a sentence about what is missing belongs after the things that are
- * there rather than in front of them.
- *
- * @param scene - The geometry, already worked out.
- * @returns The lines, each with a stable key.
- */
-export function sceneCaptions(scene: PlotScene): readonly SceneCaption[] {
-  const drawn = scene.containers.flatMap((container) => {
-    const line = containerCaption(container.label, container.tally);
-    return line === null ? [] : [{ key: container.key, line }];
-  });
-  const crowded = notInThePicture(scene.notDrawn);
-  return crowded === null ? drawn : [...drawn, { key: CROWDED_CAPTION_KEY, line: crowded }];
-}
-
-/**
- * What a space holds and how much of it is asking for something.
- *
- * Only drawn where the scene has stopped drawing all of them, which is the one
- * place the gardener needs to be told that what they are looking at is a
- * shortlist rather than the whole garden.
- *
- * @param containers - What the space holds, already named by kind.
- * @param asking - How many of them want something.
- * @returns The line under the space's name.
- */
-export function shortlistMeta(containers: string, asking: number): string {
-  return `${sentenceCase(containers)} · ${String(asking)} asking`;
-}
-
-/**
- * How many of a space's containers the drawing is showing, of how many it has.
- *
- * The one count on this surface, and it counts the picture rather than the
- * gardener: it says the drawing is a shortlist. Nothing here counts something
- * anybody could be blamed for.
- *
- * @param asking - How many containers are drawn.
- * @param containers - How many the space has.
- * @returns The figure at the end of the heading row.
- */
-export function askingOfAll(asking: number, containers: number): string {
-  return `${String(asking)} of ${String(containers)}`;
-}
-
-/**
- * The heading on the panel that holds the containers with nothing to do in them.
- *
- * @param count - How many are in it.
- * @returns The heading.
- */
-export function quietContainersHeading(count: number): string {
-  const containers = count === 1 ? 'container is' : 'containers are';
-  return `${countWord(count)} ${containers} fine`;
-}
-
-/**
- * The heading on the panel a shortlisted space folds its chips into.
- *
- * An extension, marked as one: `garden-scale.html` draws no chip row at all on
- * this rung and so publishes no words for one folded. The heading names what
- * opening it gives rather than counting anything, because the sentence under it
- * is the space's own summary and already carries every count there is.
- *
- * Staged in `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`.
+ * Staged in `docs/design-requests/2026-08-25-nothing-a-gardener-builds-is-capped.md`
+ * and again in `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
  */
 export const WHAT_IS_GROWING_HERE = 'What is growing here';
 
 /**
- * The heading on the panel holding the containers the picture could not fit.
+ * What a screen reader says of a plant row, which states no destination itself.
  *
- * An extension, marked as one, and staged with the one above. The picture's own
- * caption already counts them, so this names them instead of counting them
- * again.
+ * **An extension to the design system, marked as one.** The row carries no
+ * chevron, because `garden-scale.html` draws none on the index row this is the
+ * same component as, so the press is the only mark there is and a screen reader
+ * has nothing else to read. It is the shape every other hint on this tab takes,
+ * which is the verb and then what is behind the row.
+ *
+ * Staged in `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
  */
-export const THE_ONES_NOT_IN_THE_PICTURE = 'The ones not in the picture';
+export const SEE_HOW_THIS_PLANT_IS_DOING = 'See how this plant is doing';
 
 /**
- * What that panel says under its heading.
+ * Where one plant stands, as the line under its own screen's title.
  *
- * It says whose limit it was. A gardener who reads that three containers are
- * not in the picture has been told something about their bed unless the screen
- * says otherwise, and it is the frame that ran out of room rather than the
- * garden that ran out of sense.
- */
-export const THE_BOX_RAN_OUT_OF_ROOM =
-  'The picture ran out of room for them, not the bed. Every one of them is here.';
-
-/** What the panel says under that heading, when nothing in it has a date. */
-export const NOTHING_TO_DO_IN_ANY = 'Nothing to do in any of them.';
-
-/**
- * The same, where one of them does have a date.
+ * The bed always, and the thing in it only where the bed holds more than one,
+ * which is what `containerNameUnder` already decides: a bed of one record is the
+ * container, so naming both would say the same thing twice.
  *
- * @param day - The soonest date, in words.
- * @returns The sentence.
+ * The bed is named even though the gardener arrived from it, because a pushed
+ * screen has to stand on its own: the bar over it carries the plant, and a
+ * gardener who left the app on this screen and came back to it has nothing else
+ * to tell them which of four beds they are looking into.
+ *
+ * The same joiner and the same order as the line under a space's own name, which
+ * is the widest fact first and the narrowest last.
+ *
+ * An extension, staged with the rest of the plant screen in
+ * `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
+ *
+ * @param spaceName - What the gardener calls the bed.
+ * @param container - What they call the thing in it, or null where the bed holds one.
+ * @returns The line.
  */
-export function soonestLine(day: string): string {
-  return `Nothing to do in any of them. The soonest is on ${day}.`;
+export function plantStandsIn(spaceName: string, container: string | null): string {
+  return container === null ? spaceName : [spaceName, container].join(CAPTION_JOINER);
 }
 
 /**
@@ -850,27 +750,87 @@ export const MARK_THEM_OFF = 'You can mark them off as you get hold of them.';
 export const NOTHING_OUTSTANDING = 'Everything these plants need is already here.';
 
 /**
+ * The one control that leads to setting a space up.
+ *
+ * The captain's own words, of 3 September 2026: "If you need the user to set up
+ * things then just have simple CTA's that will say let's go to setup instead of
+ * showing a huge list of things that they need to do". So the space says there
+ * is something to do and the screen behind this says what, which is the same
+ * split every other row in that block already keeps.
+ *
+ * An extension. The design system draws the list and publishes no control that
+ * leads to it; see `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
+ */
+export const LETS_GO_TO_SETUP = "Let's go to setup";
+
+/**
+ * What sits under that control, saying setting the bed up is not finished.
+ *
+ * It carries no number, which is firstmate's decision of 4 September 2026. It
+ * carried one until then and no noun could hold it: the figure is of plantings,
+ * so `plant` was false about what was being counted, and `group` is this
+ * repository's own word for what a tap acts on rather than a gardener's. The way
+ * out is the captain's own instruction of 3 September 2026, which asked for a
+ * simple call to action rather than a list, and the screen this opens states the
+ * whole of it one press later, so a beginner loses nothing by reading the figure
+ * there instead of here.
+ *
+ * An extension, staged in the same request as the control above.
+ */
+export const STILL_TO_SET_UP = 'Setting this bed up is not finished.';
+
+/**
+ * The row on a bed's own settings that opens the same screen the control does.
+ *
+ * The control above is absent once nothing is outstanding, and what it led to is
+ * every curated spacing, fill, material and citation figure the list draws, so
+ * without this row one press on the last card would take away the way back to
+ * all of it. This row is drawn at every count instead, because it is about the
+ * record rather than about work that is owed.
+ *
+ * The words are the promise `setup.ts` has made since the control was built, so
+ * the door and the sentence describing it are one wording.
+ *
+ * An extension, staged in the same request as the control above.
+ */
+export const WHAT_THE_PLANTS_STAND_IN = 'What the plants are standing in';
+
+/**
+ * Under it: what a gardener does on the screen it opens.
+ *
+ * The acts named, which is the shape the containers row above it already takes,
+ * and both of them rather than one: the screen states what each plant is
+ * standing in and it is where the have-or-need marks are answered.
+ *
+ * An extension, staged with the row above.
+ */
+export const READ_IT_OR_MARK_IT_OFF = 'Read the spacing and the fill, or mark off what you have';
+
+/**
  * What a crop the gardener has chosen and not yet put in is called.
  *
- * The one phrase this state needs, written once and read by the chip, by the
- * container caption and by the carousel card, because three spellings of one
+ * The one phrase this state needs, written once, because three spellings of one
  * fact is how a screen starts contradicting itself. Built from the verb the
  * design system already publishes on the control that plants a crop.
+ *
+ * It was read by the chip, by the caption a container drew under the scene and
+ * by the line on a switcher card until 3 September 2026. The captain's playtest
+ * of that day took both of those away, so the chip's own three words are the
+ * whole of it and `plantChip` is the one reader left.
  */
 const TO_PLANT = 'to plant';
 
 /**
- * What a container's caption calls a crop that is chosen and not yet in.
+ * What a plant that is chosen and not yet in is called.
  *
- * The caption is a count and a name, so the state has to travel on the name, and
- * they are the same three words the chip uses: a gardener reading "40 radish to
- * plant" under the picture and "Radish to plant" beside it is reading one fact
- * twice rather than two facts.
+ * The state travels on the name rather than on a count, which is what the
+ * caption under the drawn container needed and what the row still needs: a
+ * count is a claim about a bed nobody has touched yet.
  *
  * @param cropName - The crop's own name.
- * @returns The name the caption counts.
+ * @returns The name the label states.
  */
-export function tallyPlanned(cropName: string): string {
+function tallyPlanned(cropName: string): string {
   return `${cropName} ${TO_PLANT}`;
 }
 
@@ -923,22 +883,23 @@ export const PAST_ITS_SOWING_WINDOW = 'Past its sowing window';
 const PAST_ITS_SOWING_WINDOW_CLAUSE = PAST_ITS_SOWING_WINDOW.toLowerCase();
 
 /**
- * What the chip calls a plant the drawing has drained and the status has not
- * named an ending for.
+ * What the chip calls a plant whose growth stage has drained and whose status
+ * has not named an ending.
  *
  * **The design system's own word, not one coined here.**
  * `garden-plant-glyphs.html` gives this state a column of its own in the glyph
  * library, headed `Spent` and glossed "Finished or lost. Same shape, drained of
  * colour", and then a section headed "Spent, which is not a failure state". So
- * the word names exactly the shape the picture beside the chip is drawing, which
- * is the whole point: a gardener reading a drained plant and the word under it
- * is reading one fact twice rather than two facts.
+ * the word names exactly the shape that card draws for this state, which is the
+ * whole point: taking the system's own word for it is what stops the product
+ * coining a second one.
  *
  * It is the honest word here and `finished` is not, for the reason that card
  * gives. Drained means finished **or** lost, and the two are drawn identically
  * on purpose; where the status says which, the chip says which and this state is
  * never reached. Where it does not, claiming a harvest was taken would be the
- * interface inventing the half of the fact the drawing deliberately withholds.
+ * interface inventing the half of the fact a drained stage deliberately
+ * withholds.
  *
  * It measures 5 characters against `renderRule.kickerMaxChars`, which is what
  * the card holds all of its labels to, and `copy.test.ts` measures it against
@@ -975,7 +936,8 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
 };
 
 /**
- * What a plant is, in the chip under the picture.
+ * What a plant is, on its own row in the space's plant list and on the chip row
+ * the screen that has just added a plant draws.
  *
  * Seven forms, and which one is drawn is a fact about the bed rather than a
  * choice. A crop and a count once it is up. A crop and the word sown while it is
@@ -995,10 +957,10 @@ const INSTEAD_OF_A_COUNT: Readonly<Record<GroupState, string | null>> = {
  * refusal instead, because a gardener meeting that label at onboarding and again
  * on their own bed is reading one fact twice rather than two facts.
  *
- * **The fourth is the one the picture was already making.** A plant whose growth
- * stage has reached senescence or dormancy is drawn drained, and the chip beside
- * it counted it as one that was up until 2026-08-22. It carries the glyph card's
- * own word for the shape being drawn.
+ * **The fourth is the one the drawing was already making.** A plant whose growth
+ * stage has reached senescence or dormancy read as one that was up until
+ * 2026-08-22, beside a drawing of it drained. It carries the glyph card's own
+ * word for that state.
  *
  * @param cropName - The crop's own name.
  * @param count - How many plants of it there are.
@@ -1042,65 +1004,15 @@ export function batchChip(chip: string, sownOn: string | undefined, ordinal: num
 }
 
 /**
- * What a whole space holds, on the card that stands for it in the switcher.
- *
- * The switcher's card is the only reader. The opened space drew this same
- * sentence between its chips and its card until 2026-08-14, and the captain's
- * decision of that date dropped it there: no card in the bundle draws it, and
- * the chips above it already state the same two counts. A card in the switcher
- * carries no chips, so the counts are new there and the line stays. See
- * `data/decisions/2026-08-14-space-summary-line.md`.
- *
- * It is a sentence, so it opens with a capital: every count comes from
- * `countWord` and all of those are lower case, which had this card reading "four
- * plants in two containers." until 2026-08-20.
- *
- * A space with nothing in the ground states only what is waiting, because "no
- * plants in one container" was what the card said about a garden the gardener
- * had just chosen three crops for.
- *
- * The three forms below are the second, third and fourth of the four
- * `garden-planned-planting.html` states, and that card names this the one
- * surface that states them: the opened space carries chips, which say the same
- * two counts, and a sentence over them would be the screen saying one thing
- * twice.
- *
- * @param tally - What is in the ground and what is still to go in.
- * @param containers - How many containers they are in.
- * @returns The sentence.
- */
-export function spaceSummary(tally: PlantTally, containers: number): string {
-  if (tally.planted === 0) return `${plantsWord(tally.planned, true)} ${TO_PLANT}.`;
-  const held = `${plantsWord(tally.planted, true)} in ${containersWord(containers)}`;
-  if (tally.planned === 0) return `${held}.`;
-  return `${held}, and ${countWord(tally.planned)} more ${TO_PLANT}.`;
-}
-
-/**
- * A count of plants, with the noun agreeing with it.
- *
- * @param plants - How many.
- * @param opening - True where the count opens a sentence and takes the capital.
- * @returns The words.
- */
-function plantsWord(plants: number, opening = false): string {
-  const count = opening ? countWordCapitalised(plants) : countWord(plants);
-  return `${count} ${plants === 1 ? 'plant' : 'plants'}`;
-}
-
-/** A count of containers, with the noun agreeing with it. */
-function containersWord(containers: number): string {
-  return `${countWord(containers)} ${containers === 1 ? 'container' : 'containers'}`;
-}
-
-/**
  * The heading on a space with no plantings on it at all.
  *
  * The first of the four forms `garden-planned-planting.html` states, and the
  * only one that is a heading. It is a statement about plantings and never about
  * what has germinated: drawing it whenever nothing was in the ground told every
- * gardener their bed was empty on the day setting up ended. See `spaceSummary`
- * for the other three.
+ * gardener their bed was empty on the day setting up ended. The other three were
+ * the switcher card's own line and went with the drawing on 3 September 2026,
+ * because a card in a plain list has the space's name and its facts on it and a
+ * sentence counting the same plants twice is the crowding the captain refused.
  */
 export const NOTHING_PLANTED = 'Nothing is in it yet';
 
@@ -1111,9 +1023,14 @@ export const NOTHING_PLANTED = 'Nothing is in it yet';
  * already the right shape, and the only thing missing is a plant. So this states
  * the position and never apologises, and there is no illustration of a place
  * above a place.
+ *
+ * One word of it moved on 3 September 2026 and the shape did not: the card
+ * writes `The bed is drawn before anything is in it`, which was a claim about
+ * the scene over it, and there is no scene now. Staged in
+ * `docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md`.
  */
 export const NOTHING_PLANTED_SENTENCE =
-  'The bed is drawn before anything is in it. The first thing you plant goes here.';
+  'The bed is here before anything is in it. The first thing you plant goes here.';
 
 /**
  * A depth or a volume floor, as the closed line states it.

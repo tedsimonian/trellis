@@ -2,7 +2,6 @@ import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import type { ReadinessMark } from '@trellis/domain';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg from 'react-native-svg';
 
 import {
   HAVE_IT,
@@ -25,7 +24,6 @@ import { textStyle, useScheme, useThemed } from '../../theme';
 import { CountedLine, DisclosureButton } from '../controls';
 import { CheckIcon } from '../icons';
 import { Pressable } from '../pressable';
-import { PlantGlyph } from './plant-glyph';
 
 /**
  * What each plant needs to grow in, one card per plant.
@@ -51,9 +49,6 @@ import { PlantGlyph } from './plant-glyph';
  * them, because a missing block reads as a card that failed to load and the
  * honest statement is that nobody has curated the figure yet.
  */
-
-/** The box the glyph beside a crop's name is drawn in. */
-const GLYPH_BOX = tokens.icon.size.lg;
 
 /**
  * The gap between the mark's shape and its word.
@@ -236,17 +231,6 @@ function SpecCard({
   return (
     <View style={styles.card}>
       <View style={styles.head}>
-        <Svg height={GLYPH_BOX} width={GLYPH_BOX}>
-          <PlantGlyph
-            archetype={spec.archetype}
-            cropPart={spec.cropPart}
-            leaf={spec.leaf}
-            size={GLYPH_BOX}
-            stage="ready"
-            x={0}
-            y={0}
-          />
-        </Svg>
         <View style={styles.headBody}>
           <Text style={styles.name}>{spec.cropName}</Text>
           <Text style={styles.summary}>{spec.summary}</Text>

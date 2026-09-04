@@ -49,16 +49,6 @@ import { tokens } from '@trellis/design-tokens';
 export type WidthBand = 'narrow' | 'medium' | 'wide';
 
 /**
- * What a drawn scene is inset by, each side, in dp.
- *
- * A picture of a place is the widest thing on a screen, so it spends a step of
- * the spacing scale where prose spends a gutter. It is stated here rather than
- * in `ui/garden/plot-scene.tsx` because it is half of the scene's own width and
- * the width is what this module answers.
- */
-const SCENE_INSET = tokens.space.sm;
-
-/**
  * Which band a window of this width sits in.
  *
  * @param width - The window's width in dp, from `useWindowDimensions`.
@@ -156,25 +146,4 @@ export function gutterWidth(width: number): number {
  */
 export function proseMeasure(container: number): number {
   return Math.min(container, tokens.layout.proseMeasureMax);
-}
-
-/**
- * How wide a drawn scene is on a window of this width, in dp.
- *
- * The content region less `SCENE_INSET` each side, which is wider than the
- * container because a picture of a place is the widest thing on the screen. It
- * fills like everything else: `layout.drawnBoxMinWidth` at 388 is the width the
- * smallest plant glyph meets the 12dp type floor at, and it is a floor on the
- * plants rather than a cap on the box. Below it the scene stops shrinking them
- * and shortlists what it cannot draw, which `garden-scale.html` specifies.
- *
- * The scene's height is never a constant. It is this width through the scene's
- * own 348 by 230 coordinate space, at every width: 388 draws 256.44 tall, which
- * is what a 412dp phone already draws, and 603 draws 398.53.
- *
- * @param width - The window's width in dp.
- * @returns The scene's drawn width in dp.
- */
-export function sceneWidth(width: number): number {
-  return contentRegion(width) - SCENE_INSET * 2;
 }

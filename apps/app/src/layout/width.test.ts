@@ -1,7 +1,6 @@
 import { tokens } from '@trellis/design-tokens';
 import { describe, expect, it } from 'vitest';
 
-import { SCENE_ASPECT } from '../garden/plot';
 import {
   bandFor,
   containerWidth,
@@ -9,7 +8,6 @@ import {
   gutterWidth,
   proseMeasure,
   railBeside,
-  sceneWidth,
 } from './width';
 import {
   FLOOR,
@@ -174,41 +172,6 @@ describe('the prose measure', () => {
     const MEAN_ADVANCE = 7.4133;
     const spent = tokens.layout.maxMeasureChars * MEAN_ADVANCE;
     expect(tokens.layout.proseMeasureMax - spent).toBeLessThan(1);
-  });
-});
-
-describe('a drawn scene', () => {
-  it('fills the content region less its own inset, and grows past 388', () => {
-    expect(sceneWidth(UNFOLDED_PORTRAIT)).toBe(603);
-    expect(sceneWidth(REFERENCE_PHONE)).toBe(tokens.layout.drawnBoxMinWidth);
-  });
-
-  it('is as tall as its width makes it, and never a constant', () => {
-    // 348 by 230 is the scene's own coordinate space, so the height follows the
-    // width at every width. The reference phone is unchanged from what the
-    // product already draws.
-    expect(sceneWidth(REFERENCE_PHONE) / SCENE_ASPECT).toBeCloseTo(256.44, 2);
-    expect(sceneWidth(UNFOLDED_PORTRAIT) / SCENE_ASPECT).toBeCloseTo(398.53, 2);
-  });
-
-  it('sits under the plant floor on every screen narrower than the reference phone', () => {
-    // `layout.drawnBoxMinWidth` is a floor on how small a plant may be drawn
-    // rather than a cap on the box, so the box itself still follows the window.
-    // What happens under it is the shortlist `garden-scale.html` specifies.
-    expect(sceneWidth(FLOOR)).toBeLessThan(tokens.layout.drawnBoxMinWidth);
-    expect(sceneWidth(FLOOR)).toBe(336);
-  });
-
-  it('is wider than the container, because a picture is looked at rather than read', () => {
-    // Both are the same region less an inset each side, so the difference is
-    // twice what a gutter spends over `space.sm`, at every width the gutter is
-    // still whole at. Once the container has reached its floor it is the
-    // container that stands past the gutters and the scene keeps its own inset.
-    const OVER_THE_SCENE_INSET = (tokens.layout.screenGutter - tokens.space.sm) * 2;
-    for (const { window, container } of WIDTHS) {
-      if (container === tokens.layout.containerMin) continue;
-      expect(sceneWidth(window) - containerWidth(window)).toBe(OVER_THE_SCENE_INSET);
-    }
   });
 });
 

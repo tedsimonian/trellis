@@ -11,7 +11,7 @@ import {
 
 import { dayAndShortMonth } from '../day/calendar';
 import { drawnTextWidth } from '../layout/text-advance';
-import { needOf, needsByContainer, outranks, pressureRank, type Need } from './attention';
+import { needOf, outranks, pressureRank, type Need } from './attention';
 import {
   andList,
   cropsNotNamed,
@@ -19,14 +19,10 @@ import {
   nextOn,
   plantingsCounted,
   sentenceCase,
-  shortlistMeta,
   NOTHING_DATED,
   RESTING,
   TALLY_JOINER,
 } from './copy';
-import { plantsByContainer } from './planting';
-import { plotScene, type PlotScene } from './plot';
-import { containerRung } from './scale';
 
 /**
  * The garden index: one row per space, sorted by what needs you.
@@ -44,8 +40,6 @@ import { containerRung } from './scale';
 export interface SpaceRow {
   readonly spaceId: string;
   readonly name: string;
-  /** The space's own shape, drawn small at the head of the row. */
-  readonly scene: PlotScene;
   /** What is in it: how many containers, and which crops. */
   readonly meta: string;
   /** What it is asking for, or null where it is asking for nothing. */
@@ -58,8 +52,9 @@ export interface SpaceRow {
    * True where the gardener has rested the bed.
    *
    * It is a fact about the row rather than a third value of `need`, because the
-   * drawing reads it twice and for two different things: the word on the right,
-   * and the dashed boundary the thumbnail's own box takes.
+   * word on the right of a resting bed is what the bed is rather than what it
+   * wants, and a row that carried it as a need would sort a resting bed in among
+   * the beds that are asking.
    */
   readonly resting: boolean;
 }
@@ -100,17 +95,6 @@ export interface SpaceTasks {
   readonly tasks: readonly Task[];
 }
 
-/**
- * What a row's drawing leaves out, which is the ring and nothing else.
- *
- * A ring on a thumbnail would be a second claim about what the word on the right
- * of the row already says, in a hue small enough to be the only thing a gardener
- * saw of the picture. The plants are in it: `garden-scale.html` draws every one
- * of its own row thumbnails with something growing in it, and a picture of a
- * place with nothing in it says the place is empty.
- */
-const NOTHING_ASKING: ReadonlySet<string> = new Set();
-
 /** What is growing in a space, named rather than counted. */
 function cropsIn(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): readonly string[] {
   const named = new Set<string>();
@@ -138,35 +122,27 @@ function cropsIn(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>): re
 const NAMED_PLANTINGS_MAX = 3;
 
 /**
- * The drawing at the head of a row, in dp.
- *
- * `garden-scale.html` draws `.index .sp .thumb` 56 wide. The width is the
- * system's own and has no token, in the same way the window bar's track height
- * had none. `ui/garden/space-index.tsx` reads it from here rather than stating
- * it a second time, because it is now half of an arithmetic as well as a box:
- * what the drawing takes is width the line under the name does not get.
- */
-export const INDEX_THUMBNAIL_WIDTH = 56;
-
-/**
  * How wide the status pill is inside its own edge, in dp.
  *
  * `.index .sp .need` is `padding: 4px 10px`. The vertical half is the spacing
  * scale's 2xs step; the horizontal half falls between its xs and sm steps, so it
- * is stated rather than moved onto a step the system did not draw. The drawing
- * reads it from here for the same reason the thumbnail's width is here.
+ * is stated rather than moved onto a step the system did not draw. It is read
+ * from here rather than typed into the row, because the width the pill takes is
+ * width the line under the name does not get.
  */
 export const INDEX_PILL_PADDING_X = 10;
 
 /**
- * How many gaps stand between the three parts of a row.
+ * How many gaps stand between the parts of a row.
  *
- * The drawing, the words and whatever the row carries on its right are one row
- * with a single `gap` between its children, so there are two of them.
+ * One, from 3 September 2026, because a row is the words and whatever it carries
+ * on its right and there is nothing in front of them any more. It was two while
+ * the row opened with a drawing, and the width that drawing took is width the
+ * line under the name now gets.
  */
-const INDEX_ROW_GAPS = 2;
+const INDEX_ROW_GAPS = 1;
 
-/** The step the line under a space's name is drawn at, which the drawing takes too. */
+/** The step the line under a space's name is drawn at. */
 const META_STEP = 'bodyMedium';
 
 /**
@@ -189,16 +165,16 @@ function trailingWidth(need: Need | null, next: string | null): number {
 /**
  * How much room the line under a space's name has, in dp.
  *
- * The row less the drawing, the two gaps and whatever stands on its right. The
- * words are the one part of the row that gives: the drawing is a fixed box and
- * the pill never shrinks, so this is what is left.
+ * The row less its one gap and whatever stands on its right. The words are the
+ * part of the row that gives, because the pill never shrinks, so this is what is
+ * left.
  *
  * @param trackWidth - The container the index is drawn in, in dp.
  * @param trailing - How wide the thing on the row's right is, in dp.
  * @returns The room the line has, in dp.
  */
 function metaTrack(trackWidth: number, trailing: number): number {
-  return trackWidth - INDEX_THUMBNAIL_WIDTH - tokens.space.sm * INDEX_ROW_GAPS - trailing;
+  return trackWidth - tokens.space.sm * INDEX_ROW_GAPS - trailing;
 }
 
 /** One whole line, from the head of it and whichever tail is being tried. */
@@ -294,29 +270,19 @@ function tailFor(
  * mixture is called, and the one row that card draws it on is the allotment,
  * which holds beds, pots, trays and open ground at once.
  *
- * A space so big that its own screen has stopped drawing all of it says how much
- * of it is asking, and says it in the words that screen says it in: the card
- * draws `14 containers · 3 asking` on the allotment's index row and on the
- * allotment's own app bar, which is one sentence about one space rather than
- * two. It is only said where something really is asking, because a count on a
- * space that is perfectly fine is the crowding this screen exists to prevent.
+ * It said how much of a big space was asking until 3 September 2026, in the
+ * words the space's own screen said it in, and it does not now: that sentence
+ * was about a picture that had stopped drawing the whole bed, and with the
+ * picture gone there is nothing for it to be true of. What a space is asking for
+ * is the word on the right of the row, which is one statement rather than two.
  *
  * @param space - The space.
  * @param crops - The curated records, keyed by slug.
- * @param asking - How many of its containers want something today.
  * @param track - How much room the line has, in dp.
  * @returns The line under the space's name.
  */
-function metaOf(
-  space: GardenSpace,
-  crops: ReadonlyMap<string, CropRecord>,
-  asking: number,
-  track: number,
-): string {
+function metaOf(space: GardenSpace, crops: ReadonlyMap<string, CropRecord>, track: number): string {
   const held = containersNamed(uniformContainerKind(space.containers), containerCount(space));
-  if (asking > 0 && containerRung(containerCount(space)) === 'asking') {
-    return shortlistMeta(held, asking);
-  }
   const head = sentenceCase(held);
   const tail = tailFor(space, crops, head, track);
   return tail === null ? head : lineOf(head, tail);
@@ -357,18 +323,7 @@ function rowOf(
   return {
     spaceId: entry.space.id,
     name: entry.space.name,
-    scene: plotScene({
-      space: entry.space,
-      plants: plantsByContainer(entry.space, crops),
-      asking: NOTHING_ASKING,
-      drawnAs: 'thumbnail',
-    }),
-    meta: metaOf(
-      entry.space,
-      crops,
-      needsByContainer(entry.space, entry.tasks, at).size,
-      metaTrack(trackWidth, trailingWidth(need, next)),
-    ),
+    meta: metaOf(entry.space, crops, metaTrack(trackWidth, trailingWidth(need, next))),
     need,
     next,
     nextDate: resting ? null : nextDate,

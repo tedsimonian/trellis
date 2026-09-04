@@ -1,15 +1,23 @@
 import { tokens } from '@trellis/design-tokens';
+import { containersNamed } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { FROST_WORD } from '../day/copy';
 import { FROST_LOW_C, taskOf, type CandidateSpec } from '../day/season.test-helper';
-import { containerWidth } from '../layout/width';
-import { FLOOR, REFERENCE_TRACK, UNFOLDED_PORTRAIT } from '../layout/widths.test-helper';
-import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
 import { drawnTextWidth } from '../layout/text-advance';
-import { gardenIndex, INDEX_PILL_PADDING_X, INDEX_THUMBNAIL_WIDTH } from './rows';
+import { containerWidth } from '../layout/width';
+import { FLOOR, REFERENCE_TRACK } from '../layout/widths.test-helper';
+import { NOTHING_DATED } from './copy';
+import { cropOf, cropsOf, gardenSpaceOf } from './garden.test-helper';
+import { gardenIndex, INDEX_PILL_PADDING_X } from './rows';
 
-/** Enough curated crops to give a big space more names than a row will spell out. */
+/**
+ * Enough curated crops to give a space more names than a row will spell out.
+ *
+ * The last three are the long-named ones: a row steps down its ladder for width
+ * as well as for the cap, and since the drawing in front of the words went the
+ * short names fit the narrowest window this app supports.
+ */
 const MANY_CROPS = cropsOf([
   cropOf('radish', 'Radish', 'root'),
   cropOf('basil', 'Basil', 'herb'),
@@ -17,6 +25,9 @@ const MANY_CROPS = cropsOf([
   cropOf('lettuce', 'Lettuce', 'rosette'),
   cropOf('cabbage', 'Cabbage', 'brassica'),
   cropOf('cherry-tomato', 'Cherry tomato', 'vine'),
+  cropOf('cauliflower', 'Cauliflower', 'brassica'),
+  cropOf('watermelon', 'Watermelon', 'vine'),
+  cropOf('cantaloupe', 'Cantaloupe', 'vine'),
 ]);
 
 /**
@@ -43,7 +54,7 @@ function askingSpace(id: string, name: string, job: Omit<CandidateSpec, 'id' | '
 }
 
 /**
- * A space past the rung where its own screen stops drawing every container.
+ * A space of many containers, which is where the row counts rather than names.
  *
  * Beds with one pot among them, so it is the mixture the card's own allotment is
  * and takes the category word rather than a kind.
@@ -222,28 +233,6 @@ describe('gardenIndex', () => {
     expect(index.quiet[0]?.meta).toBe('Open ground · radish');
   });
 
-  it('draws every row, because a space is a place and a place has a shape', () => {
-    const space = gardenSpaceOf({
-      id: 'two-beds',
-      containers: [{ id: 'bed-one' }, { id: 'bed-two' }],
-      plantings: [{ id: 'planting', container: 'bed-one', crop: 'radish' }],
-    });
-    const row = gardenIndex([{ space, tasks: [] }], CROPS, AT, NOTHING_AHEAD, REFERENCE_TRACK)
-      .quiet[0];
-    expect(row?.scene.containers.map((container) => container.containerId)).toStrictEqual([
-      'bed-one',
-      'bed-two',
-    ]);
-    // What is growing in it is drawn with it, which is what every row thumbnail
-    // on `garden-scale.html` carries: a place drawn empty says the place is
-    // empty. No ring, though, because the word on the right of the row already
-    // says what the space wants.
-    expect(row?.scene.containers.flatMap((container) => container.glyphs).length).toBeGreaterThan(
-      0,
-    );
-    expect(row?.scene.containers.some((container) => container.asking)).toBe(false);
-  });
-
   it('counts the plantings once there are more of them than the row will name', () => {
     // `garden-scale.html` names up to three and counts beyond that: its longest
     // named tail is `2 beds · lettuce, radish, carrots`, and the one row holding
@@ -283,19 +272,17 @@ describe('gardenIndex', () => {
     expect(index.quiet[0]?.meta).toBe('1 bed · radish, basil, kale');
   });
 
-  it('says how much of a space is asking once its own screen has stopped drawing all of it', () => {
-    // Fourteen containers is past the rung where a space draws only what is
-    // asking, and the card writes the same `14 containers · 3 asking` on this
-    // row and on that space's own app bar.
-    const space = bigSpace(14);
-    const index = gardenIndex(
+  it('counts what a big space holds, whether or not it is asking for anything', () => {
+    // It said how much of such a space was asking until 3 September 2026, in the
+    // words that space's own screen said it in. That screen has stopped drawing
+    // a shortlist of what is asking, so there is nothing left for the tail to be
+    // true of, and what a space wants is the word on the right of the row.
+    const asking = gardenIndex(
       [
         {
-          space,
+          space: bigSpace(14),
           tasks: [
             taskOf({ id: 'a', from: '2027-04-14', to: '2027-04-18', planting: 'planting-0' }),
-            taskOf({ id: 'b', from: '2027-04-14', to: '2027-04-18', planting: 'planting-1' }),
-            taskOf({ id: 'c', from: '2027-04-14', to: '2027-04-18', planting: 'planting-2' }),
           ],
         },
       ],
@@ -304,20 +291,15 @@ describe('gardenIndex', () => {
       NOTHING_AHEAD,
       REFERENCE_TRACK,
     );
-    expect(index.asking[0]?.meta).toBe('14 containers · 3 asking');
-  });
-
-  it('counts the plantings instead where such a space is asking for nothing', () => {
-    // A count on a space that is perfectly fine is the crowding this screen
-    // exists to prevent, so `0 asking` is never written.
-    const index = gardenIndex(
+    const quiet = gardenIndex(
       [{ space: bigSpace(14), tasks: [] }],
       CROPS,
       AT,
       NOTHING_AHEAD,
       REFERENCE_TRACK,
     );
-    expect(index.quiet[0]?.meta).toBe('14 containers · 14 plantings');
+    expect(asking.asking[0]?.meta).toBe('14 containers · 14 plantings');
+    expect(quiet.quiet[0]?.meta).toBe('14 containers · 14 plantings');
   });
 
   it('says nothing under the rows when nothing is asking', () => {
@@ -374,42 +356,91 @@ function backBedsLate() {
   };
 }
 
-describe('a row too narrow for every crop in it', () => {
-  it('names what fits whole and counts the rest, rather than cutting a name in half', () => {
-    const index = gardenIndex([backBedsLate()], MANY_CROPS, AT, NOTHING_AHEAD, REFERENCE_TRACK);
-    expect(index.asking[0]?.meta).toBe('4 containers · lettuce and 2 more');
+/**
+ * The same four containers, planted with three crops no row could shorten.
+ *
+ * Back beds names every one of its own crops on the narrowest window this app
+ * supports now, because the drawing that used to stand in front of the words
+ * went on 3 September 2026 and took its width with it. So a row that steps down
+ * the ladder for width is a row with longer words in it, and these three are
+ * curated crops rather than made-up ones.
+ */
+function longNamedCrops() {
+  return gardenSpaceOf({
+    id: 'melon-beds',
+    name: 'Melon beds',
+    containers: [
+      { id: 'bed-one' },
+      { id: 'bed-two' },
+      { id: 'porch-pots', kind: 'pot', quantity: 2 },
+    ],
+    plantings: [
+      { id: 'bed-one-cauliflower', container: 'bed-one', crop: 'cauliflower' },
+      { id: 'bed-two-watermelon', container: 'bed-two', crop: 'watermelon' },
+      { id: 'porch-cantaloupe', container: 'porch-pots', crop: 'cantaloupe' },
+    ],
   });
+}
 
-  it('names every one of them once the window is wide enough to hold them', () => {
-    const wide = containerWidth(UNFOLDED_PORTRAIT);
-    const index = gardenIndex([backBedsLate()], MANY_CROPS, AT, NOTHING_AHEAD, wide);
+/**
+ * A row handed exactly the room its containers take, and no more.
+ *
+ * `countedTail` answers with nothing on a window narrower than any phone the
+ * design system draws, and from 3 September 2026 that is further off than it
+ * was: the narrowest window this app supports has room to count whatever is
+ * planted. So the bottom rung is reached by handing the row the width of its own
+ * head rather than by naming a phone, which is the head, the one gap and the
+ * widest thing the right of a quiet row ever carries.
+ */
+const ROOM_FOR_THE_CONTAINERS_ALONE =
+  drawnTextWidth(containersNamed(null, 4), 'bodyMedium') +
+  tokens.space.sm +
+  drawnTextWidth(NOTHING_DATED, 'counted');
+
+describe('a row too narrow for every crop in it', () => {
+  it('names every one of them where the row has the room', () => {
+    // The reference phone, which read `4 containers · lettuce and 2 more` until
+    // 3 September 2026: the width the drawing took is width these words get.
+    const index = gardenIndex([backBedsLate()], MANY_CROPS, AT, NOTHING_AHEAD, REFERENCE_TRACK);
     expect(index.asking[0]?.meta).toBe('4 containers · lettuce, radish, cherry tomato');
   });
 
-  it('drops to the count the ladder already had where not even one name fits', () => {
-    // The same space on the same phone, asking for nothing. A quiet row says
-    // when it will next want something instead of carrying a status pill, and
-    // `Nothing dated` is the widest thing that end of a row ever carries, so
-    // this row has 18dp less to say itself in than the one above.
+  it('names what fits whole and counts the rest, rather than cutting a name in half', () => {
+    // The narrowest window the app supports, which is where the row the captain
+    // settled this on now falls.
     const index = gardenIndex(
-      [{ space: backBeds(), tasks: [] }],
+      [backBedsLate()],
       MANY_CROPS,
       AT,
       NOTHING_AHEAD,
-      REFERENCE_TRACK,
+      containerWidth(FLOOR),
+    );
+    expect(index.asking[0]?.meta).toBe('4 containers · lettuce and 2 more');
+  });
+
+  it('drops to the count the ladder already had where not even one name fits', () => {
+    // Longer names on the same narrowest window, asking for nothing. A quiet row
+    // says when it will next want something instead of carrying a status pill,
+    // and `Nothing dated` is the widest thing that end of a row ever carries, so
+    // this row has less to say itself in than the one above.
+    const index = gardenIndex(
+      [{ space: longNamedCrops(), tasks: [] }],
+      MANY_CROPS,
+      AT,
+      NOTHING_AHEAD,
+      containerWidth(FLOOR),
     );
     expect(index.quiet[0]?.meta).toBe('4 containers · 3 plantings');
   });
 
   it('says what the containers are and stops, where even the count will not fit', () => {
-    // The narrowest window the app supports. It is still a row rather than a
-    // truncation, which is the whole of the rule.
+    // It is still a row rather than a truncation, which is the whole of the rule.
     const index = gardenIndex(
       [{ space: backBeds(), tasks: [] }],
       MANY_CROPS,
       AT,
       NOTHING_AHEAD,
-      containerWidth(FLOOR),
+      ROOM_FOR_THE_CONTAINERS_ALONE,
     );
     expect(index.quiet[0]?.meta).toBe('4 containers');
   });
@@ -417,11 +448,13 @@ describe('a row too narrow for every crop in it', () => {
   it('never truncates, so what it says is never wider than the row it says it on', () => {
     const index = gardenIndex([backBedsLate()], MANY_CROPS, AT, NOTHING_AHEAD, REFERENCE_TRACK);
     const line = index.asking[0]?.meta ?? '';
-    // The row less the drawing, its two gaps and the status pill, which is what
-    // `metaTrack` works out. Restated here rather than exported, because a test
-    // that called the same function would prove only that it agrees with itself.
+    // The row less its one gap and the status pill, which is what `metaTrack`
+    // works out. Restated here rather than exported, because a test that called
+    // the same function would prove only that it agrees with itself. It was the
+    // drawing and two gaps as well until 3 September 2026, and the width that
+    // drawing took is width these words now get.
     const pill = drawnTextWidth('Late', 'label') + INDEX_PILL_PADDING_X * 2;
-    const track = REFERENCE_TRACK - INDEX_THUMBNAIL_WIDTH - tokens.space.sm * 2 - pill;
+    const track = REFERENCE_TRACK - tokens.space.sm - pill;
     expect(drawnTextWidth(line, 'bodyMedium')).toBeLessThanOrEqual(track);
   });
 });

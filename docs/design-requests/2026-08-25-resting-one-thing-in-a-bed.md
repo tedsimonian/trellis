@@ -43,12 +43,12 @@ A heading naming only the second of two rows would have the destructive one spea
 
 ### What is still open here
 
-**How a resting container is drawn in the bed's own picture.**
+**How a resting container is said on the bed itself.**
 `garden-plot.html` draws containers and the plants standing in them, and it draws no resting container at all.
-Nothing in the app draws one differently today, so a bed with one group resting looks exactly like a bed with none.
-The row under the picture says it and the picture does not, which is the gap.
+It was the bed's own picture this was asked about until 3 September 2026, when the captain's playtest took the drawing off the Garden tab; the gap it names survived the drawing, because a bed with one group resting still reads exactly like a bed with none.
+What says it is the container's own settings row and nothing on the bed, which is the gap.
 
-The plot is also where the bed's own resting band is drawn, and that band already covers the whole bed, so the two would have to agree about a bed where some containers rest and some do not.
+The bed's own resting band is still drawn at the top of the space, and that band already covers the whole bed, so the two would have to agree about a bed where some containers rest and some do not.
 
 ## 2. The product resting a bed nobody has come back to
 

@@ -2,7 +2,7 @@ import { tokens } from '@trellis/design-tokens';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { containerWidth, railBeside, sceneWidth } from './width';
+import { containerWidth, railBeside } from './width';
 
 /**
  * The window's width, read the one way the design system allows.
@@ -37,19 +37,6 @@ export function useNavigationRail(): boolean {
  */
 export function useContainerWidth(): number {
   return containerWidth(useWindowDimensions().width);
-}
-
-/**
- * How wide a drawn scene is, in dp.
- *
- * Wider than the container, because a picture of a place spends `space.sm`
- * where prose spends a gutter. Its height follows from its width through the
- * scene's own coordinate space and is never set here.
- *
- * @returns The scene's drawn width in dp.
- */
-export function useSceneWidth(): number {
-  return sceneWidth(useWindowDimensions().width);
 }
 
 /**

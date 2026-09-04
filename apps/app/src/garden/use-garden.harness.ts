@@ -101,7 +101,7 @@ function plainFixture(which: HarnessGarden): { readonly garden: Garden; readonly
  *
  * @param units - The gardener's two unit settings, which every figure is written in.
  * @param which - Which fixture garden to stand on.
- * @returns The screen and the three ways to change it.
+ * @returns The screen and the four ways to change it.
  */
 /**
  * The season a fixture name stands for.
@@ -135,7 +135,6 @@ function harnessGardenFor(which: HarnessGarden): Garden {
 function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenHandle {
   const [openSpaceId, setOpenSpaceId] = useState<string | null>(null);
   const [atIndex, setAtIndex] = useState(false);
-  const [counting, setCounting] = useState<string | null>(null);
   const [finding, setFinding] = useState('');
 
   const trackWidth = useContainerWidth();
@@ -174,24 +173,6 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
     find: (typed: string) => {
       setFinding(typed);
     },
-    mark: () => {
-      // The fixture garden is a constant and the mark now lives on the planting
-      // in it, so a tap moves nothing. Each of the three mark states is
-      // photographed by the fixture that already states it, and a run never has
-      // to see one change; the same stub `count` below carries.
-    },
-    counting,
-    openCount: (plantingId: string) => {
-      setCounting(plantingId);
-    },
-    closeCount: () => {
-      setCounting(null);
-    },
-    count: () => {
-      // The fixture garden is a constant, so a press moves nothing. The counted
-      // field is photographed by opening it, and a run never has to see the
-      // number move; the same stub the season store's own stand-in carries.
-    },
     startAgain: () => {
       // The same stub, for the same reason: a resting bed is photographed by the
       // fixture that states one, and a run never has to see it wake up.
@@ -207,7 +188,7 @@ function useFixtureGarden(units: UnitPreferences, which: HarnessGarden): GardenH
  * app loaded, and nothing changes it while the app is running.
  *
  * @param units - The gardener's two unit settings, which every figure is written in.
- * @returns The screen and the three ways to change it.
+ * @returns The screen and the four ways to change it.
  */
 export function useGarden(units: UnitPreferences): GardenHandle {
   const asked = harnessGardenAsked();

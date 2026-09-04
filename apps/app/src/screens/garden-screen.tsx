@@ -3,7 +3,6 @@ import type { UnitPreferences } from '@trellis/domain';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { UP_TO_GARDEN } from '../garden/copy';
-import { groupNamed } from '../garden/group';
 import type { NameTarget } from '../garden/naming';
 import type { SpaceRung } from '../garden/scale';
 import type { GardenScreen as GardenScreenValue, SpaceView } from '../garden/screen';
@@ -11,12 +10,11 @@ import { useGarden, type GardenHandle } from '../garden/use-garden';
 import { useThemed } from '../theme';
 import { AppBar, UpPill } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
-import { useTabBottomInset } from '../ui/screen-edges';
-import { BackIcon } from '../ui/icons';
 import { SpaceCarousel } from '../ui/garden/space-carousel';
 import { SpaceIndex } from '../ui/garden/space-index';
-import { GroupCountSheet } from '../ui/garden/group-count-sheet';
 import { SpaceViewBody } from '../ui/garden/space-view';
+import { BackIcon } from '../ui/icons';
+import { useTabBottomInset } from '../ui/screen-edges';
 
 /**
  * The Garden tab: the gardener's own place, drawn.
@@ -40,10 +38,20 @@ import { SpaceViewBody } from '../ui/garden/space-view';
  * Every screen this tab can push, as one value.
  *
  * The tab and the space it opens hand on exactly the same set, so it is stated
- * once and passed on whole: two lists of the same five callbacks are two places
- * for the next one to be added to only one of them.
+ * once and passed on whole: two lists of the same callbacks are two places for
+ * the next one to be added to only one of them.
  */
 export interface GardenWaysOut {
+  /**
+   * What a row of the list of what is growing here opens.
+   *
+   * The plant, on a screen of its own. It is a route rather than a sheet over
+   * the bed, because what it answers is what this plant is and how it is doing
+   * rather than one figure: see `screens/plant-screen.tsx`.
+   */
+  readonly onOpenPlant: (spaceId: string, plantingId: string) => void;
+  /** What the one control that leads to setting a space up opens. */
+  readonly onOpenSetup: (spaceId: string) => void;
   /** What the purpose row in the block at the foot of a space opens. */
   readonly onOpenPurpose: (spaceId: string) => void;
   /** What a naming row in the same block opens. */
@@ -68,10 +76,10 @@ export interface GardenWaysOut {
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // The one block the tab is drawn in: the bar, the drawing, the words under
-    // it and the carousel all take the same left edge and the same width. The
-    // drawing is the one thing inside it that runs wider than the prose, and it
-    // takes its own inset rather than a gutter; see `plot-scene.tsx`.
+    // The one block the tab is drawn in: the bar, the list of plants, the two
+    // controls and the carousel all take the same left edge and the same width.
+    // Nothing on the tab reaches past the gutter any more; the drawn scene was
+    // the one thing that did, and it went on 3 September 2026.
     block: {
       flex: 1,
     },
@@ -101,65 +109,35 @@ function steppable(rung: SpaceRung): boolean {
 }
 
 /**
- * The counted field over one space, or nothing while none is open.
- *
- * Its own component rather than two more branches on the space, because what it
- * is deciding is a different question: the space asks which shape of the ladder
- * it is on, and this asks whether a group is being counted. Naming the second
- * question keeps each one legible on its own.
- *
- * The group is looked up again on every render rather than held, so a sheet left
- * open across a rebuilt garden closes itself instead of standing over a planting
- * the season no longer holds.
- *
- * @param props.space - The space the sheet is over, which is where the group is found.
- * @param props.garden - Which group is open, and what a press of the field does.
- */
-function CountedFieldSheet({
-  space,
-  garden,
-}: {
-  readonly space: SpaceView;
-  readonly garden: GardenHandle;
-}): React.JSX.Element | null {
-  const counted = garden.counting === null ? null : groupNamed(space.groups, garden.counting);
-  if (counted === null) return null;
-  return (
-    <GroupCountSheet
-      group={counted}
-      onCount={(plantingId, step) => {
-        garden.count(space.spaceId, plantingId, step);
-      }}
-      onDismiss={garden.closeCount}
-    />
-  );
-}
-
-/**
  * One space, with whatever way out of it the ladder gives.
  *
  * @param props.screen - The whole screen, for the rung and the carousel.
  * @param props.space - The space being looked at.
- * @param props.units - The gardener's two unit settings, which every figure is written in.
- * @param props.garden - The three ways the gardener can change any of it.
+ * @param props.garden - The ways the gardener can change any of it.
  * @param props.waysOut - Every screen this tab can push, carried as one value
- *        rather than as five props, because the tab and the space it opens hand
- *        on exactly the same set and two lists of them would drift apart.
+ *        rather than as one prop each, because the tab and the space it opens
+ *        hand on exactly the same set and two lists of them would drift apart.
  */
 function OpenSpace({
   screen,
   space,
-  units,
   garden,
   waysOut,
 }: {
   readonly screen: GardenScreenValue;
   readonly space: SpaceView;
-  readonly units: UnitPreferences;
   readonly garden: GardenHandle;
   readonly waysOut: GardenWaysOut;
 }): React.JSX.Element {
-  const { onOpenPurpose, onOpenName, onOpenSettings, onAddSpace, onAddPlanting } = waysOut;
+  const {
+    onOpenPlant,
+    onOpenSetup,
+    onOpenPurpose,
+    onOpenName,
+    onOpenSettings,
+    onAddSpace,
+    onAddPlanting,
+  } = waysOut;
   const styles = useThemed(THEMES);
   const tabInset = useTabBottomInset();
   return (
@@ -171,35 +149,36 @@ function OpenSpace({
               <UpPill glyph={BackIcon} label={UP_TO_GARDEN} onPress={garden.openIndex} />
             ) : null
           }
-          meta={space.shortlist ?? space.meta}
+          meta={space.meta}
           title={space.name}
           trailing={null}
         />
         <ScrollView>
           <SpaceViewBody
-            at={screen.at}
             onAddPlanting={() => {
               onAddPlanting(space.spaceId);
             }}
-            // The card names the plant and this names the bed it stands in,
-            // because the mark is written onto the planting in the gardener's
-            // own garden rather than into a store of this tab's own.
-            onMark={(plantingId, current) => {
-              garden.mark(space.spaceId, plantingId, current);
-            }}
-            onOpenGroup={garden.openCount}
             onOpenName={onOpenName}
+            // The row names the plant and this names the bed it stands in,
+            // because a plant is reached through the space that holds it: the
+            // route carries both, exactly as every other write about a planting
+            // does.
+            onOpenPlant={(plantingId) => {
+              onOpenPlant(space.spaceId, plantingId);
+            }}
             onOpenPurpose={() => {
               onOpenPurpose(space.spaceId);
             }}
             onOpenSettings={() => {
               onOpenSettings(space.spaceId);
             }}
+            onOpenSetup={() => {
+              onOpenSetup(space.spaceId);
+            }}
             onStartAgain={() => {
               garden.startAgain(space.spaceId);
             }}
             space={space}
-            units={units}
           />
         </ScrollView>
         {screen.carousel === null ? null : (
@@ -208,7 +187,6 @@ function OpenSpace({
           </View>
         )}
       </ContentBlock>
-      <CountedFieldSheet garden={garden} space={space} />
     </View>
   );
 }
@@ -249,13 +227,5 @@ export function GardenScreen({
     );
   }
   if (screen.space === null) return <View style={styles.page} />;
-  return (
-    <OpenSpace
-      garden={garden}
-      screen={screen}
-      space={screen.space}
-      units={units}
-      waysOut={waysOut}
-    />
-  );
+  return <OpenSpace garden={garden} screen={screen} space={screen.space} waysOut={waysOut} />;
 }

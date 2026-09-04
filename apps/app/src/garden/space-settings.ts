@@ -19,6 +19,7 @@ import {
   FROST_REACHES_THEM_APART,
   HOW_MUCH_SUN_I_THINK,
   NOT_FITTED,
+  READ_IT_OR_MARK_IT_OFF,
   RESTING_AND_REMOVING,
   SO_I_CAN_READ_IT,
   SO_I_KNOW_IT_CAN_VENT,
@@ -27,6 +28,7 @@ import {
   VENTS,
   WHAT_I_PLAN_THIS_BED_AGAINST,
   WHAT_IS_IN_IT,
+  WHAT_THE_PLANTS_STAND_IN,
   WHAT_YOU_HAVE_FITTED,
   WHETHER_I_PLAN_ANYTHING,
   WHICH_WAY_IT_FACES,
@@ -71,6 +73,14 @@ export type SettingsRow =
   | { readonly kind: 'stated'; readonly label: string; readonly caption: string }
   /** What there is in the bed to plant in, which opens the container list. */
   | { readonly kind: 'containers'; readonly label: string; readonly caption: string }
+  /**
+   * What the plants in it are standing in, which opens the setup screen.
+   *
+   * It is drawn whatever is outstanding, including nothing, which is what parts
+   * it from the control on the space itself: that one is about work still owed
+   * and is absent once there is none, and this is the way in to the record.
+   */
+  | { readonly kind: 'setup'; readonly label: string; readonly caption: string }
   /**
    * A thing fitted in a greenhouse, which opens nothing: one press is the answer.
    *
@@ -164,11 +174,21 @@ function facingRowLabel(space: GardenSpace): string {
 }
 
 /**
- * The second group, which is one row into the list of what is in the bed.
+ * The second group, which is what the bed holds and what the plants stand in.
  *
- * The row's own heading is what the containers are, in the words the garden
- * index already names them by, so the settings screen and the index cannot come
- * to call one bed two things.
+ * The first row's own heading is what the containers are, in the words the
+ * garden index already names them by, so the settings screen and the index
+ * cannot come to call one bed two things.
+ *
+ * The second is the way into what each plant is standing in, which is the screen
+ * `setup.ts` decides the control for. It belongs here rather than with the three
+ * fixed facts or with the two acts that stop a bed generating work, because what
+ * it reads is what is in the bed. **It is drawn at every count, outstanding or
+ * not**, which is the whole of what it is for: the control on the space goes the
+ * moment the last card is answered, and every curated spacing, fill, material
+ * and citation figure on that screen would go with it. So the control is about
+ * work that is owed and this row is about the record, which is why two ways to
+ * one screen is one door rather than two controls.
  *
  * @param space - The space being looked at.
  * @returns The group.
@@ -181,6 +201,11 @@ function whatIsInIt(space: GardenSpace): SettingsGroup {
         kind: 'containers',
         label: containersHere(uniformContainerKind(space.containers), containerCount(space)),
         caption: ADD_ONE_TAKE_ONE_OUT,
+      },
+      {
+        kind: 'setup',
+        label: WHAT_THE_PLANTS_STAND_IN,
+        caption: READ_IT_OR_MARK_IT_OFF,
       },
     ],
     caption: null,

@@ -5,7 +5,6 @@ import {
   type ContainerKind,
   type GrowingMedium,
   type GardenSpace,
-  type LeafTone,
   type PlantArchetype,
   type PlantingSource,
   type PlantingStatus,
@@ -50,8 +49,9 @@ export const SEEDED_CLIMATE = loadSeason().climate;
  * The record every hand-built crop below is a copy of.
  *
  * Copied rather than invented so that a hand-built crop still carries real
- * citations, real bounds and a real fill, and only the three fields a drawing
- * reads are changed. Stated as a failure rather than as a fallback: if the
+ * citations, real bounds and a real fill, and only the three fields that say
+ * what a crop looks like are changed. Stated as a failure rather than as a
+ * fallback: if the
  * seeded garden ever stops planting radish, these helpers need rebuilding on
  * whatever it does plant, and silently substituting something would hide that.
  */
@@ -84,26 +84,6 @@ export function curatedCrop(slug: string): CropRecord {
   return record;
 }
 
-/**
- * What one seeded crop says about how it is coloured.
- *
- * Read off the curated record rather than restated, for the reason the record
- * exists: a colour typed into a test is a second claim about the plant, and the
- * two drift. It is also what keeps a hex out of a drawn test file, which the
- * design lint rules refuse for the same reason.
- *
- * @param slug - The crop, which the seeded season has to plant.
- * @returns Its leaf tone and the colour of the part that is harvested.
- * @throws {Error} When the seeded season does not plant that crop.
- */
-export function colourOf(slug: string): { readonly leaf: LeafTone; readonly cropPart: string } {
-  const record = SEEDED_CROPS.get(slug);
-  if (record === undefined) {
-    throw new Error(`The seeded season plants no ${slug}, so its curated colours cannot be read.`);
-  }
-  return { leaf: record.appearance.leaf, cropPart: record.appearance.crop_part };
-}
-
 /** What a test says about one container. Everything else is filled in. */
 export interface ContainerFixture {
   readonly id: string;
@@ -133,6 +113,16 @@ export interface PlantingFixture {
    * bought plants is not waiting on a sowing at all.
    */
   readonly source?: PlantingSource;
+  /**
+   * Which way it is being started, where a test is about a sowing window.
+   *
+   * Three answers rather than two, which is what the column carries: true is a
+   * tray on a bench, false is the seed going straight where it will grow, and
+   * left off is nobody having said. Absent is what almost every fixture here
+   * wants, because it is what a garden written before the question existed
+   * carries.
+   */
+  readonly raisedUnderCover?: boolean;
   /** The day it went in, where a test is about telling two batches apart. */
   readonly startedOn?: string;
   /**
@@ -146,6 +136,25 @@ export interface PlantingFixture {
    * written in, so a test about either reading has to state its own.
    */
   readonly chosenOn?: string;
+}
+
+/**
+ * The part of a planting fixture that says which way it is being started.
+ *
+ * A test sweeping all three answers holds them in one list and hands each to a
+ * fixture, and the third one cannot be handed over as a value: `raisedUnderCover`
+ * is absent where nobody has said, and an absent property and one holding
+ * `undefined` are two different things under `exactOptionalPropertyTypes`. Only
+ * the first is what the column carries, so the third answer is this returning
+ * nothing at all rather than a key with nothing under it.
+ *
+ * @param raisedUnderCover - A tray, the ground, or undefined for nobody having said.
+ * @returns The one key, or no key at all.
+ */
+export function startedBy(
+  raisedUnderCover: boolean | undefined,
+): Pick<PlantingFixture, 'raisedUnderCover'> {
+  return raisedUnderCover === undefined ? {} : { raisedUnderCover };
 }
 
 /** What a test says about one space. */
@@ -325,6 +334,7 @@ function plantingRowOf(planting: PlantingFixture) {
     crop_slug: planting.crop,
     quantity: planting.quantity ?? 1,
     source: planting.source ?? 'seed',
+    raised_under_cover: planting.raisedUnderCover,
     status: planting.status ?? 'active',
     current_stage_key: standingOn(planting),
     stage_entered_on: stageEnteredOn(planting, wentIn),
@@ -336,7 +346,7 @@ function plantingRowOf(planting: PlantingFixture) {
 /**
  * A crop record thin enough to draw and no thinner.
  *
- * Only the fields the drawing and the chips read. Anything that states a figure
+ * Only the fields a row and a chip read. Anything that states a figure
  * a gardener acts on is tested against the real curated records instead, because
  * a made-up depth would prove the card renders and nothing about whether it
  * renders the truth.
@@ -345,7 +355,7 @@ function plantingRowOf(planting: PlantingFixture) {
  * @param name - What a gardener calls it.
  * @param archetype - Which of the eleven shapes it is drawn as.
  * @param colours - Its two drawn colours, where the case under test cares which.
- * @returns Enough of a record for the drawing to read.
+ * @returns Enough of a record for a row to read.
  */
 export function cropOf(
   slug: string,

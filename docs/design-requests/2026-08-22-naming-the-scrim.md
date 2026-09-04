@@ -10,6 +10,12 @@ That sweep's own findings are in `data/trellis-every-control-does-something/repo
 
 A fourth sheet joined them on 3 September 2026, when the captain's playtest moved the daily message's hours off the screen and onto one, and it took a name of its own by the same rule.
 
+**One of the original three went on the same day, so the app draws three sheets and this document holds four wordings.**
+The captain's playtest took the drawing off the Garden tab, so the group count is a block of a plant's own pushed screen rather than a sheet over the space, and `Close and keep the count` went with the scrim it named.
+The day picker's and the season's are unchanged and both still carry their own wording.
+What the system is asked to settle below is unchanged too, and the group count is why: it is the case that proved one string cannot be true of every sheet, so it is kept here as the evidence for asking rather than as a surface to answer about.
+`docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md` is what the Garden tab draws now.
+
 ## The one question behind all four
 
 The system already settles two halves of this and leaves the third open.

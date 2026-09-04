@@ -14,8 +14,6 @@ import {
   RESTING,
 } from '../../garden/copy';
 import { indexFound, type IndexSearch } from '../../garden/find';
-import { gardenSpaceOf } from '../../garden/garden.test-helper';
-import { plotScene } from '../../garden/plot';
 import type { GardenIndex, SpaceRow } from '../../garden/rows';
 import { DISPLAY_FONT_FAMILY, ThemeProvider } from '../../theme';
 import { drawn, styleOf, type Drawn } from '../drawn.test-helper';
@@ -24,13 +22,18 @@ import { SpaceIndex } from './space-index';
 /**
  * The garden index, proved to draw each row rather than to name it.
  *
- * Three of the findings in the design-system audit of 2026-08-10 were on this
- * one screen, and none of them was reachable from a pure module: the rows
- * carried no drawing where the system draws a thumbnail, the word on the right
- * of an asking row sat on the canvas where the system draws it on a status
- * surface, and a quiet row was set in the same type as an asking one. A rule
- * stated in a stylesheet can only be checked against the tree the component
- * actually produced.
+ * Two of the findings in the design-system audit of 2026-08-10 were on this one
+ * screen and neither was reachable from a pure module: the word on the right of
+ * an asking row sat on the canvas where the system draws it on a status surface,
+ * and a quiet row was set in the same type as an asking one. A rule stated in a
+ * stylesheet can only be checked against the tree the component actually
+ * produced.
+ *
+ * A third of them was that a row carried no drawing where the card draws a
+ * thumbnail, and that claim went on 3 September 2026 with the drawing itself:
+ * the captain's playtest of that day refused the drawn scenes across the whole
+ * tab, so a row is words now and what this file reads off it is the shape of a
+ * list rather than the frame around a picture.
  */
 
 /** The palette the screen is drawn in, swapped per test. */
@@ -59,17 +62,11 @@ const SCHEMES: readonly ColorScheme[] = ['light', 'dark'];
 const ASKING_WORD = 'Late';
 const QUIET_WORD = 'Next 20 Aug';
 
-/** One row, with a real space behind it so the drawing is the space's own shape. */
+/** One row of the index, as `rows.ts` states one. */
 function rowOf(id: string, name: string, need: SpaceRow['need'], next: string | null): SpaceRow {
-  const space = gardenSpaceOf({
-    id,
-    name,
-    containers: [{ id: `${id}-bed-one` }, { id: `${id}-bed-two` }],
-  });
   return {
     spaceId: id,
     name,
-    scene: plotScene({ space, plants: new Map(), asking: new Set() }),
     meta: '2 containers',
     need,
     next,
@@ -130,30 +127,19 @@ function rowElementOf(row: SpaceRow): Drawn {
   return node;
 }
 
-/**
- * The drawing at the head of one row.
- *
- * @param row - The row to read.
- * @returns The frame around the drawing, which is what carries the border.
- * @throws {Error} When the row drew nothing, which is the finding this file exists for.
- */
-function thumbnailOf(row: SpaceRow): Drawn {
-  const frame = rowElementOf(row).children[0];
-  if (frame === undefined || typeof frame === 'string' || frame.children.length === 0) {
-    throw new Error(`The ${row.name} row drew no thumbnail.`);
-  }
-  return frame;
-}
-
 describe.each(SCHEMES)('the garden index as it draws itself in %s', (scheme) => {
-  it('draws every row, in the frame the system puts around one', async () => {
+  it('rules one row off from the next, and stands each at the control height', async () => {
+    // What a row is, now that it opens with its own name rather than with a
+    // drawing of the bed: a line of words, ruled off from the line under it, at
+    // the height every control in this product is drawn at. A list read in one
+    // sweep down the screen is what the drawings were taking the room for.
     await drawTheIndex(scheme);
 
     for (const row of [ASKING, QUIET]) {
-      expect(styleOf(thumbnailOf(row))).toMatchObject({
-        backgroundColor: color('bg.sunken', scheme),
-        borderColor: color('border.hairline', scheme),
-        borderWidth: tokens.border.hairline,
+      expect(styleOf(rowElementOf(row))).toMatchObject({
+        borderBottomColor: color('border.hairline', scheme),
+        borderBottomWidth: tokens.border.hairline,
+        minHeight: tokens.touch.control,
       });
     }
   });
@@ -299,19 +285,17 @@ describe.each(SCHEMES)('the beds at rest on the index, in %s', (scheme) => {
     expect(screen.queryByText(RESTING)).toBeNull();
   });
 
-  it('marks the drawing dashed, the same mark the carousel card carries', async () => {
+  it('carries the whole mark on the heading, now the row has no drawing', async () => {
+    // The dash was on the thumbnail at the head of the row until 3 September
+    // 2026, and it went with the drawing. What is left is the group's own
+    // heading, which `garden-paused-space.html` already says is what stops a
+    // resting bed reading as the quietest of the quiet ones: the row itself is
+    // drawn exactly as a quiet row is, name and all.
     await drawTheIndex(scheme, () => undefined, WITH_A_RESTED_BED);
 
-    expect(styleOf(thumbnailOf(RESTED))).toMatchObject({
-      borderStyle: 'dashed',
-      borderColor: color('border.strong', scheme),
-    });
-  });
-
-  it('leaves a bed being tended with no dash on it', async () => {
-    await drawTheIndex(scheme, () => undefined, WITH_A_RESTED_BED);
-
-    expect(styleOf(thumbnailOf(QUIET))['borderStyle']).toBeUndefined();
+    expect(styleOf(screen.getByText(RESTED.name))).toStrictEqual(
+      styleOf(screen.getByText(QUIET.name)),
+    );
   });
 });
 

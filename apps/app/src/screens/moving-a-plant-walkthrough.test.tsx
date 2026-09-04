@@ -11,10 +11,9 @@ import { useDay } from '../day/use-day';
 import { SEASON_KEY } from '../device-keys';
 import { BACK_FROM_MOVE } from '../garden/copy';
 import { moveScreen } from '../garden/move';
-import { plantsByContainer } from '../garden/planting';
 import type { WireSeededSeason } from '../generated/seeded-season';
 import { RecordProvider } from '../record/provider';
-import { dayAt, raisedGarden, seededCrops } from '../season/season.test-helper';
+import { dayAt, raisedGarden } from '../season/season.test-helper';
 import { ThemeProvider } from '../theme';
 import { SeasonProvider, useSeasonStore } from '../use-season';
 
@@ -250,13 +249,22 @@ function standsIn(wire: WireSeededSeason, plantingId: string): string {
   );
 }
 
-/** How many plants each container of the one space holds, which is how full it is. */
+/**
+ * How many plants each container of the one space holds, which is how full it is.
+ *
+ * Read off the column the move writes rather than through a reader, since 3
+ * September 2026: `plantsByContainer` was what the Garden tab drew each
+ * container's plants from, and it went with the drawing along with every other
+ * answer about how a bed was pictured. What is left is the fact itself.
+ */
 function fillOf(wire: WireSeededSeason): ReadonlyMap<string, number> {
   const space = wire.spaces[0];
   if (space === undefined) throw new Error('The written season holds no space.');
-  return new Map(
-    [...plantsByContainer(space, seededCrops())].map(([id, plants]) => [id, plants.length]),
-  );
+  const held = new Map<string, number>();
+  for (const planting of space.plantings) {
+    held.set(planting.container_id, (held.get(planting.container_id) ?? 0) + planting.quantity);
+  }
+  return held;
 }
 
 /** Waits until the day has drawn itself, which the date at the top says. */
@@ -330,9 +338,9 @@ describe('the card that asks for a move', () => {
   });
 
   it('frees the container the plant came out of and fills the one it went into', async () => {
-    // The third requirement, read through a real reader rather than off the
-    // column: `plantsByContainer` is what the Garden tab draws each container's
-    // plants from, so how full each one is now follows the plant.
+    // The third requirement, counted off the column the move writes: `fillOf`
+    // sums each planting's own count under the container that planting names, so
+    // how full each one is now follows the plant.
     await openTheDay();
     await settled();
     const before = fillOf(READY);

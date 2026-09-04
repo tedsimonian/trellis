@@ -1106,9 +1106,12 @@ const SCROLL_TOP_AT: Readonly<Record<ScrollEdge, string>> = {
  * `garden-allotment-quiets` is where that was measured, on 18 August 2026: the
  * prototype draws its quiet panel's heading at row 611, on screen, and the app
  * draws it several hundred rows below the fold, so the click scrolled first and
- * wherever it left the box was what got photographed. That surface now names the
- * sentence its picture starts at instead, which is `scrollToTheHeadOf` below:
- * pinning it to the head was what made its two pictures byte for byte identical.
+ * wherever it left the box was what got photographed. Naming the sentence its
+ * picture starts at instead, which is `scrollToTheHeadOf` below, was what made
+ * its two pictures byte for byte identical. That surface went with the folded
+ * panel on 3 September 2026 and no surface names a sentence today, so what is
+ * below is kept for the next one whose subject lands at neither end rather than
+ * for one that has it.
  *
  * Every box rather than a named one, because a React Native `ScrollView` is a
  * plain overflowing element on the web with no handle of its own to ask for.

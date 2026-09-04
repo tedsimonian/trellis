@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadSeason, type Season, type Spaces } from '../day/season';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
-import { WHERE_THIS_BED_IS } from '../garden/copy';
+import { NOTHING_PLANTED, WHAT_THE_PLANTS_STAND_IN, WHERE_THIS_BED_IS } from '../garden/copy';
 import { restingRowLabel } from '../garden/resting';
 import { cityRow } from '../garden/space-city';
 import { removalRow } from '../garden/removal-row';
@@ -334,6 +334,20 @@ function settingsOn(
 }
 
 /**
+ * What the stack hands the screen that row opens.
+ *
+ * @param spaceId - The bed it was opened on.
+ * @returns The props.
+ */
+function setupOn(
+  spaceId: string,
+): React.ComponentProps<typeof GARDEN_ROUTES_FOR_TESTS.SpaceSetupRoute> {
+  return stackProps('Setup', spaceId) as React.ComponentProps<
+    typeof GARDEN_ROUTES_FOR_TESTS.SpaceSetupRoute
+  >;
+}
+
+/**
  * The same for the screen that asks whether to plan for a bed at all.
  *
  * @param spaceId - The bed it was opened on.
@@ -480,6 +494,64 @@ describe('the rows on those settings that cannot be changed', () => {
     );
 
     expect(screen.queryByRole('button', { name: rowNamed(cityRow(space).label) })).toBeNull();
+  });
+});
+
+describe('the row that says what the plants are standing in', () => {
+  it('opens the setup screen, which is the way in the control on the bed cannot be', async () => {
+    // The control on the space itself is drawn only while something is
+    // outstanding, so once the last card is answered this row is the only way
+    // back to what every plant is standing in. `navigate('Setup')` is written in
+    // two places in `navigation.tsx` now, and this is the second of them.
+    await render(
+      on(
+        seasonOf(twoBeds()),
+        <GARDEN_ROUTES_FOR_TESTS.SpaceSettingsRoute {...settingsOn(SPACE_ID)} />,
+      ),
+    );
+
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(WHAT_THE_PLANTS_STAND_IN) }));
+
+    expect(wentAlong).toEqual([{ name: 'Setup', params: { spaceId: SPACE_ID } }]);
+    expect(wentUp).toEqual([]);
+  });
+
+  it('names the bed the settings were opened on, and never the first one in the garden', async () => {
+    await render(
+      on(
+        seasonOf(twoBeds()),
+        <GARDEN_ROUTES_FOR_TESTS.SpaceSettingsRoute {...settingsOn(OTHER_SPACE_ID)} />,
+      ),
+    );
+
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(WHAT_THE_PLANTS_STAND_IN) }));
+
+    expect(wentAlong).toEqual([{ name: 'Setup', params: { spaceId: OTHER_SPACE_ID } }]);
+  });
+
+  it('is drawn on a bed with nothing planted in it, and opens the screen that says so', async () => {
+    // The row is about the record rather than about work still owed, so it is
+    // there at every count and nought is one of them. Reaching the setup screen
+    // with nothing planted is therefore an ordinary press rather than a garden
+    // that changed under a standing screen, which is what the empty branch on
+    // that screen is for.
+    const bare = gardenSpaceOf({
+      id: SPACE_ID,
+      name: SPACE_NAME,
+      containers: [{ id: `${SPACE_ID}-bed` }],
+    });
+    const season = seasonOf([bare, bed(OTHER_SPACE_ID, 'Front bed')]);
+    await render(
+      on(season, <GARDEN_ROUTES_FOR_TESTS.SpaceSettingsRoute {...settingsOn(SPACE_ID)} />),
+    );
+
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(WHAT_THE_PLANTS_STAND_IN) }));
+
+    expect(wentAlong).toEqual([{ name: 'Setup', params: { spaceId: SPACE_ID } }]);
+
+    await render(on(season, <GARDEN_ROUTES_FOR_TESTS.SpaceSetupRoute {...setupOn(SPACE_ID)} />));
+
+    expect(screen.getByText(NOTHING_PLANTED)).toBeTruthy();
   });
 });
 

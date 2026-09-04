@@ -85,10 +85,6 @@ describe('the pairing', () => {
     expect(counterpartOf('onboarding-live')).toBe('onboarding-1');
   });
 
-  it('judges nothing against a catalogued surface that is not the same screen', () => {
-    expect(counterpartOf('garden-allotment-quiets')).toBeNull();
-  });
-
   it('judges nothing against a name no catalogue holds', () => {
     expect(counterpartOf('onboarding-question-3')).toBeNull();
   });
