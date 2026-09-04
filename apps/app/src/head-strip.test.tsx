@@ -83,12 +83,29 @@ vi.mock('./supabase', () => ({ supabase: {} }));
 /** No session, which is the state that draws the sign-in surface and nothing else. */
 vi.mock('./use-session', () => ({ useSession: () => ({ status: 'signed-out' }) }));
 
-/** Play Services, which a test runner has none of. */
-vi.mock('./google-auth', () => ({
+/**
+ * Play Services, which a test runner has none of.
+ *
+ * Three exports, which are the three the tree under test really names:
+ * `app.tsx` reads the first two and `navigation.tsx` hands the third to the
+ * Account screen. The unbounded `signOut` stood here too until 5 September 2026,
+ * and nothing had imported it since the wait bound moved inside
+ * `google-auth.ts`; a key nobody reaches is a key nobody reads, which is how all
+ * three of these came to state a shape that cannot occur.
+ *
+ * **The module is named as an `import` rather than as a path, and that is what
+ * types the factory.** Vitest's own overload reads the module's exports off that
+ * expression and holds the returned object to `Partial` of them, so a mock
+ * answering the wrong shape fails the typecheck rather than handing `undefined`
+ * to whatever reads the discriminant. Written as a path the factory is `any`,
+ * which is how these three came to be discriminated on `status`: `useSession`
+ * above really is, and this was mirrored from it. Vitest hoists this call and
+ * never evaluates the import, so nothing about Play Services is loaded.
+ */
+vi.mock(import('./google-auth'), () => ({
   hasSignedInBefore: () => false,
-  signInWithGoogle: () => Promise.resolve({ status: 'signed-in' }),
-  signOut: () => Promise.resolve({ status: 'signed-out' }),
-  signOutWithinTheBudget: () => Promise.resolve({ status: 'signed-out' }),
+  signInWithGoogle: () => Promise.resolve({ kind: 'signed-in' }),
+  signOutWithinTheBudget: () => Promise.resolve({ kind: 'signed-out', note: null }),
 }));
 
 /**
