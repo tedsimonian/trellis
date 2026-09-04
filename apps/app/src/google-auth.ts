@@ -11,7 +11,7 @@ import { forgetGardener } from './device-store';
 import { env } from './env';
 import { ensureProfile } from './profile';
 import { withinTheWaitBudget } from './removal/budget';
-import { recordLandingNote, withdrawLandingNote } from './sign-in/landing-note';
+import { openLandingNote } from './sign-in/landing-note';
 import { performSignOut, type SignOutOutcome } from './sign-out';
 import { supabase } from './supabase';
 
@@ -223,13 +223,21 @@ export async function signInWithGoogle(): Promise<SignInOutcome> {
  * says which keys those are and why the theme is not one of them, and
  * `device-store.ts` is the removal.
  *
- * The fourth is where the one sentence a gardener reads about this act is left,
- * and the rule makes that call itself rather than reporting a note for this
+ * The fourth is this run's own hold on the band the sign-in screen reads, and
+ * the rule leaves the sentence itself rather than reporting a note for this
  * function to record. Recording it here was too late by three calls: ending the
  * session is what replaces the screen, `supabase.auth.signOut` tells its
  * subscribers before it resolves, and the sign-in screen takes what is waiting
  * once at mount, so the sentence reached nobody and sat in module state for
  * whichever sign-in screen mounted next. See `sign-in/landing-note.ts`.
+ *
+ * **The band is opened per call rather than once for this module, and that is
+ * what tells two overlapping runs apart.** `signOutWithinTheBudget` below gives
+ * a caller its control back after ten seconds while this call is still inside
+ * `GoogleSignin.signOut` or `supabase.auth.signOut`, neither of which takes a
+ * signal, so a second press really can start a second run over the top of this
+ * one. A handle minted here belongs to this run alone, so the later run can no
+ * longer take back the sentence the earlier one still owes.
  *
  * @returns Whether the gardener is signed out, and what to say if not.
  */
@@ -238,7 +246,7 @@ export async function signOut(): Promise<SignOutOutcome> {
     () => supabase.auth.signOut(),
     () => GoogleSignin.signOut(),
     forgetGardener,
-    { leave: recordLandingNote, takeBack: withdrawLandingNote },
+    openLandingNote(),
   );
 }
 

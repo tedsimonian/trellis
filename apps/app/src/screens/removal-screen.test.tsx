@@ -148,10 +148,6 @@ const STEPS: RemovalSteps = {
     told.push('sign out');
     return Promise.resolve({ kind: 'signed-out', note: null });
   },
-  forgetGardener: () => {
-    told.push('forget');
-    return Promise.resolve(undefined);
-  },
 };
 
 /** A season handle over the seeded garden, recording what it was asked to drop. */
@@ -330,11 +326,11 @@ describe('going through with it', () => {
 
     await press(WORDS_BY_KIND.account.act);
 
-    // Four calls in one order, and the order is what makes each of them safe.
-    // The season is not folded, because the last of the four clears everything
-    // this handset was holding and there is no garden left to take a space out
-    // of.
-    expect(told).toStrictEqual(['purge', 'identity', 'sign out', 'forget']);
+    // Three calls in one order, and the order is what makes each of them safe.
+    // The last of them is the whole departure, which ends the session and lets
+    // this handset go behind its own rule; the season is not folded, because
+    // there is no garden left to take a space out of.
+    expect(told).toStrictEqual(['purge', 'identity', 'sign out']);
     expect(dropped).toStrictEqual([]);
   });
 });
@@ -352,7 +348,7 @@ describe('a deletion the engine could not finish', () => {
 
     await press(WORDS_BY_KIND.account.act);
 
-    expect(told).toStrictEqual(['purge', 'identity', 'note', 'sign out', 'forget']);
+    expect(told).toStrictEqual(['purge', 'identity', 'note', 'sign out']);
     expect(takeLandingNote()).toBe(SIGN_IN_STAYED);
   });
 
@@ -586,7 +582,7 @@ describe('typing the act back before the account goes', () => {
 
     expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeEnabled();
     await press(WORDS_BY_KIND.account.act);
-    expect(told).toStrictEqual(['purge', 'identity', 'sign out', 'forget']);
+    expect(told).toStrictEqual(['purge', 'identity', 'sign out']);
   });
 
   it('forgives the capital a phone keyboard puts there by itself', async () => {

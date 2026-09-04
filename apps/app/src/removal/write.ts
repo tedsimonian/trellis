@@ -51,11 +51,21 @@ export type ArchiveContainerCall = (
 /** Takes one plant out. */
 export type RemovePlantingCall = (plantingId: string, on: string) => PromiseLike<RemovalCallAnswer>;
 
-/** Ends the session and forgets the Google account. */
+/**
+ * Hands the whole departure over: the session, this handset, and the sentence
+ * about it.
+ *
+ * One call rather than two, and that is the change of 5 September 2026. This act
+ * used to end the session through here and then clear the gardener's own device
+ * keys itself, out of a second `try` block that ran whatever the first one had
+ * done. `performSignOut` in `../sign-out.ts` already owned that same pair under
+ * a rule of its own, so there were two owners and two rules, and they disagreed
+ * about the one case that matters: a sign-out whose wait ran out has not
+ * released the session, and clearing the keys there is what drew the setting-up
+ * screen over a garden that had just been deleted. There is one owner now, and
+ * `performSignOut` states the ordering and the gate.
+ */
 export type EndSessionCall = () => PromiseLike<SignOutOutcome>;
-
-/** Clears everything this phone holds for the gardener who is leaving. */
-export type ForgetGardenerCall = () => PromiseLike<unknown>;
 
 /**
  * Leaves the one sentence the screen this act lands on will say.
@@ -78,7 +88,6 @@ export interface RemovalSteps {
   readonly removePlanting: RemovePlantingCall;
   readonly leaveNote: LeaveNoteCall;
   readonly endSession: EndSessionCall;
-  readonly forgetGardener: ForgetGardenerCall;
 }
 
 /**
@@ -183,15 +192,11 @@ function reasonOf(error: unknown): string {
 }
 
 /**
- * Ends the session and lets this handset go, whatever either of them says.
+ * Reads what the departure reported, as reasons for the log.
  *
- * **Neither call may stop the act, and that is why both are guarded.** By the
- * time this runs the purge has landed, so the account has gone and the screen
- * the gardener is standing on is about to close; a rejection thrown out of here
- * would reject out through `performRemoval` and leave that screen drawn as
- * working for ever, with no way off it and an account that no longer exists
- * behind it. A store that refused and a native call that threw are each a reason
- * for the log rather than a spinner with nobody behind it.
+ * Pure, so the reading is one thing and the call is another: what a sign-out
+ * says is a fact about its own outcome, and only the caller knows whether a
+ * sentence was already waiting when it ran.
  *
  * **What the sign-out reports is read rather than discarded.** It answers with a
  * note of its own about this handset, and that note loses where the act has
@@ -200,29 +205,49 @@ function reasonOf(error: unknown): string {
  * named for the log rather than dropped, because a sentence nobody sees and
  * nobody records is a sentence that was never written.
  *
- * @param steps - The calls.
+ * @param signedOut - What the departure answered.
  * @param aNoteIsWaiting - Whether the act has already left a sentence, which is
  *        what decides whether the sign-out's own could be said.
+ * @returns Every reason that could not be said on a screen.
+ */
+function reasonsFrom(signedOut: SignOutOutcome, aNoteIsWaiting: boolean): readonly string[] {
+  if (signedOut.kind === 'failed') return [signedOut.message];
+  if (signedOut.note !== null && aNoteIsWaiting) return [HANDSET_NOTE_NOT_SAID];
+  return [];
+}
+
+/**
+ * Hands the departure over, and lets nothing it says stop the act.
+ *
+ * **It may not stop the act, and that is why it is guarded.** By the time this
+ * runs the purge has landed, so the account has gone and the screen the gardener
+ * is standing on is about to close; a rejection thrown out of here would reject
+ * out through `performRemoval` and leave that screen drawn as working for ever,
+ * with no way off it and an account that no longer exists behind it. A native
+ * call that threw is a reason for the log rather than a spinner with nobody
+ * behind it.
+ *
+ * **It is one call rather than two, and this act adds nothing after it.** It
+ * ended the session here and then cleared the gardener's own device keys itself
+ * until 5 September 2026, out of a second `try` block that ran whatever the
+ * first one had done; see `EndSessionCall` above for what that cost. Whether
+ * anything of the gardener's may be let go of is settled by whether the session
+ * was really released, `performSignOut` is where that is stated, and it is the
+ * only place that reads it.
+ *
+ * @param steps - The calls.
+ * @param aNoteIsWaiting - Whether the act has already left a sentence.
  * @returns Every reason that could not be said on a screen, in order.
  */
-async function letThisHandsetGo(
+async function handOverTheDeparture(
   steps: RemovalSteps,
   aNoteIsWaiting: boolean,
 ): Promise<readonly string[]> {
-  const unfinished: string[] = [];
   try {
-    const signedOut = await steps.endSession();
-    if (signedOut.kind === 'failed') unfinished.push(signedOut.message);
-    else if (signedOut.note !== null && aNoteIsWaiting) unfinished.push(HANDSET_NOTE_NOT_SAID);
+    return reasonsFrom(await steps.endSession(), aNoteIsWaiting);
   } catch (error: unknown) {
-    unfinished.push(reasonOf(error));
+    return [reasonOf(error)];
   }
-  try {
-    await steps.forgetGardener();
-  } catch (error: unknown) {
-    unfinished.push(reasonOf(error));
-  }
-  return unfinished;
 }
 
 /**
@@ -269,17 +294,27 @@ async function letThisHandsetGo(
  * context. So `leaveNote` runs between the identity call and the sign-out, which
  * is the last moment the screen it is for has not been drawn yet.
  *
- * **The session is last, and it cannot fail this act.** By the time it runs
+ * **The departure is last, and it cannot fail this act.** By the time it runs
  * there is no account, so there is nothing left to press and nothing to retry:
- * what `performSignOut` reports is a note about this handset. This handset is
- * then let go of whatever that note said, which is where an account deletion
- * parts from an ordinary sign-out. A sign-out that could not end the session
- * leaves the device alone on purpose, because the gardener is still signed in
- * and it is still their garden; here the account behind the session has gone, so
- * a refusal is a token with nobody behind it and leaving the season, the answers
- * and the identities on the phone would show the next person to sign in a garden
- * whose owner no longer exists. That argument does not read the identity call at
- * all, which is why the sign-out runs whichever way that one answered.
+ * what `performSignOut` reports is a note about this handset. It runs whichever
+ * way the identity call answered, because the argument for ending the session
+ * does not read that call at all.
+ *
+ * **What it does with this phone is its own, and this act adds nothing after
+ * it.** This file ran a second call of its own until 5 September 2026, clearing
+ * the gardener's device keys once the purge had landed whatever the sign-out had
+ * said, on the reading that the account behind the session has gone so a garden
+ * left on the phone belongs to nobody. That reading is right about a session
+ * that was refused and wrong about one that is merely still held: the wait
+ * budget releases this act after ten seconds and cancels nothing, so auth-js is
+ * still inside `admin.signOut` and has not removed the session, and clearing the
+ * keys there left the app reading no season off the device and no spaces off the
+ * purged account, which is the setting-up screen drawn over a garden that had
+ * just been deleted. A gardener who deleted their account has to reach the
+ * sign-in screen. So the rule is `performSignOut`'s single one, which is that
+ * nothing of the gardener's is let go of while the session that reaches it is
+ * still held, and what protects the next gardener where the keys stay is
+ * `settleHandset` in `garden/claim.ts`, keyed on the auth user id.
  *
  * @param steps - The calls.
  * @returns What happened.
@@ -291,7 +326,7 @@ async function deleteAccount(steps: RemovalSteps): Promise<RemovalOutcome> {
   const identity = await answered(steps.deleteIdentity);
   if (identity.kind === 'failed') steps.leaveNote(SIGN_IN_STAYED);
 
-  const handset = await letThisHandsetGo(steps, identity.kind === 'failed');
+  const handset = await handOverTheDeparture(steps, identity.kind === 'failed');
   if (identity.kind === 'failed') {
     return { kind: 'removed', unfinished: [identity.reason, ...handset] };
   }
