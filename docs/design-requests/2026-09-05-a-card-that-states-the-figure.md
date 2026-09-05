@@ -59,7 +59,8 @@ Every figure on them is still read from a curated record and never chosen, and a
 
 **Whether any card draws this surface at all.**
 This repository could not answer that.
-The vendored copy in `tools/visual-harness/cards/` is derived from the surface catalogue, so it holds eleven files and none of them draws this card; the container spec list is not a photographed surface, so nothing here judges it against anything.
+The vendored copy in `tools/visual-harness/cards/` is derived from the surface catalogue, so it holds eleven files and none of them draws this card.
+The list itself is photographed, as `garden-setup` in both palettes, and the catalogue already records it as a surface with no counterpart to be laid over, so the harness reports it against the frozen baseline alone and judges it against no card at all.
 `garden-containers.html` is the nearest card and it is about a container's own settings rather than about what a plant needs to grow in, and it is not vendored here to check.
 So this page is written on the assumption that the departure is real and unverified rather than on a comparison, and firstmate is asked to check it against the live project.
 
