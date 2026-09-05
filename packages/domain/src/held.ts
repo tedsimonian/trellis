@@ -4,9 +4,13 @@
  *
  * **The engine writes a held reason for every rule that declines, and until now
  * every one of them went to a terminal and nowhere else.** A sweep of every
- * committed fixture at all three weekly bands counted 17,881 held entries in at
- * least 102 distinct sentence shapes across 13 task families, and that is a
- * floor. Those sentences were written for a log: they carry no copy cap, no
+ * committed fixture counted 17,881 held entries in at least 102 distinct
+ * sentence shapes across 13 task families, and that is a floor.
+ * `docs/held-reasons.md` is the whole accounting and the one place that reading
+ * is written down, including which weekly bands it was taken over; this
+ * docblock names no count of them, because it went stale here in silence the
+ * first time the catalogue grew one.
+ * Those sentences were written for a log: they carry no copy cap, no
  * folk-measure gate and no unit-token gate, one family is the product admitting
  * a curation hole, another is a fact about the product's own pacing, and a rule
  * added tomorrow adds a hundred and third shape nobody has read.

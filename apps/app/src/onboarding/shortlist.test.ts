@@ -3,6 +3,7 @@ import {
   defaultUnitPreferences,
   type ClimateCell,
   type SpacePurpose,
+  WEEKLY_TIME_BUDGET_VALUES,
   type WeeklyTimeBudget,
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
@@ -124,18 +125,29 @@ function offeredSlugs(purpose: SpacePurpose, timeBudget: WeeklyTimeBudget): read
 }
 
 describe('time changes how many, and only how many', () => {
+  // Every band the catalogue declares rather than three of them by name, which
+  // is the shape `every-pick-sheet-label-fits-one-row.test.ts` already takes
+  // over the same vocabulary. It named `ten_minutes`, `thirty_minutes` and
+  // `hour_plus` until 5 September 2026, so the two the captain added that day
+  // arrived with nothing measuring the figures `SHORTLIST_SIZE_BY_TIME_BUDGET`
+  // gives them, and a sixth would arrive the same way.
   it('offers more crops at a wider band, holding the purpose still', () => {
-    const ten = offeredSlugs('food', 'ten_minutes');
-    const thirty = offeredSlugs('food', 'thirty_minutes');
-    const hour = offeredSlugs('food', 'hour_plus');
-    expect(ten.length).toBeLessThan(thirty.length);
-    expect(thirty.length).toBeLessThanOrEqual(hour.length);
+    const lengths = WEEKLY_TIME_BUDGET_VALUES.map((band) => offeredSlugs('food', band).length);
+
+    // Never narrower going up the catalogue's own order, and really wider across
+    // the run: a table that gave every band one figure would pass the first
+    // claim on its own and offer the same list to all five.
+    expect(lengths).toStrictEqual([...lengths].sort((left, right) => left - right));
+    expect(lengths.at(0)).toBeLessThan(Number(lengths.at(-1)));
   });
 
   it('offers the same crops in the same order, just fewer of them', () => {
-    const hour = offeredSlugs('food', 'hour_plus');
-    expect(offeredSlugs('food', 'ten_minutes')).toStrictEqual(hour.slice(0, 2));
-    expect(offeredSlugs('food', 'thirty_minutes')).toStrictEqual(hour.slice(0, 4));
+    const widest = offeredSlugs('food', 'hour_plus');
+
+    for (const band of WEEKLY_TIME_BUDGET_VALUES) {
+      const offered = offeredSlugs('food', band);
+      expect(offered).toStrictEqual(widest.slice(0, offered.length));
+    }
   });
 
   it('never lets the band change what a crop is eligible for', () => {

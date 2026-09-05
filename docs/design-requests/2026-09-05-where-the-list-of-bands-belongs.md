@@ -109,8 +109,8 @@ The captain approved five bands, the fourth and the fifth were built, and neithe
 `docs/design-requests/2026-09-05-a-few-more-bands-for-the-week.md` is that half, and it carries the five bands, their caps and the words they are called by.
 
 The one thing the app does check is that each band's words fit the row they are drawn in: `apps/app/src/ui/every-pick-sheet-label-fits-one-row.test.ts` measures every label in the real face against the track a `PickRow` gives it at the narrowest width a container is drawn at, and names any that would wrap.
-There was room and not much of it, and the fifth band spent it: the five now measure 187.46, 187.46, 151.74, 160.32 and 191.34 against a 208.00 track, and the top band's first wording measured 209.42 and had to be rewritten.
-The figures recorded here before that were 187.46, 187.46 and 175.86 for the three there were.
+The three bands there were on the day this was written measured 187.46, 187.46 and 175.86 against a 208.00 track, so there was room and not much of it, and the fifth band spent it.
+`docs/design-requests/2026-09-05-a-few-more-bands-for-the-week.md` is where what every band measures now is recorded, along with the top band's first wording, which did not fit and had to be rewritten.
 
 ## What the app did not do
 
