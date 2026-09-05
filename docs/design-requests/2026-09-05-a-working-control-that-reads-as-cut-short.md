@@ -18,14 +18,14 @@ You should only be truncating if the text is very long."
 
 Nothing was truncated, and nothing ever had been.
 
-`apps/app/src/ui/working-label-fits.test.ts` measures every working label this product writes against the narrowest control it can be drawn in, at the 360dp floor, in the pinned face.
-The longest of the ten is `Taking it out...` at 105.08dp against the 224dp its control leaves it, and `Signing you out` is 102.21dp against the same.
-So the widest working label in the product spends under half the room it is given.
+`apps/app/src/ui/working-label-fits.test.ts` measures every working label it can answer for against the narrowest control it can be drawn in, at the 360dp floor, in the pinned face, which is ten of the eleven this product draws; the Google control is the eleventh, and it is held by its own box in `ui/google-button.test.tsx` against Google's published specification.
+The longest of those ten is `Taking it out...` at 105.08dp against the 224dp its control leaves it, and `Signing you out` is 102.21dp against the same.
+So the widest working label that file measures spends under half the room it is given.
 No control carries `numberOfLines`, and `ChoiceRow`, which is the one place a control is drawn at half a column's width, has no working state at all.
 
 What the captain read as truncation is the arrangement itself.
 The label and the three pips were drawn as one line and centred together with a 4dp gap between the last word and the first pip.
-Nine of the ten working labels this product draws already end in three dots, which are six of its seven distinct strings, and only `Signing you out` does not.
+Nine of the eleven working labels this product draws already end in three dots, which are six of its eight distinct strings, and `Signing you out` and `Signing you in` are the two that do not.
 So `Planting it...` followed by three more dots is a sentence that appears to have been shortened twice.
 The captain's reading is a fair reading of that drawing, and the drawing is what moved.
 
@@ -62,7 +62,7 @@ It did not add `numberOfLines` to any control.
 Nothing truncates today, and adding it would introduce truncation where the app currently wraps, which is the opposite of what was asked for.
 
 It did not change a single working label.
-The captain asked for the indicator to move, not for the verbs to say less, and the three dots at the end of nine of the ten are the product's own voice rather than an artefact.
+The captain asked for the indicator to move, not for the verbs to say less, and the three dots at the end of nine of the eleven are the product's own voice rather than an artefact.
 
 It did not make the control a spinner, and it did not grey it out.
 Both are refused by name on the controls card and by `AGENTS.md`, and neither was in question.

@@ -16,14 +16,14 @@ import { SIGNING_YOU_OUT } from '../you/copy';
 import { roomForAWorkingLabel } from './working-mark';
 
 /**
- * Every working label this product draws fits the narrowest control it is drawn
- * in, with the mark beside it.
+ * Every working label this file can answer for fits the narrowest control it is
+ * drawn in, with the mark beside it.
  *
  * The captain played the working controls on 5 September 2026 and read the pips
  * as the label being cut short. Nothing is cut short and nothing ever was, which
  * is what this measures: a working label reads as an ellipsis rather than being
- * one, because nine of the ten this product draws already end in three dots,
- * which are six of its seven distinct strings, and the pips stood hard against
+ * one, because nine of the eleven this product draws already end in three dots,
+ * which are six of its eight distinct strings, and the pips stood hard against
  * them. `WORKING_MARK` in `./controls` is the answer, and the answer is only
  * safe while every label really does fit beside a mark standing at the far end
  * of the control.

@@ -154,15 +154,17 @@ const WORKING_MARK_INSET_BESIDE_TICK = WORKING_MARK_INSET + CHOICE_TICK_SIZE + t
  * `component-sign-out.html` both draw them and how `screens-sign-in.html` draws
  * the working Google control. The captain played that drawing on 5 September
  * 2026 and read it as the label being cut short, which is a fair reading of it:
- * three dots hard against a verb are an ellipsis, and nine of the ten working
- * labels this product draws already end in one, which are six of its seven
+ * three dots hard against a verb are an ellipsis, and nine of the eleven working
+ * labels this product draws already end in one, which are six of its eight
  * distinct strings, so `Planting it...` followed by the pips is a sentence that
  * appears to have been shortened twice.
  *
  * Nothing was ever shortened. `working-label-fits.test.ts` measures every
- * working label the product draws against the narrowest control it can be drawn
- * in, and the longest of them spends well under half the room it is given, so no
- * label has ever been wrapped or cut by the pips beside it.
+ * working label it can answer for against the narrowest control it can be drawn
+ * in, which is ten of those eleven, and the longest of them spends well under
+ * half the room it is given, so no label has ever been wrapped or cut by the pips
+ * beside it. The Google control is the eleventh, and it is held by its own box in
+ * `ui/google-button.test.tsx` against Google's published specification.
  *
  * So the mark moves to the far end and the label keeps the whole width. It is
  * placed rather than laid out beside the words on purpose: a flex sibling takes
