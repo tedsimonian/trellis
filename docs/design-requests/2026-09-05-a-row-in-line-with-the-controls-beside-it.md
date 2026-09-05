@@ -54,7 +54,15 @@ The heading over a group moved with it, and the step between the two is unchange
 The card draws the heading a little left of the names it labels, so it reads as a division of the list rather than as the first row of it, and that step is four dp.
 The heading pays the same boundary the row pays and then four less across, so the two move together and the card's own relation is kept.
 
-`apps/app/src/screens/account-screen.tsx` moves the same six for the same reason: it states three facts under quiet legends in the shape a heading over a list takes, and it reads its inset off `PICK_ROW_INSET` rather than restating one, so the address on that screen cannot come to stand ten dp left of the row under it where it stood four.
+`apps/app/src/screens/account-screen.tsx` moves the same six for the same reason: it states three facts under quiet legends in the shape a heading over a list takes, and it reads its inset off `PICK_ROW_HEADING_INSET` rather than restating one, so the address on that screen cannot come to stand ten dp left of the row under it where it stood four.
+
+The heading moving with its rows is a second departure from a second card, and it falls on the You tab and the Account screen rather than on the screen this was raised from.
+`ds-shared.css` declares `--gutter: 20px` and draws `.appbar` at `padding: 4px var(--gutter) 8px`, so a screen title inks at 20.
+`component-surfaces.html` draws the You tab's list at `padding: 0 12px 16px` and every group heading on it at a margin whose horizontal figure is 8, `margin: 8px 8px 4px` on the first and `16px 8px 4px` on the rest, and `ds-shared.css` draws `.pickrow` at `padding: 8px 12px`.
+So on that card the heading sits at 12 plus 8, which is 20 and level with the screen title, and the rows sit at 12 plus 12, which is 24 and just inside it.
+`apps/app/src/screens/you-screen.tsx` draws its list at `space.sm`, which is that same 12, so the app matched the card exactly at a heading of 20 and rows of 24, and it now draws a heading of 26 and rows of 30.
+The heading has therefore lost the screen gutter and stands six dp right of the title it used to ink level with, which is the same six dp the captain read as off-line on the daily-message screen.
+Both of those screens hold their list in a column with no control beside it, so neither of them gains anything from the relation the row's own six buys.
 
 ## What the app did not change
 
@@ -89,3 +97,8 @@ The same question is open on the field, in `docs/design-requests/2026-09-05-a-fi
 It is drawn as four and the app now keeps it as four by paying the row's own boundary and then one spacing step less across.
 Four is `space.2xs`, the smallest step of the scale, so the app derives the heading's inset from the row's own rather than restating it.
 What is open is whether the card means that step or a figure that happens to equal it, because only the first survives a change to the row.
+
+**Whether a group heading holds the screen gutter or holds four dp inside its own rows.**
+On the card it did both at once: a list inset 12 from the panel, a heading inset 8 inside that list and rows inset 12 inside it, so the heading landed on the 20dp gutter and its rows sat four dp inside the heading.
+Raising the row's inset to 18 cannot satisfy both, because the step is what carries the heading, so the heading moved with its rows and off the gutter.
+Which of the two relations a group heading is really for is the system's to say, and it is the one this change could not answer for itself.
