@@ -64,7 +64,7 @@ import {
  *
  * **It is a list of rows since 6 September 2026, and it was three stacked
  * blocks before that.** Each thing the screen stated was a legend over a figure
- * over a sentence, so an address cost three lines and seven words and the
+ * over a sentence, so an address cost three lines and nine words and the
  * version cost two lines to say one number. The captain played the product on
  * 5 September and asked for a settings page that states rather than explains,
  * so each is a name with its answer beside it, drawn in the same `PickRow` the
@@ -97,9 +97,10 @@ import {
  * nothing else does; `attribution-copy.ts` holds the reading behind that and
  * `docs/licensing.md` holds the whole of it. It carries no handler, because a
  * mark on it would promise a screen there is no longer anywhere to go to, and
- * it is the one row on this surface that keeps a sentence under it: the licence
- * asks for the source and the terms together, so that sentence is the credit
- * rather than an explanation of the row above it.
+ * the caption under it is owed rather than explanatory: the licence asks
+ * for the source and the terms together, so that line is the credit rather than
+ * an account of the row above it. It is not the only caption the screen draws,
+ * and `appRows` names the other two.
  */
 
 function createStyles(scheme: ColorScheme) {

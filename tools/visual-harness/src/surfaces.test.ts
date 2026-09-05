@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   APP_SURFACES,
+  drawnSentencesOf,
   keyedToAJobNobodyStated,
   readsTheRealDatabase,
   seasonIsWithheld,
@@ -86,12 +87,16 @@ const ALL_DRAWN = DRAWN_SOURCES.map((path) => readFileSync(join(REPO_ROOT, path)
 const COMPOSED_AT_RUN_TIME = new Set<string>();
 
 describe('APP_SURFACES', () => {
+  // Every element and not the first of them, because a surface naming several
+  // names one row per group that waits on a read of its own and each of those is
+  // a separate claim about the app's copy; checking one would leave the rest to
+  // drift and cost the run the ten minutes this check exists to save.
   it.each(
-    APP_SURFACES.filter((surface) => !COMPOSED_AT_RUN_TIME.has(surface.name)).map(
-      (surface) => [surface.name, surface.drawnWhen] as const,
+    APP_SURFACES.filter((surface) => !COMPOSED_AT_RUN_TIME.has(surface.name)).flatMap((surface) =>
+      drawnSentencesOf(surface.drawnWhen).map((line) => [surface.name, line] as const),
     ),
-  )('%s is recognised by a line the app really draws', (_name, drawnWhen) => {
-    expect(ALL_DRAWN).toContain(drawnWhen);
+  )('%s is recognised by %s, which is a line the app really draws', (_name, line) => {
+    expect(ALL_DRAWN).toContain(line);
   });
 
   it('exempts nothing that is not a surface', () => {
@@ -192,7 +197,8 @@ describe('the scroll before the shutter', () => {
       const scrolledTo = surface.scrolledTo;
       if (scrolledTo === undefined || scrolledTo === 'foot') return false;
       return !(
-        scrolledTo.headOf === surface.drawnWhen || surface.steps.includes(scrolledTo.headOf)
+        drawnSentencesOf(surface.drawnWhen).includes(scrolledTo.headOf) ||
+        surface.steps.includes(scrolledTo.headOf)
       );
     });
 

@@ -1,7 +1,7 @@
 import { tokens } from '@trellis/design-tokens';
 
 import { type Theme } from './device.js';
-import { type AppSurface, type ScrolledTo } from './surfaces.js';
+import { drawnSentencesOf, type AppSurface, type ScrolledTo } from './surfaces.js';
 
 /**
  * The script that walks a real phone to one surface, written out of the same
@@ -468,7 +468,7 @@ function backHome(): string {
 }
 
 /**
- * The sentence this route recognises a surface by.
+ * The lines this route recognises a surface by.
  *
  * `drawnWhen` describes the surface as the browser route stages it, on the
  * seeded garden. A phone drives the gardener's own garden, so a surface
@@ -476,11 +476,18 @@ function backHome(): string {
  * instead, which is what `drawnWhenOnDevice` carries. Two surfaces of the same
  * screen still take different sentences, because the check is per surface.
  *
+ * A surface naming several lines is recognised by every one of them, in the
+ * order it wrote them, which is the order they are drawn down the screen; see
+ * `DrawnWhen` in `surfaces.ts`. `drawnWhenOnDevice` stays one line, because it
+ * is a claim about a garden this route cannot see rather than about how the
+ * screen arrives.
+ *
  * @param surface - The surface being reached.
- * @returns The sentence to wait for.
+ * @returns The lines to wait for, in the order they are drawn.
  */
-function recognisedBy(surface: AppSurface): string {
-  return surface.drawnWhenOnDevice ?? surface.drawnWhen;
+function recognisedBy(surface: AppSurface): readonly [string, ...string[]] {
+  const onDevice = surface.drawnWhenOnDevice;
+  return onDevice === undefined ? drawnSentencesOf(surface.drawnWhen) : [onDevice];
 }
 
 /**
@@ -496,7 +503,12 @@ function recognisedBy(surface: AppSurface): string {
  * @returns The sentence to scroll until.
  */
 function scrolledUntil(scrolledTo: ScrolledTo, surface: AppSurface): string {
-  return scrolledTo === 'foot' ? recognisedBy(surface) : scrolledTo.headOf;
+  if (scrolledTo !== 'foot') return scrolledTo.headOf;
+  // The last of them, because they are written in the order they are drawn down
+  // the screen, so the last is the furthest from the fold and reaching it
+  // reaches every one above it.
+  const recognised = recognisedBy(surface);
+  return recognised[recognised.length - 1] ?? recognised[0];
 }
 
 /**
@@ -681,10 +693,17 @@ function chrome(surface: AppSurface, widthDp: number): string {
 function arrival(surface: AppSurface, widthDp: number): string {
   return [
     '# The picture is named after a surface, so the surface has to be the one on screen.',
-    '- extendedWaitUntil:',
-    '    visible:',
-    indented(selector(anywhere(recognisedBy(surface))), 6),
-    `    timeout: ${String(ARRIVAL_TIMEOUT_MS)}`,
+    // One block per line the surface names, because Maestro takes one selector
+    // per wait and a surface naming several is on screen only once every one of
+    // them is. A surface naming one writes the one block it always wrote.
+    ...recognisedBy(surface).map((words) =>
+      [
+        '- extendedWaitUntil:',
+        '    visible:',
+        indented(selector(anywhere(words)), 6),
+        `    timeout: ${String(ARRIVAL_TIMEOUT_MS)}`,
+      ].join('\n'),
+    ),
     chrome(surface, widthDp),
     '- waitForAnimationToEnd:',
     `    timeout: ${String(SETTLE_CEILING_MS)}`,
@@ -718,7 +737,7 @@ export interface Subject {
  */
 export function subjectsOf(surface: AppSurface): readonly Subject[] {
   const own = surface.steps.filter((named) => !(TAB_TITLES as readonly string[]).includes(named));
-  return [...own, recognisedBy(surface)].map((words) => ({ pattern: anywhere(words), words }));
+  return [...own, ...recognisedBy(surface)].map((words) => ({ pattern: anywhere(words), words }));
 }
 
 /**

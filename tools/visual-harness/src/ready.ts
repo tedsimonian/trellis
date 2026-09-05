@@ -1,5 +1,5 @@
 import type { PageReading } from './chrome.js';
-import { GARDEN_OUT_OF_REACH_HEADINGS, type AppSurface } from './surfaces.js';
+import { drawnSentencesOf, GARDEN_OUT_OF_REACH_HEADINGS, type AppSurface } from './surfaces.js';
 
 /**
  * What the app has to show before a capture goes on, and how one reading of the
@@ -40,6 +40,33 @@ export interface Signal {
   readonly shown: (page: PageReading) => boolean;
   /** Whether it is on a screen the app is holding out of sight behind the one on top. */
   readonly heldOutOfSight: (page: PageReading) => boolean;
+  /**
+   * Which of its sentences this reading is not drawing, in the order they were
+   * wanted.
+   *
+   * What a failure names, for a signal wanting more than one: naming the whole
+   * list says the screen was not ready and names nothing a reader can act on,
+   * while naming the subset says which of them never came. A signal that asks
+   * the page about nothing answers with nothing.
+   */
+  readonly missingIn: (page: PageReading) => readonly string[];
+}
+
+/**
+ * Each of these sentences a piece of text is not saying.
+ *
+ * Without case, for the reason `sentenceSignal` gives: a name comes back as the
+ * design system's own copy while several labels are drawn in capitals. It is one
+ * function rather than a fold in each signal, so two signals cannot come to
+ * disagree about whether a page is saying something.
+ *
+ * @param sentences - What was wanted.
+ * @param text - What the page carried back.
+ * @returns The ones it does not say, in the order they were wanted.
+ */
+export function missingFrom(sentences: readonly string[], text: string): readonly string[] {
+  const said = text.toLowerCase();
+  return sentences.filter((one) => !said.includes(one.toLowerCase()));
 }
 
 /**
@@ -78,16 +105,45 @@ export function sentenceSignal(sentence: string): Signal {
  * @returns The signal.
  */
 function anySentenceSignal(named: string, sentences: readonly string[]): Signal {
-  const wanted = sentences.map((one) => one.toLowerCase());
-  const saidIn = (text: string): boolean => {
-    const said = text.toLowerCase();
-    return wanted.some((one) => said.includes(one));
-  };
+  // One of them being said is the missing set being shorter than the list.
+  const saidIn = (text: string): boolean => missingFrom(sentences, text).length < sentences.length;
   return {
     named,
     sentences,
     shown: (page) => saidIn(page.visible),
     heldOutOfSight: (page) => saidIn(page.buried),
+    missingIn: (page) => missingFrom(sentences, page.visible),
+  };
+}
+
+/**
+ * A signal recognised by every one of several sentences at once.
+ *
+ * For a screen whose parts arrive separately, where any one of them proves that
+ * part and says nothing about the rest: a wait that ends on one of them ends on
+ * a screen with the others still missing, which is a picture of half a surface
+ * filed under the whole one's name. `DrawnWhen` in `surfaces.ts` is where that
+ * is argued for and the You tab is the surface that has it.
+ *
+ * It shares the case folding with `anySentenceSignal` and nothing else, because
+ * the two ask opposite questions of the same reading.
+ *
+ * @param named - What it is, in the words a failure names it by.
+ * @param sentences - Every sentence that screen has to be drawing at once.
+ * @returns The signal.
+ */
+function everySentenceSignal(named: string, sentences: readonly [string, ...string[]]): Signal {
+  const allSaidIn = (text: string): boolean => missingFrom(sentences, text).length === 0;
+  return {
+    named,
+    sentences,
+    shown: (page) => allSaidIn(page.visible),
+    // Every one of them behind the screen on top, and never some of them: a
+    // surface really held behind carries all of its own rows there together, so
+    // asking for less would claim a step never moved off a screen on the
+    // strength of a page caught mid-render.
+    heldOutOfSight: (page) => allSaidIn(page.buried),
+    missingIn: (page) => missingFrom(sentences, page.visible),
   };
 }
 
@@ -114,6 +170,7 @@ export function screenSignal(title: string): Signal {
     // The router has one answer and it is about the screen a gardener is
     // looking at, so there is no second copy of it to be held behind anything.
     heldOutOfSight: () => false,
+    missingIn: () => NOTHING_TO_ASK_THE_PAGE,
   };
 }
 
@@ -274,6 +331,26 @@ const SIGNED_IN_HOME_SCREEN = 'Tasks';
  * @returns What the app has to show first.
  */
 export function readySignalFor(surface: AppSurface): Signal {
-  if (surface.steps.length === 0) return sentenceSignal(surface.drawnWhen);
+  if (surface.steps.length === 0) return drawnSignalFor(surface);
   return surface.signedIn ? screenSignal(SIGNED_IN_HOME_SCREEN) : SIGN_IN_SCREEN;
+}
+
+/**
+ * What proves the surface in front of the shutter is the one the picture will be
+ * filed as.
+ *
+ * One line is one sentence, which is what almost every surface names and what
+ * this has always been. Several lines is every one of them at once, because a
+ * surface naming several names one row per group that waits on a read of its
+ * own; see `DrawnWhen` in `surfaces.ts`.
+ *
+ * @param surface - The surface being photographed.
+ * @returns What it has to be drawing.
+ */
+export function drawnSignalFor(surface: AppSurface): Signal {
+  const sentences = drawnSentencesOf(surface.drawnWhen);
+  const [only] = sentences;
+  if (sentences.length === 1) return sentenceSignal(only);
+  const quoted = sentences.map((one) => JSON.stringify(one)).join(', ');
+  return everySentenceSignal(`every one of the sentences ${quoted}`, sentences);
 }

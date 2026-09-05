@@ -632,7 +632,7 @@ export const APP = 'App';
  * The two rows about the account itself, and the one answer the second states.
  *
  * They were a legend over a figure over a sentence until 6 September 2026, so
- * the screen spent three lines and seven words saying an address and a
+ * the screen spent three lines and nine words saying an address and a
  * provider: `Signed in as`, the address, and `You signed in with Google.` under
  * it. The captain's playtest of 5 September asked for fewer words on exactly
  * this kind of surface, so each is a name with its answer beside it, which is

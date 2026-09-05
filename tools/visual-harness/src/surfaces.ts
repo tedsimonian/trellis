@@ -133,6 +133,40 @@ export type HarnessGarden =
  */
 export type ScrolledTo = 'foot' | { readonly headOf: string };
 
+/**
+ * What a surface is recognised by: one line it draws, or every line of several.
+ *
+ * A string is one line this surface draws and nothing before it does, which is
+ * what almost every surface names and what the check has always been. An array
+ * is every one of them at once, so a page drawing some of them is a page that is
+ * not ready.
+ *
+ * **The array is for a surface whose groups wait on reads of their own**, where
+ * no single line can say the screen is whole: a line out of one group proves
+ * that group arrived and leaves every other group unproven, so the shutter can
+ * open on a screen with a whole group still missing. One line per gated group is
+ * what closes that, and re-gating such a surface on a different single line
+ * would be the same defect narrowed rather than the class of it closed. The You
+ * tab is the surface that has it, and its own entry in `APP_SURFACES` names the
+ * read each of its groups waits on.
+ *
+ * The single-string form behaves exactly as it did before this existed, so a
+ * surface really proved by one line stays one line and no catalogue entry moved
+ * for the widening.
+ */
+export type DrawnWhen = string | readonly [string, ...string[]];
+
+/**
+ * Every line a surface is recognised by, whichever of the two forms it names.
+ *
+ * @param drawnWhen - What the surface says it is recognised by.
+ * @returns The lines, in the order they were written, which is the order they
+ *   are drawn down the screen.
+ */
+export function drawnSentencesOf(drawnWhen: DrawnWhen): readonly [string, ...string[]] {
+  return typeof drawnWhen === 'string' ? [drawnWhen] : drawnWhen;
+}
+
 /** One surface of the app, as it exists on `main` today. */
 export interface AppSurface {
   /** What the harness calls it. The prototype surface of the same name is its counterpart. */
@@ -160,8 +194,11 @@ export interface AppSurface {
    * Checked after the steps and before the shutter, because the tab bar's own
    * labels are on every signed-in screen and a run that watched for one of
    * those could photograph any of them. One did, on 2026-08-11.
+   *
+   * One line, or every line of several where one cannot prove the screen is
+   * whole; `DrawnWhen` says when the second form is the right one.
    */
-  readonly drawnWhen: string;
+  readonly drawnWhen: DrawnWhen;
 
   /**
    * What the device route waits for instead, where `drawnWhen` is seeded data.
@@ -849,11 +886,28 @@ const WHEN_IT_ARRIVES = 'When it arrives';
 const HOW_MUCH_TIME = 'How much time do you have?';
 
 /**
- * The last row of the You tab's last group to wait on a read.
+ * The last row of the `Notifications` group, drawn in both of that group's states.
  *
- * What every picture of that tab waits on: the account row under it needs no
- * read at all, so it is drawn while the two groups above are still being read
- * and says nothing about the list being whole.
+ * `NotificationsGroup` in `apps/app/src/screens/you-screen.tsx` is held back
+ * whole until the account's own reach has been read, so this is what says that
+ * group arrived. It is the safest row in it to name: the two rows above it are
+ * drawn on what the account and the phone answer, and this one is drawn whether
+ * the phone is letting messages through or refusing them, with only its answer
+ * moving between the two.
+ */
+const FROST_WARNINGS_ROW = 'Frost warnings';
+
+/**
+ * The last row of the You tab's `Display` group.
+ *
+ * What a picture of that group waits on: `DisplayGroup` is held back until both
+ * of the handset's own answers are read, and this is its last row.
+ *
+ * **It proves that group and no other**, which is why the You tab names two rows
+ * beside it. The `Garden` group waits on the account's weekly band and the
+ * `Notifications` group on the account's reach, and neither read is this one, so
+ * a tab recognised by this row alone can be photographed with the whole of
+ * `Notifications` missing and `Garden` cut to its first row.
  */
 const TEMPERATURE_ROW = 'Temperature';
 
@@ -1469,11 +1523,22 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // one would take this surface off the device route, and the whole list is
     // what it photographs rather than any one row's answer.
     titledWhen: 'You',
-    // The last row of the last group that waits on a read. It was the sentence
-    // under the weekly time row until 6 September 2026, when every sentence
-    // under a row on this tab went and the rows became names with their answers
-    // beside them.
-    drawnWhen: TEMPERATURE_ROW,
+    // One row per group that waits on a read of its own, because this tab's
+    // groups arrive separately and no one line says the list is whole:
+    // `gardenRows` answers `[place]` alone until the account's weekly band is
+    // read, `NotificationsGroup` answers nothing until the account's reach is,
+    // and `DisplayGroup` answers nothing until both handset answers are. The
+    // `Account` group carries no read at all, since `accountRows` states the
+    // session that mounted the tree, so it needs no row here and four groups are
+    // drawn where three are named.
+    //
+    // Re-gating on one of the other rows instead was considered and refused: it
+    // proves whichever read that row waits on and leaves the rest unproven, so a
+    // capture with no `Notifications` group at all is still possible. It was the
+    // sentence under the weekly time row until 6 September 2026, when every
+    // sentence under a row on this tab went and the rows became names with their
+    // answers beside them.
+    drawnWhen: [TIME_BUDGET_ROW, FROST_WARNINGS_ROW, TEMPERATURE_ROW],
     steps: ['You'],
   },
   {
@@ -1935,7 +2000,9 @@ const STATES_THE_JOB: HarnessGarden = 'sowing';
  */
 export function keyedToAJobNobodyStated(surface: AppSurface): boolean {
   if (surface.fixtureGarden === STATES_THE_JOB) return false;
-  return [...surface.steps, surface.drawnWhen].some((words) => JOB_COPY.includes(words));
+  return [...surface.steps, ...drawnSentencesOf(surface.drawnWhen)].some((words) =>
+    JOB_COPY.includes(words),
+  );
 }
 
 /**

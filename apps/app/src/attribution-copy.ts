@@ -53,7 +53,8 @@ export const WEATHER_SOURCE = 'Open-Meteo';
  * credit. The address is written without its scheme, the way a person says it,
  * because nothing on this screen is a link a gardener can press.
  *
- * It is the one sentence under a row this surface still draws, and it is there
- * because a licence asks for it rather than because a row needs explaining.
+ * It stands under the row because a licence asks for it rather than because a
+ * row needs explaining, which is what makes it this surface's own exception to
+ * the rule that a row is a name and its answer.
  */
 export const WEATHER_SOURCE_TERMS = 'open-meteo.com, under CC BY 4.0';

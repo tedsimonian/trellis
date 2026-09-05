@@ -25,7 +25,7 @@ Every row states what it is on the left and what it currently says on the right,
 
 **Its four group headings are one word each.**
 `Garden`, `Notifications`, `Display` and `Account`, where the card writes `Your garden`, `How I reach you`, `How I show it` and `Your account`.
-Eleven words became four, and three of the four sentences that went were a claim about who is speaking rather than a name for what is under them.
+Twelve words became four, and two of the four sentences that went were a claim about who is speaking rather than a name for what is under them.
 The four groups themselves are unchanged, and so is the question that sorts a row into one of them.
 There is one state in which a heading is more than one word, which is `Notifications, none delivered` on a phone that will let nothing through; it is the one place the rule yields, and the block below says why.
 
@@ -42,7 +42,7 @@ The city row opens the question itself now, the weekly band opens the sheet that
 Where it is refusing, the group is headed `Notifications, none delivered` and `Frost warnings` states `Not delivered`; no other answer moves and no row loses its press.
 
 **The Account screen is a list of rows.**
-It was three stacked blocks, each a legend over a figure over a sentence, so the address cost three lines and seven words and the version cost two lines to say one number.
+It was three stacked blocks, each a legend over a figure over a sentence, so the address cost three lines and nine words and the version cost two lines to say one number.
 It is `Email`, `Signed in with`, then `Version` and `Weather data` under a heading of their own, then the row that deletes the account, then the control that signs out.
 Nothing left the screen: every figure and every credit it stated it still states.
 

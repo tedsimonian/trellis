@@ -10,7 +10,12 @@ import {
   SIGN_IN_SCREEN,
   wrongScreensFor,
 } from './ready.js';
-import { APP_SURFACES, GARDEN_OUT_OF_REACH_HEADINGS, type AppSurface } from './surfaces.js';
+import {
+  APP_SURFACES,
+  drawnSentencesOf,
+  GARDEN_OUT_OF_REACH_HEADINGS,
+  type AppSurface,
+} from './surfaces.js';
 
 /**
  * The readiness gate, which is the one part of the browser route a test can
@@ -107,7 +112,8 @@ describe('readySignalFor', () => {
   it('waits on a step-less surface for the sentence the shutter itself checks', () => {
     const signIn = surfaceNamed('signin');
     expect(signIn.steps).toHaveLength(0);
-    expect(readySignalFor(signIn).named).toBe(sentenceSignal(signIn.drawnWhen).named);
+    const [drawn] = drawnSentencesOf(signIn.drawnWhen);
+    expect(readySignalFor(signIn).named).toBe(sentenceSignal(drawn).named);
   });
 
   it('waits on a signed-out surface with steps for the sign-in screen', () => {

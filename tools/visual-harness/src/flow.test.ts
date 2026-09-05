@@ -11,7 +11,7 @@ import { parseAllDocuments } from 'yaml';
 import { whatCannotBeDriven } from './app-device.js';
 import { THEMES, type Theme } from './device.js';
 import { appIdIn, drivable, flowFor, literal, unreachableReason } from './flow.js';
-import { APP_SURFACES, type AppSurface } from './surfaces.js';
+import { APP_SURFACES, drawnSentencesOf, type AppSurface } from './surfaces.js';
 
 /**
  * The script that drives a real phone, checked without one.
@@ -351,7 +351,7 @@ describe('a generated flow', () => {
     // a regular-expression character is escaped once for the matcher and again
     // by the double-quoted scalar it is written into, so comparing against the
     // matcher alone would be asserting the wrong half of the escaping.
-    const drawn = surface('city').drawnWhen;
+    const [drawn] = drawnSentencesOf(surface('city').drawnWhen);
     expect(waits(flow('city', 'dark'))).toContain(`(?i).*${literal(drawn)}.*`);
   });
 
@@ -433,7 +433,7 @@ describe('a generated flow', () => {
     const scroll = scrollBlockIn(flow('garden-foot', 'light'));
 
     expect(scroll).toContain('- scrollUntilVisible:');
-    expect(scroll).toContain(surface('garden-foot').drawnWhen);
+    expect(scroll).toContain(drawnSentencesOf(surface('garden-foot').drawnWhen)[0]);
     expect(flow('garden', 'light')).not.toContain('# Below the fold on purpose');
   });
 
@@ -455,7 +455,7 @@ describe('a generated flow', () => {
     );
 
     expect(scroll).toContain('11 containers are fine');
-    expect(scroll).not.toContain(surface('garden-foot').drawnWhen);
+    expect(scroll).not.toContain(drawnSentencesOf(surface('garden-foot').drawnWhen)[0]);
   });
 
   it('scrolls to a control it cannot see before pressing it, the way the web route does', () => {

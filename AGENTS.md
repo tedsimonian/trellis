@@ -1260,7 +1260,7 @@ The direct child is the words themselves again since 5 September 2026, when the 
 There were three until 22 August 2026 and the third was called `The app`, which grouped by neither subject nor consequence: no question asked of a new setting would have kept a row out of it, and the notices had already landed there.
 `apps/app/src/screens/you-screen.tsx` draws them and `apps/app/src/you/copy.ts` names them.
 **Each heading is one word from 6 September 2026**, which is `Garden`, `Notifications`, `Display` and `Account` where the card writes `Your garden`, `How I reach you`, `How I show it` and `Your account`.
-Eleven words became four, and three of the four sentences that went were a claim about who is speaking rather than a name for what is under them; the captain played the tab on 5 September 2026 and asked for fewer words and for the settings list every other product draws.
+Twelve words became four, and two of the four sentences that went were a claim about who is speaking rather than a name for what is under them; the captain played the tab on 5 September 2026 and asked for fewer words and for the settings list every other product draws.
 A group whose rows all wait on one read is drawn whole or not at all, because a heading over nothing reads as a screen that failed to load; `Garden` is the exception and says why in the code, since its first row comes off a season already on the device.
 **One heading is more than one word, and it is `Notifications` on a phone that will let nothing through**, which reads `Notifications, none delivered` there; the rule yields in that one place because the alternative is a group of rows that reads as untrue, and `apps/app/src/ui/every-settings-row-fits-one-line.test.ts` measures every heading these surfaces draw against the heading's own track rather than counting its words.
 **A group may also carry no heading at all**, which is the Account screen's first group, standing under a bar that has already said the word: `PickGroup` in `ui/pick-row.tsx` is where that is argued for, and it is a departure from a card that heads every group it draws.
@@ -2172,7 +2172,7 @@ The row, `apps/app/src/screens/notices-screen.tsx`, `apps/app/src/notices/`, `ap
 
 **Three of the four obligations it carried are met without it, and one is not.**
 Both bundled faces carry their own copyright line, licence and address inside their `name` table and ship byte for byte, which is exactly what clause 2 of the Open Font Licence accepts; Google's mark is governed by the branding guidelines `apps/app/src/ui/google-button.tsx` satisfies rather than by an attribution screen; and Open-Meteo, which asks for attribution wherever its numbers are shown, is credited on the Account screen, which is the only place in the product that names it at all: the city screen named it without naming the licence and was reachable only by a gardener who already had a garden, and that screen went on 6 September 2026.
-**That credit is the one sentence under a settings row the app still draws**, and it is the deliberate exception to the rule that a row is a name and its answer: the name is the source and the line under it is the licence, because a source named without its licence is half a credit and this one is owed rather than explanatory.
+**That credit is owed rather than explanatory, which is what makes it the deliberate exception to the rule that a row is a name and its answer**: the name is the source and the line under it is the licence, because a source named without its licence is half a credit.
 The package licences are the one that is not: the permissive ones ask for their notice to travel with a distributed copy, that screen was the only place in an installed build they appeared, and nothing carries them now.
 So it is a gate on shipping in the same way the non-commercial term on Open-Meteo's free tier is, and both are the captain's to settle.
 `docs/licensing.md` holds the whole of it, including what was read out of each font's own `name` table on the day the screen went.
@@ -4202,6 +4202,14 @@ A surface with steps is reached by pressing them, and for the signed-in half the
 Two sentences were tried there and both failed for the same reason: the tab bar's own labels are on every signed-in screen, so the gate passed on whatever screen was up (2026-08-11), and `Not today` is a deferral control on a task card, so the crowded fixture's empty day never drew it and `garden-crowded` could not be photographed at all (2026-08-16).
 A signal that depends on what a fixture's season holds is not a signal about the app being up.
 Never gate on product copy the day can decide; the title is the app's own claim about which screen is on top, and the harness already checks it after the steps.
+
+**A surface whose groups wait on reads of their own names one row per gated group, and one line could not do it.**
+`drawnWhen` takes an array of lines as well as a single line from 6 September 2026, and an array asks for every one of its elements at once; the single-line form behaves exactly as it did before, so no other catalogue entry moved for the widening.
+The You tab is the surface that has it, because its groups arrive separately: `gardenRows` answers with the place alone until the account's weekly band is read, `NotificationsGroup` answers nothing until the account's reach is, and `DisplayGroup` answers nothing until both of the handset's own answers are.
+So any one row proves whichever read that row waits on and says nothing whatever about the other two, and a run gated on one of them can photograph that tab with the whole of `Notifications` missing and `Garden` cut to its first row.
+Re-gating on a different single row is the same defect narrowed rather than closed, which is why the mechanism moved rather than the string.
+The `Account` group needs no row of its own, because `accountRows` states the session that mounted the tree and carries no read, so three rows are named where four groups are drawn.
+`tools/visual-harness/src/surfaces.test.ts` holds every element of an array against the copy modules `DRAWN_SOURCES` names, since each element is a separate claim about the app's own words and a check that read the first would leave the rest to drift.
 
 **A stand-in names its own file, and it is the only import in the app that names one.**
 `metro.config.js` resolves `x.harness.ts` in place of `x.ts` under the harness flag, and the stand-in reaches the module it replaced by writing `./x.ts` rather than `./x`.
