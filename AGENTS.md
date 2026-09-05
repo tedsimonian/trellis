@@ -1235,8 +1235,9 @@ Both drawings are an outline and a tick, which is the part colour alone can neve
 
 **Trailing is a room question and not an ordering one, so the same file reads that half separately.**
 The tick is last in the body's own order whatever else is true, and what carries it to the far end is the words beside it growing into the room the body has left over.
-That grow belongs on the row the body lays out and never on the text inside it, because only a direct child of a flex container absorbs its leftover room: `e33a773` gave the words a wrapper to hold the working pips and left the grow one level down, and the tick stood against the words from 24 to 29 August 2026, 137 pixels in from where the card draws it.
+That grow belongs on whatever is the direct child of the row the body lays out, because only a direct child of a flex container absorbs its leftover room: `e33a773` gave the words a wrapper to hold the working pips and left the grow one level down, and the tick stood against the words from 24 to 29 August 2026, 137 pixels in from where the card draws it.
 Nothing caught it, because the frozen picture of it scored 0.998 and the comparison called it a match; see "Every difference is accounted for before a refreeze" under "The visual harness".
+The direct child is the words themselves again since 5 September 2026, when the pips became a mark at the control's own trailing edge and the wrapper they were held in went with them.
 
 **The You tab sorts its rows by what an answer changes, in four groups.**
 `component-surfaces.html` states the question and the four tests: under `Your garden` the answer changes what the product plans, under `How I reach you` it changes what leaves the server, under `How I show it` it changes only how a stored figure is drawn and never what is stored or planned, and under `Your account` it is about the account rather than about the garden.
