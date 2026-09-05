@@ -22,10 +22,11 @@ import { roomForAWorkingLabel } from './working-mark';
  * The captain played the working controls on 5 September 2026 and read the pips
  * as the label being cut short. Nothing is cut short and nothing ever was, which
  * is what this measures: a working label reads as an ellipsis rather than being
- * one, because six of the ten this product writes already end in three dots and
- * three more stood hard against them. `WORKING_MARK` in `./controls` is the
- * answer, and the answer is only safe while every label really does fit beside a
- * mark standing at the far end of the control.
+ * one, because nine of the ten this product draws already end in three dots,
+ * which are six of its seven distinct strings, and the pips stood hard against
+ * them. `WORKING_MARK` in `./controls` is the answer, and the answer is only
+ * safe while every label really does fit beside a mark standing at the far end
+ * of the control.
  *
  * It is measured against the real face rather than counted in characters, which
  * is the rule `garden/rows.test.ts` and `day/kicker-length.test.ts` already

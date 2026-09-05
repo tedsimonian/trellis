@@ -25,7 +25,8 @@ No control carries `numberOfLines`, and `ChoiceRow`, which is the one place a co
 
 What the captain read as truncation is the arrangement itself.
 The label and the three pips were drawn as one line and centred together with a 4dp gap between the last word and the first pip.
-Six of the ten working labels this product writes already end in three dots, so `Planting it...` followed by three more dots is a sentence that appears to have been shortened twice.
+Nine of the ten working labels this product draws already end in three dots, which are six of its seven distinct strings, and only `Signing you out` does not.
+So `Planting it...` followed by three more dots is a sentence that appears to have been shortened twice.
 The captain's reading is a fair reading of that drawing, and the drawing is what moved.
 
 ## What the cards draw
@@ -61,7 +62,7 @@ It did not add `numberOfLines` to any control.
 Nothing truncates today, and adding it would introduce truncation where the app currently wraps, which is the opposite of what was asked for.
 
 It did not change a single working label.
-The captain asked for the indicator to move, not for the verbs to say less, and the three dots at the end of six of them are the product's own voice rather than an artefact.
+The captain asked for the indicator to move, not for the verbs to say less, and the three dots at the end of nine of the ten are the product's own voice rather than an artefact.
 
 It did not make the control a spinner, and it did not grey it out.
 Both are refused by name on the controls card and by `AGENTS.md`, and neither was in question.

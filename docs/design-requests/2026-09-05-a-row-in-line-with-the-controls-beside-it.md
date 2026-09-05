@@ -66,6 +66,11 @@ The captain named the missing background as part of the cause and it is, but as 
 
 It did not change the row's vertical padding, its height, its chevron or its hairline.
 
+It did not move the divider over the plant list on the opened space, because that one is already in line with the names under it.
+`.index` draws a full-bleed list, where `.grouphd` is `margin: 16px 0 4px` and `.sp` is `padding: 12px 0`, so the heading and its rows are flush at the gutter and neither pays an inset across.
+The app draws it the same way, and `GardenRow` beneath it carries no horizontal padding either, so giving that divider the row heading's fourteen would have pushed it fourteen dp to the right of the names it labels.
+The block below it is `.pickrow` and its heading did move, which is why the opened space draws two headings at two insets: each is right about the rows under it, and the step between them is the step between the two cards.
+
 ## What the system needs to settle
 
 **Whether `.pickrow` and `.btn-choice` are meant to line up.**
@@ -84,9 +89,3 @@ The same question is open on the field, in `docs/design-requests/2026-09-05-a-fi
 It is drawn as four and the app now keeps it as four by paying the row's own boundary and then one spacing step less across.
 Four is `space.2xs`, the smallest step of the scale, so the app derives the heading's inset from the row's own rather than restating it.
 What is open is whether the card means that step or a figure that happens to equal it, because only the first survives a change to the row.
-
-**Whether a full-bleed list and an inset list may stand on one screen.**
-The opened space draws both, and the two headings on it therefore sit at different insets.
-`.index` is flush at the gutter, where `.grouphd` and `.sp` take no horizontal inset at all, and `.pickrow` is inset, where the rows pay 12 and the heading over them pays 8.
-So each heading is right about the rows under it and the two disagree with each other, which is a difference between two cards rather than a fault in either.
-The app has moved neither, because moving the plant list would take it off `.index` and moving the block would take it off `.pickrow`.

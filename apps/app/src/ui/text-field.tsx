@@ -70,11 +70,11 @@ function createStyles(scheme: ColorScheme) {
     // captain at once: 16 inside a 2dp boundary really is 15.5 clear of the
     // words above and below, so the words are centred down the field, and the
     // field is 329dp wide on the captain's own narrow panel, where 16 across a
-    // box that wide reads as no inset at all. A boxed answer that starts its
-    // words 18dp from the glass, when the unboxed prose above it starts at the
-    // 20dp gutter, does not read as boxed. So the field takes the next step of
-    // the space scale rather than a figure invented between two, and the
-    // departure is staged in
+    // box that wide reads as no inset at all. A boxed answer whose words start
+    // 16dp inside its glass, four short of the 20dp gutter the unboxed prose
+    // above it starts at, does not read as boxed. So the field takes the next
+    // step of the space scale rather than a figure invented between two, and
+    // the departure is staged in
     // `docs/design-requests/2026-09-05-a-field-that-reads-as-unboxed.md`.
     field: {
       ...textStyle('bodyLarge'),

@@ -30,7 +30,8 @@ Taken off `garden-name@369.light.app.png`, which is the captain's own narrow pan
 - the first glyph of the answer inks at 39, which is the nominal 20 plus 2 plus 16
 - the heading above it inks at 21, which is the nominal 20dp screen gutter
 
-So the words inside the box start 18dp from the glass and the words outside it start at 20dp, and the boxed answer is drawn one dp further left of the reader than the unboxed prose above it.
+So the words inside the box start 17dp from its glass, which is the 39 they ink at less the 22 the glass begins at, and the words above it start 21dp from the panel's own edge.
+The boxed answer is therefore drawn four dp further left of the reader than the unboxed prose above it, which is the card's own 16 falling four short of the 20dp gutter once both are read nominally.
 
 That is the whole of the defect.
 It is not that 16 is cramped in itself: 16 inside a 2dp boundary really is 15.5dp clear of the words above and below, so the answer is centred down the field exactly as the card intends.

@@ -154,9 +154,10 @@ const WORKING_MARK_INSET_BESIDE_TICK = WORKING_MARK_INSET + CHOICE_TICK_SIZE + t
  * `component-sign-out.html` both draw them and how `screens-sign-in.html` draws
  * the working Google control. The captain played that drawing on 5 September
  * 2026 and read it as the label being cut short, which is a fair reading of it:
- * three dots hard against a verb are an ellipsis, and six of the ten working
- * labels this product writes already end in one, so `Planting it...` followed by
- * the pips is a sentence that appears to have been shortened twice.
+ * three dots hard against a verb are an ellipsis, and nine of the ten working
+ * labels this product draws already end in one, which are six of its seven
+ * distinct strings, so `Planting it...` followed by the pips is a sentence that
+ * appears to have been shortened twice.
  *
  * Nothing was ever shortened. `working-label-fits.test.ts` measures every
  * working label the product draws against the narrowest control it can be drawn
