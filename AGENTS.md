@@ -670,7 +670,7 @@ It is one fault rather than three, and deleting an account was never reachable b
 
 **A gardener's only garden space cannot be taken out, and the device is the only thing that refuses it.**
 `archive_container` refuses the last live container in a space by name and `archive_garden_space` refuses nothing of the kind, so on a handset carrying the account's own identifiers that act really would have taken the gardener's last live space: a read that finds no space at all is a gardener the app walks through setting up again, over an account that still holds their diary.
-`theLastBedStays` in `apps/app/src/removal/write.ts` stops it before the write, reading the one `isTheOnlySpace` judgement the row on the bed's own settings and `withoutRemoved` already read.
+`theLastBedStays` in `apps/app/src/removal/write.ts` stops it before the write, reading the one `isTheOnlySpace` judgement `withoutRemoved` and the failure card's own sentence already read.
 **The asymmetry in the migrations is reported rather than migrated here**, because firstmate runs migrations and only on the captain's word; what a migration would add is `archive_garden_space` refusing the last live space of a profile the way `archive_container` refuses the last live container of a space.
 
 **A container is added and taken out mid-season, and what follows from it is the product's job rather than the gardener's.**
