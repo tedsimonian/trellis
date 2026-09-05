@@ -160,9 +160,9 @@ const ONE_A_DAY = messagesPerDayLine(MESSAGES_PER_DAY);
 /**
  * Three hours off the list the sweep sends against, rather than written down.
  *
- * The list is virtualised, so only the rows around the hour that stands are in
- * the tree at any moment. Each case therefore names the hour it puts the account
- * on and reads back a row it knows is drawn.
+ * Each case names the hour it puts the account on, so what a row states and what
+ * the sheet marks are both read against an hour this file chose rather than one
+ * a default happened to hold.
  */
 const FIRST_HOUR = CHOOSABLE_HOURS[0] ?? 0;
 const SECOND_HOUR = CHOOSABLE_HOURS[1] ?? 0;
@@ -285,16 +285,19 @@ describe('the hour, which is one row and a list behind it', () => {
     expect(screen.getByText(hourBoundLine(CHOOSABLE_HOURS))).toBeTruthy();
   });
 
-  it('opens on the hour that stands, however late in the day it is', async () => {
+  it('offers every hour from the last one, which is where the list opens', async () => {
     // "A gardener who set 18:00 arrives at a screen whose answer is off the
-    // bottom and reads the list as having no answer at all." The list is only
-    // built around that hour because it was asked to open there, so finding the
-    // last hour of the day drawn is the proof.
+    // bottom and reads the list as having no answer at all." Where the list is
+    // scrolled to is a position no test here can read, so what is held instead
+    // is the half that can be: an hour late in the day is offered its own row
+    // and every earlier one beside it, rather than standing alone.
     account.held = { enabled: true, hourLocal: LAST_HOUR };
     await draw();
     await openTheHours(LAST_HOUR);
 
-    expect(screen.getByRole('button', { name: hourLabel(LAST_HOUR) })).toBeTruthy();
+    for (const hour of CHOOSABLE_HOURS) {
+      expect(screen.getByRole('button', { name: hourLabel(hour) })).toBeTruthy();
+    }
   });
 
   it('marks the hour that stands with a fill and a tick, and announces it', async () => {

@@ -161,24 +161,23 @@ async function openTheList(standing: WeeklyTimeBudget): Promise<void> {
 }
 
 /**
- * Which band each row of the list announces itself as, for every row drawn.
+ * Which band each row of the list announces itself as, over every band there is.
  *
  * Read off the announced state rather than off a colour, which is what
  * `screens-daily-message.html` asks for by name: the answer that stands has to
  * be announced and not only seen.
  *
- * It reports the rows that are drawn rather than every band there is, because
- * the list is virtualised: it opens on the answer that stands, so a band far
- * enough from that one is not in the tree at all. That is the same reason the
- * hours are read this way one screen along.
+ * It reads every band rather than only the ones it finds, because the list
+ * draws every one of them whichever band the list opened on. It reported the
+ * drawn rows alone until 5 September 2026, when the sheet asked `FlatList` to
+ * start at the standing row and every row above it fell out of the tree.
  *
- * @returns Each drawn band against whether it carries the mark.
+ * @returns Each band against whether it carries the mark.
  */
 function marks(): ReadonlyMap<WeeklyTimeBudget, boolean> {
   const drawn = new Map<WeeklyTimeBudget, boolean>();
   for (const band of WEEKLY_TIME_BUDGET_VALUES) {
-    const row = list().queryByRole('button', { name: TIME_BUDGET_ANSWER[band] });
-    if (row === null) continue;
+    const row = list().getByRole('button', { name: TIME_BUDGET_ANSWER[band] });
     const state = row.props['accessibilityState'] as { readonly selected?: boolean } | undefined;
     drawn.set(band, state?.selected === true);
   }
@@ -249,8 +248,6 @@ describe.each(SCHEMES)('the shape the card draws, in %s', (scheme) => {
     await openTheList(HIGHEST);
 
     const drawn = marks();
-    // The list opens on the answer that stands, so that one is always drawn
-    // however long the vocabulary grows.
     expect(drawn.get(HIGHEST)).toBe(true);
     for (const [band, marked] of drawn) {
       expect(marked).toBe(band === HIGHEST);
@@ -272,6 +269,23 @@ describe('what one press does', () => {
     // receipt: the screen states the new band and the list is gone.
     expect(screen.queryByTestId(SHEET_SURFACE_ID)).toBeNull();
     expect(screen.getByRole('button', { name: TIME_BUDGET_ANSWER[HIGHEST] })).toBeTruthy();
+  });
+
+  it('reaches a smaller week from the largest one, which is where the list opens', async () => {
+    // The list opens on the answer that stands, and a list asked to start there
+    // draws nothing above it: a gardener on the last band was offered that band
+    // and a blank space, so the one week they could not choose was a smaller
+    // one. Every band a gardener can be standing on has to offer every other.
+    account.held = HIGHEST;
+    await draw();
+    await openTheList(HIGHEST);
+
+    await userEvent.press(list().getByRole('button', { name: TIME_BUDGET_ANSWER[LOWEST] }));
+
+    await waitFor(() => {
+      expect(account.writes).toStrictEqual([LOWEST]);
+    });
+    expect(screen.getByRole('button', { name: TIME_BUDGET_ANSWER[LOWEST] })).toBeTruthy();
   });
 
   it('reaches the account rather than the device, so it survives a restart', async () => {
