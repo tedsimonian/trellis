@@ -16,7 +16,7 @@ Today the growing brain works, and you can watch it think.
 - The growing rules, which turn a crop record and a local forecast into a dated instruction, and which say out loud what they held back and why.
 - The shape of the database, along with a checker that proves the rules it enforces still hold.
 - A season simulator you can run from a terminal, which plays a whole season out of archived weather so the same day always gives the same answer.
-- The phone app, which signs you in with your Google account, asks seven questions about where you grow and what you want to plant, and then opens on four tabs: today's tasks, a drawing of your own garden, the diary the season files itself into, and your account.
+- The phone app, which signs you in with your Google account, asks seven questions about where you grow and what you want to plant, and then opens on four tabs: today's tasks, your own beds and what is growing in them, the diary the season files itself into, and your account.
 
 Not yet:
 
