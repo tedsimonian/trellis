@@ -1,4 +1,4 @@
-picture sha256:784cf0e33ad164487f2a349143694de89f806f2e5184f809be4f89a3f59f483c
+picture sha256:1a8d2f8752dbfe08b7340e5c2e92da31579e6a73c13477521eff66b474993eed
 
 Back yard raised bed
 What I plan this bed against
@@ -14,6 +14,8 @@ Those last three stay as they are for as long as this bed does. A bed somewhere 
 What is in it
 Four containers
 Add one, take one out, or change its size
+What the plants are standing in
+Read the spacing and the fill, or mark off what you have
 Resting and removing
 Being tended
 Whether I plan anything for this bed

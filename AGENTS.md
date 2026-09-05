@@ -3950,6 +3950,13 @@ Nothing showed for two days, because the band named its day with `weekdayName`, 
 That is a state the product cannot be in at all: `lastForecastDateBy` answers the last forecast row at or before today, so a last-known day is never ahead of the day it is said on.
 `apps/app/src/notice-harness-pin.test.ts` is the gate on it, beside the one `garden/harness-clock-pin.test.ts` already holds `SEEDED_DAY` in.
 
+**A stand-in that works a value out from the clock is the same defect one step quieter, and `onboarding/harness-answers.ts` is where that half now lives.**
+A pinned date is at least written down as a date, and a derivation is not, so nothing about it looks like a clock at all.
+`use-onboarding.harness.ts` picked its seeded shortlist ticks by calling `now()` from `clock.ts`, so the crops the onboarding screens open with were chosen against the real calendar while every one of those screens is drawn at `SEEDED_CLOCK`; no onboarding surface names a fixture garden, so the two had disagreed since the clock was pinned on 22 August 2026.
+Measured through the real modules on 5 September 2026: the seeded bed offers `radish` on every day from 20 August 2026 to 30 August and nothing at all from 4 September, so `onboarding-plants` lost its whole `Already ticked` group and `onboarding-shortlist` drew the foot that says nothing is ticked, on the morning of 4 September, with nothing in the app having changed.
+**The pin cannot live in the stand-in**, because a stand-in's import graph reaches React Native and the pure vitest project cannot load one at all, so the half that decides moves into an ordinary pure module in the shape `garden/harness-garden.ts` already takes, and `onboarding/harness-answers-pin.test.ts` holds the day there.
+Three of that test's four claims fail on the old reading, and the fourth is the one that says the picks move with the day at all.
+
 **`--capture` never refreshes a picture that is already on disk.**
 `missing` fills gaps and nothing else, and only `all` re-takes a picture that is already there.
 So `pnpm shots compare --capture missing` after a code change judges the picture from before it, which reads as a change that did nothing.

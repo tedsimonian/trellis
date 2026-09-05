@@ -51,8 +51,13 @@ export interface KnownWrong {
  *
  * Stated rather than derived, because a file's timestamp says when it was last
  * touched and this is a claim about when the pictures were taken.
+ *
+ * It read 2026-08-22 until 5 September 2026, when the whole set was re-taken:
+ * sixteen app changes had landed since that freeze, the comparison was red
+ * across 36 pairs with 4 more it could not judge, and a register dated to a day
+ * none of the pictures were taken on is a claim nobody can check.
  */
-export const FROZEN_ON = '2026-08-22';
+export const FROZEN_ON = '2026-09-05';
 
 /**
  * Everything known to be wrong in the frozen pictures.
@@ -68,32 +73,15 @@ export const FROZEN_ON = '2026-08-22';
  * where the card draws what is in the space. All three went on 3 September 2026,
  * and they are gone rather than corrected, because the captain's playtest of that
  * day took the scene off the tab and there is no drawing left for any of them to
- * be wrong about. One entry stands where the three did, and it is wider than
- * their sum: every garden picture in the baseline predates that change, so the
- * whole of each garden pair is a difference rather than one block of it.
+ * be wrong about. One entry stood where the three did until 5 September 2026, and
+ * it was wider than their sum, because every garden picture in the baseline
+ * predated that change and so the whole of each garden pair was a difference
+ * rather than one block of it. It left on the capture it was waiting for, which
+ * is the refreeze of that day; the same pass gave `garden-plant` and
+ * `garden-setup` their first frozen pictures, so no garden pair is missing or
+ * drifting any more.
  */
 export const KNOWN_WRONG: readonly KnownWrong[] = [
-  {
-    surfaces: [
-      'garden',
-      'garden-index',
-      'garden-index-foot',
-      'garden-space',
-      'garden-foot',
-      'garden-crowded',
-      'garden-waiting',
-      'garden-plant',
-      'garden-setup',
-    ],
-    what: "Every frozen picture of the Garden tab draws the scene the captain's playtest of 3 September 2026 took off it, so each of these pairs is a difference from top to bottom rather than in one block. Two of them are a difference of the other kind: `garden-plant` and `garden-setup` are surfaces that change made, so they have no frozen picture at all and their pairs come out missing.",
-    evidence:
-      'docs/design-requests/2026-09-03-a-space-a-gardener-can-read.md carries the playtest and every sentence the change added. apps/app/src/ui/garden/space-view.tsx is the plain list the scene became.',
-    // Nobody has to decide anything: it is a capture run, and the register's own
-    // rule is that these entries leave once it has been made. Reading every
-    // difference first is what AGENTS.md asks of a refreeze, and this entry is
-    // what says the reading is expected to be long.
-    waitingOn: null,
-  },
   {
     surfaces: ['onboarding-read-back', 'task-detail', 'task-detail-expanded'],
     what: "How a measurement is marked out in a figures table is unsettled. Two design cards draw both cells in primary ink and mark the figure with weight; the app puts the row name in secondary ink and marks the figure by ink at one weight throughout, because the type scale publishes no 15 over 22 at weight 600. The same component reads the class's 12dp cell padding as an inter-column gap rather than as padding inside each cell.",
