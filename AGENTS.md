@@ -1221,6 +1221,7 @@ The light value equals `text.primary` by coincidence, and pointing them at that 
 
 **A control that is mid-act draws its working state and is never greyed out.**
 `working` on `PrimaryButton`, `ChoiceButton` and `OutlineButton` in `apps/app/src/ui/controls.tsx`: the label becomes a verb the caller supplies, the surface steps one place along its own ramp, and three static pips stand at the control's trailing edge, which is `WORKING_MARK` in that same file.
+Where they stand is a departure from `component-controls.html`, `component-sign-out.html` and `screens-sign-in.html`, which all draw the pips after the last word: it is the captain's of 5 September 2026 and is staged in `docs/design-requests/2026-09-05-a-working-control-that-reads-as-cut-short.md`.
 An ink fill steps to `action.primaryFillPressed` and a boundary control steps to `bg.sunken`, which is `component-sign-out.html`'s own rule.
 The control never becomes a spinner, because the gardener has to still be able to read what they pressed, and it carries `busy` as well as `disabled` so the state is announced and not only drawn.
 Greying it out instead drew `action.primaryLabel` on `border.strong` until 2026-08-12, which measures 1.59:1.

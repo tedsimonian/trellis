@@ -106,10 +106,11 @@ function createStyles(scheme: ColorScheme) {
       ...textStyle('label'),
       color: color('text.muted', scheme),
     },
-    // The card pads the scroll `0 12px 16px` and the block inside it another 8,
-    // which is the same list geometry the You tab draws. The gap is what
-    // separates one fact from the next, at the step the You tab already puts
-    // between two groups of its own list.
+    // The card pads the scroll `0 12px 16px`, which is the same list geometry
+    // the You tab draws. The block inside it added another 8 until 5 September
+    // 2026 and takes `PICK_ROW_HEADING_INSET` now; see `fact` below for why it
+    // moved. The gap is what separates one fact from the next, at the step the
+    // You tab already puts between two groups of its own list.
     list: {
       gap: tokens.space.md,
       paddingBottom: tokens.space.md,

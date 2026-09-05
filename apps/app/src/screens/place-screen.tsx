@@ -43,9 +43,13 @@ import { placeDetail, type PlaceDetail } from '../you/place';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // The whole of the screen's content, at the same 8dp inside the scroll's own
-    // 12 that the account screen sets, so the two screens behind the You tab
-    // share one leading edge.
+    // The whole of the screen's content, 8dp inside the scroll's own 12, which
+    // is the edge the change-city screen this hands over to draws at as well.
+    // It was the account screen's edge too until 5 September 2026, when that
+    // screen's stated facts moved to `PICK_ROW_HEADING_INSET` along with the row
+    // inset under them. Nothing on this screen stands beside a row, so nothing
+    // here moved with it, and the two screens behind the You tab no longer ink
+    // at one leading edge.
     body: {
       gap: tokens.space.sm,
       paddingHorizontal: tokens.space.xs,
