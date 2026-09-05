@@ -246,6 +246,7 @@ function SpecCard({
       <DisclosureButton
         expanded={open}
         label={open ? HIDE_WHAT_IT_NEEDS : SHOW_WHAT_IT_NEEDS}
+        name={`${spec.cropName}: ${open ? HIDE_WHAT_IT_NEEDS : SHOW_WHAT_IT_NEEDS}`}
         onPress={() => {
           setOpen((current) => !current);
         }}

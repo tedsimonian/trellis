@@ -66,6 +66,8 @@ So this page is written on the assumption that the departure is real and unverif
 **What a disclosure over a block of facts is called.**
 The app writes `What it needs` closed and `Hide` open, which is the list's own heading read one card down and the one word the controls card allows a disclosure in place of its label.
 The system may want one wording for every disclosure of this shape, since the task detail's own is still a question, `Why now?`, which is a fact about tonight's weather rather than a reason the product wrote about itself.
+What a screen reader is given in place of that label is the plant and then those same words, `Radish: What it needs`, which is the shape the mark on the same card already takes.
+The list draws one of these per plant, so the label alone is one control repeated to anybody listening rather than reading down it; the label a gardener sees is unchanged, and whether the system wants the plant named in the spoken name too is part of the same question.
 
 **What sits under the counted line.**
 The foot of the list says `You can mark them off as you get hold of them.` under the count, which is instruction in how to work the control rather than anything about the garden, and helper text under a control is the shape this whole wave was asked to stop writing.

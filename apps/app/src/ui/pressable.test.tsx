@@ -484,8 +484,10 @@ const CONTROLS: readonly ControlCase[] = [
   {
     what: 'the disclosure',
     surface: <ContainerSpecList onMark={() => undefined} outstanding={OUTSTANDING} specs={SPECS} />,
-    find: () => screen.getByRole('button', { name: SHOW_WHAT_IT_NEEDS }),
-    findAfterTap: () => screen.getByRole('button', { name: HIDE_WHAT_IT_NEEDS }),
+    find: () =>
+      screen.getByRole('button', { name: `${SPECS[0]?.cropName ?? ''}: ${SHOW_WHAT_IT_NEEDS}` }),
+    findAfterTap: () =>
+      screen.getByRole('button', { name: `${SPECS[0]?.cropName ?? ''}: ${HIDE_WHAT_IT_NEEDS}` }),
   },
   {
     what: "a day picker's row",
