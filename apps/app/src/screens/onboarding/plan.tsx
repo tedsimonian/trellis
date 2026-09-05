@@ -1,5 +1,6 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { WEEKLY_TIME_BUDGET_VALUES } from '@trellis/domain';
+import type { WeeklyTimeBudget } from '@trellis/domain';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -19,13 +20,16 @@ import {
   WHAT_IS_THIS_BED_FOR,
   WHICH_WAY_DOES_IT_FACE,
 } from '../../onboarding/copy';
+import { TIME_BUDGET_OPENS_AT } from '../../onboarding/answers';
 import type { AspectAnswer, Bearing } from '../../onboarding/answers';
 import type { OnboardingHandle } from '../../onboarding/use-onboarding';
 import { useScheme, useThemed } from '../../theme';
-import { ChoiceButton, PrimaryButton, QuietButton } from '../../ui/controls';
+import { PrimaryButton, QuietButton } from '../../ui/controls';
 import { ClockIcon } from '../../ui/icons';
 import { Card, Compass, Note, Question } from '../../ui/onboarding';
+import { PickRow } from '../../ui/pick-row';
 import { PurposeChoices } from '../../ui/purpose-choices';
+import { TimeBudgetSheet } from '../../ui/time-budget-picker';
 
 /**
  * Steps four, five and six: which way it faces, what it is for, and how much
@@ -40,6 +44,11 @@ function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     answers: {
       gap: tokens.space.xs,
+      marginTop: tokens.space.md,
+    },
+    // The row that opens the bands, standing off the question by the same step
+    // the answers it replaces stood off it by.
+    budgetRow: {
       marginTop: tokens.space.md,
     },
     card: {
@@ -147,13 +156,46 @@ export function PurposeScreen({ flow }: { readonly flow: OnboardingHandle }): Re
 }
 
 /**
+ * The band step 6 is standing on, whether or not anybody has answered it.
+ *
+ * One reading, because the row states it, the sheet opens on it and `Next`
+ * commits it, and three readings of one screen is three ways for them to
+ * disagree. An unanswered step 6 stands on `TIME_BUDGET_OPENS_AT`, which is the
+ * lowest band, and the catalogue is where that is decided: "ordered, low to
+ * high, because an unanswered question falls to the lowest band".
+ *
+ * @param flow - The flow.
+ * @returns The band the screen states.
+ */
+function standingTimeBudget(flow: OnboardingHandle): WeeklyTimeBudget {
+  return flow.state.answers.timeBudget ?? TIME_BUDGET_OPENS_AT;
+}
+
+/**
  * Step 6: how much time do you have.
+ *
+ * **The bands were a row of choice controls until 5 September 2026**, and the
+ * captain's playtest asked for a drop-down. So the screen states the band that
+ * stands on one row and `ui/time-budget-picker.tsx` is what that row opens. The
+ * settings screen behind the You tab's own row made the same move on the same
+ * day, because it is this screen with the counter taken off and a drop-down on
+ * one of them and a row of choices on the other would be two answers to one
+ * question.
+ *
+ * **It draws the lowest band as the standing one before anybody answers**,
+ * which is the argument `FacingScreen` above already makes about the compass:
+ * `Next` commits exactly the band the row states, so drawing nothing while the
+ * row has to state something would be one screen stating two answers. The fall
+ * itself is the catalogue's own rule rather than this screen's choice; see
+ * `standingTimeBudget`.
  *
  * @param props.flow - The flow.
  */
 export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
+  const [picking, setPicking] = useState(false);
+  const standing = standingTimeBudget(flow);
   return (
     <>
       {/* Bare, the way step 1 draws its own glyph: how far the title stands
@@ -163,21 +205,57 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
           the centred stage put it 6dp high. */}
       <ClockIcon color={color('status.rest.base', scheme)} size={tokens.icon.size.xl} />
       <Question above="glyph" body={TIME_BODY} title={HOW_MUCH_TIME} />
-      <View style={styles.answers}>
-        {WEEKLY_TIME_BUDGET_VALUES.map((band) => (
-          <ChoiceButton
-            key={band}
-            label={TIME_BUDGET_ANSWER[band]}
-            onPress={() => {
-              flow.choose({ timeBudget: band });
-            }}
-            // Leading, as `scenario-onboarding.html` draws step 6, which draws no glyph and is leading all the same.
-            leading
-            selected={flow.state.answers.timeBudget === band}
-          />
-        ))}
+      {/* No caption, because the question is the heading over it and a row
+          repeating it would say the same thing at a smaller size. */}
+      <View style={styles.budgetRow}>
+        <PickRow
+          label={TIME_BUDGET_ANSWER[standing]}
+          onPress={() => {
+            setPicking(true);
+          }}
+        />
       </View>
       <Note>{TIME_NOTE}</Note>
+      {picking ? (
+        <TimeBudgetSheet
+          budget={standing}
+          onDismiss={() => {
+            setPicking(false);
+          }}
+          // Records without moving on, because a sheet is not a way forward:
+          // the gardener is still on step 6 and `TimeFoot` is what leaves it.
+          onPick={(band) => {
+            flow.answer({ timeBudget: band });
+            setPicking(false);
+          }}
+        />
+      ) : null}
     </>
+  );
+}
+
+/**
+ * The control under step 6, which is what leaves it.
+ *
+ * The screen needs one because the sheet records without moving on, which is
+ * the rule `QuestionFoot` already states about the counting panel: no sheet in
+ * this product advances a flow, and a scrim that moved the gardener to step 7
+ * would make dismissing the list an answer to it.
+ *
+ * It commits the band the row states rather than reading the answers again, so
+ * a gardener who presses on without opening the sheet at all records the lowest
+ * band, which is what `timeBudget` being in `ALWAYS_ASKED` requires: step 6 is
+ * never left unanswered.
+ *
+ * @param props.flow - The flow.
+ */
+export function TimeFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
+  return (
+    <PrimaryButton
+      label={NEXT}
+      onPress={() => {
+        flow.choose({ timeBudget: standingTimeBudget(flow) });
+      }}
+    />
   );
 }

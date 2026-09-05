@@ -703,6 +703,19 @@ export const TIME_BUDGET_ANSWER: Readonly<Record<WeeklyTimeBudget, string>> = {
 /** The line that keeps the smallest band from reading as the poor one. */
 export const TIME_NOTE = 'Ten minutes a week still grows radishes. It grows fewer of them.';
 
+/**
+ * What pressing the scrim over the list of bands does.
+ *
+ * **An extension to the design system, marked as one.** The system states the
+ * scrim and states that a sheet carries no close control, and it publishes no
+ * name for the scrim, so a screen reader would announce the only way off the
+ * sheet as an unnamed button. It is the hour sheet's own sentence said about a
+ * week, and it says keep rather than discard for the same reason: the sheet has
+ * no confirm, because pressing a band is already the change. See
+ * `docs/design-requests/2026-08-22-naming-the-scrim.md`.
+ */
+export const CLOSE_AND_KEEP_THE_TIME = 'Close and keep the time you have';
+
 /* ---------------------------------------------------------------------------
  * Step 7: the shortlist
  * ------------------------------------------------------------------------ */

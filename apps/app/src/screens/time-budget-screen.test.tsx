@@ -1,11 +1,18 @@
-import { cleanup, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { cleanup, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import type { ColorScheme } from '@trellis/design-tokens';
-import type { WeeklyTimeBudget } from '@trellis/domain';
+import { WEEKLY_TIME_BUDGET_VALUES, type WeeklyTimeBudget } from '@trellis/domain';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FAILED_HEADING, TRY_AGAIN } from '../day/copy';
-import { HOW_MUCH_TIME, TIME_BODY, TIME_BUDGET_ANSWER, TIME_NOTE } from '../onboarding/copy';
+import {
+  CLOSE_AND_KEEP_THE_TIME,
+  HOW_MUCH_TIME,
+  TIME_BODY,
+  TIME_BUDGET_ANSWER,
+  TIME_NOTE,
+} from '../onboarding/copy';
 import { ThemeProvider } from '../theme';
+import { SHEET_SURFACE_ID } from '../ui/sheet';
 import { YOUR_GARDEN, couldNotSaveTimeBudget } from '../you/copy';
 import { ACCOUNT_DEFAULT_TIME_BUDGET } from '../you/time-budget';
 import { useTimeBudget } from '../you/use-time-budget';
@@ -24,6 +31,11 @@ import { TimeBudgetScreen } from './time-budget-screen';
  * So the account is an object in this file, the screen presses real controls
  * against the real `useTimeBudget`, and a remount is what proves the answer
  * survived.
+ *
+ * **Nothing here counts the bands.** The band the account holds and the bands
+ * the list offers both come off `WEEKLY_TIME_BUDGET_VALUES`, so a band added to
+ * the catalogue is drawn, ordered, marked and pressed by this file with nothing
+ * in it to change.
  */
 
 /** The palette every case is drawn in, swapped per test. */
@@ -111,20 +123,66 @@ async function restart(): Promise<void> {
 }
 
 /**
- * Whether an answer is drawn as the one that stands.
+ * The lowest band and the highest one, off the vocabulary rather than named.
+ *
+ * The catalogue is ordered low to high, so the two ends are where it opens and
+ * where it stops. Every case that has to press something other than what is
+ * already standing presses the far end, which is the one band that is never the
+ * account's own answer here.
+ */
+const LOWEST = WEEKLY_TIME_BUDGET_VALUES[0];
+// `at` reads back as possibly absent, because the catalogue is a tuple and
+// this index is arithmetic rather than a literal. A vocabulary always has a
+// last value, and where it holds one that value is the first, so falling to
+// `LOWEST` is the same band rather than a stand-in for a missing one.
+const HIGHEST = WEEKLY_TIME_BUDGET_VALUES.at(-1) ?? LOWEST;
+
+/**
+ * The list of bands, once it has been opened.
+ *
+ * The row on the screen and the row for the same band inside the sheet carry
+ * the same name, because the row states the answer and the question is the
+ * heading over it. So every claim about the list is made inside the sheet's own
+ * box rather than over the whole tree.
+ *
+ * @returns Queries scoped to the sheet.
+ */
+function list(): ReturnType<typeof within> {
+  return within(screen.getByTestId(SHEET_SURFACE_ID));
+}
+
+/**
+ * Opens the list from the row that states the band that stands.
+ *
+ * @param standing - The band on the account, which is what the row states.
+ */
+async function openTheList(standing: WeeklyTimeBudget): Promise<void> {
+  await userEvent.press(screen.getByRole('button', { name: TIME_BUDGET_ANSWER[standing] }));
+}
+
+/**
+ * Which band each row of the list announces itself as, for every row drawn.
  *
  * Read off the announced state rather than off a colour, which is what
  * `screens-daily-message.html` asks for by name: the answer that stands has to
  * be announced and not only seen.
  *
- * @param band - The answer to look at.
- * @returns True where that answer carries the mark.
+ * It reports the rows that are drawn rather than every band there is, because
+ * the list is virtualised: it opens on the answer that stands, so a band far
+ * enough from that one is not in the tree at all. That is the same reason the
+ * hours are read this way one screen along.
+ *
+ * @returns Each drawn band against whether it carries the mark.
  */
-function stands(band: WeeklyTimeBudget): boolean {
-  const state = screen.getByRole('button', { name: TIME_BUDGET_ANSWER[band] }).props[
-    'accessibilityState'
-  ] as { readonly selected?: boolean } | undefined;
-  return state?.selected === true;
+function marks(): ReadonlyMap<WeeklyTimeBudget, boolean> {
+  const drawn = new Map<WeeklyTimeBudget, boolean>();
+  for (const band of WEEKLY_TIME_BUDGET_VALUES) {
+    const row = list().queryByRole('button', { name: TIME_BUDGET_ANSWER[band] });
+    if (row === null) continue;
+    const state = row.props['accessibilityState'] as { readonly selected?: boolean } | undefined;
+    drawn.set(band, state?.selected === true);
+  }
+  return drawn;
 }
 
 beforeEach(() => {
@@ -148,34 +206,72 @@ describe.each(SCHEMES)('the shape the card draws, in %s', (scheme) => {
     expect(screen.getByText(TIME_NOTE)).toBeTruthy();
   });
 
-  it('offers the three bands in the words setting up offered them in', async () => {
+  it('states the band that stands, and draws no list until it is asked for', async () => {
+    account.held = HIGHEST;
     await draw(scheme);
 
-    for (const band of ['ten_minutes', 'thirty_minutes', 'hour_plus'] as const) {
-      expect(screen.getByRole('button', { name: TIME_BUDGET_ANSWER[band] })).toBeTruthy();
+    // The row is the whole of what the screen says about the answer, which is
+    // what the captain asked for: the bands were a stack of controls and they
+    // are a drop-down now.
+    expect(screen.getByRole('button', { name: TIME_BUDGET_ANSWER[HIGHEST] })).toBeTruthy();
+    expect(screen.queryByTestId(SHEET_SURFACE_ID)).toBeNull();
+    for (const band of WEEKLY_TIME_BUDGET_VALUES) {
+      if (band === HIGHEST) continue;
+      expect(screen.queryByRole('button', { name: TIME_BUDGET_ANSWER[band] })).toBeNull();
     }
   });
 
-  it('marks the answer that stands, and only that one', async () => {
-    account.held = 'thirty_minutes';
+  it('offers every band the catalogue declares, in the words setting up offers them in', async () => {
     await draw(scheme);
+    await openTheList(LOWEST);
 
-    expect(stands('thirty_minutes')).toBe(true);
-    expect(stands('ten_minutes')).toBe(false);
-    expect(stands('hour_plus')).toBe(false);
+    for (const band of WEEKLY_TIME_BUDGET_VALUES) {
+      expect(list().getByRole('button', { name: TIME_BUDGET_ANSWER[band] })).toBeTruthy();
+    }
+  });
+
+  it('draws them in the order the catalogue declares, which is low to high', async () => {
+    // The order is load bearing rather than cosmetic: the catalogue is ordered
+    // "low to high, because an unanswered question falls to the lowest band", so
+    // a list that sorted its own rows would put the fall-through somewhere else.
+    await draw(scheme);
+    await openTheList(LOWEST);
+
+    const drawn = list()
+      .getAllByRole('button')
+      .map((row) => row.props['accessibilityLabel'] as string);
+    expect(drawn).toStrictEqual(WEEKLY_TIME_BUDGET_VALUES.map((band) => TIME_BUDGET_ANSWER[band]));
+  });
+
+  it('marks the answer that stands, and only that one', async () => {
+    account.held = HIGHEST;
+    await draw(scheme);
+    await openTheList(HIGHEST);
+
+    const drawn = marks();
+    // The list opens on the answer that stands, so that one is always drawn
+    // however long the vocabulary grows.
+    expect(drawn.get(HIGHEST)).toBe(true);
+    for (const [band, marked] of drawn) {
+      expect(marked).toBe(band === HIGHEST);
+    }
   });
 });
 
 describe('what one press does', () => {
   it('is the whole change, with nothing to confirm', async () => {
     await draw();
+    await openTheList(LOWEST);
 
-    await userEvent.press(screen.getByRole('button', { name: TIME_BUDGET_ANSWER.hour_plus }));
+    await userEvent.press(list().getByRole('button', { name: TIME_BUDGET_ANSWER[HIGHEST] }));
 
     await waitFor(() => {
-      expect(account.writes).toStrictEqual(['hour_plus']);
+      expect(account.writes).toStrictEqual([HIGHEST]);
     });
-    expect(stands('hour_plus')).toBe(true);
+    // The sheet has no confirm and closes on the press, so the row is the
+    // receipt: the screen states the new band and the list is gone.
+    expect(screen.queryByTestId(SHEET_SURFACE_ID)).toBeNull();
+    expect(screen.getByRole('button', { name: TIME_BUDGET_ANSWER[HIGHEST] })).toBeTruthy();
   });
 
   it('reaches the account rather than the device, so it survives a restart', async () => {
@@ -183,62 +279,80 @@ describe('what one press does', () => {
     // released, and the engine plans against the account. A band the phone kept
     // to itself would be an answer nothing acted on.
     await draw();
-    await userEvent.press(screen.getByRole('button', { name: TIME_BUDGET_ANSWER.hour_plus }));
+    await openTheList(LOWEST);
+    await userEvent.press(list().getByRole('button', { name: TIME_BUDGET_ANSWER[HIGHEST] }));
     await waitFor(() => {
-      expect(account.held).toBe('hour_plus');
+      expect(account.held).toBe(HIGHEST);
     });
 
     await restart();
 
-    expect(stands('hour_plus')).toBe(true);
+    expect(screen.getByRole('button', { name: TIME_BUDGET_ANSWER[HIGHEST] })).toBeTruthy();
+  });
+
+  it('changes nothing where the list is left by its scrim', async () => {
+    await draw();
+    await openTheList(LOWEST);
+
+    await userEvent.press(screen.getByLabelText(CLOSE_AND_KEEP_THE_TIME));
+
+    expect(screen.queryByTestId(SHEET_SURFACE_ID)).toBeNull();
+    expect(account.writes).toStrictEqual([]);
+    expect(screen.getByRole('button', { name: TIME_BUDGET_ANSWER[LOWEST] })).toBeTruthy();
   });
 });
 
 describe('when it cannot be saved', () => {
-  it('says so above the answers, names what is still stored, and offers no control', async () => {
+  it('says so above the row, names what is still stored, and offers no control', async () => {
     account.refuses = true;
     await draw();
+    await openTheList(LOWEST);
 
-    await userEvent.press(screen.getByRole('button', { name: TIME_BUDGET_ANSWER.hour_plus }));
+    await userEvent.press(list().getByRole('button', { name: TIME_BUDGET_ANSWER[HIGHEST] }));
 
     await waitFor(() => {
       expect(screen.getByText(FAILED_HEADING)).toBeTruthy();
     });
     expect(screen.getByText(couldNotSaveTimeBudget(ACCOUNT_DEFAULT_TIME_BUDGET))).toBeTruthy();
-    // The answers under it are the retry it offers, so a Try again control would
-    // be a second control for the same act.
+    // The row under it opens the answers, which are the retry it offers, so a
+    // Try again control would be a second control for the same act.
     expect(screen.queryByText(TRY_AGAIN)).toBeNull();
   });
 
-  it('leaves the mark where the account still has it', async () => {
+  it('leaves the row stating what the account still has', async () => {
     account.refuses = true;
     await draw();
+    await openTheList(LOWEST);
 
-    await userEvent.press(screen.getByRole('button', { name: TIME_BUDGET_ANSWER.hour_plus }));
+    await userEvent.press(list().getByRole('button', { name: TIME_BUDGET_ANSWER[HIGHEST] }));
     await waitFor(() => {
       expect(screen.getByText(FAILED_HEADING)).toBeTruthy();
     });
 
     // "You still have 10 minutes a week and nothing has changed." Moving the
-    // mark and then moving it back would tell the gardener the change happened.
-    expect(stands(ACCOUNT_DEFAULT_TIME_BUDGET)).toBe(true);
-    expect(stands('hour_plus')).toBe(false);
+    // row and then moving it back would tell the gardener the change happened.
+    expect(
+      screen.getByRole('button', { name: TIME_BUDGET_ANSWER[ACCOUNT_DEFAULT_TIME_BUDGET] }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: TIME_BUDGET_ANSWER[HIGHEST] })).toBeNull();
   });
 
   it('lets the answers be the retry, and clears the message when one lands', async () => {
     account.refuses = true;
     await draw();
-    await userEvent.press(screen.getByRole('button', { name: TIME_BUDGET_ANSWER.hour_plus }));
+    await openTheList(LOWEST);
+    await userEvent.press(list().getByRole('button', { name: TIME_BUDGET_ANSWER[HIGHEST] }));
     await waitFor(() => {
       expect(screen.getByText(FAILED_HEADING)).toBeTruthy();
     });
 
     account.refuses = false;
-    await userEvent.press(screen.getByRole('button', { name: TIME_BUDGET_ANSWER.hour_plus }));
+    await openTheList(LOWEST);
+    await userEvent.press(list().getByRole('button', { name: TIME_BUDGET_ANSWER[HIGHEST] }));
 
     await waitFor(() => {
       expect(screen.queryByText(FAILED_HEADING)).toBeNull();
     });
-    expect(account.held).toBe('hour_plus');
+    expect(account.held).toBe(HIGHEST);
   });
 });

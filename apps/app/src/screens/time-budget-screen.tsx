@@ -1,5 +1,5 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
-import { WEEKLY_TIME_BUDGET_VALUES } from '@trellis/domain';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { FAILED_HEADING } from '../day/copy';
@@ -7,11 +7,12 @@ import { HOW_MUCH_TIME, TIME_BODY, TIME_BUDGET_ANSWER, TIME_NOTE } from '../onbo
 import { useScheme, useThemed } from '../theme';
 import { BackControl } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
-import { ChoiceButton } from '../ui/controls';
 import { ClockIcon } from '../ui/icons';
 import { Note, Question } from '../ui/onboarding';
+import { PickRow } from '../ui/pick-row';
 import { useFootPadding } from '../ui/screen-edges';
 import { FailureCard } from '../ui/statements';
+import { TimeBudgetSheet } from '../ui/time-budget-picker';
 import { BACK_TO_YOU, couldNotSaveTimeBudget } from '../you/copy';
 import type { TimeBudgetHandle } from '../you/use-time-budget';
 
@@ -25,24 +26,35 @@ import type { TimeBudgetHandle } from '../you/use-time-budget';
  * the answer that stands today marked: the same question, the same three
  * answers, the same reassurance underneath. Nothing is written twice, and there
  * is no second wording to keep in step." So every string on it is imported from
- * `onboarding/copy.ts` and the three answers come off one shared table.
+ * `onboarding/copy.ts` and the answers come off one shared table, which is what
+ * makes "the same answers" true of a fourth band as well as of the card's three.
  *
- * **One press is the whole act, and there is no Next.** The card: "Pressing an
- * answer is the change: the screen goes back and the row states the new answer.
- * A screen with three equal answers and a confirm control would be asking the
- * same question twice." Nothing is announced afterwards, "because the change
- * shows where it acts: a smaller budget shows on the season screen as the
- * counted line naming more held back, which is a truer receipt than a banner".
+ * **The bands were a row of choice controls until 5 September 2026**, and the
+ * captain's playtest asked for a drop-down. So the screen states the band that
+ * stands on one row and `ui/time-budget-picker.tsx` is what that row opens,
+ * which is the shape the daily message's own hours already take. Step 6 of
+ * setting up made the same move on the same day, because a drop-down on one
+ * surface and a row of choices on the other would be two answers to one
+ * question.
  *
- * **The answer that stands is marked the way setting up marks it**, which is
- * the choice control's own selected state: a heavy boundary in
- * `action.primaryFill` with a tick before the label. That is `ChoiceButton`,
- * unchanged, so there is no second drawing of the mark to keep in step either.
+ * **One press is still the whole act, and there is no confirm.** The card:
+ * "Pressing an answer is the change: the screen goes back and the row states the
+ * new answer." The sheet keeps that: it has no confirm, pressing a band records
+ * it and closes, and nothing is announced afterwards, "because the change shows
+ * where it acts: a smaller budget shows on the season screen as the counted line
+ * naming more held back, which is a truer receipt than a banner".
+ *
+ * **The answer that stands is marked twice over**, which is what a row and a
+ * sheet are: the row states it in its own words, and inside the sheet it is the
+ * `PickRow` carrying the tick and `accessibilityState`, which is the same mark
+ * the hours already draw.
  *
  * **If it cannot be saved, the screen stays and says so.** The card draws the
  * failure card with no control of its own, above the answers rather than under
- * them, "because the answers are the retry it offers". Nothing is marked until
- * it is stored, so the mark has not moved; see `you/use-time-budget.ts`.
+ * them, "because the answers are the retry it offers". The row is now what
+ * stands in that place and it is the way back to those answers, so the card
+ * keeps its position. Nothing is marked until it is stored, so the row still
+ * states the band that stood; see `you/use-time-budget.ts`.
  *
  * **The app bar carries the way back and nothing else.** The question is the
  * heading, and "a title above it would say the same thing at a smaller size".
@@ -53,11 +65,6 @@ import type { TimeBudgetHandle } from '../you/use-time-budget';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // The three answers, 8dp apart, which is the gap step 6 already puts between
-    // its own and the gap the card draws here.
-    answers: {
-      gap: tokens.space.xs,
-    },
     // The bar over a screen pushed over a tab, carrying the way back alone. The
     // same geometry the daily message screen draws for the same reason.
     bar: {
@@ -74,7 +81,7 @@ function createStyles(scheme: ColorScheme) {
     },
     // The question and the sentence under it. The 16 under the block is what the
     // card draws between that sentence and whatever comes next, which is either
-    // the failure card or the first answer.
+    // the failure card or the row.
     head: {
       paddingBottom: tokens.space.md,
     },
@@ -91,8 +98,8 @@ function createStyles(scheme: ColorScheme) {
       paddingHorizontal: tokens.layout.screenGutter,
       paddingVertical: tokens.space.lg,
     },
-    // The gap the failure card leaves under itself, above the answers it is
-    // about. The card draws 12 there, which is the sm step.
+    // The gap the failure card leaves under itself, above the row it is about.
+    // The card draws 12 there, which is the sm step.
     saveFailed: {
       paddingBottom: tokens.space.sm,
     },
@@ -118,6 +125,7 @@ export function TimeBudgetScreen({
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   const scheme = useScheme();
+  const [picking, setPicking] = useState(false);
   // The tab bar is not drawn over this screen, so nothing else is paying the
   // phone's own inset for it. See `useFootPadding`.
   const footPadding = useFootPadding(tokens.space.md);
@@ -138,33 +146,40 @@ export function TimeBudgetScreen({
           </View>
           {timeBudget.saveFailed ? (
             <View style={styles.saveFailed}>
-              {/* No control of its own. The answers under it are the retry it
-                  offers, and the mark below has not moved, because nothing is
-                  marked until it is stored. */}
+              {/* No control of its own. The row under it opens the answers,
+                  which are the retry it offers, and it still states the band
+                  that stood, because nothing is marked until it is stored. */}
               <FailureCard
                 heading={FAILED_HEADING}
                 sentence={couldNotSaveTimeBudget(timeBudget.budget)}
               />
             </View>
           ) : null}
-          <View style={styles.answers}>
-            {WEEKLY_TIME_BUDGET_VALUES.map((band) => (
-              <ChoiceButton
-                key={band}
-                label={TIME_BUDGET_ANSWER[band]}
-                // Leading, as the card draws all three: the tick and the label
-                // stand at the start of the control rather than centred.
-                leading
-                onPress={() => {
-                  timeBudget.setBudget(band);
-                }}
-                selected={timeBudget.budget === band}
-              />
-            ))}
-          </View>
+          {/* The band that stands, and the way to change it. It carries no
+              caption, because the question is the heading over it and a row
+              repeating it would say the same thing at a smaller size; the
+              chevron is `PickRow`'s own, drawn because there is a destination. */}
+          <PickRow
+            label={TIME_BUDGET_ANSWER[timeBudget.budget]}
+            onPress={() => {
+              setPicking(true);
+            }}
+          />
           <Note>{TIME_NOTE}</Note>
         </ScrollView>
       </ContentBlock>
+      {picking ? (
+        <TimeBudgetSheet
+          budget={timeBudget.budget}
+          onDismiss={() => {
+            setPicking(false);
+          }}
+          onPick={(band) => {
+            timeBudget.setBudget(band);
+            setPicking(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 }
