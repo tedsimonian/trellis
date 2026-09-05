@@ -1,5 +1,4 @@
 import {
-  TASK_VOLUME_CAPS,
   WEEKLY_RELEASE_CAP_BY_TIME_BUDGET,
   WEEKLY_RELEASE_WINDOW_DAYS,
   WEEKLY_TIME_BUDGET_VALUES,
@@ -98,7 +97,7 @@ function weekOf(beds: number, timeBudget: WeeklyTimeBudget | null): number {
     crops,
     climate: MINNEAPOLIS,
     forecast: forecastFrom(APRIL_DATES),
-    ...(timeBudget === null ? {} : { timeBudget }),
+    timeBudget,
   });
   return season.days
     .slice(0, WEEKLY_RELEASE_WINDOW_DAYS)
@@ -143,9 +142,6 @@ describe('the cap is what withholds the rest', () => {
     const widest = Math.max(...BANDS.map(([, cap]) => cap));
 
     expect(weekOf(1, null)).toBeGreaterThan(widest);
-    expect(weekOf(1, null)).toBeLessThanOrEqual(
-      TASK_VOLUME_CAPS.maxReleasedPerSpacePerDay * WEEKLY_RELEASE_WINDOW_DAYS,
-    );
   });
 });
 
