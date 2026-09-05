@@ -1431,15 +1431,34 @@ export const CONFIRMATION_WINDOW_DAYS = 3;
  *
  * Onboarding step 6 asks for the band and tells the gardener exactly what it
  * buys: "This sets how many jobs I hand you in a week. It does not decide what
- * you can grow." These three numbers are that promise, and they are the only
- * place the promise is written as a number.
+ * you can grow." These numbers are that promise, and they are the only place the
+ * promise is written as a number.
  *
  * Where they come from. The design system's own week of notifications runs one
  * gardener with two raised beds through seven days and five of those days carry
- * work, so that gardener is the middle band. The outer two follow from the
- * bands' own stated minutes, 10 : 30 : 60. Nothing here is a measurement of how
- * long a job takes, because no task, template or crop record carries a
- * duration; they are a stated volume, and retuning them is retuning this table.
+ * work, so that gardener is `thirty_minutes`. The lowest band follows from the
+ * bands' own stated minutes, 10 : 30, and the top band is the ceiling the
+ * product will hand anybody. Nothing here is a measurement of how long a job
+ * takes, because no task, template or crop record carries a duration; they are
+ * a stated volume, and retuning them is retuning this table.
+ *
+ * **The two middle bands are the captain's decision of 5 September 2026.** It
+ * was three bands until that day and the step from `thirty_minutes` to the top
+ * doubled the work handed out, which was the coarsest step in the product: a
+ * gardener with an hour and a gardener with a whole afternoon were told the same
+ * thing and handed the same ten jobs. The run is 2 : 5 : 7 : 9 : 10 now, which
+ * decelerates on purpose. The first step is the largest because a gardener at
+ * ten minutes has almost no week to spend and the one at thirty has a real one;
+ * the last is the smallest because ten a week is the most this product will hand
+ * anybody, which is why the top band is open at the top rather than banded
+ * further.
+ *
+ * **Every one of the five is the cap a gardener really meets**, which is
+ * measured rather than assumed:
+ * `packages/task-engine/src/every-weekly-band-binds.test.ts` walks a real week
+ * at each band and each releases exactly its own number, where the same bed with
+ * nobody asked releases far more. So moving a figure here moves a gardener's
+ * week, and none of the five is a number that binds on nothing.
  *
  * Per profile and not per space. It is the gardener's time, a bed does not have
  * any, and somebody with three beds does not have three times as much.
@@ -1447,6 +1466,8 @@ export const CONFIRMATION_WINDOW_DAYS = 3;
 export const WEEKLY_RELEASE_CAP_BY_TIME_BUDGET: Readonly<Record<WeeklyTimeBudget, number>> = {
   ten_minutes: 2,
   thirty_minutes: 5,
+  one_hour: 7,
+  two_hours: 9,
   hour_plus: 10,
 };
 

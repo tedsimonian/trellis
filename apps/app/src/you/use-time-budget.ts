@@ -21,8 +21,8 @@ import { readTimeBudget, writeTimeBudget } from './time-budget-account';
  * **The write goes through `account-writes.ts`**, which is the one boundary
  * every account setting is written through and which keeps one write in the air
  * at a time. This row carries the smallest risk of the three, because a band is
- * one control and three answers rather than two rows: reaching two writes at
- * once means pressing two bands inside one round trip. It goes through the
+ * one control and one list rather than two rows: reaching two writes at once
+ * means pressing two bands inside one round trip. It goes through the
  * boundary all the same, so that there is one shape rather than two and so that
  * a refused write leaves its reason in the log. What the account is known to
  * hold is state rather than a ref for the boundary's own reason: a landing has
@@ -35,7 +35,7 @@ import { readTimeBudget, writeTimeBudget } from './time-budget-account';
  * the screen draws the failure over it.
  *
  * **The failed state offers no action of its own**, for the card's own reason:
- * the three answers are already on the screen and they are the retry it offers.
+ * every answer is one press away on the screen and they are the retry it offers.
  */
 
 /** The stored band, and the one way to change it. */

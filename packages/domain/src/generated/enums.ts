@@ -1063,12 +1063,18 @@ export type WeatherObservationSource = (typeof WEATHER_OBSERVATION_SOURCE_VALUES
 export const weatherObservationSourceSchema = z.enum(WEATHER_OBSERVATION_SOURCE_VALUES);
 
 /**
- * How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the
- * only input that governs how many jobs the generator may hand one person in a week, and it never
+ * How much time the gardener has in a week, as the bands onboarding step 6 offers. It is the only
+ * input that governs how many jobs the generator may hand one person in a week, and it never
  * decides what they can grow. Ordered, low to high, because an unanswered question falls to the
  * lowest band.
  */
-export const WEEKLY_TIME_BUDGET_VALUES = ['ten_minutes', 'thirty_minutes', 'hour_plus'] as const;
+export const WEEKLY_TIME_BUDGET_VALUES = [
+  'ten_minutes',
+  'thirty_minutes',
+  'one_hour',
+  'two_hours',
+  'hour_plus',
+] as const;
 
 export type WeeklyTimeBudget = (typeof WEEKLY_TIME_BUDGET_VALUES)[number];
 
@@ -3802,7 +3808,7 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
     postgresType: 'weekly_time_budget',
     ordered: true,
     summary:
-      'How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
+      'How much time the gardener has in a week, as the bands onboarding step 6 offers. It is the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
     values: [
       {
         value: 'ten_minutes',
@@ -3813,13 +3819,25 @@ export const ENUM_DEFINITIONS: Readonly<Record<string, EnumDefinition>> = {
       {
         value: 'thirty_minutes',
         rationale:
-          "About thirty minutes a week. The middle band, and the one the design system's own week of notifications is drawn against.",
+          "About thirty minutes a week. The middle band of the three this vocabulary opened with, and the one the design system's own week of notifications is drawn against.",
+        reserved: null,
+      },
+      {
+        value: 'one_hour',
+        rationale:
+          "About an hour a week. Added on 5 September 2026, on the captain's own playtest, because the step from thirty minutes to the band above it doubled the work handed out and was the coarsest step in the product.",
+        reserved: null,
+      },
+      {
+        value: 'two_hours',
+        rationale:
+          'About two hours a week. The second of the two bands added that day, which is what makes the run from thirty minutes to the top an even climb rather than one jump.',
         reserved: null,
       },
       {
         value: 'hour_plus',
         rationale:
-          'An hour a week or more. Open at the top rather than banded further, because past an hour the caps that already exist bind before this one does.',
+          'More than two hours a week. Open at the top rather than banded further, because ten jobs is the most this product will hand anybody in a week and a band above it would be the first one to bind on nothing: one bed with no band answered releases 19 jobs in its first week, measured on 5 September 2026, against the 21 the per-space day cap allows across seven days, so a weekly number past that withholds nothing the garden was going to offer. This supersedes the reason recorded here on 13 August 2026, that past an hour the caps that already exist bind first, which packages/task-engine/src/every-weekly-band-binds.test.ts measured and found false: every one of the five bands is the binding cap on a garden with work in it. The value keeps the spelling it shipped with on 13 August 2026, when it was the hour-and-upward band: a Postgres enum label is its own sort order and cannot be renamed by any additive statement, and every profile row that recorded it means the top band either way, so what changed on 5 September 2026 is the words a gardener reads and never the answer stored under them.',
         reserved: null,
       },
     ],

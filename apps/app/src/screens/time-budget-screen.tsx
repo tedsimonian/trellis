@@ -27,7 +27,11 @@ import type { TimeBudgetHandle } from '../you/use-time-budget';
  * answers, the same reassurance underneath. Nothing is written twice, and there
  * is no second wording to keep in step." So every string on it is imported from
  * `onboarding/copy.ts` and the answers come off one shared table, which is what
- * makes "the same answers" true of a fourth band as well as of the card's three.
+ * makes "the same answers" true of the five bands there are as well as of the
+ * card's three. The card is the one that is stale: the captain added the fourth
+ * and the fifth on 5 September 2026 and
+ * `docs/design-requests/2026-09-05-where-the-list-of-bands-belongs.md` is what
+ * hands both changes back to the system.
  *
  * **The bands were a row of choice controls until 5 September 2026**, and the
  * captain's playtest asked for a drop-down. So the screen states the band that

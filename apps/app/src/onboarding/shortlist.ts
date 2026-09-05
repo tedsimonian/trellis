@@ -160,14 +160,21 @@ function eligibleFor(purpose: SpacePurpose, crop: CropRecord): boolean {
 /**
  * How many crops the shortlist offers, per band.
  *
- * Four at the middle band, because that is the number
- * `scenario-onboarding.html` draws and the middle band is the one the design
- * system's own week is written against; `data/enums/weekly_time_budget.yaml`
- * says so in as many words. The outer two follow from the bands' own stated
- * minutes, 10 : 30 : 60, which is the same reasoning
- * `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` sets its outer two by, floored at two
- * because a shortlist of one is not a choice and the whole pattern rests on the
- * gardener having one.
+ * Four at `thirty_minutes`, because that is the number
+ * `scenario-onboarding.html` draws and that band is the one the design system's
+ * own week is written against; `data/enums/weekly_time_budget.yaml` says so in
+ * as many words. Two at the lowest, floored there because a shortlist of one is
+ * not a choice and the whole pattern rests on the gardener having one, and eight
+ * at the top, which is as long as this list has ever been.
+ *
+ * The two bands between them are the captain's own of 5 September 2026, and they
+ * are placed by the curve `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` is placed by
+ * rather than by a second argument: both tables answer how much, both decelerate
+ * as the week gets longer, and neither anchor moved, so the run is
+ * 2 : 4 : 6 : 7 : 8 beside that table's 2 : 5 : 7 : 9 : 10. Reading the bands'
+ * stated minutes instead is what this table used to do and it does not survive
+ * five of them: it put eight crops on an hour, so two hours would have to carry
+ * sixteen, and the shortlist would stop being a shortlist.
  *
  * A stated volume and not a measurement, exactly as that table is. Nothing in
  * this repository carries how long a job takes.
@@ -175,6 +182,8 @@ function eligibleFor(purpose: SpacePurpose, crop: CropRecord): boolean {
 const SHORTLIST_SIZE_BY_TIME_BUDGET: Readonly<Record<WeeklyTimeBudget, number>> = {
   ten_minutes: 2,
   thirty_minutes: 4,
+  one_hour: 6,
+  two_hours: 7,
   hour_plus: 8,
 };
 
