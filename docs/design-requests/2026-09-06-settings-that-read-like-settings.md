@@ -210,9 +210,14 @@ Every row on every one of these surfaces is the row `component-surfaces.html` al
 It did not touch the onboarding screens, the garden space view, or the diary and plant surfaces.
 One change reaches outside these surfaces and it is named rather than folded in: three rows in `apps/app/src/ui/garden/space-view.tsx` moved from `onPress` to `onOpen`, because `PickRow` now draws its chevron from which handler a row carries and leaving them alone would have silently dropped three marks off a surface that is not this work's.
 
-It did not re-photograph the app.
-The committed baselines for `you`, `account` and `garden-settings` are the screens before this change, five surfaces were renamed and three were deleted from the catalogue, and `pnpm shots compare` gates nothing and is run on the maintainer's own machine.
-So the measured half of this document is words and presses rather than pictures, and a refreeze is work still owed.
+It did not re-photograph the app, and the refreeze is deliberately not taken on this branch.
+`pnpm shots baseline` refreezes every surface or none, and four other branches from the same playtest are changing surfaces at the same time, so a refreeze taken here would be overwritten by the next branch to take one and would conflict on the way in.
+One refreeze is taken on `main` after the whole wave has landed, and it is filed as its own piece of work.
+So the stale baselines are named here rather than left silently wrong.
+`you`, `account`, `account-working`, `account-failed` and `garden-settings` are the surfaces this change invalidates, which is ten frozen files across the two palettes, and every one of the ten still holds at least one sentence this change removed.
+Five names left the catalogue with the screens they photographed, which are `daily-message`, `daily-message-off`, `daily-message-refused`, `place` and `time-budget`, and both halves of each of those went with them here.
+Five joined it and have no baseline at all yet, which are `city`, `you-time`, `you-hour`, `you-message-off` and `you-notifications-off`.
+Nothing gates on any of it, because `pnpm shots compare` reports rather than gates and is run on the maintainer's own machine, so the measured half of this document is words and presses rather than pictures.
 
 It did not change what any of these answers do.
 No band, no hour, no unit, no theme and no stored value moved, and no migration was written.

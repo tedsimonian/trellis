@@ -4060,11 +4060,14 @@ All four scored shape 0.998 and colour 1.000 with their words unchanged, so the 
 So the pass produced a fix in `apps/app/src/ui/controls.tsx` and a case in `ui/purpose-choices.test.tsx` before it produced a refreeze, and three of those four pictures then came back byte identical to the baseline that had been calling them a difference.
 `pnpm shots compare` reports and does not gate, so none of that would have failed anything: reading every difference is the whole of what stands between a refreeze and a defect recorded as correct.
 
-**A refreeze can be deferred on purpose rather than owed, and one is deferred as of 6 September 2026.**
-`season-sheet`, `season-sheet-garden`, `diary`, `diary-filed`, `diary-loading` and `garden-setup` each hold copy the playtest wave of 5 September 2026 removed, and each is stale in both palettes: the sheet's `Zone 5a · week N of M`, the diary's `Everything, everywhere.` and the container spec card's `Why a <container> that size?`.
-Nothing gates on it, because `pnpm shots compare` reports rather than fails and `frozen-together.test.ts` still passes, since each picture and its reading were frozen together and neither half has moved.
-`pnpm shots baseline` refreezes every surface or none, and several branches out of that one playtest change surfaces at the same time, so a refreeze taken on any one of them is overwritten by the next branch to take one.
-It is one pass on `main` once the whole wave has landed, and reading every difference before it is taken is part of that pass rather than something the deferral sets aside.
+**A wave of branches refreezes once, on `main`, after the whole wave has landed**, which is firstmate's decision of 6 September 2026 over the five branches the captain's playtest of 5 September produced.
+`pnpm shots baseline` refreezes every surface or none, so a branch that takes one while its neighbours are changing surfaces of their own writes their old renderings back in beside its new ones, is overwritten by the next branch to take one, and conflicts on the way in.
+So a branch of a wave names the baselines it invalidates and leaves them, the refreeze is filed as a piece of work of its own, and reading every difference before it is taken is part of that pass rather than something the deferral sets aside.
+Naming them is what keeps this a decision rather than an omission, because nothing anywhere fails while a baseline is stale: `pnpm shots compare` reports rather than fails, and `frozen-together.test.ts` still passes, since each picture and its reading were frozen together and neither half has moved.
+
+**What that wave leaves stale as of 6 September 2026 is named rather than counted, and each branch names its own.**
+`season-sheet`, `season-sheet-garden`, `diary`, `diary-filed`, `diary-loading` and `garden-setup` each hold copy the playtest removed, and each is stale in both palettes: the sheet's `Zone 5a · week N of M`, the diary's `Everything, everywhere.` and the container spec card's `Why a <container> that size?`.
+The settings branch invalidated `you`, `account`, `account-working`, `account-failed` and `garden-settings`, which is ten frozen files across the two palettes, and `daily-message`, `daily-message-off`, `daily-message-refused`, `place` and `time-budget` left the catalogue with the screens they photographed.
 
 **The comparison runs on the pull request and never again on the merge.**
 It carried a `push` trigger until 23 August 2026 and so cost two full captures per merged change, and it gates nothing, so the second report was one nobody was waiting on.
