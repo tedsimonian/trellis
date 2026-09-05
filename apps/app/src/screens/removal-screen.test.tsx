@@ -258,6 +258,15 @@ async function press(label: string): Promise<void> {
 const TYPED = typedNameFor('account');
 
 /**
+ * Every row the account's own block can count.
+ *
+ * A row that would read nought is not drawn at all, so which of the three a
+ * garden really has is the garden's answer rather than this file's; the case
+ * below reads them off the confirmation instead of asserting a set.
+ */
+const COUNTED_ROWS = [ROW_NAME.spaces, ROW_NAME.plants, ROW_NAME.entries] as const;
+
+/**
  * Raises the step that takes the typed name, the way a gardener does.
  *
  * The captain's playtest of 5 September 2026 made the field a step of the act
@@ -791,6 +800,26 @@ describe('the step that takes the typed name', () => {
 
     expect(screen.getAllByRole('button', { name: WORDS_BY_KIND.account.act })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: WORDS_BY_KIND.account.wayBack })).toHaveLength(1);
+  });
+
+  it('says what the act costs on it, so the press that cannot be undone is made over it', async () => {
+    // The step is where the account really goes, so the block naming what goes
+    // with it comes along: the same counted rows and the same closing sentence
+    // the confirmation draws, rather than a second, shorter account of the same
+    // garden.
+    await confirming({ kind: 'account' });
+    const counted = COUNTED_ROWS.filter((name) => screen.queryByText(name) !== null);
+    expect(counted.length).toBeGreaterThan(0);
+
+    await raiseTheTypingStep();
+
+    const step = typingStep();
+    for (const name of counted) {
+      expect(step.getByText(name)).toBeTruthy();
+    }
+    // And the half of the block that is not a count, which is the sentence
+    // saying there is no way to undo it and no way to get any of it back.
+    expect(step.getByText(ACCOUNT_CLOSING)).toBeTruthy();
   });
 
   it("closes the step alone on the phone's own back gesture, and keeps the half-typed name", async () => {

@@ -96,8 +96,9 @@ function createStyles(scheme: ColorScheme) {
       gap: tokens.touch.gap,
       paddingHorizontal: tokens.layout.screenGutter,
     },
-    // The card ruled in the due hue is `space.md` under the ask, which is the
-    // drawing's own `margin-top:16px`.
+    // The card ruled in the due hue is `space.md` under whatever it follows,
+    // which is the drawing's own `margin-top:16px`: the ask on the
+    // confirmation, and the field on the step that takes the typed name.
     goes: {
       marginTop: tokens.space.md,
     },
@@ -244,8 +245,22 @@ function useHardwareBack(keep: () => void): void {
  * would lose a half-typed name by the other door. It refuses mid-act exactly as
  * the way back does, because by then the act has been sent. There is one pair
  * of answers in this whole confirmation rather than two: the step carries the
- * ask, the act and the way back, and the screen behind it keeps the block that
- * says what the act costs.
+ * ask, the block that says what the act costs, the act and the way back, so the
+ * frame the card draws is whole on the surface the press is made on.
+ *
+ * **What the act costs is carried onto the step, and it stands under the
+ * field.** The irreversible press is made here rather than on the screen behind
+ * it, so what is lost has to be readable here: the same `RuledCard` in the
+ * `status.due` hue over the same `ask.rows` and the same closing sentence, so
+ * every counted thing the confirmation names is named again, no count is
+ * dropped and no word is reworded.
+ *
+ * **It sits under the field rather than over it, and that is what keeps the
+ * whole of it clear of the keyboard.** The question and the field stay at the
+ * top of the step, where a keyboard can never reach them, so a block of any
+ * height costs them nothing and the answer to the captain's finding is the same
+ * one it always was. The block is still read before the act, because the act is
+ * pinned under it.
  *
  * **The question is at the top and the controls are pinned under it**, which is
  * the naming card's own shape and the whole answer to the captain's finding: a
@@ -328,6 +343,18 @@ function TypingStep({
                   value={removal.typed}
                 />
               </View>
+              {/* The block that says what goes with it, in the confirmation's
+                  own drawing: the `status.due` rule, the shared figures table
+                  over the rows this caller counted, and the closing sentence
+                  that says there is no way to undo it. Nothing here is written
+                  twice and nothing is shortened, so the counts on the step and
+                  the counts behind it cannot come apart. */}
+              <View style={styles.goes}>
+                <RuledCard heading={ask.heading} hue="due">
+                  <FiguresTable columns="nameLed" rows={ask.rows} />
+                  <RuledSentence>{ask.closing}</RuledSentence>
+                </RuledCard>
+              </View>
             </View>
           </ScrollView>
           <View style={[styles.foot, { paddingBottom: footPadding }]}>
@@ -407,7 +434,9 @@ export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }):
                 which is the one this system already spends on the thing that has
                 to be read before it is acted on; the rust rule is a failure, and
                 nothing here has failed. The rows are the shared figures table,
-                so nothing on this screen draws a table of its own. */}
+                so nothing on this screen draws a table of its own. The step that
+                takes the typed name draws this same block, because the press
+                that cannot be undone is made there. */}
             <View style={styles.goes}>
               <RuledCard heading={ask.heading} hue="due">
                 <FiguresTable columns="nameLed" rows={ask.rows} />

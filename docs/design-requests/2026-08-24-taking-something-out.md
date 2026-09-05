@@ -77,7 +77,11 @@ A partial match is refused, because forgiving that would make the field a formal
 **The keyboard's own go key does nothing but put the keyboard away.**
 The captain asked for the words and then a press on the confirming control, and a return key that ran the act would put the most destructive thing in the product one keystroke from a gardener who was still reading.
 
-- The field's label: `Type Delete my account to be sure`
+- The field's label, which is two lines rather than one: `Type these words to be sure:`, and then `Delete my account` on its own line under it.
+
+It was the single line `Type Delete my account to be sure` until 5 September 2026.
+"Marking the phrase out of the sentence asking for it" below is what replaced it and why, and that section rather than this list is what the label is being handed back as.
+The field is no longer a row of this screen at all either; "A step of its own, which the system publishes no surface for" below is where it stands now.
 
 What the system is being asked to settle is the field's place in the frame, its label, whether it carries a placeholder, how the shut act control is drawn on this screen, and whether the other three callers stay exactly as they are drawn today.
 
@@ -142,9 +146,18 @@ The phone's own back gesture closes the step alone and gives the ask back with t
 That is the sentence above said about a gesture rather than a scrim: an edge swipe is at least as easy to make by accident as a scrim tap, so answering it with the way out would lose a half-typed name by the other door.
 Nothing dismisses it by accident while somebody is typing, and nothing that does dismiss it costs them what they have typed.
 
-**One pair of answers in the whole confirmation.**
-The screen behind the step keeps the ask and the ruled block saying what the act costs, and draws no foot while the step is up, so the act and the way back are on the glass once rather than twice and the accessibility tree holds one of each.
+**One pair of answers in the whole confirmation, and the whole of the frame on the step.**
+The screen behind the step draws no foot while the step is up, so the act and the way back are on the glass once rather than twice and the accessibility tree holds one of each.
+The step carries the rest of the frame itself: the ask, the field, the ruled block saying what the act costs, and then those two answers.
+
+**The block is on the step because the press that cannot be undone is made there.**
+It was left on the screen behind until 5 September 2026, so the last press was made on a surface that had stopped saying what the account was losing.
+It is the confirmation's own block rather than a shorter account of the same garden: the same `status.due` rule, the same counted rows and the same closing sentence, so every counted thing is named again, no count is dropped and no word is reworded.
 No new copy was needed for any of it: the step says what the confirmation already says.
+
+**It stands under the field, and that is what keeps the whole of it clear of the keyboard.**
+The question and the field stay at the top of the step, where a keyboard can never reach them, so a block of any height costs them nothing and the captain's finding is answered by the same arrangement it always was.
+The act is pinned under the block, so it is still read before the press.
 
 **The named convention is Material Design's full-screen dialog**, which is what that system publishes for a dialog that requires text entry on a phone, for the reason the captain met: a dialog that floats over the middle of the screen is a dialog a keyboard covers.
 It is also the shape GitHub, Vercel and Stripe each take for the same act on a phone.
@@ -152,6 +165,7 @@ It is also the shape GitHub, Vercel and Stripe each take for the same act on a p
 ### The shape inside it
 
 The naming card's own arrangement, which is the card that already answered the keyboard question for a field of this kind: the question at the top, the field under it, and the controls pinned at the foot.
+The one thing on the step that the naming card has no counterpart for is the ruled block saying what the act costs, which stands between the field and those controls; the paragraph below says why it is there and why it is under the field rather than over it.
 `component-naming.html` states the reason and it is the captain's finding in the card's own words: "a keyboard takes the bottom half the moment the field is touched, and a question centred in the whole screen is a question centred behind a keyboard".
 
 The confirmation's own screen keeps its centred block, because no field stands on it any more.
@@ -232,7 +246,7 @@ Named rather than corrected, because every write to the design project is firstm
 
 **`component-confirm-destructive.html`**, the sentence: "no bar, no back control, no status line, no countdown and no typed name".
 The typed name half was already staged on 3 September 2026 and is superseded again rather than merely contradicted: the field has now left this screen entirely, and the card draws nothing at all for the step that carries it.
-What the card is being asked to settle is the step as a surface, the shape inside it, whether the screen behind it keeps its own foot, how the phrase is marked and lined up in the label, and what the phone's own back gesture does to a step carrying a half-typed name.
+What the card is being asked to settle is the step as a surface, the shape inside it, whether the screen behind it keeps its own foot, where the block saying what the act costs stands on the step, how the phrase is marked and lined up in the label, and what the phone's own back gesture does to a step carrying a half-typed name.
 
 **`component-naming.html`**, and `apps/app/src/screens/naming-screen.tsx` with it.
 Both carry this premise: "on Android the window itself resizes, so the field scrolls into view and the pinned control sits directly over the keyboard".
