@@ -33,7 +33,7 @@ import { FixedFoot, FixedScreen } from './onboarding/fixed';
 import { FlowFoot } from './onboarding/flow-foot';
 import { NameScreen } from './onboarding/name';
 import { RouteScreen } from './onboarding/route';
-import { FacingFoot, FacingScreen, PurposeScreen, TimeScreen } from './onboarding/plan';
+import { FacingFoot, FacingScreen, PurposeScreen, TimeFoot, TimeScreen } from './onboarding/plan';
 import {
   GreenhouseScreen,
   GrowScreen,
@@ -141,7 +141,14 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
     listed: false,
   }),
   Purpose: (flow) => ({ body: <PurposeScreen flow={flow} />, foot: null, listed: false }),
-  Time: (flow) => ({ body: <TimeScreen flow={flow} />, foot: null, listed: false }),
+  Time: (flow) => ({
+    body: <TimeScreen flow={flow} />,
+    // The band is answered on a sheet, which records without moving on, so this
+    // is the step that needs a way forward under it. It is the same argument
+    // the counting panel above makes: no sheet in this product advances a flow.
+    foot: <TimeFoot flow={flow} />,
+    listed: false,
+  }),
   Shortlist: (flow, units) => ({
     body: <ShortlistScreen flow={flow} units={units} />,
     foot: <ShortlistFoot flow={flow} />,

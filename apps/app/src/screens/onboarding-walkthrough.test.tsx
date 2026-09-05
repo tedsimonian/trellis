@@ -1,6 +1,11 @@
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import type { ColorScheme } from '@trellis/design-tokens';
-import { defaultUnitPreferences, type Location } from '@trellis/domain';
+import {
+  WEEKLY_TIME_BUDGET_VALUES,
+  defaultUnitPreferences,
+  type Location,
+  type WeeklyTimeBudget,
+} from '@trellis/domain';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -26,6 +31,7 @@ import {
   TELL_ME_WHERE_YOU_LIVE,
   THESE_THREE_STAY,
   THREE_ANSWERS_I_WILL_HOLD_YOU_TO,
+  TIME_BUDGET_ANSWER,
   TYPE_A_POSTCODE,
   USE_MY_LOCATION,
   WHERE_DO_YOU_LIVE,
@@ -33,10 +39,11 @@ import {
   WHICH_WAY_DOES_IT_FACE,
   plantLabel,
 } from '../onboarding/copy';
-import { sunHoursFrom } from '../onboarding/answers';
+import { TIME_BUDGET_OPENS_AT, sunHoursFrom } from '../onboarding/answers';
 import { COUNT_OPENS_AT } from '../onboarding/questions';
 import type * as SeasonForModule from '../onboarding/season-for';
 import { ThemeProvider } from '../theme';
+import { SHEET_SURFACE_ID } from '../ui/sheet';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
 import { OnboardingScreen } from './onboarding-screen';
 
@@ -270,6 +277,41 @@ async function answerTheQuestion(): Promise<void> {
 }
 
 /**
+ * The widest week the catalogue offers, which is the band every walk answers
+ * step 6 with.
+ *
+ * Read off the vocabulary rather than written down, for the reason
+ * `answerTheQuestion` gives about the tables it refuses to copy. A vocabulary
+ * always has a last value, and where it holds one that value is also the first.
+ */
+const WIDEST_WEEK: WeeklyTimeBudget = WEEKLY_TIME_BUDGET_VALUES.at(-1) ?? TIME_BUDGET_OPENS_AT;
+
+/**
+ * Answers step 6 with the widest week, which is three presses rather than one.
+ *
+ * Named rather than left to `answerTheQuestion`, and that is the exception the
+ * rule above needs since 5 September 2026: the bands became a drop-down that
+ * day, so the last control on step 6 is the `Next` under the row, and pressing
+ * it records the band the row already states, which is the lowest. The walk
+ * would still reach a planted garden, on a shortlist narrowed from the widest
+ * week's crops to the narrowest week's, and nothing would have failed to say
+ * the coverage had moved.
+ *
+ * The row states the band nobody has answered yet, the sheet is where a band is
+ * chosen, and `Next` is what leaves the step, because a sheet in this product
+ * records without moving a flow on.
+ */
+async function answerTheTimeBudget(): Promise<void> {
+  await press(TIME_BUDGET_ANSWER[TIME_BUDGET_OPENS_AT]);
+  await userEvent.press(
+    within(screen.getByTestId(SHEET_SURFACE_ID)).getByRole('button', {
+      name: TIME_BUDGET_ANSWER[WIDEST_WEEK],
+    }),
+  );
+  await press(NEXT);
+}
+
+/**
  * A count no list of four answers could ever have been given.
  *
  * Seven is the captain's own example of the ruling of 25 August 2026: the
@@ -379,11 +421,11 @@ describe('a gardener who will not hand over their location', () => {
     await press(OUTDOORS);
     await answerUntilTheReadBack();
     await press(THAT_IS_RIGHT);
-    // Step 4 agrees with the bearing the compass is already showing, and steps
-    // 5 and 6 are one press each.
+    // Step 4 agrees with the bearing the compass is already showing, step 5 is
+    // one press, and step 6 is the drop-down.
     await press(NEXT);
     await answerTheQuestion();
-    await answerTheQuestion();
+    await answerTheTimeBudget();
 
     const [firstCrop] = screen.getAllByRole('checkbox');
     if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
@@ -394,6 +436,13 @@ describe('a gardener who will not hand over their location', () => {
       expect(planted).not.toBeNull();
     });
     const space = planted?.spaces[0];
+    // The week the walk answered step 6 with, which is the one input in the
+    // product that changes how much work a gardener is handed and therefore how
+    // many crops the shortlist two screens later offers. It is asserted because
+    // the step is answerable without touching it: pressing on records the
+    // lowest band, and a walk that quietly fell to it would still plant a
+    // garden and still pass.
+    expect(planted?.timeBudget).toBe(WIDEST_WEEK);
     expect(space?.location.label).toBe(MINNEAPOLIS.label);
     expect(space?.location.source).toBe('manual');
     expect(space?.plantings).toHaveLength(1);
@@ -446,7 +495,7 @@ describe('a gardener who will not hand over their location', () => {
     await press(THAT_IS_RIGHT);
     await press(NEXT);
     await answerTheQuestion();
-    await answerTheQuestion();
+    await answerTheTimeBudget();
     const [firstCrop] = screen.getAllByRole('checkbox');
     if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
     await userEvent.press(firstCrop);
@@ -487,7 +536,7 @@ describe('a gardener who will not hand over their location', () => {
     await press(THAT_IS_RIGHT);
     await press(NEXT);
     await answerTheQuestion();
-    await answerTheQuestion();
+    await answerTheTimeBudget();
 
     const [firstCrop] = screen.getAllByRole('checkbox');
     if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');

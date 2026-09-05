@@ -668,31 +668,32 @@ export const TIME_BODY =
   'This sets how many jobs I hand you in a week. It does not decide what you can grow.';
 
 /**
- * The three bands, folded into the table below rather than exported one by one.
+ * The bands, folded into the table below rather than exported one by one.
  *
  * They were three exports until 22 August 2026, when the settings screen behind
  * the You tab's weekly-time-budget row was built and both surfaces moved onto
- * the table. Nothing reads a band by name any more: a screen offering the three
- * maps the vocabulary and reads its words out, so a fourth band arrives in one
- * place.
+ * the table. Nothing reads a band by name any more: whatever offers them maps
+ * the vocabulary and reads its words out, so a fourth band arrives in one place.
  */
 const TEN_MINUTES = 'About 10 minutes a week';
 const THIRTY_MINUTES = 'About 30 minutes a week';
 const HOUR_PLUS = 'An hour a week or more';
 
 /**
- * The three bands as one table, in the order the vocabulary declares them.
+ * The bands as one table, in the order the vocabulary declares them.
  *
  * A `Record` over the enumeration, so a fourth band fails to compile until it
  * has been given words. The order is `WEEKLY_TIME_BUDGET_VALUES`, which the
- * catalogue states is low to high, and that is the order both surfaces draw
- * them in.
+ * catalogue states is low to high, and that is the order the list is drawn in.
  *
- * Two surfaces read it and neither writes a second list: step 6 of setting up,
- * and the screen the weekly-time-budget row on the You tab opens.
- * `component-surfaces.html` says that screen is step 6 "with the step counter
- * taken off and the answer that stands today marked... Nothing is written
- * twice, and there is no second wording to keep in step."
+ * One list is built from it and nobody writes a second, which since
+ * 5 September 2026 is `ui/time-budget-picker.tsx`: both surfaces that ask the
+ * question moved off a row of choice controls that day, so each states a single
+ * band's words on its own row and the sheet behind that row is what offers them
+ * all. The You tab's own row one step in front of them reads the same table for
+ * the same reason. `component-surfaces.html` says the settings screen is step 6
+ * "with the step counter taken off and the answer that stands today marked...
+ * Nothing is written twice, and there is no second wording to keep in step."
  */
 export const TIME_BUDGET_ANSWER: Readonly<Record<WeeklyTimeBudget, string>> = {
   ten_minutes: TEN_MINUTES,
@@ -702,6 +703,19 @@ export const TIME_BUDGET_ANSWER: Readonly<Record<WeeklyTimeBudget, string>> = {
 
 /** The line that keeps the smallest band from reading as the poor one. */
 export const TIME_NOTE = 'Ten minutes a week still grows radishes. It grows fewer of them.';
+
+/**
+ * What pressing the scrim over the list of bands does.
+ *
+ * **An extension to the design system, marked as one.** The system states the
+ * scrim and states that a sheet carries no close control, and it publishes no
+ * name for the scrim, so a screen reader would announce the only way off the
+ * sheet as an unnamed button. It is the hour sheet's own sentence said about a
+ * week, and it says keep rather than discard for the same reason: the sheet has
+ * no confirm, because pressing a band is already the change. See
+ * `docs/design-requests/2026-08-22-naming-the-scrim.md`.
+ */
+export const CLOSE_AND_KEEP_THE_TIME = 'Close and keep the time you have';
 
 /* ---------------------------------------------------------------------------
  * Step 7: the shortlist

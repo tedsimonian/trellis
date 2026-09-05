@@ -12,6 +12,8 @@ import {
 } from '@trellis/domain';
 import type { StartingRoute } from '@trellis/task-engine';
 
+import { ACCOUNT_DEFAULT_TIME_BUDGET } from '../you/time-budget';
+
 /**
  * Everything the gardener has said so far, in one record.
  *
@@ -237,6 +239,23 @@ export const NO_ANSWERS: OnboardingAnswers = {
   growing: [],
   routes: [],
 };
+
+/**
+ * The band step 6 opens on, and the band an unanswered step 6 records.
+ *
+ * `ACCOUNT_DEFAULT_TIME_BUDGET` under the name onboarding reads it by, rather
+ * than a second reading of `WEEKLY_TIME_BUDGET_VALUES[0]`. The catalogue states
+ * the order and its reason in one line, "ordered, low to high, because an
+ * unanswered question falls to the lowest band", and there is exactly one
+ * derivation from it in the app: two would be two places for the fall-through
+ * to disagree about which band is the lowest.
+ *
+ * It is the shape `COUNT_OPENS_AT` in `questions.ts` already takes, and it is
+ * there for the same reason: a question answered by a control that records
+ * without moving the flow on has to open on a real answer, because pressing on
+ * without touching it is itself an answer.
+ */
+export const TIME_BUDGET_OPENS_AT: WeeklyTimeBudget = ACCOUNT_DEFAULT_TIME_BUDGET;
 
 /** The named answers, with their nulls taken off. */
 export type Given<K extends keyof OnboardingAnswers> = {
