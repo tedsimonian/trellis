@@ -63,10 +63,11 @@ describe('taking one space out', () => {
   it('refuses the only space there is, and hands the season straight back', () => {
     // A season names at least one garden space, which `spacesOf` states as a
     // type rather than as a check, so a season with none cannot be read back at
-    // all. The row that opens the screen says so first; this is the second guard
-    // on the same rule at the point the season is written.
+    // all. The row that opens the screen says so first, and `write.ts` refuses
+    // the act before the account is told; this is the guard on the same rule at
+    // the point the season is written.
     const wire = SEEDED_SEASON;
-    expect(isTheOnlySpace(wire)).toBe(true);
+    expect(isTheOnlySpace(wire.spaces)).toBe(true);
     expect(withoutRemoved(wire, { kind: 'space', spaceId: SPACE_ID })).toBe(wire);
   });
 });

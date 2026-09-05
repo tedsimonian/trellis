@@ -1,7 +1,13 @@
+import type { MintedGarden } from '@trellis/db/garden';
+import type { GardenSpace } from '@trellis/domain';
+
+import { plantingIdentityFor } from '../garden/identities';
+import { mintedForSpace, type SpaceIdentitySteps } from '../garden/space-identity';
 import type { SignOutOutcome } from '../sign-out';
 
 import type { Removal } from './ask';
 import { SIGN_IN_STAYED } from './copy';
+import { isTheOnlySpace } from './gone';
 
 /**
  * The act itself: the account is told, and only then is anything let go of.
@@ -39,17 +45,24 @@ export type PurgeAccountCall = () => PromiseLike<RemovalCallAnswer>;
 /** Takes the gardener's sign-in identity away, through the engine. */
 export type DeleteIdentityCall = () => PromiseLike<RemovalCallAnswer>;
 
-/** Puts one garden space behind the gardener. */
-export type ArchiveSpaceCall = (spaceId: string) => PromiseLike<RemovalCallAnswer>;
+/**
+ * Puts one garden space behind the gardener.
+ *
+ * The identifier is the row the account holds and never the one this handset
+ * knows the bed by, which is what `archive_garden_space` declares its parameter
+ * as: a `uuid`. The same is true of the two below it, and `performRemoval` is
+ * where the two identity spaces are told apart.
+ */
+export type ArchiveSpaceCall = (space: string) => PromiseLike<RemovalCallAnswer>;
 
 /** Takes one container out, and the plants standing in it with it. */
 export type ArchiveContainerCall = (
-  containerId: string,
+  container: string,
   on: string,
 ) => PromiseLike<RemovalCallAnswer>;
 
 /** Takes one plant out. */
-export type RemovePlantingCall = (plantingId: string, on: string) => PromiseLike<RemovalCallAnswer>;
+export type RemovePlantingCall = (planting: string, on: string) => PromiseLike<RemovalCallAnswer>;
 
 /**
  * Hands the whole departure over: the session, this handset, and the sentence
@@ -79,8 +92,16 @@ export type EndSessionCall = () => PromiseLike<SignOutOutcome>;
  */
 export type LeaveNoteCall = (sentence: string) => void;
 
-/** Every call the four callers make between them. */
-export interface RemovalSteps {
+/**
+ * Every call the four callers make between them.
+ *
+ * It carries the calls that name a bed as well as the calls that take one out,
+ * because naming it is the first half of every removal but the account's; see
+ * `performRemoval`. It is the same set `publish-edit.ts` and
+ * `publish-planting.ts` each carry for the same reason, and it is stated by
+ * extending `SpaceIdentitySteps` rather than by listing the four again.
+ */
+export interface RemovalSteps extends SpaceIdentitySteps {
   readonly purgeAccount: PurgeAccountCall;
   readonly deleteIdentity: DeleteIdentityCall;
   readonly archiveSpace: ArchiveSpaceCall;
@@ -156,6 +177,82 @@ export const UNKNOWN_REASON = 'The account answered with something I do not reco
  */
 export const HANDSET_NOTE_NOT_SAID =
   'The sign-out had a note about this handset, and the sign-in identity was said instead.';
+
+/**
+ * What is written in the log when the account holds no bed this handset can name.
+ *
+ * For the log alone, like every other reason here: the card says the thing is
+ * still there in the gardener's own words. It is one line for both ways naming
+ * comes up empty, because they are the same fact about this handset and have the
+ * same way out. The ledger does not hold the bed, and the account was asked and
+ * answered to no row it could be recognised as; `garden/catch-up.ts` runs when
+ * the day turns over and when the app comes back to the gardener's hand, so the
+ * press really is worth making again. A read the account refused never reaches
+ * this at all: it throws out of `mintedForSpace`, and `guarded` carries the
+ * database's own message instead.
+ */
+export const THE_BED_IS_NOT_NAMED =
+  'The account holds no bed I can name for that space, so nothing was taken out.';
+
+/**
+ * What is written in the log when the bed is named and the thing in it is not.
+ *
+ * A different fact from the one above and a different way out, which is why it
+ * is a line of its own: the account really does hold this bed, and the ledger
+ * entry for it was written before the containers or the plants travelled with
+ * the identities. `identities.ts` says what such an entry means. There is
+ * nothing a later run can catch up, so the honest answer is the failure card
+ * and a line naming which half was missing.
+ */
+export const THE_THING_IN_THE_BED_IS_NOT_NAMED =
+  'The account names that bed and not the thing being taken out of it, so nothing was taken out.';
+
+/**
+ * What is written in the log when the act would have taken the last bed.
+ *
+ * **The refusal is here because it is nowhere else, and the account is where it
+ * ought to be.** `archive_container` refuses the last live container in a bed by
+ * name, and `archive_garden_space` beside it refuses nothing at all: it archives
+ * whatever space it is handed. The device has always refused the same act, in
+ * `withoutRemoved`, and it refuses it *after* this call has been made, so the
+ * account would have put the bed beyond reach and the phone would have handed
+ * the same garden back. The gardener then watches the screen close onto a bed
+ * that is still there, and meets a garden with no space in it on the next
+ * handset.
+ *
+ * It was reachable before the identifier fix above on exactly the handsets that
+ * fix is about the other way round: a garden restored from the account carries
+ * the account's own uuids, so `archive_garden_space` accepted them and the last
+ * bed really did go. Naming the bed correctly is what makes it reachable
+ * everywhere, so the two land together.
+ *
+ * A line for the log, like every other reason here. What the gardener reads is
+ * the failure card, and `removal/ask.ts` is what gives that card the row's own
+ * sentence for this case rather than the one about signal, because this is a
+ * refusal no amount of signal clears.
+ */
+export const THE_LAST_BED_STAYS =
+  'That is the only garden space the account holds, so nothing was taken out.';
+
+/**
+ * The garden the thing being taken out stands in.
+ *
+ * The spaces and the cell, which is the pair naming a bed needs: the ledger
+ * answers for a garden this handset wrote, and a garden it did not is recognised
+ * by four columns of which the climate cell is one. It is the same pair
+ * `publish-edit.ts` carries as `EditsToWrite`, for the same reason.
+ *
+ * The season itself is deliberately not handed over. This file decides what the
+ * account is told and touches nothing the gardener holds; see the note at the
+ * top.
+ */
+export interface RemovalGarden {
+  readonly spaces: readonly GardenSpace[];
+  readonly cellKey: string;
+}
+
+/** The three removals that take one thing out of a garden that stays. */
+type OneThing = Exclude<Removal, { readonly kind: 'account' }>;
 
 /**
  * Reads one call's answer, whichever of the two ways it reported a failure.
@@ -334,22 +431,178 @@ async function deleteAccount(steps: RemovalSteps): Promise<RemovalOutcome> {
 }
 
 /**
- * Tells the account what the gardener has just taken out.
+ * Runs an act, reading anything it threw as a removal that did not happen.
+ *
+ * `answered` does this for one call and this does it for the run of them,
+ * because naming the bed can throw where writing to it merely refuses:
+ * `mintedForSpace` reports a read the account would not answer by throwing, and
+ * a rejection out of `performRemoval` would reject out through
+ * `use-removal.ts`, which awaits it with nothing around it. That leaves the
+ * confirmation drawn as working for ever with no way off it, which is the same
+ * failure `handOverTheDeparture` above is guarded against.
+ *
+ * @param act - The act to run.
+ * @returns What happened, where a throw means nothing was taken out.
+ */
+async function guarded(act: () => Promise<RemovalOutcome>): Promise<RemovalOutcome> {
+  try {
+    return await act();
+  } catch (error: unknown) {
+    return { kind: 'failed', reason: reasonOf(error) };
+  }
+}
+
+/**
+ * What the database calls the bed the thing being taken out stands in.
+ *
+ * @param steps - The calls.
+ * @param garden - The garden and the cell its place sits in.
+ * @param spaceId - The identifier the device knows the bed by.
+ * @returns The identities, or null where nothing could name the bed.
+ */
+async function namedSpace(
+  steps: RemovalSteps,
+  garden: RemovalGarden,
+  spaceId: string,
+): Promise<MintedGarden | null> {
+  const space = garden.spaces.find((one) => one.id === spaceId);
+  if (space === undefined) return null;
+  return await mintedForSpace(steps, space, garden.cellKey);
+}
+
+/**
+ * What the account calls the one thing being taken out, or null.
+ *
+ * All three come out of the one document `create_garden` answered with, which
+ * is where `publish-edit.ts` reads them from for every other answer about a
+ * garden: the bed itself, the container under the key the device knows it by,
+ * and the plant under its own. A bed is therefore always named once the entry
+ * exists, and the other two can be missing from an entry written before that
+ * half of it travelled; `identities.ts` says what such an entry means.
+ *
+ * @param minted - What the database calls the bed and everything in it.
+ * @param removal - What is going.
+ * @returns The row the account holds, or null.
+ */
+function accountIdentifierFor(minted: MintedGarden, removal: OneThing): string | null {
+  if (removal.kind === 'space') return minted.space;
+  if (removal.kind === 'container') return minted.containers[removal.containerId] ?? null;
+  return plantingIdentityFor(minted, removal.plantingId);
+}
+
+/**
+ * The one write this removal makes, once the account's own name for the thing
+ * is known.
+ *
+ * The call is built rather than made, so the branch that chooses it and the
+ * guard that reads its answer stay apart: `answered` is what turns either way a
+ * write can fail into an outcome, and it reads one call rather than three.
  *
  * @param steps - The calls.
  * @param removal - What is going.
+ * @param id - What the account calls it.
+ * @param on - The day it happened, as an instant.
+ * @returns The call to make.
+ */
+function removalCall(
+  steps: RemovalSteps,
+  removal: OneThing,
+  id: string,
+  on: string,
+): () => PromiseLike<RemovalCallAnswer> {
+  if (removal.kind === 'space') return () => steps.archiveSpace(id);
+  if (removal.kind === 'container') return () => steps.archiveContainer(id, on);
+  return () => steps.removePlanting(id, on);
+}
+
+/**
+ * Whether this act would leave the gardener with no garden space at all.
+ *
+ * Read through `isTheOnlySpace` rather than counted here, because the season's
+ * own fold reads that same judgement and two counts of one garden is two places
+ * for them to disagree about it; see `THE_LAST_BED_STAYS` for what the disagreement
+ * cost. A container is not asked about, because `archive_container` refuses the
+ * last one in a bed by name and the row that would open it is already drawn
+ * without a press.
+ *
+ * @param removal - What is going.
+ * @param garden - The garden it stands in.
+ * @returns True where the act is refused before anything is told.
+ */
+function theLastBedStays(removal: OneThing, garden: RemovalGarden): boolean {
+  return removal.kind === 'space' && isTheOnlySpace(garden.spaces);
+}
+
+/**
+ * Takes one thing out of a garden that stays, naming it to the account first.
+ *
+ * **Every write into an existing garden begins by asking what the database
+ * calls it, and this road was the one that did not.** The phone keys its garden
+ * on identifiers it minted itself, so a bed is `space-<epoch>`, the container
+ * under it is `<space>-container` and a plant is `<space>-<slug>`; Postgres
+ * mints uuids, and `0037_before_something_is_gone.sql` declares all three of
+ * these parameters as one. So a device identifier sent straight never reached
+ * the ownership check inside the function at all: it was refused at the cast,
+ * as `22P02 invalid input syntax for type uuid`, and the gardener met the
+ * failure card over a bed that stayed exactly where it was.
+ *
+ * **A garden read back off the account is what hid it.** `gardenSpaceFrom` in
+ * `@trellis/db/garden` maps each row's own identifier onto the space it builds,
+ * so every bed on a handset that restored a garden after a reinstall is already
+ * named by the uuid the account holds and every deletion there worked. A garden
+ * set up on the handset in front of you is the one that did not.
+ *
+ * So it asks `mintedForSpace` first, which is the same one question
+ * `publish-edit.ts`, `publish-planting.ts` and `publish-container.ts` each ask
+ * before their own writes, and whose own docblock states the rule this road
+ * broke.
+ *
+ * **The one refusal it makes comes before even that**, because a bed this is
+ * going to refuse is a bed there is no point naming; see `theLastBedStays`.
+ *
+ * @param steps - The calls.
+ * @param removal - What is going.
+ * @param garden - The garden and the cell its place sits in.
+ * @param on - The day it happened, as an instant.
+ * @returns What happened.
+ */
+async function takeOneThingOut(
+  steps: RemovalSteps,
+  removal: OneThing,
+  garden: RemovalGarden,
+  on: string,
+): Promise<RemovalOutcome> {
+  if (theLastBedStays(removal, garden)) {
+    return { kind: 'failed', reason: THE_LAST_BED_STAYS };
+  }
+  const minted = await namedSpace(steps, garden, removal.spaceId);
+  if (minted === null) return { kind: 'failed', reason: THE_BED_IS_NOT_NAMED };
+  const id = accountIdentifierFor(minted, removal);
+  if (id === null) return { kind: 'failed', reason: THE_THING_IN_THE_BED_IS_NOT_NAMED };
+  return await answered(removalCall(steps, removal, id, on));
+}
+
+/**
+ * Tells the account what the gardener has just taken out.
+ *
+ * The account is the one caller that names no bed and asks nothing: the row it
+ * deletes is the caller's own profile, read off the session, and the function
+ * checks the identifier against that session anyway. That is why it was the one
+ * deletion in the product that worked, and why the three below it are one fix
+ * rather than three; see `takeOneThingOut`.
+ *
+ * @param steps - The calls.
+ * @param removal - What is going.
+ * @param garden - The garden and the cell its place sits in.
  * @param on - The day it happened, as an instant.
  * @returns What happened.
  */
 export async function performRemoval(
   steps: RemovalSteps,
   removal: Removal,
+  garden: RemovalGarden,
   on: string,
 ): Promise<RemovalOutcome> {
-  if (removal.kind === 'account') return deleteAccount(steps);
-  if (removal.kind === 'space') return answered(() => steps.archiveSpace(removal.spaceId));
-  if (removal.kind === 'container') {
-    return answered(() => steps.archiveContainer(removal.containerId, on));
-  }
-  return answered(() => steps.removePlanting(removal.plantingId, on));
+  if (removal.kind === 'account') return await deleteAccount(steps);
+  return await guarded(() => takeOneThingOut(steps, removal, garden, on));
 }

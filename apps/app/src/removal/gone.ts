@@ -37,11 +37,21 @@ import type { Removal } from './ask';
  * built, in the shape `garden-containers.html` publishes for the last container
  * in a bed: the row keeps its place and says the reason and the way out.
  *
- * @param wire - The season as it stands.
+ * It takes the spaces rather than the season, as `isTheOnlyContainer` below
+ * takes the space rather than the season, because three surfaces ask it and only
+ * one of them is holding a wire: `withoutRemoved` asks it of the season it is
+ * about to write, `removal/write.ts` asks it of the garden the act was handed
+ * before it tells the account anything, and `removal/ask.ts` asks it to know
+ * which sentence the failure card says. Counting the garden in each of them
+ * would be three places for them to disagree about one bed, which is the
+ * argument `garden/containers.ts` already makes for reading this rule rather
+ * than restating it.
+ *
+ * @param spaces - The spaces the garden holds.
  * @returns True where the garden holds one space.
  */
-export function isTheOnlySpace(wire: WireSeededSeason): boolean {
-  return wire.spaces.length <= 1;
+export function isTheOnlySpace(spaces: readonly GardenSpace[]): boolean {
+  return spaces.length <= 1;
 }
 
 /**
@@ -74,10 +84,10 @@ export function isTheOnlyContainer(space: GardenSpace | undefined, containerId: 
  *
  * @param wire - The season as it stands.
  * @param removal - What the gardener is taking out.
- * @returns True where the device refuses it, as the account does.
+ * @returns True where the device refuses it.
  */
 function isTheLastOfItsKind(wire: WireSeededSeason, removal: Removal): boolean {
-  if (removal.kind === 'space') return isTheOnlySpace(wire);
+  if (removal.kind === 'space') return isTheOnlySpace(wire.spaces);
   if (removal.kind !== 'container') return false;
   return isTheOnlyContainer(
     wire.spaces.find((space) => space.id === removal.spaceId),
@@ -142,8 +152,10 @@ export function withoutRemoved(wire: WireSeededSeason, removal: Removal): WireSe
   // `removal/write.ts`.
   if (removal.kind === 'account') return wire;
   // Never the last space and never the last container in a bed. The row that
-  // opens each screen already says so and the account refuses both by name; this
-  // is the guard on the same two rules at the point the season is written,
+  // opens each screen already says so; the account refuses the last container by
+  // name and refuses nothing at all for the last space, which is why
+  // `removal/write.ts` stops that one act before it tells the account anything.
+  // This is the guard on the same two rules at the point the season is written,
   // because a season with no space in it cannot be read back at all and a bed
   // with nothing to plant in is a bed no flow that adds a plant can use.
   if (isTheLastOfItsKind(wire, removal)) return wire;

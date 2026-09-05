@@ -1,4 +1,6 @@
 import { env } from '../env';
+import { readAccountNames, readIdentities, rememberSpace } from '../garden/identity-store';
+import { readOwnSpaces } from '../garden/post-planting';
 import { signOutWithinTheBudget } from '../google-auth';
 import { recordLandingNote } from '../sign-in/landing-note';
 import { supabase } from '../supabase';
@@ -48,6 +50,14 @@ import type { RemovalCallAnswer, RemovalSteps } from './write';
  * 5 September 2026, so the gardener's device keys were cleared twice under two
  * rules that disagreed about a session still held; `write.ts` says what that
  * cost and `../sign-out.ts` states the one rule that replaced them.
+ *
+ * **The four beside them are what name the bed**, and they are the same four
+ * `garden/use-edits.ts` already hands `publishEdits`: the device's own ledger,
+ * what the account still knows a renamed thing by, the read that recognises a
+ * bed the ledger cannot name, and the write that records what that read learned.
+ * Three of the four removals name a row in an existing garden, and until
+ * 6 September 2026 this file sent the identifier the *phone* minted straight
+ * into functions declared to take the account's; `write.ts` says what that cost.
  *
  * Wiring with no decision in it. What the identity call's three answers mean is
  * `identity-call.ts`, and what the act does with them is `write.ts`.
@@ -110,23 +120,27 @@ const postAccountPurge = async (): Promise<{
 
 /** Every call a removal makes, against the real database and the real session. */
 export const removalSteps: RemovalSteps = {
+  readIdentities,
+  readAccountNames,
+  readSpaces: readOwnSpaces,
+  remember: rememberSpace,
   purgeAccount: postAccountPurge,
   deleteIdentity: postIdentityDeletion,
-  archiveSpace: async (spaceId: string) => {
+  archiveSpace: async (space: string) => {
     const { error } = await supabase
-      .rpc('archive_garden_space', { p_space: spaceId })
+      .rpc('archive_garden_space', { p_space: space })
       .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
     return { error };
   },
-  archiveContainer: async (containerId: string, on: string) => {
+  archiveContainer: async (container: string, on: string) => {
     const { error } = await supabase
-      .rpc('archive_container', { p_container: containerId, p_on: on })
+      .rpc('archive_container', { p_container: container, p_on: on })
       .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
     return { error };
   },
-  removePlanting: async (plantingId: string, on: string) => {
+  removePlanting: async (planting: string, on: string) => {
     const { error } = await supabase
-      .rpc('remove_planting', { p_planting: plantingId, p_on: on })
+      .rpc('remove_planting', { p_planting: planting, p_on: on })
       .abortSignal(AbortSignal.timeout(WRITE_TIMEOUT_MS));
     return { error };
   },

@@ -33,6 +33,11 @@ The control is inside the card, for the reason `GardenOutOfReachScreen` puts its
 `spacesOf` in `apps/app/src/day/season.ts` states that as a type rather than as a check, so a season with none cannot be read back at all and the last space cannot be taken out on the device.
 The row keeps its place and says the reason and the way out, which is the shape `garden-containers.html` publishes for the last container in a bed: a row that vanishes teaches nothing, and a gardener who came looking for it needs to be told where to go.
 
+**The failure card says that same second line, from 6 September 2026.**
+The row is a statement rather than a gate: it keeps its press, so a gardener with one bed can open the confirmation and reach the act, and until that day the act ran, `archive_garden_space` refused nothing of the kind, and what the gardener met was the card's ordinary sentence about signal over a bed no amount of signal would ever take out.
+The act is refused on the device now, and the card says the reason and the way out instead, which is `LAST_SPACE_ROW.under` read back rather than a second copy of the same words.
+Two things follow and neither is a new sentence: the row and the card cannot come apart, and the card carries no retry against a refusal that trying again can never clear, which is the rule `garden/read-failure.ts` was corrected for one screen along.
+
 **The open question is whether that is the right answer at all.**
 The alternative is that deleting a last space lands the gardener back at setting up, with their account and their diary intact.
 That is a second exception the card does not name and it changes what the whole product does on one press, so it is the captain's rather than firstmate's, and it is not built here.

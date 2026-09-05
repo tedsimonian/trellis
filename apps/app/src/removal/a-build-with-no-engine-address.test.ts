@@ -4,7 +4,12 @@ import type { SignOutOutcome } from '../sign-out';
 
 import { SIGN_IN_STAYED } from './copy';
 import { NO_ENGINE_ADDRESS, askToDeleteTheIdentity, type SendCall } from './identity-call';
-import { performRemoval, type RemovalOutcome, type RemovalSteps } from './write';
+import {
+  performRemoval,
+  type RemovalGarden,
+  type RemovalOutcome,
+  type RemovalSteps,
+} from './write';
 
 /**
  * The failure the captain met on 3 September 2026, walked from the press.
@@ -26,6 +31,20 @@ import { performRemoval, type RemovalOutcome, type RemovalSteps } from './write'
 const ON = '2026-09-03T09:00:00.000Z';
 const TOKEN = 'a-session';
 const SIGNED_OUT: SignOutOutcome = { kind: 'signed-out', note: null };
+
+/**
+ * The garden the act is standing in, which this one caller never reads.
+ *
+ * Deleting an account names no bed: the row it deletes is the caller's own
+ * profile, read off the session. The three removals that do name one resolve it
+ * through the four steps below, which is why each of those refuses here.
+ */
+const NO_GARDEN: RemovalGarden = { spaces: [], cellKey: '44.98,-93.26' };
+
+/** Said by every call this act may not make. */
+function refused(): never {
+  throw new Error('This act deletes an account and nothing else.');
+}
 
 /** The whole act, in the order the calls have to happen in. */
 const THE_WHOLE_ACT = ['purge', 'identity', 'note', 'sign out'];
@@ -49,6 +68,10 @@ async function pressed(): Promise<Press> {
     return Promise.resolve({ status: 200, text: () => Promise.resolve('{"deleted":true}') });
   };
   const steps: RemovalSteps = {
+    readIdentities: refused,
+    readAccountNames: refused,
+    readSpaces: refused,
+    remember: refused,
     purgeAccount: () => {
       calls.push('purge');
       return Promise.resolve({ error: null });
@@ -57,9 +80,9 @@ async function pressed(): Promise<Press> {
       calls.push('identity');
       return askToDeleteTheIdentity(send, undefined, TOKEN);
     },
-    archiveSpace: () => Promise.resolve({ error: null }),
-    archiveContainer: () => Promise.resolve({ error: null }),
-    removePlanting: () => Promise.resolve({ error: null }),
+    archiveSpace: refused,
+    archiveContainer: refused,
+    removePlanting: refused,
     leaveNote: (sentence) => {
       calls.push('note');
       note = sentence;
@@ -69,7 +92,7 @@ async function pressed(): Promise<Press> {
       return Promise.resolve(SIGNED_OUT);
     },
   };
-  const outcome = await performRemoval(steps, { kind: 'account' }, ON);
+  const outcome = await performRemoval(steps, { kind: 'account' }, NO_GARDEN, ON);
   return { calls, sent, outcome, note };
 }
 

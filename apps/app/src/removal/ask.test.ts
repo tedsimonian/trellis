@@ -1,14 +1,18 @@
 import type { AnswerLog } from '../record/answers';
 import { describe, expect, it } from 'vitest';
 
+import type { Season } from '../day/season';
 import { candidateOf, seasonOf } from '../day/season.test-helper';
+import { gardenSpaceOf } from '../garden/garden.test-helper';
 import {
   ACCOUNT_NAME,
   ASK_BY_KIND,
   BLOCK_HEADING,
   COULD_NOT,
+  LAST_SPACE_ROW,
   ROW_NAME,
   WORDS_BY_KIND,
+  stillHereSentence,
 } from './copy';
 import { removalAsk, type RemovalAskInput } from './ask';
 import { typedNameFor } from './typed-name';
@@ -222,6 +226,56 @@ describe('every caller', () => {
       expect(ask?.wayBack).toBe(WORDS_BY_KIND[removal.kind].wayBack);
     }
   });
+});
+
+/**
+ * The seeded garden with a second bed beside it.
+ *
+ * A garden of one bed is the one act `performRemoval` refuses outright, so the
+ * sentence about signal can only be read on a garden that holds another.
+ *
+ * @returns The season.
+ */
+function twoBeds(): Season {
+  const season = seasonOf([]);
+  return {
+    ...season,
+    spaces: [
+      season.spaces[0],
+      gardenSpaceOf({
+        id: 'front-bed',
+        name: 'Front bed',
+        containers: [{ id: 'front-trough', label: 'one trough' }],
+      }),
+    ],
+  };
+}
+
+describe('the failure card', () => {
+  it('says the bed is still here, because signal is what almost always stopped it', () => {
+    expect(removalAsk(asking({ season: twoBeds() }))?.failure.sentence).toBe(
+      stillHereSentence('Back yard raised bed'),
+    );
+  });
+
+  it('says the row own reason on the only bed a gardener has, because no signal clears it', () => {
+    // `LAST_SPACE_ROW.under` read back rather than a second copy of the words,
+    // so the row that opened this screen and the card over it cannot come apart.
+    expect(removalAsk(asking())?.failure.sentence).toBe(LAST_SPACE_ROW.under);
+  });
+
+  it.each([
+    ['a container', { kind: 'container', spaceId: SPACE_ID, containerId: BED }],
+    ['a plant', { kind: 'planting', spaceId: SPACE_ID, plantingId: 'planting-basil' }],
+  ] as const)(
+    'says it of no other caller, so %s in that same bed still reads signal',
+    (_name, removal) => {
+      // The bed is the gardener's only one in every one of these, and neither act
+      // is refused for that: a container goes if the bed holds another, and a
+      // plant goes whatever else is true.
+      expect(removalAsk(asking({ removal }))?.failure.sentence).not.toBe(LAST_SPACE_ROW.under);
+    },
+  );
 });
 
 describe('the words a gardener has to type first', () => {
