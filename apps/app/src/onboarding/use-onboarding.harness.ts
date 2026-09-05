@@ -1,14 +1,6 @@
-import { defaultUnitPreferences } from '@trellis/domain';
-
-import { now } from '../clock';
-import { deviceDateOf } from '../day/calendar';
-import { loadSeason } from '../day/season';
-import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { NO_ANSWERS, type OnboardingAnswers } from './answers';
-import { depthBands, lengthBands } from './bands';
-import { shortlistFrom } from './facts';
+import type { OnboardingAnswers } from './answers';
+import { ANSWERED, SEEDED_ANSWERS } from './harness-answers';
 import { questionsFor } from './questions';
-import { routesAfterPicks } from './route';
 import {
   FLOW_KINDS,
   GROWING_ROUTE,
@@ -42,6 +34,12 @@ import {
  * table and every screen are the real ones: this changes only where the flow is
  * standing when the shutter opens.
  *
+ * **What has been answered by then is `harness-answers.ts`**, which is the half
+ * of this that decides rather than wires: what the gardener said, which crops
+ * are ticked, and the day those ticks were chosen against. It is an ordinary
+ * pure module so that day can be held to a test, which is what
+ * `harness-answers-pin.test.ts` does.
+ *
  * **The import above names its own file, and every stand-in does.** It is the
  * one request in this app that carries an extension, because it is the one
  * request the resolver must not redirect back to the file making it. See
@@ -70,167 +68,6 @@ const FLAG_FLOW_SEPARATOR = '/';
 
 /** How many parts a flag has when it names a flow as well as a screen. */
 const FLAG_PARTS_WITH_FLOW = 2;
-
-/**
- * The place the seeded season was derived for, which is a real derived cell.
- *
- * The same Minneapolis garden every other harness fixture stands on, so a
- * photograph of step 1c shows a zone and two frost dates that were derived from
- * the ERA5-Land archive rather than typed here.
- */
-const SEEDED_PLACE = { location: loadSeason().spaces[0].location, climate: loadSeason().climate };
-
-/**
- * Which band table the seeded answers are picked from.
- *
- * The seeded garden's own country decides it, by the same rule the app reads
- * when it opens: Minneapolis is in the United States, so the app draws feet and
- * inches, and an answer stored as a metric band's id would not be in the table
- * the app looks it up in.
- *
- * **That is not a cosmetic mismatch and it is why this is derived rather than
- * written.** `bandById` falls back to the first band when it does not recognise
- * an id, which is the shallowest one, so a metric depth read against the
- * imperial table becomes a bed under four inches deep and every crop in the
- * catalogue struggles. The shortlist screen photographed its own empty state on
- * 2026-08-12, and the picture was of a defect in this file rather than in the
- * screen. Nothing here may name a unit system directly.
- */
-const SEEDED_UNITS = defaultUnitPreferences(SEEDED_PLACE.location.country);
-
-/**
- * Which band each dimension is answered with, as an index into its own table.
- *
- * Indices rather than ids, because the table is chosen above and an index is
- * what "the second band" means in either of them.
- *
- * **The bed those three indices draw is an imperial one**, because the table
- * they index is chosen by the seeded garden's own country and that garden is
- * in Minneapolis. The second length band is 3 ft to 6 ft, taken at its middle;
- * the first width band is open at the bottom and taken at its boundary; the
- * third depth band is 8 in to 12 in, taken at its middle. So the read-back
- * states a bed of 4.5 ft by 3 ft, 10 in of soil and 1.5 yd² of growing area
- * each, and it draws its shallow verdict rather than its deep-enough one.
- *
- * **That verdict is a fact about the catalogue rather than about these three
- * indices, and no other answer would change it.** `deepestRooting` reads every
- * curated record, the deepest of them wants 61 cm, and the deepest band either
- * table offers is 12 in. Until 18 August 2026 this caption claimed a metric
- * bed "deep enough for everything the shortlist offers", which was the bed the
- * prototype draws rather than the bed this fixture shows, and was a depth no
- * answer to the size questions can reach.
- */
-const SEEDED_BANDS = { length: 1, width: 0, depth: 2 } as const;
-
-/**
- * Everything a gardener would have said, up to the point of choosing crops.
- *
- * Two raised beds, open on one side and under open sky, facing south, for food,
- * with half an hour a week.
- */
-const ANSWERED: OnboardingAnswers = {
-  ...NO_ANSWERS,
-  place: SEEDED_PLACE,
-  exposure: 'outdoor',
-  containerKind: 'raised_bed',
-  count: 2,
-  lengthBandId: lengthBands(SEEDED_UNITS.length)[SEEDED_BANDS.length]?.id ?? '',
-  widthBandId: lengthBands(SEEDED_UNITS.length)[SEEDED_BANDS.width]?.id ?? '',
-  depthBandId: depthBands(SEEDED_UNITS.length)[SEEDED_BANDS.depth]?.id ?? '',
-  // The band that holds the seeded garden's own `sun_hours_estimate`, so the
-  // photographed read-back states the figure the seeded space really carries.
-  sunHours: '6h_to_8h',
-  beside: 'one_side',
-  above: 'open_sky',
-  aspect: 'south',
-  purpose: 'food',
-  timeBudget: 'thirty_minutes',
-};
-
-/**
- * How many of the shortlist are already ticked when the shutter opens.
- *
- * Three, because both cards draw the flow that way: `scenario-onboarding.html`
- * shows step 7 with three of its four ticked and one not, and
- * `scenario-plant-list.html` heads its first group "Already ticked &middot; 3".
- * A picture with none ticked shows neither the chosen row nor that whole group,
- * so two surfaces would be photographs of a state no card draws.
- */
-const SEEDED_PICKS = 3;
-
-/**
- * Which crops those are, read off the shortlist rather than written here.
- *
- * The list is derived from the curated catalogue, so naming slugs would go
- * stale the moment a record lands that outranks one of them and the harness
- * would tick crops that are not on the list.
- *
- * @param answers - Everything answered before the shortlist.
- * @returns The slugs of the first few crops it offers.
- */
-function pickedFrom(answers: OnboardingAnswers): readonly string[] {
-  const shortlist = shortlistFrom(answers, SEEDED_UNITS, Object.values(CROP_CATALOGUE), TODAY);
-  return (shortlist?.offered ?? []).slice(0, SEEDED_PICKS).map((row) => row.crop.slug);
-}
-
-/**
- * The day the seeded answers are picked against, which is the device's own.
- *
- * The shortlist narrows to what can still be sown, so which crops it offers is a
- * question about today as well as about the bed. Ticking three crops chosen
- * against any other day would photograph three ticks against four different
- * rows. Read through `clock.ts`, which is the app's one reader of the wall
- * clock, so this is the same instant the screen itself draws with.
- */
-const TODAY = new Date(`${deviceDateOf(now())}T00:00:00.000Z`);
-
-/** Which crops the shutter opens with ticked. */
-const SEEDED_PICKED = pickedFrom(ANSWERED);
-
-/**
- * Everything a gardener would have said by the last screen.
- *
- * **The routes are seeded off the picks rather than left empty**, because a
- * gardener holding three ticks holds one route answer per tick: the reducer
- * writes them the moment a crop is ticked, so an empty list beside three picks
- * is a state the flow cannot reach and the shortlist's own foot would be drawn
- * from it. They are built by the same `routesAfterPicks` the reducer calls,
- * against the same day the ticks were chosen against, so the recommendation in
- * the picture is the one the product really makes for that bed on that day.
- *
- * The judgement carries no soil reading, which is what setting up carries: the
- * forecast arrives with the garden, so there is none to read until the garden
- * exists and `judgementFrom` says so where the real flow builds one.
- *
- * **Whether there is a route question at all moves with the day**, as the ticks
- * themselves already do: measured over the 2027 Minneapolis year, the shortlist
- * offers something on 242 days and one of its crops carries a route question on
- * 227 of them, the fifteen exceptions running 16 to 30 August. So the shortlist
- * is photographed with its stepping-forward control on most of the year and with
- * the control that plants the garden inside that fortnight, which is what a
- * gardener really meets on each of those days. That is the same day-dependence
- * this fixture already has rather than a new one: the frozen reading beside it
- * says "starting in August" and ticks one crop, because August is when it was
- * taken.
- */
-const SEEDED_ANSWERS: OnboardingAnswers = {
-  ...ANSWERED,
-  picks: SEEDED_PICKED,
-  routes: routesAfterPicks({
-    held: [],
-    picks: SEEDED_PICKED,
-    catalogue: Object.values(CROP_CATALOGUE),
-    judgement:
-      ANSWERED.place === null || ANSWERED.exposure === null
-        ? null
-        : {
-            climate: ANSWERED.place.climate,
-            exposure: ANSWERED.exposure,
-            at: TODAY,
-            soilTemperatureC: null,
-          },
-  }),
-};
 
 /** Whether this is a route the flow has, so a mistyped flag draws nothing odd. */
 function isRoute(name: string | undefined): name is OnboardingRoute {
