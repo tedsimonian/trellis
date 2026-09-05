@@ -346,7 +346,10 @@ Nothing here applies it: `pnpm db:migrate` against the one database is the capta
 **Until it runs, two of the five bands cannot be saved on the database the product reaches**, and the two ways a gardener meets that are not the same size.
 `one_hour` and `two_hours` are labels that project's `weekly_time_budget` type does not hold, so Postgres refuses the value rather than storing something else in its place.
 On the Account screen the write is `set_time_budget`, which is declared to take that type, so it comes back refused, `apps/app/src/you/use-time-budget.ts` puts the mark back where the account still has it, and the screen draws the failure card over it.
-Onboarding step 6 loses more, because `create_garden` casts `time_budget` to that type among its own declarations, before it writes anything, and it writes the garden whole or not at all: a gardener who answers either band gets no garden rather than the wrong band.
+Onboarding step 6 loses more, because `create_garden` casts `time_budget` to that type among its own declarations, before it writes anything, and it writes the garden whole or not at all: a gardener who answers either band gets no garden row rather than a garden holding the wrong band.
+The garden itself stands, because `apps/app/src/onboarding/publish.ts` writes the device copy first and the account second, so the gardener is looking at a garden that works and nothing on any screen says the account write did not land.
+`apps/app/src/garden/catch-up.ts` then hands that garden over again on every day turn and every foreground for the life of the install, and the same cast refuses every one of those attempts.
+So what these two bands really produce is a silent, self-repeating empty account: the phone works, the account holds nothing, and nothing anywhere says so.
 **The captain's decision of 31 August 2026 was to apply the first two to production, and the deferral that had held `0045` back expired with it.**
 That deferral was taken on 29 August 2026 and it rested on production being empty, so the privilege the migration takes back reached nobody.
 Holding those privileges with only row level security refusing the writes is a layer lost rather than an open door, which is why the deferral was survivable while the project was empty.
@@ -2979,7 +2982,8 @@ Neither restates the paired measurement in `packages/domain/src/constants.ts`, b
 **Frost needs no durable fact, and that is a property of its window rather than an oversight.**
 `shade_up_until` exists because a heat card stands for a whole spell and the rule fires again inside it, so something has to outlive the answer on the two replay paths where an answered card stops suppressing at once.
 A frost card's window is the one night it is about, so there is nothing to remember past the morning it was answered, which is also why `PUTS_SHADE_UP_BY_FAMILY` answers false for it.
-Measured on the season simulator, which counts a card open only while it is unanswered: every committed garden gets exactly one frost card a morning and none beyond, on all three budgets.
+Measured on the season simulator, which counts a card open only while it is unanswered: every committed garden gets exactly one frost card a morning and none beyond, on each of the budgets it was taken over.
+There were three budgets on the day it was taken, and there are five since 5 September 2026, so it is a reading of three arms rather than of five.
 
 **What decides whether a family groups is what its own card claims, not how alike two cards look.**
 A card whose body names the container as the thing the act is done to is one job over that container; a card that names the container as an address for a plant is not.

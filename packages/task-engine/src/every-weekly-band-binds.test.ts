@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   APRIL_DATES,
   MINNEAPOLIS,
+  contextAt,
   forecastFrom,
   outdoorSpaceNamed,
   planting,
@@ -18,7 +19,6 @@ import {
 import { generateCandidates } from './generate.js';
 import { replaySeason } from './replay.js';
 import { validateCandidates } from './validate.js';
-import { contextAt } from './fixtures.test-helper.js';
 
 /**
  * Whether the weekly cap is the cap a gardener actually meets, at every band.
