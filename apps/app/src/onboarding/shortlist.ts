@@ -160,21 +160,35 @@ function eligibleFor(purpose: SpacePurpose, crop: CropRecord): boolean {
 /**
  * How many crops the shortlist offers, per band.
  *
- * Four at `thirty_minutes`, because that is the number
- * `scenario-onboarding.html` draws and that band is the one the design system's
- * own week is written against; `data/enums/weekly_time_budget.yaml` says so in
- * as many words. Two at the lowest, floored there because a shortlist of one is
- * not a choice and the whole pattern rests on the gardener having one, and eight
- * at the top, which is as long as this list has ever been.
+ * **Every figure here is placed by the curve
+ * `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` is placed by, and that is the one basis a
+ * band added to this table is derived from.** Both tables answer how much, and
+ * both decelerate as the week gets longer, so one curve places both: the run is
+ * 2 : 4 : 6 : 7 : 8 beside that table's 2 : 5 : 7 : 9 : 10.
  *
- * The two bands between them are the captain's own of 5 September 2026, and they
- * are placed by the curve `WEEKLY_RELEASE_CAP_BY_TIME_BUDGET` is placed by
- * rather than by a second argument: both tables answer how much, both decelerate
- * as the week gets longer, and neither anchor moved, so the run is
- * 2 : 4 : 6 : 7 : 8 beside that table's 2 : 5 : 7 : 9 : 10. Reading the bands'
- * stated minutes instead is what this table used to do and it does not survive
- * five of them: it put eight crops on an hour, so two hours would have to carry
- * sixteen, and the shortlist would stop being a shortlist.
+ * **The basis changed on 5 September 2026 and this is the whole of the reason.**
+ * It was the bands' own stated minutes until then, which reads well at three
+ * bands and does not survive five: on the minutes alone an hour carries eight
+ * crops, so two hours would have to carry sixteen and the shortlist would stop
+ * being a shortlist. Derive a sixth band's figure off the curve and never off
+ * the minutes its label states, or this table ends up holding two bases with
+ * nothing saying which one a given entry was reasoned from.
+ *
+ * The three anchors the curve is drawn through are unmoved by that change and
+ * each has an argument of its own. Four at `thirty_minutes`, because that is the
+ * number `scenario-onboarding.html` draws and that band is the one the design
+ * system's own week is written against; `data/enums/weekly_time_budget.yaml`
+ * says so in as many words. Two at the lowest, floored there because a shortlist
+ * of one is not a choice and the whole pattern rests on the gardener having one.
+ * Eight at the top, which is as long as this list has ever been.
+ *
+ * Six and seven between them are firstmate's own figures of 5 September 2026
+ * rather than the captain's: the captain's decision of that day approves the
+ * five bands and the weekly release caps behind them, and says nothing about
+ * this table. They interpolate monotonically between the two anchors either
+ * side, and the only reader is a slice, so no value here can produce a wrong
+ * answer; a `Record` total over the vocabulary is what made some figure
+ * compulsory.
  *
  * A stated volume and not a measurement, exactly as that table is. Nothing in
  * this repository carries how long a job takes.

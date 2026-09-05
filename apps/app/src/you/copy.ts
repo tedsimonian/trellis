@@ -515,11 +515,17 @@ export function couldNotSaveUnitsSentence(owed: UnitPreferences): string {
  * already uses for the daily message: the answer a gardener pressed and the
  * words they read afterwards are the same.
  *
- * So each is `TIME_BUDGET_ANSWER`'s own words with the leading word taken off,
- * and the two bands the captain added on 5 September 2026 follow the rule the
- * three before them already did rather than inventing a wording of their own.
- * `hour_plus` reads "more than 2 hours a week" and keeps its shipped value name;
- * `onboarding/copy.ts` says why that value cannot be renamed.
+ * So each is `TIME_BUDGET_ANSWER`'s own words with the leading *About* taken
+ * off, and the two bands the captain added on 5 September 2026 follow the rule
+ * the three before them already did rather than inventing a wording of their
+ * own.
+ *
+ * `hour_plus` is the one departure, and it is that answer's own wording rather
+ * than a choice made here: it opens on *More than* instead of *About*, so there
+ * is no leading word to drop and it keeps every word with only the first
+ * lowercased. It therefore reads "more than 2 hours a week", which is the whole
+ * of the answer rather than the answer less a word. It keeps its shipped value
+ * name too; `onboarding/copy.ts` says why that value cannot be renamed.
  *
  * A `Record` over the vocabulary, so a sixth band cannot reach a gardener with
  * no phrase for it.
