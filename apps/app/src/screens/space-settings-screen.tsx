@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BACK_FROM_SETTINGS } from '../garden/copy';
 import type { SettingsGroup, SettingsRow } from '../garden/space-settings';
 import { textStyle, useThemed } from '../theme';
-import { PickGroup, type PickRowProps } from '../ui/pick-row';
+import { PICK_ROW_HEADING_INSET, PickGroup, type PickRowProps } from '../ui/pick-row';
 import { PushedScreen } from '../ui/pushed-screen';
 
 /**
@@ -30,11 +30,15 @@ import { PushedScreen } from '../ui/pushed-screen';
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
     // The line under a group that has one, inset the way the card insets it,
-    // which is the same gutter the group's own heading takes.
+    // which is the same gutter the group's own heading takes. That gutter is
+    // `PICK_ROW_HEADING_INSET`, so it is read from `PickGroup`'s own definition
+    // rather than restated here: a figure typed in twice is two figures, and
+    // this one stood six dp left of the heading it claimed to line up with from
+    // the day the row's inset moved until 5 September 2026.
     caption: {
       ...textStyle('bodyMedium'),
       color: color('text.secondary', scheme),
-      paddingHorizontal: tokens.space.xs,
+      paddingHorizontal: PICK_ROW_HEADING_INSET,
       paddingTop: tokens.space.xs,
     },
     // `margin-top:16px` on every heading after the first, which is the gap

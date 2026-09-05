@@ -15,7 +15,7 @@ import type { SetupCall } from '../../garden/setup';
 import { textStyle, useThemed } from '../../theme';
 import { Band } from '../band';
 import { OutlineButton } from '../controls';
-import { PickRow } from '../pick-row';
+import { PICK_ROW_HEADING_INSET, PickRow } from '../pick-row';
 import { PROSE_MEASURE } from '../prose';
 import { GardenRow } from './garden-row';
 import { NothingPlanted } from './nothing-planted';
@@ -90,13 +90,19 @@ function createStyles(scheme: ColorScheme) {
     // The heading over the block at the foot, which states what is in the space
     // at the right of it rather than taking a rule: `garden-plot.html` draws it
     // that way, and a count and a rule cannot both have the rest of the line.
+    //
+    // Inset as the heading over a list of rows is, because the rows under it are
+    // those rows: `PickRow` draws all three of them. It reads
+    // `PICK_ROW_HEADING_INSET` rather than restating a figure, so the step
+    // between a heading and the names it labels is held in one place and the two
+    // move together.
     blockHeading: {
       alignItems: 'baseline',
       flexDirection: 'row',
       gap: tokens.space.xs,
       justifyContent: 'space-between',
       paddingBottom: tokens.space['2xs'],
-      paddingHorizontal: tokens.space.xs,
+      paddingHorizontal: PICK_ROW_HEADING_INSET,
     },
     // The figure beside that heading. `counted` and not `label`, because the
     // label step is upper case by definition and this is a number rather than a

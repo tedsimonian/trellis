@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '../theme';
 import { drawn, holdDown, styleOf, type Drawn } from './drawn.test-helper';
-import { PICK_ROW_INSET, PickGroup, PickRow, SQUARED_CORNER } from './pick-row';
+import { PickGroup, PickRow, SQUARED_CORNER } from './pick-row';
 
 /**
  * The row a list of settings is built out of, proved against `.pickrow` in
@@ -15,11 +15,23 @@ import { PICK_ROW_INSET, PickGroup, PickRow, SQUARED_CORNER } from './pick-row';
  * shape, so a row with nothing to lead to has to come out as a plain box with no
  * button in it at all. That is the case a snapshot would have passed.
  *
- * The one figure below that is no longer the card's is the inset, which is read
- * off `PICK_ROW_INSET` rather than off `space.sm`. It is still read off one
- * definition rather than typed in, and the row's own docblock carries why it
- * parted from the card on 5 September 2026.
+ * The one figure below that is no longer the card's is the inset, and it is
+ * derived here rather than imported from the module it is measured against: a
+ * case that reads its expectation off `PICK_ROW_INSET` moves with that constant
+ * and can no longer fail on the figure at all. See `ROW_INSET` below, and the
+ * row's own docblock for why it parted from the card on 5 September 2026.
  */
+
+/**
+ * How far a row's own words stand from the edge of the list, in dp.
+ *
+ * The two figures the cards publish, added the way `PICK_ROW_INSET` adds them:
+ * `.btn-choice` insets its label by `space.md` inside a `border.meaningful`, and
+ * a row draws no boundary, so it pays that width itself to start its name where
+ * a choice control beside it starts its label. Written out here so this file
+ * measures the row against the cards rather than against the row.
+ */
+const ROW_INSET = tokens.space.md + tokens.border.meaningful;
 
 /** The palette every case below is drawn in, and read against. */
 const palette = vi.hoisted<{ scheme: ColorScheme }>(() => ({ scheme: 'light' }));
@@ -101,7 +113,7 @@ describe.each(SCHEMES)('a row that leads somewhere, in %s', (scheme) => {
       flexDirection: 'row',
       gap: tokens.space.sm,
       minHeight: tokens.touch.control,
-      paddingHorizontal: PICK_ROW_INSET,
+      paddingHorizontal: ROW_INSET,
       paddingVertical: tokens.space.xs,
     });
   });
@@ -154,7 +166,7 @@ describe('a row that leads nowhere', () => {
     expect(styleOf(drawn(screen.getByText(ZONE).parent?.parent, 'row'))).toMatchObject({
       borderRadius: tokens.radius.sm,
       minHeight: tokens.touch.control,
-      paddingHorizontal: PICK_ROW_INSET,
+      paddingHorizontal: ROW_INSET,
       paddingVertical: tokens.space.xs,
     });
   });
