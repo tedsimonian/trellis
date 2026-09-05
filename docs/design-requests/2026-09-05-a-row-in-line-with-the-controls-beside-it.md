@@ -44,7 +44,7 @@ So this is the second finding out of that move, and it would have been invisible
 
 ## What the app draws now
 
-`PICK_ROW_INSET` in `apps/app/src/ui/pick-row.tsx`, which is `space.md` plus `border.meaningful`, so 18.
+`PICK_ROW_INSET` in `apps/app/src/ui/pick-row-inset.ts`, which is `space.md` plus `border.meaningful`, so 18.
 
 It is derived from the two figures the cards already publish rather than chosen to match a picture: `space.md` is the inset a bounded control keeps, and `border.meaningful` is the boundary a row does not have.
 That is the captain's own reading of the cause said as arithmetic.

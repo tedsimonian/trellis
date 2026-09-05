@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BACK_FROM_SETTINGS } from '../garden/copy';
 import type { SettingsGroup, SettingsRow } from '../garden/space-settings';
 import { textStyle, useThemed } from '../theme';
-import { PICK_ROW_HEADING_INSET, PickGroup, type PickRowProps } from '../ui/pick-row';
+import { PickGroup, type PickRowProps } from '../ui/pick-row';
+import { PICK_ROW_HEADING_INSET } from '../ui/pick-row-inset';
 import { PushedScreen } from '../ui/pushed-screen';
 
 /**

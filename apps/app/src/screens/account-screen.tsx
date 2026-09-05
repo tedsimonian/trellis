@@ -13,7 +13,8 @@ import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { OutlineButton } from '../ui/controls';
-import { PICK_ROW_HEADING_INSET, PickRow } from '../ui/pick-row';
+import { PickRow } from '../ui/pick-row';
+import { PICK_ROW_HEADING_INSET } from '../ui/pick-row-inset';
 import { useFootPadding } from '../ui/screen-edges';
 import { FailureCard } from '../ui/statements';
 import {

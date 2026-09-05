@@ -18,8 +18,9 @@ import { PickGroup, PickRow, SQUARED_CORNER } from './pick-row';
  * The one figure below that is no longer the card's is the inset, and it is
  * derived here rather than imported from the module it is measured against: a
  * case that reads its expectation off `PICK_ROW_INSET` moves with that constant
- * and can no longer fail on the figure at all. See `ROW_INSET` below, and the
- * row's own docblock for why it parted from the card on 5 September 2026.
+ * and can no longer fail on the figure at all. See `ROW_INSET` below, and
+ * `PICK_ROW_INSET` in `./pick-row-inset` for why it parted from the card on 5
+ * September 2026.
  */
 
 /**
