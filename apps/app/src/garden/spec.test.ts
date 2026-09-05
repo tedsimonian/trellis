@@ -1,3 +1,4 @@
+import type { CropRecord, CropSource } from '@trellis/crop-schema/pure';
 import {
   formatMeasurement,
   defaultUnitPreferences,
@@ -23,6 +24,32 @@ const METRIC = defaultUnitPreferences('DE');
 
 /** A gardener who reads inches and Fahrenheit. */
 const IMPERIAL = defaultUnitPreferences('US');
+
+/** The citations one value carries, where that value is a field group. */
+function citationsOn(value: object): readonly CropSource[] {
+  const group = value as { readonly sources?: readonly CropSource[] };
+  return group.sources ?? [];
+}
+
+/**
+ * Walks a value and collects every citation under it.
+ *
+ * Read off the record rather than off a written list of group names, because a
+ * field group curated later carries its own `sources` and would otherwise be
+ * swept on the day somebody remembered it rather than on the day it landed.
+ */
+function collectCitations(value: unknown, found: CropSource[]): void {
+  if (value === null || typeof value !== 'object') return;
+  found.push(...citationsOn(value));
+  for (const held of Object.values(value)) collectCitations(held, found);
+}
+
+/** Every reference a curated record cites, wherever on the record it sits. */
+function everyCitation(record: CropRecord): readonly CropSource[] {
+  const found: CropSource[] = [];
+  collectCitations(record, found);
+  return found;
+}
 
 /** The same space, with the container marked off on every plant in it. */
 function everythingOwned(space: GardenSpace): GardenSpace {
@@ -83,12 +110,13 @@ describe('containerSpecs', () => {
     // universities said. The records keep their citations, which is what this
     // sweeps against rather than a list of words typed in here, so a card that
     // started quoting a source the catalogue gains tomorrow fails on the day it
-    // lands.
+    // lands. Every group the record cites and not the one the card's floors come
+    // from, because the spacing figure is `sowing`'s and its publishers are too.
     for (const units of [METRIC, IMPERIAL]) {
       for (const spec of containerSpecs(SEEDED_SPACE, SEEDED_CROPS, units)) {
         const planting = SEEDED_SPACE.plantings.find((held) => held.id === spec.plantingId);
         const record = SEEDED_CROPS.get(planting?.crop_slug ?? '');
-        const cited = record?.suitability.sources ?? [];
+        const cited = record === undefined ? [] : everyCitation(record);
         expect(cited.length).toBeGreaterThan(0);
 
         const drawn = [spec.summary, ...spec.blocks.map((block) => block.body)].join(' ');
