@@ -34,9 +34,9 @@ import { TextField } from './text-field';
  * derived from the two figures the design system publishes rather than chosen
  * to match a picture.
  */
-const FIELD_INSET = Object.values(tokens.space)
-  .filter((step) => step > tokens.layout.screenGutter)
-  .reduce((smallest, step) => Math.min(smallest, step));
+const FIELD_INSET = Math.min(
+  ...Object.values(tokens.space).filter((step) => step > tokens.layout.screenGutter),
+);
 
 /** The palette every case below is drawn in. */
 const palette = vi.hoisted<{ scheme: ColorScheme }>(() => ({ scheme: 'light' }));
