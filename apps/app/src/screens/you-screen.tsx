@@ -32,6 +32,7 @@ import {
   GARDEN,
   MEASUREMENTS,
   NOTIFICATIONS,
+  NOT_DELIVERED,
   NO_ADDRESS,
   OFF,
   ON,
@@ -254,23 +255,29 @@ interface ReachActs {
  * The rows about what leaves the server.
  *
  * **Which rows there are depends on the phone as well as on the account**, and
- * the two ends of that are drawn as two rows rather than as prose. Where the
- * phone is refusing, the group opens on the way through, which is the phone's
- * own notification list: that is the one fact that overrides everything under
- * it, and `screens-daily-message.html` already asked for it to be said first.
- * Where the phone is not refusing, the group ends on the promise the smaller
- * answer rests on, which is that a frost warning comes either way.
+ * the two ends of that are drawn as rows rather than as prose. Where the phone
+ * is refusing, the group opens on the way through, which is the phone's own
+ * notification list: that is the one fact that overrides everything under it,
+ * and `screens-daily-message.html` already asked for it to be said first.
  *
- * The promise was a sentence under the message row and a paragraph on the
- * screen behind it until 6 September 2026. It is two words on a row of its own
- * now, and it is a stated row rather than a control, because there is nothing
- * about it a gardener can change. That is also the card's own objection to a
- * bare switch answered: the other answer is on the screen rather than left to
- * be worked out.
+ * **The group closes on the frost row in both states, and only its answer
+ * moves.** Where the phone is letting messages through it states the promise
+ * the smaller answer rests on, which is that a frost warning comes either way.
+ * Where the phone is refusing it states that the warnings are not delivered,
+ * which is what makes the two rows above it readable: the message and its hour
+ * are the gardener's own stored answers and are drawn either way, because the
+ * product uses them the moment the phone lets anything through, and a group
+ * ending at `Delivery time` would have stated `On` and an hour as live facts on
+ * a phone that will deliver neither. The row was absent there until this review
+ * gate on 6 September 2026, and the fewest-words rebuild has to lose words
+ * rather than facts.
  *
- * The message and its hour are drawn either way, because they are the
- * gardener's own stored answers and the product uses them the moment the phone
- * lets anything through.
+ * It is a stated row in both states rather than a control, because there is
+ * nothing about it a gardener can change from here: the phone is what decides,
+ * and the row above is what opens the phone. That is also the card's own
+ * objection to a bare switch answered, in both directions: the answer the short
+ * word on the message row hides is on the screen rather than left to be worked
+ * out.
  *
  * @param reach - What the account says about being reached.
  * @param notificationsOn - Whether the phone will let anything through.
@@ -283,13 +290,18 @@ function reachRows(
   acts: ReachActs,
 ): readonly PickRowProps[] {
   const message = messageRows(reach, acts.onFlip, acts.onOpenHour);
+  const frost: PickRowProps = {
+    label: FROST_WARNINGS,
+    value: notificationsOn ? ALWAYS_ON : NOT_DELIVERED,
+  };
   if (!notificationsOn) {
     return [
       { label: PHONE_NOTIFICATIONS, value: OFF, onOpen: acts.onOpenPhoneSettings },
       ...message,
+      frost,
     ];
   }
-  return [...message, { label: FROST_WARNINGS, value: ALWAYS_ON }];
+  return [...message, frost];
 }
 
 /**

@@ -76,6 +76,14 @@ Its words, transcribed in `apps/app/src/you/copy.ts` when that screen was built:
 The app has no toggle here and no screen either.
 The row states `On` or `Off` and the answer the short word would otherwise hide is the `Frost warnings` row under it, stating `Always on`, so the card's own objection is answered by a second row rather than by a second screen.
 
+**The same card says what a refusing phone costs in a paragraph, and the app says it on that same row.**
+Its screen carried three sentences for that state, the load-bearing one being "Nothing I write reaches you until they are on, not even a frost warning."
+The card publishes no row for the fact, so `NOT_DELIVERED` in `apps/app/src/you/copy.ts` is an extension, marked as one where it is written.
+The row keeps its name in both states, because the subject is the same one in both and only the answer moves: `Always on` where the phone lets messages through, and `Not delivered` where it does not.
+It is not `Off`, which would read as something the gardener had turned off, and they have turned nothing off; `Phone notifications` above it is the row that says who is refusing and opens the phone's own list.
+It carries no handler and draws no mark in either state, because there is nothing about the fact a gardener can change from the row itself.
+What the system would need to settle is whether a settings row may state a consequence of the platform's rather than an answer of the product's, and, if it may, what the two words are.
+
 **`garden-space-settings.html` and `garden-containers.html` both draw a reason under each row.**
 The bed's screen drew `Where this bed is. The whole season is planned against the weather here.` under the city, and `Which way it faces. It tells me when the light arrives, and how much of it there is is the row above.` under the bearing.
 Every one of those sentences is gone.
@@ -135,8 +143,10 @@ One further press is saved on each of the three deleted screens, which is the ba
 Nothing there was a screen holding one control, so there was nothing to collapse.
 What changed on those two is the words and the marks.
 
-**No confirmation was removed anywhere.**
+**No confirmation was removed anywhere, and the one warning that changed shape kept every fact it carried.**
 Deleting the account, deleting a space and taking a container out each keep every guard they had, including the typed confirmation on its own step that landed three days ago.
+The warning a refusing phone earns was a screen of sentences and is a row now: the `Frost warnings` row states `Not delivered` instead of `Always on`, which is the same fact in two words rather than in thirty-one.
+It was dropped altogether in the first cut of this work and put back at the review gate on 6 September 2026, because a group ending at `Delivery time` states an hour as a live fact on a phone that will deliver nothing.
 
 ## What the app did not change
 
@@ -202,7 +212,8 @@ What is open is whether a gardener has to be told that on the row, or on the pre
 It did not undo the account-deletion work that landed three days ago.
 The typed confirmation still has its own step clear of the keyboard, and every guard on it stands.
 
-It did not remove a confirmation, a warning or a refusal anywhere.
+It did not remove a confirmation or a refusal anywhere, and the one warning it reshaped it kept.
+A phone that is refusing notifications earned a screen of three sentences, and it earns one row now, stating `Frost warnings` and `Not delivered`; nothing that screen said about the consequence is unsaid.
 
 It did not add a component, a token or a novel settings idiom.
 Every row on every one of these surfaces is the row `component-surfaces.html` already publishes.

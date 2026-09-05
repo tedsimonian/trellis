@@ -62,6 +62,7 @@ import {
   FROST_WARNINGS,
   GOOGLE,
   MEASUREMENTS,
+  NOT_DELIVERED,
   OFF,
   ON,
   PHONE_NOTIFICATIONS,
@@ -106,12 +107,21 @@ import { PICK_ROW_INSET } from './pick-row-inset';
  * here on the day it is written.
  *
  * **A row whose answer is a caption is deliberately absent.** The city on the
- * You tab and on a bed's own settings, the address, the name the gardener typed
- * for a container, and the rows that end the account, the bed and the container
- * each state something under their name rather than beside it, and a caption is
- * a line of its own that wraps by design; those are the rows whose answers are
- * written outside this repository or are a sentence about a destructive act,
- * which is why they take a caption in the first place.
+ * You tab and on a bed's own settings, the `Email` row on the Account screen,
+ * the name the gardener typed for a container, and the rows that end the
+ * account, the bed and the container each state something under their name
+ * rather than beside it, and a caption is a line of its own that wraps by
+ * design; those are the rows whose answers are written outside this repository
+ * or are a sentence about a destructive act, which is why they take a caption
+ * in the first place.
+ *
+ * **The You tab's own account row is absent for the other half of that same
+ * reason.** It states no answer at all: the address is the row's own name,
+ * which is what every other product's account row does, so there is no pair to
+ * measure and the one string on it is written outside this repository. A
+ * gardener whose address is long enough reads it on two lines, which is the
+ * cost of naming the row after the account rather than after the word
+ * `Account`, and no vocabulary here bounds it.
  */
 
 /**
@@ -216,7 +226,11 @@ const OPENS: readonly Row[] = [
 const STATES: readonly Row[] = [
   [DAILY_MESSAGE, ON],
   [DAILY_MESSAGE, OFF],
+  // The frost row is drawn in both states and only its answer moves, so both
+  // answers are measured: the promise while the phone lets messages through,
+  // and what a refusing phone costs.
   [FROST_WARNINGS, ALWAYS_ON],
+  [FROST_WARNINGS, NOT_DELIVERED],
   ...THEME_CHOICE_VALUES.map((choice): Row => [THEME, settingValueLabel(choice)]),
   ...UNIT_SYSTEM_VALUES.map((system): Row => [MEASUREMENTS, settingValueLabel(system)]),
   ...TEMPERATURE_UNIT_VALUES.map((unit): Row => [TEMPERATURE, settingValueLabel(unit)]),

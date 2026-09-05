@@ -24,6 +24,7 @@ import {
   GARDEN,
   MEASUREMENTS,
   NOTIFICATIONS,
+  NOT_DELIVERED,
   OFF,
   ON,
   PHONE_NOTIFICATIONS,
@@ -504,13 +505,30 @@ describe('a phone that will let nothing through', () => {
     expect(row(DELIVERY_TIME, hourLabel(ACCOUNT_DEFAULT_REACH.hourLocal))).toBeTruthy();
   });
 
-  it('withdraws the frost promise rather than contradicting the row above it', async () => {
+  it('says what a refusing phone costs, rather than leaving those answers reading as live', async () => {
     await draw({ notifications: 'denied' });
 
-    // There is no promise left to make, and a row reading `Frost warnings,
-    // always on` under one reading `Phone notifications, off` is the tab
-    // arguing with itself.
-    expect(screen.queryByText(FROST_WARNINGS)).toBeNull();
+    // The two rows above are the gardener's own stored answers and are right to
+    // stand, and `Daily message, on` over a delivery hour is a false statement
+    // on a phone that will deliver neither unless the group says so. The frost
+    // row is where it is said, because it is the one message this product
+    // promises comes either way.
+    expect(screen.getByText(FROST_WARNINGS)).toBeTruthy();
+    expect(screen.getByText(NOT_DELIVERED)).toBeTruthy();
+    expect(screen.queryByText(ALWAYS_ON)).toBeNull();
+  });
+
+  it('states that consequence rather than offering a press that could not clear it', async () => {
+    await draw({ notifications: 'denied' });
+
+    // Nothing about it is the gardener's to change from this row: the phone is
+    // what refuses, and `Phone notifications` above is the row that opens the
+    // phone's own list. So it carries no handler and draws no mark, which is
+    // `PickRow`'s own rule that a mark is a promise only a row with somewhere
+    // to go may make.
+    expect(
+      screen.queryByRole('button', { name: `${FROST_WARNINGS}, ${NOT_DELIVERED}` }),
+    ).toBeNull();
   });
 
   it('is absent where the phone is letting messages through', async () => {

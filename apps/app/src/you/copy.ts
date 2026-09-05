@@ -93,8 +93,9 @@ export const WEEKLY_TIME = 'Weekly time';
  * toggle would state one of the two answers and leave the gardener to work out
  * the other, and the other is the one that matters: the frost warning." So the
  * other answer is a row of its own, in two words, rather than a paragraph under
- * the first. It is absent where the phone is refusing, because there is no
- * promise left to make.
+ * the first. It is drawn in both states, because a phone that is refusing is
+ * exactly when what happens to a frost warning is worth saying; what changes is
+ * the answer beside it, which is `NOT_DELIVERED` there.
  */
 export const PHONE_NOTIFICATIONS = 'Phone notifications';
 export const DAILY_MESSAGE = 'Daily message';
@@ -124,13 +125,34 @@ export const ON = 'On';
 export const OFF = 'Off';
 
 /**
- * What the frost row states.
+ * What the frost row states while the phone is letting messages through.
  *
  * The promise no answer on this tab can take away, in the fewest words that
  * still make it. It is a fact rather than a control, so the row carries no
  * handler and no mark.
  */
 export const ALWAYS_ON = 'Always on';
+
+/**
+ * What the same row states while the phone is refusing everything.
+ *
+ * **An extension to the design system, marked as one.** The system says this on
+ * a screen that no longer exists, as a paragraph reading "Nothing I write
+ * reaches you until they are on, not even a frost warning", and it publishes no
+ * row for the fact. The paragraph is what the captain asked to be rid of and
+ * the fact is what has to survive it, so it is one answer on the row that
+ * already states the promise. See
+ * `docs/design-requests/2026-09-06-settings-that-read-like-settings.md`.
+ *
+ * The row keeps its name in both states, because the subject is the same one in
+ * both: what moves is whether the promise `ALWAYS_ON` makes is being kept. The
+ * answer is deliberately not `OFF`, which would read as something the gardener
+ * had turned off, and they have turned nothing off: the phone is refusing, the
+ * row above says so and opens the phone's own list, and this says what that
+ * costs. It is what stops the two rows between them, which state the gardener's
+ * own stored answers, reading as messages a refusing phone will deliver.
+ */
+export const NOT_DELIVERED = 'Not delivered';
 
 /**
  * What a row whose press is the whole change promises.

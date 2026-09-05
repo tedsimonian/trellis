@@ -53,7 +53,9 @@ import { Pressable } from './pressable';
  * whether there is anywhere to go: `onOpen` is a screen or a sheet behind the
  * row and draws the chevron, and `onPress` is a press that is itself the whole
  * change and draws none. A row carries one of them or neither, never both, and
- * a mark still cannot be asked for without the handler that answers it.
+ * a mark still cannot be asked for without the handler that answers it. That
+ * last sentence is a union rather than a convention: `PickRowAct` below is what
+ * refuses the pair, because a row given both would silently lose its press.
  */
 
 /**
@@ -170,31 +172,14 @@ function createStyles(scheme: ColorScheme) {
 /** Both palettes, built once at module load. */
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
-/** One row of a settings list. */
-export interface PickRowProps {
+/** Everything a row carries besides the handler that says what a press means. */
+interface PickRowFields {
   /** The name of the thing, which is the row's own heading. */
   readonly label: string;
   /** What it is, under the name. Absent on a row whose answer stands on the right. */
   readonly caption?: string;
   /** The current answer, in words, at the far end of the row. */
   readonly value?: string;
-  /**
-   * What pressing it does, where the press is itself the whole change.
-   *
-   * A row carrying this draws no chevron, because there is nowhere to go: the
-   * answer moves on the row the gardener pressed. Absent on a row that opens
-   * something, and on a row that states a fact and leads nowhere.
-   */
-  readonly onPress?: () => void;
-  /**
-   * What pressing it opens, where there is a screen or a sheet behind the row.
-   *
-   * A row carrying this draws the chevron. It is a second handler rather than a
-   * flag beside the first so that the promise and the thing that answers it
-   * cannot be separated: a chevron cannot be asked for without a destination,
-   * and a destination cannot be given without the chevron that says so.
-   */
-  readonly onOpen?: () => void;
   /** What a press will do, for a screen reader. */
   readonly hint?: string;
   /** Whether a hairline separates it from the row above. `PickGroup` decides this. */
@@ -207,6 +192,47 @@ export interface PickRowProps {
    */
   readonly selected?: boolean;
 }
+
+/**
+ * Which handler a row carries, and the compiler's own reading of "one of them
+ * or neither, never both".
+ *
+ * It is a union rather than two optional props beside each other because the
+ * component cannot honour both: `act` takes `onOpen` where a row has one, so a
+ * row written with the pair would draw the chevron, open the destination, and
+ * drop the press-in-place handler with nothing anywhere erroring. Two optionals
+ * make that a convention somebody has to keep, and this makes it a shape the
+ * compiler holds up.
+ */
+type PickRowAct =
+  | {
+      /**
+       * What pressing it does, where the press is itself the whole change.
+       *
+       * A row carrying this draws no chevron, because there is nowhere to go:
+       * the answer moves on the row the gardener pressed. Absent on a row that
+       * states a fact and leads nowhere.
+       */
+      readonly onPress?: () => void;
+      readonly onOpen?: undefined;
+    }
+  | {
+      /**
+       * What pressing it opens, where there is a screen or a sheet behind the
+       * row.
+       *
+       * A row carrying this draws the chevron. It is a second handler rather
+       * than a flag beside the first so that the promise and the thing that
+       * answers it cannot be separated: a chevron cannot be asked for without a
+       * destination, and a destination cannot be given without the chevron that
+       * says so.
+       */
+      readonly onOpen: () => void;
+      readonly onPress?: undefined;
+    };
+
+/** One row of a settings list. */
+export type PickRowProps = PickRowFields & PickRowAct;
 
 /**
  * What a screen reader says in place of the row.
