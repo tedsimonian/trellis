@@ -1807,6 +1807,16 @@ Build `1293b874-2e54-4846-baf2-20ad3971a645` of 29 August 2026 is what makes tha
 Until one lands, start a build with the commit supplied to the CLI, `EAS_BUILD_GIT_COMMIT_HASH=$(git rev-parse HEAD) pnpm eas build --profile internal --platform android`, which is not a way around the check: it hands the CLI the same true fact the worker reads for itself, so the two readings compare like with like and the artefact is the one a worker would have produced anyway.
 **An update published from here still cannot reach such a build**, because `eas update` resolves the runtime version the same way and answers `109d6914...` unless that same variable is set, which is the defect rather than a property of the workaround.
 
+**The workaround is measured rather than argued, as of 5 September 2026.**
+Build `b625f41f-baf7-4f98-8a79-703059392294` was started from a maintainer's machine with the commit supplied, from `main` at `d17c7bdb`, and it finished.
+`eas fingerprint:generate --platform android --build-profile internal` answered `109d6914...` with nothing set and `3d97abc3789d9db5c49ba3a18ad6301c3c5131f6` with `EAS_BUILD_GIT_COMMIT_HASH` set to that commit, and `assets/fingerprint` inside the finished artefact reads that second figure, so the command line tool and the worker computed one runtime version and `CONFIGURE_EXPO_UPDATES` had nothing to disagree about.
+That is the first build started from here to pass since `d5d28759` of 22 August 2026, and it is evidence about the workaround rather than about the defect, which is unchanged and still the captain's to settle.
+
+**A public value is read back out of the artefact rather than out of a settings listing, and `assets/app.config` inside the APK is where it is.**
+A release build carries the resolved Expo config there, `extra.publicEnv` and all, which is what `expo-constants` answers `Constants.expoConfig` from, and `assets/fingerprint` beside it carries the runtime version the build was made under.
+`assets/app.manifest` is not that file and never was: it holds the update's own id, its commit time and its asset list, so a reader looking for a public value there finds nothing and can read that absence as the value being missing from the build.
+Read out of build `b625f41f` on 5 September 2026: every public value the contract declares is there, `EXPO_PUBLIC_ENGINE_URL` at `https://trellis-engine.tedsimonian.dev` among them, and `extra.buildCommit` is the full `d17c7bdb...`, which is the half a settings listing can never answer for.
+
 **`eas.json` is a fingerprint source, so adding a build profile orphans every installed build from every future update.**
 Measured on 1 September 2026 with `pnpm eas fingerprint:generate --platform android --json`, which names its sources: `eas.json` is in that list, beside `build-env.ts`, `.gitignore`, `src/env-contract.ts`, `src/build-identity.ts`, `packages/design-tokens/src/generated/tokens.ts` and the brand rasters.
 Adding the `internal` profile took the android fingerprint from `de9bd4338eb02a008b7d2e9cc03763ebc52ac2dc` to `183c07fd84a2562967abf8786031301a04981af0`, on trees differing in nothing else.
@@ -1817,6 +1827,7 @@ That is what makes the reading below worth taking before assuming an update will
 **A comment is a change to `eas.json` like any other, measured on 3 September 2026.**
 The file's own note about the `develop` build profile says the profile's channel went with it, which is false: the profile and its update branch went and the EAS channel of that name is still Active, which "EAS holds fewer of those names than this table does" above records.
 Correcting that sentence and nothing else took the android fingerprint from `550954c85be79070d04e0d81cea6e912f5d68ec9` to `627079f0b9e008f0f3faf3ee8aca9591c6807208`, on trees differing in nothing but those two lines of comment.
+The same file's note that the version code on the captain's handset is 47 is stale in the same way, because `autoIncrement` draws the remote counter and every build since has moved it, and it is left where it is for the same reason.
 So the sentence is left where it is and the correction is made above instead, because a native change is a thing to plan for rather than a side effect of correcting prose, and this file is not a fingerprint source.
 The day something else moves that fingerprint is the day to carry the comment with it.
 
