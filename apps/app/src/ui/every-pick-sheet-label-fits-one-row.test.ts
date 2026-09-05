@@ -6,6 +6,7 @@ import { drawnTextWidth } from '../layout/text-advance';
 import { TIME_BUDGET_ANSWER } from '../onboarding/copy';
 import { hourLabel } from '../you/copy';
 import { CHOOSABLE_HOURS } from '../you/reach';
+import { PICK_ROW_INSET } from './pick-row-inset';
 
 /**
  * Every answer a pick sheet can draw, measured against the row it is drawn in.
@@ -32,9 +33,18 @@ import { CHOOSABLE_HOURS } from '../you/reach';
  * How much width a label really gets, in dp, at the narrowest a sheet is drawn.
  *
  * `layout.containerMin` is the floor `ui/block.tsx` holds every container to.
- * The sheet spends `space.md` at each edge, the row spends `space.sm` at each
- * edge, and the row's own `space.sm` gap and the `icon.size.md` tick stand after
- * the words.
+ * The sheet spends `space.md` at each edge, the row spends `PICK_ROW_INSET` at
+ * each edge, and the row's own `space.sm` gap and the `icon.size.md` tick stand
+ * after the words.
+ *
+ * The row's own figure is read from the module that holds it rather than
+ * restated here, and this is where that parts from `working-label-fits.test.ts`
+ * beside it: that file asserts a control's own inset, so importing it would be
+ * restating the thing under test, and this one asserts that a set of words fits
+ * a track the inset only partly decides, so reading it is deriving the track
+ * from its source of truth. Restating it is what left this guard twelve dp more
+ * generous than the sheet it speaks for when the inset moved on 5 September
+ * 2026, with no label yet wide enough to expose it.
  *
  * The tick is drawn on the answer that stands and on no other row, so this is
  * the room that row gets rather than the room every row gets. It is measured for
@@ -44,7 +54,7 @@ import { CHOOSABLE_HOURS } from '../you/reach';
 const LABEL_TRACK_DP =
   tokens.layout.containerMin -
   2 * tokens.space.md -
-  2 * tokens.space.sm -
+  2 * PICK_ROW_INSET -
   tokens.space.sm -
   tokens.icon.size.md;
 

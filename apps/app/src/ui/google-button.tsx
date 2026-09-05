@@ -1,10 +1,10 @@
 import type { ColorScheme } from '@trellis/design-tokens';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text } from 'react-native';
 
 import GOOGLE_G from '../../assets/google/google-g.png';
 import { GOOGLE_SANS_FAMILY } from '../bundled-fonts';
 import { useThemed } from '../theme';
-import { WORKING_LABEL_ROW, WorkingPips } from './controls';
+import { WorkingMark } from './controls';
 import { Pressable } from './pressable';
 
 /**
@@ -45,7 +45,8 @@ import { Pressable } from './pressable';
  * state past the resting one, because Google publishes the resting state and
  * nothing else. So the focus ring is this app's own, through `./pressable` like
  * every other control, and the working state is the design system's own: the
- * label becomes a verb and three pips stand after it.
+ * label becomes a verb and three pips stand at the control's trailing edge,
+ * which is `WorkingMark` in `./controls`.
  *
  * **The pressed state is deliberately undrawn.** Our pressed state is a step up
  * the ink ramp and there is no ramp on a vendor's white fill; Google publishes
@@ -244,10 +245,11 @@ export interface GoogleButtonProps {
    * Whether the act this control started is still running.
    *
    * Ours, not Google's, because Google publishes no state but the resting one.
-   * The label steps to a verb the caller supplies and three pips stand after it,
-   * which is `component-controls.html`'s own drawing. What does not happen is
-   * the other half of that rule: the fill does not step along a ramp, because
-   * the fill is Google's and a fourth fill is refused by name.
+   * The label steps to a verb the caller supplies and three pips stand at the
+   * control's trailing edge, which is `component-controls.html`'s own pips
+   * placed by `WorkingMark` in `./controls`. What does not happen is the other
+   * half of that rule: the fill does not step along a ramp, because the fill is
+   * Google's and a fourth fill is refused by name.
    */
   readonly working?: boolean;
   /** The verb the label takes while it runs. */
@@ -296,10 +298,11 @@ export function GoogleButton({
         style={styles.mark}
         testID={GOOGLE_MARK_ID}
       />
-      <View style={WORKING_LABEL_ROW}>
-        <Text style={styles.label}>{working ? workingLabel : label}</Text>
-        {working ? <WorkingPips ink={GOOGLE_INK} /> : null}
-      </View>
+      <Text style={styles.label}>{working ? workingLabel : label}</Text>
+      {/* Google's own padding rather than a token, for the reason every other
+          figure on this control is Google's: the mark stands at the far end of
+          the room the label has, and that room is bounded by Google's inset. */}
+      {working ? <WorkingMark ink={GOOGLE_INK} inset={CONTROL_PADDING} /> : null}
     </Pressable>
   );
 }

@@ -50,9 +50,12 @@ It is open at the top of a list of five now rather than the third of three, and 
 
 `More than two hours a week` measures 209.42 dp against a 208.00 dp track and wraps.
 So the wording was changed rather than the track, and the digit form measures 191.34.
+The narrower track below does not disturb that reading, because the spelt form is wider than either figure.
 
-The five labels measure 187.46, 187.46, 151.74, 160.32 and 191.34 against that 208.00 track.
+The five labels measure 187.46, 187.46, 151.74, 160.32 and 191.34, and the track is 196.00 rather than 208.00 since the row's own inset rose later the same day; see `docs/design-requests/2026-09-05-a-row-in-line-with-the-controls-beside-it.md`.
+All five still fit, and the top one is the closest at 4.66 to spare.
 `apps/app/src/ui/every-pick-sheet-label-fits-one-row.test.ts` is what measures them, in the real face at the narrowest width a container is drawn at, and it names any label that would wrap.
+It derives the track from that inset rather than restating a figure, so it is the place to re-read the track from rather than this page.
 That supersedes the three figures recorded in the drop-down's own request earlier the same day.
 
 ## What the caps really do
@@ -84,7 +87,7 @@ The drop-down request already stages the arrangement; what is new here is the co
 
 **The top band's wording.**
 `More than 2 hours a week` is the app's, chosen by the measurement above.
-If the system wants different words for it, they have 208.00 dp to fit in.
+If the system wants different words for it, they have 196.00 dp to fit in.
 
 **Whether the digit form is the system's own.**
 The app writes `1 hour` and `2 hours` because that is what `hoursPhrase` writes and what the minute bands already did.

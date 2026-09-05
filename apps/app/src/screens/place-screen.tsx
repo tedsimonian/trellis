@@ -43,9 +43,25 @@ import { placeDetail, type PlaceDetail } from '../you/place';
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
-    // The whole of the screen's content, at the same 8dp inside the scroll's own
-    // 12 that the account screen sets, so the two screens behind the You tab
-    // share one leading edge.
+    // The whole of the screen's content, 8dp inside the scroll's own 12, which
+    // is the edge the change-city screen this hands over to draws at as well.
+    // It was the account screen's edge too until 5 September 2026, when that
+    // screen's stated facts moved to `PICK_ROW_HEADING_INSET` along with the row
+    // inset under them.
+    //
+    // Nothing here moved with it, and that is a decision rather than an
+    // omission. `PICK_ROW_HEADING_INSET` is an alignment to a `PickRow`, so it
+    // belongs where rows stand: the account screen's facts are the quiet word
+    // over a list that holds one, and this screen holds no row at all. This
+    // figure is not the same kind of value either, because it insets the whole
+    // of the screen's content, the city in the serif included, rather than one
+    // block inside a list. Reading the row heading's inset here would use a
+    // constant outside the meaning its own name states, and would leave the next
+    // reader looking for the rows it lines up with. So the two screens behind
+    // the You tab no longer ink at one leading edge, and whether they should
+    // share one of their own is the design system's question rather than this
+    // screen's; it is staged in
+    // `docs/design-requests/2026-09-05-a-row-in-line-with-the-controls-beside-it.md`.
     body: {
       gap: tokens.space.sm,
       paddingHorizontal: tokens.space.xs,

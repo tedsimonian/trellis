@@ -4,13 +4,16 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '../theme';
 import {
+  ChoiceButton,
   CountedLine,
   DisclosedRegion,
   DisclosureButton,
   OutlineButton,
+  PrimaryButton,
   QuietButton,
 } from './controls';
 import { drawn, holdDown, styleOf } from './drawn.test-helper';
+import { WORKING_PIP_OPACITIES } from './working-mark';
 
 /**
  * The shared controls the Tasks screens are built out of, proved against the
@@ -58,6 +61,15 @@ const SIGN_OUT = 'Sign out';
 
 /** The count the season is holding back, in the words the card writes it in. */
 const COUNT = '20 more things before September';
+
+/** The verb the primary carries while the garden it was pressed for is planted. */
+const PLANTING_IT = 'Planting it...';
+
+/** The verb the confirmation's own act carries while the write is in the air. */
+const TAKING_IT_OUT = 'Taking it out...';
+
+/** The verb the way out carries while the session is being ended. */
+const SIGNING_YOU_OUT = 'Signing you out';
 
 /**
  * Draws one control on its own.
@@ -331,5 +343,100 @@ describe('the quiet control, which is the way out', () => {
 
     expect(pressed).not.toHaveBeenCalled();
     expect(control.props['accessibilityState']).toMatchObject({ disabled: true });
+  });
+});
+
+/** One control that draws a working state, and the words it draws while it works. */
+interface WorkingControl {
+  /** The control, for the case title. */
+  readonly control: string;
+  /** The verb it carries while the act it started is running. */
+  readonly label: string;
+  /** Draws it mid-act. */
+  readonly working: () => React.JSX.Element;
+}
+
+/**
+ * Every control in this file that draws a working state, and the verb it draws.
+ *
+ * The caller supplies the verb, so each of these is a label a real screen
+ * passes: the primary ends both onboarding flows on one, the choice is the
+ * confirmation's own act while the write is in the air, and the outlined control
+ * is the Account screen signing the gardener out. How much room each of them
+ * leaves its words is measured in `working-label-fits.test.ts`; what is measured
+ * here is where the mark stands.
+ */
+const WORKING_CONTROLS: readonly WorkingControl[] = [
+  {
+    control: 'the primary',
+    label: PLANTING_IT,
+    working: () => <PrimaryButton label={PLANTING_IT} onPress={() => undefined} working />,
+  },
+  {
+    control: 'the choice',
+    label: TAKING_IT_OUT,
+    working: () => <ChoiceButton label={TAKING_IT_OUT} onPress={() => undefined} working />,
+  },
+  {
+    control: 'the outlined control',
+    label: SIGNING_YOU_OUT,
+    working: () => <OutlineButton label={SIGNING_YOU_OUT} onPress={() => undefined} working />,
+  },
+];
+
+/**
+ * Where the three pips stand while a control is mid-act, read off the drawing.
+ *
+ * They stood four dp after the last word until 5 September 2026, inside the row
+ * the label is laid out in, and they are a mark at the control's own trailing
+ * edge now. That is the whole of what this branch claims, and until these cases
+ * existed nothing anywhere could fail if the mark went back into the label's
+ * row: a mark that moves inside a row it fits in moves almost no pixels, so the
+ * picture cannot see it. `AGENTS.md` records the worked example under "Every
+ * difference is accounted for before a refreeze": the tick `e33a773` left one
+ * level down stood 137 pixels in from where the card draws it for five days,
+ * while the frozen picture of it scored 0.998 and the comparison called it a
+ * match. So the claim is made where it can fail, off the rendered tree rather
+ * than off the source that makes it.
+ */
+describe.each(WORKING_CONTROLS)('$control while it works', ({ label, working }) => {
+  it('stands the mark at its own trailing edge rather than beside the words', async () => {
+    await draw(working(), 'light');
+
+    // The control draws two things: what it lays out, and the mark after it. So
+    // the mark is a child of the control rather than of whatever the words are
+    // laid out in, which is where it sat until 5 September 2026. The three pips
+    // are what say this is that mark and not some other placed view.
+    const control = screen.getByRole('button', { name: label });
+    expect(control.children).toHaveLength(2);
+    const mark = drawn(control.children[1], 'working mark');
+    expect(mark.children).toHaveLength(WORKING_PIP_OPACITIES.length);
+
+    // Placed and not laid out: a flex sibling takes its width out of the
+    // label's, so the label would step sideways at the moment the gardener
+    // pressed, which is the one rule `screens-sign-in.html` states here.
+    expect(styleOf(mark)).toMatchObject({ bottom: 0, position: 'absolute', top: 0 });
+  });
+
+  it('lines the mark up with the far end of the room the label has', async () => {
+    // The control's own horizontal inset, read off the control rather than
+    // named here, so the mark cannot come to stand anywhere but where the room
+    // the words are given ends.
+    await draw(working(), 'light');
+
+    const control = screen.getByRole('button', { name: label });
+    const mark = drawn(control.children[1], 'working mark');
+
+    expect(styleOf(control)['paddingHorizontal']).toBe(tokens.space.md);
+    expect(styleOf(mark)['right']).toBe(styleOf(control)['paddingHorizontal']);
+  });
+
+  it('keeps the whole of its verb, with nothing capping the words', async () => {
+    // The captain read the old drawing as the label being cut short. Nothing
+    // was ever cut: the query below finds the whole string or fails, and no
+    // control carries `numberOfLines`.
+    await draw(working(), 'light');
+
+    expect(screen.getByText(label).props['numberOfLines']).toBeUndefined();
   });
 });

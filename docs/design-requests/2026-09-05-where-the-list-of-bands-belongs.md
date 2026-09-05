@@ -111,6 +111,8 @@ The captain approved five bands, the fourth and the fifth were built, and neithe
 The one thing the app does check is that each band's words fit the row they are drawn in: `apps/app/src/ui/every-pick-sheet-label-fits-one-row.test.ts` measures every label in the real face against the track a `PickRow` gives it at the narrowest width a container is drawn at, and names any that would wrap.
 The three bands there were on the day this was written measured 187.46, 187.46 and 175.86 against a 208.00 track, so there was room and not much of it, and the fifth band spent it.
 `docs/design-requests/2026-09-05-a-few-more-bands-for-the-week.md` is where what every band measures now is recorded, along with the top band's first wording, which did not fit and had to be rewritten.
+That 208.00 moved as well, because the row's own inset rose later the same day and the track is 196.00 now; see `docs/design-requests/2026-09-05-a-row-in-line-with-the-controls-beside-it.md`.
+The guard derives the track from that inset rather than restating a figure, so it is the place to re-read either figure from rather than this page.
 
 ## What the app did not do
 

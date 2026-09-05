@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { textStyle, useScheme, useThemed } from '../theme';
 import { CheckIcon, ChevronIcon } from './icons';
+import { PICK_ROW_HEADING_INSET, PICK_ROW_INSET } from './pick-row-inset';
 import { Pressable } from './pressable';
 
 /**
@@ -95,14 +96,13 @@ function createStyles(scheme: ColorScheme) {
     // prose: "the smallest supporting words, never the sentence a surface exists
     // to say". It was `label`, one step up, until 2026-08-18.
     //
-    // Inset less than the rows are, which is the card's own drawing: the heading
-    // sits a little left of the names it labels, so it reads as a division of
-    // the list rather than as the first row of it.
+    // Inset less than the rows are, which is the card's own drawing. See
+    // `PICK_ROW_HEADING_INSET`, which is where that step is derived and kept.
     groupLabel: {
       ...textStyle('labelSmall'),
       color: color('text.muted', scheme),
       paddingBottom: tokens.space['2xs'],
-      paddingHorizontal: tokens.space.xs,
+      paddingHorizontal: PICK_ROW_HEADING_INSET,
     },
     label: {
       ...textStyle('titleMedium'),
@@ -116,7 +116,7 @@ function createStyles(scheme: ColorScheme) {
       flexDirection: 'row',
       gap: tokens.space.sm,
       minHeight: tokens.touch.control,
-      paddingHorizontal: tokens.space.sm,
+      paddingHorizontal: PICK_ROW_INSET,
       paddingVertical: tokens.space.xs,
     },
     // The hairline between two rows of the same group, and only between them,
