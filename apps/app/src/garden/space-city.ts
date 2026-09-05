@@ -1,6 +1,6 @@
 import type { GardenSpace } from '@trellis/domain';
 
-import { WHERE_THIS_BED_IS } from './copy';
+import { CITY } from './copy';
 
 /**
  * Which city a bed is in, as the one row of its own block that cannot be changed.
@@ -16,13 +16,19 @@ import { WHERE_THIS_BED_IS } from './copy';
  * is what `PickRow` already draws for a row with no handler: a mark that
  * promises a destination is drawn only where the destination exists. It is never
  * greyed out, because nothing here is shut.
+ *
+ * **It is the one row on this screen whose answer is a caption rather than a
+ * value**, and that is a measurement rather than a preference: every other
+ * answer here is written in this repository and can be measured against the row,
+ * and a geocoder wrote this one. `ui/every-settings-row-fits-one-line.test.ts`
+ * holds the whole of that rule.
  */
 
-/** A row that states something and leads nowhere. */
-export interface StatedRow {
-  /** What it says, which is the row's own heading. */
+/** A row whose answer is written under its name rather than beside it. */
+export interface CityRow {
+  /** The row's own name. */
   readonly label: string;
-  /** What that fact is, under it. */
+  /** The answer, on a line of its own. */
   readonly caption: string;
 }
 
@@ -35,6 +41,6 @@ export interface StatedRow {
  * @param space - The space being drawn.
  * @returns The row.
  */
-export function cityRow(space: GardenSpace): StatedRow {
-  return { label: space.location.label, caption: WHERE_THIS_BED_IS };
+export function cityRow(space: GardenSpace): CityRow {
+  return { label: CITY, caption: space.location.label };
 }

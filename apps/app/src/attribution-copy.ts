@@ -4,8 +4,7 @@
  * The words for one credit, kept beside `build-copy.ts` rather than in the You
  * tab's own copy and for the same reason: whose measurements the forecast is
  * made of is a fact about the product rather than about the gardener's account,
- * and the Account screen's block is a second drawing of the one
- * `component-sign-out.html` states rather than a row of that tab's list.
+ * so the Account screen states it under a heading of its own.
  *
  * **It is what is left of the notices screen, and it is left because a licence
  * asks for it.** The captain asked for the notices to go on 3 September 2026:
@@ -34,10 +33,11 @@
  */
 
 /**
- * The legend over the credit, which says what the name under it is.
+ * The name of the row, which says what the answer beside it is.
  *
- * The same block the address and the version stand in: a legend, and the figure
- * under it.
+ * The same row every other line on the screen is drawn as: a name, and the
+ * answer at the other end of it. It was a legend over a figure until 6
+ * September 2026.
  */
 export const WEATHER_DATA = 'Weather data';
 
@@ -52,5 +52,8 @@ export const WEATHER_SOURCE = 'Open-Meteo';
  * licence together and a licence named with nowhere to read the work is half a
  * credit. The address is written without its scheme, the way a person says it,
  * because nothing on this screen is a link a gardener can press.
+ *
+ * It is the one sentence under a row this surface still draws, and it is there
+ * because a licence asks for it rather than because a row needs explaining.
  */
 export const WEATHER_SOURCE_TERMS = 'open-meteo.com, under CC BY 4.0';

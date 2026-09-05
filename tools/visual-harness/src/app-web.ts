@@ -23,6 +23,7 @@ import {
   type WrongScreen,
 } from './ready.js';
 import { closeServer, LOOPBACK, portAnswers } from './server.js';
+import { STUB_USER } from './stub-user.js';
 import { seasonIsWithheld, type AppSurface } from './surfaces.js';
 import { countOf, formatDuration, formatSpans, startTrace, type Trace } from './trace.js';
 import { writeReading } from './words.js';
@@ -297,13 +298,6 @@ const STEP_SETTLE_MS = tokens.motion.duration.settle + SETTLE_MARGIN_MS;
  * storage. 4 102 444 800 is 2100-01-01T00:00:00Z.
  */
 const STUB_SESSION_EXPIRY_SECONDS = 4_102_444_800;
-
-/** Who the stub session says is signed in. Obviously not a person, on purpose. */
-const STUB_USER = {
-  id: '00000000-0000-4000-8000-000000000000',
-  email: 'harness@trellis.invalid',
-  name: 'Visual harness',
-} as const;
 
 /**
  * The Supabase storage key rule, restated from `supabase-js`.

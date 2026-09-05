@@ -52,13 +52,12 @@ import {
   BACK_FROM_SETUP,
   BACK_FROM_SUN,
   ADD_A_CONTAINER,
-  HOW_MUCH_SUN_I_THINK,
+  RESTING,
+  SUN,
   WHAT_EACH_NEEDS,
   WHAT_IS_IN_THIS_BED,
   WHAT_I_PLAN_THIS_BED_AGAINST,
   WHAT_THIS_BED_IS_FOR,
-  WHETHER_I_PLAN_ANYTHING,
-  WHETHER_I_PLAN_ANYTHING_FOR_THESE,
 } from './garden/copy';
 import {
   addContainerQuestions,
@@ -123,7 +122,6 @@ import { readBuildIdentity } from './read-build-identity';
 import type { Removal } from './removal/ask';
 import { useRemoval } from './removal/use-removal';
 import { AccountScreen } from './screens/account-screen';
-import { DailyMessageScreen } from './screens/daily-message-screen';
 import { DiaryScreen } from './screens/diary-screen';
 import { AddPlantingScreen } from './screens/add-planting-screen';
 import { GardenScreen } from './screens/garden-screen';
@@ -132,7 +130,6 @@ import { MoveScreen } from './screens/move-screen';
 import { PlantScreen } from './screens/plant-screen';
 import { AddSpaceScreen } from './screens/onboarding-screen';
 import { ChangeCityScreen } from './screens/change-city-screen';
-import { PlaceScreen } from './screens/place-screen';
 import { PlanHeldScreen } from './screens/plan-held-screen';
 import { RemovalScreen } from './screens/removal-screen';
 import { NamingScreen } from './screens/naming-screen';
@@ -144,7 +141,6 @@ import { SpaceSettingsScreen } from './screens/space-settings-screen';
 import { SpaceSetupScreen } from './screens/space-setup-screen';
 import { SpacePurposeScreen } from './screens/space-purpose-screen';
 import { TaskDetailScreen } from './screens/task-detail-screen';
-import { TimeBudgetScreen } from './screens/time-budget-screen';
 import { TasksScreen } from './screens/tasks-screen';
 import { YouScreen } from './screens/you-screen';
 import { textStyle, useScheme, useThemed } from './theme';
@@ -277,19 +273,26 @@ interface TasksStackParamList extends Record<string, object | undefined> {
 const TasksStack = createNativeStackNavigator<TasksStackParamList>();
 
 /**
- * What sits inside the You tab: the list, and the five screens over it.
+ * What sits inside the You tab: the list, and the two screens over it.
  *
  * The first screen carries the tab's own name for the same reason the Tasks
  * stack's does: the browser title on the web is the innermost focused route.
- * None of the other five takes a parameter, because each one is about the one
- * account, or the one build, the tab is already showing.
+ * Neither of the other two takes a parameter, because each one is about the one
+ * account the tab is already showing.
+ *
+ * **There were five over it until 6 September 2026, and three of them held one
+ * question each.** `Place` stated the city and offered a control that opened
+ * `City`; `Time` was setting up's step 6 with the counter off; `Message` was
+ * two answers and an hour. The captain's playtest of 5 September 2026 asked for
+ * fewer presses, and a screen whose whole content is one question the row
+ * behind it already states the answer to is a press spent reading what the
+ * gardener has just read. So the city row opens `City` itself, and the weekly
+ * band, the daily message and its hour are answered on the tab; see
+ * `screens/you-screen.tsx`.
  */
 interface YouStackParamList extends Record<string, object | undefined> {
   You: undefined;
-  Place: undefined;
   City: undefined;
-  Time: undefined;
-  Message: undefined;
   Account: undefined;
 }
 
@@ -1478,7 +1481,7 @@ function RestingRoute({
         backLabel={BACK_FROM_RESTING}
         missing="space"
         onBack={back}
-        title={WHETHER_I_PLAN_ANYTHING}
+        title={RESTING}
       />
     );
   }
@@ -1540,12 +1543,7 @@ function SunRoute({
 
   if (space === undefined || screen === null) {
     return (
-      <MissingAnswerScreen
-        backLabel={BACK_FROM_SUN}
-        missing="space"
-        onBack={back}
-        title={HOW_MUCH_SUN_I_THINK}
-      />
+      <MissingAnswerScreen backLabel={BACK_FROM_SUN} missing="space" onBack={back} title={SUN} />
     );
   }
   const answered = (value: string): void => {
@@ -1698,7 +1696,7 @@ function ContainerRestingRoute({
         backLabel={BACK_FROM_CONTAINER_RESTING}
         missing={space === undefined ? 'space' : 'named'}
         onBack={back}
-        title={WHETHER_I_PLAN_ANYTHING_FOR_THESE}
+        title={RESTING}
       />
     );
   }
@@ -2078,17 +2076,14 @@ function YouScreenRoute({
   return (
     <YouScreen
       city={cityOf(season, city.stored)}
+      // The city is a device key, so the one thing that can refuse a change is
+      // storage, and the row it is about is on this tab.
+      citySaveFailed={city.saveFailed}
       onOpenAccount={() => {
         navigation.navigate('Account');
       }}
-      onOpenMessage={() => {
-        navigation.navigate('Message');
-      }}
-      onOpenPlace={() => {
-        navigation.navigate('Place');
-      }}
-      onOpenTime={() => {
-        navigation.navigate('Time');
+      onOpenCity={() => {
+        navigation.navigate('City');
       }}
       reach={reach}
       session={session}
@@ -2099,57 +2094,16 @@ function YouScreenRoute({
 }
 
 /**
- * How much time the gardener's week holds, over the list it was opened from.
+ * Changing the city a new bed is planned against, over the tab it came off.
  *
- * The band is read from the account rather than from this screen, so the row
- * behind it and the answers on it are one copy: see `account.tsx`. It is step 6
- * of setting up with the counter taken off, which is the whole of what
- * `component-surfaces.html` asks for, and one press is the whole change.
- */
-function TimeBudgetRoute({
-  navigation,
-}: NativeStackScreenProps<YouStackParamList, 'Time'>): React.JSX.Element {
-  const { timeBudget } = useAccount();
-  return (
-    <TimeBudgetScreen
-      onBack={() => {
-        navigation.popTo('You');
-      }}
-      timeBudget={timeBudget}
-    />
-  );
-}
-
-/** Which city a new bed is planned against, over the list it came off. */
-function PlaceRoute({
-  navigation,
-}: NativeStackScreenProps<YouStackParamList, 'Place'>): React.JSX.Element {
-  const { city } = useAccount();
-  const season = useSeason();
-  return (
-    <PlaceScreen
-      city={cityOf(season, city.stored)}
-      onBack={() => {
-        navigation.popTo('You');
-      }}
-      onChange={() => {
-        navigation.navigate('City');
-      }}
-      // The change is written on the way off the flow, so the screen it lands
-      // back on is where a device that would not keep it has to say so.
-      saveFailed={city.saveFailed}
-    />
-  );
-}
-
-/**
- * Changing that city, over the screen that states it.
+ * The store is read from the account rather than from this screen, so the row
+ * behind it and the change made here are one copy: see `account.tsx`. Both ways
+ * off the flow land back on the tab, because the change reaches a bed that does
+ * not exist yet and there is nothing there to look at afterwards.
  *
- * The store is read from the account rather than from this screen, so the city
- * the screen behind it states and the change made here are one copy: see
- * `account.tsx`. Both ways off the flow land back on that screen, because the
- * change reaches a bed that does not exist yet and there is nothing there to
- * look at afterwards.
+ * It landed on a screen that stated the city until 6 September 2026, and that
+ * screen was one control and a disclosure; the row on the tab states the city
+ * itself now, so this lands where the answer is drawn.
  */
 function ChangeCityRoute({
   navigation,
@@ -2157,35 +2111,13 @@ function ChangeCityRoute({
   const { city } = useAccount();
   const season = useSeason();
   const flow = useChangeCity(city, () => {
-    navigation.popTo('Place');
+    navigation.popTo('You');
   });
   return (
     <ChangeCityScreen
       beds={season.spaces.length}
       flow={flow}
       standing={cityOf(season, city.stored)}
-    />
-  );
-}
-
-/**
- * What the product sends and when, over the list it was opened from.
- *
- * The setting is read from the account rather than from this screen, so the row
- * behind it and the answers on it are one copy: see `account.tsx`. Nothing is
- * confirmed and there is no way out but back, because each press is the whole
- * change and the row already states what stands.
- */
-function DailyMessageRoute({
-  navigation,
-}: NativeStackScreenProps<YouStackParamList, 'Message'>): React.JSX.Element {
-  const { reach } = useAccount();
-  return (
-    <DailyMessageScreen
-      onBack={() => {
-        navigation.popTo('You');
-      }}
-      reach={reach}
     />
   );
 }
@@ -2236,10 +2168,7 @@ function YouTab(): React.JSX.Element {
   return (
     <YouStack.Navigator screenOptions={{ headerShown: false }}>
       <YouStack.Screen component={YouScreenRoute} name="You" />
-      <YouStack.Screen component={PlaceRoute} name="Place" />
       <YouStack.Screen component={ChangeCityRoute} name="City" />
-      <YouStack.Screen component={TimeBudgetRoute} name="Time" />
-      <YouStack.Screen component={DailyMessageRoute} name="Message" />
       <YouStack.Screen component={AccountRoute} name="Account" />
     </YouStack.Navigator>
   );

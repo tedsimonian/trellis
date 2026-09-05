@@ -11,20 +11,20 @@ import {
 import {
   AM_I_PLANNING_FOR_THESE,
   AM_I_PLANNING_FOR_THIS_BED,
-  BEING_TENDED,
   jobsHandedOverLine,
+  NO,
   NO_I_AM_STILL_TENDING,
   NO_LET_IT_REST,
   NO_LET_THESE_REST,
   ONLY_YOU_KNOW_WHICH,
   REST_IT_AND_I_WILL_STOP,
   REST_THESE_AND_I_WILL_STOP,
-  RESTING,
   restedWhileAwayLine,
   RESTING_CHANGES_NOTHING,
   restingSinceLine,
   START_PLANNING_AGAIN,
   shallIRestLine,
+  YES,
   YES_KEEP_IT_ON_MY_LIST,
   YES_KEEP_THESE_ON_MY_LIST,
   YES_LET_IT_REST,
@@ -53,13 +53,17 @@ import type { RestOffer } from './offer-to-rest';
  */
 
 /**
- * What the settings row states about whether the product is planning for a bed.
+ * What the settings row named `Resting` states about a bed.
+ *
+ * Yes and no, which is what a row named for the state it reports can say. It
+ * answered `Resting` and `Being tended` until 6 September 2026, when the name
+ * moved onto the row and the answer moved beside it.
  *
  * @param space - The space.
- * @returns The row's own heading.
+ * @returns What the row states.
  */
-export function restingRowLabel(space: GardenSpace): string {
-  return isResting(space) ? RESTING : BEING_TENDED;
+export function restingRowValue(space: GardenSpace): string {
+  return isResting(space) ? YES : NO;
 }
 
 /** The band at the top of a resting bed, and the one control on it. */
@@ -230,16 +234,15 @@ export function spaceAfterRestAnswer(
  */
 
 /**
- * What the container's settings row states about whether the product is
- * planning for a group.
+ * What the container's settings row named `Resting` states about a group.
  *
  * The bed's own two words, because neither of them says anything about a bed.
  *
  * @param container - The container.
- * @returns The row's own heading.
+ * @returns What the row states.
  */
-export function containerRestingRowLabel(container: Container): string {
-  return isContainerResting(container) ? RESTING : BEING_TENDED;
+export function containerRestingRowValue(container: Container): string {
+  return isContainerResting(container) ? YES : NO;
 }
 
 /**

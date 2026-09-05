@@ -1,6 +1,5 @@
 import {
   formatMeasurement,
-  type ContainerKind,
   type Exposure,
   type Measurement,
   type UnitPreferences,
@@ -9,13 +8,7 @@ import {
 import { dayAndShortMonth } from '../day/calendar';
 import { countWord, countWordCapitalised } from '../day/copy';
 import { bearingFromDegrees } from '../onboarding/answers';
-import {
-  BEARING_WORD,
-  containerPhrase,
-  CONTAINER_PLURAL,
-  CONTAINER_SINGULAR,
-  hoursPhrase,
-} from '../onboarding/copy';
+import { BEARING_WORD } from '../onboarding/copy';
 import type { GroupState } from './group';
 
 /**
@@ -209,18 +202,6 @@ export const ADD_A_PLANT = 'Add a plant';
  * for the words.
  */
 export const THIS_SPACE = 'This space';
-
-/**
- * What the city row of that block is, under the city itself.
- *
- * `garden-space-settings.html` writes it word for word, and it is the half of
- * the captain's decision of 24 August 2026 a bed carries: the whole season of
- * this bed is planned against the weather where it was created, whatever the
- * gardener changes the city to afterwards. The row states it and leads nowhere,
- * because "a bed somewhere else is a new bed".
- */
-export const WHERE_THIS_BED_IS =
-  'Where this bed is. The whole season is planned against the weather here.';
 
 /** What that row is, under the answer standing on it. */
 export const WHAT_THIS_BED_IS_FOR = 'What this bed is for';
@@ -787,33 +768,6 @@ export const LETS_GO_TO_SETUP = "Let's go to setup";
 export const STILL_TO_SET_UP = 'Setting this bed up is not finished.';
 
 /**
- * The row on a bed's own settings that opens the same screen the control does.
- *
- * The control above is absent once nothing is outstanding, and what it led to is
- * every curated spacing, fill, material and citation figure the list draws, so
- * without this row one press on the last card would take away the way back to
- * all of it. This row is drawn at every count instead, because it is about the
- * record rather than about work that is owed.
- *
- * The words are the promise `setup.ts` has made since the control was built, so
- * the door and the sentence describing it are one wording.
- *
- * An extension, staged in the same request as the control above.
- */
-export const WHAT_THE_PLANTS_STAND_IN = 'What the plants are standing in';
-
-/**
- * Under it: what a gardener does on the screen it opens.
- *
- * The acts named, which is the shape the containers row above it already takes,
- * and both of them rather than one: the screen states what each plant is
- * standing in and it is where the have-or-need marks are answered.
- *
- * An extension, staged with the row above.
- */
-export const READ_IT_OR_MARK_IT_OFF = 'Read the spacing and the fill, or mark off what you have';
-
-/**
  * What a crop the gardener has chosen and not yet put in is called.
  *
  * The one phrase this state needs, written once, because three spellings of one
@@ -1121,52 +1075,87 @@ export function sentenceCase(text: string): string {
 export const WHAT_I_PLAN_THIS_BED_AGAINST = 'What I plan this bed against';
 
 /**
- * Under the sun row, which is the one fact in that group a gardener changes.
+ * The three headings a bed's own settings sort its rows under, beside the
+ * fourth, which is `RESTING_AND_REMOVING`.
  *
- * It read `How much sun I think it gets` until 25 August 2026, which was true
- * while the figure was assumed and nobody was ever asked for it. Setting up asks
- * now, so the row states the gardener's own answer back and the caption says
- * what pressing it reopens.
+ * The arrangement the You tab settled on 6 September 2026, said about a bed: a
+ * heading is the noun the group is about, a row is the name of one fact, and the
+ * answer stands beside the name rather than under it.
+ * `garden-space-settings.html` heads the first group *What I plan this bed
+ * against* and puts a line of explanation under every row in it, so a gardener
+ * looking for the sun figure read four reasons on the way to it, three of them
+ * about why the row under them could not be pressed. The captain played it on 5
+ * September 2026 and asked for fewer words and fewer presses, so the reasons are
+ * gone and the names are what is left.
+ *
+ * `Conditions` is what the generator reads about the bed, `Contents` is what
+ * there is in it to plant in, and `Greenhouse` is what has been fitted under the
+ * glass. The fourth keeps the card's own words because it names two acts rather
+ * than one subject.
+ *
+ * They are written in sentence case and drawn in capitals, because `labelSmall`
+ * carries the transform.
  */
-export const HOW_MUCH_SUN_I_THINK = 'How much sun you told me it gets';
+export const CONDITIONS = 'Conditions';
+export const CONTENTS = 'Contents';
+export const GREENHOUSE = 'Greenhouse';
 
 /**
- * How the sun row states the figure, spelled out.
+ * The four rows under `Conditions`, each a noun and never a question.
  *
- * The meta line under the app bar writes `6 h sun` and this writes `6 hours of
- * sun`, and the two are the card's own: the bar shares its width with a back
- * control and a row does not. Hours are not a unit setting, because the word is
- * the same in both systems, so nothing here goes through `formatMeasurement`.
+ * Three of the four are fixed for the life of the bed and no longer say so in
+ * words. The chevron is what says it: a mark promising a destination is drawn
+ * only where one exists, so a row with no chevron and no press is a row that
+ * leads nowhere, which is the rule the whole product already keeps. `Sun` is the
+ * fourth and the only one of them that opens anything.
  *
- * The count and the noun that agrees with it are `hoursPhrase` in
- * `onboarding/copy.ts`, which the read-back at setting up already writes the
- * same figure through, so the two surfaces cannot come to count hours two
- * different ways.
- *
- * @param hours - The figure the gardener's own answer was turned into.
- * @returns The row's own heading.
+ * `City` states its answer under its name rather than beside it, because a
+ * geocoder wrote that label and this repository cannot measure text it did not
+ * write; `ui/every-settings-row-fits-one-line.test.ts` holds the whole of that
+ * rule. The You tab draws a row of the same name for the same fact and takes
+ * the word from here, because the city is a garden's own and a word written
+ * twice is two places for one row to be renamed.
  */
-export function sunRowLabel(hours: number): string {
-  return `${hoursPhrase(hours)} of sun`;
-}
-
-/** Why whether it is under cover cannot change. */
-export const FROST_REACHES_THEM_APART =
-  'Frost reaches a bed and a greenhouse in different ways, so I plan them apart.';
-
-/** Why which way it faces cannot change. */
-export const WHICH_WAY_IT_FACES =
-  'Which way it faces. It tells me when the light arrives, and how much of it there is is the row above.';
+export const SUN = 'Sun';
+export const CITY = 'City';
+export const COVER = 'Cover';
+export const FACING = 'Facing';
 
 /**
- * The line under the three fixed rows.
+ * What the facing row states where the gardener said they did not know.
  *
- * The captain's ruling said to a gardener rather than to a maintainer. It states
- * the position and points at the answer without offering a control, because
- * there is one way in to adding a space and this screen is not it.
+ * `BEARING_NAME` writes `Not sure which way`, which is an answer to a question,
+ * and this is the same fact as a value on a row. The four bearings take
+ * `BEARING_WORD`, which is the bare word the space's own bar already states.
  */
-export const THOSE_LAST_THREE_STAY =
-  'Those last three stay as they are for as long as this bed does. A bed somewhere else is a new bed.';
+export const NOT_SURE = 'Not sure';
+
+/**
+ * The two rows under `Contents`.
+ *
+ * **`Containers` states how many and never what kind**, which is a measurement
+ * rather than a preference: `Containers` beside `12 plastic containers` is 221dp
+ * of a 196dp track at the narrowest width a container is ever drawn at, so the
+ * kind cannot stand on the row beside the name and the chevron. The label says
+ * what the figure counts, which is what rule 4 of this surface asks of a figure,
+ * and the screen one press behind it names every kind. It read `Twelve plastic
+ * containers` as the row's own heading until 6 September 2026, with *Add one,
+ * take one out, or change its size* under it.
+ *
+ * **`Setup` states nothing at all**, because what is behind it is a record
+ * rather than an answer: it is the way in to what each plant is standing in,
+ * drawn at every count, and there is no figure on it for a row to carry.
+ */
+export const CONTAINERS = 'Containers';
+export const SETUP = 'Setup';
+
+/**
+ * The thermometer row under `Greenhouse`, beside `VENTS`.
+ *
+ * One word rather than `A thermometer`, because a row is a name and an article
+ * is what a sentence needs.
+ */
+export const THERMOMETER = 'Thermometer';
 
 /** What each exposure is called on its own read-only row. */
 const COVER_WORD = {
@@ -1192,58 +1181,8 @@ export function coverRowLabel(exposure: Exposure): string {
   return COVER_WORD[exposure];
 }
 
-/** The heading over the group that says what there is to plant in. */
-export const WHAT_IS_IN_IT = 'What is in it';
-
-/**
- * What a bed holds, as that row's own heading.
- *
- * `garden-space-settings.html` draws `Two raised beds` and `Four grow bags`,
- * which is the phrase setting up's own read-back already writes and the phrase
- * the space took its name from: the count spelled out, and the kind named in
- * full. So this is `containerPhrase` over the same two plural tables rather than
- * a second wording of the same fact.
- *
- * It is deliberately **not** `containersNamed` from the domain, which writes
- * `2 beds` and `3 grow bags`. That is `garden-scale.html`'s form and it is
- * written for the garden index, where a row shares its track with a thumbnail, a
- * status pill and a date; this row has the width to itself and the card spells
- * the count out. Two cards, two drawings, and each row takes the one drawn for
- * it.
- *
- * @param kind - The kind every container is, or null where they are not all one.
- * @param count - How many individual containers there are.
- * @returns The row's own heading.
- */
-export function containersHere(kind: ContainerKind | null, count: number): string {
-  const one = count === 1;
-  if (kind === null) return containerPhrase(count, one ? 'container' : 'containers');
-  return containerPhrase(count, one ? CONTAINER_SINGULAR[kind] : CONTAINER_PLURAL[kind]);
-}
-
-/** Under it: the three acts, named. */
-export const ADD_ONE_TAKE_ONE_OUT = 'Add one, take one out, or change its size';
-
-/**
- * The heading over the greenhouse group.
- *
- * The gardener's own word for a thing put into a greenhouse after it was built,
- * which is what the captain named. `Equipment` and `Instrumentation` are words
- * about a product rather than about a greenhouse.
- */
-export const WHAT_YOU_HAVE_FITTED = 'What you have fitted in here';
-
-/** The thermometer row's own heading. */
-export const A_THERMOMETER = 'A thermometer';
-
-/** Under it: what the answer buys the gardener. */
-export const SO_I_CAN_READ_IT = 'So I can read what it is really like in here';
-
 /** The vents row's own heading. */
 export const VENTS = 'Vents';
-
-/** Under it, in the same shape. */
-export const SO_I_KNOW_IT_CAN_VENT = 'So I know it can let the heat out on a hot day';
 
 /** What a fitting row states at its right, which is the whole of the choice. */
 export const FITTED = 'Fitted';
@@ -1267,9 +1206,6 @@ export const NOT_FITTED = 'Not fitted';
  */
 export const RESTING_AND_REMOVING = 'Resting and removing';
 
-/** Under the resting row, which is what the answer decides. */
-export const WHETHER_I_PLAN_ANYTHING = 'Whether I plan anything for this bed';
-
 /**
  * The one sentence the sun screen adds, which is the reason it exists.
  *
@@ -1287,15 +1223,29 @@ export const CHANGE_WHAT_I_PLAN_AGAINST = 'Opens what I plan this bed against';
  * ------------------------------------------------------------------------ */
 
 /**
- * The state, on a row, on a card and as a group heading.
+ * The state, on a card, as a group heading and as the name of the row that
+ * states it.
  *
  * A gardener rests a bed; the product does not pause one. `Paused` and
  * `Archived` are both words about a record.
+ *
+ * It is the row's own name on a bed's settings and on a container's from 6
+ * September 2026, where it was the row's answer before; `YES` and `NO` under it
+ * are the answers now.
  */
 export const RESTING = 'Resting';
 
-/** The other answer, which is what the settings row says while the bed is tended. */
-export const BEING_TENDED = 'Being tended';
+/**
+ * The two answers the resting rows state, on a bed and on a container alike.
+ *
+ * `Resting` and `Being tended` were the row itself until 6 September 2026, which
+ * put the answer where the name belongs: a gardener scanning the group read two
+ * states and had to work out what question they were answers to. The name is
+ * `RESTING` and these are what stands beside it, which is the shape every other
+ * row on every settings screen in this product takes.
+ */
+export const YES = 'Yes';
+export const NO = 'No';
 
 /**
  * The band at the top of a resting bed.
@@ -1448,9 +1398,6 @@ export const RESTING_CHANGES_NOTHING =
 /** The way back off the screen the container's own resting row opens. */
 export const BACK_FROM_CONTAINER_RESTING = 'Back';
 
-/** Under the container's resting row, which is what the answer decides. */
-export const WHETHER_I_PLAN_ANYTHING_FOR_THESE = 'Whether I plan anything for these';
-
 /**
  * The question the screen behind that row asks.
  *
@@ -1584,36 +1531,45 @@ export const WHAT_IS_IN_THIS_BED = 'What is in this bed';
 /** The outlined control at the foot of it, which names the act. */
 export const ADD_A_CONTAINER = 'Add a container';
 
-/** The heading over what a container is. */
-export const WHAT_IT_IS = 'What it is';
+/**
+ * The two headings one container's own screen adds, beside `CONTENTS` and
+ * `RESTING_AND_REMOVING`, which it shares with the bed one level up.
+ *
+ * Shared rather than restated for the reason the last heading was already
+ * shared: it is one arrangement drawn twice, so a gardener who has read the
+ * bed's own settings has read these.
+ */
+export const CONTAINER = 'Container';
+export const SIZE = 'Size';
 
-/** Why the kind cannot change, said the way the bed says the same thing. */
-export const ANOTHER_KIND_IS_ANOTHER =
-  'What kind it is. A container of another kind is another container.';
+/**
+ * The three rows under `Container`.
+ *
+ * `Name` states what the gardener typed under its own name rather than beside
+ * it, for the reason `City` does one level up: it is text this repository did
+ * not write, so nothing here can measure it against the row.
+ */
+export const KIND = 'Kind';
+export const QUANTITY = 'Quantity';
+export const NAME = 'Name';
 
-/** Under the count row. */
-export const HOW_MANY_THERE_ARE = 'How many there are';
+/** The rows under `Size`, one per answer the container was really asked for. */
+export const LENGTH = 'Length';
+export const WIDTH = 'Width';
+export const DEPTH = 'Depth';
 
-/** Under the label row. */
-export const WHAT_YOU_CALL_THEM = 'What you call them';
+/** The two rows under `Contents`. */
+export const SOIL = 'Soil';
+export const PLANTS = 'Plants';
 
-/** The heading over the three size rows. */
-export const HOW_BIG_EACH_ONE_IS = 'How big each one is';
-
-/** Under the length row. */
-export const HOW_LONG_EACH_ONE_IS = 'How long each one is';
-
-/** Under the width row. */
-export const HOW_WIDE_EACH_ONE_IS = 'How wide each one is';
-
-/** Under the depth row. */
-export const HOW_DEEP_THE_SOIL_IS = 'How deep the soil is';
-
-/** The heading over what the container holds. */
-export const WHAT_IS_IN_THEM = 'What is in them';
-
-/** Under the fill row. */
-export const WHETHER_THERE_IS_SOIL = 'Whether there is soil in them already';
+/**
+ * What the plants row states where nothing is standing in the container.
+ *
+ * A word rather than the digit the row states at every other count, because
+ * nought is the one figure on a settings row that reads as a fault rather than
+ * as an answer.
+ */
+export const NONE = 'None';
 
 /** What the fill row states where the gardener said the container is full. */
 export const READY_TO_PLANT = 'Ready to plant';
@@ -1629,10 +1585,6 @@ export const NEEDS_FILLING = 'Needs filling';
  * container described before 24 August 2026 carries it.
  */
 export const NOT_SAID_YET = 'Not said yet';
-
-/** Why what is growing in a container is stated here and changed on the bed. */
-export const YOU_ADD_PLANTS_ON_THE_BED =
-  'What is growing in them. You add and take out plants on the bed itself.';
 
 /** The row itself, in the gardener's own word for it. */
 export const TAKE_THESE_OUT = 'Take these out';
@@ -1657,15 +1609,20 @@ export function plantsGoTooLine(plants: number): string {
 }
 
 /**
- * What is growing in a container, as the row that states it.
+ * What is growing in a container, as the answer the row states.
+ *
+ * A digit rather than a spelled count and its noun, from 6 September 2026: the
+ * row is named `Plants`, so `Two plants` beside it says the noun twice, and the
+ * garden index already states a count of containers in digits.
+ *
+ * `NONE` rather than a nought, because a nought on a settings row reads as a
+ * figure that failed to arrive rather than as an answer.
  *
  * @param plants - How many plantings stand in it.
- * @returns The row's own heading.
+ * @returns What the row states.
  */
-export function plantsInThemLabel(plants: number): string {
-  if (plants === 0) return 'Nothing yet';
-  const noun = plants === 1 ? 'plant' : 'plants';
-  return `${countWordCapitalised(plants)} ${noun}`;
+export function plantsInThemValue(plants: number): string {
+  return plants === 0 ? NONE : String(plants);
 }
 
 /** What a container with nothing growing in it says after its size. */

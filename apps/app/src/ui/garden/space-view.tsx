@@ -297,7 +297,7 @@ function NameRowView({
       ? {}
       : {
           hint: row.hint,
-          onPress: () => {
+          onOpen: () => {
             open(row.target);
           },
         };
@@ -346,9 +346,9 @@ function SpaceBlockView({
   // so a row nothing has wired yet is drawn as the statement it is. `PickRow`
   // holds that rule; this is only how a row with no destination says so.
   const changePurpose =
-    onOpenPurpose === null ? {} : { hint: CHANGE_WHAT_THIS_BED_IS_FOR, onPress: onOpenPurpose };
+    onOpenPurpose === null ? {} : { hint: CHANGE_WHAT_THIS_BED_IS_FOR, onOpen: onOpenPurpose };
   const openSettings =
-    onOpenSettings === null ? {} : { hint: space.settings.hint, onPress: onOpenSettings };
+    onOpenSettings === null ? {} : { hint: space.settings.hint, onOpen: onOpenSettings };
   return (
     <View>
       <View style={styles.blockHeading}>

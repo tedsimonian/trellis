@@ -2,25 +2,33 @@ import { NOTIFICATION_POLICY, TEMPERATURE_UNIT_VALUES, UNIT_SYSTEM_VALUES } from
 import { describe, expect, it } from 'vitest';
 
 import {
-  FROST_WARNINGS_ONLY,
-  NOTIFICATIONS_ARE_OFF,
+  ACCOUNT,
+  ALWAYS_ON,
+  DAILY_MESSAGE,
+  DELIVERY_TIME,
+  DISPLAY,
+  FROST_WARNINGS,
+  GARDEN,
+  MEASUREMENTS,
+  NOTIFICATIONS,
   NO_BUILD_NUMBER,
   NO_COMMIT,
-  TURN_THEM_ON_IN_YOUR_PHONE_SETTINGS,
-  WHENEVER_THEY_COME,
+  OFF,
+  ON,
+  PHONE_NOTIFICATIONS,
+  TEMPERATURE,
+  THEME,
+  WEEKLY_TIME,
   buildLine,
+  changesItTo,
   commitLine,
   couldNotSaveSentence,
   couldNotSaveUnitsSentence,
-  digestCaption,
-  digestLine,
-  frostPromise,
   hourBoundLine,
   hourLabel,
-  lastFrostLine,
-  messagesPerDayLine,
   zoneLine,
 } from './copy';
+import { CITY } from '../garden/copy';
 import { settingValueLabel } from '../settings';
 import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, MESSAGES_PER_DAY, type Reach } from './reach';
 
@@ -28,10 +36,15 @@ import { ACCOUNT_DEFAULT_REACH, CHOOSABLE_HOURS, MESSAGES_PER_DAY, type Reach } 
  * What the You screen says, against the words `component-surfaces.html` draws.
  *
  * Every sentence here is built from a figure the product read rather than one it
- * chose, so each case states the figure and the sentence together. The digest
- * row is the one that has to be watched: the design system draws it as "At 7:00"
- * and the account is what decides that hour, so a test that asserted the string
- * would pass on a row that had stopped reading the account at all.
+ * chose, so each case states the figure and the sentence together. The delivery
+ * hour is the one that has to be watched: the account is what decides it, so a
+ * test that asserted the string would pass on a row that had stopped reading the
+ * account at all.
+ *
+ * The names are held to three rules rather than to their own strings, because a
+ * name is a wording anybody may improve and the rules are what the captain asked
+ * for: state rather than ask, say it in nobody's voice, and leave the answer
+ * room on the row.
  */
 
 /** An account reached once a day at seven, which is what a new profile carries. */
@@ -40,97 +53,95 @@ const AT_SEVEN: Reach = { enabled: true, hourLocal: 7 };
 /** The same account with the daily message switched off. */
 const SWITCHED_OFF: Reach = { enabled: false, hourLocal: 7 };
 
-/** A phone that will let the product's messages through, which is the resting state. */
-const DELIVERS = true;
-
-/** One that will not, which is the card's third row state. */
-const REFUSED = false;
-
 describe('what the screen says about the garden’s own place', () => {
   it('names the zone and nothing else, because a zone is a name and not a measurement', () => {
     expect(zoneLine('8b')).toBe('Zone 8b');
     // The seeded garden is in Minneapolis, which the climate cell puts in 5a.
     expect(zoneLine('5a')).toBe('Zone 5a');
   });
+});
 
-  it('hedges the frost date, because the figure behind it is a median of thirty years', () => {
-    expect(lastFrostLine('12 April')).toBe('Last frost around 12 April');
+/** Every heading and every row name the tab draws, in the order it draws them. */
+const EVERY_NAME = [
+  GARDEN,
+  CITY,
+  WEEKLY_TIME,
+  NOTIFICATIONS,
+  PHONE_NOTIFICATIONS,
+  DAILY_MESSAGE,
+  DELIVERY_TIME,
+  FROST_WARNINGS,
+  DISPLAY,
+  THEME,
+  MEASUREMENTS,
+  TEMPERATURE,
+  ACCOUNT,
+];
+
+describe('the names the tab draws', () => {
+  it('states rather than asks, so no name is a question', () => {
+    // The captain's playtest of 5 September 2026: "everything's asked as a
+    // question. But it should just be straightforward." A label is a noun or a
+    // short phrase, and a question mark anywhere in this list is the tab asking
+    // again.
+    for (const name of EVERY_NAME) {
+      expect(name).not.toContain('?');
+    }
+  });
+
+  it('speaks in nobody’s voice, so no name is about who is talking', () => {
+    // Three of the four headings were the product's own first person until 6
+    // September 2026, which is a claim about the speaker rather than a name for
+    // what is under it.
+    for (const name of EVERY_NAME) {
+      expect(name.toLowerCase().split(/[^a-z]+/u)).not.toContain('i');
+      expect(name.toLowerCase().split(/[^a-z]+/u)).not.toContain('my');
+      expect(name.toLowerCase().split(/[^a-z]+/u)).not.toContain('your');
+    }
+  });
+
+  it('gives every group a heading of one word', () => {
+    for (const heading of [GARDEN, NOTIFICATIONS, DISPLAY, ACCOUNT]) {
+      expect(heading.split(' ')).toHaveLength(1);
+    }
+  });
+
+  it('names each row in no more than two words, so the answer has the rest of the row', () => {
+    // A value stands to the right of the name on one line, and
+    // `every-settings-row-fits-one-line.test.ts` is what measures that. This is the
+    // cheap half of it: a name that has grown into a sentence has stopped being
+    // a name.
+    for (const name of EVERY_NAME) {
+      expect(name.split(' ').length).toBeLessThanOrEqual(2);
+    }
+  });
+});
+
+describe('the answers a row states in place of a switch', () => {
+  it('uses the platform’s own two words for a state', () => {
+    // `component-surfaces.html`'s rule is values, not switches, and these are
+    // the two words every other settings list states them in.
+    expect(ON).toBe('On');
+    expect(OFF).toBe('Off');
+  });
+
+  it('says what a press does, because a value alone does not', () => {
+    // The three `Display` rows and the daily message step to the next value in
+    // place, so they carry no chevron and nothing else on the row says a press
+    // reaches anything.
+    expect(changesItTo(OFF)).toBe('Changes it to Off');
+    expect(changesItTo('Metric')).toBe('Changes it to Metric');
+  });
+
+  it('states the promise the smaller answer rests on as an answer of its own', () => {
+    // `screens-daily-message.html` refuses a bare switch here because it would
+    // "state one of the two answers and leave the gardener to work out the
+    // other, and the other is the one that matters". So the other is a row.
+    expect(ALWAYS_ON).toBe('Always on');
   });
 });
 
 describe('what the screen says about being reached', () => {
-  it('states the count in words and the hour in digits', () => {
-    expect(digestLine(AT_SEVEN, DELIVERS)).toBe('One message a day');
-    expect(digestCaption(AT_SEVEN, DELIVERS)).toBe(
-      'At 7:00, and frost warnings whenever they come',
-    );
-  });
-
-  it('follows the account when the hour is not seven', () => {
-    // The whole point of reading the column: a gardener who has moved their
-    // digest to the evening must not be told it arrives in the morning.
-    expect(digestCaption({ enabled: true, hourLocal: 19 }, DELIVERS)).toBe(
-      'At 19:00, and frost warnings whenever they come',
-    );
-  });
-
-  it('promises the frost warning in the same sentence as the cap', () => {
-    // One message a day is a cap, and the frost interrupt is the one class
-    // allowed through it. A row that stated the cap alone would be a lie about
-    // what the product does.
-    expect(digestCaption(AT_SEVEN, DELIVERS)).toContain('frost warnings whenever they come');
-  });
-
-  it('says messages rather than message if the budget ever rises', () => {
-    expect(messagesPerDayLine(2)).toBe('Two messages a day');
-  });
-
-  it('changes both halves of the row when the daily message is off', () => {
-    // `profiles.daily_digest_enabled` gates the digest and nothing else, so the
-    // frost warning survives it. Both halves have to move together: a heading
-    // that still counted messages under a caption promising only frost would
-    // state two different products.
-    expect(digestLine(SWITCHED_OFF, DELIVERS)).toBe(FROST_WARNINGS_ONLY);
-    expect(digestCaption(SWITCHED_OFF, DELIVERS)).toBe(WHENEVER_THEY_COME);
-  });
-
-  it('names no hour at all with the daily message off, because there is not one', () => {
-    expect(digestCaption(SWITCHED_OFF, DELIVERS)).not.toContain(':');
-  });
-
-  it('leads with the condition where the phone will let nothing through', () => {
-    // `screens-daily-message.html`: what the app will do is nothing, so that is
-    // the line the row leads with. A row headed `One message a day` over a phone
-    // that will not deliver one is the row saying something that is not true.
-    expect(digestLine(AT_SEVEN, REFUSED)).toBe(NOTIFICATIONS_ARE_OFF);
-    expect(digestCaption(AT_SEVEN, REFUSED)).toBe(TURN_THEM_ON_IN_YOUR_PHONE_SETTINGS);
-  });
-
-  it('says the same thing whichever answer the account holds, because nothing arrives either way', () => {
-    expect(digestLine(SWITCHED_OFF, REFUSED)).toBe(digestLine(AT_SEVEN, REFUSED));
-    expect(digestCaption(SWITCHED_OFF, REFUSED)).toBe(digestCaption(AT_SEVEN, REFUSED));
-  });
-});
-
-describe('what the screen behind that row says', () => {
-  it('promises the frost warning under the answers, so the smaller one is safe', () => {
-    expect(frostPromise(DELIVERS)).toBe(
-      'A frost warning comes either way. It is the one thing that will not wait until the morning.',
-    );
-  });
-
-  it('puts a condition in front of that promise rather than withdrawing it', () => {
-    // The card: the promise is not true while nothing can be delivered, and the
-    // second sentence is unchanged because it is still what a frost warning is.
-    expect(frostPromise(REFUSED)).toBe(
-      'Once notifications are on, a frost warning comes either way. ' +
-        'It is the one thing that will not wait until the morning.',
-    );
-    expect(frostPromise(REFUSED)).toContain(
-      'It is the one thing that will not wait until the morning.',
-    );
-  });
-
   it('names both ends of the hour list off the hours it actually offers', () => {
     // Read rather than written down, so a change to quiet hours cannot leave the
     // sentence describing a list that is no longer there.
@@ -155,13 +166,12 @@ describe('what the screen behind that row says', () => {
     );
   });
 
-  it('states that answer in the row’s own words, so the two cannot drift apart', () => {
-    expect(couldNotSaveSentence(AT_SEVEN).toLowerCase()).toContain(
-      digestLine(AT_SEVEN, DELIVERS).toLowerCase(),
-    );
-    expect(couldNotSaveSentence(SWITCHED_OFF).toLowerCase()).toContain(
-      FROST_WARNINGS_ONLY.toLowerCase(),
-    );
+  it('names the answer rather than the row’s own two words', () => {
+    // The row says `On` and `Off`, and a card reading *You still get on* would
+    // be the sentence borrowing a word that only means anything beside a name.
+    // So the sentence keeps the design system's own phrase for each answer.
+    expect(couldNotSaveSentence(AT_SEVEN).toLowerCase()).toContain('one message a day');
+    expect(couldNotSaveSentence(SWITCHED_OFF).toLowerCase()).toContain('frost warnings only');
   });
 });
 
@@ -237,11 +247,9 @@ describe('where those two figures come from', () => {
     expect(MESSAGES_PER_DAY).toBe(NOTIFICATION_POLICY.maxDigestsPerDay);
   });
 
-  it('is the row the design system draws', () => {
-    expect(digestLine(ACCOUNT_DEFAULT_REACH, DELIVERS)).toBe('One message a day');
-    expect(digestCaption(ACCOUNT_DEFAULT_REACH, DELIVERS)).toBe(
-      'At 7:00, and frost warnings whenever they come',
-    );
+  it('is the answer the row draws', () => {
+    expect(ACCOUNT_DEFAULT_REACH.enabled ? ON : OFF).toBe(ON);
+    expect(hourLabel(ACCOUNT_DEFAULT_REACH.hourLocal)).toBe('7:00');
   });
 });
 
@@ -261,7 +269,6 @@ describe('the hours the daily message may be moved to', () => {
     // states afterwards cannot be written two different ways.
     expect(hourLabel(7)).toBe('7:00');
     expect(hourLabel(20)).toBe('20:00');
-    expect(digestCaption({ enabled: true, hourLocal: 20 }, DELIVERS)).toContain(hourLabel(20));
   });
 });
 

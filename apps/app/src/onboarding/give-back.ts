@@ -16,7 +16,7 @@ import { frostDatesLine, seasonLengthLine } from './copy';
  * once here rather than assembled on each screen.
  *
  * **A percentile that will not place into a date is left out rather than
- * guessed at**, which is the rule `you/place.ts` keeps for the same figures: the
+ * guessed at**, which is the rule `you/copy.ts` keeps for the same figures: the
  * season length still stands on its own, because it is a count of days rather
  * than a day of the year.
  */

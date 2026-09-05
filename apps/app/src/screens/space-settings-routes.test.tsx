@@ -7,12 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadSeason, type Season, type Spaces } from '../day/season';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
-import { NOTHING_PLANTED, WHAT_THE_PLANTS_STAND_IN, WHERE_THIS_BED_IS } from '../garden/copy';
-import { restingRowLabel } from '../garden/resting';
+import { NOTHING_PLANTED, RESTING, SETUP, SUN } from '../garden/copy';
 import { cityRow } from '../garden/space-city';
 import { removalRow } from '../garden/removal-row';
 import { sunAnswer, sunQuestionsFor, sunScreen, type SunQuestion } from '../garden/sun';
-import { BACK_FROM_SUN, sunRowLabel } from '../garden/copy';
+import { BACK_FROM_SUN } from '../garden/copy';
 import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
 import { NO_LET_IT_REST, YES_KEEP_IT_ON_MY_LIST } from '../garden/copy';
 import { ThemeProvider } from '../theme';
@@ -431,9 +430,8 @@ describe('the two acts that close a bed own settings', () => {
       ),
     );
 
-    const space = spaces[0];
-    if (space === undefined) throw new Error('The garden holds the bed the case is about.');
-    await userEvent.press(screen.getByRole('button', { name: rowNamed(restingRowLabel(space)) }));
+    expect(spaces[0]).toBeDefined();
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(RESTING) }));
 
     expect(wentAlong).toEqual([{ name: 'Resting', params: { spaceId: SPACE_ID } }]);
     // Reversible, so it goes nowhere near the confirmation.
@@ -463,7 +461,10 @@ describe('the two acts that close a bed own settings', () => {
 });
 
 describe('the rows on those settings that cannot be changed', () => {
-  it('says which city the bed is in, and says what that means', async () => {
+  it('names the city and states it, and explains nothing about why it stays', async () => {
+    // It carried a sentence saying the whole season is planned against the
+    // weather there until 6 September 2026. The row is a name and its answer
+    // now, and what a gardener needs from it is which city the bed is in.
     const spaces = twoBeds();
     const space = spaces[0];
     if (space === undefined) throw new Error('The garden holds the bed the case is about.');
@@ -475,7 +476,7 @@ describe('the rows on those settings that cannot be changed', () => {
     );
 
     expect(screen.getByText(cityRow(space).label)).toBeTruthy();
-    expect(screen.getByText(WHERE_THIS_BED_IS)).toBeTruthy();
+    expect(screen.getByText(cityRow(space).caption)).toBeTruthy();
   });
 
   it('leads nowhere from that row, because a bed somewhere else is a new bed', async () => {
@@ -511,7 +512,7 @@ describe('the row that says what the plants are standing in', () => {
       ),
     );
 
-    await userEvent.press(screen.getByRole('button', { name: rowNamed(WHAT_THE_PLANTS_STAND_IN) }));
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(SETUP) }));
 
     expect(wentAlong).toEqual([{ name: 'Setup', params: { spaceId: SPACE_ID } }]);
     expect(wentUp).toEqual([]);
@@ -525,7 +526,7 @@ describe('the row that says what the plants are standing in', () => {
       ),
     );
 
-    await userEvent.press(screen.getByRole('button', { name: rowNamed(WHAT_THE_PLANTS_STAND_IN) }));
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(SETUP) }));
 
     expect(wentAlong).toEqual([{ name: 'Setup', params: { spaceId: OTHER_SPACE_ID } }]);
   });
@@ -546,7 +547,7 @@ describe('the row that says what the plants are standing in', () => {
       on(season, <GARDEN_ROUTES_FOR_TESTS.SpaceSettingsRoute {...settingsOn(SPACE_ID)} />),
     );
 
-    await userEvent.press(screen.getByRole('button', { name: rowNamed(WHAT_THE_PLANTS_STAND_IN) }));
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(SETUP) }));
 
     expect(wentAlong).toEqual([{ name: 'Setup', params: { spaceId: SPACE_ID } }]);
 
@@ -597,9 +598,7 @@ describe('the screen the sun row opens', () => {
       ),
     );
 
-    await userEvent.press(
-      screen.getByRole('button', { name: rowNamed(sunRowLabel(space.sun_hours_estimate)) }),
-    );
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(SUN) }));
 
     expect(wentAlong).toEqual([{ name: 'Sun', params: { spaceId: SPACE_ID, ask: 'sunHours' } }]);
   });

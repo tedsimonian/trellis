@@ -17,11 +17,11 @@ import type * as PlanModule from '../entitlement/plan';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { NOTHING_SAID } from '../garden/add-container';
 import {
-  BEING_TENDED,
   CALL_IT_THAT,
   NO_LET_THESE_REST,
   ONE_FEWER,
   ONE_MORE,
+  RESTING,
   YES_KEEP_THESE_ON_MY_LIST,
 } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
@@ -544,7 +544,7 @@ describe('resting one thing in a bed', () => {
       on(seasonOf(bed([2])), <GARDEN_ROUTES_FOR_TESTS.ContainerRoute {...oneContainer()} />),
     );
 
-    await userEvent.press(screen.getByRole('button', { name: rowNamed(BEING_TENDED) }));
+    await userEvent.press(screen.getByRole('button', { name: rowNamed(RESTING) }));
 
     expect(wentAlong).toEqual([
       { name: 'ContainerResting', params: { spaceId: SPACE_ID, containerId: CONTAINER_ID } },

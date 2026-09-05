@@ -10,10 +10,16 @@ import { PickGroup, PickRow, SQUARED_CORNER } from './pick-row';
  * The row a list of settings is built out of, proved against `.pickrow` in
  * `ds-shared.css` rather than against itself.
  *
- * Three shapes out of one component, and the difference between them is what
- * this file is careful about: the chevron follows the destination and never the
- * shape, so a row with nothing to lead to has to come out as a plain box with no
- * button in it at all. That is the case a snapshot would have passed.
+ * Five shapes out of one component, and the difference between them is what this
+ * file is careful about: the chevron follows the handler and never the shape, so
+ * a row with nothing to lead to has to come out as a plain box with no button in
+ * it at all, and a row whose press is itself the whole change has to come out as
+ * a button with no chevron on it. Those are the two cases a snapshot would have
+ * passed.
+ *
+ * `onOpen` and `onPress` are what tell the last pair apart, and both halves are
+ * measured: a row that opens a picker states its answer **and** draws a mark,
+ * and a row that turns its answer over states the same answer and draws none.
  *
  * The one figure below that is no longer the card's is the inset, and it is
  * derived here rather than imported from the module it is measured against: a
@@ -106,7 +112,7 @@ async function draw(surface: React.JSX.Element, scheme: ColorScheme): Promise<vo
 
 describe.each(SCHEMES)('a row that leads somewhere, in %s', (scheme) => {
   it('is one box at the control height, with the card’s own padding and corner', async () => {
-    await draw(<PickRow caption={MANAGE} label={SPACES} onPress={() => undefined} />, scheme);
+    await draw(<PickRow caption={MANAGE} label={SPACES} onOpen={() => undefined} />, scheme);
 
     expect(styleOf(screen.getByRole('button', { name: `${SPACES}, ${MANAGE}` }))).toMatchObject({
       alignItems: 'center',
@@ -120,7 +126,7 @@ describe.each(SCHEMES)('a row that leads somewhere, in %s', (scheme) => {
   });
 
   it('sets the name at the control-label step and its sentence one step below', async () => {
-    await draw(<PickRow caption={MANAGE} label={SPACES} onPress={() => undefined} />, scheme);
+    await draw(<PickRow caption={MANAGE} label={SPACES} onOpen={() => undefined} />, scheme);
 
     expect(styleOf(screen.getByText(SPACES))).toMatchObject({
       color: color('text.primary', scheme),
@@ -136,7 +142,7 @@ describe.each(SCHEMES)('a row that leads somewhere, in %s', (scheme) => {
 
   it('runs its handler', async () => {
     const pressed = vi.fn();
-    await draw(<PickRow caption={MANAGE} label={SPACES} onPress={pressed} />, scheme);
+    await draw(<PickRow caption={MANAGE} label={SPACES} onOpen={pressed} />, scheme);
 
     await userEvent.press(screen.getByRole('button', { name: `${SPACES}, ${MANAGE}` }));
 
@@ -144,7 +150,7 @@ describe.each(SCHEMES)('a row that leads somewhere, in %s', (scheme) => {
   });
 
   it('takes a step along the ink ramp when it is held, never a change of opacity', async () => {
-    await draw(<PickRow caption={MANAGE} label={SPACES} onPress={() => undefined} />, scheme);
+    await draw(<PickRow caption={MANAGE} label={SPACES} onOpen={() => undefined} />, scheme);
     const row = screen.getByRole('button', { name: `${SPACES}, ${MANAGE}` });
 
     await holdDown(row);
@@ -253,6 +259,26 @@ describe.each(SCHEMES)('a row whose answer stands on the right, in %s', (scheme)
 
     const row = screen.getByRole('button', { name: `${THEME}, ${SYSTEM}` });
     expect(row.props['accessibilityHint']).toBe('Changes it to Dark');
+  });
+
+  it('promises no destination where the press is itself the whole change', async () => {
+    // The answer moves on the row the gardener pressed, so there is nowhere to
+    // go and nothing to promise. This is the half a chevron drawn from the
+    // handler's mere presence would get wrong, and it is the whole reason the
+    // two handlers are two rather than one prop with a flag beside it.
+    await draw(<PickRow label={THEME} onPress={() => undefined} value={SYSTEM} />, scheme);
+
+    expect(marksUnder(drawn(screen.getByText(THEME).parent?.parent, 'row'))).toBe(0);
+  });
+
+  it('draws the chevron beside the answer where a picker stands behind it', async () => {
+    // The settings row every other product draws, and the one a row could not
+    // be until 6 September 2026: the gardener reads the answer without a press
+    // and changes it with one.
+    await draw(<PickRow label={THEME} onOpen={() => undefined} value={SYSTEM} />, scheme);
+
+    expect(screen.getByText(SYSTEM)).toBeTruthy();
+    expect(marksUnder(drawn(screen.getByText(THEME).parent?.parent, 'row'))).toBe(1);
   });
 });
 

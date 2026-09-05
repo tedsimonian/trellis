@@ -1,39 +1,35 @@
 import {
   containerCount,
-  uniformContainerKind,
   type GardenSpace,
   type GreenhouseThermometer,
   type GreenhouseVentilation,
 } from '@trellis/domain';
 
 import { bearingFromDegrees } from '../onboarding/answers';
-import { BEARING_NAME } from '../onboarding/copy';
+import { BEARING_WORD, hoursPhrase } from '../onboarding/copy';
+import { settingValueLabel } from '../settings';
 
 import {
-  A_THERMOMETER,
-  ADD_ONE_TAKE_ONE_OUT,
   CHANGE_WHAT_I_PLAN_AGAINST,
-  containersHere,
+  CONDITIONS,
+  CONTAINERS,
+  CONTENTS,
+  COVER,
   coverRowLabel,
+  FACING,
   FITTED,
-  FROST_REACHES_THEM_APART,
-  HOW_MUCH_SUN_I_THINK,
+  GREENHOUSE,
   NOT_FITTED,
-  READ_IT_OR_MARK_IT_OFF,
+  NOT_SURE,
+  RESTING,
   RESTING_AND_REMOVING,
-  SO_I_CAN_READ_IT,
-  SO_I_KNOW_IT_CAN_VENT,
-  sunRowLabel,
-  THOSE_LAST_THREE_STAY,
+  SETUP,
+  SUN,
+  THERMOMETER,
   VENTS,
   WHAT_I_PLAN_THIS_BED_AGAINST,
-  WHAT_IS_IN_IT,
-  WHAT_THE_PLANTS_STAND_IN,
-  WHAT_YOU_HAVE_FITTED,
-  WHETHER_I_PLAN_ANYTHING,
-  WHICH_WAY_IT_FACES,
 } from './copy';
-import { restingRowLabel } from './resting';
+import { restingRowValue } from './resting';
 import { removalRow } from './removal-row';
 import { cityRow } from './space-city';
 
@@ -48,12 +44,24 @@ import { cityRow } from './space-city';
  *
  * `garden-space-settings.html` draws it, and the one rule worth knowing before
  * touching the drawing is that a read-only row is the same row with the chevron
- * and the press taken off. Same box, same height, same two lines, same hairline,
+ * and the press taken off. Same box, same height, same one line, same hairline,
  * same ink. It is **never** greyed out: `text.disabled` means a control is shut,
  * which is a thing that could be open and is not, and these three could never be
  * open. Drawing them shut would say the wrong thing twice, and it would put the
  * reason a gardener has to read into the ink this system reserves for text
  * nobody has to.
+ *
+ * **A row is a name and its answer, and nothing else, from 6 September 2026.**
+ * Every row here carried a second line explaining itself, and on the three fixed
+ * rows that line was the reason the row could not be pressed: the screen opened
+ * on four sentences about the product's own rules and one figure. The captain
+ * played it on 5 September 2026 and asked for a settings screen that states
+ * rather than explains, so the name is on the left, the answer is on the right,
+ * and what says a row leads nowhere is the absence of the chevron rather than a
+ * paragraph. The two rows that keep a caption keep it for a reason each: the
+ * city, because a geocoder wrote its answer and nothing here can measure it
+ * against the row, and the row that deletes the bed, because what goes with it
+ * is a warning rather than an answer.
  *
  * Which groups there are is decided here rather than in the drawing, so the
  * greenhouse group appearing is a property of the space rather than a branch
@@ -63,24 +71,31 @@ import { cityRow } from './space-city';
 /** One row of the settings screen, and what pressing it does. */
 export type SettingsRow =
   /** How much sun the bed gets, which opens the two questions the figure comes from. */
-  | { readonly kind: 'sun'; readonly label: string; readonly caption: string }
+  | { readonly kind: 'sun'; readonly label: string; readonly value: string }
   /**
-   * A fact that is fixed for the life of the space, with the reason on the row.
+   * Which city the bed is in, which is the one answer here written under its
+   * name rather than beside it. `space-city.ts` says why.
+   */
+  | { readonly kind: 'city'; readonly label: string; readonly caption: string }
+  /**
+   * A fact that is fixed for the life of the space.
    *
    * It opens nothing, so it carries no hint: there is nowhere for it to lead and
    * a mark promising a destination is drawn only where one exists.
    */
-  | { readonly kind: 'stated'; readonly label: string; readonly caption: string }
-  /** What there is in the bed to plant in, which opens the container list. */
-  | { readonly kind: 'containers'; readonly label: string; readonly caption: string }
+  | { readonly kind: 'stated'; readonly label: string; readonly value: string }
+  /** How many things there are in the bed, which opens the container list. */
+  | { readonly kind: 'containers'; readonly label: string; readonly value: string }
   /**
    * What the plants in it are standing in, which opens the setup screen.
    *
-   * It is drawn whatever is outstanding, including nothing, which is what parts
-   * it from the control on the space itself: that one is about work still owed
-   * and is absent once there is none, and this is the way in to the record.
+   * The one row here that states no answer, because what is behind it is the
+   * record rather than a figure. It is drawn whatever is outstanding, including
+   * nothing, which is what parts it from the control on the space itself: that
+   * one is about work still owed and is absent once there is none, and this is
+   * the way in to the record.
    */
-  | { readonly kind: 'setup'; readonly label: string; readonly caption: string }
+  | { readonly kind: 'setup'; readonly label: string }
   /**
    * A thing fitted in a greenhouse, which opens nothing: one press is the answer.
    *
@@ -93,15 +108,20 @@ export type SettingsRow =
       /** Which of the two it is, which is what a press writes. */
       readonly fitting: 'thermometer' | 'vents';
       readonly label: string;
-      readonly caption: string;
       /** The answer that stands, at the right of the row. */
       readonly value: string;
       /** Whether it is fitted, which is what a press turns over. */
       readonly fitted: boolean;
     }
   /** Whether the product plans anything for this bed, which opens the two answers. */
-  | { readonly kind: 'resting'; readonly label: string; readonly caption: string }
-  /** Taking the bed out, which opens the confirmation. */
+  | { readonly kind: 'resting'; readonly label: string; readonly value: string }
+  /**
+   * Taking the bed out, which opens the confirmation.
+   *
+   * The one row here besides the city that keeps a second line, because what it
+   * says is what the act costs rather than what the answer is; a destructive act
+   * keeps every guard it has.
+   */
   | {
       readonly kind: 'delete';
       readonly label: string;
@@ -116,48 +136,47 @@ export interface SettingsGroup {
   readonly heading: string;
   /** The rows, in the order the card draws them. */
   readonly rows: readonly SettingsRow[];
-  /** The line under the group, or null where it has none. */
-  readonly caption: string | null;
 }
 
 /**
  * The first group, which is the four facts the generator reads about a space.
  *
- * The sun leads because it is the only one of the four a gardener changes, and
- * the reason each of the other three is fixed is on its own second line, in the
- * same slot the sun row uses for the question it answers.
+ * The sun leads because it is the only one of the four a gardener changes.
  *
  * @param space - The space being looked at.
  * @returns The group.
  */
-function whatIPlanAgainst(space: GardenSpace): SettingsGroup {
+function conditions(space: GardenSpace): SettingsGroup {
   return {
-    heading: WHAT_I_PLAN_THIS_BED_AGAINST,
+    heading: CONDITIONS,
     rows: [
-      {
-        kind: 'sun',
-        label: sunRowLabel(space.sun_hours_estimate),
-        caption: HOW_MUCH_SUN_I_THINK,
-      },
+      // `hoursPhrase` rather than a wording of its own, which is the one place
+      // in this app a count of hours meets its noun: the read-back at setting up
+      // states the same figure through it, so the two surfaces cannot come to
+      // count hours two different ways.
+      { kind: 'sun', label: SUN, value: hoursPhrase(space.sun_hours_estimate) },
       // Read through `space-city.ts` rather than built again here: the city
       // row arrived on the space itself before this screen existed, and one
       // row written twice is two places for it to disagree about the same bed.
-      { kind: 'stated', ...cityRow(space) },
-      { kind: 'stated', label: coverRowLabel(space.exposure), caption: FROST_REACHES_THEM_APART },
-      { kind: 'stated', label: facingRowLabel(space), caption: WHICH_WAY_IT_FACES },
+      { kind: 'city', ...cityRow(space) },
+      { kind: 'stated', label: COVER, value: coverRowLabel(space.exposure) },
+      { kind: 'stated', label: FACING, value: facingRowValue(space) },
     ],
-    caption: THOSE_LAST_THREE_STAY,
   };
 }
 
 /**
  * Which way the bed faces, in the words the compass itself uses.
  *
- * A gardener who said they were not sure gets the compass's own last answer
- * rather than no row at all, because the caption under the group counts three
- * fixed facts and a bed with two of them would make that sentence false. The
- * bearing is fixed either way: nothing in the product can change it, whether it
- * was answered or not.
+ * A gardener who said they were not sure gets an answer rather than no row at
+ * all, because the bearing is fixed either way: nothing in the product can
+ * change it, whether it was answered or not.
+ *
+ * `BEARING_WORD` rather than `BEARING_NAME`, and `settingValueLabel` over it,
+ * because a value on a settings row is the bare answer: the row is named
+ * `Facing`, so `North facing` beside it would say the word twice.
+ * `settingValueLabel` is the one place a vocabulary value is capitalised for a
+ * row, which the theme, measurement and temperature rows already read.
  *
  * `bearingFromDegrees` is the one reading of a stored angle, which is the same
  * call `add-planting.ts` already makes and for the same reason. This screen kept
@@ -167,18 +186,18 @@ function whatIPlanAgainst(space: GardenSpace): SettingsGroup {
  * north-facing bed would read `Not sure which way` on that bed's own settings.
  *
  * @param space - The space.
- * @returns The row's own heading.
+ * @returns What the row states.
  */
-function facingRowLabel(space: GardenSpace): string {
-  return BEARING_NAME[bearingFromDegrees(space.aspect_degrees) ?? 'not_sure'];
+function facingRowValue(space: GardenSpace): string {
+  const bearing = bearingFromDegrees(space.aspect_degrees);
+  return bearing === null ? NOT_SURE : settingValueLabel(BEARING_WORD[bearing]);
 }
 
 /**
  * The second group, which is what the bed holds and what the plants stand in.
  *
- * The first row's own heading is what the containers are, in the words the
- * garden index already names them by, so the settings screen and the index
- * cannot come to call one bed two things.
+ * The first row states how many things there are to plant in and never what kind
+ * they are; `CONTAINERS` in `copy.ts` carries the measurement that settled that.
  *
  * The second is the way into what each plant is standing in, which is the screen
  * `setup.ts` decides the control for. It belongs here rather than with the three
@@ -193,22 +212,13 @@ function facingRowLabel(space: GardenSpace): string {
  * @param space - The space being looked at.
  * @returns The group.
  */
-function whatIsInIt(space: GardenSpace): SettingsGroup {
+function contents(space: GardenSpace): SettingsGroup {
   return {
-    heading: WHAT_IS_IN_IT,
+    heading: CONTENTS,
     rows: [
-      {
-        kind: 'containers',
-        label: containersHere(uniformContainerKind(space.containers), containerCount(space)),
-        caption: ADD_ONE_TAKE_ONE_OUT,
-      },
-      {
-        kind: 'setup',
-        label: WHAT_THE_PLANTS_STAND_IN,
-        caption: READ_IT_OR_MARK_IT_OFF,
-      },
+      { kind: 'containers', label: CONTAINERS, value: String(containerCount(space)) },
+      { kind: 'setup', label: SETUP },
     ],
-    caption: null,
   };
 }
 
@@ -224,19 +234,18 @@ function whatIsInIt(space: GardenSpace): SettingsGroup {
  * @param space - The space being looked at.
  * @returns The group, or null where the space is not under glass.
  */
-function whatYouHaveFitted(space: GardenSpace): SettingsGroup | null {
+function greenhouse(space: GardenSpace): SettingsGroup | null {
   const glass = space.greenhouse;
   if (glass === undefined) return null;
   const thermometer = glass.thermometer !== 'none';
   const vents = glass.ventilation !== 'none';
   return {
-    heading: WHAT_YOU_HAVE_FITTED,
+    heading: GREENHOUSE,
     rows: [
       {
         kind: 'fitting',
         fitting: 'thermometer',
-        label: A_THERMOMETER,
-        caption: SO_I_CAN_READ_IT,
+        label: THERMOMETER,
         value: thermometer ? FITTED : NOT_FITTED,
         fitted: thermometer,
       },
@@ -244,12 +253,10 @@ function whatYouHaveFitted(space: GardenSpace): SettingsGroup | null {
         kind: 'fitting',
         fitting: 'vents',
         label: VENTS,
-        caption: SO_I_KNOW_IT_CAN_VENT,
         value: vents ? FITTED : NOT_FITTED,
         fitted: vents,
       },
     ],
-    caption: null,
   };
 }
 
@@ -271,11 +278,7 @@ function restingAndRemoving(space: GardenSpace, spaces: number): SettingsGroup {
   return {
     heading: RESTING_AND_REMOVING,
     rows: [
-      {
-        kind: 'resting',
-        label: restingRowLabel(space),
-        caption: WHETHER_I_PLAN_ANYTHING,
-      },
+      { kind: 'resting', label: RESTING, value: restingRowValue(space) },
       {
         kind: 'delete',
         label: removal.label,
@@ -283,7 +286,6 @@ function restingAndRemoving(space: GardenSpace, spaces: number): SettingsGroup {
         hint: removal.hint,
       },
     ],
-    caption: null,
   };
 }
 
@@ -355,10 +357,10 @@ export function settingsRowLine(): SettingsRowLine {
  * @returns The groups.
  */
 export function spaceSettings(space: GardenSpace, spaces: number): readonly SettingsGroup[] {
-  const fitted = whatYouHaveFitted(space);
+  const fitted = greenhouse(space);
   return [
-    whatIPlanAgainst(space),
-    whatIsInIt(space),
+    conditions(space),
+    contents(space),
     ...(fitted === null ? [] : [fitted]),
     restingAndRemoving(space, spaces),
   ];

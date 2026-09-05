@@ -210,7 +210,7 @@ export function TimeScreen({ flow }: { readonly flow: OnboardingHandle }): React
       <View style={styles.budgetRow}>
         <PickRow
           label={TIME_BUDGET_ANSWER[standing]}
-          onPress={() => {
+          onOpen={() => {
             setPicking(true);
           }}
         />

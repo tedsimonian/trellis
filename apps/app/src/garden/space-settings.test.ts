@@ -17,6 +17,10 @@ import { spaceSettings, type SettingsGroup, type SettingsRow } from './space-set
  * anything the task generator reads to decide what to grow and when is fixed for
  * the life of the space. So the tests below are not about which rows exist, they
  * are about which of them can be pressed, because that is the claim.
+ *
+ * The second claim, from 6 September 2026, is that a row is a name and its
+ * answer and nothing else. Two rows keep a second line and both are named here,
+ * because the whole of that claim is which rows do not.
  */
 
 /** The gardener's two unit settings, which every figure on the setup screen is drawn in. */
@@ -90,62 +94,40 @@ describe('a garden space settings screen', () => {
 
   it('states the four facts the generator reads, and lets one of them be changed', () => {
     const [planned] = spaceSettings(backBeds(), 2);
-    expect(planned?.heading).toBe('What I plan this bed against');
-    expect(planned?.rows.map((row) => row.kind)).toEqual(['sun', 'stated', 'stated', 'stated']);
+    expect(planned?.heading).toBe('Conditions');
+    expect(planned?.rows.map((row) => row.kind)).toEqual(['sun', 'city', 'stated', 'stated']);
   });
 
-  it('says on each fixed row why it is fixed, in the gardener own words', () => {
+  it('names each row and states its answer beside it, and explains none of them', () => {
     const [planned] = spaceSettings(backBeds(), 2);
-    const captions = (planned?.rows ?? [])
-      .filter((row) => row.kind === 'stated')
-      .map((row) => row.caption);
-    expect(captions).toEqual([
-      'Where this bed is. The whole season is planned against the weather here.',
-      'Frost reaches a bed and a greenhouse in different ways, so I plan them apart.',
-      'Which way it faces. It tells me when the light arrives, and how much of it there is is the row above.',
+    expect(planned?.rows).toEqual([
+      { kind: 'sun', label: 'Sun', value: '6 hours' },
+      // The one answer here a geocoder wrote, so it is under the name rather
+      // than beside it. `space-city.ts` holds the whole of that rule.
+      { kind: 'city', label: 'City', caption: 'Minneapolis, MN' },
+      { kind: 'stated', label: 'Cover', value: 'Under the open sky' },
+      { kind: 'stated', label: 'Facing', value: 'East' },
     ]);
-  });
-
-  it('names the place, the roof and the bearing rather than a stored figure', () => {
-    const [planned] = spaceSettings(backBeds(), 2);
-    expect(planned?.rows.map((row) => row.label)).toEqual([
-      '6 hours of sun',
-      'Minneapolis, MN',
-      'Under the open sky',
-      'East facing',
-    ]);
-  });
-
-  it('closes that group with the sentence saying the three of them stay', () => {
-    const [planned] = spaceSettings(backBeds(), 2);
-    expect(planned?.caption).toBe(
-      'Those last three stay as they are for as long as this bed does. A bed somewhere else is a new bed.',
-    );
   });
 
   it('gives a bed nobody pointed the compass at the fourth answer rather than no row', () => {
     const [planned] = spaceSettings(gardenSpaceOf({ id: 'x', containers: [{ id: 'c' }] }), 2);
-    expect(planned?.rows.at(-1)?.label).toBe('Not sure which way');
+    const facing = planned?.rows.at(-1);
+    expect(facing?.kind === 'stated' ? facing.value : null).toBe('Not sure');
     expect(planned?.rows).toHaveLength(4);
   });
 
-  it('names what is in the bed in the words the card spells out', () => {
+  it('counts what there is in the bed to plant in, and never names the kind', () => {
     const groups = spaceSettings(backBeds(), 2);
     expect(groups[1]).toEqual({
-      heading: 'What is in it',
+      heading: 'Contents',
       rows: [
-        {
-          kind: 'containers',
-          label: 'Two raised beds',
-          caption: 'Add one, take one out, or change its size',
-        },
-        {
-          kind: 'setup',
-          label: 'What the plants are standing in',
-          caption: 'Read the spacing and the fill, or mark off what you have',
-        },
+        // Two raised beds, counted off the container's own quantity. The kind is
+        // deliberately absent: `CONTAINERS` in `copy.ts` carries the measurement
+        // that settled it, which is that the phrase overflows the row.
+        { kind: 'containers', label: 'Containers', value: '2' },
+        { kind: 'setup', label: 'Setup' },
       ],
-      caption: null,
     });
   });
 
@@ -163,29 +145,24 @@ describe('a garden space settings screen', () => {
     expect(setupCall(setupScreen(settled, CROPS, METRIC).outstanding)).toBeNull();
     expect(setupCall(setupScreen(backBeds(), CROPS, METRIC).outstanding)).toBeNull();
 
-    const row = {
-      kind: 'setup',
-      label: 'What the plants are standing in',
-      caption: 'Read the spacing and the fill, or mark off what you have',
-    };
+    const row = { kind: 'setup', label: 'Setup' };
     expect(setupRow(spaceSettings(owed, 2))).toEqual(row);
     expect(setupRow(spaceSettings(settled, 2))).toEqual(row);
     expect(setupRow(spaceSettings(backBeds(), 2))).toEqual(row);
   });
 
   it('has no fitted group at all on a bed that is not under glass', () => {
-    expect(spaceSettings(backBeds(), 2).map((group) => group.heading)).not.toContain(
-      'What you have fitted in here',
-    );
+    expect(spaceSettings(backBeds(), 2).map((group) => group.heading)).not.toContain('Greenhouse');
   });
 
   it('asks a greenhouse about the two things fitted in it after it was built', () => {
     const groups = spaceSettings(greenhouse(), 2);
-    const fitted = groups.find((group) => group.heading === 'What you have fitted in here');
+    const fitted = groups.find((group) => group.heading === 'Greenhouse');
     expect(fitted?.rows.map((row) => (row.kind === 'fitting' ? row.fitting : null))).toEqual([
       'thermometer',
       'vents',
     ]);
+    expect(fitted?.rows.map((row) => row.label)).toEqual(['Thermometer', 'Vents']);
   });
 
   it('reads each fitting off the house rather than assuming it', () => {
@@ -211,8 +188,21 @@ describe('a garden space settings screen', () => {
   it('says on the resting row which way round the bed currently stands', () => {
     const tended = spaceSettings(backBeds(), 2).at(-1)?.rows[0];
     const rested = spaceSettings(backBeds({ resting_since: '2027-05-02' }), 2).at(-1)?.rows[0];
-    expect(tended?.label).toBe('Being tended');
-    expect(rested?.label).toBe('Resting');
+    expect(tended).toEqual({ kind: 'resting', label: 'Resting', value: 'No' });
+    expect(rested).toEqual({ kind: 'resting', label: 'Resting', value: 'Yes' });
+  });
+
+  it('keeps the second line on the one row that takes the bed away', () => {
+    // A destructive act keeps every guard it has, so the row that carried the
+    // count of what goes with the bed still carries it where every other
+    // caption on this screen was dropped.
+    const deleting = spaceSettings(backBeds(), 2).at(-1)?.rows[1];
+    expect(deleting?.kind === 'delete' ? deleting.caption : null).not.toBe('');
+    const captions = spaceSettings(backBeds(), 2)
+      .flatMap((group) => group.rows)
+      .filter((row) => 'caption' in row)
+      .map((row) => row.kind);
+    expect(captions).toEqual(['city', 'delete']);
   });
 
   it('leaves the delete row on a gardener only bed, with nowhere for it to lead', () => {

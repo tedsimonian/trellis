@@ -3,9 +3,8 @@
  *
  * The words for `build-identity.ts`, kept beside the reader they speak for
  * rather than in the You tab's own copy: which version is installed is a fact
- * about the build and not about the gardener's account, and the Account
- * screen's block has always been a second drawing of the one
- * `component-sign-out.html` states rather than a row of that tab's list.
+ * about the build and not about the gardener's account, and the Account screen
+ * states it under a heading of its own for that reason.
  *
  * **The Account screen states a version and no ordinal.** The captain asked for
  * it on 3 September 2026: "The your build should be your version and just show
@@ -21,33 +20,39 @@
  * such a reader needs.
  *
  * Every sentence here is an extension to the design system, which draws no such
- * block at all; `component-sign-out.html` leaves the Account screen open to
+ * row at all; `component-sign-out.html` leaves the Account screen open to
  * growing and this is one of the things it grew. See
  * `docs/design-requests/2026-09-03-what-the-account-screen-states.md`.
  */
 
 /**
- * The legend over the version, which says what the figure under it is.
+ * The name of the row, which says what the answer beside it is.
  *
- * The same block the address stands in: a legend and the figure under it. It
- * read `This build` until 3 September 2026, over a build ordinal.
+ * One word, as every other row on the screen is named. It was the legend over
+ * a figure under it and read `This build` until 3 September 2026, then `This
+ * version` until 6 September 2026, when the block became a row and the word
+ * `This` stopped carrying anything: the screen a gardener is holding is the
+ * only copy it can be talking about.
  */
-export const THIS_VERSION = 'This version';
+export const VERSION = 'Version';
 
 /**
- * What the block states where no copy names a version at all.
+ * What the row states where no copy names a version at all.
  *
  * The web bundle the visual harness draws, and nothing a gardener ever holds.
  * Stated rather than left blank for the reason `NO_ADDRESS` in `you/copy.ts`
- * is: a line that simply goes empty reads as a screen that failed to load.
+ * is: a row whose answer simply goes empty reads as a screen that failed to
+ * load. It read `no version on this copy` until 6 September 2026, which is a
+ * sentence where the row now wants an answer.
  */
-export const NO_VERSION = 'no version on this copy';
+export const NO_VERSION = 'Not recorded';
 
 /**
  * Which version of the app is drawing the screen.
  *
- * The version and nothing beside it, because the legend above it has already
- * said what the figure is and a word in front of it would say it twice.
+ * The version and nothing beside it, because the name at the other end of the
+ * row has already said what the figure is and a word in front of it would say
+ * it twice.
  *
  * @param version - The installed copy's own version string, or null.
  * @returns The figure under the legend.

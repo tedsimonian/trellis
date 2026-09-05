@@ -82,8 +82,8 @@ export function cityOf(season: Season, stored: AccountCity | null): AccountCity 
   if (stored !== null) return stored;
   return {
     // The first space, because a garden that has never been told otherwise is
-    // in one place and every space in it carries the same one. `you/place.ts`
-    // and `onboarding/carry-over.ts` have always read it this way.
+    // in one place and every space in it carries the same one.
+    // `onboarding/carry-over.ts` has always read it this way.
     location: season.spaces[0].location,
     climate: season.climate,
     climateWarning: season.climateWarning,

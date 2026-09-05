@@ -17,8 +17,13 @@ import { PushedScreen } from '../ui/pushed-screen';
  * answers grouped the way the space's own settings group theirs.
  *
  * Neither decides anything. `garden/containers.ts` answers what every row says
- * and which of them open something, so the reason a kind cannot change is on the
- * row rather than in a branch here.
+ * and which of them open something, so whether a row leads anywhere is decided
+ * there rather than in a branch here.
+ *
+ * **A row states its answer beside its name**, which is `PickRow`'s own `value`,
+ * and the two rows that answer under their name instead hand it a `caption`.
+ * Every row here was its own answer with the question under it until 6 September
+ * 2026; `garden/containers.ts` says what changed and why.
  */
 
 function createStyles(scheme: ColorScheme) {
@@ -52,7 +57,7 @@ export interface ContainerActs {
   readonly onLabel: () => void;
   /** Opens the bands one of the three size answers is asked in. */
   readonly onSize: (dimension: 'length' | 'width' | 'depth') => void;
-  /** Turns the fill answer over, which is one press and no screen. */
+  /** Opens the three answers the fill question is asked in. */
   readonly onFilled: () => void;
   /** Opens whether the product is planning for this group at all. */
   readonly onResting: () => void;
@@ -63,39 +68,46 @@ export interface ContainerActs {
 /**
  * One row of a container's own screen.
  *
- * A row that opens nothing is handed no `onPress`, which is what draws it as a
- * statement rather than as a control that answers a press with silence. The two
- * that do that are the kind, which is fixed for the life of the container, and
- * the last group in a bed, which cannot be taken out because a bed with nothing
- * to plant in is a bed the flows that add a plant cannot use.
+ * Every row that opens something is handed `onOpen` rather than `onPress`, which
+ * is what draws the chevron: each of them is a question reopened on a screen of
+ * its own, the fill answer included, which `ContainerRoute` opens as the
+ * `alreadyFilled` question. A row that opens nothing is handed neither, which is
+ * what draws it as a statement rather than as a control that answers a press
+ * with silence. The two that do that are the kind, which is fixed for the life
+ * of the container, and the last group in a bed, which cannot be taken out
+ * because a bed with nothing to plant in is a bed the flows that add a plant
+ * cannot use. That last one keeps its second line either way, because what it
+ * says is what the act costs rather than what the answer is.
  *
  * @param row - What the pure module decided.
  * @param acts - What each kind of press does.
  * @returns The row.
  */
 function rowFor(row: ContainerRow, acts: ContainerActs): PickRowProps {
-  const { label, caption } = row;
+  const { label } = row;
   switch (row.kind) {
     case 'stated':
-      return { label, caption };
+      return { label, value: row.value };
     case 'count':
-      return { label, caption, onPress: acts.onCount };
-    case 'label':
-      return { label, caption, onPress: acts.onLabel };
+      return { label, value: row.value, onOpen: acts.onCount };
+    case 'name':
+      return { label, caption: row.caption, onOpen: acts.onLabel };
     case 'size':
       return {
         label,
-        caption,
-        onPress: () => {
+        value: row.value,
+        onOpen: () => {
           acts.onSize(row.dimension);
         },
       };
     case 'filled':
-      return { label, caption, onPress: acts.onFilled };
+      return { label, value: row.value, onOpen: acts.onFilled };
     case 'resting':
-      return { label, caption, onPress: acts.onResting };
+      return { label, value: row.value, onOpen: acts.onResting };
     case 'remove':
-      return row.canGo ? { label, caption, onPress: acts.onRemove } : { label, caption };
+      return row.canGo
+        ? { label, caption: row.caption, onOpen: acts.onRemove }
+        : { label, caption: row.caption };
   }
 }
 
@@ -138,7 +150,7 @@ export function ContainerListScreen({
             divided={index > 0}
             key={row.containerId}
             label={row.label}
-            onPress={() => {
+            onOpen={() => {
               onOpen(row.containerId);
             }}
           />

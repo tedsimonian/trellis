@@ -1,6 +1,0 @@
-picture sha256:1230e88cf9e55d601f0e05d8ce9971a0bdf446f6169effc9db32ef1ed668dd79
-
-How much time do you have?
-This sets how many jobs I hand you in a week. It does not decide what you can grow.
-About 30 minutes a week
-Ten minutes a week still grows radishes. It grows fewer of them.

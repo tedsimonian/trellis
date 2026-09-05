@@ -225,8 +225,8 @@ describe('what a phone can be driven to', () => {
     ['onboarding-live', 'use-onboarding.harness.ts'],
     ['season-sheet-garden', 'fixture garden'],
     ['account-working', 'google-auth.harness.ts'],
-    ['daily-message', 'reach-account.harness.ts'],
-    ['daily-message-refused', 'use-permission.harness.ts'],
+    ['you-message-off', 'reach-account.harness.ts'],
+    ['you-notifications-off', 'use-permission.harness.ts'],
     ['diary-loading', 'use-diary.harness.ts'],
     ['diary-filed', "gardener's own jobs"],
     ['garden-out-of-reach', 'restore.harness.ts'],
@@ -253,7 +253,7 @@ describe('what a phone can be driven to', () => {
   });
 
   it('says nothing about a run that named only what it can reach', () => {
-    expect(whatCannotBeDriven([surface('tasks'), surface('place')])).toBeNull();
+    expect(whatCannotBeDriven([surface('tasks'), surface('city')])).toBeNull();
   });
 });
 
@@ -306,22 +306,22 @@ describe('a generated flow', () => {
   );
 
   it('reads a step three ways, narrowest first, the way the web route reads it', () => {
-    const section = sectionPressing(flow('place', 'light'), 'Zone');
+    const section = sectionPressing(flow('city', 'light'), 'City');
     // The same three readings `controls.ts` uses: the whole name, the name from
     // its beginning, and the name anywhere in a longer one.
-    expect(section).toContain('text: "(?i)Zone"');
-    expect(section).toContain('text: "(?i)Zone.*"');
-    expect(section).toContain('text: "(?i).*Zone.*"');
+    expect(section).toContain('text: "(?i)City"');
+    expect(section).toContain('text: "(?i)City.*"');
+    expect(section).toContain('text: "(?i).*City.*"');
     // Measured from the first conditional block that presses, because the step
     // opens by scrolling to the control if it cannot be seen and then asserting
     // the widest reading is on the screen at all.
     const blocks = readingsIn(section);
-    expect(blocks.indexOf('"(?i)Zone"')).toBeLessThan(blocks.indexOf('"(?i).*Zone.*"'));
+    expect(blocks.indexOf('"(?i)City"')).toBeLessThan(blocks.indexOf('"(?i).*City.*"'));
   });
 
   it('proves the control is on the screen before any reading of it is pressed', () => {
-    const section = sectionPressing(flow('place', 'light'), 'Zone');
-    expect(section.indexOf('- assertVisible:\n      text: "(?i).*Zone.*"')).toBeLessThan(
+    const section = sectionPressing(flow('city', 'light'), 'City');
+    expect(section.indexOf('- assertVisible:\n      text: "(?i).*City.*"')).toBeLessThan(
       section.indexOf('- runFlow:'),
     );
   });
@@ -330,7 +330,7 @@ describe('a generated flow', () => {
     // The widest block once carried only the `notVisible` half, which a press
     // by a narrower block satisfies: the control it wants is gone because it
     // has already been pressed. Every block asks whether it matches something.
-    const section = sectionPressing(flow('place', 'light'), 'Zone');
+    const section = sectionPressing(flow('city', 'light'), 'City');
     const guards = readingsIn(section).split('- runFlow:').slice(1);
     expect(guards).toHaveLength(3);
     for (const guard of guards) expect(guard).toContain('visible:');
@@ -338,11 +338,11 @@ describe('a generated flow', () => {
   });
 
   it('refuses a step that names more than one control rather than pressing either', () => {
-    const section = sectionPressing(flow('place', 'light'), 'Zone');
+    const section = sectionPressing(flow('city', 'light'), 'City');
     // `index: 1` is the second match. Asserting there is none is `pickControl`'s
     // "exactly one" rule, written in Maestro's own vocabulary.
     expect(section).toContain(
-      '- assertNotVisible:\n          text: "(?i)Zone"\n          index: 1',
+      '- assertNotVisible:\n          text: "(?i)City"\n          index: 1',
     );
   });
 
@@ -351,8 +351,8 @@ describe('a generated flow', () => {
     // a regular-expression character is escaped once for the matcher and again
     // by the double-quoted scalar it is written into, so comparing against the
     // matcher alone would be asserting the wrong half of the escaping.
-    const drawn = surface('place').drawnWhen;
-    expect(waits(flow('place', 'dark'))).toContain(`(?i).*${literal(drawn)}.*`);
+    const drawn = surface('city').drawnWhen;
+    expect(waits(flow('city', 'dark'))).toContain(`(?i).*${literal(drawn)}.*`);
   });
 
   it('proves a destination is the current one where the surface is a destination', () => {
@@ -385,7 +385,7 @@ describe('a generated flow', () => {
   it.each([
     ['garden-purpose', 'Garden'],
     ['account', 'You'],
-    ['place', 'You'],
+    ['city', 'You'],
   ])('proves %s came off %s, because a rail stays beside a pushed screen', (name, destination) => {
     // The chrome check used to assert that no destination was current, which
     // is true of a bar and false of a rail. `navigation.tsx` keeps the rail up
@@ -472,9 +472,9 @@ describe('a generated flow', () => {
 
   it('scrolls only for a control that cannot be seen at all', () => {
     // Maestro scrolls a partly visible element fully into view, which would move
-    // a screen the shutter is about to take. `place` presses the zone row, which
-    // stands at the top of the You tab and needs no scroll at all.
-    const section = sectionPressing(flow('place', 'light'), 'Zone');
+    // a screen the shutter is about to take. `city` presses the row naming the
+    // city, which is the first row of the You tab and needs no scroll at all.
+    const section = sectionPressing(flow('city', 'light'), 'City');
     const scroll = section.slice(0, section.indexOf('- scrollUntilVisible:'));
     expect(scroll).toContain('notVisible:');
   });

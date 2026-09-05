@@ -380,28 +380,28 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   },
   {
     side: 'app',
-    surface: 'place',
-    why: 'The You tab draws the chevron and no card draws the screen behind it.',
+    surface: 'city',
+    why: 'The You tab draws the chevron and no card draws the question behind it.',
   },
   {
     side: 'app',
-    surface: 'time-budget',
-    why: "How long the gardener's week is, reopened from the You tab. `component-surfaces.html` draws the row and `scenario-onboarding.html` draws the question with its counter on, and neither is this screen.",
+    surface: 'you-time',
+    why: "How long the gardener's week is, opened from the You tab. `component-surfaces.html` draws the row and `scenario-onboarding.html` draws the question with its counter on, and neither draws the sheet.",
   },
   {
     side: 'app',
-    surface: 'daily-message',
-    why: '`screens-daily-message.html` draws it and the catalogue was written before that card existed.',
+    surface: 'you-hour',
+    why: '`screens-daily-message.html` draws the list and draws it on a screen of its own, so no card draws it over the tab.',
   },
   {
     side: 'app',
-    surface: 'daily-message-off',
-    why: 'The same. It is the state the notification scenario writes no copy at all for, and the card writes all of it.',
+    surface: 'you-message-off',
+    why: 'The same. It is the state the notification scenario writes no copy at all for, and the card writes all of it on a screen this tab replaced.',
   },
   {
     side: 'app',
-    surface: 'daily-message-refused',
-    why: "The same. The card adds this state itself, on the captain's decision of 15 August 2026.",
+    surface: 'you-notifications-off',
+    why: "The same. The card adds this state itself, on the captain's decision of 15 August 2026, and draws it as a card on that screen rather than as a row on this tab.",
   },
   {
     side: 'app',

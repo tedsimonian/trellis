@@ -2,7 +2,7 @@ import { gardenSpaceSchema, type UnitPreferences } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
 import { containerAsk, containerList, containerScreen, type ContainerGroup } from './containers';
-import { RESTING_AND_REMOVING } from './copy';
+import { CONTAINER, CONTENTS, RESTING_AND_REMOVING, SIZE } from './copy';
 import { gardenSpaceOf } from './garden.test-helper';
 
 /**
@@ -11,6 +11,10 @@ import { gardenSpaceOf } from './garden.test-helper';
  * The claims here are the two the card argues for: a group of identical
  * containers is one row with a count on it, and the kind is the one thing about
  * a container that cannot change. Everything else follows from the record.
+ *
+ * The third, from 6 September 2026, is that every row is a name and its answer.
+ * Two rows keep a second line, which are the name the gardener typed and the row
+ * that takes the group out, and the tests below name both.
  */
 describe('what is in a bed', () => {
   const METRIC: UnitPreferences = { length: 'metric', temperature: 'celsius' };
@@ -77,26 +81,44 @@ describe('what is in a bed', () => {
     expect(list.rows[1]?.caption).toBe('35 cm of soil, nothing in them yet');
   });
 
-  it('says on the kind row that it cannot change, and why', () => {
+  it('names the kind and states it, and explains nothing about why it stays', () => {
     const space = backBeds();
     const groups = containerScreen(space, containerOf(space, 'beds'), METRIC);
-    expect(group(groups, 'What it is').rows[0]).toEqual({
+    expect(group(groups, CONTAINER).rows[0]).toEqual({
       kind: 'stated',
-      label: 'A raised bed',
-      caption: 'What kind it is. A container of another kind is another container.',
+      label: 'Kind',
+      value: 'A raised bed',
     });
   });
 
-  it('counts the group rather than describing one of them', () => {
+  it('counts the group beside its own name, and never in the name', () => {
     const space = backBeds();
     const groups = containerScreen(space, containerOf(space, 'beds'), METRIC);
-    expect(group(groups, 'What it is').rows[1]?.label).toBe('Two of them');
+    expect(group(groups, CONTAINER).rows[1]).toEqual({
+      kind: 'count',
+      label: 'Quantity',
+      value: '2',
+    });
   });
 
-  it('gives a box three size rows, each marked with the answer that stands', () => {
+  it('writes what the gardener typed under its name rather than beside it', () => {
+    // The one answer on this screen written outside this repository, so nothing
+    // here can measure it against the row. `space-city.ts` holds the rule.
     const space = backBeds();
     const groups = containerScreen(space, containerOf(space, 'beds'), METRIC);
-    expect(group(groups, 'How big each one is').rows.map((row) => row.label)).toEqual([
+    expect(group(groups, CONTAINER).rows[2]).toEqual({
+      kind: 'name',
+      label: 'Name',
+      caption: 'two raised beds',
+    });
+  });
+
+  it('gives a box three size rows, each named and each stating the band that stands', () => {
+    const space = backBeds();
+    const groups = containerScreen(space, containerOf(space, 'beds'), METRIC);
+    const rows = group(groups, SIZE).rows;
+    expect(rows.map((row) => row.label)).toEqual(['Length', 'Width', 'Depth']);
+    expect(rows.map((row) => (row.kind === 'size' ? row.value : null))).toEqual([
       '1 m to 2 m',
       'Under 1 m',
       '30 cm to 60 cm',
@@ -106,16 +128,16 @@ describe('what is in a bed', () => {
   it('gives a container nobody measured one size row rather than three empty ones', () => {
     const space = backBeds();
     const groups = containerScreen(space, containerOf(space, 'bags'), METRIC);
-    const rows = group(groups, 'How big each one is').rows;
+    const rows = group(groups, SIZE).rows;
     expect(rows).toHaveLength(1);
     expect(rows[0]?.kind === 'size' ? rows[0].dimension : null).toBe('depth');
   });
 
   it('says nobody has been asked about the fill, rather than saying it needs filling', () => {
     const space = backBeds();
-    const row = group(containerScreen(space, containerOf(space, 'beds'), METRIC), 'What is in them')
-      .rows[0];
-    expect(row?.label).toBe('Not said yet');
+    const row = group(containerScreen(space, containerOf(space, 'beds'), METRIC), CONTENTS).rows[0];
+    expect(row?.label).toBe('Soil');
+    expect(row?.kind === 'filled' ? row.value : null).toBe('Not said yet');
     expect(row?.kind === 'filled' ? row.filled : 'missing').toBeNull();
   });
 
@@ -127,21 +149,34 @@ describe('what is in a bed', () => {
         already_filled: one.id === 'beds',
       })),
     });
-    const labels = filled.containers.map(
-      (one) => group(containerScreen(filled, one, METRIC), 'What is in them').rows[0]?.label,
-    );
-    expect(labels).toEqual(['Ready to plant', 'Needs filling']);
+    const values = filled.containers.map((one) => {
+      const row = group(containerScreen(filled, one, METRIC), CONTENTS).rows[0];
+      return row?.kind === 'filled' ? row.value : null;
+    });
+    expect(values).toEqual(['Ready to plant', 'Needs filling']);
   });
 
-  it('states what is growing rather than offering a second way to add a plant', () => {
+  it('counts what is growing rather than offering a second way to add a plant', () => {
     const space = backBeds();
-    const row = group(containerScreen(space, containerOf(space, 'beds'), METRIC), 'What is in them')
-      .rows[1];
-    expect(row).toEqual({
-      kind: 'stated',
-      label: 'Three plants',
-      caption: 'What is growing in them. You add and take out plants on the bed itself.',
-    });
+    const row = group(containerScreen(space, containerOf(space, 'beds'), METRIC), CONTENTS).rows[1];
+    expect(row).toEqual({ kind: 'stated', label: 'Plants', value: '3' });
+  });
+
+  it('says None of a container with nothing in it, rather than a bare nought', () => {
+    // A figure with no frame is worse than no figure: `0` beside `Plants` reads
+    // as a count nobody finished writing, and the word is the answer.
+    const space = backBeds();
+    const row = group(containerScreen(space, containerOf(space, 'bags'), METRIC), CONTENTS).rows[1];
+    expect(row?.kind === 'stated' ? row.value : null).toBe('None');
+  });
+
+  it('says on the resting row which way round the group currently stands', () => {
+    const space = backBeds();
+    const row = group(
+      containerScreen(space, containerOf(space, 'beds'), METRIC),
+      RESTING_AND_REMOVING,
+    ).rows[0];
+    expect(row).toEqual({ kind: 'resting', label: 'Resting', value: 'No' });
   });
 
   it('counts what goes with a container on the removing row', () => {
@@ -186,10 +221,11 @@ describe('what is in a bed', () => {
     expect(asked.answered.kind === 'list' ? asked.answered.standing : 'said').toBeNull();
   });
 
-  it('spells a count past the four the list stopped at, in one voice', () => {
-    // `countWord` spells one to nine and states the digits from ten, so a bed of
-    // seven reads the way a bed of three does rather than falling to a numeral
-    // at the old list's own ceiling.
+  it('states a count as digits at every size, so seven reads the way two does', () => {
+    // It spelled the figure and put a phrase after it until 6 September 2026, so
+    // a bed of fourteen pots read a digit beside a bed of three that read a
+    // word. The row is named `Quantity` and states what the panel behind it
+    // writes, which is one voice at every count.
     const SEVEN_BAGS = 7;
     const space = backBeds();
     const seven = {
@@ -198,12 +234,13 @@ describe('what is in a bed', () => {
         container.id === 'bags' ? { ...container, quantity: SEVEN_BAGS } : container,
       ),
     };
-    const rows = group(
-      containerScreen(seven, containerOf(seven, 'bags'), METRIC),
-      'What it is',
-    ).rows;
+    const rows = group(containerScreen(seven, containerOf(seven, 'bags'), METRIC), CONTAINER).rows;
 
-    expect(rows.find((row) => row.kind === 'count')?.label).toBe('Seven of them');
+    expect(rows.find((row) => row.kind === 'count')).toEqual({
+      kind: 'count',
+      label: 'Quantity',
+      value: '7',
+    });
   });
 
   it('refuses the last group in a bed, and says where to go instead', () => {
@@ -212,7 +249,7 @@ describe('what is in a bed', () => {
     if (container === undefined) throw new Error('A space with no containers.');
     const row = group(containerScreen(alone, container, METRIC), RESTING_AND_REMOVING).rows[1];
     expect(row?.kind === 'remove' ? row.canGo : true).toBe(false);
-    expect(row?.caption).toBe(
+    expect(row?.kind === 'remove' ? row.caption : null).toBe(
       'This is the only thing in this bed to plant in. Deleting the bed is how it goes.',
     );
   });
