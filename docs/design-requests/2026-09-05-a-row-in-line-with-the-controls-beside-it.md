@@ -74,6 +74,11 @@ The captain named the missing background as part of the cause and it is, but as 
 
 It did not change the row's vertical padding, its height, its chevron or its hairline.
 
+It did not move the city screen, which sits one press behind the same You tab and stated its figures at the account screen's own edge until this change.
+`apps/app/src/screens/place-screen.tsx` insets the whole of its content by 8, the city in the serif and the zone under it alike, and it holds no row at all.
+The heading inset is an alignment to a `PickRow`, so it belongs where rows stand: the account screen's facts are the quiet word over a list that holds one, and this screen's figures stand over nothing.
+Reading it there would use a constant outside the meaning its own name states, and would leave the next reader looking for the rows it lines up with.
+
 It did not move the divider over the plant list on the opened space, because that one is already in line with the names under it.
 `.index` draws a full-bleed list, where `.grouphd` is `margin: 16px 0 4px` and `.sp` is `padding: 12px 0`, so the heading and its rows are flush at the gutter and neither pays an inset across.
 The app draws it the same way, and `GardenRow` beneath it carries no horizontal padding either, so giving that divider the row heading's fourteen would have pushed it fourteen dp to the right of the names it labels.
@@ -97,6 +102,11 @@ The same question is open on the field, in `docs/design-requests/2026-09-05-a-fi
 It is drawn as four and the app now keeps it as four by paying the row's own boundary and then one spacing step less across.
 Four is `space.2xs`, the smallest step of the scale, so the app derives the heading's inset from the row's own rather than restating it.
 What is open is whether the card means that step or a figure that happens to equal it, because only the first survives a change to the row.
+
+**Whether the two screens behind the You tab should share one leading edge of their own.**
+The account screen and the city screen stated their facts at one edge until this change and state them at two now, because one of them holds a row and the other holds none.
+Neither is wrong about the list it draws, and the row's own relation cannot be said about a screen with no rows in it.
+If a shared leading edge for that tab is wanted, the honest form of it is a layout token of its own rather than the row heading's inset borrowed, and which of the two the system means is the card work's to settle.
 
 **Whether a group heading holds the screen gutter or holds four dp inside its own rows.**
 On the card it did both at once: a list inset 12 from the panel, a heading inset 8 inside that list and rows inset 12 inside it, so the heading landed on the 20dp gutter and its rows sat four dp inside the heading.
