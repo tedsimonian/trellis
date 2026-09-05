@@ -85,7 +85,7 @@ Nothing is ever scaled: both sides are captured at the same size, and two pictur
 
 **Every picture is taken on a fixed day at a fixed hour, and that is what makes a frozen picture worth anything.**
 `apps/app/src/use-clock.harness.ts` stands in for the app's clock under the harness flag: a surface that names a fixture garden reads that fixture's own instant, and every other surface reads `SEEDED_CLOCK`, a day inside the seeded season's own forecast.
-Nothing under the harness reads the wall clock, so the date at the head of the day, the jobs the season released, the weeks the diary counts and the month the shortlist names are the same whichever morning the shutter goes.
+Nothing under the harness reads the wall clock, so the date at the head of the day, the jobs the season released, the growing the diary says is left and the month the shortlist names are the same whichever morning the shutter goes.
 The two freshness bands are still photographed, because `notice-offline` and `notice-stale` ask for their band by name through `notice.harness.ts` rather than arriving at one.
 
 **Both pinned clocks are built from local calendar fields rather than written as a UTC instant, and that is what makes the picture the same on another box.**
