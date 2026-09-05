@@ -41,12 +41,18 @@ import { TextField } from '../ui/text-field';
  * write the gardener waits on; the card's own strings are ready for the day
  * there is one.
  *
- * **There is no `KeyboardAvoidingView`, and the card asks for one.** Its reason
- * is the platform split, and this product has one platform: iOS is deferred per
- * plan section 2.5, and on Android the window itself resizes, so the field
- * scrolls into view and the pinned control sits directly over the keyboard.
- * Adding the component for a platform that is not built would be untestable
- * here.
+ * **There is no `KeyboardAvoidingView`, and the card asks for one. That is a
+ * defect standing rather than a decision.** The reason recorded here was that
+ * on Android the window itself resizes, so the field scrolled into view and the
+ * pinned control sat over the keyboard, and that premise was measured false on
+ * 5 September 2026 while the removal screen's own typing step was being built:
+ * React Native 0.86.2 turns edge to edge on unconditionally on this app's
+ * target, and an edge-to-edge window is never resized for the keyboard however
+ * `adjustResize` is set. So the keyboard really does cover the control pinned
+ * under this field. `docs/design-requests/2026-08-24-taking-something-out.md`
+ * holds the measurement under "Two cards that are now wrong",
+ * `screens/removal-screen.tsx` is the shape the fix takes, and correcting this
+ * screen was outside what that change was asked for.
  */
 
 function createStyles(scheme: ColorScheme) {
