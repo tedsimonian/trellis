@@ -1,4 +1,6 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { color } from '@trellis/design-tokens';
+import { act, fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
+import { DeviceEventEmitter, StyleSheet } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,7 +15,7 @@ import {
   WORDS_BY_KIND,
 } from '../removal/copy';
 import type { Removal } from '../removal/ask';
-import { typedNameFor } from '../removal/typed-name';
+import { typedNameFor, type TypedName } from '../removal/typed-name';
 import { useRemoval } from '../removal/use-removal';
 import type { RemovalSteps } from '../removal/write';
 import { clearLandingNote, recordLandingNote, takeLandingNote } from '../sign-in/landing-note';
@@ -22,7 +24,7 @@ import { ThemeProvider } from '../theme';
 import { FAILURE_CARD_ID } from '../ui/statements';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
 
-import { RemovalScreen } from './removal-screen';
+import { RemovalScreen, TYPING_STEP_COLUMN_ID, TYPING_STEP_ID } from './removal-screen';
 
 /**
  * The one confirmation, driven the way a gardener drives it.
@@ -239,14 +241,129 @@ async function confirming(removal: Removal, steps: RemovalSteps = STEPS): Promis
   });
 }
 
-/** Presses one of the two controls by the words on it. */
+/**
+ * Presses one of the two controls by the words on it.
+ *
+ * By role rather than by text, because the words on the act control are also the
+ * words the field asks to be typed: the label over that field marks the phrase
+ * out as a run of its own, so from the moment the step is up the same sentence
+ * is on the glass twice and only one of the two is a control.
+ */
 async function press(label: string): Promise<void> {
   const user = userEvent.setup();
-  await user.press(screen.getByText(label));
+  await user.press(screen.getByRole('button', { name: label }));
 }
 
 /** What the account's own field is called, which is how it is found. */
 const TYPED = typedNameFor('account');
+
+/**
+ * Raises the step that takes the typed name, the way a gardener does.
+ *
+ * The captain's playtest of 5 September 2026 made the field a step of the act
+ * rather than a row of the screen, so every account case presses the act once to
+ * reach the field and once more to run it.
+ *
+ * @returns Nothing. The tree is read off `screen`.
+ */
+async function raiseTheTypingStep(): Promise<void> {
+  await press(WORDS_BY_KIND.account.act);
+}
+
+/** Whatever is drawn inside that step. */
+function typingStep(): ReturnType<typeof within> {
+  return within(screen.getByTestId(TYPING_STEP_ID));
+}
+
+/**
+ * The account's own field, which that caller always has.
+ *
+ * @returns What is asked for.
+ */
+function typedName(): TypedName {
+  if (TYPED === null) throw new Error('The account asks for a typed name.');
+  return TYPED;
+}
+
+/** A phone's own glass, as a frame for the step to be laid out in. */
+const PHONE_WIDTH = 360;
+const PHONE_HEIGHT = 800;
+
+/** Where the top of the keyboard lands, which is what it covers from. */
+const KEYBOARD_TOP = 540;
+
+/** What the keyboard therefore covers, which is what the step has to give up. */
+const KEYBOARD_COVERS = PHONE_HEIGHT - KEYBOARD_TOP;
+
+/**
+ * Lays the step out, so there is a frame for the keyboard to be measured against.
+ *
+ * `KeyboardAvoidingView` reads its own frame off a layout and answers nought
+ * until it has one, so a step that was never laid out cannot be shown lifting.
+ *
+ * @returns Nothing.
+ */
+async function layOutTheStep(): Promise<void> {
+  await act(async () => {
+    void fireEvent(screen.getByTestId(TYPING_STEP_COLUMN_ID), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: PHONE_WIDTH, height: PHONE_HEIGHT } },
+      persist: () => undefined,
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
+/**
+ * Says the keyboard came up, in the words the phone says it in.
+ *
+ * `keyboardDidShow` and `keyboardDidHide` are what React Native subscribes to on
+ * Android, which is the platform this suite runs on; on iOS it subscribes to
+ * `keyboardWillShow` and `keyboardWillHide` and reads the same frame through the
+ * same `_relativeKeyboardHeight`, so what differs there is when the lift starts
+ * rather than what it comes to.
+ *
+ * @param name - Which of the two the phone said.
+ * @returns Nothing.
+ */
+async function theKeyboard(name: 'keyboardDidShow' | 'keyboardDidHide'): Promise<void> {
+  await act(async () => {
+    DeviceEventEmitter.emit(name, {
+      duration: 0,
+      easing: 'keyboard',
+      endCoordinates: {
+        height: KEYBOARD_COVERS,
+        screenX: 0,
+        screenY: name === 'keyboardDidShow' ? KEYBOARD_TOP : PHONE_HEIGHT,
+        width: PHONE_WIDTH,
+      },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
+/**
+ * The phone's own back gesture, as the step answers it.
+ *
+ * Read off the rendered tree rather than driven through the platform, because
+ * that gesture reaches React Native's modal as `onRequestClose` and nothing
+ * under this runner raises one; what is asserted is that the step's own way out
+ * and that gesture are the same call.
+ *
+ * @returns Whatever the step gave the modal to answer it with.
+ */
+function theBackGesture(): () => void {
+  return screen.getByTestId(TYPING_STEP_ID).props['onRequestClose'] as () => void;
+}
+
+/** What the step is holding clear of the keyboard, in pixels. */
+function whatTheStepGaveUp(): number {
+  const style = StyleSheet.flatten(screen.getByTestId(TYPING_STEP_COLUMN_ID).props['style']) as {
+    readonly paddingBottom?: number;
+  };
+  return style.paddingBottom ?? 0;
+}
 
 /** Types into that field, the way a gardener does. */
 async function typeIntoTheField(value: string): Promise<void> {
@@ -322,6 +439,7 @@ describe('going through with it', () => {
 
   it('takes the account and the sign-in, then ends the session and lets this handset go', async () => {
     await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
     await typeTheWords();
 
     await press(WORDS_BY_KIND.account.act);
@@ -344,6 +462,7 @@ describe('a deletion the engine could not finish', () => {
     // after the session ends is a sentence nobody reads.
     refuseIdentity = 'The platform kept it.';
     await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
     await typeTheWords();
 
     await press(WORDS_BY_KIND.account.act);
@@ -358,6 +477,7 @@ describe('a deletion the engine could not finish', () => {
     // nobody. There is no failure card and the screen closes.
     refuseIdentity = 'The platform kept it.';
     await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
     await typeTheWords();
 
     await press(WORDS_BY_KIND.account.act);
@@ -412,8 +532,9 @@ describe('a sign-out that never answers', () => {
       },
     );
     const user = gardener();
+    await user.press(screen.getByRole('button', { name: WORDS_BY_KIND.account.act }));
     await user.type(screen.getByLabelText(TYPED.label), TYPED.phrase);
-    await user.press(screen.getByText(WORDS_BY_KIND.account.act));
+    await user.press(screen.getByRole('button', { name: WORDS_BY_KIND.account.act }));
   }
 
   /** Lets the whole budget go by with the sign-out still saying nothing. */
@@ -471,6 +592,7 @@ describe('a sentence left over from an act nobody read', () => {
 
     refuseIdentity = 'The platform kept it.';
     await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
     await typeTheWords();
 
     await press(WORDS_BY_KIND.account.act);
@@ -528,24 +650,57 @@ describe('the account confirmation', () => {
 });
 
 describe('typing the act back before the account goes', () => {
-  it('draws the field, naming the words on the control under it', async () => {
-    // The captain's own instruction of 3 September 2026, read off the rendered
-    // screen: a field, the words to put in it, and a control that waits.
+  it('draws no field until the act is pressed, and then draws it in a step of its own', async () => {
+    // The captain's playtest of 5 September 2026: "Instead let it be a modal
+    // that pops up when they click delete my account." So the field is not on
+    // the screen the row opens, and pressing the act is what raises it.
     await confirming({ kind: 'account' });
+    expect(screen.queryByLabelText(typedName().label)).toBeNull();
+    expect(screen.queryByTestId(TYPING_STEP_ID)).toBeNull();
 
-    expect(TYPED).not.toBeNull();
-    expect(screen.getByLabelText(TYPED?.label ?? '')).toBeTruthy();
-    expect(screen.getByText(TYPED?.label ?? '')).toBeTruthy();
+    await raiseTheTypingStep();
+
+    expect(typingStep().getByLabelText(typedName().label)).toBeTruthy();
+    expect(typingStep().getByText(typedName().label)).toBeTruthy();
+  });
+
+  it('marks the words to type out of the sentence asking for them, in ink and not weight', async () => {
+    // The captain's other finding of the same day: the words "blend in with the
+    // background in dark mode". The whole sentence is still the field's name, and
+    // the phrase inside it is a run of its own so it can be inked apart from the
+    // words around it. Ink and never weight is the captain's own decision of
+    // 24 August 2026 about the figures table, said about a sentence rather than
+    // about a row: the scale publishes no semibold body step to reach for.
+    await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
+
+    const label = typingStep().getByText(typedName().label);
+    const phrase = within(label).getByText(typedName().phrase);
+    const marked = StyleSheet.flatten(phrase.props['style']) as {
+      readonly color?: string;
+      readonly fontSize?: number;
+      readonly fontWeight?: string;
+    };
+
+    const around = StyleSheet.flatten(label.props['style']) as { readonly color?: string };
+
+    expect(around.color).toBe(color('text.secondary', 'light'));
+    expect(marked.color).toBe(color('text.primary', 'light'));
+    // The whole of what the run carries. A weight or a step here would be the
+    // second hierarchy the system does not publish.
+    expect(marked.fontWeight).toBeUndefined();
+    expect(marked.fontSize).toBeUndefined();
   });
 
   it.each([
     ['a garden space', { kind: 'space', spaceId: SPACE_ID }],
     ['a container', { kind: 'container', spaceId: SPACE_ID, containerId: 'back-raised-bed' }],
     ['a plant', { kind: 'planting', spaceId: SPACE_ID, plantingId: 'planting-basil' }],
-  ] as const)('draws no field on %s, and leaves its act live', async (_name, removal) => {
+  ] as const)('raises no step on %s, and leaves its act live', async (_name, removal) => {
     await confirming(removal);
 
-    expect(screen.queryByLabelText(TYPED?.label ?? '')).toBeNull();
+    expect(screen.queryByLabelText(typedName().label)).toBeNull();
+    expect(screen.queryByTestId(TYPING_STEP_ID)).toBeNull();
     // The other half of the same claim: a caller with no field is not one whose
     // act is shut for want of an answer nobody can give.
     expect(screen.getByRole('button', { name: WORDS_BY_KIND[removal.kind].act })).toBeEnabled();
@@ -553,34 +708,38 @@ describe('typing the act back before the account goes', () => {
 
   it('holds the act shut until the words match, and takes nothing while it is shut', async () => {
     await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
 
     // Drawn shut, which is what a gardener reads.
-    expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeDisabled();
+    expect(typingStep().getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeDisabled();
 
     // And refused, which is what makes it a property of the removal rather than
     // of the control: pressing it with the field empty says nothing to the
-    // account and leaves the screen exactly where it was.
+    // account and leaves the step exactly where it was.
     await press(WORDS_BY_KIND.account.act);
     expect(told).toStrictEqual([]);
     expect(closed).toBe(false);
+    expect(screen.getByTestId(TYPING_STEP_ID)).toBeTruthy();
   });
 
   it('will not take a partial answer, however close it is', async () => {
     await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
 
     await typeIntoTheField('Delete my');
 
-    expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeDisabled();
+    expect(typingStep().getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeDisabled();
     await press(WORDS_BY_KIND.account.act);
     expect(told).toStrictEqual([]);
   });
 
   it('opens the act once the words are there', async () => {
     await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
 
     await typeTheWords();
 
-    expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeEnabled();
+    expect(typingStep().getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeEnabled();
     await press(WORDS_BY_KIND.account.act);
     expect(told).toStrictEqual(['purge', 'identity', 'sign out']);
   });
@@ -589,10 +748,11 @@ describe('typing the act back before the account goes', () => {
     // The captain named this one: failing a gardener for what the keyboard did
     // is a trap rather than a safeguard.
     await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
 
     await typeIntoTheField('DELETE MY ACCOUNT ');
 
-    expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeEnabled();
+    expect(typingStep().getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeEnabled();
   });
 
   it('leaves the way back live the whole time, so nobody is held on the screen', async () => {
@@ -605,5 +765,115 @@ describe('typing the act back before the account goes', () => {
 
     expect(told).toStrictEqual([]);
     expect(closed).toBe(true);
+  });
+});
+
+describe('the step that takes the typed name', () => {
+  it('offers one way out and no other, so nothing dismisses it by accident', async () => {
+    // `component-naming.html` refuses a sheet for a screen carrying a field: "a
+    // scrim over a half-typed name is not a way out, it is a way to lose it."
+    // This step draws no scrim at all, so what is on it is the whole of what can
+    // end it, and that is the act and the way back.
+    await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
+
+    expect(typingStep().getAllByRole('button')).toHaveLength(2);
+    expect(typingStep().getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeTruthy();
+    expect(typingStep().getByRole('button', { name: WORDS_BY_KIND.account.wayBack })).toBeTruthy();
+  });
+
+  it('leaves one act control and one way back on the glass, never two', async () => {
+    // The step carries the pair while it is up and the screen behind it gives
+    // them up, so a screen reader walks one pair and a gardener reads one.
+    await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
+
+    expect(screen.getAllByRole('button', { name: WORDS_BY_KIND.account.act })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: WORDS_BY_KIND.account.wayBack })).toHaveLength(1);
+  });
+
+  it("answers the phone's own back gesture exactly as the way back does", async () => {
+    // React Native routes the Android back button on a modal to
+    // `onRequestClose`, so this is that gesture rather than a stand-in for it,
+    // and a half-typed name is not a reason to be held on the screen.
+    await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
+    await typeIntoTheField('Delete my');
+
+    await act(async () => {
+      theBackGesture()();
+      await Promise.resolve();
+    });
+
+    expect(told).toStrictEqual([]);
+    expect(closed).toBe(true);
+  });
+
+  it('refuses that gesture while the write is in the air', async () => {
+    // The one control in the product where a press mid-act would be answering a
+    // question that has already been sent, said about the gesture as well.
+    await confirming(
+      { kind: 'account' },
+      { ...STEPS, purgeAccount: () => new Promise(() => undefined) },
+    );
+    await raiseTheTypingStep();
+    await typeTheWords();
+    await press(WORDS_BY_KIND.account.act);
+
+    await act(async () => {
+      theBackGesture()();
+      await Promise.resolve();
+    });
+
+    expect(closed).toBe(false);
+  });
+
+  it('holds the controls clear of the keyboard, and gives the room back after it', async () => {
+    // The captain's finding was that the keyboard covered the field. The step
+    // answers it twice over: the question and the field are at the top of it, so
+    // a keyboard can never reach them, and the column gives up exactly what the
+    // keyboard covers, so the controls under them stay on the glass rather than
+    // going behind it.
+    await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
+    await layOutTheStep();
+    expect(whatTheStepGaveUp()).toBe(0);
+
+    await theKeyboard('keyboardDidShow');
+
+    expect(whatTheStepGaveUp()).toBe(KEYBOARD_COVERS);
+
+    await theKeyboard('keyboardDidHide');
+
+    expect(whatTheStepGaveUp()).toBe(0);
+  });
+
+  it('keeps the field and both controls on the step while the keyboard is up', async () => {
+    await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
+    await layOutTheStep();
+
+    await theKeyboard('keyboardDidShow');
+
+    expect(typingStep().getByLabelText(typedName().label)).toBeTruthy();
+    expect(typingStep().getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeTruthy();
+    expect(typingStep().getByRole('button', { name: WORDS_BY_KIND.account.wayBack })).toBeTruthy();
+
+    await theKeyboard('keyboardDidHide');
+  });
+
+  it('says what could not be done on the step, over the control that is the retry', async () => {
+    refuse = 'permission denied';
+    await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
+    await typeTheWords();
+
+    await press(WORDS_BY_KIND.account.act);
+
+    expect(typingStep().getByTestId(FAILURE_CARD_ID)).toBeTruthy();
+    expect(closed).toBe(false);
+    // And the words stay in the field, because retyping an account deletion to
+    // retry would be the product punishing a gardener for being out of signal.
+    expect(typingStep().getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeEnabled();
   });
 });

@@ -109,3 +109,127 @@ What has not changed is the reason it opens no book: that screen states what the
 A diary entry filed against a space that has been deleted keeps its entry and loses its place line.
 `DiaryEntry.place` is already `string | null` and `placeOf` reads the space out of the garden, so an entry whose space is gone simply draws no line under its headline.
 That is the honest drawing and it is what makes `Your diary keeps everything that happened there.` true rather than nearly true, but the design system has not been asked whether a place line should say something instead.
+
+## A step of its own, which the system publishes no surface for
+
+Added 5 September 2026, after the captain playtested the confirmation the typed name had just been built into.
+
+Two findings, both on this one surface:
+
+> The delete my account input is hard to read when the keyboard is up, as the keyboard overlays on top of it.
+> Instead let it be a modal that pops up when they click delete my account.
+
+> The delete my account text is hard to realise that's what you have to type in, because it blends in with the background in dark mode.
+> Look at how other apps professionally do it and do the contrast and hierarchy, and apply that as well.
+
+So the field is no longer a row of the confirmation.
+Pressing the act control raises a step that carries the ask, the field and the same two answers, and the screen behind it draws neither of them while that step is up.
+
+### The surface, and why it is not a sheet
+
+The system publishes Canvas, Card and Sheet, and this is none of them.
+
+**A sheet is refused by name.**
+`component-naming.html` already argues it, about a field that holds far less than this one does: "a sheet in this system is dismissed by its scrim, and a scrim over a half-typed name is not a way out, it is a way to lose it".
+The field on this step is the guard on the one act in the product that really deletes anything, so the reasoning holds word for word and the stakes are higher.
+
+So the step is the action-moment frame raised one step deeper: a full-bleed opaque surface on the canvas, painted in `bg.canvas`, with **no scrim at all**.
+Nothing is drawn behind it and nothing behind it can be pressed, which is what a scrim exists to say, so there is nothing left for one to do.
+
+**It offers one way out and no other.**
+The way back is the same `ChoiceButton` the confirmation already draws, carrying the caller's own `wayBack` words, and the phone's own back gesture answers exactly as that control does: it keeps the account, it refuses while the write is in the air, and it is the only other thing that can close the step.
+Nothing dismisses it by accident while somebody is typing.
+
+**One pair of answers in the whole confirmation.**
+The screen behind the step keeps the ask and the ruled block saying what the act costs, and draws no foot while the step is up, so the act and the way back are on the glass once rather than twice and the accessibility tree holds one of each.
+No new copy was needed for any of it: the step says what the confirmation already says.
+
+**The named convention is Material Design's full-screen dialog**, which is what that system publishes for a dialog that requires text entry on a phone, for the reason the captain met: a dialog that floats over the middle of the screen is a dialog a keyboard covers.
+It is also the shape GitHub, Vercel and Stripe each take for the same act on a phone.
+
+### The shape inside it
+
+The naming card's own arrangement, which is the card that already answered the keyboard question for a field of this kind: the question at the top, the field under it, and the controls pinned at the foot.
+`component-naming.html` states the reason and it is the captain's finding in the card's own words: "a keyboard takes the bottom half the moment the field is touched, and a question centred in the whole screen is a question centred behind a keyboard".
+
+The confirmation's own screen keeps its centred block, because no field stands on it any more.
+
+### Holding the foot clear of the keyboard, and what was measured
+
+The step lifts its own foot by however much the keyboard covers, so the field and both controls stay on the glass with the keyboard up.
+
+**That is measured rather than asserted.**
+The step's column is laid out 800 tall, the keyboard is raised with its top edge at 540, and the column gives up exactly 260 and takes it back to 0 when the keyboard goes.
+The field, the act control and the way back are all still on the step while it is up.
+`apps/app/src/screens/removal-screen.test.tsx` holds it.
+
+**Both platforms' behaviour is the same reading taken at two moments.**
+Android emits `keyboardDidShow` and `keyboardDidHide`, which is what the suite drives, and iOS subscribes to `keyboardWillShow` and `keyboardWillHide`; both read the same keyboard frame through the same arithmetic, so what differs is when the lift starts rather than what it comes to.
+
+**Why the lift is needed at all is a finding about the platform rather than about this screen**, and it is written up under "Two cards that are now wrong" below.
+
+## Marking the phrase out of the sentence asking for it
+
+The label over the field is `Type Delete my account to be sure`, and until now every word of it was one ink at one weight, so the phrase a gardener has to type was indistinguishable from the instruction around it.
+
+**The mark is ink and never weight**, which is the captain's decision of 24 August 2026 about the figures table, said about a sentence rather than about a row.
+Its reason carries over exactly: the scale publishes no semibold body step, so marking by weight would mean drawing the phrase at a heading step and larger than the words it sits inside.
+So the instruction stays `text.secondary`, the phrase alone takes `text.primary`, and `titleSmall` carries both, which keeps the weight and the size one throughout.
+
+**The runs are derived rather than written.**
+`typedNameFor` builds the label around the phrase, so splitting it back into the words before, the phrase, and the words after invents nothing and changes no word the gardener types.
+
+**The whole sentence is still the field's accessibility name**, so the marking is seen and never heard, and a screen reader reads one label rather than three fragments.
+
+**The named convention is GitHub's delete-repository dialog**, which marks the phrase inside the sentence asking for it rather than putting it on a line of its own.
+Vercel's project-deletion dialog and Stripe's account-closure dialog draw the same shape.
+
+### The contrast, measured in both palettes
+
+Held to the design system's own published floor rather than to a general standard.
+`packages/design-tokens/src/generated/sunlight-results.json` publishes `model.floors.body` as 7:1 unveiled, which is WCAG 2.2 AAA for body text, plus a sunlight-veiled floor of 2.6 measured at each palette's own gate case, which is overcast in light and open shade in dark.
+
+| Run                               | Against     | Light       | Light, veiled | Dark        | Dark, veiled |
+| --------------------------------- | ----------- | ----------- | ------------- | ----------- | ------------ |
+| The phrase, `text.primary`        | `bg.canvas` | **15.79:1** | 3.37          | **15.23:1** | 6.44         |
+| The instruction, `text.secondary` | `bg.canvas` | 7.39:1      | 2.85          | 8.96:1      | 4.04         |
+
+Both runs clear the body floor in both palettes, unveiled and veiled.
+
+**So the defect the captain met was hierarchy rather than a contrast failure against the background**, and the two are worth keeping apart: the instruction already cleared the floor in dark before this change, and the phrase inside it still read as part of it.
+
+### One finding for the system, which this change does not close
+
+The separation between the two inks is not the same in the two palettes.
+
+| The phrase against the instruction | Ratio      |
+| ---------------------------------- | ---------- |
+| Light, `#191715` on `#524D46`      | **2.14:1** |
+| Dark, `#f1eadf` on `#bdb5a9`       | **1.70:1** |
+
+The ink ramp gives measurably less separation in dark than in light, so a mark made by ink alone is a fainter mark in the dark palette, everywhere in the product rather than only here.
+That is the measurement behind the captain's own words, "it blends in with the background in dark mode".
+
+Nothing is invented here to answer it, because the answer would be a token.
+What the step does instead is carry the rest of the hierarchy with position: the phrase and the field are alone on a surface of their own, which is what a full-screen dialog is for.
+
+## Two cards that are now wrong
+
+Named rather than corrected, because every write to the design project is firstmate's.
+
+**`component-confirm-destructive.html`**, the sentence: "no bar, no back control, no status line, no countdown and no typed name".
+The typed name half was already staged on 3 September 2026 and is superseded again rather than merely contradicted: the field has now left this screen entirely, and the card draws nothing at all for the step that carries it.
+What the card is being asked to settle is the step as a surface, the shape inside it, whether the screen behind it keeps its own foot, and how the phrase is marked in the label.
+
+**`component-naming.html`**, and `apps/app/src/screens/naming-screen.tsx` with it.
+Both carry this premise: "on Android the window itself resizes, so the field scrolls into view and the pinned control sits directly over the keyboard".
+It is false on the version this app ships.
+
+React Native 0.86.2 turns edge-to-edge on unconditionally where the app targets SDK 35 or later and the device runs Android 16 or later: `WindowUtil.kt` sets its own feature flag on that pair of conditions and then calls `enableEdgeToEdge()` on the activity's window.
+An edge-to-edge window is not resized for the keyboard, so `adjustResize` is inert on it however the manifest is written.
+A modal is in the same position rather than a way out of it: `ReactModalHostView.kt` does set `SOFT_INPUT_ADJUST_RESIZE` on the dialog's own window, and then enables edge-to-edge on that window too, because both of its translucency getters read the same feature flag.
+
+So the keyboard really does cover a pinned control, which is exactly what the captain met, and it is the platform rather than this screen.
+
+**The naming screen still has the defect and is deliberately not corrected here**, because it is a different surface and outside what was asked for.
+It is a finding to act on rather than a note: its own docblock records the false premise as the reason it draws no keyboard handling, so the reasoning has to move with the fix.

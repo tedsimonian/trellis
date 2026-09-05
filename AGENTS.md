@@ -1316,6 +1316,19 @@ The phrase is `WORDS_BY_KIND.account.act` read back rather than a second copy of
 **It is a refusal and not only a drawing**: `useRemoval` will not run the act while the words do not match, so a surface that came to draw the control differently could not reach the deletion, and the shut `ChoiceButton` is the drawing of that refusal.
 Nothing was invented for it: the field is `component-inputs.html`'s own and the act stays the choice control the confirmation already draws, because the token set names no destructive colour role.
 
+**That field is a step of its own from 5 September 2026, and the screen behind it draws no answers while it is up.**
+The captain playtested it and found two things: the keyboard covered the field, and the phrase to type blended into the sentence asking for it in the dark palette.
+So pressing the act control raises the step rather than running the act, which is `RemovalHandle.begin` deciding between the two, and the step carries the ask, the field and the same pair of answers, while `RemovalScreen` gates its own foot off, so nothing is on the glass or in the accessibility tree twice.
+**It is a modal and never a sheet**, on `component-naming.html`'s own reasoning that "a scrim over a half-typed name is not a way out, it is a way to lose it", which holds harder here because this field is the guard on the one irreversible act in the product.
+So it draws no scrim at all, it offers one way out, and the phone's own back gesture answers exactly as that control does through `onRequestClose`, refusing while the write is in the air.
+Material Design's full-screen dialog is the named convention, and the shape inside it is the naming card's: the question at the top, the field under it, the controls pinned at the bottom, with a `KeyboardAvoidingView` lifting them clear.
+**Why that lift is needed at all is the platform rather than this screen**, and it makes `naming-screen.tsx`'s own recorded premise false: React Native 0.86.2 enables edge to edge unconditionally where the app targets SDK 35 or later on Android 16 or later, an edge-to-edge window is never resized for the keyboard however `adjustResize` is set, and `ReactModalHostView` enables it on the dialog window too, so a modal is in the same position rather than a way out of it.
+That screen still has the defect and is deliberately not corrected here.
+**The phrase is marked out of its label in ink and never weight**, which is the figures table's own rule of 24 August 2026 said about a sentence: the instruction stays `text.secondary`, the phrase takes `text.primary`, and `titleSmall` carries both, so the weight and the size are one throughout and the whole sentence is still the field's accessibility name.
+`apps/app/src/removal/typed-label.ts` derives the runs off the label the phrase was built into, so no word changes.
+Both inks clear the design system's own body floor of 7:1 against the canvas in both palettes; what does not is the separation between them, at 2.14:1 in light and 1.70:1 in dark, which is the measurement behind the captain's finding and is a question for the system rather than something this screen can answer.
+`docs/design-requests/2026-08-24-taking-something-out.md` stages every departure and names the two cards that are now wrong.
+
 **The daily message is answered on its own screen, and both answers live on the account.**
 `screens-daily-message.html` governs it, `apps/app/src/screens/daily-message-screen.tsx` draws it, and `apps/app/src/you/copy.ts` holds every word.
 Two answers and no toggle: a two-answer choice control for the state, and one row stating the hour that stands, which opens the sheet `apps/app/src/ui/hour-picker.tsx` draws.

@@ -66,6 +66,29 @@ export interface RemovalHandle {
   /** What typing into that field does. */
   readonly type: (next: string) => void;
   /**
+   * Whether the typing step is up.
+   *
+   * The captain playtested the confirmation on 5 September 2026 and asked for
+   * the field to be raised rather than drawn under the ask: "Instead let it be a
+   * modal that pops up when they click delete my account." So the field is a
+   * step of the act rather than a row of the screen, and this is the whole of
+   * what says whether that step is standing.
+   *
+   * False for ever on the three callers that ask for no typed name, which act
+   * on the first press exactly as they always have.
+   */
+  readonly typing: boolean;
+  /**
+   * What the act control on the screen does.
+   *
+   * **The branch is here rather than on the screen**, because which of the two
+   * things a press does is a fact about the caller: a removal that asks for a
+   * typed name raises the step that takes it, and one that does not runs the
+   * act. So the screen draws one control with one handler and holds no rule
+   * about which callers type.
+   */
+  readonly begin: () => void;
+  /**
    * Whether the act may run at all.
    *
    * **It is a property of the removal rather than a drawing of one**, which is
@@ -156,6 +179,7 @@ export function useRemoval(
   const { units } = useAccount();
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [typing, setTyping] = useState(false);
   const today = deviceDateOf(clock);
   const log = record.log;
 
@@ -204,6 +228,19 @@ export function useRemoval(
     reading: log === null,
     typed: typed.value,
     type: typed.type,
+    typing,
+    // The one press that means two things, and the caller decides which. It is
+    // never a second door onto the act: a caller that asks for a typed name
+    // reaches `run` only through `act`, which refuses while the words do not
+    // match.
+    begin: () => {
+      if (working || ask === null) return;
+      if (ask.typedName === null) {
+        void run();
+        return;
+      }
+      setTyping(true);
+    },
     armed,
     // Refused rather than merely drawn shut, so a surface that came to draw the
     // control differently could not reach the act with the field unanswered, or

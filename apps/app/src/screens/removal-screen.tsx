@@ -1,10 +1,20 @@
 import { color, tokens, type ColorScheme } from '@trellis/design-tokens';
 import { useEffect } from 'react';
-import { BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  BackHandler,
+  KeyboardAvoidingView,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { ALREADY_GONE, BACK_TO_YOUR_GARDEN, NOTHING_TO_TAKE_OUT } from '../removal/copy';
+import { typedNameRuns } from '../removal/typed-label';
+import type { TypedName } from '../removal/typed-name';
 import type { RemovalHandle } from '../removal/use-removal';
-import { textStyle, useThemed } from '../theme';
+import { textStyle, useScheme, useThemed } from '../theme';
 import { ContentBlock } from '../ui/block';
 import { ChoiceButton } from '../ui/controls';
 import { FiguresTable } from '../ui/figures-table';
@@ -53,6 +63,12 @@ import { TextField } from '../ui/text-field';
  * it already was, drawn shut until the words match, because the token set names
  * no destructive colour and inventing one here would be inventing a role.
  *
+ * **That field is a step of its own now**, on the captain's playtest of
+ * 5 September 2026: "The delete my account input is hard to read when the
+ * keyboard is up, as the keyboard overlays on top of it. Instead let it be a
+ * modal that pops up when they click delete my account." `TypingStep` below is
+ * that step and holds the whole of why it is shaped the way it is.
+ *
  * **The act sits above the way back**, and the two reasons agree: every foot in
  * this product reads top down as the thing the screen is for and then the way
  * out of it, and the lower control is the one a thumb reaches without looking,
@@ -85,8 +101,19 @@ function createStyles(scheme: ColorScheme) {
     goes: {
       marginTop: tokens.space.md,
     },
+    // The typing step's own question and the field under it, at the top of the
+    // step rather than centred in it. `component-naming.html` is where that
+    // comes from and says why: "a keyboard takes the bottom half the moment the
+    // field is touched, and a question centred in the whole screen is a question
+    // centred behind a keyboard."
+    head: {
+      paddingHorizontal: tokens.layout.screenGutter,
+      paddingVertical: tokens.space.lg,
+    },
     // The ask and the block under it, centred in whatever the foot leaves. The
-    // card's `flex:1 1 auto; justify-content:center; padding:24px 0`.
+    // card's `flex:1 1 auto; justify-content:center; padding:24px 0`. It stays
+    // centred because no field stands on this screen any more, so there is
+    // nothing here a keyboard can ever cover.
     middle: {
       flex: 1,
       justifyContent: 'center',
@@ -110,6 +137,11 @@ function createStyles(scheme: ColorScheme) {
     scroll: {
       flexGrow: 1,
     },
+    // The field sits `space.md` under the question, which is the gap the naming
+    // card draws between the question and the field it takes.
+    typed: {
+      marginTop: tokens.space.md,
+    },
     // The card that says the thing is already gone, centred on the canvas rather
     // than pinned to a foot, for the reason `GardenOutOfReachScreen` centres its
     // own: there is one thing on the screen and nothing above it to be the
@@ -127,6 +159,32 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 
 /** What the surface is called on the rendered tree. */
 const REMOVAL_SCREEN_ID = 'removal-screen';
+
+/**
+ * What the step that takes the typed name is called on the rendered tree.
+ *
+ * It names the modal itself rather than the column inside it, so what a test
+ * reads is the surface's own way out as well as everything drawn on it.
+ */
+export const TYPING_STEP_ID = 'removal-typing-step';
+
+/**
+ * What the column inside that step is called on the rendered tree.
+ *
+ * Named apart from the step itself because it is the half a keyboard acts on:
+ * the modal is the surface and this is the column whose foot is lifted clear.
+ */
+export const TYPING_STEP_COLUMN_ID = 'removal-typing-step-column';
+
+/**
+ * How the step lifts its own foot clear of the keyboard.
+ *
+ * `padding` rather than `height` or `position`: the step is a column with a
+ * pinned foot, and the honest description of what the keyboard costs it is room
+ * under that foot. `height` would shrink the whole column including the question
+ * at the top of it, and `position` moves the column off its own frame.
+ */
+const KEYBOARD_BEHAVIOUR = 'padding' as const;
 
 /**
  * What the keyboard's own go key does, which is put the keyboard away.
@@ -165,6 +223,135 @@ function useHardwareBack(keep: () => void): void {
 }
 
 /**
+ * The step that takes the typed name, raised by the act control under the ask.
+ *
+ * **It is a real modal and not a sheet, and the difference is how it is left.**
+ * `component-naming.html` refuses a sheet for a screen carrying a field in as
+ * many words: "a sheet in this system is dismissed by its scrim, and a scrim
+ * over a half-typed name is not a way out, it is a way to lose it." That
+ * reasoning holds here word for word and the stakes are higher, because this
+ * field is the guard on the one act in the product that cannot be undone. So
+ * `SheetSurface` is not used, and this draws no scrim at all: the step is opaque
+ * and full bleed, which is the action moment's own frame raised one step deeper,
+ * and there is therefore nothing behind it to tap by mistake.
+ *
+ * **It leaves by one control, and the phone's own back gesture is that control.**
+ * `onRequestClose` is the way back rather than a dismissal of its own, so the
+ * gesture answers exactly as *Keep my account* does and refuses just as it does
+ * while the write is in the air. There is one pair of answers in this whole
+ * confirmation rather than two: the step carries the ask, the act and the way
+ * back, and the screen behind it keeps the block that says what the act costs.
+ *
+ * **The question is at the top and the controls are pinned under it**, which is
+ * the naming card's own shape and the whole answer to the captain's finding: a
+ * keyboard takes the bottom half of the glass, so a field centred in the screen
+ * is a field behind a keyboard.
+ *
+ * **The keyboard is answered on both platforms rather than on one.** The naming
+ * screen records that it needs no `KeyboardAvoidingView` "because on Android the
+ * window itself resizes", and that premise no longer holds: `updateEdgeToEdgeFeatureFlag`
+ * in React Native 0.86.2 turns edge-to-edge on unconditionally where the device
+ * is Android 16 or later, this app targets Android 16, and a window that is
+ * edge-to-edge is not resized for the keyboard however `adjustResize` is set.
+ * `ReactModalHostView` sets `SOFT_INPUT_ADJUST_RESIZE` on this step's own dialog
+ * window and then enables edge-to-edge on it as well, so the step is in the same
+ * position as the activity. So the component is here, and where a window really
+ * does resize it costs nothing: `_relativeKeyboardHeight` is
+ * `Math.max(frame.y + frame.height - keyboardY, 0)`, and a frame that has
+ * already been shortened by the resize answers nought.
+ *
+ * @param props.removal - The screen's own state, from `useRemoval`.
+ * @param props.typedName - What this caller asks to be typed.
+ * @returns The step.
+ */
+function TypingStep({
+  removal,
+  typedName,
+}: {
+  readonly removal: RemovalHandle;
+  readonly typedName: TypedName;
+}): React.JSX.Element | null {
+  const styles = useThemed(THEMES);
+  const scheme = useScheme();
+  const headPadding = useHeadPadding();
+  const footPadding = useFootPadding(tokens.space.md);
+  const { ask } = removal;
+  if (ask === null) return null;
+  return (
+    <Modal
+      animationType="slide"
+      // The ground the step slides in on. React Native's own modal container is
+      // `white` whatever palette is drawn, and it is what shows for the length
+      // of that slide, so the dark palette would open on a white card and settle
+      // into the canvas. This is the same canvas the column over it paints.
+      backdropColor={color('bg.canvas', scheme)}
+      onRequestClose={removal.keep}
+      testID={TYPING_STEP_ID}
+      visible
+    >
+      <KeyboardAvoidingView
+        behavior={KEYBOARD_BEHAVIOUR}
+        style={[styles.page, { paddingTop: headPadding }]}
+        testID={TYPING_STEP_COLUMN_ID}
+      >
+        <ContentBlock style={styles.block}>
+          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+            <View style={styles.head}>
+              <Text style={styles.question}>{ask.ask}</Text>
+              {/* No cap and no counter: a cap would take the trailing space a
+                  keyboard leaves after a completed word, which is exactly the
+                  keystroke `typedNameMatches` forgives. The keyboard's own key
+                  says Done and does nothing but put the keyboard away, because
+                  the captain asked for the words and then a press on the
+                  confirming control, and a return key that deleted the account
+                  would be a second door onto the most destructive act there is.
+
+                  The label is marked out rather than said twice: the phrase is
+                  inked `text.primary` inside an instruction in `text.secondary`,
+                  which is the system's own ink-not-weight hierarchy, and the
+                  whole sentence is still the field's name for a screen reader.
+                  See `removal/typed-label.ts`. */}
+              <View style={styles.typed}>
+                <TextField
+                  label={typedName.label}
+                  labelParts={typedNameRuns(typedName)}
+                  onChange={removal.type}
+                  onSubmit={dismissesTheKeyboard}
+                  returnKeyType="done"
+                  value={removal.typed}
+                />
+              </View>
+            </View>
+          </ScrollView>
+          <View style={[styles.foot, { paddingBottom: footPadding }]}>
+            {/* Above the controls and never under them, because the upper
+                control is the retry the message offers. */}
+            {removal.failed ? (
+              <FailureCard heading={ask.failure.heading} sentence={ask.failure.sentence} />
+            ) : null}
+            {/* Shut until the words match, which is `component-controls.html`'s
+                own drawing of a control the gardener could open: `bg.sunken`
+                under `text.disabled`, and the reason it is shut is the label on
+                the field above it. It stays this control rather than becoming a
+                destructive one because the palette names no such role. */}
+            <ChoiceButton
+              disabled={!removal.armed}
+              label={removal.working ? ask.working : ask.act}
+              onPress={removal.act}
+              working={removal.working}
+            />
+            {/* Drawn shut while the write is in the air rather than left live.
+                It is the one control in the product where a press mid-act would
+                be answering a question that has already been sent. */}
+            <ChoiceButton disabled={removal.working} label={ask.wayBack} onPress={removal.keep} />
+          </View>
+        </ContentBlock>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+/**
  * The confirmation.
  *
  * @param props.removal - The screen's own state, from `useRemoval`.
@@ -199,6 +386,10 @@ export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }):
     );
   }
 
+  // The step is raised over this screen rather than beside it, so the two act
+  // controls are never both on the glass. This one is drawn all the same, since
+  // the step slides up over it and an empty canvas behind that slide would be a
+  // screen going away rather than one being interrupted.
   return (
     <View style={[styles.page, { paddingTop: headPadding }]} testID={REMOVAL_SCREEN_ID}>
       <ContentBlock style={styles.block}>
@@ -217,56 +408,42 @@ export function RemovalScreen({ removal }: { readonly removal: RemovalHandle }):
               </RuledCard>
             </View>
           </View>
-          <View style={[styles.foot, { paddingBottom: footPadding }]}>
-            {/* The second lock, on the one caller that asks for one. It is
-                above everything else in the foot because it is what has to be
-                answered before either control means anything, and it is the
-                field the design system already publishes rather than a new one.
-
-                No cap and no counter: a cap would take the trailing space a
-                keyboard leaves after a completed word, which is exactly the
-                keystroke `typedNameMatches` forgives. The keyboard's own key
-                says Done and does nothing but put the keyboard away, because
-                the captain asked for the words and then a press on the
-                confirming control, and a return key that deleted the account
-                would be a second door onto the most destructive act there is. */}
-            {ask.typedName === null ? null : (
-              <TextField
-                label={ask.typedName.label}
-                onChange={removal.type}
-                onSubmit={dismissesTheKeyboard}
-                returnKeyType="done"
-                value={removal.typed}
+          {/* The foot goes with the step rather than standing under it. There
+              is one pair of answers in this confirmation and the step carries
+              them while it is up, so the act and the way back are never on the
+              glass twice and never in the tree a screen reader walks twice. The
+              step covers this screen from the foot upward as it slides, so
+              nothing a gardener can see goes with them. */}
+          {removal.typing ? null : (
+            <View style={[styles.foot, { paddingBottom: footPadding }]}>
+              {/* Above the controls and never under them, because the upper
+                  control is the retry the message offers. Two facts and no code:
+                  what I could not do, and what is still true. It is drawn here on
+                  the three callers that act from this screen, and inside the step
+                  on the one that acts from there. */}
+              {removal.failed ? (
+                <FailureCard heading={ask.failure.heading} sentence={ask.failure.sentence} />
+              ) : null}
+              {/* One control and one handler. Whether the press acts or raises
+                  the step that takes the typed name is `begin`'s to answer,
+                  because it is a fact about the caller rather than about the
+                  drawing. */}
+              <ChoiceButton
+                label={removal.working ? ask.working : ask.act}
+                onPress={removal.begin}
+                working={removal.working}
               />
-            )}
-            {/* Above the controls and never under them, because the upper
-                control is the retry the message offers. Two facts and no code:
-                what I could not do, and what is still true. One card, because
-                the one way this act stops in front of the gardener is with
-                nothing written; a deletion that took the account and could not
-                take the sign-in with it has already replaced this screen and
-                says so on the one it lands on. */}
-            {removal.failed ? (
-              <FailureCard heading={ask.failure.heading} sentence={ask.failure.sentence} />
-            ) : null}
-            {/* Shut until the words match, which is `component-controls.html`'s
-                own drawing of a control the gardener could open: `bg.sunken`
-                under `text.disabled`, and the reason it is shut is the label on
-                the field above it. It stays this control rather than becoming a
-                destructive one because the palette names no such role. */}
-            <ChoiceButton
-              disabled={!removal.armed}
-              label={removal.working ? ask.working : ask.act}
-              onPress={removal.act}
-              working={removal.working}
-            />
-            {/* Drawn shut while the write is in the air rather than left live.
-                It is the one control in the product where a press mid-act would
-                be answering a question that has already been sent. */}
-            <ChoiceButton disabled={removal.working} label={ask.wayBack} onPress={removal.keep} />
-          </View>
+              {/* Drawn shut while the write is in the air rather than left live.
+                  It is the one control in the product where a press mid-act
+                  would be answering a question that has already been sent. */}
+              <ChoiceButton disabled={removal.working} label={ask.wayBack} onPress={removal.keep} />
+            </View>
+          )}
         </ScrollView>
       </ContentBlock>
+      {removal.typing && ask.typedName !== null ? (
+        <TypingStep removal={removal} typedName={ask.typedName} />
+      ) : null}
     </View>
   );
 }
