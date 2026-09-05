@@ -232,7 +232,7 @@ export const THE_THING_IN_THE_BED_IS_NOT_NAMED =
  * refusal no amount of signal clears.
  */
 export const THE_LAST_BED_STAYS =
-  'That is the only garden space the account holds, so nothing was taken out.';
+  'That is the only garden space this handset holds, so nothing was taken out.';
 
 /**
  * The garden the thing being taken out stands in.
