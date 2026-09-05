@@ -1,10 +1,10 @@
 import type { ColorScheme } from '@trellis/design-tokens';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text } from 'react-native';
 
 import GOOGLE_G from '../../assets/google/google-g.png';
 import { GOOGLE_SANS_FAMILY } from '../bundled-fonts';
 import { useThemed } from '../theme';
-import { WORKING_LABEL_ROW, WorkingPips } from './controls';
+import { WorkingMark } from './controls';
 import { Pressable } from './pressable';
 
 /**
@@ -296,10 +296,11 @@ export function GoogleButton({
         style={styles.mark}
         testID={GOOGLE_MARK_ID}
       />
-      <View style={WORKING_LABEL_ROW}>
-        <Text style={styles.label}>{working ? workingLabel : label}</Text>
-        {working ? <WorkingPips ink={GOOGLE_INK} /> : null}
-      </View>
+      <Text style={styles.label}>{working ? workingLabel : label}</Text>
+      {/* Google's own padding rather than a token, for the reason every other
+          figure on this control is Google's: the mark stands at the far end of
+          the room the label has, and that room is bounded by Google's inset. */}
+      {working ? <WorkingMark ink={GOOGLE_INK} inset={CONTROL_PADDING} /> : null}
     </Pressable>
   );
 }

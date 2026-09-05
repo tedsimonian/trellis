@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { textStyle, useScheme, useThemed } from '../theme';
 import { ArrowIcon, CheckIcon } from './icons';
 import { Pressable } from './pressable';
+import { WORKING_PIP_GAP, WORKING_PIP_OPACITIES, WORKING_PIP_SIZE } from './working-mark';
 
 /**
  * The design system's shared controls, at the sizes it states.
@@ -110,34 +111,6 @@ export const CHOICE_GLYPH_SIZE = tokens.icon.size.md;
 const PRIMARY_ICON_GAP = tokens.space.sm;
 
 /**
- * How wide and tall one of the three pips on a working control is, in dp.
- *
- * `component-controls.html` draws `width:6px;height:6px` on each. Six is under
- * the icon scale's first step on purpose: they are punctuation inside a label
- * rather than a glyph beside one, and a 20dp mark there would outweigh the word
- * the gardener is trying to read.
- */
-const WORKING_PIP_SIZE = 6;
-
-/**
- * How far apart those pips stand, in dp.
- *
- * `gap:4px` on the row that holds them, which is `space.2xs`.
- */
-const WORKING_PIP_GAP = tokens.space['2xs'];
-
-/**
- * How solid each pip is, in the order they are drawn.
- *
- * The same three figures the card draws, on every control that has a working
- * state: `opacity:.9`, `.55` and `.25`. They fade rather than move, because the
- * card is explicit that the three dots are static: a pulse on them is
- * decoration, and reduce-motion would have to drop it, which would leave the
- * state with nothing saying it.
- */
-const WORKING_PIP_OPACITIES = [0.9, 0.55, 0.25] as const;
-
-/**
  * The arrow at the end of a counted line that leads somewhere, in dp.
  *
  * `icon.size.sm`, which is the icon scale's floor and what every drawing of
@@ -155,22 +128,68 @@ const WORKING_PIP_OPACITIES = [0.9, 0.55, 0.25] as const;
 const COUNTED_ARROW_SIZE = tokens.icon.size.sm;
 
 /**
- * The label and its three pips as one line, so the pips read as punctuation on
- * the verb rather than as a mark of their own beside it.
+ * How far the working mark stands from a control's own trailing edge, in dp.
  *
- * Outside the per-palette stylesheets because it carries no colour, and exported
- * because a fourth control has a working state and is not drawn by this system:
- * `./google-button` draws Google's own button and takes the working state from
- * here, which is where it belongs, since Google publishes the resting state and
- * nothing else. A second copy of this row is how the two would drift apart.
+ * The control's horizontal inset, so the pips line up with the far end of the
+ * room the label has rather than with the glass. The primary, the choice and the
+ * outlined control all pad by `space.md`, so there is one figure for the three.
  */
-export const WORKING_LABEL_ROW = StyleSheet.create({
-  row: {
+const WORKING_MARK_INSET = tokens.space.md;
+
+/**
+ * The same figure on a marked choice that keeps its glyph, in dp.
+ *
+ * That drawing already carries the tick at the far end, so the mark stands in
+ * front of it: the inset, the tick's own size and the gap `choiceBody` puts
+ * between its children. Nothing in the product draws a choice that is marked and
+ * mid-act at once, so this is derived rather than left to collide the day one is.
+ */
+const WORKING_MARK_INSET_BESIDE_TICK = WORKING_MARK_INSET + CHOICE_TICK_SIZE + tokens.space.sm;
+
+/**
+ * The three pips as a mark of their own, pinned to the control's trailing edge.
+ *
+ * They stood four dp after the last word of the label until 5 September 2026,
+ * inside the label's own row, which is how `component-controls.html` and
+ * `component-sign-out.html` both draw them and how `screens-sign-in.html` draws
+ * the working Google control. The captain played that drawing on 5 September
+ * 2026 and read it as the label being cut short, which is a fair reading of it:
+ * three dots hard against a verb are an ellipsis, and six of the ten working
+ * labels this product writes already end in one, so `Planting it...` followed by
+ * the pips is a sentence that appears to have been shortened twice.
+ *
+ * Nothing was ever shortened. `working-label-fits.test.ts` measures every
+ * working label the product draws against the narrowest control it can be drawn
+ * in, and the longest of them spends well under half the room it is given, so no
+ * label has ever been wrapped or cut by the pips beside it.
+ *
+ * So the mark moves to the far end and the label keeps the whole width. It is
+ * placed rather than laid out beside the words on purpose: a flex sibling takes
+ * its width out of the label's, so the label would step sideways at the moment
+ * the gardener pressed, and `screens-sign-in.html` states the opposite rule in
+ * its own words, that "nothing on the control moves sideways at the moment it is
+ * being watched". Placed at the trailing edge, the label stands exactly where it
+ * stood at rest.
+ *
+ * The departure from those three cards is staged in
+ * `docs/design-requests/2026-09-05-a-working-control-that-reads-as-cut-short.md`.
+ *
+ * Outside the per-palette stylesheets because it carries no colour, and no
+ * longer exported: it was, so that `./google-button` could lay the pips out in
+ * its own label row, and that control takes the whole mark now rather than the
+ * style behind it. `WorkingMark` is what it imports, which is where the drawing
+ * belongs, since Google publishes the resting state and nothing else.
+ */
+const WORKING_MARK = StyleSheet.create({
+  mark: {
     alignItems: 'center',
+    bottom: 0,
     flexDirection: 'row',
     gap: WORKING_PIP_GAP,
+    position: 'absolute',
+    top: 0,
   },
-}).row;
+}).mark;
 
 function createStyles(scheme: ColorScheme) {
   return StyleSheet.create({
@@ -215,13 +234,15 @@ function createStyles(scheme: ColorScheme) {
     // `margin-left:auto` on the tick, expressed on the sibling that yields the
     // room rather than as a size this file would have to name.
     //
-    // **It goes on the row the body lays out and never on the text inside it.**
-    // The room is left over in `choiceBody`, so only a direct child of that row
-    // can absorb it. It sat on the `Text` from 24 August 2026, when the words
-    // gained the wrapper that holds the working pips, and a `flexGrow` one level
-    // down absorbs nothing: the wrapper sized itself to its words and the tick
-    // stood against them instead of at the far end, 137 pixels in from where the
-    // card draws it. `purpose-choices.test.tsx` is the guard.
+    // **It goes on the direct child of the row the body lays out.** The room is
+    // left over in `choiceBody`, so only a child of that row can absorb it. It
+    // sat one level down from 24 August 2026, when the words gained a wrapper to
+    // hold the working pips, and a `flexGrow` inside that wrapper absorbs
+    // nothing: the wrapper sized itself to its words and the tick stood against
+    // them instead of at the far end, 137 pixels in from where the card draws
+    // it. The wrapper went on 5 September 2026, when the pips became a mark at
+    // the control's own trailing edge, so the words are the direct child again
+    // and carry it themselves. `purpose-choices.test.tsx` is the guard.
     choiceWordsWide: {
       flexGrow: 1,
     },
@@ -476,10 +497,10 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 /**
  * The three pips that say a control is doing the thing it was pressed for.
  *
- * They stand after the verb rather than replacing it, which is the whole of the
+ * They stand beside the verb rather than replacing it, which is the whole of the
  * rule `component-controls.html` and `component-sign-out.html` both state: the
  * control never becomes a spinner, because the gardener has to still be able to
- * read what they pressed.
+ * read what they pressed. Where they stand beside it is `WORKING_MARK`.
  *
  * They take the label's own colour, which is what `background: currentColor`
  * says on each of the three. React Native has no `currentColor`, so the caller
@@ -487,18 +508,27 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  *
  * Exported for `./google-button`, which is Google's own control and therefore
  * has none of this system's fills to step along, but still has a working state,
- * because Google publishes the resting state and nothing else.
+ * because Google publishes the resting state and nothing else. That control pads
+ * by a figure of Google's rather than by a token, so the inset is a parameter.
  *
  * @param props.ink - The colour the label beside them is drawn in.
+ * @param props.inset - How far the mark stands from the control's trailing edge,
+ *        in dp, which is that control's own horizontal padding.
  */
-export function WorkingPips({ ink }: { readonly ink: string }): React.JSX.Element {
+export function WorkingMark({
+  ink,
+  inset,
+}: {
+  readonly ink: string;
+  readonly inset: number;
+}): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
-    <>
+    <View style={[WORKING_MARK, { right: inset }]}>
       {WORKING_PIP_OPACITIES.map((opacity) => (
         <View key={opacity} style={[styles.workingPip, { backgroundColor: ink, opacity }]} />
       ))}
-    </>
+    </View>
   );
 }
 
@@ -558,11 +588,11 @@ export function PrimaryButton({
     >
       <View style={styles.primaryContent}>
         {icon}
-        <View style={WORKING_LABEL_ROW}>
-          <Text style={[styles.primaryLabel, shut && styles.primaryDisabledLabel]}>{label}</Text>
-          {working ? <WorkingPips ink={color('action.primaryLabel', scheme)} /> : null}
-        </View>
+        <Text style={[styles.primaryLabel, shut && styles.primaryDisabledLabel]}>{label}</Text>
       </View>
+      {working ? (
+        <WorkingMark ink={color('action.primaryLabel', scheme)} inset={WORKING_MARK_INSET} />
+      ) : null}
     </Pressable>
   );
 }
@@ -617,6 +647,7 @@ export function ChoiceButton({
   readonly working?: boolean;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
+  const scheme = useScheme();
   const drawing = choiceDrawing({ selected, marked: icon !== null, working, disabled });
   return (
     <Pressable
@@ -634,6 +665,12 @@ export function ChoiceButton({
       ]}
     >
       <ChoiceFace drawing={drawing} icon={icon} label={label} />
+      {working ? (
+        <WorkingMark
+          ink={color('action.secondaryLabel', scheme)}
+          inset={drawing.wide ? WORKING_MARK_INSET_BESIDE_TICK : WORKING_MARK_INSET}
+        />
+      ) : null}
     </Pressable>
   );
 }
@@ -644,6 +681,11 @@ export function ChoiceButton({
  * Three readings the surface, the body and the words each need, and each is a
  * judgement rather than a style: taking them together is what stops one of them
  * being answered differently in two places on the same control.
+ *
+ * Being mid-act is read here and not carried out of it. It was until 5 September
+ * 2026, so the words and the surface could not disagree about it, and the words
+ * stopped drawing anything about it the day the pips became a mark of the
+ * control's own; the one reading left of it is the one this function makes.
  *
  * @param props.selected - Whether the gardener has marked it.
  * @param props.marked - Whether it already opens with a glyph of its own.
@@ -665,7 +707,6 @@ function choiceDrawing({
   readonly shut: boolean;
   readonly wide: boolean;
   readonly ticked: boolean;
-  readonly working: boolean;
 } {
   return {
     // The same reading `PrimaryButton` takes: a control cannot be both mid-act
@@ -676,9 +717,6 @@ function choiceDrawing({
     // place. See the note on `selected` above.
     wide: selected && marked,
     ticked: selected && !marked,
-    // Carried through rather than re-read, so the words and the surface cannot
-    // disagree about whether the control is mid-act.
-    working,
   };
 }
 
@@ -713,36 +751,16 @@ function ChoiceFace({
       ]}
     >
       {drawing.ticked ? tick : icon}
-      <ChoiceWords drawing={drawing} label={label} />
+      <Text
+        style={[
+          styles.choiceLabel,
+          drawing.shut && styles.choiceShutLabel,
+          drawing.wide && styles.choiceWordsWide,
+        ]}
+      >
+        {label}
+      </Text>
       {drawing.wide ? tick : null}
-    </View>
-  );
-}
-
-/**
- * The choice's words, and the pips that stand after them while it works.
- *
- * This row is what the body lays out beside the glyph and the tick, so it is
- * also what takes the room left over on a marked choice that keeps its glyph:
- * `choiceWordsWide` says why that has to be here rather than on the text inside.
- *
- * @param props.drawing - Which of the drawings the control is on.
- * @param props.label - The words, which the caller has already made the state
- *        while the control is mid-act.
- */
-function ChoiceWords({
-  drawing,
-  label,
-}: {
-  readonly drawing: ChoiceDrawing;
-  readonly label: string;
-}): React.JSX.Element {
-  const styles = useThemed(THEMES);
-  const scheme = useScheme();
-  return (
-    <View style={[WORKING_LABEL_ROW, drawing.wide && styles.choiceWordsWide]}>
-      <Text style={[styles.choiceLabel, drawing.shut && styles.choiceShutLabel]}>{label}</Text>
-      {drawing.working ? <WorkingPips ink={color('action.secondaryLabel', scheme)} /> : null}
     </View>
   );
 }
@@ -993,10 +1011,10 @@ export function OutlineButton({
         working && styles.outlineWorking,
       ]}
     >
-      <View style={WORKING_LABEL_ROW}>
-        <Text style={styles.outlineLabel}>{label}</Text>
-        {working ? <WorkingPips ink={color('action.secondaryLabel', scheme)} /> : null}
-      </View>
+      <Text style={styles.outlineLabel}>{label}</Text>
+      {working ? (
+        <WorkingMark ink={color('action.secondaryLabel', scheme)} inset={WORKING_MARK_INSET} />
+      ) : null}
     </Pressable>
   );
 }

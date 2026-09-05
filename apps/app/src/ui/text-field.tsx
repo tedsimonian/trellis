@@ -17,6 +17,11 @@ import { textStyle, useScheme, useThemed } from '../theme';
  * never drawn until then is the counter, the ring, and what the field looks like
  * when it is empty and when it is full.
  *
+ * **The inset is the one figure of that card this file no longer follows**, on
+ * the captain's playtest of 5 September 2026. See `field` below for the whole of
+ * why, and `docs/design-requests/2026-09-05-a-field-that-reads-as-unboxed.md`
+ * for the sentence the card states and the answer the system is being asked for.
+ *
  * **The counter runs from the first character rather than near the end**, on the
  * card's own argument that "a counter that arrives late is a surprise". It is
  * the same fraction the setup step counter draws, in `labelSmall` in the muted
@@ -57,6 +62,20 @@ function createStyles(scheme: ColorScheme) {
     // The field itself. 56dp so it matches the choice control it stands in place
     // of, and outlined at the same weight, because a field and a choice are both
     // the gardener answering.
+    //
+    // The inset is one step wider than the card's own. `component-inputs.html`
+    // publishes 16, which is what this drew until 5 September 2026, and the
+    // captain played it that day and read the words as standing hard against the
+    // field's left edge. The measurement agrees with the card and with the
+    // captain at once: 16 inside a 2dp boundary really is 15.5 clear of the
+    // words above and below, so the words are centred down the field, and the
+    // field is 329dp wide on the captain's own narrow panel, where 16 across a
+    // box that wide reads as no inset at all. A boxed answer that starts its
+    // words 18dp from the glass, when the unboxed prose above it starts at the
+    // 20dp gutter, does not read as boxed. So the field takes the next step of
+    // the space scale rather than a figure invented between two, and the
+    // departure is staged in
+    // `docs/design-requests/2026-09-05-a-field-that-reads-as-unboxed.md`.
     field: {
       ...textStyle('bodyLarge'),
       alignSelf: 'stretch',
@@ -66,7 +85,7 @@ function createStyles(scheme: ColorScheme) {
       borderWidth: tokens.border.meaningful,
       color: color('text.primary', scheme),
       minHeight: tokens.touch.control,
-      paddingHorizontal: tokens.space.md,
+      paddingHorizontal: tokens.space.lg,
     },
     // The ring, outside the field's own boundary rather than thickening it. The
     // halo first and the ink ring outside it, which is what keeps the ring

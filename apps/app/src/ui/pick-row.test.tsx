@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ThemeProvider } from '../theme';
 import { drawn, holdDown, styleOf, type Drawn } from './drawn.test-helper';
-import { PickGroup, PickRow, SQUARED_CORNER } from './pick-row';
+import { PICK_ROW_INSET, PickGroup, PickRow, SQUARED_CORNER } from './pick-row';
 
 /**
  * The row a list of settings is built out of, proved against `.pickrow` in
@@ -14,6 +14,11 @@ import { PickGroup, PickRow, SQUARED_CORNER } from './pick-row';
  * this file is careful about: the chevron follows the destination and never the
  * shape, so a row with nothing to lead to has to come out as a plain box with no
  * button in it at all. That is the case a snapshot would have passed.
+ *
+ * The one figure below that is no longer the card's is the inset, which is read
+ * off `PICK_ROW_INSET` rather than off `space.sm`. It is still read off one
+ * definition rather than typed in, and the row's own docblock carries why it
+ * parted from the card on 5 September 2026.
  */
 
 /** The palette every case below is drawn in, and read against. */
@@ -96,7 +101,7 @@ describe.each(SCHEMES)('a row that leads somewhere, in %s', (scheme) => {
       flexDirection: 'row',
       gap: tokens.space.sm,
       minHeight: tokens.touch.control,
-      paddingHorizontal: tokens.space.sm,
+      paddingHorizontal: PICK_ROW_INSET,
       paddingVertical: tokens.space.xs,
     });
   });
@@ -149,7 +154,7 @@ describe('a row that leads nowhere', () => {
     expect(styleOf(drawn(screen.getByText(ZONE).parent?.parent, 'row'))).toMatchObject({
       borderRadius: tokens.radius.sm,
       minHeight: tokens.touch.control,
-      paddingHorizontal: tokens.space.sm,
+      paddingHorizontal: PICK_ROW_INSET,
       paddingVertical: tokens.space.xs,
     });
   });

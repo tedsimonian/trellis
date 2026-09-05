@@ -13,7 +13,7 @@ import { textStyle, useThemed } from '../theme';
 import { BackBar } from '../ui/app-bar';
 import { ContentBlock } from '../ui/block';
 import { OutlineButton } from '../ui/controls';
-import { PickRow } from '../ui/pick-row';
+import { PICK_ROW_HEADING_INSET, PickRow } from '../ui/pick-row';
 import { useFootPadding } from '../ui/screen-edges';
 import { FailureCard } from '../ui/statements';
 import {
@@ -124,9 +124,15 @@ function createStyles(scheme: ColorScheme) {
     // that. The card draws it once, around the address, and this screen draws
     // it for each of the three things it states, so it is a shape rather than a
     // place.
+    // Inset as the heading over a list of rows is, because it is the same shape
+    // said about one figure rather than about a group: both are the quiet word
+    // over the thing it names. It reads `PICK_ROW_HEADING_INSET` rather than
+    // restating a figure, so it moved with the row on 5 September 2026 rather
+    // than leaving the address standing ten dp left of the row under it where it
+    // had stood four.
     fact: {
       gap: tokens.space['2xs'],
-      paddingHorizontal: tokens.space.xs,
+      paddingHorizontal: PICK_ROW_HEADING_INSET,
     },
     // The figure itself, at `titleMedium`, which is the step the card sets the
     // address at. It is what the block exists to state, so it is the loudest
