@@ -12,12 +12,14 @@ import {
   ASK_BY_KIND,
   BLOCK_HEADING,
   COULD_NOT,
+  LAST_SPACE_ROW,
   PLACE_CLOSING,
   PLANT_CLOSING,
   ROW_NAME,
   WORDS_BY_KIND,
   stillHereSentence,
 } from './copy';
+import { isTheOnlySpace } from './gone';
 import { typedNameFor, type TypedName } from './typed-name';
 
 /**
@@ -73,10 +75,13 @@ export interface RemovalAsk {
   /**
    * What the failure card says.
    *
-   * One card and one wording, because there is one way the act can stop:
-   * nothing was written and the thing is exactly as it was. A deletion that
-   * wrote the account away and could not take the sign-in with it is not this,
-   * and does not come back here at all; see `RemovalOutcome` in `write.ts`.
+   * One card and one heading, because there is one thing to say about a failure
+   * here: nothing was written and the thing is exactly as it was. A deletion
+   * that wrote the account away and could not take the sign-in with it is not
+   * this, and does not come back here at all; see `RemovalOutcome` in
+   * `write.ts`.
+   *
+   * The sentence under it is one of two, and `failureFor` below says why.
    */
   readonly failure: RemovalCardWords;
   /**
@@ -245,6 +250,37 @@ function sownRow(sown: string): TableFigure {
   return { name: ROW_NAME.sown, answer: [measured(dayAndShortMonth(sown))] };
 }
 
+/**
+ * What the card says where the act stopped, which is one of two sentences.
+ *
+ * Almost always the one about signal, because almost always that is true: the
+ * write is the only thing that can refuse, a garden is a place with no signal in
+ * it, and the failure really does clear when the gardener is back in range.
+ *
+ * **A gardener's only garden space is the one act that refuses for a reason no
+ * signal clears**, so it says the reason and the way out instead. That sentence
+ * is `LAST_SPACE_ROW.under` read back rather than a second copy of the same
+ * words: it is what the row that opened this screen already says, so the two
+ * cannot come apart, and offering a retry against it would be the failure that
+ * `garden/read-failure.ts` was corrected for one screen along, which is a dead
+ * end drawn as something to press again.
+ *
+ * The refusal itself is `theLastBedStays` in `write.ts` and never this. This
+ * decides a sentence, and a sentence is not a guarantee; both read
+ * `isTheOnlySpace` rather than counting the garden of their own.
+ *
+ * @param season - The season on the device.
+ * @param removal - What is being taken out.
+ * @param name - What the thing is called.
+ * @returns The two lines of the card.
+ */
+function failureFor(season: Season, removal: Removal, name: string): RemovalCardWords {
+  if (removal.kind === 'space' && isTheOnlySpace(season.spaces)) {
+    return { heading: COULD_NOT, sentence: LAST_SPACE_ROW.under };
+  }
+  return { heading: COULD_NOT, sentence: stillHereSentence(name) };
+}
+
 /** The closing sentence, which is the one structural difference between the callers. */
 function closingFor(kind: RemovalKind): string {
   if (kind === 'account') return ACCOUNT_CLOSING;
@@ -306,7 +342,7 @@ export function removalAsk(input: RemovalAskInput): RemovalAsk | null {
     act: words.act,
     working: words.working,
     wayBack: words.wayBack,
-    failure: { heading: COULD_NOT, sentence: stillHereSentence(subject.name) },
+    failure: failureFor(input.season, removal, subject.name),
     typedName: typedNameFor(removal.kind),
   };
 }

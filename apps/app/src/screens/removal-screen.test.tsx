@@ -5,6 +5,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { METRIC, seasonOf } from '../day/season.test-helper';
+import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { RecordProvider } from '../record/provider';
 import { SIGN_OUT_NOT_ANSWERED, withinTheWaitBudget, WRITE_TIMEOUT_MS } from '../removal/budget';
 import {
@@ -88,6 +89,18 @@ vi.mock('../account', () => ({
 
 const SPACE_ID = 'space-minneapolis-app-seed';
 
+/**
+ * What the account calls that bed, which is what the write has to carry.
+ *
+ * The phone knows the bed as `space-<epoch>` and `archive_garden_space` declares
+ * its parameter as a `uuid`, so this is the whole of the difference between a
+ * deletion that lands and the failure card the captain met on 5 September 2026.
+ * The ledger below names it, which is what every garden set up on this handset
+ * has, so the case that goes through with it is asserting the account's own
+ * identifier reaching the call through the real hook.
+ */
+const MINTED_SPACE = '3b2e17a4-0000-4000-8000-000000000001';
+
 /** Every call the account was told to make, in order. */
 let told: string[] = [];
 
@@ -112,8 +125,17 @@ let refuse: string | null = null;
  */
 let refuseIdentity: string | null = null;
 
-/** The seven calls, recorded rather than made. */
+/** Said by a step this screen's own removals never reach. */
+function unasked(): never {
+  throw new Error('The ledger names this bed, so nothing asks the account for it.');
+}
+
+/** The calls, recorded rather than made. */
 const STEPS: RemovalSteps = {
+  readIdentities: () => Promise.resolve({ [SPACE_ID]: { space: MINTED_SPACE, containers: {} } }),
+  readAccountNames: () => Promise.resolve({}),
+  readSpaces: unasked,
+  remember: unasked,
   purgeAccount: () => {
     told.push('purge');
     return Promise.resolve({ error: refuse === null ? null : { message: refuse } });
@@ -152,13 +174,36 @@ const STEPS: RemovalSteps = {
   },
 };
 
-/** A season handle over the seeded garden, recording what it was asked to drop. */
+/**
+ * The seeded garden with a second bed beside it.
+ *
+ * A garden of one bed is the one act `performRemoval` refuses outright, so the
+ * bed this screen is opened on has to have a neighbour or nothing here reaches
+ * the account at all. Nothing on the screen names it: every count under the ask
+ * is about the one bed being taken out.
+ */
+const TWO_BEDS: SeasonHandle['season'] = (() => {
+  const season = seasonOf([]);
+  return {
+    ...season,
+    spaces: [
+      season.spaces[0],
+      gardenSpaceOf({
+        id: 'front-bed',
+        name: 'Front bed',
+        containers: [{ id: 'front-trough', label: 'one trough' }],
+      }),
+    ],
+  };
+})();
+
+/** A season handle over that garden, recording what it was asked to drop. */
 function handle(): SeasonHandle {
   const refused = (): never => {
     throw new Error('This screen writes nothing but a removal.');
   };
   return {
-    season: seasonOf([]),
+    season: TWO_BEDS,
     reading: false,
     plant: refused,
     setPurpose: refused,
@@ -442,7 +487,7 @@ describe('going through with it', () => {
     // In that order: the account first, because a deletion that stands on the
     // phone and has not reached the account is a garden that comes back on the
     // next handset.
-    expect(told).toStrictEqual([`space ${SPACE_ID}`]);
+    expect(told).toStrictEqual([`space ${MINTED_SPACE}`]);
     expect(dropped).toStrictEqual(['space']);
     expect(closed).toBe(true);
   });

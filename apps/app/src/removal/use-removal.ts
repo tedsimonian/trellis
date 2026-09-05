@@ -211,7 +211,17 @@ export function useRemoval(
   const run = async (): Promise<void> => {
     setWorking(true);
     setFailed(false);
-    const outcome = await performRemoval(steps, removal, clock.toISOString());
+    // The garden the thing stands in, because naming it to the account is the
+    // first half of every removal but the account's; see `takeOneThingOut` in
+    // `write.ts`. It is read here rather than reached for down there for the
+    // reason every other call is: this hook is where the season already is, and
+    // the rule stays drivable with nothing behind it.
+    const outcome = await performRemoval(
+      steps,
+      removal,
+      { spaces: season.spaces, cellKey: season.climate.cell_key },
+      clock.toISOString(),
+    );
     if (outcome.kind === 'failed') {
       // No code reaches the surface, per `component-states.html`: the card says
       // the thing is still here in the gardener's own words and the reason is

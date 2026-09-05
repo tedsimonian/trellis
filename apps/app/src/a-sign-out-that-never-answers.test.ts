@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEVICE_KEYS, forgetGardenerState } from './device-keys';
 import { SIGN_OUT_NOT_ANSWERED, WRITE_TIMEOUT_MS, withinTheWaitBudget } from './removal/budget';
-import { performRemoval, type RemovalSteps } from './removal/write';
+import { performRemoval, type RemovalGarden, type RemovalSteps } from './removal/write';
 import { clearLandingNote, openLandingNote, takeLandingNote } from './sign-in/landing-note';
 import { ACCOUNT_STILL_CACHED, performSignOut, STILL_SIGNED_IN } from './sign-out';
 
@@ -27,6 +27,15 @@ import { ACCOUNT_STILL_CACHED, performSignOut, STILL_SIGNED_IN } from './sign-ou
 
 /** The day the act happened, as the instant every removal call is given. */
 const A_DAY = '2026-09-05T09:00:00.000Z';
+
+/**
+ * The garden this act is standing in, which deleting an account never reads.
+ *
+ * The row that goes is the caller's own profile, read off the session, so no bed
+ * is named to the account at all; the four steps that would name one refuse
+ * below for the same reason the three writes do.
+ */
+const NO_GARDEN: RemovalGarden = { spaces: [], cellKey: '44.98,-93.26' };
 
 /** What is left on a phone the gardener has really been let go of. */
 const HANDSET_KEYS = DEVICE_KEYS.filter((entry) => entry.owner === 'handset').map(
@@ -81,6 +90,10 @@ function aDepartureThatHangs(): AHangingDeparture {
   };
 
   const steps: RemovalSteps = {
+    readIdentities: refused,
+    readAccountNames: refused,
+    readSpaces: refused,
+    remember: refused,
     purgeAccount: () => Promise.resolve({ error: null }),
     deleteIdentity: () => Promise.resolve({ error: null }),
     archiveSpace: refused,
@@ -117,7 +130,7 @@ describe('a deletion whose sign-out never answers', () => {
   it('leaves everything of the gardener’s on the phone while the session is still held', async () => {
     const { phone, steps } = aDepartureThatHangs();
 
-    const act = performRemoval(steps, { kind: 'account' }, A_DAY);
+    const act = performRemoval(steps, { kind: 'account' }, NO_GARDEN, A_DAY);
     await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS);
 
     // The act finishes rather than holding the gardener on a screen they cannot
@@ -137,7 +150,7 @@ describe('a deletion whose sign-out never answers', () => {
   it('lets this handset go the moment the session really is released', async () => {
     const { phone, steps, landTheSignOut } = aDepartureThatHangs();
 
-    const act = performRemoval(steps, { kind: 'account' }, A_DAY);
+    const act = performRemoval(steps, { kind: 'account' }, NO_GARDEN, A_DAY);
     await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS);
     await act;
 

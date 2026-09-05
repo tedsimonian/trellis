@@ -659,6 +659,20 @@ So a deletion is two writes, and `apps/engine` makes the second; see "Taking a s
 The device is only let go of once both writes land, and the session is ended after them rather than before, because ending it first would leave a gardener on the sign-in screen with an account still standing.
 The device drops the thing outright rather than drawing it in some spent state, which is `apps/app/src/removal/gone.ts` and is what makes the confirmation's own promise true: the surface the thing was on is the receipt.
 
+**Every write into an existing garden resolves the account's own identity first, and the removal road is the one that did not.**
+The phone mints `space-<epoch>` for a bed and its own identifiers for everything under it, Postgres mints uuids, and `mintedForSpace` in `apps/app/src/garden/space-identity.ts` is the one place a write turns the first into the second: the ledger, then the read that recognises the bed, then what it learned written down.
+`removal/post-removal.ts` sent the device's own identifier straight into `archive_garden_space`, `archive_container` and `remove_planting`, each of which is declared to take a `uuid`, so Postgres refused at the cast with `22P02` before any ownership guard was reached, `answered()` read that as a failure, and the confirmation drew the failure card over a bed standing exactly where it had been.
+It is one fault rather than three, and deleting an account was never reachable by it, because `purge_profile` reads the profile off the session rather than off the device.
+**What hid it is that a garden read back from the account already carries the account's own identifiers**, so a handset that had reinstalled deleted perfectly well and a handset that had set its garden up on itself could delete nothing at all.
+`apps/app/src/removal/taking-something-out-reaches-the-account.test.ts` drives all three kinds against the real migrations, and its last case is the instrument's own guard: the device's own identifier put to `archive_garden_space` has to come back refused, or every case above it would pass over an app that cannot delete anything.
+`apps/app/src/garden/account-probe.test-helper.ts` is where those calls are made and says the same thing where somebody adding a shim will read it, because one `$1::uuid` written there would make the whole file green over the defect it was written for.
+**Every other `rpc` call in `apps/app/src` was swept on 6 September 2026 and none of them is in that state**: `publish-edit.ts`, `publish-planting.ts` and `publish-container.ts` all resolve through `mintedForSpace`, every profile-scoped write reads the session, `create_garden` and `add_space` mint rather than resolve, and `set_task_status` is gated off for a season the device replayed.
+
+**A gardener's only garden space cannot be taken out, and the device is the only thing that refuses it.**
+`archive_container` refuses the last live container in a space by name and `archive_garden_space` refuses nothing of the kind, so on a handset carrying the account's own identifiers that act really would have taken the gardener's last live space: a read that finds no space at all is a gardener the app walks through setting up again, over an account that still holds their diary.
+`theLastBedStays` in `apps/app/src/removal/write.ts` stops it before the write, reading the one `isTheOnlySpace` judgement `withoutRemoved` and the failure card's own sentence already read.
+**The asymmetry in the migrations is reported rather than migrated here**, because firstmate runs migrations and only on the captain's word; what a migration would add is `archive_garden_space` refusing the last live space of a profile the way `archive_container` refuses the last live container of a space.
+
 **A container is added and taken out mid-season, and what follows from it is the product's job rather than the gardener's.**
 The captain settled it on 25 August 2026, section 12 of `data/trellis-captain-decisions/2026-08-24-mvp-scope-and-garden-spaces.md`.
 Both ends already wrote the garden and rebuilt the plan around it; what did not settle was the past.
@@ -1338,7 +1352,11 @@ It is registered on a root stack above the tabs, in `navigation.tsx`, because th
 All four callers have a door: deleting an account is the last row of the account screen, deleting a space is the last row of the bed's own settings, taking a container out is the last row of the container's own screen, and taking a plant out is what follows the gardener answering that a crop is finished.
 The last two were built and unreachable until 24 August 2026, when the two screens `garden-containers.html` and `voice-is-it-finished.html` hang them off were built.
 **The write is awaited and never queued**, which is the one place in the app an answer does not reach the device first: a deletion that stands on the phone and never reached the account is a garden that comes back on the next handset, so the season is folded only after the account says yes and a failure leaves both copies exactly where they were.
-The last garden space is refused rather than deleted, because a season names at least one and `spacesOf` states that as a type; `docs/design-requests/2026-08-24-taking-something-out.md` holds that and every sentence the design system has not published.
+**The last garden space is refused rather than deleted, and that refusal is the app's alone.**
+A season names at least one and `spacesOf` states that as a type, so the device could never fold that removal in; `theLastBedStays` in `removal/write.ts` refuses the act before the account is told anything, because `archive_garden_space` refuses nothing of the kind and the write would otherwise land.
+See "A gardener's only garden space cannot be taken out" above.
+The failure card then says the row's own sentence rather than the one about signal, which `failureFor` in `removal/ask.ts` decides off that same `isTheOnlySpace` judgement: signal is not what stopped it, and a retry against a refusal no signal clears is the dead end `garden/read-failure.ts` was corrected for one screen along.
+`docs/design-requests/2026-08-24-taking-something-out.md` holds that and every sentence the design system has not published.
 
 **Deleting an account is typed out first, and no other caller is.**
 The captain asked for it on 3 September 2026, over a card that refuses a typed name by name, and where the captain and a card disagree the captain wins.

@@ -15,25 +15,29 @@ import { ASK_BEFORE_THIS_SPACE_GOES, DELETE_SPACE_ROW, LAST_SPACE_ROW } from '..
  * row whose words changed every time a plant was sown.
  */
 
-/** What the removing row says, and whether it leads anywhere. */
+/** What the removing row says, and what a screen reader is told of the press. */
 export interface RemovalRow {
   readonly label: string;
   readonly caption: string;
   /**
-   * What a screen reader says of it, and null where the row leads nowhere.
+   * What a screen reader says of it, and null where the press promises nothing.
    *
-   * One field rather than a hint beside a flag, because the chevron, the press
-   * and the hint are three readings of one fact and the rest of this tab already
-   * carries it that way: `NameRowView` and the purpose row both take their hint
-   * and their handler together or take neither.
+   * One field rather than a hint beside a flag, because a hint and the press it
+   * describes are read together and the rest of this tab already carries them
+   * that way: `NameRowView` and the purpose row both take their hint and their
+   * handler together or take neither.
    *
-   * Null on a gardener's only garden space. A season names at least one space,
+   * Null on a gardener's only garden space, which is the one row here that keeps
+   * its press without it. The press stays, because the confirmation is still
+   * where the whole of the reason is said, and the act behind it is refused by
+   * `theLastBedStays` in `removal/write.ts`: a season names at least one space,
    * which `spacesOf` in `day/season.ts` states as a type rather than as a check,
-   * so the last one cannot be taken out on the device at all. The row keeps its
-   * place and says the reason and the way out, which is the shape
-   * `garden-containers.html` publishes for the last container in a bed: a row
-   * that vanishes teaches nothing, and a gardener who came looking for it needs
-   * to be told where to go.
+   * so the last one cannot be taken out on the device at all. The hint goes,
+   * because `ASK_BEFORE_THIS_SPACE_GOES` promises the bed is then taken out and
+   * this press never takes it out. The row keeps its place and says the reason
+   * and the way out, which is the shape `garden-containers.html` publishes for
+   * the last container in a bed: a row that vanishes teaches nothing, and a
+   * gardener who came looking for it needs to be told where to go.
    */
   readonly hint: string | null;
 }
