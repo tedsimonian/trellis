@@ -31,10 +31,18 @@ const ANOTHER_SPACE_STEPS = 5;
 const BOTH = FLOW_KINDS;
 
 /**
- * What the prototype's own track is filled to, per step of the first flow.
+ * What the track is filled to, per step of the first flow.
  *
- * Read off `scenario-onboarding.html` as whole percentages, which is what the
- * fraction is checked against rather than the fraction being tabulated here.
+ * The six-step flow's own whole percentages, which is what the fraction is
+ * checked against rather than the fraction being tabulated here.
+ *
+ * They were read off `scenario-onboarding.html` and they are not that card's any
+ * more: it still draws seven steps and prints the count 7 on the progress bar of
+ * every screen, where setting up has asked six since the captain's playtest of
+ * 5 September 2026. The `Design system catch-up` table in
+ * `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` carries that
+ * divergence. The bar itself is untouched, so what is checked here is the
+ * arithmetic the card draws rather than the count it draws it over.
  */
 const DRAWN_PERCENT: readonly number[] = [17, 33, 50, 67, 83, 100];
 
@@ -93,13 +101,17 @@ describe('the step count both flows are drawn with', () => {
     expect(progressOf(kind, last)).toBe(1);
   });
 
-  it('fills the track to the percentages the prototype draws', () => {
-    const drawn = DRAWN_PERCENT.map((percent) => percent / 100);
-    const steps = Array.from({ length: totalSteps('first-garden') }, (_unused, at) => at + 1);
+  it('fills the track to a whole percent of the steps the flow has', () => {
+    // Every screen through `progressOf`, which is what the bar itself reads, so
+    // the table is checked against the fraction the gardener is drawn rather
+    // than against a second computation of it here. A run of screens collapses
+    // to one entry because the screens of one step fill the track alike, which
+    // is the claim above said as arithmetic.
+    const filled = lineOf('first-garden').map((route) =>
+      Math.round(progressOf('first-garden', route) * 100),
+    );
 
-    expect(
-      steps.map((step) => Math.round((step / totalSteps('first-garden')) * 100) / 100),
-    ).toStrictEqual(drawn.map((fraction) => Math.round(fraction * 100) / 100));
+    expect([...new Set(filled)]).toStrictEqual(DRAWN_PERCENT);
   });
 
   it('never asks a second space where it is or how long a week is', () => {

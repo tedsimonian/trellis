@@ -373,14 +373,20 @@ export interface OnboardingHandle {
    */
   readonly routeAsked: RouteAsk | null;
   /**
-   * Whether the route question on screen is the last screen of the flow.
+   * Whether the route the cursor names is the last screen of the flow.
    *
-   * True on the last of them under setting up, where the shortlist used to be
-   * the flow's last screen and now hands on to these. The screen that carries
-   * the control ending a flow is the one screen whose choices mark without
-   * moving on, which is `QuestionFoot`'s own rule about the counting panel said
-   * about a different screen for the same reason: a choice cannot be the way
-   * forward on a screen whose way forward plants the garden.
+   * The route is the screen rather than the crop's own starting route, and the
+   * answer is read off `nextAfter` rather than off a name, so every foot that
+   * has to know whether it is the last one asks this one question. The route
+   * question and the shortlist both do: on setting up the shortlist hands on to
+   * whichever route questions are owed and the last of them ends the flow, and
+   * on the flow that adds a bed neither of them ends it, because the name comes
+   * after both.
+   *
+   * The screen that carries the control ending a flow is the one screen whose
+   * choices mark without moving on, which is `QuestionFoot`'s own rule about the
+   * counting panel said about a different screen for the same reason: a choice
+   * cannot be the way forward on a screen whose way forward plants the garden.
    */
   readonly routeEndsTheFlow: boolean;
   /** Settles how one picked crop is started, and steps to the next question. */

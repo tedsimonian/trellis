@@ -555,18 +555,6 @@ export const FLOWERS_TO_LOOK_AT = 'Flowers to look at';
 export const BOTH = 'Both';
 export const JUST_WANT_TO_TRY_IT = 'I just want to try it';
 
-/**
- * What answering it changes, which is the whole of the promise it makes.
- *
- * Its own constant because two surfaces say it and only one of them says the
- * sentence after it. `garden-plot.html` drops *Change it whenever you like* on
- * the screen that changes the answer, "because this surface **is** the change,
- * and telling a gardener they may change something while they are changing it
- * is the product not listening". Splitting the note is what keeps the sentence
- * both surfaces share written once.
- */
-export const PURPOSE_CHANGES_WHAT_IS_NEXT = 'It changes what I put in front of you next.';
-
 /* ---------------------------------------------------------------------------
  * Step 6: how much time
  * ------------------------------------------------------------------------ */
@@ -747,12 +735,20 @@ export function shortlistTitle(count: number): string {
  * third because the bars are drawn directly under this line, so a sentence
  * saying what they show is the product reading its own screen out.
  *
+ * **A list with no month says the zone and stops.** The month is the earliest
+ * of the offered crops' own openings, so there is none where nothing is offered
+ * or where no record dates what is, and the clause then wrote "starting in ."
+ * over an empty shortlist. Stating the month it does not have is the one thing
+ * the sentence must not do, which is the rule `offeredNothingBecause` keeps one
+ * line further down the screen.
+ *
  * @param zone - The hardiness zone.
- * @param month - The month the season starts in for this place.
+ * @param month - The month the list opens in, or null where it has none.
  * @returns The line under the heading.
  */
-export function shortlistBody(zone: string, month: string): string {
-  return `Tick the ones you want. Picked for zone ${zone}, starting in ${month}.`;
+export function shortlistBody(zone: string, month: string | null): string {
+  const picked = `Picked for zone ${zone}`;
+  return `Tick the ones you want. ${month === null ? picked : `${picked}, starting in ${month}`}.`;
 }
 
 /** What the primary says once something is ticked, which is the count being confirmed. */
@@ -834,12 +830,29 @@ export const EVERYTHING_THAT_GROWS_HERE = 'Everything that grows here';
 /**
  * How many crops suit this place, over the whole list.
  *
+ * The verb agrees with the count, for the reason `shortlistTitle` agrees with
+ * its own: a screen headed "One crops suit zone 5a" is the agent writing badly,
+ * and one crop is reachable, because late in the season everything else has
+ * fallen to the struggling group.
+ *
+ * **Nought is worded so that "here they all are" is not said about nothing.**
+ * `countWordCapitalised` spells nought as "nothing", so the sentence came out
+ * claiming a list of no crops was laid out below, on the one screen that really
+ * does still draw the whole catalogue underneath it. The count speaks for the
+ * crops that suit the bed outright and the screen draws the struggling ones as
+ * well, so the second clause says the list is there rather than naming what is
+ * in it.
+ *
  * @param count - How many curated crops suit the space at all.
  * @param zone - The hardiness zone.
  * @returns The line under the heading.
  */
 export function everythingBody(count: number, zone: string): string {
-  return `${countWordCapitalised(count)} crops suit zone ${zone}. Here they all are.`;
+  if (count === 0) {
+    return `Nothing in the catalogue suits zone ${zone} outright. Here is everything all the same.`;
+  }
+  const suit = count === 1 ? 'crop suits' : 'crops suit';
+  return `${countWordCapitalised(count)} ${suit} zone ${zone}. Here they all are.`;
 }
 
 /** The three groups, in the order the card draws them. */

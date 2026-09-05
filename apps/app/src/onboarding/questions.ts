@@ -428,8 +428,13 @@ export function questionsFor(
  * reached from the bed's own settings.
  *
  * It is a narrowing of `questionsFor` rather than a second table, so the two
- * cannot come to word one question differently. `questionsFor` is untouched,
- * because the Garden tab reopens every one of the ten it builds.
+ * cannot come to word one question differently. `questionsFor` still builds all
+ * ten, because the Garden tab reopens every one of them, and it is not untouched:
+ * the playtest shortened six of those ten titles and dropped the containers body
+ * to null. The Garden tab's reopen screens carry that same shorter wording by
+ * design, because a reopen screen is the question itself rather than a second
+ * copy of it, and a second title table is exactly what one table exists to
+ * prevent.
  *
  * @param exposure - Where the gardener said they would grow.
  * @param containerKind - What they said they would plant in, or null before they have.

@@ -6,7 +6,6 @@ import { CURRENT_ALLOWANCES } from '../entitlement/plan';
 import type { CarriedAnswers } from '../onboarding/carry-over';
 import type { EndingState } from '../onboarding/ending';
 import { NEXT, stepCount } from '../onboarding/copy';
-import { routesToAsk } from '../onboarding/route';
 import { progressOf, stepOf, totalSteps, type OnboardingRoute } from '../onboarding/steps';
 import { questionAt } from '../onboarding/questions';
 import { fixedQuestionLine } from '../onboarding/what-is-fixed';
@@ -169,10 +168,18 @@ const DRAWN: Readonly<Record<OnboardingRoute, Draw>> = {
  * Where nothing is left to ask this is exactly what it was, which is the common
  * case: a bed of radishes and lettuce has one route each.
  *
+ * **It asks whether this screen ends the flow rather than whether a route is
+ * owed**, which is the one question `RouteFoot` already asks and is answered
+ * generically from the flow's own order. Counting the routes owed answers a
+ * narrower question, and the two come apart on the flow that adds a bed: a
+ * shortlist with no route to ask hands on to the name, so the finishing control
+ * was drawn at step four of five, `endingControl` opened it at nought picks, and
+ * the name was never reached.
+ *
  * @param props.flow - The flow.
  */
 function ShortlistFoot({ flow }: { readonly flow: OnboardingHandle }): React.JSX.Element {
-  if (routesToAsk(flow.state.answers.routes).length === 0) {
+  if (flow.routeEndsTheFlow) {
     return <FlowFoot onFinish={flow.finish} state={endingStateOf(flow)} />;
   }
   return <PrimaryButton label={NEXT} onPress={flow.next} />;

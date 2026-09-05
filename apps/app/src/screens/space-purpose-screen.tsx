@@ -3,9 +3,8 @@ import type { SpacePurpose } from '@trellis/domain';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { BACK_FROM_PURPOSE } from '../garden/copy';
-import { PURPOSE_CHANGES_WHAT_IS_NEXT, WHAT_IS_THIS_BED_FOR } from '../onboarding/copy';
+import { WHAT_IS_THIS_BED_FOR } from '../onboarding/copy';
 import { textStyle, useThemed } from '../theme';
-import { Note } from '../ui/onboarding';
 import { PurposeChoices } from '../ui/purpose-choices';
 import { PushedScreen } from '../ui/pushed-screen';
 
@@ -19,15 +18,19 @@ import { PushedScreen } from '../ui/pushed-screen';
  * there is, and the space's own name stands in the bar beside the way back for
  * the same reason. Nothing else is added to the drawing.
  *
- * **Two of step 5's three sentences are dropped, and nothing replaces them.**
- * *This is the one thing I cannot work out from anywhere else* is a reason for
- * asking a stranger rather than a reason for changing an answer, and *Change it
- * whenever you like* goes "because this surface **is** the change, and telling a
- * gardener they may change something while they are changing it is the product
- * not listening". The third, *Your bed suits food and flowers equally well*, is
- * a claim the agent earned about one bed it had just been told about and cannot
- * make about every bed, so it stays where it was earned. Writing something new
- * into the gap would be a second wording of a settled question.
+ * **Step 5 said four sentences under the question and this screen says none of
+ * them.** *This is the one thing I cannot work out from anywhere else* is a
+ * reason for asking a stranger rather than a reason for changing an answer, and
+ * *Change it whenever you like* goes "because this surface **is** the change,
+ * and telling a gardener they may change something while they are changing it
+ * is the product not listening". *Your bed suits food and flowers equally well*
+ * is a claim the agent earned about one bed it had just been told about and
+ * cannot make about every bed, so it went with the step that earned it. The
+ * fourth, *It changes what I put in front of you next*, is the one this screen
+ * did draw, and it goes because it stopped being true: the shortlist stopped
+ * reading purpose on 5 September 2026, so answering here changes nothing the
+ * product puts in front of anybody. Nothing replaces it, because a new sentence
+ * here would be a second wording of a settled question.
  *
  * **Choosing is the whole of the act, so choosing ends the screen.** The
  * gardener arrives from a row that already states what stands, presses the
@@ -81,7 +84,6 @@ export function SpacePurposeScreen({
       <View>
         <Text style={styles.ask}>{WHAT_IS_THIS_BED_FOR}</Text>
         <PurposeChoices chosen={chosen} onChoose={onChoose} />
-        <Note>{PURPOSE_CHANGES_WHAT_IS_NEXT}</Note>
       </View>
     </PushedScreen>
   );

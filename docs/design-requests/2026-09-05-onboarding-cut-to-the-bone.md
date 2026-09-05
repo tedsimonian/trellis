@@ -71,6 +71,20 @@ It was written `active` at the `seedling` stage and started today, and it is now
 Nothing here degrades the season plan in silence.
 The three losses above are each a job or a sentence rather than a plan, and the two answers the plan really rests on, which are depth and volume, are both still asked.
 
+### One sentence went from a screen that stayed
+
+`It changes what I put in front of you next.` is off the purpose screen.
+It is the note `apps/app/src/screens/space-purpose-screen.tsx` drew under the question, and the constant behind it went with it.
+The screen itself is untouched, and so are its four answers, the row on the bed's own settings that opens it and the `garden_spaces.purpose` column.
+So this is not a dropped answer: the question is still asked in the same words on the same surface, and what went is one sentence under it.
+
+It went because it stopped being true rather than because the playtest cut it.
+The shortlist stopped reading purpose on 5 September 2026, so answering here changes nothing the product puts in front of anybody, and the sentence was the whole of the promise the card says the word "next" is carrying.
+Nothing replaces it, because a true sentence here is one the design system has not published and a new one written locally would be a second wording of a settled question.
+
+`garden-plot.html` and `scenario-onboarding.html` both still draw it and both are vendored byte for byte, so neither is edited here.
+The two rows in `Design system catch-up` below are where that is recorded.
+
 ## What the cards draw instead
 
 ### `scenario-onboarding.html`
@@ -185,6 +199,42 @@ Four of the eight are the same crops in the same order.
 Basil, courgette and kohlrabi are off the shortlist and are on the screen in front of it, which the gardener has already walked through and where each of them carries a control of its own.
 So the crop is one press away rather than absent, which is exactly what the captain's sixth ask put there.
 
+## Where the shorter titles are read
+
+Six of the ten titles `questionsFor` builds were shortened, on the plainest reading of "too many words".
+
+| Question     | Before                        | After        |
+| ------------ | ----------------------------- | ------------ |
+| What it is   | `What will you plant in?`     | `Containers` |
+| How many     | `How many of them?`           | `How many`   |
+| How long     | `How long is each bed?`       | `Length`     |
+| How wide     | `How wide is each bed?`       | `Width`      |
+| How deep     | `How deep is the soil?`       | `Soil depth` |
+| How much sun | `How much sun does it get?`   | `Sun`        |
+
+The body under the first of them, `Pick the one that fits best. You can add more later.`, is dropped to null rather than reworded.
+A seventh title moved outside that table: setting up's weekly question was `How much time do you have?` and is `Time a week`.
+
+`questionsFor` is one table and the Garden tab reads it, so every surface that reopens one of these questions carries the shorter wording too.
+That is the table doing its job rather than fallout to be undone.
+A reopen screen is the question itself with the counter taken off and the standing answer marked, which is what `containerAsk` in `apps/app/src/garden/containers.ts` states, so a second table carrying the longer titles would be exactly what one table exists to prevent.
+The captain's ruling of the same day is that the table stands.
+
+Five surfaces outside setting up read one of the shorter titles.
+
+- The container's own settings, through `containerAsk`: `How many` over the counting panel, and `Length`, `Width` and `Soil depth` over their band lists.
+- The flow that adds a container, `apps/app/src/garden/add-container.ts`, which heads itself `Containers`.
+- The Garden tab's sun run, `apps/app/src/garden/sun.ts`, whose first screen heads itself `Sun`.
+- The counted field on a plant, which reads `How many`.
+- The You tab's weekly time budget, which reads `Time a week`.
+
+Every one of those rows reads as a complete row on its own, which is the test the shorter wording was held to: a noun naming the answer, with the answer directly beneath it.
+`Soil depth` over `30 cm` and `Sun` over a band of hours each say what they are with no sentence around them, which the question forms did too and at three times the length.
+
+**The visual harness photographs none of the Garden tab screens in that list.**
+`APP_SURFACES` holds no entry for the container's own settings, for the flow that adds a container or for the sun run, so none of the three belongs on the stale-pictures list below however plainly its wording moved.
+The two that are photographed are `time-budget` and `garden-plant`, and both are named there.
+
 ## What the app did not change
 
 **The bands themselves.**
@@ -222,7 +272,14 @@ This list is the running record of that, and none of it is a defect in either ha
 | `scenario-four-questions.html` | `1.5 m² each` as a row of the read-back's figures table                                     | Nothing. The area is derived and never stated                                           |
 | `scenario-what-is-fixed.html`  | The preface screen in front of question one                                                 | Nothing. The band on each screen that asks a fixed question is what is left             |
 | `garden-plot.html`             | "six asked, two carried over" for the flow that adds a bed                                  | Three asked and four carried over                                                       |
+| `garden-plot.html`             | `It changes what I put in front of you next.` under the purpose question, and the rule block that argues for it | Nothing. The question and its four answers stand, and the screen says nothing about what a new answer changes |
+| `garden-plot.html`             | `How many of them?` as the heading of the counted field's own sheet                         | `How many`                                                                              |
+| `scenario-four-questions.html` | The six questions worded as questions, and `Pick the one that fits best. You can add more later.` under the first | `Containers`, `How many`, `Length`, `Width`, `Soil depth` and `Sun`, with no body under the first |
+| `scenario-onboarding.html`     | `How much time do you have?` as the weekly question's title                                 | `Time a week`                                                                           |
+| `component-surfaces.html`      | The same weekly question, in the same words, on the You tab's own row                       | `Time a week`                                                                           |
+| `garden-containers.html`       | The container settings rows and the flow that adds one, in the longer question wording      | The same rows and the same flow, headed `Containers`, `How many`, `Length`, `Width` and `Soil depth` |
 
+`garden-containers.html` is not vendored into this repository, so nothing of it is quoted here and that row is written from what the app draws rather than from the card.
 `tools/visual-harness/src/coverage.ts` already names four of those rows as surfaces with no counterpart, each with its own reason, so the comparison reports them rather than dropping them.
 
 ## What the system needs to settle
@@ -282,6 +339,8 @@ Fifteen surfaces are stale in both palettes until that pass runs.
 Thirteen of them are setting up and adding a space, where the step counter alone moves on every screen, because the first flow now promises six steps rather than seven and the second five rather than six.
 Those are `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-time`, `onboarding-plants`, `onboarding-shortlist`, `add-space-grow` and `add-space-name`.
 The other two are outside setting up and are stale because they draw a label this change reworded: `time-budget`, which heads itself `Time a week` where its frozen reading says `How much time do you have?`, and `garden-plant`, whose counted field reads `How many` where its frozen reading says `How many of them?`.
+They are the whole of what the retitling leaves stale in the baseline.
+The other surfaces that carry the shorter wording are all Garden tab screens the harness has no entry for at all, which "Where the shorter titles are read" above sets out, so a picture of one has never been taken and none is owed by that refreeze.
 `onboarding-sun` is a new surface rather than a stale one, so it has no frozen pair at all until that refreeze takes its first.
 The seven surfaces whose screens went had their pairs removed here rather than left behind, which are `onboarding-question-3`, `onboarding-question-4`, `onboarding-question-5`, `onboarding-read-back`, `onboarding-facing`, `onboarding-purpose` and `onboarding-growing`.
 

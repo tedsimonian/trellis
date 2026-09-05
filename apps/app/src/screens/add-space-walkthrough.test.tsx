@@ -1,5 +1,5 @@
 import { NavigationContainer } from '@react-navigation/native';
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import {
   FREE_GARDEN_SPACES,
   PLAN_ALLOWANCES,
@@ -10,6 +10,7 @@ import {
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { BACK } from '../day/copy';
 import { loadSeason, type Season, type Spaces } from '../day/season';
 import { PUBLIC_ENV_EXTRA_KEY } from '../env-contract';
 import { capHeading } from '../entitlement/copy';
@@ -17,9 +18,18 @@ import type * as PlanModule from '../entitlement/plan';
 import { ADD_A_SPACE } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { GardenTab } from '../navigation';
-import { WHERE_IT_GROWS } from '../onboarding/copy';
+import {
+  ADD_THIS_SPACE,
+  EVERYTHING_THAT_GROWS_HERE,
+  NEXT,
+  OUTDOORS,
+  SEE_EVERYTHING_ELSE,
+  WHAT_DO_YOU_CALL_THIS_SPACE,
+  WHERE_IT_GROWS,
+} from '../onboarding/copy';
 import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
+import { ONBOARDING_PAGE_ID } from '../ui/onboarding';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
 
 /**
@@ -44,6 +54,14 @@ import { SeasonContextForTests, type SeasonHandle } from '../use-season';
  * promises. With the captain's own table put back behind the route it reaches
  * the refusal, which is what proves the screen, the sentence and the door in
  * front of the flow are all still built and still wired.
+ *
+ * The last case walks the whole flow rather than its first screen, because the
+ * screen the flow ends on is a claim only a walk can make. Adding a bed ends on
+ * the name it asks for, and the shortlist is the fourth of its five steps, so a
+ * shortlist that drew the control planting the garden ended the flow one screen
+ * early and the bed was written with the phrase the gardener never confirmed.
+ * Nothing is ticked on that walk, because nought picks is legal on this flow and
+ * is the state the defect was reachable from.
  *
  * Everything stood in for is outside the app: the phone's clock, its storage,
  * the light sensor, what the phone reserves for itself, and the account. The
@@ -304,6 +322,68 @@ async function pressTheAddCard(spaces: number): Promise<void> {
 }
 
 /**
+ * The flow's own page, so a press can never land on the garden standing behind it.
+ *
+ * The stack keeps the tab mounted under the screen it pushed, so an unscoped
+ * query for the last control on the glass reaches the Garden tab's own row.
+ *
+ * @returns The queries, bounded to the frame every onboarding screen is drawn in.
+ */
+function theFlow(): ReturnType<typeof within> {
+  return within(screen.getByTestId(ONBOARDING_PAGE_ID));
+}
+
+/**
+ * Presses the control with these words on it, wherever in the flow it is.
+ *
+ * @param label - The words on the control.
+ */
+async function press(label: string): Promise<void> {
+  await userEvent.press(theFlow().getByRole('button', { name: label }));
+}
+
+/**
+ * Presses the last answer on the screen in front of the gardener.
+ *
+ * The last rather than one named per screen, which is the rule
+ * `onboarding-walkthrough.test.tsx` keeps and for the same reason: naming one
+ * per screen would be this file carrying its own copy of tables `questions.ts`
+ * already owns. The way forward is drawn under the answers, so where a screen
+ * has one the last control is it.
+ */
+async function answerTheQuestion(): Promise<void> {
+  const offered = theFlow()
+    .queryAllByRole('button')
+    .filter((control) => control.props['accessibilityLabel'] !== BACK);
+  const last = offered.at(-1);
+  if (last === undefined) throw new Error('The screen offered nothing to press.');
+  await userEvent.press(last);
+}
+
+/**
+ * How many screens a walk may pass before it has plainly gone wrong.
+ *
+ * Well past the longest run this flow can ask for, so it names a flow that
+ * never arrives rather than bounding one that does.
+ */
+const WALK_CEILING = 40;
+
+/**
+ * Answers whatever is asked until the whole catalogue is the screen in front.
+ *
+ * Named rather than counted, because how many screens stand between the first
+ * question and the plants is a fact `questions.ts` owns: a grow bag is asked for
+ * one size where a bed is asked for three.
+ */
+async function answerUntilThePlants(): Promise<void> {
+  for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
+    if (theFlow().queryByText(EVERYTHING_THAT_GROWS_HERE) !== null) return;
+    await answerTheQuestion();
+  }
+  throw new Error('The flow never reached the plants.');
+}
+
+/**
  * A garden far past the last rung of the ladder.
  *
  * The count the ruling of 25 August 2026 is measured at: `largeIndex` opens at
@@ -348,6 +428,29 @@ describe('the add card on the Garden tab', () => {
       expect(screen.getByText(WHERE_IT_GROWS)).toBeTruthy();
     },
   );
+
+  it('walks a bed with nothing ticked from the shortlist on to the name', async () => {
+    await pressTheAddCard(1);
+    // Outdoors by name rather than by taking whatever is last, because the
+    // greenhouse answer opens a question of its own about the structure and
+    // this walk is about where the flow ends rather than about that detour.
+    await press(OUTDOORS);
+    await answerUntilThePlants();
+    await press(NEXT);
+
+    // The shortlist, recognised by the escape route back to the catalogue,
+    // which is the one control that screen draws and the one in front of it
+    // does not.
+    expect(theFlow().getByRole('button', { name: SEE_EVERYTHING_ELSE })).toBeTruthy();
+    // The control that writes the bed is not here, because the name is still
+    // owed. It was drawn here with nothing ticked, and pressing it wrote the
+    // bed under the phrase the gardener was never shown.
+    expect(theFlow().queryByRole('button', { name: ADD_THIS_SPACE })).toBeNull();
+
+    await press(NEXT);
+
+    expect(theFlow().getByText(WHAT_DO_YOU_CALL_THIS_SPACE)).toBeTruthy();
+  });
 
   it('opens the screen that refuses it again the moment a plan is put back in force', async () => {
     planInForce.allowances = PLAN_ALLOWANCES.free;

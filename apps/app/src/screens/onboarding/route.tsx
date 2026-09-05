@@ -23,9 +23,12 @@ import { Card, MissingAnswer, Note, Question } from '../../ui/onboarding';
  * supplies the judgement and the gardener supplies the answer.
  *
  * **The recommendation is marked as the answer that stands**, for the reason
- * `FacingScreen` lands with south already on the compass: the body names one
- * route in words, and a list with nothing marked under it would be one screen
- * stating two answers.
+ * setting up's weekly question commits the band its own row already states: the
+ * body names one route in words, so a list with nothing marked under it would be
+ * one screen stating two answers, and a gardener who reads the sentence and
+ * presses on would have chosen nothing. It is the rule every reopen screen keeps
+ * as well, where `containerAsk` and the first screen of the sun's own run each
+ * mark the standing answer because it is knowable.
  *
  * **A route the product could not plan is a statement and never a control.**
  * `PlantCard` on the plant list already draws that shape, and the rule behind it

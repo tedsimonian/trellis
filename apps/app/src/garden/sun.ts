@@ -29,9 +29,11 @@ import { THINGS_GROW_AND_FENCES_GO_UP } from './copy';
  * the only thing a gardener could correct was the two facts about what stands
  * around the bed. The captain settled on 25 August 2026 that the hours are
  * asked instead, so the run opens on that question and the other two follow it
- * in the order setting up asks them. That is why the row is a way in to this at
- * all: it says how much sun the bed gets, and it now lands on the question that
- * says so.
+ * in the order the six questions ask them. Setting up asks the hours as a step
+ * of its own and has asked neither of the other two since the captain's playtest
+ * of 5 September 2026, so this run is the one place they are answered. That is
+ * why the row is a way in to this at all: it says how much sun the bed gets, and
+ * it now lands on the question that says so.
  *
  * **Under glass there are two.** The six questions already drop question five
  * under cover, because a greenhouse is by definition covered, and

@@ -1508,16 +1508,20 @@ function RestingRoute({
  * Three screens, because the captain settled on 25 August 2026 that the hours
  * are the gardener's own answer rather than an assumption: the run opens on
  * that question, and the two about what is beside and above the bed follow it in
- * the order setting up asks them. The two after the first are asked again rather
- * than marked, because `garden_spaces.shade_level` is the heavier of them and
- * neither is readable back out of it.
+ * the order the six questions themselves are asked in. Setting up asks the hours
+ * as a step of its own and asks neither of the other two at all since the
+ * captain's playtest of 5 September 2026, so this run is the one place a
+ * gardener answers them. The two after the first are asked again rather than
+ * marked, because `garden_spaces.shade_level` is the heavier of them and neither
+ * is readable back out of it.
  *
  * Each screen carries what has been answered so far in the route's own
  * parameters and the last one writes, so an interrupted run leaves the bed
  * exactly as it was.
  *
- * Under glass the run is two screens, because setting up already drops question
- * five for a place that is covered by definition.
+ * Under glass the run is two screens, because `questionsFor` never asks what is
+ * above a place that is covered by definition, and `garden/sun.ts` takes this
+ * run out of that one table rather than asking the exposure a second time.
  */
 function SunRoute({
   navigation,

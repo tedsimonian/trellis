@@ -600,7 +600,8 @@ It said it twice until the captain's playtest of 5 September 2026, on a preface 
 Two of the three are marked rather than three, because setting up no longer asks which way the bed faces at all, and `what-is-fixed.test.ts` holds both halves.
 
 **A space carries six questions, setting up asks two of them, the Garden tab reopens every one, and the number a gardener reads is a rank rather than the question's own ordinal.**
-`questionsFor` in `apps/app/src/onboarding/questions.ts` is that table and the captain's playtest of 5 September 2026 left it exactly as it was: what the container is, how big it is, how much sun it gets, what is beside it, what is over it and what is in it.
+`questionsFor` in `apps/app/src/onboarding/questions.ts` is that table and the captain's playtest of 5 September 2026 left the set of six exactly as it was: what the container is, how big it is, how much sun it gets, what is beside it, what is over it and what is in it.
+It shortened six of the ten titles that table builds and dropped the containers body, and the Garden tab reopen rows read that same shorter wording, because a reopen screen is the question itself rather than a second copy of it.
 What the playtest changed is who asks them, and `onboardingQuestionsFor` beside it is that narrowing: setting up's own run is `ASKED_WHILE_SETTING_UP`, which is question one and question two, so a raised bed answers five screens and a pot answers three, and the run no longer differs by exposure at all because the question a place under cover was never asked is one of the four that left it.
 `scenario-four-questions.html` and `garden-containers.html` both moved the count to five on 24 August 2026 and both put the new question last, after the questions about the light: what is in the container before anything is sown.
 How much sun the bed gets took a place among those light questions on 25 August 2026, which is what moved the count to six and pushed that one to question six.
@@ -2675,7 +2676,9 @@ The column stays where it is and no migration goes with the cut, which is the ru
 **Purpose is the one answer a space carries that the gardener changes on the space.**
 The row is the last thing on the Garden tab's space, under a heading of its own, and the screen behind it is the question setting up used to ask, with the counter off and the standing answer marked.
 `apps/app/src/garden/purpose.ts` holds the four answers, their order and the row; `ui/purpose-choices.tsx` is the one drawing of that question, and it had two readers until 5 September 2026 and has one, because two copies of a closed question is how two surfaces come to disagree about what a bed can be for.
-Changing it moves nothing else: `garden-plot.html` says the answer "changes what is offered next and nothing else", so `withSpacePurpose` in `day/season.ts` carries the plantings, the tasks and the diary over untouched.
+Changing it moves nothing else, and the reason is that nothing in the product reads the column to decide what to grow or when: no generator rule has ever read it and the shortlist stopped reading it on 5 September 2026, so there is no plan for the answer to move.
+So `withSpacePurpose` in `day/season.ts` carries the plantings, the tasks and the diary over untouched.
+`garden-plot.html` still publishes the older reason, that the answer "changes what is offered next and nothing else", and `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` records it.
 
 **What a gardener calls a bed and what they call the thing in it are the two answers the naming card draws, and archiving is not one of them.**
 `component-naming.html` states the whole surface, meaning the rows in the space's own block, the pushed screen, the 28-character cap it derives by measurement, and the strings, and it disclaims the rest by name: "It does not archive and it does not add. Removing a space or a container is a question about what happens to the plantings, the tasks and the diary entries behind it, and none of that is a naming question."

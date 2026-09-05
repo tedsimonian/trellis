@@ -851,7 +851,7 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
     else struggles.push({ crop, reason: struggle.reason, struggle });
   }
 
-  const offeredCrops = fitting.toSorted(byPromise).slice(0, size);
+  const offeredCrops = [...fitting].sort(byPromise).slice(0, size);
   const reasons = reasonsFor(offeredCrops, facts);
   const offered = reasons.map((row) => ({ crop: row.crop, reason: row.reason, struggle: null }));
 

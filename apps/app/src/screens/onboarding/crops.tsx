@@ -122,7 +122,7 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /**
- * What the shortlist draws when it cannot narrow anything.
+ * What either screen of this step draws when it cannot narrow anything.
  *
  * Two different facts, and they need two different actions. No place at all
  * means the frost dates behind every bar are missing and the way to give them is
@@ -130,6 +130,11 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  * step. Neither is a state the flow can reach now that step one routes properly,
  * and both used to be an empty fragment: a shortlist of nothing under a
  * permanently disabled button reading "Tick at least one to carry on".
+ *
+ * It speaks for the whole catalogue as well as for the shortlist, because the
+ * two screens read one narrowing: a `useNarrowing` that answers null answers
+ * null on both of them, so drawing the card on one and an empty fragment on the
+ * other would put the blank stage back on the screen the gardener meets first.
  *
  * @param props.flow - The flow.
  */
@@ -508,10 +513,7 @@ function shortlistLine(
     climate,
     dayStartOf(today),
   );
-  return shortlistBody(
-    climate.hardiness_zone,
-    opens === null ? '' : monthName(windowDateOf(opens)),
-  );
+  return shortlistBody(climate.hardiness_zone, opens === null ? null : monthName(windowDateOf(opens)));
 }
 
 /** One row of the shortlist, which is the only place a crop is ticked. */
@@ -638,7 +640,7 @@ export function PlantsScreen({
   readonly units: UnitPreferences;
 }): React.JSX.Element {
   const narrowing = useNarrowing(flow, units);
-  if (narrowing === null) return <></>;
+  if (narrowing === null) return <NothingToNarrow flow={flow} />;
   return <PlantsBody {...narrowing} />;
 }
 
