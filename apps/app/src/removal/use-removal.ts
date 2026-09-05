@@ -89,6 +89,22 @@ export interface RemovalHandle {
    */
   readonly begin: () => void;
   /**
+   * Puts that step away and gives the confirmation back, keeping what was typed.
+   *
+   * **It is one step back and never the way out of the flow**, which is the
+   * whole of what separates it from `keep`. The step was made a step rather than
+   * a sheet on `component-naming.html`'s own reasoning that "a scrim over a
+   * half-typed name is not a way out, it is a way to lose it", and the phone's
+   * own back gesture is at least as easy to make by accident as a scrim tap, so
+   * answering it with `keep` would have lost the same half-typed name by the
+   * other door. The gardener lands back on the ask with their words still in the
+   * field, and the labelled *Keep my account* control is still the way out.
+   *
+   * Refused while the write is in the air, exactly as `keep` is: by then the act
+   * has been sent and there is nothing left to go back to.
+   */
+  readonly stopTyping: () => void;
+  /**
    * Whether the act may run at all.
    *
    * **It is a property of the removal rather than a drawing of one**, which is
@@ -240,6 +256,13 @@ export function useRemoval(
         return;
       }
       setTyping(true);
+    },
+    // One step back rather than the way out, so a gesture made by accident
+    // costs the step and never the words typed into it. The value is held by
+    // `useTypedName` above this screen, so putting the step away does not
+    // unmount it and raising it again finds the field exactly as it was.
+    stopTyping: () => {
+      if (!working) setTyping(false);
     },
     armed,
     // Refused rather than merely drawn shut, so a surface that came to draw the

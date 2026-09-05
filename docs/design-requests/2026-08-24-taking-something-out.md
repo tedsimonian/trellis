@@ -136,9 +136,11 @@ The field on this step is the guard on the one act in the product that really de
 So the step is the action-moment frame raised one step deeper: a full-bleed opaque surface on the canvas, painted in `bg.canvas`, with **no scrim at all**.
 Nothing is drawn behind it and nothing behind it can be pressed, which is what a scrim exists to say, so there is nothing left for one to do.
 
-**It offers one way out and no other.**
-The way back is the same `ChoiceButton` the confirmation already draws, carrying the caller's own `wayBack` words, and the phone's own back gesture answers exactly as that control does: it keeps the account, it refuses while the write is in the air, and it is the only other thing that can close the step.
-Nothing dismisses it by accident while somebody is typing.
+**It offers one labelled way out, and the gesture is one step back rather than a second one.**
+The way back is the same `ChoiceButton` the confirmation already draws, carrying the caller's own `wayBack` words, and it leaves the whole flow.
+The phone's own back gesture closes the step alone and gives the ask back with the words still in the field, and it refuses while the write is in the air exactly as the way back does.
+That is the sentence above said about a gesture rather than a scrim: an edge swipe is at least as easy to make by accident as a scrim tap, so answering it with the way out would lose a half-typed name by the other door.
+Nothing dismisses it by accident while somebody is typing, and nothing that does dismiss it costs them what they have typed.
 
 **One pair of answers in the whole confirmation.**
 The screen behind the step keeps the ask and the ruled block saying what the act costs, and draws no foot while the step is up, so the act and the way back are on the glass once rather than twice and the accessibility tree holds one of each.
@@ -170,18 +172,27 @@ Android emits `keyboardDidShow` and `keyboardDidHide`, which is what the suite d
 
 ## Marking the phrase out of the sentence asking for it
 
-The label over the field is `Type Delete my account to be sure`, and until now every word of it was one ink at one weight, so the phrase a gardener has to type was indistinguishable from the instruction around it.
+The label over the field was `Type Delete my account to be sure`, one line, every word of it one ink at one weight, so the phrase a gardener has to type was indistinguishable from the instruction around it.
 
-**The mark is ink and never weight**, which is the captain's decision of 24 August 2026 about the figures table, said about a sentence rather than about a row.
+**The phrase now stands on a line of its own, directly over the field.**
+The label reads `Type these words to be sure:` and then `Delete my account` under it, and the field under that.
+
+**The line is the half of the hierarchy ink cannot carry**, and it is why the answer here is layout rather than a token.
+The two inks separate by 2.14:1 in light and 1.70:1 in dark, measured below, so a mark made by ink alone is faintest in exactly the palette the captain reported.
+Position does not vary by palette at all, so the phrase alone on a line reads as the thing to copy in both.
+
+**The mark is still ink and never weight**, which is the captain's decision of 24 August 2026 about the figures table, said about a sentence rather than about a row.
 Its reason carries over exactly: the scale publishes no semibold body step, so marking by weight would mean drawing the phrase at a heading step and larger than the words it sits inside.
 So the instruction stays `text.secondary`, the phrase alone takes `text.primary`, and `titleSmall` carries both, which keeps the weight and the size one throughout.
+No weight, no size and no token was added; the line is the whole of what was.
 
-**The runs are derived rather than written.**
+**The lines are derived rather than written.**
 `typedNameFor` builds the label around the phrase, so splitting it back into the words before, the phrase, and the words after invents nothing and changes no word the gardener types.
+`typeToBeSure` closes its sentence on the phrase for that reason, so the split gives the instruction and then the phrase rather than a third line trailing under the words to copy.
 
-**The whole sentence is still the field's accessibility name**, so the marking is seen and never heard, and a screen reader reads one label rather than three fragments.
+**The whole sentence is still the field's accessibility name**, so the break is seen and never heard, and a screen reader reads one label rather than two fragments.
 
-**The named convention is GitHub's delete-repository dialog**, which marks the phrase inside the sentence asking for it rather than putting it on a line of its own.
+**The named convention is GitHub's delete-repository dialog**, which writes the instruction, puts the words to type on their own line under it, and then the field.
 Vercel's project-deletion dialog and Stripe's account-closure dialog draw the same shape.
 
 ### The contrast, measured in both palettes
@@ -198,7 +209,7 @@ Both runs clear the body floor in both palettes, unveiled and veiled.
 
 **So the defect the captain met was hierarchy rather than a contrast failure against the background**, and the two are worth keeping apart: the instruction already cleared the floor in dark before this change, and the phrase inside it still read as part of it.
 
-### One finding for the system, which this change does not close
+### One finding for the system, which this change works around rather than closes
 
 The separation between the two inks is not the same in the two palettes.
 
@@ -210,8 +221,10 @@ The separation between the two inks is not the same in the two palettes.
 The ink ramp gives measurably less separation in dark than in light, so a mark made by ink alone is a fainter mark in the dark palette, everywhere in the product rather than only here.
 That is the measurement behind the captain's own words, "it blends in with the background in dark mode".
 
-Nothing is invented here to answer it, because the answer would be a token.
-What the step does instead is carry the rest of the hierarchy with position: the phrase and the field are alone on a surface of their own, which is what a full-screen dialog is for.
+**This surface answers it with position**, which is what a line of its own is and what the step around it already does: the phrase and the field are alone on a surface of their own, which is what a full-screen dialog is for.
+What that does not answer is the general case, which is what the system is being asked for.
+Nothing is invented here for it, because the answer would be a token: either a published floor for one run of text against another, or a third ink on the ramp that clears it in both palettes.
+Until there is one, any other surface marking a run of text by ink alone has the same weakness in dark and has no line of its own to fall back on.
 
 ## Two cards that are now wrong
 
@@ -219,7 +232,7 @@ Named rather than corrected, because every write to the design project is firstm
 
 **`component-confirm-destructive.html`**, the sentence: "no bar, no back control, no status line, no countdown and no typed name".
 The typed name half was already staged on 3 September 2026 and is superseded again rather than merely contradicted: the field has now left this screen entirely, and the card draws nothing at all for the step that carries it.
-What the card is being asked to settle is the step as a surface, the shape inside it, whether the screen behind it keeps its own foot, and how the phrase is marked in the label.
+What the card is being asked to settle is the step as a surface, the shape inside it, whether the screen behind it keeps its own foot, how the phrase is marked and lined up in the label, and what the phone's own back gesture does to a step carrying a half-typed name.
 
 **`component-naming.html`**, and `apps/app/src/screens/naming-screen.tsx` with it.
 Both carry this premise: "on Android the window itself resizes, so the field scrolls into view and the pinned control sits directly over the keyboard".

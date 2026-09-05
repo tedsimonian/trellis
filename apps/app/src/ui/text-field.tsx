@@ -103,11 +103,13 @@ function createStyles(scheme: ColorScheme) {
       color: color('text.secondary', scheme),
       marginBottom: tokens.space.xs,
     },
-    // One run of that label marked out from the rest of it. The mark is ink and
+    // One line of that label marked out from the rest of it. The mark is ink and
     // never weight, which is the captain's decision of 24 August 2026 about the
     // figures table said about a sentence rather than about a row: the words
-    // around it stay `text.secondary` and the run itself takes `text.primary`,
-    // and `titleSmall` carries both, so the weight is one throughout.
+    // around it stay `text.secondary` and the line itself takes `text.primary`,
+    // and `titleSmall` carries both, so the weight and the size are one
+    // throughout. The line the marked words stand on is the other half of it and
+    // is the half that does not vary by palette; see `removal/typed-label.ts`.
     marked: {
       color: color('text.primary', scheme),
     },
@@ -124,10 +126,11 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
  *        screen reader and is drawn above it unless the screen has already
  *        asked the same question in its own heading.
  * @param props.labelled - Whether to draw the label as well as announce it.
- * @param props.labelParts - The label drawn as runs, where one of them has to be
- *        marked out from the rest. The runs are the label and the label is what
- *        a screen reader is given, so the marking is seen and never heard.
- *        Absent on every field that asks for something in its own words.
+ * @param props.labelLines - The label drawn one line per part, where one of them
+ *        has to be marked out from the rest. The lines are the label and the
+ *        label is what a screen reader is given, so a reader hears one sentence
+ *        and the break is seen and never heard. Absent on every field that asks
+ *        for something in its own words.
  * @param props.value - What has been typed.
  * @param props.onChange - What typing does.
  * @param props.onSubmit - What the keyboard's own go key does.
@@ -141,7 +144,7 @@ const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as c
 export function TextField({
   label,
   labelled = true,
-  labelParts = null,
+  labelLines = null,
   value,
   onChange,
   onSubmit,
@@ -153,7 +156,7 @@ export function TextField({
   readonly labelled?: boolean;
   // Structurally the shape `removal/typed-label.ts` returns, declared here
   // rather than imported, because a pure rule module may not reach a drawing.
-  readonly labelParts?: readonly { readonly text: string; readonly marked: boolean }[] | null;
+  readonly labelLines?: readonly { readonly text: string; readonly marked: boolean }[] | null;
   readonly value: string;
   readonly onChange: (next: string) => void;
   readonly onSubmit: () => void;
@@ -166,13 +169,17 @@ export function TextField({
   const [focused, setFocused] = useState(false);
   return (
     <View>
+      {/* One `Text` whichever way the label is drawn, so a screen reader walking
+          the tree meets one label rather than a line of it at a time, and the
+          break between the lines is a line break inside that one node. */}
       {labelled ? (
         <Text style={styles.label}>
-          {labelParts === null
+          {labelLines === null
             ? label
-            : labelParts.map((part) => (
-                <Text key={part.text} style={part.marked ? styles.marked : null}>
-                  {part.text}
+            : labelLines.map((line, index) => (
+                <Text key={line.text} style={line.marked ? styles.marked : null}>
+                  {index === 0 ? '' : '\n'}
+                  {line.text}
                 </Text>
               ))}
         </Text>

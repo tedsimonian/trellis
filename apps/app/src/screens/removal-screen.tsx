@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import { ALREADY_GONE, BACK_TO_YOUR_GARDEN, NOTHING_TO_TAKE_OUT } from '../removal/copy';
-import { typedNameRuns } from '../removal/typed-label';
+import { typedNameLines } from '../removal/typed-label';
 import type { TypedName } from '../removal/typed-name';
 import type { RemovalHandle } from '../removal/use-removal';
 import { textStyle, useScheme, useThemed } from '../theme';
@@ -235,12 +235,17 @@ function useHardwareBack(keep: () => void): void {
  * and full bleed, which is the action moment's own frame raised one step deeper,
  * and there is therefore nothing behind it to tap by mistake.
  *
- * **It leaves by one control, and the phone's own back gesture is that control.**
- * `onRequestClose` is the way back rather than a dismissal of its own, so the
- * gesture answers exactly as *Keep my account* does and refuses just as it does
- * while the write is in the air. There is one pair of answers in this whole
- * confirmation rather than two: the step carries the ask, the act and the way
- * back, and the screen behind it keeps the block that says what the act costs.
+ * **It leaves by one labelled control, and the phone's own back gesture closes
+ * the step alone.** The way back is *Keep my account* and still leaves the
+ * whole flow. `onRequestClose` is `stopTyping`, which puts the step away and
+ * gives the ask back with the words still in the field: the same sentence that
+ * refuses a sheet here refuses answering the gesture with the way out, because
+ * an edge swipe is at least as easy to make by accident as a scrim tap and
+ * would lose a half-typed name by the other door. It refuses mid-act exactly as
+ * the way back does, because by then the act has been sent. There is one pair
+ * of answers in this whole confirmation rather than two: the step carries the
+ * ask, the act and the way back, and the screen behind it keeps the block that
+ * says what the act costs.
  *
  * **The question is at the top and the controls are pinned under it**, which is
  * the naming card's own shape and the whole answer to the captain's finding: a
@@ -285,7 +290,7 @@ function TypingStep({
       // of that slide, so the dark palette would open on a white card and settle
       // into the canvas. This is the same canvas the column over it paints.
       backdropColor={color('bg.canvas', scheme)}
-      onRequestClose={removal.keep}
+      onRequestClose={removal.stopTyping}
       testID={TYPING_STEP_ID}
       visible
     >
@@ -306,15 +311,17 @@ function TypingStep({
                   confirming control, and a return key that deleted the account
                   would be a second door onto the most destructive act there is.
 
-                  The label is marked out rather than said twice: the phrase is
-                  inked `text.primary` inside an instruction in `text.secondary`,
-                  which is the system's own ink-not-weight hierarchy, and the
-                  whole sentence is still the field's name for a screen reader.
-                  See `removal/typed-label.ts`. */}
+                  The label is marked out rather than said twice: the phrase
+                  stands on a line of its own directly over the field, inked
+                  `text.primary` under an instruction in `text.secondary`, which
+                  is the system's own ink-not-weight hierarchy with the half ink
+                  cannot carry in the dark palette carried by position instead.
+                  The whole sentence is still the field's name for a screen
+                  reader. See `removal/typed-label.ts`. */}
               <View style={styles.typed}>
                 <TextField
                   label={typedName.label}
-                  labelParts={typedNameRuns(typedName)}
+                  labelLines={typedNameLines(typedName)}
                   onChange={removal.type}
                   onSubmit={dismissesTheKeyboard}
                   returnKeyType="done"

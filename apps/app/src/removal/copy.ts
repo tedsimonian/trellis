@@ -116,6 +116,16 @@ export const WORDS_BY_KIND: Readonly<
  * captain asked for on 3 September 2026: "This is to double make sure that
  * account isn't deleted by accident."
  *
+ * **The phrase closes the sentence, and that is load bearing rather than a turn
+ * of phrase.** The label is drawn as the instruction on one line and the phrase
+ * on its own line under it, which is GitHub's own delete-repository shape and
+ * what the captain asked for on 5 September 2026: ink alone separates the two
+ * runs by 1.70:1 in the dark palette, so position carries the hierarchy that ink
+ * cannot. A sentence that held the phrase in the middle would draw the words
+ * after it on a third line, so the words before it end on the colon that points
+ * at the line below. `removal/typed-label.ts` derives those lines and
+ * `typed-label.test.ts` holds this sentence to closing on the phrase.
+ *
  * A local extension. `component-confirm-destructive.html` says in as many words
  * that this screen has no typed name, so the field, its label and the shut act
  * control are all staged in
@@ -125,7 +135,7 @@ export const WORDS_BY_KIND: Readonly<
  * @returns The label.
  */
 export function typeToBeSure(phrase: string): string {
-  return `Type ${phrase} to be sure`;
+  return `Type these words to be sure: ${phrase}`;
 }
 
 /**

@@ -245,9 +245,9 @@ async function confirming(removal: Removal, steps: RemovalSteps = STEPS): Promis
  * Presses one of the two controls by the words on it.
  *
  * By role rather than by text, because the words on the act control are also the
- * words the field asks to be typed: the label over that field marks the phrase
- * out as a run of its own, so from the moment the step is up the same sentence
- * is on the glass twice and only one of the two is a control.
+ * words the field asks to be typed: the label over that field draws the phrase
+ * on a line of its own, so from the moment the step is up the same sentence is
+ * on the glass twice and only one of the two is a control.
  */
 async function press(label: string): Promise<void> {
   const user = userEvent.setup();
@@ -348,8 +348,9 @@ async function theKeyboard(name: 'keyboardDidShow' | 'keyboardDidHide'): Promise
  *
  * Read off the rendered tree rather than driven through the platform, because
  * that gesture reaches React Native's modal as `onRequestClose` and nothing
- * under this runner raises one; what is asserted is that the step's own way out
- * and that gesture are the same call.
+ * under this runner raises one; what is asserted is what the step really gave
+ * the modal, which is the only thing an Android back press can reach while a
+ * dialog holds the window.
  *
  * @returns Whatever the step gave the modal to answer it with.
  */
@@ -792,10 +793,12 @@ describe('the step that takes the typed name', () => {
     expect(screen.getAllByRole('button', { name: WORDS_BY_KIND.account.wayBack })).toHaveLength(1);
   });
 
-  it("answers the phone's own back gesture exactly as the way back does", async () => {
+  it("closes the step alone on the phone's own back gesture, and keeps the half-typed name", async () => {
     // React Native routes the Android back button on a modal to
-    // `onRequestClose`, so this is that gesture rather than a stand-in for it,
-    // and a half-typed name is not a reason to be held on the screen.
+    // `onRequestClose`, so this is that gesture rather than a stand-in for it.
+    // The step exists because "a scrim over a half-typed name is not a way out,
+    // it is a way to lose it", and an edge swipe is at least as easy to make by
+    // accident as a scrim tap, so it costs the step and never the words.
     await confirming({ kind: 'account' });
     await raiseTheTypingStep();
     await typeIntoTheField('Delete my');
@@ -805,13 +808,38 @@ describe('the step that takes the typed name', () => {
       await Promise.resolve();
     });
 
+    // The step has gone, the confirmation behind it is back with its own pair of
+    // answers, and the flow was not left.
+    expect(screen.queryByTestId(TYPING_STEP_ID)).toBeNull();
+    expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.act })).toBeTruthy();
+    expect(screen.getByRole('button', { name: WORDS_BY_KIND.account.wayBack })).toBeTruthy();
+    expect(told).toStrictEqual([]);
+    expect(closed).toBe(false);
+
+    // And the words are still there, so a gardener who swiped by accident types
+    // nothing again.
+    await raiseTheTypingStep();
+    expect(typingStep().getByLabelText(typedName().label).props['value']).toBe('Delete my');
+  });
+
+  it('leaves the flow only by the control that says so', async () => {
+    // The gesture is one step back and the labelled way back is the way out, so
+    // the two are told apart by what each of them does rather than by their
+    // words.
+    await confirming({ kind: 'account' });
+    await raiseTheTypingStep();
+
+    await press(WORDS_BY_KIND.account.wayBack);
+
     expect(told).toStrictEqual([]);
     expect(closed).toBe(true);
   });
 
   it('refuses that gesture while the write is in the air', async () => {
     // The one control in the product where a press mid-act would be answering a
-    // question that has already been sent, said about the gesture as well.
+    // question that has already been sent, said about the gesture as well: the
+    // step stays exactly where it is rather than giving the ask back behind an
+    // act that has already gone.
     await confirming(
       { kind: 'account' },
       { ...STEPS, purgeAccount: () => new Promise(() => undefined) },
@@ -825,6 +853,7 @@ describe('the step that takes the typed name', () => {
       await Promise.resolve();
     });
 
+    expect(screen.getByTestId(TYPING_STEP_ID)).toBeTruthy();
     expect(closed).toBe(false);
   });
 
