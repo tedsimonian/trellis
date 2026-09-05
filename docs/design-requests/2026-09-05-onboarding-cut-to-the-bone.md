@@ -271,3 +271,20 @@ Purpose changed what and time changes how many, and nothing was handed purpose's
 
 It did not invent a sentence for a figure the gardener no longer sees.
 Stating the derived figure somewhere else would be answering a design question the system has not been asked yet, which is the first item above.
+
+## The frozen pictures this leaves stale
+
+`tools/visual-harness/baseline` is deliberately not refrozen in this change.
+`pnpm shots baseline` refreezes every surface or none, another branch from the same playtest is changing surfaces at the same time, and a refreeze taken here would be overwritten by the next branch to take one and would conflict on the way in.
+So one refreeze is taken on `main` once the whole wave has landed, with every difference read before it is taken, and it is filed as its own piece of work.
+
+Fifteen surfaces are stale in both palettes until that pass runs.
+Thirteen of them are setting up and adding a space, where the step counter alone moves on every screen, because the first flow now promises six steps rather than seven and the second five rather than six.
+Those are `onboarding-live`, `onboarding-town`, `onboarding-found`, `onboarding-grow`, `onboarding-greenhouse`, `onboarding-question-1`, `onboarding-how-many`, `onboarding-question-2`, `onboarding-time`, `onboarding-plants`, `onboarding-shortlist`, `add-space-grow` and `add-space-name`.
+The other two are outside setting up and are stale because they draw a label this change reworded: `time-budget`, which heads itself `Time a week` where its frozen reading says `How much time do you have?`, and `garden-plant`, whose counted field reads `How many` where its frozen reading says `How many of them?`.
+`onboarding-sun` is a new surface rather than a stale one, so it has no frozen pair at all until that refreeze takes its first.
+The seven surfaces whose screens went had their pairs removed here rather than left behind, which are `onboarding-question-3`, `onboarding-question-4`, `onboarding-question-5`, `onboarding-read-back`, `onboarding-facing`, `onboarding-purpose` and `onboarding-growing`.
+
+Nothing gates on any of it.
+`pnpm shots compare` reports and does not gate, it is not one of the checks `pnpm gate` runs, and nothing has started `.github/workflows/visual-comparison.yml` since the captain's decision of 4 September 2026, so a stale baseline is a report somebody reads rather than a check that fails.
+`tools/visual-harness/src/frozen-together.test.ts` still passes, because it asks whether each picture and the reading beside it were frozen together rather than whether either is current, and every pair here was either left exactly as it was frozen or removed whole.
