@@ -267,9 +267,10 @@ function useHardwareBack(keep: () => void): void {
  * keyboard takes the bottom half of the glass, so a field centred in the screen
  * is a field behind a keyboard.
  *
- * **The keyboard is answered on both platforms rather than on one.** The naming
- * screen records that it needs no `KeyboardAvoidingView` "because on Android the
- * window itself resizes", and that premise no longer holds: `updateEdgeToEdgeFeatureFlag`
+ * **The keyboard is answered on both platforms rather than on one.**
+ * `component-naming.html` and the screen drawing it both recorded that no
+ * `KeyboardAvoidingView` is needed "because on Android the window itself
+ * resizes", and that premise does not hold: `updateEdgeToEdgeFeatureFlag`
  * in React Native 0.86.2 turns edge-to-edge on unconditionally where the device
  * is Android 16 or later, this app targets Android 16, and a window that is
  * edge-to-edge is not resized for the keyboard however `adjustResize` is set.

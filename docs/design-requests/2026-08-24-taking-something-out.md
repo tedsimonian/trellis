@@ -249,7 +249,7 @@ The typed name half was already staged on 3 September 2026 and is superseded aga
 What the card is being asked to settle is the step as a surface, the shape inside it, whether the screen behind it keeps its own foot, where the block saying what the act costs stands on the step, how the phrase is marked and lined up in the label, and what the phone's own back gesture does to a step carrying a half-typed name.
 
 **`component-naming.html`**, and `apps/app/src/screens/naming-screen.tsx` with it.
-Both carry this premise: "on Android the window itself resizes, so the field scrolls into view and the pinned control sits directly over the keyboard".
+The card carries this premise and the screen carried it too: "on Android the window itself resizes, so the field scrolls into view and the pinned control sits directly over the keyboard".
 It is false on the version this app ships.
 
 React Native 0.86.2 turns edge-to-edge on unconditionally where the app targets SDK 35 or later and the device runs Android 16 or later: `WindowUtil.kt` sets its own feature flag on that pair of conditions and then calls `enableEdgeToEdge()` on the activity's window.
@@ -259,4 +259,4 @@ A modal is in the same position rather than a way out of it: `ReactModalHostView
 So the keyboard really does cover a pinned control, which is exactly what the captain met, and it is the platform rather than this screen.
 
 **The naming screen still has the defect and is deliberately not corrected here**, because it is a different surface and outside what was asked for.
-It is a finding to act on rather than a note: its own docblock records the false premise as the reason it draws no keyboard handling, so the reasoning has to move with the fix.
+It is a finding to act on rather than a note, so its own docblock no longer records the false premise as the reason it draws no keyboard handling and records the standing defect instead; what is left to move with the fix is the component and the card's own sentence.
