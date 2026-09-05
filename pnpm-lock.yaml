@@ -729,6 +729,9 @@ importers:
       '@trellis/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
+      '@trellis/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       fast-png:
         specifier: ^8.0.0
         version: 8.0.0

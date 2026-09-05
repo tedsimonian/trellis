@@ -85,10 +85,14 @@ describe('the weekly time budget', () => {
     expect(budgeted.released).toBeLessThan(unbudgeted.released);
   });
 
-  it('separates the three bands once part of the week is already spent', async () => {
-    // Four jobs in already. That is inside the middle band and well inside the
-    // top one, so the middle band has a job left and the top band has room for
-    // everything the day cap will pass. The lowest band is already over.
+  it('separates a low, a middle and the top band once part of the week is already spent', async () => {
+    // Four jobs in already. That is inside the thirty minute band and well
+    // inside the top one, so thirty minutes has a job left and the top band has
+    // room for everything the day cap will pass. The lowest band is already
+    // over. Three of the five bands, because what this measures is what a week
+    // already spent does to a band rather than what each band releases; that
+    // second question is `every-weekly-band-binds.test.ts`, which sweeps all
+    // five.
     const spent = WEEKLY_RELEASE_CAP_BY_TIME_BUDGET.thirty_minutes - 1;
 
     const low = await releasedFrom({ timeBudget: 'ten_minutes', releasedThisWeek: spent });

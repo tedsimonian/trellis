@@ -586,9 +586,9 @@ export const ENUM_JSON_SCHEMA_DEFS = {
   },
   weekly_time_budget: {
     description:
-      'How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
+      'How much time the gardener has in a week, as the bands onboarding step 6 offers. It is the only input that governs how many jobs the generator may hand one person in a week, and it never decides what they can grow. Ordered, low to high, because an unanswered question falls to the lowest band.',
     type: 'string',
-    enum: ['ten_minutes', 'thirty_minutes', 'hour_plus'],
+    enum: ['ten_minutes', 'thirty_minutes', 'one_hour', 'two_hours', 'hour_plus'],
   },
   zone_source: {
     description:

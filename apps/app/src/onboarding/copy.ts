@@ -673,18 +673,48 @@ export const TIME_BODY =
  * They were three exports until 22 August 2026, when the settings screen behind
  * the You tab's weekly-time-budget row was built and both surfaces moved onto
  * the table. Nothing reads a band by name any more: whatever offers them maps
- * the vocabulary and reads its words out, so a fourth band arrives in one place.
+ * the vocabulary and reads its words out, so a band arrives in one place.
+ *
+ * **Every one of the five is the same sentence with one figure moved**, which is
+ * what the captain asked for on 5 September 2026: five bands the gardener can
+ * tell apart at a glance, in a list they read down rather than a row of controls
+ * they read across. It was three until that day and only two of the three were
+ * parallel, because the top one said "An hour a week or more" where its
+ * neighbours said "About 30 minutes a week", so the one band whose words were
+ * shaped differently was the one a gardener had to stop and read.
+ *
+ * The three hour bands compose `hoursPhrase`, which is the one place in this
+ * app a count of hours meets the noun that agrees with it. That is where the
+ * digits come from rather than from a taste for them: it writes "1 hour" and
+ * "2 hours", which is also the form the two minute bands above already take.
+ *
+ * `MORE_THAN` is what the top band is called and not "or more", because it is
+ * open at the top of a list of five now rather than the third of three, and a
+ * band that opens with the same two words as the one under it is one the eye
+ * has to finish reading before it can tell them apart.
  */
 const TEN_MINUTES = 'About 10 minutes a week';
 const THIRTY_MINUTES = 'About 30 minutes a week';
-const HOUR_PLUS = 'An hour a week or more';
+const ONE_HOUR = `About ${hoursPhrase(1)} a week`;
+const TWO_HOURS = `About ${hoursPhrase(2)} a week`;
+const MORE_THAN_TWO_HOURS = `More than ${hoursPhrase(2)} a week`;
 
 /**
  * The bands as one table, in the order the vocabulary declares them.
  *
- * A `Record` over the enumeration, so a fourth band fails to compile until it
- * has been given words. The order is `WEEKLY_TIME_BUDGET_VALUES`, which the
+ * A `Record` over the enumeration, so a sixth band fails to compile until it has
+ * been given words. The order is `WEEKLY_TIME_BUDGET_VALUES`, which the
  * catalogue states is low to high, and that is the order the list is drawn in.
+ *
+ * `hour_plus` reads "More than 2 hours a week" and keeps the value name it
+ * shipped with, which is the one place in this table those two disagree. It was
+ * the hour-and-upward band until 5 September 2026 and it is the band above two
+ * hours now; a Postgres enum label is its own sort order, so no additive
+ * statement can rename one, and every profile row already carrying it means the
+ * top band under either wording. `data/enums/weekly_time_budget.yaml` says the
+ * same thing where a curator will read it. Renaming it is a type rebuilt and
+ * every dependent column rewritten, for a word nobody outside this repository
+ * ever sees.
  *
  * One list is built from it and nobody writes a second, which since
  * 5 September 2026 is `ui/time-budget-picker.tsx`: both surfaces that ask the
@@ -698,7 +728,9 @@ const HOUR_PLUS = 'An hour a week or more';
 export const TIME_BUDGET_ANSWER: Readonly<Record<WeeklyTimeBudget, string>> = {
   ten_minutes: TEN_MINUTES,
   thirty_minutes: THIRTY_MINUTES,
-  hour_plus: HOUR_PLUS,
+  one_hour: ONE_HOUR,
+  two_hours: TWO_HOURS,
+  hour_plus: MORE_THAN_TWO_HOURS,
 };
 
 /** The line that keeps the smallest band from reading as the poor one. */
@@ -1492,6 +1524,11 @@ export const MY_OWN_GUESS = 'my guess';
  * nothing here goes through `formatMeasurement`. `sunRowLabel` in
  * `garden/copy.ts` reads the same figure through this, so the read-back and the
  * space's own settings row cannot come to count hours two different ways.
+ *
+ * `TIME_BUDGET_ANSWER` composes it too, for the same reason rather than for a
+ * shared subject: the sun bands count the hours a bed gets and the time bands
+ * count the hours a gardener has, and neither may be the second place in this
+ * app where a figure and its noun are joined by hand.
  *
  * @param hours - The figure.
  * @returns The phrase, such as "5 hours".

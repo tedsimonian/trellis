@@ -41,9 +41,13 @@ export function unitPreferencesFrom(space: GardenSpace): UnitPreferences {
 /**
  * The weekly time budget this run plans against, or null where none is stated.
  *
- * `--time-budget ten_minutes|thirty_minutes|hour_plus` is onboarding step 6 on
- * the command line, and it is the only lever that changes how many jobs one
- * gardener is handed in a week.
+ * `--time-budget ten_minutes|thirty_minutes|one_hour|two_hours|hour_plus` is
+ * onboarding step 6 on the command line, and it is the only lever that changes
+ * how many jobs one gardener is handed in a week. The list is the catalogue's
+ * own, low to high, and the flag is parsed by `weeklyTimeBudgetSchema`,
+ * which the enumeration catalogue generates, rather than against this sentence,
+ * so a band added there is accepted here on the day it lands and only these
+ * words go stale.
  *
  * Absent means null rather than the lowest band. The flow's own fallback for a
  * refused question is the lowest band, but that is a rule about a gardener who

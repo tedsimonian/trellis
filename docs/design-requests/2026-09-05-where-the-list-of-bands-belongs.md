@@ -97,16 +97,20 @@ Named above, and it is a question about this pair of surfaces rather than about 
 The app's reading is no, which is why both moved on one day.
 `component-surfaces.html` already says as much, and this is the first change that tested it.
 
-## What a fourth band would need
+## What a fourth band would need, and what it turned out to need
 
 Nothing in either screen, nothing in the sheet and nothing in any test.
 
-The list is drawn from `WEEKLY_TIME_BUDGET_VALUES` and labelled from `TIME_BUDGET_ANSWER`, the row states whichever band stands, the fall-through reads the first value in the catalogue's own order, and every test sweeps the vocabulary rather than naming three answers.
+The list is drawn from `WEEKLY_TIME_BUDGET_VALUES` and labelled from `TIME_BUDGET_ANSWER`, the row states whichever band stands, the fall-through reads the first value in the catalogue's own order, and every test sweeps the vocabulary rather than counting answers.
 So a band is a value in `data/enums/weekly_time_budget.yaml`, its label, and its weekly release cap, and that is the whole of it.
 
+**That was answered the same day rather than left as a claim.**
+The captain approved five bands, the fourth and the fifth were built, and neither screen, the sheet, nor a test of any of them changed.
+`docs/design-requests/2026-09-05-a-few-more-bands-for-the-week.md` is that half, and it carries the five bands, their caps and the words they are called by.
+
 The one thing the app does check is that each band's words fit the row they are drawn in: `apps/app/src/ui/every-pick-sheet-label-fits-one-row.test.ts` measures every label in the real face against the track a `PickRow` gives it at the narrowest width a container is drawn at, and names any that would wrap.
-The three bands today measure 187.46, 187.46 and 175.86 against a 208.00 track, so there is room and not much of it.
-That is a fact the system may want when it settles what a fourth band is called.
+The three bands there were on the day this was written measured 187.46, 187.46 and 175.86 against a 208.00 track, so there was room and not much of it, and the fifth band spent it.
+`docs/design-requests/2026-09-05-a-few-more-bands-for-the-week.md` is where what every band measures now is recorded, along with the top band's first wording, which did not fit and had to be rewritten.
 
 ## What the app did not do
 
@@ -114,6 +118,8 @@ It did not add a close control to the sheet, and it did not add a confirm.
 Both would answer a layout instruction by reversing a settled design decision.
 
 It did not add, rename or reorder a band, and it wrote no migration.
-That is the captain's own decision and it is held for them.
+That is the captain's own decision and it was held for them; they took it the same day, and `docs/design-requests/2026-09-05-a-few-more-bands-for-the-week.md` is where the two bands they added are staged.
+Nothing was renamed or reordered there either.
 
 It did not change a word of what any band is called, or of anything either screen says.
+The band the captain added above it later moved the top band's own words, which that request carries.

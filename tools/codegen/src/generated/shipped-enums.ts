@@ -239,6 +239,6 @@ export const SHIPPED_ENUMS: ShippedEnums = {
   unit_system: ['metric', 'imperial'],
   water_need: ['low', 'moderate', 'high'],
   weather_observation_source: ['grid', 'user_confirmed'],
-  weekly_time_budget: ['ten_minutes', 'thirty_minutes', 'hour_plus'],
+  weekly_time_budget: ['ten_minutes', 'thirty_minutes', 'one_hour', 'two_hours', 'hour_plus'],
   zone_source: ['usda_phzm', 'nrcan', 'derived'],
 };

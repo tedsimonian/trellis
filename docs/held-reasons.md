@@ -8,7 +8,8 @@ It says what the engine really writes, which of it a gardener may be told, why t
 
 ## What the engine really writes
 
-A sweep of every committed fixture at all three weekly time budgets counted **17,881 held entries in at least 102 distinct sentence shapes across 13 task families**.
+A sweep of every committed fixture, on each of the weekly time budgets it was taken over, counted **17,881 held entries in at least 102 distinct sentence shapes across 13 task families**.
+There were three budgets on the day it was taken, and there are five since 5 September 2026, so it is a reading of three arms rather than of five.
 Both numbers are floors: the sweep kept each run's top eight rows, so the long tail of each family is under-counted and the shape list is under-counted with it.
 
 | Family                 | Entries | Shapes |

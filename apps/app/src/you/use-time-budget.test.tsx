@@ -13,8 +13,8 @@ import { useTimeBudget } from './use-time-budget';
  * and the one with a single control.
  *
  * It carries the smallest risk of the three, because reaching two writes at once
- * means pressing two of the three bands inside one round trip rather than
- * answering two rows. It goes through `account-writes.ts` all the same, so that
+ * means pressing two bands inside one round trip rather than answering two
+ * rows. It goes through `account-writes.ts` all the same, so that
  * there is one shape rather than two and so that a refused write leaves its
  * reason in the log, which this store said nowhere before.
  *

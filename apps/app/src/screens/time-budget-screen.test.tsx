@@ -195,9 +195,12 @@ describe.each(SCHEMES)('the shape the card draws, in %s', (scheme) => {
     await draw(scheme);
 
     // "The same question, the same three answers, the same reassurance
-    // underneath. Nothing is written twice." What setting up adds and this does
-    // not is the counter, and the group heading the row came off is not a title
-    // either: the question is the heading.
+    // underneath. Nothing is written twice." That is `component-surfaces.html`
+    // word for word, and its count is the card's rather than the product's:
+    // there have been five answers since 5 September 2026 and the sentence is
+    // kept as the card wrote it. What setting up adds and this does not is the
+    // counter, and the group heading the row came off is not a title either:
+    // the question is the heading.
     expect(screen.getByLabelText(BACK)).toBeTruthy();
     expect(screen.queryByText(YOUR_GARDEN)).toBeNull();
     expect(screen.getByText(HOW_MUCH_TIME)).toBeTruthy();

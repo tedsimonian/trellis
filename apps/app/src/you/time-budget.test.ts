@@ -29,7 +29,7 @@ describe('what a fresh account holds', () => {
 });
 
 describe('a row the read returned', () => {
-  it('answers with the stored band, for each of the three', () => {
+  it('answers with the stored band, for every one the catalogue declares', () => {
     for (const budget of WEEKLY_TIME_BUDGET_VALUES) {
       expect(timeBudgetFrom(row(budget))).toBe(budget);
     }

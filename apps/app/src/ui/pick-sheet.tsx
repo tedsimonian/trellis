@@ -29,16 +29,17 @@ import { SheetSurface } from './sheet';
  * otherwise "a gardener who set 18:00 arrives at a screen whose answer is off
  * the bottom and reads the list as having no answer at all". That is what makes
  * this shape hold a list of any length, and it is why the sheet is a `FlatList`
- * where three rows would need none: `getItemLayout` is what lets it be scrolled
+ * where five rows would need none: `getItemLayout` is what lets it be scrolled
  * to a row nobody has measured.
  *
  * **It scrolls there itself rather than asking `FlatList` to start there**, and
  * that is a correctness rule rather than a preference. `initialScrollIndex`
  * does not only scroll: it moves the front of the render window to that index,
  * drops every row above it, and holds the window still until a scroll is
- * reported. A list too short to scroll that far reports none, so on the three
- * weekly bands a gardener standing on the last one was offered that band and a
- * blank space where the other two belong, with no way to choose a smaller week.
+ * reported. A list too short to scroll that far reports none, so on the weekly
+ * bands, which were three the day this was found, a gardener standing on the
+ * last one was offered that band and a blank space where the rest belong, with
+ * no way to choose a smaller week.
  * So every answer is drawn, which is what a closed vocabulary of a few rows
  * costs nothing to draw, and the scroll happens once the rows have a size,
  * which is where `initialScrollIndex` would have done it anyway.

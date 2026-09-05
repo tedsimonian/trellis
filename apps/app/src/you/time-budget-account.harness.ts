@@ -20,8 +20,8 @@ import { ACCOUNT_DEFAULT_TIME_BUDGET } from './time-budget';
  * delegates, because a phone can reach the account and what it draws should be
  * what the account said, including the state where it could not be reached.
  *
- * What it does not stand in for is any drawing. The row, the screen, the three
- * answers and every sentence are the real ones.
+ * What it does not stand in for is any drawing. The row, the screen, the bands
+ * and every sentence are the real ones.
  *
  * **The import above names its own file, and every stand-in does.** See
  * `namesItsOwnFile` in `metro.config.js`.
@@ -40,9 +40,11 @@ export const HARNESS_TIME_BUDGET_KEY = 'trellis.harness.time-budget.v1';
 /**
  * What the harness stands in for, given the platform and what a surface named.
  *
- * The three names are the vocabulary's own values, so a surface and the answer
- * it stands on are one word rather than two kept in step by hand; the names are
- * `timeBudgetAt` in `tools/visual-harness/src/surfaces.ts`.
+ * The names a surface may write are the vocabulary's own values, so a surface
+ * and the answer it stands on are one word rather than two kept in step by
+ * hand; the field is `timeBudgetAt` in `tools/visual-harness/src/surfaces.ts`,
+ * which reads `WeeklyTimeBudget` itself, so a band added to the catalogue is
+ * nameable here on the day it lands.
  *
  * @param os - The platform the app is running on.
  * @param named - Whatever the harness wrote, or null where it wrote nothing.

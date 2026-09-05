@@ -17,9 +17,10 @@ import { PickSheet } from './pick-sheet';
  * of the change: `WEEKLY_TIME_BUDGET_VALUES` is what it draws and
  * `TIME_BUDGET_ANSWER` is what each one is called, both of them read off the
  * enumeration catalogue, so a band added there arrives here with nothing in this
- * file, in `ui/pick-sheet.tsx` or on either surface to change. The list is a
- * `FlatList` that opens on the answer that stands for the same reason: three
- * rows need no scrolling and eight do.
+ * file, in `ui/pick-sheet.tsx` or on either surface to change. That was proved
+ * on 5 September 2026, the day after: the captain approved two more bands and
+ * this file did not change. The list is a `FlatList` that opens on the answer
+ * that stands for the same reason: five rows need no scrolling and eight do.
  *
  * **The order is the catalogue's and it is load bearing.**
  * `data/enums/weekly_time_budget.yaml` is ordered low to high "because an

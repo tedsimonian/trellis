@@ -690,13 +690,15 @@ CREATE TYPE weather_observation_source AS ENUM (
   'user_confirmed'
 );
 
--- How much time the gardener has in a week, as the three bands onboarding step 6 offers. It is the
--- only input that governs how many jobs the generator may hand one person in a week, and it never
+-- How much time the gardener has in a week, as the bands onboarding step 6 offers. It is the only
+-- input that governs how many jobs the generator may hand one person in a week, and it never
 -- decides what they can grow. Ordered, low to high, because an unanswered question falls to the
 -- lowest band.
 CREATE TYPE weekly_time_budget AS ENUM (
   'ten_minutes',
   'thirty_minutes',
+  'one_hour',
+  'two_hours',
   'hour_plus'
 );
 

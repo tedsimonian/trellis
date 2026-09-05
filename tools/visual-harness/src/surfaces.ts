@@ -8,6 +8,8 @@
  * this file is the one that is true.
  */
 
+import type { WeeklyTimeBudget } from '@trellis/domain';
+
 /**
  * A patch handed to the prototype's own `setState`.
  *
@@ -274,8 +276,12 @@ export interface AppSurface {
    * What the account says the gardener's week holds, where this surface is
    * about it.
    *
-   * The vocabulary's own three values, so a surface and the answer it stands on
-   * are one word rather than two kept in step by hand.
+   * `WeeklyTimeBudget` itself, so a surface and the answer it stands on are one
+   * word rather than two kept in step by hand. It was a copy of the three values
+   * written out here until 5 September 2026, when the captain added two more and
+   * the copy went stale in silence: nothing compares it against the catalogue,
+   * so a surface asking for a band this list had not been told about is a type
+   * error nobody would have got.
    * `apps/app/src/you/time-budget-account.harness.ts` answers the column, for
    * the reason the reach stand-in answers its two: the session the harness seeds
    * is a stub the real project would refuse, and a live read would leave the
@@ -284,7 +290,7 @@ export interface AppSurface {
    * A surface that leaves it off gets the lowest band, which is what a fresh
    * account holds.
    */
-  readonly timeBudgetAt?: 'ten_minutes' | 'thirty_minutes' | 'hour_plus';
+  readonly timeBudgetAt?: WeeklyTimeBudget;
 
   /**
    * Whether the phone will let anything through, where this surface is about

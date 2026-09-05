@@ -66,13 +66,64 @@ async function readMigration(name: string): Promise<string> {
 }
 
 /**
- * Reads the catch-up migration off disk.
+ * What a later catch-up says about one of the eight types, and nothing else.
  *
- * @returns The SQL in it.
+ * A generated catch-up carries whatever the catalogue grew, which is wider than
+ * the eight this file repairs: `0041_enum_catchup.sql` alters
+ * `greenhouse_ventilation`, which `0001_enums.sql` creates and this repair does
+ * not, so a later file handed over whole to a database holding the eight alone
+ * fails on a type that was never missing.
+ *
+ * The generator writes one `ALTER TYPE <name> ADD VALUE` per line and nothing
+ * else executable, so which type a statement is about is read off the front of
+ * the line rather than parsed.
+ *
+ * @param sql - A generated catch-up.
+ * @returns Its statements about the eight, in order, or an empty string.
+ */
+function labelsPlacedOnTheEight(sql: string): string {
+  return sql
+    .split('\n')
+    .filter((line) => CAUGHT_UP_TYPES.some((name) => line.startsWith(`ALTER TYPE ${name} `)))
+    .join('\n');
+}
+
+/**
+ * Reads the catch-up migration off disk, with every later label it owes.
+ *
+ * **The repair is the run rather than the one file**, which is what a project
+ * being caught up really receives: `pnpm db:migrate` applies everything a
+ * project is missing in version order, so a database given this file is given
+ * the generated catch-ups that follow it in the same pass.
+ *
+ * That distinction cost nothing until 5 September 2026, because this file
+ * creates each of the eight types whole with the labels the catalogue held on
+ * 22 August 2026 and nothing had added a label to one of them since. Two bands
+ * joined `weekly_time_budget` that day, `0049_enum_catchup.sql` places them, and
+ * this file cannot: it is history, it was applied to a real project, and it is
+ * never rewritten.
+ *
+ * The run is derived from the directory rather than listed, because a list here
+ * would go stale in silence the next time the catalogue grows. Only the
+ * generator ever writes an `ALTER TYPE ... ADD VALUE`, and it writes it into a
+ * file named for what it is, so every `_enum_catchup.sql` sorting after this one
+ * is the whole of what can move one of the eight.
+ *
+ * @returns The SQL to apply, in the order a migration run applies it.
  * @throws {Error} When the file is not there under the name above.
  */
-async function readCatchUp(): Promise<string> {
-  return readMigration(CATCH_UP);
+async function readCatchUpRun(): Promise<readonly string[]> {
+  const migrations = await loadMigrations();
+  const first = await readMigration(CATCH_UP);
+  const after = migrations
+    .filter(
+      (entry) =>
+        entry.name.endsWith('_enum_catchup.sql') && byMigrationOrder(entry.name, CATCH_UP) > 0,
+    )
+    .toSorted((left, right) => byMigrationOrder(left.name, right.name))
+    .map((entry) => labelsPlacedOnTheEight(entry.sql))
+    .filter((sql) => sql !== '');
+  return [first, ...after];
 }
 
 /**
@@ -124,7 +175,7 @@ describe('the catch-up for the types added to 0001 after it was applied', () => 
   it('leaves a database holding exactly what the migrations state, and in the same order', async () => {
     const wanted = archetypeFacts(await readSchemaFromMigrations());
     expect(wanted.length).toBeGreaterThan(0);
-    expect(await factsAfter([await readCatchUp()])).toEqual(wanted);
+    expect(await factsAfter(await readCatchUpRun())).toEqual(wanted);
   });
 
   it('places the two labels a hand repair appended, on a database that already holds the type', async () => {
@@ -132,18 +183,20 @@ describe('the catch-up for the types added to 0001 after it was applied', () => 
     // created by an older `0001_enums.sql`, so the type is there and the two
     // labels 14 August 2026 added to it are not.
     const wanted = archetypeFacts(await readSchemaFromMigrations());
-    expect(await factsAfter([NINE_LABEL_ARCHETYPE, await readCatchUp()])).toEqual(wanted);
+    expect(await factsAfter([NINE_LABEL_ARCHETYPE, ...(await readCatchUpRun())])).toEqual(wanted);
   });
 
   it('runs inside one transaction, which is what a migration is applied in', async () => {
     const wanted = archetypeFacts(await readSchemaFromMigrations());
-    const catchUp = await readCatchUp();
-    expect(await factsAfter([NINE_LABEL_ARCHETYPE, `begin;\n${catchUp}\ncommit;`])).toEqual(wanted);
+    const run = await readCatchUpRun();
+    expect(
+      await factsAfter([NINE_LABEL_ARCHETYPE, ...run.map((sql) => `begin;\n${sql}\ncommit;`)]),
+    ).toEqual(wanted);
   });
 
   it('does nothing the second time, so a project that has it can be given it again', async () => {
-    const catchUp = await readCatchUp();
-    expect(await factsAfter([catchUp, catchUp])).toEqual(
+    const run = await readCatchUpRun();
+    expect(await factsAfter([...run, ...run])).toEqual(
       archetypeFacts(await readSchemaFromMigrations()),
     );
   });
@@ -156,7 +209,7 @@ describe('the catch-up for the types added to 0001 after it was applied', () => 
       // the migrations, because `current_profile_id()` will not compile without one.
       await database.exec(await loadAuthShim());
       for (const migration of await loadMigrations()) await database.exec(migration.sql);
-      await database.exec(await readCatchUp());
+      for (const sql of await readCatchUpRun()) await database.exec(sql);
       const after = await readSchemaShape(async (sql) => (await database.query(sql)).rows);
       expect(archetypeFacts(after)).toEqual(archetypeFacts(before));
     } finally {
@@ -190,6 +243,6 @@ describe('where the catch-up applies in the run', () => {
     // received `late_sowing_habit` refuses the migration that alters it.
     const next = await readMigration(NEXT_CATCH_UP);
     await expect(apply([next])).rejects.toThrow(/late_sowing_habit/);
-    await expect(apply([await readCatchUp(), next])).resolves.toBeUndefined();
+    await expect(apply([await readMigration(CATCH_UP), next])).resolves.toBeUndefined();
   });
 });

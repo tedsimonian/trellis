@@ -99,6 +99,7 @@ Measured on 29 August 2026 over fifteen runs across eight space fixtures, which 
 A live forecast is what breaks the assumption, which is exactly the case the judgement was written for.
 
 **The frost family measures nought supersessions on every committed recording**, on all thirteen space fixtures, all five profiles and all four weekly budgets, measured on 25 August 2026 and unchanged on 29 August.
+Those four are the bands `data/enums/weekly_time_budget.yaml` held that day and no band answered, so the budget axis of that reading is narrower than the vocabulary the catalogue declares now; what the claim rests on is the argument under it rather than the breadth of the sweep.
 A frost supersession needs the night or the band a card names to move while the card is still replaceable.
 The band is the forecast row's own and a recording holds one fixed row per date, so it never moves.
 The night the generator picks is the earliest protective night in the slice: an earlier night held for being beyond its band's lookahead can never be overtaken by a later one, because that would need `FROST_BAND_LOOKAHEAD_DAYS` to be larger for the later band and the two distances to fall between 2 and 3 whole days, and there is no such day.
