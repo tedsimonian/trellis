@@ -47,11 +47,11 @@ export const DIARY_TITLE = 'The diary';
  * property of the book that a gardener reads off the entries rather than a
  * claim the book has to make about itself.
  *
- * @param weeksLeft - Whole weeks of growing still ahead, from `seasonPosition`.
+ * @param daysLeft - Days of growing still ahead, from `seasonPosition`.
  * @returns The line under the title.
  */
-export function seasonProgressLine(weeksLeft: number): string {
-  return `${capitalised(growingLeft(weeksLeft))}.`;
+export function seasonProgressLine(daysLeft: number): string {
+  return `${capitalised(growingLeft(daysLeft))}.`;
 }
 
 /**

@@ -39,8 +39,14 @@ export const SEASON_CONTROL_LABEL = 'The whole season';
  */
 export const CLOSE_THE_SEASON = 'Close the season and go back to the day';
 
-/** The separator between the three facts of the meta line. */
+/** The separator between the two facts of the meta line. */
 const META_SEPARATOR = ' · ';
+
+/**
+ * Days in one week, for turning the days of growing left into the weeks a
+ * gardener plans in.
+ */
+const DAYS_PER_WEEK = 7;
 
 /**
  * How much of the season is still ahead of the gardener, in words.
@@ -69,34 +75,62 @@ const GROWING_SEASON_OVER = 'the growing season is over';
  * said `week 24 of 31` until the captain's playtest of 5 September 2026, and
  * their objection was that a year does not have 31 weeks: the figure was
  * arithmetically right and framed against a length the line never named, so it
- * told a gardener nothing about their garden. Weeks of growing left is the same
- * two frost dates asked the way a gardener plans.
+ * told a gardener nothing about their garden. Growing left is the same two frost
+ * dates asked the way a gardener plans.
  *
- * @param weeks - Whole weeks of growing still ahead, from `seasonPosition`.
+ * **The week is floored and the last part-week has a rung of its own.** It was
+ * rounded up, so a garden with one growing day left was told it had a whole
+ * week of them; flooring alone puts the other end of the same fault in its
+ * place, because a gardener with six growing days would then read that the
+ * growing season is over. So a count under a week is said in days, and only a
+ * day past the frost reaches the sentence that ends it.
+ *
+ * **The words are the same words in a different order**, which is measurement
+ * rather than taste: `seven more weeks of growing · seven things left` is
+ * 320.80dp against the 320.00dp track the sheet draws the line in at the 360dp
+ * floor, and this order is 303.31dp at its own widest. `to grow` would fit too
+ * and is not used, because it reads as the time a plant needs rather than the
+ * time the garden has. `ui/season-meta-fits-one-row.test.ts` is the measurement
+ * and it is over every line this can write rather than over an example.
+ *
+ * @param days - Days of growing still ahead, from `seasonPosition`.
  * @returns The phrase, with no capital and no stop, so a caller can set it in a
  *          list or open a sentence with it.
  */
-export function growingLeft(weeks: number): string {
-  if (weeks <= 0) return GROWING_SEASON_OVER;
-  return `${countWord(weeks)} more ${weeks === 1 ? 'week' : 'weeks'} of growing`;
+export function growingLeft(days: number): string {
+  if (days <= 0) return GROWING_SEASON_OVER;
+  if (days < DAYS_PER_WEEK) return `${countWord(days)} more growing ${days === 1 ? 'day' : 'days'}`;
+  const weeks = Math.floor(days / DAYS_PER_WEEK);
+  return `${countWord(weeks)} more growing ${weeks === 1 ? 'week' : 'weeks'}`;
 }
 
 /**
- * The one line under the sheet's title: where this garden is, how much growing
- * is left in it, and how much of the work is still open.
+ * The one line under the sheet's title: how much growing is left in this garden,
+ * and how much of the work is still open.
  *
- * Every figure in it is derived. The zone is the climate cell's own, the weeks
- * are counted off the frost bands that cell states, and the count is taken over
- * the rows the sheet is about to draw, so a gardener who counts them gets the
- * same answer.
+ * Both figures are derived. The growing is counted off the frost bands the
+ * climate cell states, and the count is taken over the rows the sheet is about
+ * to draw, so a gardener who counts them gets the same answer.
  *
- * @param zone - The hardiness zone, as the climate cell names it.
- * @param weeks - Whole weeks of growing still ahead, from `seasonPosition`.
+ * **It opened on `Zone 5a` until 6 September 2026, and the zone was cut because
+ * it did not earn its place on a line that had run out of room.** Three
+ * segments would not fit: no honest phrasing of the growing left holds the line
+ * inside the 320.00dp track at the 360dp floor with the zone on it, and a line
+ * that wraps puts a second row into the sheet's own head. The zone is the one
+ * segment nothing else on any surface depends on. It is a label rather than a
+ * derivation, five other surfaces state it already, and the captain demoted it
+ * on the You tab on 24 August 2026 as "something the product worked out rather
+ * than something the gardener said". Standing it beside the figure it is the
+ * classification behind is the app showing its working, which is the fault the
+ * whole of this wave was raised against, and dropping it puts the sheet in step
+ * with the diary, which states the growing left on its own.
+ *
+ * @param days - Days of growing still ahead, from `seasonPosition`.
  * @param left - How many jobs are not answered done.
  * @returns The line.
  */
-export function seasonMeta(zone: string, weeks: number, left: number): string {
-  return [`Zone ${zone}`, growingLeft(weeks), thingsLeft(left)].join(META_SEPARATOR);
+export function seasonMeta(days: number, left: number): string {
+  return [growingLeft(days), thingsLeft(left)].join(META_SEPARATOR);
 }
 
 /** A job the gardener has already answered done. */

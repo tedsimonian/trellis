@@ -1318,7 +1318,7 @@ The cells are compared and never the labels, because the cell is what a bed is p
 
 **One residual is left open and is stated rather than worked around.**
 A bed created after a change gets the new city's location, its account row, its cell and its shortlist, and the garden-wide plan still runs on the season's original climate and forecast.
-`SeasonInput` takes one `climate` and one `forecast` for the whole garden, so a garden in two cities needs per-space weather, and that raises product questions the design system has not answered: which weather the day header shows, and which zone the season sheet counts its weeks from.
+`SeasonInput` takes one `climate` and one `forecast` for the whole garden, so a garden in two cities needs per-space weather, and that raises product questions the design system has not answered: which weather the day header shows, and which climate cell the season sheet counts the growing left from.
 It is a decision before it is a refactor, so nothing here guesses at it.
 
 **Signing out lives on the Account screen, one press behind the You tab's last row.**
@@ -1485,13 +1485,24 @@ Both timelines read that one function, because `timeline-diary-entry.html` state
 
 **How much growing is left is counted off the climate cell, never off the compiled season, and `seasonPosition` is the one place it is counted.**
 The artefact the app carries is a window onto a season rather than the season itself, so counting its own first and last day would say the whole season was one week long about a garden in the middle of August.
-`Zone 5a · ten more weeks of growing` comes from the median first autumn frost and `growing_season_days`, which are the same pair of numbers the length is counted between, so the figure and the season it sits in cannot disagree.
+`nine more growing weeks` comes from the median first autumn frost and `growing_season_days`, which are the same pair of numbers the length is counted between, so the figure and the season it sits in cannot disagree.
 `apps/app/src/day/season.ts` holds it, beside `placeOf` and for the reason `placeOf` is there: the sheet and the book are one lane drawn in two directions, so two readings of one morning is two surfaces free to disagree about it.
 The diary counted whole weeks from `season.days[0]` until 25 August 2026, which is whenever this device last rebuilt a plan rather than when the growing season opened, so a gardener opening both on one morning a year after their plan opened read `week 26 of 26` on the sheet and `54 weeks in` in the book.
 **It answered which week rather than how much is left until the captain's playtest of 5 September 2026**, which met `week 24 of 31` and answered that a year does not have 31 weeks: the figure was arithmetically right and was stated against a length neither surface named, so a gardener could read it and know nothing about their garden.
-Both surfaces state weeks of growing left now, which is the same two frost dates asked the way a gardener plans, and it is the one number on either surface that says what it counts.
+Both surfaces state how much growing is left now, which is the same two frost dates asked the way a gardener plans, and it is the one number on either surface that says what it counts.
 `growingLeft` in `apps/app/src/season/copy.ts` is the one builder of the phrase and the diary reads it from there, so the book cannot word it a second way; `seasonProgressLine` in `apps/app/src/diary/copy.ts` is that reading, with the capital and the stop a sentence needs.
-The figure is held to the length of the growing season and floored at nought, so it can never offer more growing than there is between the two frosts and never counts a negative week for a garden opened in November.
+The figure is held to the length of the growing season and floored at nought, so it can never offer more growing than there is between the two frosts and never counts a negative day for a garden opened in November.
+
+**`seasonPosition` answers days and `growingLeft` owns the ladder that turns them into words**, which is `daysLeftSentence`'s own shape in `day/copy.ts` said about a season rather than about a window.
+The count of weeks was rounded up until 6 September 2026, so a garden with one growing day left read a whole week of them, and flooring it on its own is the same fault the other way round, because nought weeks is both a season that has ended and six growing days still to run.
+So the days under a week are a rung of their own, the week itself is floored, and only a day past the frost reaches `the growing season is over`.
+
+**The meta line states the growing left and the count of work, and nothing else.**
+It opened on `Zone 5a` until 6 September 2026, and the zone was cut because three segments do not fit: the sheet draws that line in a `Text` with no `numberOfLines`, the track is 320.00dp at the 360dp floor and 329.00dp on the captain's own folded panel, and the three-segment line measured 352.88dp there.
+No honest phrasing of the growing left holds three segments inside the floor, so a segment had to go, and the zone is the one of them nothing anywhere depends on: it is a label rather than a derivation, five other surfaces state it already, and the captain had demoted it on the You tab on 24 August 2026 as "something the product worked out rather than something the gardener said".
+The words that are left are the author's own reordered, and measurement chose that rather than taste: `seven more weeks of growing · seven things left` is 320.80dp and `seven more growing weeks · seven things left` is 303.31dp, which is the widest line the sheet can now write and leaves 16.69dp at the floor, 25.69dp on the folded panel and 68.69dp on the reference phone.
+**Nothing had ever measured that line, which is why lengthening it was invisible.**
+`apps/app/src/ui/season-meta-fits-one-row.test.ts` is the gate, in `every-pick-sheet-label-fits-one-row.test.ts`'s own idiom, and it sweeps every line the two figures can produce rather than an example of one.
 `apps/app/src/season/where-the-season-is.test.ts` holds the agreement itself over the real fold both surfaces run, and each surface's own wording stays in its own file.
 `docs/design-requests/2026-09-05-a-figure-that-says-what-it-counts.md` stages the two published cards this departs from.
 
@@ -2376,7 +2387,7 @@ The residual that fix left behind goes with it, which was that the completion pi
 `scenario-coming-back.html` is the card, and the sentence has been published since the setting-up scenario was drawn without ever reaching a phone: it was drawn on the returning sign-in screen, which has read no garden, so it can name no bed and count no day.
 The first surface after the session opens is the day, and `apps/app/src/day/away.ts` is the pure module that decides it from the garden, the last day the app was opened and today.
 Three shapes, because "Nothing has gone wrong" is true or it is not: nothing ended, something ended, and the season turned.
-Seven days before it is said at all and a whole season before the count of days gives way to naming a month, both the captain's figures of 24 August 2026; the season's length is the climate cell's own `growing_season_days`, which is the figure the season sheet already counts its weeks against.
+Seven days before it is said at all and a whole season before the count of days gives way to naming a month, both the captain's figures of 24 August 2026; the season's length is the climate cell's own `growing_season_days`, which is the figure the season sheet already counts the growing left against.
 It is a sixth `Notice`, so it is drawn by the band the quiet strip already draws, in the resting hue with the leaf mark that `scenario-coming-back.html` gives all three shapes including the one naming a dead plant.
 It outranks the plan-moved line and both freshness bands, because a gardener who has been away a fortnight always has a stale forecast and ranking it under one would mean it was never drawn on the one morning it exists for; a refused answer and a failed save still outrank it, because both are about something the gardener has just done.
 The plant it names is read off the garden rather than derived again: `endOfTheGrowingSeason` for the plant's own year, which is the same reading `endingsOf` in `diary/book.ts` takes, so the band and the book cannot disagree about the day the basil went.
@@ -3053,7 +3064,7 @@ Read as a refusal it left a garden started in August with nothing to sow at all,
 
 **A plan reaches as far as the words on it, which is the season and not the forecast.**
 `planningDays` in `packages/task-engine/src/replay.ts` walks from the first day of the forecast to the median first autumn frost, and never stops short of the forecast.
-That last day is not a choice: `growing_season_days` is counted between the two median frost dates, so the sheet's "week 17 of 26" and the last day a plan reaches are two readings of one pair of numbers.
+That last day is not a choice: `growing_season_days` is counted between the two median frost dates, so the sheet's "nine more growing weeks" and the last day a plan reaches are two readings of one pair of numbers.
 Inside the forecast horizon nothing changed: each day still takes the slice a forecast issued that morning would have held, and `forecastFrom` hands a day past the recording an empty forecast rather than stale weather, so a rule that needs weather holds and a rule that needs only the calendar goes ahead.
 Those later days are estimates and they move; the design system has not drawn a mark for where the estimate begins, and `docs/design-requests/2026-08-13-a-first-season-out-of-season.md` stages it.
 

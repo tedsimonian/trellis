@@ -120,7 +120,7 @@ const PUNCH_HOLE_INSET = 48;
 /** A season with nothing in it, which is the state the captain reported. */
 const EMPTY_SEASON: SeasonSheet = {
   title: 'Your first season',
-  meta: 'Zone 5a · ten more weeks of growing',
+  meta: 'nine more growing weeks · nothing left',
   groups: [],
 };
 

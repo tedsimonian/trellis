@@ -230,14 +230,16 @@ export interface StripMonth {
 export interface DiaryChrome {
   readonly strip: readonly StripMonth[];
   /**
-   * How many whole weeks of growing this garden still has.
+   * How many days of growing this garden still has.
    *
    * `seasonPosition`'s answer and never a second count. It was which week of the
    * season today fell in until the captain's playtest of 5 September 2026, and
    * before 25 August 2026 it was whole weeks since `season.days[0].date`, which
-   * is the plan's own first day rather than the season's.
+   * is the plan's own first day rather than the season's. It is days rather than
+   * weeks because the last part-week has to be sayable, and `growingLeft` in
+   * `season/copy.ts` is the one place a count of days becomes words.
    */
-  readonly weeksLeft: number;
+  readonly daysLeft: number;
 }
 
 /**
@@ -695,7 +697,7 @@ function stripOf(season: Season, today: string): readonly StripMonth[] {
  * @returns The strip and how much growing the garden has left.
  */
 export function bookChrome(season: Season, today: string): DiaryChrome {
-  return { strip: stripOf(season, today), weeksLeft: seasonPosition(season, today).weeksLeft };
+  return { strip: stripOf(season, today), daysLeft: seasonPosition(season, today).daysLeft };
 }
 
 /**

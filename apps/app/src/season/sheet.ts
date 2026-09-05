@@ -175,7 +175,7 @@ export interface SeasonSheetGroup {
 /** The whole sheet, ready to draw. */
 export interface SeasonSheet {
   readonly title: string;
-  /** The zone, the week of the season and how much of it is left. */
+  /** How much growing the garden has left, and how much of the work is still open. */
   readonly meta: string;
   readonly groups: readonly SeasonSheetGroup[];
 }
@@ -513,11 +513,11 @@ export function seasonSheet(input: SeasonSheetInput): SeasonSheet {
     due: job.due,
     row: rowOf(job, input.date, input.at, naming ? placeOf(input.season, job.governing) : null),
   }));
-  const { weeksLeft } = seasonPosition(input.season, input.date);
+  const { daysLeft } = seasonPosition(input.season, input.date);
   const left = jobs.filter((job) => !job.done).length;
   return {
     title: SEASON_TITLE,
-    meta: seasonMeta(input.season.climate.hardiness_zone, weeksLeft, left),
+    meta: seasonMeta(daysLeft, left),
     groups: collapseThinMonths(monthsOf(dated, input.date)),
   };
 }

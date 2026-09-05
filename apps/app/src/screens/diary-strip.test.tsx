@@ -177,6 +177,6 @@ describe('the month strip', () => {
     // here until 25 August 2026, and counting a week of the season at all is
     // what the captain's playtest of 5 September 2026 took off both surfaces.
     await drawOn(seasonOfDays(['2026-08-18', '2027-08-12']), '2027-08-12');
-    expect(screen.getByText('Nine more weeks of growing.')).toBeTruthy();
+    expect(screen.getByText('Nine more growing weeks.')).toBeTruthy();
   });
 });

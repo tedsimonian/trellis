@@ -37,14 +37,11 @@ const CLIMATE = loadSeason().climate;
 /** A gardener who has answered nothing, so nothing is folded away. */
 const NOTHING_ANSWERED: AnswerLog = [];
 
-/** Days in one week, for counting the season off its own frost bands. */
-const DAYS_PER_WEEK = 7;
-
-/** Where the meta line's three facts are joined, which is how the middle one is read back. */
+/** Where the meta line's two facts are joined, which is how the first one is read back. */
 const META_SEPARATOR = ' · ';
 
-/** Which of the meta line's three facts states how much growing is left. */
-const GROWING_LEFT_FIELD = 1;
+/** Which of the meta line's two facts states how much growing is left. */
+const GROWING_LEFT_FIELD = 0;
 
 /** The day after a `YYYY-MM-DD` day, which is where an exclusive window ends. */
 function nextDay(date: string): string {
@@ -98,16 +95,16 @@ const A_YEAR_ON = '2027-08-12';
 
 describe('where the season is, on the two surfaces that say', () => {
   it('gives one answer on a morning a whole year after the plan opened', () => {
-    const { weeksLeft } = seasonPosition(ACROSS_TWO_SPRINGS, A_YEAR_ON);
-    expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, A_YEAR_ON)).toBe(growingLeft(weeksLeft));
-    expect(bookChrome(ACROSS_TWO_SPRINGS, A_YEAR_ON).weeksLeft).toBe(weeksLeft);
+    const { daysLeft } = seasonPosition(ACROSS_TWO_SPRINGS, A_YEAR_ON);
+    expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, A_YEAR_ON)).toBe(growingLeft(daysLeft));
+    expect(bookChrome(ACROSS_TWO_SPRINGS, A_YEAR_ON).daysLeft).toBe(daysLeft);
   });
 
   it('gives one answer on the morning the plan itself opened', () => {
     const opened = '2026-08-18';
-    const { weeksLeft } = seasonPosition(ACROSS_TWO_SPRINGS, opened);
-    expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, opened)).toBe(growingLeft(weeksLeft));
-    expect(bookChrome(ACROSS_TWO_SPRINGS, opened).weeksLeft).toBe(weeksLeft);
+    const { daysLeft } = seasonPosition(ACROSS_TWO_SPRINGS, opened);
+    expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, opened)).toBe(growingLeft(daysLeft));
+    expect(bookChrome(ACROSS_TWO_SPRINGS, opened).daysLeft).toBe(daysLeft);
   });
 
   it('never offers more growing than the season it is counting inside holds', () => {
@@ -116,34 +113,44 @@ describe('where the season is, on the two surfaces that say', () => {
     // ceiling is the other end of the same rule: in February the frost is
     // further off than there is growing to do, and the honest answer is the
     // whole season rather than the extra weeks nothing can be sown in.
-    const weeks = Math.ceil(CLIMATE.growing_season_days / DAYS_PER_WEEK);
-    expect(seasonPosition(ACROSS_TWO_SPRINGS, '2027-02-01').weeksLeft).toBe(weeks);
-    expect(seasonPosition(ACROSS_TWO_SPRINGS, A_YEAR_ON).weeksLeft).toBeLessThanOrEqual(weeks);
+    const whole = CLIMATE.growing_season_days;
+    expect(seasonPosition(ACROSS_TWO_SPRINGS, '2027-02-01').daysLeft).toBe(whole);
+    expect(seasonPosition(ACROSS_TWO_SPRINGS, A_YEAR_ON).daysLeft).toBeLessThanOrEqual(whole);
   });
 
   it('says nothing is left once the first autumn frost is behind the day', () => {
     // Day 287 of the year is 14 October, which is the median first autumn frost
     // the seeded cell states, so a garden opened in November has no growing
-    // ahead of it rather than a negative count of weeks.
-    expect(seasonPosition(ACROSS_TWO_SPRINGS, '2027-11-20').weeksLeft).toBe(0);
+    // ahead of it rather than a negative count of days.
+    expect(seasonPosition(ACROSS_TWO_SPRINGS, '2027-11-20').daysLeft).toBe(0);
     expect(seasonProgressLine(0)).toBe('The growing season is over.');
+  });
+
+  it('counts the last week of the season in days rather than ending it early', () => {
+    // 8 October is day 281, so six growing days are left. The figure was rounded
+    // up until 6 September 2026, and flooring it on its own would have told this
+    // gardener the season was over with most of a week of it still to run.
+    const { daysLeft } = seasonPosition(ACROSS_TWO_SPRINGS, '2027-10-08');
+    expect(daysLeft).toBe(6);
+    expect(seasonProgressLine(daysLeft)).toBe('Six more growing days.');
+    expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, '2027-10-08')).toBe('six more growing days');
   });
 
   it('says a plain sentence where the book used to say a year and a half', () => {
     // 12 August is day 224 and the cell's median first autumn frost is day 287,
     // so there are 63 days of growing ahead, which is nine whole weeks.
-    expect(bookChrome(ACROSS_TWO_SPRINGS, A_YEAR_ON).weeksLeft).toBe(9);
-    expect(seasonProgressLine(bookChrome(ACROSS_TWO_SPRINGS, A_YEAR_ON).weeksLeft)).toBe(
-      'Nine more weeks of growing.',
+    expect(bookChrome(ACROSS_TWO_SPRINGS, A_YEAR_ON).daysLeft).toBe(63);
+    expect(seasonProgressLine(bookChrome(ACROSS_TWO_SPRINGS, A_YEAR_ON).daysLeft)).toBe(
+      'Nine more growing weeks.',
     );
   });
 
   it('agrees on every morning of a season, not only on the ones picked here', () => {
     let date = '2027-04-01';
     for (let step = 0; step < 200; step += 1) {
-      const { weeksLeft } = seasonPosition(ACROSS_TWO_SPRINGS, date);
-      expect(bookChrome(ACROSS_TWO_SPRINGS, date).weeksLeft).toBe(weeksLeft);
-      expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, date)).toBe(growingLeft(weeksLeft));
+      const { daysLeft } = seasonPosition(ACROSS_TWO_SPRINGS, date);
+      expect(bookChrome(ACROSS_TWO_SPRINGS, date).daysLeft).toBe(daysLeft);
+      expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, date)).toBe(growingLeft(daysLeft));
       date = nextDay(date);
     }
   });

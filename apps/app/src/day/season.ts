@@ -1155,16 +1155,13 @@ export function lastForecastDateBy(season: Season, date: string): string | null 
   return season.forecast.days.findLast((day) => day.date <= date)?.date ?? null;
 }
 
-/** Days in one week, for counting a growing season off its own frost bands. */
-const DAYS_PER_WEEK = 7;
-
 /** Where a day sits in the growing season it falls in. */
 export interface SeasonPosition {
   /**
-   * Whole weeks of growing this garden still has, and nought once the median
-   * first autumn frost is behind the day being asked about.
+   * Days of growing this garden still has, and nought once the median first
+   * autumn frost is behind the day being asked about.
    */
-  readonly weeksLeft: number;
+  readonly daysLeft: number;
 }
 
 /**
@@ -1187,6 +1184,14 @@ export interface SeasonPosition {
  * how much growing there is before the frost ends it, which is what a gardener
  * plans against.
  *
+ * **It answers days, and the copy module owns the ladder that turns them into
+ * words.** That is `daysLeftSentence`'s own shape in `day/copy.ts`, and it is
+ * here for the reason it is there: a count of weeks has nowhere to put the last
+ * part-week, so nought weeks meant both that the season was over and that six
+ * growing days were left, and the phrase could only say the first. Days keep
+ * those two apart, and `growingLeft` in `season/copy.ts` is the one place they
+ * become a week, a day, or the sentence that says the season has ended.
+ *
  * **Counted off the climate cell and never off the compiled plan.** The artefact
  * the app carries is a window onto a season rather than the season itself, so
  * counting its own first and last day would say the whole season was one week
@@ -1201,20 +1206,19 @@ export interface SeasonPosition {
  * count to the autumn one is the whole season and the ceiling never binds
  * inside it; before that day the frost is further off than there is growing to
  * do, and the honest answer is that the whole season is still ahead rather than
- * the ten extra weeks nothing can be sown in. The floor is the other end: a day
+ * the extra weeks nothing can be sown in. The floor is the other end: a day
  * past the first autumn frost has no growing left, which is a real state a
  * garden opened in November is in.
  *
  * @param season - The season, for the climate cell it was planned against.
  * @param date - The day being asked about, in `YYYY-MM-DD` form.
- * @returns How many whole weeks of growing are still ahead.
+ * @returns How many days of growing are still ahead.
  */
 export function seasonPosition(season: Season, date: string): SeasonPosition {
   const climate = season.climate;
-  const weeks = Math.ceil(climate.growing_season_days / DAYS_PER_WEEK);
+  const whole = climate.growing_season_days;
   const today = dayOfYear(date);
-  if (today === null) return { weeksLeft: weeks };
+  if (today === null) return { daysLeft: whole };
   const toFrost = climate.first_autumn_frost.p50_day_of_year - today;
-  const left = Math.ceil(toFrost / DAYS_PER_WEEK);
-  return { weeksLeft: Math.min(Math.max(left, 0), weeks) };
+  return { daysLeft: Math.min(Math.max(toFrost, 0), whole) };
 }
