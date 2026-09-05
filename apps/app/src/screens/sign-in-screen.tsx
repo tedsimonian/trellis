@@ -63,10 +63,11 @@ import { PROSE_MEASURE } from '../ui/prose';
  * called "The one control this system does not own".
  *
  * **While the sign-in runs the control draws its working state.** It is not
- * greyed out: the label becomes a verb and three pips stand after it, which is
- * `component-controls.html`'s own drawing. What does not happen on this one
- * control is the other half of that rule, because the fill is Google's and a
- * fourth fill is refused by its rules by name. The control this replaced greyed
+ * greyed out: the label becomes a verb and three pips stand at the control's
+ * trailing edge, which is `component-controls.html`'s own pips placed by
+ * `WorkingMark` in `ui/controls.tsx`. What does not happen on this one control
+ * is the other half of that rule, because the fill is Google's and a fourth
+ * fill is refused by its rules by name. The control this replaced greyed
  * itself out, drawing `action.primaryLabel` on `border.strong`, which measures
  * 1.59:1 and sat below every floor in `sunlight.floors` except the decorative
  * one, and it was the whole of what a gardener saw for as long as a sign-in

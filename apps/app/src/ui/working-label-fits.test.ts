@@ -40,9 +40,13 @@ import { roomForAWorkingLabel } from './working-mark';
  *
  * The window less both gutters is the container every screen draws in, and a
  * control fills it, so what is left for the words is that less the control's own
- * boundary and inset at each end. Both figures are read off the styles in
- * `./controls`: every one of the three controls insets by `space.md`, the
- * primary draws no boundary, and the choice and the outlined control both draw
+ * boundary and inset at each end. Neither figure is read from `./controls`:
+ * both are written here to match it, because a test that imports the figure it
+ * is checking cannot fail on that figure. What that costs is that an inset or a
+ * boundary moving over there will not carry these with it, so this file has to
+ * be read against that one whenever either moves. As they stand today, every
+ * one of the three controls insets by `space.md`, the primary draws no
+ * boundary, and the choice and the outlined control both draw
  * `border.meaningful`.
  *
  * @param border - The control's own boundary width, in dp.

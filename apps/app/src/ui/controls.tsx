@@ -542,12 +542,12 @@ export function WorkingMark({
  *        It is not how a control says it is busy: see `working`.
  * @param props.working - Whether the act this control started is still running.
  *        The label steps to a verb, the fill steps along the ink ramp and three
- *        pips stand after the label, and the control stops answering a press so
- *        that a second one cannot start a second act behind the first. Greying
- *        it out instead is what this replaced on 2026-08-12: the disabled
- *        drawing says the control is shut, and a control mid-act is the opposite
- *        of shut. The caller supplies the verb, because only the caller knows
- *        what was pressed.
+ *        pips stand at the control's trailing edge, which is `WORKING_MARK`
+ *        below, and the control stops answering a press so that a second one
+ *        cannot start a second act behind the first. Greying it out instead is
+ *        what this replaced on 2026-08-12: the disabled drawing says the control
+ *        is shut, and a control mid-act is the opposite of shut. The caller
+ *        supplies the verb, because only the caller knows what was pressed.
  * @param props.icon - A glyph before the label, drawn at `tokens.icon.size.md`
  *        in the `action.primaryLabel` role. The system puts one here only where
  *        the control hands off to something outside the product, so it is the
@@ -623,10 +623,11 @@ export function PrimaryButton({
  *        design system decides this per screen rather than from what the choice
  *        carries, so the caller says and names the card it read.
  * @param props.working - Whether it is doing the thing it was pressed for. The
- *        label becomes the state, three static pips stand after it and the
- *        surface steps along the paper ramp, which is the same drawing the
- *        outlined control already carries and the one
- *        `component-confirm-destructive.html` asks for on the act.
+ *        label becomes the state, three static pips stand at the control's
+ *        trailing edge, which is `WORKING_MARK` below, and the surface steps
+ *        along the paper ramp, which is the same drawing the outlined control
+ *        already carries and the one `component-confirm-destructive.html` asks
+ *        for on the act.
  * @param props.disabled - Whether it is shut. Rare, and on this control it is
  *        drawn rather than merely refused: the way back on the confirmation is
  *        shut while the write is in the air, because it is the one control in

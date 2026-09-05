@@ -45,7 +45,8 @@ import { Pressable } from './pressable';
  * state past the resting one, because Google publishes the resting state and
  * nothing else. So the focus ring is this app's own, through `./pressable` like
  * every other control, and the working state is the design system's own: the
- * label becomes a verb and three pips stand after it.
+ * label becomes a verb and three pips stand at the control's trailing edge,
+ * which is `WorkingMark` in `./controls`.
  *
  * **The pressed state is deliberately undrawn.** Our pressed state is a step up
  * the ink ramp and there is no ramp on a vendor's white fill; Google publishes
@@ -244,10 +245,11 @@ export interface GoogleButtonProps {
    * Whether the act this control started is still running.
    *
    * Ours, not Google's, because Google publishes no state but the resting one.
-   * The label steps to a verb the caller supplies and three pips stand after it,
-   * which is `component-controls.html`'s own drawing. What does not happen is
-   * the other half of that rule: the fill does not step along a ramp, because
-   * the fill is Google's and a fourth fill is refused by name.
+   * The label steps to a verb the caller supplies and three pips stand at the
+   * control's trailing edge, which is `component-controls.html`'s own pips
+   * placed by `WorkingMark` in `./controls`. What does not happen is the other
+   * half of that rule: the fill does not step along a ramp, because the fill is
+   * Google's and a fourth fill is refused by name.
    */
   readonly working?: boolean;
   /** The verb the label takes while it runs. */

@@ -1220,7 +1220,7 @@ So a request to give the mark a themed colour is a request for a second drawing,
 The light value equals `text.primary` by coincidence, and pointing them at that role would draw them `#f1eadf` on that same pale paper.
 
 **A control that is mid-act draws its working state and is never greyed out.**
-`working` on `PrimaryButton` and `OutlineButton` in `apps/app/src/ui/controls.tsx`: the label becomes a verb the caller supplies, the surface steps one place along its own ramp, and three static pips stand after the label.
+`working` on `PrimaryButton`, `ChoiceButton` and `OutlineButton` in `apps/app/src/ui/controls.tsx`: the label becomes a verb the caller supplies, the surface steps one place along its own ramp, and three static pips stand at the control's trailing edge, which is `WORKING_MARK` in that same file.
 An ink fill steps to `action.primaryFillPressed` and a boundary control steps to `bg.sunken`, which is `component-sign-out.html`'s own rule.
 The control never becomes a spinner, because the gardener has to still be able to read what they pressed, and it carries `busy` as well as `disabled` so the state is announced and not only drawn.
 Greying it out instead drew `action.primaryLabel` on `border.strong` until 2026-08-12, which measures 1.59:1.
