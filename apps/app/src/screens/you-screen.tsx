@@ -32,6 +32,7 @@ import {
   GARDEN,
   MEASUREMENTS,
   NOTIFICATIONS,
+  NOTIFICATIONS_NONE_DELIVERED,
   NOT_DELIVERED,
   NO_ADDRESS,
   OFF,
@@ -263,21 +264,28 @@ interface ReachActs {
  * **The group closes on the frost row in both states, and only its answer
  * moves.** Where the phone is letting messages through it states the promise
  * the smaller answer rests on, which is that a frost warning comes either way.
- * Where the phone is refusing it states that the warnings are not delivered,
- * which is what makes the two rows above it readable: the message and its hour
- * are the gardener's own stored answers and are drawn either way, because the
- * product uses them the moment the phone lets anything through, and a group
- * ending at `Delivery time` would have stated `On` and an hour as live facts on
- * a phone that will deliver neither. The row was absent there until this review
- * gate on 6 September 2026, and the fewest-words rebuild has to lose words
+ * Where the phone is refusing it states that the same warnings are not
+ * delivered, which is that promise withdrawn rather than a second sentence
+ * about the phone. The row was absent in the refusing state until the review
+ * gate of 6 September 2026, and the fewest-words rebuild has to lose words
  * rather than facts.
  *
- * It is a stated row in both states rather than a control, because there is
- * nothing about it a gardener can change from here: the phone is what decides,
- * and the row above is what opens the phone. That is also the card's own
- * objection to a bare switch answered, in both directions: the answer the short
- * word on the message row hides is on the screen rather than left to be worked
- * out.
+ * **Every other row is the gardener's own stored answer, and none of them
+ * moves.** The message and its hour are what the account holds and what the
+ * product uses the moment the phone lets anything through, so a phone refusing
+ * is not a reason to restate them: it is a reason to say that nothing arrives,
+ * which is true of the whole group at once and is said once, on the heading
+ * `NotificationsGroup` passes. Writing it into a row's answer instead is what
+ * this refuses, because `Daily message` carries `onPress`: its answer is what
+ * its own press turns over, so an answer the phone had written would be a
+ * control that could not change what it states.
+ *
+ * The frost row is a stated row in both states rather than a control, because
+ * there is nothing about it a gardener can change from here: the phone is what
+ * decides, and the row above is what opens the phone. That is also the card's
+ * own objection to a bare switch answered, in both directions: the answer the
+ * short word on the message row hides is on the screen rather than left to be
+ * worked out.
  *
  * @param reach - What the account says about being reached.
  * @param notificationsOn - Whether the phone will let anything through.
@@ -424,6 +432,20 @@ function SaveFailure({
  * default: drawing the default would tell a gardener something they had already
  * changed, for as long as the read took.
  *
+ * **The heading is where a refusing phone is said, and it is the only thing on
+ * this group the phone moves.** Every row keeps the answer the account holds
+ * and keeps whatever press it had, and the heading carries the one fact none of
+ * them can: that nothing arrives while the phone is refusing. Said over the
+ * group because that is the grain the fact has. It is true of every row at once
+ * rather than of any one of them, and a row is where the gardener's own answer
+ * belongs.
+ *
+ * The alternative that was tried and is wrong is moving a row's answer to say
+ * it: `Daily message` carries `onPress`, so its answer is what the press turns
+ * over, and an answer the phone had written would be a control that could not
+ * change what it states. That is `screens-daily-message.html`'s own objection to
+ * a row headed for a message a phone will not deliver, pointed the other way.
+ *
  * @param props.reach - What the account says about being reached.
  * @param props.onOpenHour - What the hour row opens.
  * @returns The group, or nothing while the account has not answered.
@@ -451,7 +473,12 @@ function NotificationsGroup({
       void openNotificationSettings();
     },
   };
-  return <PickGroup label={NOTIFICATIONS} rows={reachRows(reach.reach, notificationsOn, acts)} />;
+  return (
+    <PickGroup
+      label={notificationsOn ? NOTIFICATIONS : NOTIFICATIONS_NONE_DELIVERED}
+      rows={reachRows(reach.reach, notificationsOn, acts)}
+    />
+  );
 }
 
 /**

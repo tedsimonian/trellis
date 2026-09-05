@@ -24,6 +24,7 @@ import {
   GARDEN,
   MEASUREMENTS,
   NOTIFICATIONS,
+  NOTIFICATIONS_NONE_DELIVERED,
   NOT_DELIVERED,
   OFF,
   ON,
@@ -505,17 +506,41 @@ describe('a phone that will let nothing through', () => {
     expect(row(DELIVERY_TIME, hourLabel(ACCOUNT_DEFAULT_REACH.hourLocal))).toBeTruthy();
   });
 
-  it('says what a refusing phone costs, rather than leaving those answers reading as live', async () => {
+  it('says what a refusing phone costs, on the heading over every row it is true of', async () => {
     await draw({ notifications: 'denied' });
 
-    // The two rows above are the gardener's own stored answers and are right to
-    // stand, and `Daily message, on` over a delivery hour is a false statement
-    // on a phone that will deliver neither unless the group says so. The frost
-    // row is where it is said, because it is the one message this product
-    // promises comes either way.
+    // The rows under it are the gardener's own stored answers and are right to
+    // stand, so `Daily message, on` over a delivery hour is a false statement
+    // only while nothing says the phone will deliver neither. The heading is
+    // where that is said, because it is true of the whole group at once and
+    // because a row whose own press turns its answer over cannot carry a fact
+    // the press could not change.
+    expect(screen.getByText(NOTIFICATIONS_NONE_DELIVERED)).toBeTruthy();
+    expect(screen.queryByText(NOTIFICATIONS)).toBeNull();
+  });
+
+  it('withdraws the frost promise rather than leaving it standing under that heading', async () => {
+    await draw({ notifications: 'denied' });
+
+    // The one message the product promises comes either way is the one whose
+    // answer a refusing phone really does move, so the row states the promise
+    // withdrawn instead of stating it.
     expect(screen.getByText(FROST_WARNINGS)).toBeTruthy();
     expect(screen.getByText(NOT_DELIVERED)).toBeTruthy();
     expect(screen.queryByText(ALWAYS_ON)).toBeNull();
+  });
+
+  it('leaves every stored answer where the account holds it, and leaves each press live', async () => {
+    const reach = reachHandle();
+    await draw({ notifications: 'denied', reach: reach.handle });
+
+    // What shows the gardener's answers are kept is that they are still there
+    // and still theirs to change, which is worth more than a sentence promising
+    // it. The screen this replaced said it in a sentence and nothing anywhere
+    // says that sentence now.
+    await userEvent.press(row(DAILY_MESSAGE, ON));
+
+    expect(reach.set.enabled).toBe(false);
   });
 
   it('states that consequence rather than offering a press that could not clear it', async () => {

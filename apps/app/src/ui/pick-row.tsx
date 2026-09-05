@@ -173,7 +173,7 @@ function createStyles(scheme: ColorScheme) {
 const THEMES = { light: createStyles('light'), dark: createStyles('dark') } as const;
 
 /** Everything a row carries besides the handler that says what a press means. */
-interface PickRowFields {
+export interface PickRowFields {
   /** The name of the thing, which is the row's own heading. */
   readonly label: string;
   /** What it is, under the name. Absent on a row whose answer stands on the right. */
@@ -204,7 +204,7 @@ interface PickRowFields {
  * make that a convention somebody has to keep, and this makes it a shape the
  * compiler holds up.
  */
-type PickRowAct =
+export type PickRowAct =
   | {
       /**
        * What pressing it does, where the press is itself the whole change.

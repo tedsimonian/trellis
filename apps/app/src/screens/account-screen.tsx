@@ -191,10 +191,13 @@ function accountRows(email: string | null): readonly PickRowProps[] {
  * puts them under a heading of their own: the same question the You tab's four
  * groups are sorted by, asked here.
  *
- * The credit keeps a sentence under it and nothing else on this surface does.
- * CC BY 4.0 asks for the source and the terms together, so those words are the
+ * The credit keeps a sentence under it and nothing else in this group does. CC
+ * BY 4.0 asks for the source and the terms together, so those words are the
  * credit rather than an explanation of the row above them; `attribution-copy.ts`
- * holds the whole of that reading.
+ * holds the whole of that reading. Two rows elsewhere on the screen carry a
+ * caption of their own, which are the address and the row that ends the
+ * account, and each is a line written outside this repository or a sentence
+ * about a destructive act rather than an answer.
  *
  * @param build - Which build is drawing the screen.
  * @returns The rows, in the order they are drawn.

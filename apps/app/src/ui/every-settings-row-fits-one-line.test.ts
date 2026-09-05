@@ -13,11 +13,15 @@ import { describe, expect, it } from 'vitest';
 import { WEATHER_DATA, WEATHER_SOURCE } from '../attribution-copy';
 import { NO_VERSION, VERSION } from '../build-copy';
 import {
+  CONDITIONS,
+  CONTAINER,
   CONTAINERS,
+  CONTENTS,
   COVER,
   DEPTH,
   FACING,
   FITTED,
+  GREENHOUSE,
   KIND,
   LENGTH,
   NEEDS_FILLING,
@@ -30,11 +34,14 @@ import {
   QUANTITY,
   READY_TO_PLANT,
   RESTING,
+  RESTING_AND_REMOVING,
   SETUP,
+  SIZE,
   SOIL,
   SUN,
   THERMOMETER,
   VENTS,
+  WHAT_IS_IN_THIS_BED,
   WIDTH,
   YES,
   coverRowLabel,
@@ -56,12 +63,18 @@ import {
 import { settingValueLabel } from '../settings';
 import { THEME_CHOICE_VALUES } from '../theme-choice';
 import {
+  ACCOUNT,
   ALWAYS_ON,
+  APP,
   DAILY_MESSAGE,
   DELIVERY_TIME,
+  DISPLAY,
   FROST_WARNINGS,
+  GARDEN,
   GOOGLE,
   MEASUREMENTS,
+  NOTIFICATIONS,
+  NOTIFICATIONS_NONE_DELIVERED,
   NOT_DELIVERED,
   OFF,
   ON,
@@ -73,10 +86,10 @@ import {
   hourLabel,
 } from '../you/copy';
 import { CHOOSABLE_HOURS } from '../you/reach';
-import { PICK_ROW_INSET } from './pick-row-inset';
+import { PICK_ROW_HEADING_INSET, PICK_ROW_INSET } from './pick-row-inset';
 
 /**
- * Every settings row that states its answer beside its name, measured.
+ * Every settings row and every heading over one, measured.
  *
  * The rule the whole surface is built on is values, not switches: a row states
  * its current answer in words, so the tab can be read without opening anything.
@@ -105,6 +118,15 @@ import { PICK_ROW_INSET } from './pick-row-inset';
  * `data/enums/container_kind.yaml`, an hour added to the ones the digest may be
  * sent at, or a name rewritten in `you/copy.ts` or `garden/copy.ts` is measured
  * here on the day it is written.
+ *
+ * **The headings over those rows are swept too, and that half was missing until
+ * 6 September 2026.** A heading is one string on one line at `labelSmall` with
+ * no answer beside it, so it looked like the safe half of the surface while
+ * every heading was one word. It stopped being one that day: the
+ * `Notifications` group takes a heading naming what a refusing phone costs, and
+ * a heading that wraps is the same broken list a wrapped name is. It is the
+ * same argument one level up, so it sweeps each surface's own heading
+ * vocabulary rather than the new one alone.
  *
  * **A row whose answer is a caption is deliberately absent.** The city on the
  * You tab and on a bed's own settings, the `Email` row on the Account screen,
@@ -155,6 +177,19 @@ const OPENS_TRACK_DP = ROW_TRACK_DP - 2 * tokens.space.sm - tokens.icon.size.sm;
  * gap.
  */
 const STATES_TRACK_DP = ROW_TRACK_DP - tokens.space.sm;
+
+/**
+ * What a group's heading gets, in dp.
+ *
+ * A heading is one line of words with nothing beside it, so it spends no gap
+ * and leaves room for no mark: the whole of its own track is words. It stands
+ * `PICK_ROW_HEADING_INSET` from each edge of the list rather than
+ * `PICK_ROW_INSET`, because the card draws it a little left of the names it
+ * labels, and that figure is read from the module that holds it for the reason
+ * `ROW_TRACK_DP` reads the row's.
+ */
+const HEADING_TRACK_DP =
+  tokens.layout.containerMin - 2 * tokens.space.sm - 2 * PICK_ROW_HEADING_INSET;
 
 /**
  * The widest count a row is measured stating.
@@ -261,6 +296,38 @@ const STATES: readonly Row[] = [
 ];
 
 /**
+ * Every heading these three surfaces can draw over a group of rows.
+ *
+ * The You tab's four, and the fifth the `Notifications` group takes on a phone
+ * that will let nothing through. A bed's own settings and a container's draw
+ * the rest, and `Contents` and `Resting and removing` are one heading on both
+ * of those screens rather than two, so each is measured once.
+ *
+ * The Account screen's first group carries no heading at all, standing under a
+ * bar that has already said the word, so there is nothing there to measure;
+ * `App` is the one it does head.
+ */
+const HEADINGS: readonly string[] = [
+  // The You tab.
+  GARDEN,
+  NOTIFICATIONS,
+  NOTIFICATIONS_NONE_DELIVERED,
+  DISPLAY,
+  ACCOUNT,
+  // The account, one press behind it.
+  APP,
+  // A bed's own settings.
+  CONDITIONS,
+  CONTENTS,
+  GREENHOUSE,
+  RESTING_AND_REMOVING,
+  // A container's, and the list of them a bed holds.
+  WHAT_IS_IN_THIS_BED,
+  CONTAINER,
+  SIZE,
+];
+
+/**
  * How wide a row's two lines of words are together, in dp.
  *
  * The name is `titleMedium` and the answer is `bodyMedium`, which is what
@@ -286,6 +353,16 @@ describe('a row that opens something', () => {
 describe('a row that states an answer and leads nowhere', () => {
   it('states it beside its name on one line', () => {
     const tooWide = STATES.filter((row) => rowWidth(row) > STATES_TRACK_DP);
+
+    expect(tooWide).toStrictEqual([]);
+  });
+});
+
+describe('a heading over a group of rows', () => {
+  it('stands on one line, because a wrapped heading is the same broken list a wrapped name is', () => {
+    const tooWide = HEADINGS.filter(
+      (heading) => drawnTextWidth(heading, 'labelSmall') > HEADING_TRACK_DP,
+    );
 
     expect(tooWide).toStrictEqual([]);
   });

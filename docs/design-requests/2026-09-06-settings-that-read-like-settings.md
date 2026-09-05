@@ -27,6 +27,7 @@ Every row states what it is on the left and what it currently says on the right,
 `Garden`, `Notifications`, `Display` and `Account`, where the card writes `Your garden`, `How I reach you`, `How I show it` and `Your account`.
 Eleven words became four, and three of the four sentences that went were a claim about who is speaking rather than a name for what is under them.
 The four groups themselves are unchanged, and so is the question that sorts a row into one of them.
+There is one state in which a heading is more than one word, which is `Notifications, none delivered` on a phone that will let nothing through; it is the one place the rule yields, and the block below says why.
 
 **Three screens went, and each of them held one question.**
 The city screen stated the city and offered one control that opened the question behind it.
@@ -38,6 +39,7 @@ The city row opens the question itself now, the weekly band opens the sheet that
 **The daily message turns over in place.**
 `Daily message` states `On` or `Off` and a press is the whole change, with `Frost warnings` under it stating `Always on`.
 `Delivery time` is drawn only while the message is on, and `Phone notifications` is drawn only while the phone is refusing.
+Where it is refusing, the group is headed `Notifications, none delivered` and `Frost warnings` states `Not delivered`; no other answer moves and no row loses its press.
 
 **The Account screen is a list of rows.**
 It was three stacked blocks, each a legend over a figure over a sentence, so the address cost three lines and seven words and the version cost two lines to say one number.
@@ -76,13 +78,21 @@ Its words, transcribed in `apps/app/src/you/copy.ts` when that screen was built:
 The app has no toggle here and no screen either.
 The row states `On` or `Off` and the answer the short word would otherwise hide is the `Frost warnings` row under it, stating `Always on`, so the card's own objection is answered by a second row rather than by a second screen.
 
-**The same card says what a refusing phone costs in a paragraph, and the app says it on that same row.**
+**The same card says what a refusing phone costs in a paragraph, and the app says it on the group's own heading.**
 Its screen carried three sentences for that state, the load-bearing one being "Nothing I write reaches you until they are on, not even a frost warning."
-The card publishes no row for the fact, so `NOT_DELIVERED` in `apps/app/src/you/copy.ts` is an extension, marked as one where it is written.
-The row keeps its name in both states, because the subject is the same one in both and only the answer moves: `Always on` where the phone lets messages through, and `Not delivered` where it does not.
+The card publishes no heading for that fact and no row for it, so `NOTIFICATIONS_NONE_DELIVERED` and `NOT_DELIVERED` in `apps/app/src/you/copy.ts` are both extensions, marked as such where they are written.
+`Notifications, none delivered` is the heading the group takes where the phone is refusing, and that is the whole of the departure: no row's answer moves for it, and every row keeps the answer the account holds and keeps whatever press it had.
+
+The heading is where it is said because that is the grain the fact has: it is true of every row in the group at once and of no one of them separately.
+The card itself argues that the row is the wrong place for it, in its own words, that a row headed for a message over a phone that will not deliver one is the row telling a gardener something that is not true, and that it is the same row whichever answer is stored.
+Writing the fact into a row's answer instead is that same false row pointed the other way.
+`Daily message` carries the press that turns its own answer over, so an answer the phone had written would be a control that could not change what it states, and the objection the card raises to a bare switch would come back through the other door.
+So the card states the rule on the row and the app states it once over the group, and that difference is the thing the system is being asked to settle rather than a wording.
+
+The `Frost warnings` row moves too, and that one is an answer rather than a heading.
+It states `Always on` where the phone lets messages through and `Not delivered` where it does not, which is the product's own promise withdrawn rather than a second statement about the phone, and the row keeps its name in both states because the subject is the same one in both.
 It is not `Off`, which would read as something the gardener had turned off, and they have turned nothing off; `Phone notifications` above it is the row that says who is refusing and opens the phone's own list.
-It carries no handler and draws no mark in either state, because there is nothing about the fact a gardener can change from the row itself.
-What the system would need to settle is whether a settings row may state a consequence of the platform's rather than an answer of the product's, and, if it may, what the two words are.
+Neither the heading nor that row carries a handler or draws a mark, because there is nothing about the fact a gardener can change from either.
 
 **`garden-space-settings.html` and `garden-containers.html` both draw a reason under each row.**
 The bed's screen drew `Where this bed is. The whole season is planned against the weather here.` under the city, and `Which way it faces. It tells me when the light arrives, and how much of it there is is the row above.` under the bearing.
@@ -143,10 +153,13 @@ One further press is saved on each of the three deleted screens, which is the ba
 Nothing there was a screen holding one control, so there was nothing to collapse.
 What changed on those two is the words and the marks.
 
-**No confirmation was removed anywhere, and the one warning that changed shape kept every fact it carried.**
+**No confirmation was removed anywhere, and the one warning that changed shape was reshaped rather than kept whole.**
 Deleting the account, deleting a space and taking a container out each keep every guard they had, including the typed confirmation on its own step that landed three days ago.
-The warning a refusing phone earns was a screen of sentences and is a row now: the `Frost warnings` row states `Not delivered` instead of `Always on`, which is the same fact in two words rather than in thirty-one.
-It was dropped altogether in the first cut of this work and put back at the review gate on 6 September 2026, because a group ending at `Delivery time` states an hour as a live fact on a phone that will deliver nothing.
+The warning a refusing phone earns was a heading, two sentences and a control on a screen of its own, and it is a heading and a row: the `Notifications` group is headed `Notifications, none delivered`, and the `Frost warnings` row states `Not delivered` instead of `Always on`.
+So the consequence is said in five words where that screen said it in nineteen, counting the screen's heading and its first sentence, which are the two parts that said it.
+The screen's second sentence, `Your answers are kept and I will use them the moment they are on.`, is said nowhere and is not replaced by a shorter one: the gardener's stored answers stay on the tab, stay theirs and stay pressable, which shows it rather than promising it.
+The deleted control is the one part that had a row already, which is `Phone notifications` opening the phone's own list.
+The whole warning was dropped in the first cut of this work and put back over the two review gates of 6 September 2026, because a group headed `Notifications` over `Daily message | On` and a delivery hour states as live facts what a refusing phone will deliver neither of.
 
 ## What the app did not change
 
@@ -194,6 +207,13 @@ The card draws the value in the row's own name, so it has never had to answer th
 The app's reading is that it may, because the objection the card raises to a toggle is answered by the `Frost warnings` row and not by the screen.
 `screens-daily-message.html` would have to say whether the frost promise has to be a sentence or may be a row, because that is the whole of what the screen was carrying.
 
+**Whether a group heading may state a consequence, and what the words are.**
+The app's reading is that it may where the fact is true of every row in the group and of none of them on its own, which is what a phone refusing notifications is.
+Two halves are the system's to settle: whether a heading may be more than the noun the group is about, and, if it may, which words.
+The rule the app applied to the words is that the heading states the consequence rather than restating the setting the first row already states, that it is a name and not a sentence, that it carries no verb and no reassurance clause, and that it is measured rather than counted.
+`apps/app/src/ui/every-settings-row-fits-one-line.test.ts` is what holds it to the last of those: it puts every heading these three surfaces draw against the heading's own track, in the real face, at the narrowest width a container is drawn at.
+The same question asked one row down is whether a settings row may state a consequence of the platform's rather than an answer of the product's, which is what `Frost warnings | Not delivered` does, and if it may, what those two words are.
+
 **What the Account screen's rows are called.**
 `Email`, `Signed in with`, `Version` and `Weather data`, under `App` for the last two.
 `component-sign-out.html` disclaims the screen and settles only the control, so nothing in the system names any of them today.
@@ -212,8 +232,10 @@ What is open is whether a gardener has to be told that on the row, or on the pre
 It did not undo the account-deletion work that landed three days ago.
 The typed confirmation still has its own step clear of the keyboard, and every guard on it stands.
 
-It did not remove a confirmation or a refusal anywhere, and the one warning it reshaped it kept.
-A phone that is refusing notifications earned a screen of three sentences, and it earns one row now, stating `Frost warnings` and `Not delivered`; nothing that screen said about the consequence is unsaid.
+It did not remove a confirmation or a refusal anywhere, and it reshaped one warning rather than keeping it whole.
+A phone that is refusing notifications earned a screen of a heading, two sentences and a control, and it earns a group heading and a row now, which are `Notifications, none delivered` and `Frost warnings | Not delivered`.
+What that screen said about the consequence is still said, in five words rather than in nineteen.
+What is not said anywhere is its second sentence, which promised the gardener their answers were kept; the answers themselves are on the tab and are still pressable, which is the same fact shown rather than stated, and dropping the sentence is a decision on the record rather than an oversight.
 
 It did not add a component, a token or a novel settings idiom.
 Every row on every one of these surfaces is the row `component-surfaces.html` already publishes.

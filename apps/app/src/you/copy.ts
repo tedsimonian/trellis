@@ -62,6 +62,41 @@ export const DISPLAY = 'Display';
 export const ACCOUNT = 'Account';
 
 /**
+ * The heading `Notifications` takes on a phone that will let nothing through.
+ *
+ * An extension. The design system heads that group with a name for what is
+ * under it and publishes no second heading for a group every row of which is
+ * conditional on something outside the app.
+ *
+ * **It states the consequence rather than restating the setting.** The first
+ * row under it already reads `Phone notifications | Off`, so a heading saying
+ * that again would add nothing a gardener needs. What no row can say is that
+ * nothing arrives while it is off, and this is where that is said.
+ *
+ * **It is said once over the group rather than on each row**, because the rows
+ * under it are the gardener's own stored answers and are true as answers: what
+ * would be false is reading them as live, and a heading is what a group is read
+ * under. So the answers stay where they are and stay pressable, which is what
+ * shows they are kept.
+ *
+ * `screens-daily-message.html` refuses the same statement one grain finer, in
+ * its own words: a row headed for a message over a phone that will not deliver
+ * one is the row telling a gardener something that is not true, and it is the
+ * same row whichever answer is stored. This is that rule kept at the grain a
+ * settings list has, and the departure is staged in
+ * `docs/design-requests/2026-09-06-settings-that-read-like-settings.md`.
+ *
+ * More than one word, which is the one place the one-word heading rule yields,
+ * because the alternative is a group of rows that reads as untrue. It is a name
+ * and not a sentence even so: no verb, no reassurance clause, and the word
+ * `FROST_WARNINGS` states its own answer in, so the heading and the row under it
+ * say one fact rather than two. It is measured at `labelSmall` against the
+ * heading's own track in `ui/every-settings-row-fits-one-line.test.ts`, because
+ * a heading that wraps has to be shorter rather than shipped.
+ */
+export const NOTIFICATIONS_NONE_DELIVERED = 'Notifications, none delivered';
+
+/**
  * The second of the two rows under `Garden`.
  *
  * The first of them is the city, and `CITY` in `garden/copy.ts` is what names

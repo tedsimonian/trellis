@@ -825,6 +825,23 @@ const CITY_ROW = 'City';
  */
 const DELIVERY_TIME_ROW = 'Delivery time';
 
+/**
+ * The row the daily message turns over on, drawn in both of its answers.
+ *
+ * What a picture of the `Notifications` group waits on, because that group is
+ * held back whole until the account has answered and this is its own first row
+ * once the phone is letting messages through.
+ */
+const DAILY_MESSAGE_ROW = 'Daily message';
+
+/**
+ * The row that opens the phone's own notification list, drawn only where it is refusing.
+ *
+ * So it proves the group is drawn and proves it is in that state, which is what
+ * a picture of the refusing tab is of.
+ */
+const PHONE_NOTIFICATIONS_ROW = 'Phone notifications';
+
 /** The heading over the hours, which only that sheet draws. */
 const WHEN_IT_ARRIVES = 'When it arrives';
 
@@ -1568,7 +1585,11 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // 2026: the answer turns over on its own row, so the shorter group is what
     // this state is. It was `daily-message-off`.
     titledWhen: 'You',
-    drawnWhen: TEMPERATURE_ROW,
+    // A row of the group this surface is of, rather than the last row of the
+    // tab. It was `TEMPERATURE_ROW` for a day, which is a `Display` row behind
+    // an independent read, so a capture could have satisfied the gate with the
+    // whole `Notifications` group still absent.
+    drawnWhen: DAILY_MESSAGE_ROW,
     steps: ['You'],
   },
   {
@@ -1581,7 +1602,11 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // phone's own notification list, which is the one fact that overrides
     // everything under it. It was `daily-message-refused`.
     titledWhen: 'You',
-    drawnWhen: TEMPERATURE_ROW,
+    // The row only this state draws, for the reason `you-message-off` reads one
+    // of its own group. It is a row rather than the heading the group takes
+    // here, because the gate is about the rows the picture exists to show and a
+    // heading is drawn over them rather than among them.
+    drawnWhen: PHONE_NOTIFICATIONS_ROW,
     steps: ['You'],
   },
   {
