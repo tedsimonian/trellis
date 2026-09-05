@@ -57,7 +57,7 @@ const SHEET_HEIGHT = 400;
 /** A season with one month and one job on it. Nothing here reads the rows. */
 const SHEET: SeasonSheet = {
   title: 'Your first season',
-  meta: 'Zone 5a · week 17 of 26 · one thing left',
+  meta: 'Zone 5a · ten more weeks of growing · one thing left',
   groups: [
     {
       heading: 'August',

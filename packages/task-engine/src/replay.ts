@@ -324,8 +324,9 @@ function forecastFrom(forecast: Forecast, date: string): Forecast {
  *
  * The end of the growing season is the median first autumn frost. It is not a
  * choice: `growing_season_days` is counted between the median last spring frost
- * and this date, so the sheet's own "week 17 of 26" and the last day this plan
- * reaches are two readings of one pair of numbers and cannot disagree.
+ * and this date, so the sheet's own "ten more weeks of growing" and the last day
+ * this plan reaches are two readings of one pair of numbers and cannot
+ * disagree.
  *
  * **Nothing at all where the forecast holds no days**, which is the honest
  * answer and not a plan for a garden: a season starts from the first row of the

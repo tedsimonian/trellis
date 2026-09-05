@@ -12,9 +12,14 @@ import {
 } from './copy';
 
 describe('the line under the diary’s title', () => {
-  it('says the book covers the whole garden, every week of the season', () => {
-    expect(seasonProgressLine(1)).toBe('Your first week. Everything, everywhere.');
-    expect(seasonProgressLine(7)).toBe('7 weeks in. Everything, everywhere.');
+  it('says how much growing is left, in the sheet’s own words', () => {
+    expect(seasonProgressLine(1)).toBe('One more week of growing.');
+    expect(seasonProgressLine(7)).toBe('Seven more weeks of growing.');
+    expect(seasonProgressLine(12)).toBe('12 more weeks of growing.');
+  });
+
+  it('says the season is over rather than counting nought weeks of it', () => {
+    expect(seasonProgressLine(0)).toBe('The growing season is over.');
   });
 });
 

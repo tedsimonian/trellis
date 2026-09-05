@@ -1,5 +1,4 @@
 import {
-  CONTAINER_KIND_NAMES,
   formatMeasurement,
   defaultUnitPreferences,
   withSupplyMark,
@@ -7,7 +6,6 @@ import {
 } from '@trellis/domain';
 import { describe, expect, it } from 'vitest';
 
-import { SHOW_THE_REASON, showTheReasonLabel } from './copy';
 import { SEEDED_CROPS, SEEDED_SPACE } from './garden.test-helper';
 import { containerSpecs, outstandingCount } from './spec';
 
@@ -55,25 +53,6 @@ describe('containerSpecs', () => {
     expect(radish?.summary).toContain('at least');
   });
 
-  it('asks its question about the container the gardener actually planted into', () => {
-    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC);
-
-    for (const spec of specs) {
-      const container = SEEDED_SPACE.containers.find((held) =>
-        SEEDED_SPACE.plantings.some(
-          (planting) => planting.id === spec.plantingId && planting.container_id === held.id,
-        ),
-      );
-      const expected =
-        container?.kind === 'ground'
-          ? SHOW_THE_REASON
-          : showTheReasonLabel(CONTAINER_KIND_NAMES[container?.kind ?? 'pot']);
-      expect(spec.reasonLabel).toBe(expected);
-      // A disclosure label is a question or the word hide, never a command.
-      expect(spec.reasonLabel.endsWith('?')).toBe(true);
-    }
-  });
-
   it('writes the same floors in the units the gardener chose', () => {
     const metric = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC);
     const imperial = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, IMPERIAL);
@@ -97,20 +76,36 @@ describe('containerSpecs', () => {
     expect(spacing?.body).toContain(' to ');
   });
 
-  it('cites where every figure came from, publisher and locator', () => {
-    const specs = containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC);
-    const why = specs[0]?.blocks.find((block) => block.heading === 'Why');
-    expect(why?.body).toContain('Extension');
-    expect(why?.body.length).toBeGreaterThan(0);
+  it('names no source anywhere on the card, in either unit system', () => {
+    // A fourth block headed `Why` printed each record's publishers and the pages
+    // the curator read, and the captain's playtest of 5 September 2026 asked for
+    // it to go: the gardener does not need to be told what our sources or what
+    // universities said. The records keep their citations, which is what this
+    // sweeps against rather than a list of words typed in here, so a card that
+    // started quoting a source the catalogue gains tomorrow fails on the day it
+    // lands.
+    for (const units of [METRIC, IMPERIAL]) {
+      for (const spec of containerSpecs(SEEDED_SPACE, SEEDED_CROPS, units)) {
+        const planting = SEEDED_SPACE.plantings.find((held) => held.id === spec.plantingId);
+        const record = SEEDED_CROPS.get(planting?.crop_slug ?? '');
+        const cited = record?.suitability.sources ?? [];
+        expect(cited.length).toBeGreaterThan(0);
+
+        const drawn = [spec.summary, ...spec.blocks.map((block) => block.body)].join(' ');
+        for (const source of cited) {
+          expect(drawn).not.toContain(source.publisher);
+          expect(drawn).not.toContain(source.locator);
+        }
+      }
+    }
   });
 
-  it('always draws all four blocks, in the order the system states them', () => {
+  it('always draws all three blocks, in the order the system states them', () => {
     for (const spec of containerSpecs(SEEDED_SPACE, SEEDED_CROPS, METRIC)) {
       expect(spec.blocks.map((block) => block.heading)).toStrictEqual([
         'Material',
         'Fill',
         'Spacing',
-        'Why',
       ]);
     }
   });

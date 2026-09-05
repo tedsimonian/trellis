@@ -513,11 +513,11 @@ export function seasonSheet(input: SeasonSheetInput): SeasonSheet {
     due: job.due,
     row: rowOf(job, input.date, input.at, naming ? placeOf(input.season, job.governing) : null),
   }));
-  const { week, weeks } = seasonPosition(input.season, input.date);
+  const { weeksLeft } = seasonPosition(input.season, input.date);
   const left = jobs.filter((job) => !job.done).length;
   return {
     title: SEASON_TITLE,
-    meta: seasonMeta(input.season.climate.hardiness_zone, week, weeks, left),
+    meta: seasonMeta(input.season.climate.hardiness_zone, weeksLeft, left),
     groups: collapseThinMonths(monthsOf(dated, input.date)),
   };
 }

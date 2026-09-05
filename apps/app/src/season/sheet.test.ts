@@ -387,13 +387,16 @@ describe('a month heading that could be two different months', () => {
 });
 
 describe('the head', () => {
-  it('names the zone, the week of the growing season and how much is left', () => {
-    // The seeded climate cell puts the median last spring frost on day 111,
-    // which is 21 April, and holds a 176-day season. So 13 April is eight days
-    // before the season starts and clamps to its first week, and 176 days is 26
-    // of them.
+  it('names the zone, how much growing is left and how much work is', () => {
+    // The seeded climate cell puts the median first autumn frost on day 287,
+    // which is 14 October, and holds a 176-day season, so 26 whole weeks of
+    // growing. 13 April is eight days before the season opens, so the frost is
+    // twenty-seven weeks off and the honest answer is the season itself rather
+    // than the extra week nothing can be sown in.
     const season = seasonOfDays([MONDAY, '2026-05-04']);
-    expect(sheetOf(season).meta).toBe(`Zone ${SEEDED_ZONE} · week 1 of 26 · two things left`);
+    expect(sheetOf(season).meta).toBe(
+      `Zone ${SEEDED_ZONE} · 26 more weeks of growing · two things left`,
+    );
   });
 
   it('counts only what is not done', () => {

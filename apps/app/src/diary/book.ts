@@ -230,15 +230,14 @@ export interface StripMonth {
 export interface DiaryChrome {
   readonly strip: readonly StripMonth[];
   /**
-   * Which week of the growing season today falls in, counting from one.
+   * How many whole weeks of growing this garden still has.
    *
-   * `seasonPosition`'s answer and never a second count. It was whole weeks since
-   * `season.days[0].date` until 25 August 2026, which is the plan's own first day
-   * rather than the season's: on the committed seeded season at 2027-04-15 the
-   * book read `49 weeks in` on the same morning the season sheet read `week 1 of
-   * 26` off the frost bands, and both numbers were drawn from one stored season.
+   * `seasonPosition`'s answer and never a second count. It was which week of the
+   * season today fell in until the captain's playtest of 5 September 2026, and
+   * before 25 August 2026 it was whole weeks since `season.days[0].date`, which
+   * is the plan's own first day rather than the season's.
    */
-  readonly week: number;
+  readonly weeksLeft: number;
 }
 
 /**
@@ -693,10 +692,10 @@ function stripOf(season: Season, today: string): readonly StripMonth[] {
  *
  * @param season - The seeded season.
  * @param today - The day the book ends on, in `YYYY-MM-DD` form.
- * @returns The strip and where in the season this is.
+ * @returns The strip and how much growing the garden has left.
  */
 export function bookChrome(season: Season, today: string): DiaryChrome {
-  return { strip: stripOf(season, today), week: seasonPosition(season, today).week };
+  return { strip: stripOf(season, today), weeksLeft: seasonPosition(season, today).weeksLeft };
 }
 
 /**

@@ -1160,14 +1160,15 @@ const DAYS_PER_WEEK = 7;
 
 /** Where a day sits in the growing season it falls in. */
 export interface SeasonPosition {
-  /** Which week of the growing season the day falls in, counting from one. */
-  readonly week: number;
-  /** How many weeks that growing season holds. */
-  readonly weeks: number;
+  /**
+   * Whole weeks of growing this garden still has, and nought once the median
+   * first autumn frost is behind the day being asked about.
+   */
+  readonly weeksLeft: number;
 }
 
 /**
- * Where the day being shown sits in this garden's own growing season.
+ * How much growing this garden has left on the day being shown.
  *
  * **The one answer to where the season is, and every surface that states a
  * position reads it.** It is here beside `placeOf` and for the same reason: the
@@ -1178,29 +1179,42 @@ export interface SeasonPosition {
  * and read `49 weeks in`, which is a different question answered in the same
  * breath on two screens of one product.
  *
+ * **It answers how much is left rather than which week this is**, since the
+ * captain's playtest of 5 September 2026. Both surfaces stated a position
+ * against a length neither of them named, and `week 24 of 31` is a number a
+ * gardener can read and still not know anything about their garden from. What
+ * is left is the same pair of frost dates asked the useful way round: it says
+ * how much growing there is before the frost ends it, which is what a gardener
+ * plans against.
+ *
  * **Counted off the climate cell and never off the compiled plan.** The artefact
  * the app carries is a window onto a season rather than the season itself, so
- * counting its own first and last day would say `week 1 of 1` about a garden in
- * the middle of August, and counting forward from its first day says `49 weeks
- * in` about a gardener standing in the first week of their second spring. What a
- * gardener means by their season is the stretch between the last spring frost
- * and the first autumn one, and the climate cell states both, with
- * `growing_season_days` already counting the days between them. Both halves of
- * the answer therefore come off the same two numbers and cannot disagree.
+ * counting its own first and last day would say the whole season was one week
+ * long about a garden in the middle of August. What a gardener means by their
+ * season is the stretch between the last spring frost and the first autumn one,
+ * and the climate cell states both, with `growing_season_days` already counting
+ * the days between them.
  *
- * **Clamped at both ends**, because a day outside the growing season is still a
- * day the app can be opened on, and `week 0` says nothing to anybody.
+ * **Held to the length of the growing season**, which is what makes the answer
+ * honest in February. `growing_season_days` is exactly the gap between the two
+ * median frost dates in every committed cell, so on the last spring frost the
+ * count to the autumn one is the whole season and the ceiling never binds
+ * inside it; before that day the frost is further off than there is growing to
+ * do, and the honest answer is that the whole season is still ahead rather than
+ * the ten extra weeks nothing can be sown in. The floor is the other end: a day
+ * past the first autumn frost has no growing left, which is a real state a
+ * garden opened in November is in.
  *
  * @param season - The season, for the climate cell it was planned against.
  * @param date - The day being asked about, in `YYYY-MM-DD` form.
- * @returns The week and how many weeks the growing season holds.
+ * @returns How many whole weeks of growing are still ahead.
  */
 export function seasonPosition(season: Season, date: string): SeasonPosition {
   const climate = season.climate;
   const weeks = Math.ceil(climate.growing_season_days / DAYS_PER_WEEK);
   const today = dayOfYear(date);
-  if (today === null) return { week: 1, weeks };
-  const sinceFrost = today - climate.last_spring_frost.p50_day_of_year;
-  const week = Math.floor(sinceFrost / DAYS_PER_WEEK) + 1;
-  return { week: Math.min(Math.max(week, 1), weeks), weeks };
+  if (today === null) return { weeksLeft: weeks };
+  const toFrost = climate.first_autumn_frost.p50_day_of_year - today;
+  const left = Math.ceil(toFrost / DAYS_PER_WEEK);
+  return { weeksLeft: Math.min(Math.max(left, 0), weeks) };
 }

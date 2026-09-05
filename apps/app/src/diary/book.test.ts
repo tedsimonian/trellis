@@ -57,6 +57,16 @@ const SEASON = seasonOf([
 ]);
 
 /**
+ * Whole weeks of growing the seeded cell holds, which is the ceiling on the
+ * figure both surfaces state.
+ *
+ * Read off the one derivation rather than written down, in February, where the
+ * frost is further off than there is growing to do and `seasonPosition` answers
+ * with the whole season.
+ */
+const SEASON_WEEKS = seasonPosition(SEASON, '2026-02-01').weeksLeft;
+
+/**
  * The same two days, one job in each of two beds.
  *
  * The place line is the one thing in the book that names a space, so proving it
@@ -475,16 +485,19 @@ describe('what the book draws before it has read anything', () => {
     ]);
   });
 
-  it('says which week of the growing season today falls in', () => {
-    // The seeded climate cell puts the median last spring frost on day 111,
-    // which is 21 April, and holds a 176-day season. So 30 July is the 101st day
-    // past that frost and lands in its fifteenth week.
-    expect(bookChrome(SEASON, '2026-07-30').week).toBe(15);
-    expect(bookChrome(SEASON, '2026-08-06').week).toBe(16);
+  it('says how much growing the season still has ahead of it', () => {
+    // The seeded climate cell puts the median first autumn frost on day 287,
+    // which is 14 October. So 30 July is 76 days short of it, which is eleven
+    // whole weeks, and a week later there are ten.
+    expect(bookChrome(SEASON, '2026-07-30').weeksLeft).toBe(11);
+    expect(bookChrome(SEASON, '2026-08-06').weeksLeft).toBe(10);
   });
 
-  it('clamps a day before the season starts to its first week', () => {
-    expect(bookChrome(SEASON, '2026-01-04').week).toBe(1);
+  it('offers a day before the season opens the whole of it and no more', () => {
+    // In January the frost is forty-one weeks off and there are twenty-six weeks
+    // of growing between the two frosts, so the honest answer is the season
+    // rather than the fifteen extra weeks nothing can be sown in.
+    expect(bookChrome(SEASON, '2026-01-04').weeksLeft).toBe(SEASON_WEEKS);
   });
 
   it('counts the season and never the plan, so a year on is not a year in', () => {
@@ -492,8 +505,8 @@ describe('what the book draws before it has read anything', () => {
     // gardener returning a spring later read a number that had walked past the
     // length of their own season.
     const chrome = bookChrome(SEASON, '2027-08-06');
-    expect(chrome.week).toBe(16);
-    expect(chrome.week).toBeLessThanOrEqual(seasonPosition(SEASON, '2027-08-06').weeks);
+    expect(chrome.weeksLeft).toBe(10);
+    expect(chrome.weeksLeft).toBeLessThanOrEqual(SEASON_WEEKS);
   });
 });
 

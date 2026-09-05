@@ -1483,14 +1483,17 @@ The gardener's own name for it, never the container's label: onboarding writes t
 `garden-plot.html` says the space name is "how tasks say where to go", and the design system's own diary draws the same three names its carousel does.
 Both timelines read that one function, because `timeline-diary-entry.html` states they are one lane drawn in two directions and two resolutions would let the book and the plan disagree about the same job.
 
-**The week of the season is counted off the climate cell, never off the compiled season, and `seasonPosition` is the one place it is counted.**
-The artefact the app carries is a window onto a season rather than the season itself, so counting its own first and last day would say `week 1 of 1` about a garden in the middle of August.
-`Zone 5a · week 17 of 26` comes from the median last spring frost and `growing_season_days`, which are the same two numbers, so the position and the length cannot disagree.
+**How much growing is left is counted off the climate cell, never off the compiled season, and `seasonPosition` is the one place it is counted.**
+The artefact the app carries is a window onto a season rather than the season itself, so counting its own first and last day would say the whole season was one week long about a garden in the middle of August.
+`Zone 5a · ten more weeks of growing` comes from the median first autumn frost and `growing_season_days`, which are the same pair of numbers the length is counted between, so the figure and the season it sits in cannot disagree.
 `apps/app/src/day/season.ts` holds it, beside `placeOf` and for the reason `placeOf` is there: the sheet and the book are one lane drawn in two directions, so two readings of one morning is two surfaces free to disagree about it.
 The diary counted whole weeks from `season.days[0]` until 25 August 2026, which is whenever this device last rebuilt a plan rather than when the growing season opened, so a gardener opening both on one morning a year after their plan opened read `week 26 of 26` on the sheet and `54 weeks in` in the book.
-The book's own sentence keeps its published shape and only the number moved; that gardener reads `17 weeks in.` now.
-The figure is clamped into the season it is counting inside, so it can never walk past the length stated beside it, which is what an unbounded count of weeks did.
+**It answered which week rather than how much is left until the captain's playtest of 5 September 2026**, which met `week 24 of 31` and answered that a year does not have 31 weeks: the figure was arithmetically right and was stated against a length neither surface named, so a gardener could read it and know nothing about their garden.
+Both surfaces state weeks of growing left now, which is the same two frost dates asked the way a gardener plans, and it is the one number on either surface that says what it counts.
+`growingLeft` in `apps/app/src/season/copy.ts` is the one builder of the phrase and the diary reads it from there, so the book cannot word it a second way; `seasonProgressLine` in `apps/app/src/diary/copy.ts` is that reading, with the capital and the stop a sentence needs.
+The figure is held to the length of the growing season and floored at nought, so it can never offer more growing than there is between the two frosts and never counts a negative week for a garden opened in November.
 `apps/app/src/season/where-the-season-is.test.ts` holds the agreement itself over the real fold both surfaces run, and each surface's own wording stays in its own file.
+`docs/design-requests/2026-09-05-a-figure-that-says-what-it-counts.md` stages the two published cards this departs from.
 
 **How far the weather reaches is the forecast's reach and never the plan's.**
 `lastForecastDateBy` is the one reading and both the day and the book take it.
@@ -1519,6 +1522,11 @@ So the count is dropped rather than reworded, which is the captain's own instruc
 Losing the number costs a beginner nothing, because it previewed what the screen one press behind the control states in full, and it is the second branch of this file's own rule that a list's count is either guarded by a test or is not written as a number at all.
 Should the voice ever need a figure there, the noun is `planting` and `plantings`, which is what that screen draws one card of.
 **It is absent rather than drawn where nothing is outstanding**, which is the rule a mark promising a destination already keeps, and the same screen is reached from the bed's own settings by a gardener who wants to read it anyway.
+**A card on that screen states the figure and never where the figure came from**, since the captain's playtest of 5 September 2026: "the why is unnecessary, we do not need to show the user what our sources said or what universities said. All the user cares about is facts".
+A fourth block headed `Why` printed each record's publishers and the pages the curator read, and it is gone along with the disclosure's own question, which asked a why the card no longer answers; the disclosure states what it opens instead, which is what the plant needs.
+Three blocks are left, `Material`, `Fill` and `Spacing`, all three always drawn, and a figure no record publishes is stated as not known for the crop rather than as no source publishing it.
+The records keep every citation, which is how the project stays honest with itself and is what `validateCandidates` still refuses a low-confidence field on; `garden/spec.test.ts` sweeps each card against the publishers and locators of the record behind it, so the day a card starts quoting one it fails.
+`docs/design-requests/2026-09-05-a-card-that-states-the-figure.md` stages it, and it is the one departure in this pair that could not be measured from here: this list is not a photographed surface and no vendored card draws it, so whether it departs from `garden-containers.html` at all is a question for the system rather than an answer this repository has.
 
 **A planting the gardener has chosen and not yet put in is said in words, and `isInTheGround` is the question every count turns on.**
 `apps/app/src/garden/stage.ts` answers `planned` beside the five growth stages, and `plantTally` answers what is in the soil and what is waiting as two numbers.

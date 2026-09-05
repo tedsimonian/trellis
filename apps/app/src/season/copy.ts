@@ -53,25 +53,50 @@ function thingsLeft(left: number): string {
   return `${countWord(left)} ${left === 1 ? 'thing' : 'things'} left`;
 }
 
+/** What a garden past its first autumn frost has ahead of it. */
+const GROWING_SEASON_OVER = 'the growing season is over';
+
 /**
- * The one line under the sheet's title: where this garden is, where the season
- * is, and how much of it is left.
+ * How much growing this garden has left, in words.
  *
- * Every figure in it is derived. The zone is the climate cell's own, the two
- * week numbers are counted off the frost bands that cell states, and the count
- * is taken over the rows the sheet is about to draw, so a gardener who counts
- * them gets the same answer.
+ * **The one builder of this phrase in the product**, and the diary reads it from
+ * here in the same way `garden/attention.ts` reads `whenByWeekday` below: the
+ * sheet and the book are one lane drawn in two directions, so the two of them
+ * saying the same thing in two different sets of words is how they come to
+ * disagree about one morning.
+ *
+ * **It names what it counts, which is the whole of why it exists.** The line
+ * said `week 24 of 31` until the captain's playtest of 5 September 2026, and
+ * their objection was that a year does not have 31 weeks: the figure was
+ * arithmetically right and framed against a length the line never named, so it
+ * told a gardener nothing about their garden. Weeks of growing left is the same
+ * two frost dates asked the way a gardener plans.
+ *
+ * @param weeks - Whole weeks of growing still ahead, from `seasonPosition`.
+ * @returns The phrase, with no capital and no stop, so a caller can set it in a
+ *          list or open a sentence with it.
+ */
+export function growingLeft(weeks: number): string {
+  if (weeks <= 0) return GROWING_SEASON_OVER;
+  return `${countWord(weeks)} more ${weeks === 1 ? 'week' : 'weeks'} of growing`;
+}
+
+/**
+ * The one line under the sheet's title: where this garden is, how much growing
+ * is left in it, and how much of the work is still open.
+ *
+ * Every figure in it is derived. The zone is the climate cell's own, the weeks
+ * are counted off the frost bands that cell states, and the count is taken over
+ * the rows the sheet is about to draw, so a gardener who counts them gets the
+ * same answer.
  *
  * @param zone - The hardiness zone, as the climate cell names it.
- * @param week - Which week of the growing season the day being shown falls in.
- * @param weeks - How many weeks that growing season holds.
+ * @param weeks - Whole weeks of growing still ahead, from `seasonPosition`.
  * @param left - How many jobs are not answered done.
  * @returns The line.
  */
-export function seasonMeta(zone: string, week: number, weeks: number, left: number): string {
-  return [`Zone ${zone}`, `week ${String(week)} of ${String(weeks)}`, thingsLeft(left)].join(
-    META_SEPARATOR,
-  );
+export function seasonMeta(zone: string, weeks: number, left: number): string {
+  return [`Zone ${zone}`, growingLeft(weeks), thingsLeft(left)].join(META_SEPARATOR);
 }
 
 /** A job the gardener has already answered done. */

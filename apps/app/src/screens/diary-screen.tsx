@@ -229,7 +229,7 @@ function BookView({
       <ContentBlock style={styles.block}>
         <View style={styles.bar}>
           <Text style={styles.title}>{DIARY_TITLE}</Text>
-          <Text style={styles.meta}>{seasonProgressLine(chrome.week)}</Text>
+          <Text style={styles.meta}>{seasonProgressLine(chrome.weeksLeft)}</Text>
         </View>
         <MonthStrip months={chrome.strip} />
         {notice === null ? null : (
