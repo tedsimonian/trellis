@@ -42,7 +42,8 @@ export interface CarriedAnswers {
  * seeded garden: it is a fixture with nobody behind it, so nobody was ever
  * asked, and a shortlist sized from a band nobody gave would be the product
  * guessing at the one answer it is told never to guess at. A gardener who has
- * come through onboarding always has a band, because step 6 has no skip.
+ * come through onboarding always has a band, because setting up's weekly
+ * question has no skip.
  *
  * @param season - The gardener's season.
  * @param city - The city a new bed is planned against.

@@ -883,7 +883,7 @@ const PHONE_NOTIFICATIONS_ROW = 'Phone notifications';
 const WHEN_IT_ARRIVES = 'When it arrives';
 
 /** The heading over the bands, which only that sheet draws. */
-const HOW_MUCH_TIME = 'How much time do you have?';
+const TIME_A_WEEK = 'Time a week';
 
 /**
  * The last row of the `Notifications` group, drawn in both of that group's states.
@@ -957,8 +957,15 @@ const PLANT_ROW = 'Lettuce 2';
  */
 const WAITING_PLANT_ROW = 'Cantaloupe to plant';
 
-/** The question the counted field asks, which nothing else on the plant draws. */
-const HOW_MANY_OF_THEM = 'How many of them?';
+/**
+ * The label the counted field carries, which nothing else on the plant draws.
+ *
+ * It read `How many of them?` until the captain's playtest of 5 September 2026,
+ * which took the question mark off every label in setting up. The plant's own
+ * field draws the shortened label out of `onboarding/copy.ts` rather than a
+ * second wording of it, so this follows that file.
+ */
+const HOW_MANY = 'How many';
 
 /**
  * The one control on a space that leads to setting it up.
@@ -986,7 +993,13 @@ const WHAT_EACH_NEEDS = 'What each one needs to grow in';
  */
 const PURPOSE_ROW = 'What this bed is for';
 
-/** The question that screen asks, which is step 5's own question word for word. */
+/**
+ * The question that screen asks, which nothing in setting up asks any more.
+ *
+ * It was step 5 of setting up until the captain's playtest of 5 September 2026
+ * cut the flow to five questions and a choice, so the bed's own settings is the
+ * one place in the product the question is put.
+ */
 const WHAT_IS_THIS_BED_FOR = 'What is this bed for?';
 
 /**
@@ -1444,7 +1457,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // now: the captain asked for a plant that opens for more, so the surface is
     // the screen rather than the one field on it.
     titledWhen: 'Plant',
-    drawnWhen: HOW_MANY_OF_THEM,
+    drawnWhen: HOW_MANY,
     // One press and not two: the carousel garden opens on the back beds, so the
     // row this presses is a row of that space's own list of plants.
     steps: ['Garden', PLANT_ROW],
@@ -1561,9 +1574,9 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // innermost focused route is what tells this picture from a picture of the
     // space it came off. `Garden` is the space's own title.
     titledWhen: 'Purpose',
-    // The question, which the space beneath this screen never asks. Step 5 of
-    // setting up asks it too, and that is the point: the two are photographed
-    // side by side and are meant to be the same words.
+    // The question, which the space beneath this screen never asks. Setting up
+    // asked it too until 5 September 2026, so this is the one surface left that
+    // puts it and there is nothing to photograph beside it any more.
     drawnWhen: WHAT_IS_THIS_BED_FOR,
     steps: ['Garden', PURPOSE_ROW],
   },
@@ -1622,12 +1635,12 @@ export const APP_SURFACES: readonly AppSurface[] = [
     // A sheet over the tab rather than a screen pushed onto the stack, so
     // nothing is navigated and the title is still the tab's own. It was the
     // screen `time-budget` until 6 September 2026, which was setting up's step
-    // 6 with the counter taken off, one press behind a row that already stated
+    // 4 with the counter taken off, one press behind a row that already stated
     // the band.
     titledWhen: 'You',
-    // The heading, which setting up's step 6 asks in the same words, because it
+    // The heading, which setting up's step 4 asks in the same words, because it
     // is the same sheet.
-    drawnWhen: HOW_MUCH_TIME,
+    drawnWhen: TIME_A_WEEK,
     steps: ['You', TIME_BUDGET_ROW],
   },
   {
@@ -1771,10 +1784,13 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'onboarding-question-1',
-    summary: 'Onboarding, step three, question one: what will you plant in.',
+    summary: 'Onboarding, step three, question one: what you will plant in.',
     signedIn: true,
     titledWhen: 'Trellis',
-    drawnWhen: 'Pick the one that fits',
+    // The heading, which is one noun since the captain's playtest of
+    // 5 September 2026. It was the line under it, `Pick the one that fits`, and
+    // that line went with every other piece of helper text under a control.
+    drawnWhen: 'Containers',
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Question:0',
@@ -1784,7 +1800,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
     summary: 'Onboarding, step three, question one again: how many of them there are.',
     signedIn: true,
     titledWhen: 'Trellis',
-    drawnWhen: 'How many of them?',
+    drawnWhen: 'How many',
     steps: [],
     gardenReadAt: 'no-garden',
     // The second screen of question one, and the one surface a plan's own
@@ -1796,80 +1812,17 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'onboarding-question-2',
-    summary: 'Onboarding, step three, question two: how big it is.',
+    summary: 'Onboarding, step three, question three: how long each bed is.',
     signedIn: true,
     titledWhen: 'Trellis',
-    drawnWhen: 'How long is each bed?',
+    drawnWhen: 'Length',
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'Question:2',
   },
   {
-    name: 'onboarding-question-3',
-    summary: 'Onboarding, step three, question three: how much sun it gets.',
-    signedIn: true,
-    titledWhen: 'Trellis',
-    drawnWhen: 'How much sun does it get?',
-    steps: [],
-    gardenReadAt: 'no-garden',
-    // The only question here whose answers are figures rather than
-    // descriptions, and the one place the vague answer is drawn, so it is
-    // photographed for the labels as much as for the layout.
-    onboardingAt: 'Question:5',
-  },
-  {
-    name: 'onboarding-question-4',
-    summary: 'Onboarding, step three, question four: what is beside it.',
-    signedIn: true,
-    titledWhen: 'Trellis',
-    drawnWhen: 'Is anything tall right next to it?',
-    steps: [],
-    gardenReadAt: 'no-garden',
-    onboardingAt: 'Question:6',
-  },
-  {
-    name: 'onboarding-question-5',
-    summary: 'Onboarding, step three, question five: what is over the top of it.',
-    signedIn: true,
-    titledWhen: 'Trellis',
-    drawnWhen: 'Is anything over the top of it?',
-    steps: [],
-    gardenReadAt: 'no-garden',
-    onboardingAt: 'Question:7',
-  },
-  {
-    name: 'onboarding-read-back',
-    summary: 'Onboarding, the read-back both step-three routes end on.',
-    signedIn: true,
-    titledWhen: 'Trellis',
-    drawnWhen: 'Here is what I have',
-    steps: [],
-    gardenReadAt: 'no-garden',
-    onboardingAt: 'ReadBack',
-  },
-  {
-    name: 'onboarding-facing',
-    summary: 'Onboarding, step four: the compass.',
-    signedIn: true,
-    titledWhen: 'Trellis',
-    drawnWhen: 'Stand with your back to the house',
-    steps: [],
-    gardenReadAt: 'no-garden',
-    onboardingAt: 'Facing',
-  },
-  {
-    name: 'onboarding-purpose',
-    summary: 'Onboarding, step five: what the bed is for.',
-    signedIn: true,
-    titledWhen: 'Trellis',
-    drawnWhen: 'This is the one thing I cannot work out',
-    steps: [],
-    gardenReadAt: 'no-garden',
-    onboardingAt: 'Purpose',
-  },
-  {
     name: 'onboarding-time',
-    summary: 'Onboarding, step six: how much time you have.',
+    summary: 'Onboarding, step four: how much time a week the gardener has.',
     signedIn: true,
     titledWhen: 'Trellis',
     drawnWhen: 'It does not decide what you can grow.',
@@ -1878,8 +1831,39 @@ export const APP_SURFACES: readonly AppSurface[] = [
     onboardingAt: 'Time',
   },
   {
+    name: 'onboarding-sun',
+    summary: 'Onboarding, step five: how much sun the bed gets.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    // The line under the heading rather than the heading, because the heading
+    // is the one word `Sun` and the read-back's own row opens on it too. It was
+    // `onboarding-question-3` and a screen of step three until the captain's
+    // playtest of 5 September 2026 made the sun a step of its own.
+    drawnWhen: 'Near enough on a bright day.',
+    steps: [],
+    gardenReadAt: 'no-garden',
+    // The only question in the flow whose answers are figures rather than
+    // descriptions, and the one place the vague answer is drawn, so it is
+    // photographed for the labels as much as for the layout.
+    onboardingAt: 'Sun',
+  },
+  {
+    name: 'onboarding-plants',
+    summary: 'Onboarding, step six: everything that grows here, where the gardener chooses.',
+    signedIn: true,
+    titledWhen: 'Trellis',
+    drawnWhen: 'Everything that grows here',
+    steps: [],
+    gardenReadAt: 'no-garden',
+    // The captain's sixth ask of 5 September 2026, which is a step before
+    // anything is recommended. It was an overlay opened from the shortlist and
+    // closed again until that day, so it stood after the shortlist rather than
+    // in front of it.
+    onboardingAt: 'Plants',
+  },
+  {
     name: 'onboarding-shortlist',
-    summary: 'Onboarding, step seven: the crops that suit this bed.',
+    summary: 'Onboarding, step six again: the crops the product suggests for this bed.',
     signedIn: true,
     titledWhen: 'Trellis',
     drawnWhen: 'See everything else that grows here',
@@ -1888,38 +1872,18 @@ export const APP_SURFACES: readonly AppSurface[] = [
     onboardingAt: 'Shortlist',
   },
   {
-    name: 'onboarding-plants',
-    summary: 'Everything else that grows here, the escape route behind the shortlist.',
-    signedIn: true,
-    titledWhen: 'Trellis',
-    drawnWhen: 'Everything that grows here',
-    steps: [],
-    gardenReadAt: 'no-garden',
-    onboardingAt: 'Plants',
-  },
-  {
-    name: 'onboarding-growing',
-    summary: "What is already growing in it, the list behind question six's second screen.",
-    signedIn: true,
-    titledWhen: 'Trellis',
-    drawnWhen: 'What is growing in it',
-    steps: [],
-    gardenReadAt: 'no-garden',
-    onboardingAt: 'Growing',
-  },
-  {
     name: 'add-space-grow',
-    summary: 'Adding a space, step one of six: the same question, one line shorter.',
+    summary: 'Adding a space, step one of five: the same question, one line shorter.',
     signedIn: true,
     titledWhen: 'Trellis',
-    drawnWhen: 'Where will you grow?',
+    drawnWhen: 'Where it grows',
     steps: [],
     gardenReadAt: 'no-garden',
     onboardingAt: 'another-space/Grow',
   },
   {
     name: 'add-space-name',
-    summary: 'Adding a space, step six of six: what the gardener calls it.',
+    summary: 'Adding a space, step five of five: what the gardener calls it.',
     signedIn: true,
     titledWhen: 'Trellis',
     // The control rather than the question, because the question is composed:

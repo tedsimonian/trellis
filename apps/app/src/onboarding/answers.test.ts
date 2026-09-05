@@ -9,7 +9,6 @@ import {
   BESIDE_ANSWERS,
   NO_ANSWERS,
   answersAfter,
-  aspectDegreesFrom,
   bearingFromDegrees,
   shadeLevelFrom,
   systemOf,
@@ -27,20 +26,18 @@ import {
 
 describe('nothing said yet', () => {
   it('holds every answer at null, so no default is standing in for one', () => {
-    // Three of them are lists rather than answers, and empty is the absence for
-    // all three: `picks` is what the gardener has ticked, `routes` is how each of
+    // Two of them are lists rather than answers, and empty is the absence for
+    // both: `picks` is what the gardener has ticked, and `routes` is how each of
     // those is started, which is one entry per pick and none before there are
-    // any, and `growing` is what they named as already in the container. None
-    // can be null, so none can hold a default standing in for an answer, which
-    // is what the sweep below is guarding.
-    const lists = new Set(['picks', 'routes', 'growing']);
+    // any. Neither can be null, so neither can hold a default standing in for an
+    // answer, which is what the sweep below is guarding.
+    const lists = new Set(['picks', 'routes']);
     for (const [name, value] of Object.entries(NO_ANSWERS)) {
       if (lists.has(name)) continue;
       expect(value, name).toBeNull();
     }
     expect(NO_ANSWERS.picks).toEqual([]);
     expect(NO_ANSWERS.routes).toEqual([]);
-    expect(NO_ANSWERS.growing).toEqual([]);
   });
 });
 
@@ -81,36 +78,34 @@ describe('how shaded the space is', () => {
   });
 });
 
-describe('which way it faces', () => {
-  it('writes no bearing where the gardener said they did not know', () => {
-    expect(aspectDegreesFrom('not_sure')).toBeNull();
+/**
+ * Reading a bearing back, which is the whole of what is left of this question.
+ *
+ * Nothing asks it since the captain's playtest of 5 September 2026, so nothing
+ * writes an angle either, and the way in from an answer is gone with the screen
+ * that offered one. A bed described before that day still carries a real
+ * bearing, and the two surfaces that state one still read it, so what is tested
+ * here is the reading rather than the writing.
+ */
+describe('which way a bed already described faces', () => {
+  it('reads the four bearings back off degrees clockwise from north', () => {
+    expect(bearingFromDegrees(0)).toBe('north');
+    expect(bearingFromDegrees(90)).toBe('east');
+    expect(bearingFromDegrees(180)).toBe('south');
+    expect(bearingFromDegrees(270)).toBe('west');
   });
 
-  it('reads the four bearings clockwise from north', () => {
-    expect(aspectDegreesFrom('north')).toBe(0);
-    expect(aspectDegreesFrom('east')).toBe(90);
-    expect(aspectDegreesFrom('south')).toBe(180);
-    expect(aspectDegreesFrom('west')).toBe(270);
-  });
-
-  it('offers the four bearings in compass order, and not sure last', () => {
+  it('keeps the vocabulary in compass order, with not sure last', () => {
     expect(ASPECT_ANSWERS).toEqual(['north', 'east', 'south', 'west', 'not_sure']);
   });
 
-  it('offers not sure as one of the five answers rather than as a way out', () => {
+  it('keeps not sure one of the five answers rather than a way out', () => {
     expect(ASPECT_ANSWERS).toContain('not_sure');
-  });
-
-  it('reads a stored bearing back as the answer that wrote it', () => {
-    for (const answer of ['north', 'east', 'south', 'west'] as const) {
-      expect(bearingFromDegrees(aspectDegreesFrom(answer) ?? undefined)).toBe(answer);
-    }
   });
 
   // North stores nought degrees, which is an answer and a falsy one, so a reader
   // taking it with `||` would read it back as a bed nobody was asked about.
   it('tells a north-facing bed from a bed that was never asked', () => {
-    expect(aspectDegreesFrom('north')).not.toBeNull();
     expect(bearingFromDegrees(0)).toBe('north');
     expect(bearingFromDegrees(undefined)).toBeNull();
   });
@@ -122,7 +117,7 @@ describe('which way it faces', () => {
 });
 
 describe('the sun figure', () => {
-  it('is the six hours the design system states, and does not vary by bearing', () => {
+  it('is the six hours the design system states, and is what not sure plans at', () => {
     expect(ASSUMED_SUN_HOURS).toBe(6);
   });
 });
@@ -182,11 +177,18 @@ describe('a size the new place cannot read', () => {
   });
 
   it('keeps everything that is true in either system', () => {
-    const before = { ...sized('DE'), containerKind: 'raised_bed', count: 3, above: 'open_sky' };
+    const before = {
+      ...sized('DE'),
+      containerKind: 'raised_bed',
+      count: 3,
+      sunHours: '6h_to_8h',
+    };
     const moved = answersAfter(before as OnboardingAnswers, { place: placedIn('US') });
     expect(moved.containerKind).toBe('raised_bed');
     expect(moved.count).toBe(3);
-    expect(moved.above).toBe('open_sky');
+    // An hour is an hour in both systems, which is why the sun band is not in
+    // `unit-tokens.json` at all and why moving cannot cost this answer.
+    expect(moved.sunHours).toBe('6h_to_8h');
   });
 
   it('says nothing about the system before there is a place', () => {

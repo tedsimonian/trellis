@@ -35,10 +35,11 @@ import { Card, MissingAnswer, Note, Question } from '../../ui/onboarding';
  * there is nothing to overrule, because there is no plan behind it to take.
  *
  * **Both flows draw it, and `RouteBody` is why there is one drawing.** Setting a
- * garden up asks it as a screen of its own inside step 7, and adding a plant to
- * a bed asks it in place of the shortlist on the screen the control opened. Two
- * copies of one closed question is how two surfaces come to disagree about the
- * same shape, which is the argument `ui/purpose-choices.tsx` already makes.
+ * garden up asks it as a screen of its own inside the shortlist's own step, and
+ * adding a plant to a bed asks it in place of the shortlist on the screen the
+ * control opened. Two copies of one closed question is how two surfaces come to
+ * disagree about the same shape, which is the argument `ui/purpose-choices.tsx`
+ * already makes.
  *
  * Every string is `onboarding/copy.ts`'s and every one of them is an extension,
  * staged in `docs/design-requests/2026-08-25-how-a-crop-is-started.md`.

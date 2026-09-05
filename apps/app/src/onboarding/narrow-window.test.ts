@@ -36,9 +36,17 @@ import { shortlistFor, type Shortlist, type ShortlistRow, type SpaceFacts } from
  * **The product was not wrong about the crop, it was silent about it.** Neither
  * date reached the gardener. The sowing sentence the fifth walkthrough added
  * names the near end only, on the stated reading that a window is a fortnight or
- * more wide, and it is written onto shortlist rows; in this bed the courgette is
- * faster and covers the same category, so both melons sit on the long list,
- * where the reason said nothing about the calendar at all.
+ * more wide, and it is written onto shortlist rows; both melons are far slower
+ * than the eight crops this bed's own week has room for, so they sit on the long
+ * list, where the reason said nothing about the calendar at all.
+ *
+ * **What crowds them out changed on 5 September 2026 and the finding did not.**
+ * The list stopped reading what the bed is for that day, so the eight are the
+ * quickest crops of the whole catalogue rather than the quickest food, and the
+ * courgette that used to cover this category is left off beside the melons. The
+ * clause that says so moves with it, from "the courgette already covers this
+ * kind of crop" to the week having room for eight. Nothing about the window,
+ * either date, or which list a melon lands on moved at all.
  *
  * **Saying it on the long list lasted one day, and then came back.** The change
  * of 21 August 2026 put both dates on every row of the long list, and finding 2
@@ -111,11 +119,15 @@ function deepBedOn(day: string): SpaceFacts {
 }
 
 /**
- * The whole narrowing for a gardener with a bed for food and the longest week.
+ * The whole narrowing for a gardener with the longest week there is.
  *
  * The longest week on purpose: a list of eight is the most the product ever
  * offers, so a melon that is still not on it is one the shortlist genuinely has
  * no room for rather than one a short list crowded out.
+ *
+ * Nothing is said about what the bed is for, because nothing asks any more: the
+ * question went with the captain's playtest of 5 September 2026 and
+ * `ShortlistInput` carries no purpose at all.
  *
  * @param day - The day the garden is being set up on.
  * @returns The whole narrowing.
@@ -124,7 +136,6 @@ function listOn(day: string): Shortlist {
   return shortlistFor({
     catalogue: CATALOGUE,
     facts: deepBedOn(day),
-    purpose: 'food',
     timeBudget: 'hour_plus',
     depthOf: (centimetres) => `${String(Math.round(centimetres / 2.54))} in`,
     containerName: 'a raised bed',
@@ -168,10 +179,10 @@ describe('a crop with a three-day sowing window', () => {
     const list = listOn('2027-03-01');
 
     expect(rowFor(list.fits, 'cantaloupe').reason).toBe(
-      'Ready in 75 to 85 days. Not on your shortlist only because the courgette already covers this kind of crop. I will not sow it until 3 May, and I will take no sowing after 5 May.',
+      'Ready in 75 to 85 days. Left off because your week has room for eight, and this one came after them. I will not sow it until 3 May, and I will take no sowing after 5 May.',
     );
     expect(rowFor(list.fits, 'watermelon').reason).toBe(
-      'Ready in 80 to 100 days. Not on your shortlist only because the courgette already covers this kind of crop. I will not sow it until 3 May, and I will take no sowing after 5 May.',
+      'Ready in 80 to 100 days. Left off because your week has room for eight, and this one came after them. I will not sow it until 3 May, and I will take no sowing after 5 May.',
     );
   });
 
@@ -251,12 +262,18 @@ describe('the rest of the long list', () => {
     expect(waiting('spring-onion')).toBe(true);
   });
 
-  it('leaves the shortlist saying it, which is the row a crop is ticked on', () => {
+  it('names the last of every way to shut, not the far end of the way it names', () => {
     // Basil on 2 January in the same bed. Its tray opens on 22 March and shuts on
     // 5 April, and it is still sown outdoors until 3 July. A sentence naming the
     // tray's own far end would have been true of a window and false about the
     // crop, so the second date is the last day any sowing of it is taken here.
-    expect(rowFor(listOn('2027-01-02').offered, 'basil').reason).toContain(
+    //
+    // It is read off the fitting row from 5 September 2026, because the list
+    // stopped reading what the bed is for that day and basil is no longer among
+    // the eight this week has room for. The captain settled on 24 August 2026
+    // that a fitting row is a row a crop is chosen on, so the sentence is owed
+    // there for the same reason it was owed on the shortlist.
+    expect(rowFor(listOn('2027-01-02').fits, 'basil').reason).toContain(
       'I will not sow it until 22 March, and I will take no sowing after 3 July.',
     );
   });
@@ -268,12 +285,12 @@ describe('the rest of the long list', () => {
     // second reading here would drift. From 24 August 2026 nothing is dropped in
     // the carrying, so the two rows are one string.
     const list = listOn('2027-01-02');
-    const offered = rowFor(list.offered, 'basil').reason;
-    const fits = rowFor(list.fits, 'basil').reason;
+    const offered = rowFor(list.offered, 'bush-bean').reason;
+    const fits = rowFor(list.fits, 'bush-bean').reason;
 
     expect(fits).toBe(offered);
     expect(fits).toBe(
-      'Six weeks from planting out to the first picking, and it wants the sunniest corner you have. I will not sow it until 22 March, and I will take no sowing after 3 July.',
+      'Ready in 50 to 60 days, and a second sowing still has time. I will not sow it until 3 May, and I will take no sowing after 27 July.',
     );
   });
 
@@ -305,8 +322,8 @@ describe('the rest of the long list', () => {
     // crop is one the product will sow, so the wait it names is real, and
     // `everyRow` reaches for the offered row rather than the fitting one.
     const list = listOn('2027-01-02');
-    const ticked = tickedRows(list, ['basil']);
+    const ticked = tickedRows(list, ['bush-bean']);
 
-    expect(ticked.map((row) => row.reason)).toEqual([rowFor(list.offered, 'basil').reason]);
+    expect(ticked.map((row) => row.reason)).toEqual([rowFor(list.offered, 'bush-bean').reason]);
   });
 });

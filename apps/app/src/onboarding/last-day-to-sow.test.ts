@@ -94,10 +94,6 @@ const ANSWERED: OnboardingAnswers = {
   // six did: the catalogue only decides at four, six and eight, and a radish
   // asks for six.
   sunHours: '6h_to_8h',
-  beside: 'one_side',
-  above: 'open_sky',
-  aspect: 'south',
-  purpose: 'food',
   timeBudget: 'thirty_minutes',
 };
 
@@ -160,9 +156,6 @@ function offeredAt(instant: string): readonly string[] {
   const shortlist = shortlistFor({
     catalogue: Object.values(CATALOGUE),
     facts: bedAt(instant),
-    // Both, so nothing is left off for being a flower rather than for being
-    // unsowable, which is the only distinction this claim is about.
-    purpose: 'both',
     timeBudget: 'hour_plus',
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',

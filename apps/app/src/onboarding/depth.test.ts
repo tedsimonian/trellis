@@ -3,9 +3,8 @@ import { defaultUnitPreferences, type ClimateCell, type UnitPreferences } from '
 import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { depthBands, figureOf } from './bands';
+import { depthBands, figureOf, lengthIn } from './bands';
 import { DEPTH_ROUNDING_CM, depthSuffices } from './depth';
-import { lengthIn } from './read-back';
 import { struggleFor, type SpaceFacts } from './shortlist';
 
 /**

@@ -1,0 +1,273 @@
+# Onboarding cut to the bone
+
+Staged for hand-back to the design project.
+Nothing here was written into the design system: firstmate owns every write to it.
+
+Raised 5 September 2026, out of the captain's playtest of the same day.
+It records a departure from four published cards so that the departure is on the record rather than silent.
+It is not an argument for reversing it: the captain's instruction overrules the card and the app follows the captain.
+
+## What moved
+
+The captain, in their own words: "For the onboarding process, it is way too many questions and too many words and too many information in general. Keep it simple. Ask for the location. Ask where it's going to be grown. Ask what the containers you have, how much time you have, and how much sun."
+
+And immediately after, a sixth thing in the flow: "Also, on the onboarding, you need a step before recommending plants and allowing the user to select the plants they want."
+
+So setting up is six steps rather than seven, adding a bed is five rather than six, and the five questions are asked in the captain's own order: where the gardener is, where they will grow, what they will grow in, how much time a week, how much sun.
+The sixth step is the whole curated catalogue, and the shortlist is the screen behind it rather than the screen in front of it.
+
+Four walks, counted by pressing the real flow rather than by reading the table.
+
+| Walk                     | Screens before | Screens after |
+| ------------------------ | -------------- | ------------- |
+| First garden, raised bed | 19             | 12            |
+| First garden, pot        | 17             | 10            |
+| Adding a bed, raised bed | 17             | 10            |
+| Adding a bed, pot        | 15             | 8             |
+
+The first screen that names a plant is the eleventh rather than the nineteenth.
+The container questions are five screens for a raised bed where they were ten, and three for a pot where they were eight.
+The answers a gardener has to give before a space can be built are nine rather than thirteen for an outdoor raised bed, ten rather than thirteen under glass, and seven rather than eleven for a pot.
+
+Five screens went altogether: the preface saying what is fixed, the read-back, which way the bed faces, what the bed is for, and the list of what is already growing in it.
+Two questions went without a screen of their own going with them, which are what is beside the bed and what is over the top of it.
+One question went that was never on this flow's own count, which is whether the container is already filled.
+
+## What each dropped answer was replaced by
+
+One row per answer the flow stopped asking.
+No row is a deletion: every column stays where it is, no migration was written, and every one of these answers is still reachable from the space's own settings or from the Garden tab.
+
+| Answer                    | Column                     | Classification | What a space carries instead                                                                                                                                                                                                                           |
+| ------------------------- | -------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Which way it faces        | `aspect_degrees`, optional | Honest default | Absent, which already read as "Not sure which way" on all four surfaces that draw it. No engine rule reads it. **Named loss** below.                                                                                                                   |
+| What the bed is for       | `purpose`, optional        | Honest default | Absent, which `garden/add-planting.ts` already reads as `trying_it`. Nothing in `packages/task-engine` ever read the column; the shortlist's own `eligibleFor` and `orderFor` were its only readers and neither reads it now. **Measured cost** below. |
+| What is beside it         | `shade_level`, NOT NULL    | Honest default | `none`, which says the asked sun hours are the whole of what is known about the light. No engine rule reads the column. `set_space_sun` is where it is answered.                                                                                       |
+| What is over the top      | `shade_level`, NOT NULL    | Honest default | The same column and the same value: the two questions were one answer.                                                                                                                                                                                 |
+| Is there soil in it       | `already_filled`           | Honest default | The key is left off rather than written false, which is what every container written before the question existed carries. **Named loss** below.                                                                                                        |
+| Is anything growing in it | `plantings`                | Honest default | Nothing. A plant the gardener is looking at is written the way every other pick is. **Named loss** below.                                                                                                                                              |
+| What is growing in it     | `plantings`                | Honest default | The same. `garden/already-growing.ts` is still the way in from the Garden tab and is unchanged.                                                                                                                                                        |
+
+Three answers were kept and defended rather than dropped.
+The depth band is kept because `depth_cm` is what `depthSuffices` compares a crop's own rooting depth against, and a bed measured wrong offers a crop that then fails in the ground.
+The two length bands are kept because `volume_l` is what `plantCountFor` derives a container's plant count from, and a count derived from a guess is a seed card promising the wrong amount of seed.
+The greenhouse structure is kept because the schema will not accept a greenhouse space without a profile, so it stays as a one-press detour inside step two rather than as a question of its own.
+
+### The three named losses
+
+**A bed described from now on says it does not know which way it faces, for the life of the space.**
+The aspect row on the bed's own settings is read-only, by the captain's ruling of 24 August 2026 that anything the task generator reads to decide what to grow and when is fixed for the life of the space.
+So this is the one dropped answer a gardener cannot go back and give.
+It costs nothing the engine plans with, because no rule reads the column, and it costs the four surfaces that draw the bearing their sentence.
+
+**A gardener whose bed is already full is handed one filling job they did not need.**
+`fillVolume` in `packages/task-engine/src/acquire.ts` is the one real reader, and absent raises the job exactly as it already did for every container written before the question existed.
+The job is answered once and does not come back, and the answer is still changed from the container's own settings.
+
+**A plant already standing in the bed is written as chosen rather than as growing.**
+It was written `active` at the `seedling` stage and started today, and it is now written `planned` like every other pick until the gardener says it is in the ground.
+`garden/already-growing.ts` is untouched and is still the way to describe one from the Garden tab.
+
+Nothing here degrades the season plan in silence.
+The three losses above are each a job or a sentence rather than a plan, and the two answers the plan really rests on, which are depth and volume, are both still asked.
+
+## What the cards draw instead
+
+### `scenario-onboarding.html`
+
+**Seven steps, and the count is drawn.**
+"Seven steps after sign-in, and the count is shown, because a progress bar with no number is a promise nobody made."
+The count is still shown and the promise is still kept; the number is six on the first flow and five on the second.
+
+**"Every added step has to earn a specific thing the agent could not otherwise compute."**
+The card makes that argument for keeping the flow at seven, and the captain has made the same argument for six, so the disagreement is about which steps clear the bar rather than about the bar.
+
+**"Purpose is not derivable from anything: a south-facing bed in zone 8b suits food and flowers equally well, and nothing about the place says which one this person wants."**
+That is true and is not what the app decided.
+The app decided that a question the shortlist alone reads, on a flow where the gardener now picks their own plants a screen earlier, is not worth a step of the six; the answer is not derived, it is simply not asked, and the column is left null rather than filled in with a guess.
+What that costs is measured rather than argued, in "What the shortlist does instead" below.
+
+**"Purpose changes what, time changes how many. Keeping those two separate is what stops either from becoming a difficulty setting."**
+The rule is kept and one half of it is now unanswered.
+Time is still asked and still does both of the jobs it did, which are the weekly release cap the plan is built against and `SHORTLIST_SIZE_BY_TIME_BUDGET`, and nothing anywhere was handed the job purpose used to do.
+
+**"Steps 4 to 6. The compass reads the place. The two after it read the person, and they are the reason this flow is seven steps rather than five: neither answer is anywhere in the location, the photograph or the crop records."**
+One of those two is still asked and one is not, so the sentence now describes a flow of six.
+
+**"A question a real garden cannot answer is a defect."**
+That is the card's own argument for the fourth bearing, added on 29 August 2026, and it is the argument the app is now on the wrong side of in one direction and the right side of in another.
+The compass can no longer be answered at all, and the bed carries the answer a gardener who does not know would have given.
+The `Compass` component and its eight constants left `apps/app/src/ui/onboarding.tsx` with the screen.
+
+**Step 7: "A shortlist, each with the reason it is on it... Nothing is pre-ticked, and at least one tick is needed to finish. Everything else that grows here is one tap away and never blocked."**
+Every clause of that is still true and the two screens have swapped places.
+Nothing is pre-ticked on the catalogue, at least one tick is still needed to finish, and the shortlist is one press away from the catalogue rather than the other way round.
+
+**The shortlist heading names purpose back: "Picked for a south-facing bed in zone 8b that you want food from, starting in April", with four clause variants keyed on purpose, and "The clause is a clause, and it stays inside the sentence."**
+Two of the four facts that sentence is built from are no longer collected.
+The app writes the sentence without the bearing and without the purpose clause, which is the shape the card already publishes for a bed whose purpose is `trying_it`.
+
+**"The escape route is on the screen, not in a menu. 'See everything else that grows here' sits above the fold of the last block... A shortlist a gardener cannot get past is a decision wearing a checkbox."**
+The control is still on the screen, still above the fold and still never blocked, and it is now the way **back** to a screen the gardener has already used rather than a way forward to one they have not.
+`voice-rules.html` states the rule as a claim about where the control goes rather than about which direction it travels, so it is kept as written.
+
+### `scenario-four-questions.html`
+
+**"The six questions are the photograph, asked out loud."**
+Three of the six are asked: what and how many, how big, and how much sun.
+What is beside it, what is over the top of it and what is in it already are not.
+
+**"The count is the contract, and the contract is the test rather than the number. Anything a seventh question would gather is either computable, or belongs to a later step, or is not needed to plan a first season."**
+The contract is kept and the number it names has moved, which is the one thing that card asks a reader not to do.
+The captain's instruction is what moved it, and the three dropped questions are each answered by the same test the card states: none of the three is read by any engine rule, and each of them has a home on the space's own settings, which is a later step in the card's own sense.
+
+**"The gardener who answered and the gardener who photographed reach the same screen, and it shows the working figures back. A number the product will plan with is never held back from the person whose garden it is."**
+This is the departure that needs the most care, and it is the one the app cannot fully answer.
+The read-back is gone, so a gardener no longer sees the centimetre figure the product derived from the band they pressed.
+What they do see is every band as they press it, marked as it stands, and the same figures on the bed's own settings from the moment the garden exists.
+
+**"There is no way to skip the read-back, because a figure the gardener has not seen is a figure they cannot correct."**
+Correcting is what survives and seeing before pressing on is what does not.
+Every one of the five container answers is reopened from the container's own settings, in the words setting up asked it in and with the standing band marked, which is `containerAsk` in `apps/app/src/garden/containers.ts`.
+So the figure is correctable for the life of the space and is no longer put in front of the gardener at the moment the space is built.
+
+**"The band is what the gardener can answer honestly. The figure is what the agent computes with. Showing the figure is what lets them catch a band they misjudged."**
+The first two sentences are unchanged: the bands are unchanged, and the figures the product plans with are the same figures.
+The third is the sentence the app no longer satisfies, and it is the sentence the system is being asked to settle.
+
+**The depth verdict, its four corrections and its ladder.**
+"Deep enough for anything I could suggest. The deepest rooting one is the cantaloupe, at 61 cm" is not drawn anywhere now.
+It is not silently lost: the shortlist row for a crop a bed is too shallow for still names the crop and states the depth it wants against the depth the bed has, which is the one place a gardener meets the same fact and the one place it is about a crop they were choosing.
+`apps/app/src/onboarding/depth.ts` is unchanged, including the rounding allowance that stops a bed being refused for being exactly the depth it was asked for.
+
+**"Four gardeners in five are told their bed is shallow, and that is a product question rather than a wording one."**
+That reading was taken over five depth bands on the read-back's own verdict, and the surface it was taken on is gone.
+The product question it names is still open and is now met one screen later, on the shortlist rather than at step three.
+
+**"Never ask for a dimension the product can work out."**
+Kept, and it is the rule the whole of this change was measured against: every dropped answer above was classified as unused, derivable, defaultable or needed before it was dropped, and the two that are needed were kept.
+
+**"Two controls and never a third. Change something goes back to the questions, and keeps what was answered."**
+Both sentences are about the read-back and neither has a surface now.
+The behaviour survives on the container's own settings, where pressing a row re-asks the question it came from with the standing band marked.
+
+**"1.5 m² each", the growing area on the read-back's own figures table.**
+That figure is drawn nowhere in the product and `growingArea` was removed with the screen that stated it.
+`bedGrowingAreaCm2` in `@trellis/domain` is untouched, so the area is still what `plantCountFor` derives a container's plant count from; what went is the gardener-facing wording of it.
+
+### `scenario-what-is-fixed.html`
+
+That card is not vendored into this repository, so nothing of it is quoted here.
+What the app did is written down in `apps/app/src/onboarding/what-is-fixed.ts`.
+The preface screen it draws is gone, on the plainest reading of "too many words and too much information in general": a whole screen read before anything is asked, standing furthest of the three tellings from the answer it is about.
+The other two tellings stand, which are the band on each screen that asks one of the fixed questions, and the space's own settings.
+The third fixed answer has no band anywhere, because nothing asks it: see the first named loss above.
+
+### `scenario-plant-list.html`
+
+That card is not vendored either.
+Its argument as the repository already quotes it, that the shortlist "is only defensible because the plant list exists", is about the two screens both being there rather than about which of them comes first, so it reads the same either way round.
+
+## What the shortlist does instead
+
+Measured on a Minneapolis outdoor raised bed, 60 cm deep, eight sun hours, on 15 April 2027.
+
+Dropping purpose narrows nothing and reorders one list.
+The new list is identical, crop for crop and in order, to what the old list produced for `trying_it` at every one of the five weekly bands.
+Against `flowers` and against `mixed` the new list gains the food crops the old one excluded.
+Against `food` at the longest band, which is eight slots, it is the one place a gardener loses something they would have been offered:
+
+| Before                                                                        | After                                                                          |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| basil, radish, courgette, bush-bean, mustard, spinach, kohlrabi, spring-onion | radish, calendula, bush-bean, marigold, mustard, spinach, cosmos, spring-onion |
+
+Four of the eight are the same crops in the same order.
+Basil, courgette and kohlrabi are off the shortlist and are on the screen in front of it, which the gardener has already walked through and where each of them carries a control of its own.
+So the crop is one press away rather than absent, which is exactly what the captain's sixth ask put there.
+
+## What the app did not change
+
+**The bands themselves.**
+Every question that survives asks for the same bands, in the same words, with the same vague answer.
+`SUN_BOUNDARY` is unchanged and is still read off the crop catalogue, `DEPTH_BANDS` is unchanged, and the counting panel is unchanged.
+
+**The figures the product plans with.**
+`depth_cm`, `volume_l`, `sun_hours_estimate` and the weekly band are derived from the same answers by the same functions.
+No engine rule was touched, no schema was changed and no migration was written.
+
+**What a gardener can still say.**
+Every dropped answer has a door: the bearing is the one that does not, and it is named as a loss above rather than left to be discovered.
+
+**The escape route's own words.**
+`See everything else that grows here` and `Including the ones I left off, and why.` are the card's and are unchanged, on a control that now travels the other way.
+
+## Design system catch-up
+
+Every card below now draws something the app does not.
+This list is the running record of that, and none of it is a defect in either half: the captain's instruction of 5 September 2026 is what moved the app, and the cards were drawn before it.
+
+| Card                           | What it still draws                                                                         | What the app draws                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `scenario-onboarding.html`     | Seven steps, and the count `7` on the progress bar of every screen                          | Six on the first flow and five on the second, with the same bar and the same count      |
+| `scenario-onboarding.html`     | "Eight required decisions and up to nine optional ones"                                     | Five and a choice, with two conditional answers under the containers question           |
+| `scenario-onboarding.html`     | Step 4, the compass, as a phone specimen with one pressable per bearing                     | Nothing. No screen asks which way the bed faces                                         |
+| `scenario-onboarding.html`     | Step 5, what the bed is for, as four answers with no default and no skip                    | Nothing. The bed's own settings is where a purpose is given                             |
+| `scenario-onboarding.html`     | The shortlist heading naming the bearing and the purpose back, in four clause variants      | The same sentence without either, which is the shape the card publishes for `trying_it` |
+| `scenario-onboarding.html`     | The shortlist as step 7, with the whole catalogue one tap behind it                         | The whole catalogue as the step, with the shortlist behind it                           |
+| `scenario-four-questions.html` | Six questions, with the count drawn as the kicker on each                                   | Three of the six, counted one to three                                                  |
+| `scenario-four-questions.html` | Question 4, what is beside the bed, and question 5, what is over the top of it              | Nothing. `shade_level` takes `none` and the bed's own settings is where it is answered  |
+| `scenario-four-questions.html` | Question 6, whether there is soil in it and whether anything is growing in it               | Nothing. Both are answered from the container's own settings and the Garden tab         |
+| `scenario-four-questions.html` | The read-back, as a phone specimen with its figures table and its two controls              | Nothing. There is no screen between the last question and the next step                 |
+| `scenario-four-questions.html` | The depth verdict, its four corrections and the ladder of what each band is deep enough for | Nothing at step three. The shortlist row names the crop and both depths                 |
+| `scenario-four-questions.html` | `1.5 m² each` as a row of the read-back's figures table                                     | Nothing. The area is derived and never stated                                           |
+| `scenario-what-is-fixed.html`  | The preface screen in front of question one                                                 | Nothing. The band on each screen that asks a fixed question is what is left             |
+| `garden-plot.html`             | "six asked, two carried over" for the flow that adds a bed                                  | Three asked and four carried over                                                       |
+
+`tools/visual-harness/src/coverage.ts` already names four of those rows as surfaces with no counterpart, each with its own reason, so the comparison reports them rather than dropping them.
+
+## What the system needs to settle
+
+**How a gardener sees the figure the product will plan with.**
+This is the one thing the change really costs and it is the card's own strongest sentence: "a figure the gardener has not seen is a figure they cannot correct".
+Three shapes are available and only the system can choose between them.
+The read-back comes back, in which case the count is seven again and the captain's instruction has to be revisited.
+Or the figure is stated on the band screen itself, under the answer as it is pressed, which costs no screen and no press and needs a line the system does not publish.
+Or the container's own settings stays the whole answer, which is where the app stands today, and the system says so in as many words so that the sentence above stops describing a screen that does not exist.
+
+**Whether the count on `scenario-four-questions.html` is a contract about six or a contract about a test.**
+The card says both, and until now they agreed.
+If the number is the contract, the app is three questions short and this is the item to say so on.
+If the test is the contract, the card needs its own count moved and its own table cut, and the three dropped questions each need the sentence saying where they are answered instead.
+
+**What the shortlist heading says about a bed with no bearing and no purpose.**
+The card writes four clause variants keyed on purpose and a bearing inside the same sentence.
+Neither fact is collected at setting up any more, so the sentence the app writes is the card's own `trying_it` shape with the bearing clause absent, and the system has not said whether that is the right sentence or merely the shortest one available.
+
+**Whether the escape route's label still reads right travelling backwards.**
+`See everything else that grows here` is published for a control that reaches a screen the gardener has not seen.
+It now reaches one they walked through a press ago, and the word `else` is still true of the destination.
+The system may want a second wording for the return direction, or may want to say that one wording covers both.
+
+**Whether a bed can be built with no bearing at all.**
+The compass is published with four bearings and "I am not sure" as a first-class answer, on the argument that a question a real garden cannot answer is a defect.
+The app now writes every bed as though the gardener had pressed "I am not sure", and the row on the bed's own settings is read-only, so nobody can ever say otherwise.
+Either the aspect row stops being read-only, which is a captain's ruling to reopen rather than a card to redraw, or the compass leaves the flow on the record.
+
+**Whether the depth verdict has a home.**
+"Four gardeners in five are told their bed is shallow, and that is a product question rather than a wording one" was measured on a surface that no longer exists.
+The product question is unchanged, and the app now meets it on the shortlist row of the one crop it is about rather than as a verdict about the bed.
+If that is the answer, the card's verdict block needs to say so; if it is not, the verdict needs a screen.
+
+## What the app did not do
+
+It did not change the database schema and it did not write a migration.
+Every column named above is exactly where it was, and every column that stopped being collected is stated in `apps/app/src/onboarding/space.ts` at the point the space is written, with the value it takes instead and why.
+
+It did not delete a test to make the flow shorter.
+`apps/app/src/screens/onboarding-walkthrough.test.tsx` still walks a fresh install to a planted garden by pressing controls, and every test of a screen that went was rewritten against the screen that replaced it or removed with it.
+
+It did not give any surviving question a new job.
+Purpose changed what and time changes how many, and nothing was handed purpose's job when it went.
+
+It did not invent a sentence for a figure the gardener no longer sees.
+Stating the derived figure somewhere else would be answering a design question the system has not been asked yet, which is the first item above.

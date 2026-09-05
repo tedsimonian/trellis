@@ -84,16 +84,15 @@ const NAMED_COUNTERPARTS: Readonly<Record<string, string | null>> = {
   'onboarding-live': 'onboarding-1',
   'onboarding-found': 'onboarding-1-allow',
   'onboarding-grow': 'onboarding-2',
-  // Step three renumbered when how much sun a bed gets became a question of its
-  // own on 25 August 2026, so the app's third question is new and its fourth
-  // and fifth are the catalogue's third and fourth.
+  // Two of the card's four questions, and the app asks no more than those two
+  // of them: the captain's playtest of 5 September 2026 cut what is beside the
+  // bed and what is over the top of it, so `onboarding-3-q3` and
+  // `onboarding-3-q4` have no screen of the app to name any more.
   'onboarding-question-1': 'onboarding-3',
   'onboarding-question-2': 'onboarding-3-q2',
-  'onboarding-question-4': 'onboarding-3-q3',
-  'onboarding-question-5': 'onboarding-3-q4',
-  'onboarding-read-back': 'onboarding-3-read-back',
-  'onboarding-facing': 'onboarding-4',
-  'onboarding-purpose': 'onboarding-5',
+  // The bed's own settings is the one surface left that asks what a bed is for,
+  // so `garden-purpose` above is the whole of what `onboarding-5` is paired
+  // with. Setting up's own step 5 named it too until 5 September 2026.
   'onboarding-time': 'onboarding-6',
   'onboarding-shortlist': 'onboarding-7',
   'onboarding-plants': 'plants',
@@ -181,12 +180,22 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   {
     side: 'cards',
     surface: 'onboarding-3-q3',
-    why: 'The same card and the same gap, for the third.',
+    why: "The card's third question, which is what is beside the bed. The same card and the same gap, and since the captain's playtest of 5 September 2026 the app does not ask it at all: the shade around a bed is defaulted rather than asked and is changed from the bed's own settings, so there is no screen of the app under this name either.",
   },
   {
     side: 'cards',
     surface: 'onboarding-3-q4',
-    why: 'The same card and the same gap, for the fourth.',
+    why: 'The same card, the same gap and the same cut, for the fourth, which is what is over the top of the bed.',
+  },
+  {
+    side: 'cards',
+    surface: 'onboarding-3-read-back',
+    why: "The read-back the four questions ended on. `scenario-four-questions.html` draws it as a phone specimen and the app drew it until the captain's playtest of 5 September 2026, which took the whole screen out: the answers are stated as they are given and a screen that repeats them back is a second telling. `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` is what the system is being asked to settle.",
+  },
+  {
+    side: 'cards',
+    surface: 'onboarding-4',
+    why: 'Which way the bed faces. The card draws the compass as a phone specimen and the app drew it until 5 September 2026, when the question went with the rest of what the flow stopped asking, so there is no screen of the app to lay over it.',
   },
   {
     side: 'cards',
@@ -220,23 +229,13 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   },
   {
     side: 'app',
-    surface: 'onboarding-question-4',
-    why: "Question four here is the card's own third, because how much sun a bed gets became a question of its own on 25 August 2026. Same card, same gap.",
-  },
-  {
-    side: 'app',
-    surface: 'onboarding-question-5',
-    why: "Question five here is the card's own fourth, for the same renumbering. Same card, same gap.",
-  },
-  {
-    side: 'app',
     surface: 'onboarding-plants',
     why: `Everything else that grows here. Its card, \`scenario-plant-list.html\`, draws the list as a panel rather than as a phone specimen, so this picture has no reference. ${QUEUED_SPECIMEN_REQUEST} is the queued request for one.`,
   },
   {
     side: 'app',
-    surface: 'onboarding-question-3',
-    why: 'How much sun a bed gets, which the design system published on 25 August 2026 and no card has drawn as a screen since. `docs/design-requests/2026-08-25-how-much-sun-does-it-get.md` is what is waiting on an answer.',
+    surface: 'onboarding-sun',
+    why: 'How much sun a bed gets, which the design system published on 25 August 2026 and no card has drawn as a screen since. It is a step of its own from 5 September 2026 rather than one of the container questions. `docs/design-requests/2026-08-25-how-much-sun-does-it-get.md` is what is waiting on an answer.',
   },
   {
     side: 'app',
@@ -435,13 +434,8 @@ export const WITHOUT_REFERENCE: readonly Unreferenced[] = [
   },
   {
     side: 'app',
-    surface: 'onboarding-growing',
-    why: 'What is already growing in the bed, which the design system published on 29 August 2026 and no card draws as a screen. `docs/design-requests/2026-08-29-what-is-already-growing-in-it.md` is what is waiting on an answer.',
-  },
-  {
-    side: 'app',
     surface: 'add-space-grow',
-    why: 'None drawn. `garden-plot.html` states the six steps of adding a space in a table rather than drawing them.',
+    why: 'None drawn. `garden-plot.html` states adding a space as a table of steps rather than drawing any of them.',
   },
   {
     side: 'app',

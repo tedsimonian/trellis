@@ -1,50 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
 import { ONBOARDING_ROUTES, type OnboardingRoute } from './steps';
-import { fixedQuestionLine, whatIsFixed } from './what-is-fixed';
+import { fixedQuestionLine } from './what-is-fixed';
 
 /**
- * What stays as a gardener sets it, said before they set it.
+ * What stays as a gardener sets it, said at the moment they set it.
  *
- * The two halves of the telling are here: the screen at the head of the flow,
- * and the band on each of the screens that asks one of the three. What the
- * screen counts as is a question for `steps.test.ts`, which already holds that
- * a preface is not one of the seven.
+ * There were three tellings until the captain's playtest of 5 September 2026 and
+ * there are two. The preface screen in front of question one went that day,
+ * along with `whatIsFixed` and every string it composed, so what is left here is
+ * the band on each screen that asks one of the three; the space's own settings
+ * is the other telling and `garden/space-settings.ts` holds it.
+ *
+ * Dropping the band as well would leave a permanent answer given with nothing
+ * anywhere saying it was one, which is the failure the captain's rule of
+ * 24 August 2026 was written against.
  */
 
-describe('whatIsFixed', () => {
-  it('names three answers and no more, each with the reason it is one of them', () => {
-    const screen = whatIsFixed('first-garden');
-
-    expect(screen.fixed).toHaveLength(3);
-    for (const answer of screen.fixed) {
-      expect(answer.name.length).toBeGreaterThan(0);
-      expect(answer.why.length).toBeGreaterThan(0);
-    }
-  });
-
-  it('closes on where to go instead, so it never reads as a refusal', () => {
-    // None of the three is a dead end: a bed somewhere else, a bed under glass
-    // and a bed facing another way are each a new space, and a gardener may
-    // have as many as they like.
-    expect(whatIsFixed('first-garden').wayOut.length).toBeGreaterThan(0);
-    expect(whatIsFixed('another-space').wayOut).toBe(whatIsFixed('first-garden').wayOut);
-  });
-
-  it('says the city is already answered only on the flow that does not ask for one', () => {
-    expect(whatIsFixed('another-space').carried).not.toBeNull();
-    expect(whatIsFixed('first-garden').carried).toBeNull();
-  });
-
-  it('names the question behind the control rather than acknowledging this one', () => {
-    // The two flows go on to different screens, so the control says which.
-    expect(whatIsFixed('first-garden').control).not.toBe(whatIsFixed('another-space').control);
-  });
-});
-
 describe('fixedQuestionLine', () => {
-  /** The screens that ask one of the three, which are the screens the band is on. */
-  const MARKED: readonly OnboardingRoute[] = ['Live', 'Town', 'Grow', 'Facing'];
+  /**
+   * The screens that ask one of the three, which are the screens the band is on.
+   *
+   * Two of the three, because setting up stopped asking which way the bed faces
+   * on 5 September 2026 and no screen asks it now.
+   */
+  const MARKED: readonly OnboardingRoute[] = ['Live', 'Town', 'Grow'];
 
   it('is drawn on every screen that asks one of the three, and on no other', () => {
     const drawn = ONBOARDING_ROUTES.filter((route) => fixedQuestionLine(route) !== null);
@@ -66,5 +46,13 @@ describe('fixedQuestionLine', () => {
 
   it('says nothing on the screen that only states an answer already given', () => {
     expect(fixedQuestionLine('Found')).toBeNull();
+  });
+
+  it('says nothing about which way the bed faces, because nothing asks it', () => {
+    // The named loss of 5 September 2026: the third fixed answer is not asked at
+    // all, so a bed is written with no bearing and the read-only row on its own
+    // settings states that for the life of the space. There is no screen left
+    // for a band about it to stand on.
+    expect(ONBOARDING_ROUTES).not.toContain('Facing');
   });
 });

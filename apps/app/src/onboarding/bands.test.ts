@@ -8,7 +8,6 @@ import {
   bedVolumeLitres,
   depthBands,
   figureOf,
-  growingArea,
   lengthBands,
   type Band,
 } from './bands';
@@ -179,12 +178,6 @@ describe('finding the band an answer named', () => {
 });
 
 describe('what follows from the figures', () => {
-  it('states an area in the unit the gardener thinks in', () => {
-    expect(growingArea(200, 100, METRIC)).toBe('2.0');
-    // Two metres by one is 2.39 square yards, so imperial is not metric rounded.
-    expect(growingArea(200, 100, IMPERIAL)).toBe('2.4');
-  });
-
   it('gives a box its volume in litres', () => {
     expect(bedVolumeLitres(200, 100, 30)).toBe(600);
   });

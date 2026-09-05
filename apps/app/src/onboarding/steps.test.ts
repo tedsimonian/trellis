@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  FLOW_KINDS,
-  ONBOARDING_ROUTES,
-  OVERLAY_ROUTE,
-  lineOf,
-  progressOf,
-  stepOf,
-  totalSteps,
-} from './steps';
+import { FLOW_KINDS, ONBOARDING_ROUTES, lineOf, progressOf, stepOf, totalSteps } from './steps';
 
 /**
  * The one table both flows are counted off, and the promise it holds.
@@ -18,13 +10,22 @@ import {
  * the count never grows part way through, the screens of one step all say the
  * same number, and the two flows differ by exactly the two answers that describe
  * the gardener rather than a place.
+ *
+ * **Nothing is drawn over anything since the captain's playtest of 5 September
+ * 2026.** The whole catalogue was an overlay opened from the shortlist and what
+ * was already growing was a second one, so two routes were reached by a flag
+ * rather than by the flow and neither counted as a step. The catalogue is the
+ * step in front of the shortlist now, which is the captain's own ask for "a step
+ * before recommending plants", and the growing list went with the question that
+ * opened it. So every route this file knows about is on one of the two lines,
+ * and the claims about an overlay are claims about that being true.
  */
 
 /** How many steps setting up a first garden promises. */
-const FIRST_GARDEN_STEPS = 7;
+const FIRST_GARDEN_STEPS = 6;
 
-/** How many adding a space promises, which is the same six minus the two carried over. */
-const ANOTHER_SPACE_STEPS = 6;
+/** How many adding a space promises, which is the same five minus the two carried over. */
+const ANOTHER_SPACE_STEPS = 5;
 
 /** Both flows, so every claim below is made about each of them. */
 const BOTH = FLOW_KINDS;
@@ -35,13 +36,13 @@ const BOTH = FLOW_KINDS;
  * Read off `scenario-onboarding.html` as whole percentages, which is what the
  * fraction is checked against rather than the fraction being tabulated here.
  */
-const DRAWN_PERCENT: readonly number[] = [14, 29, 43, 57, 71, 86, 100];
+const DRAWN_PERCENT: readonly number[] = [17, 33, 50, 67, 83, 100];
 
 /** The two answers adding a space never asks for, because the account holds them. */
 const CARRIED_OVER = ['Live', 'Town', 'Found', 'Time'] as const;
 
 describe('the step count both flows are drawn with', () => {
-  it('promises seven steps to set up and six to add a space', () => {
+  it('promises six steps to set up and five to add a space', () => {
     expect(totalSteps('first-garden')).toBe(FIRST_GARDEN_STEPS);
     expect(totalSteps('another-space')).toBe(ANOTHER_SPACE_STEPS);
   });
@@ -52,16 +53,24 @@ describe('the step count both flows are drawn with', () => {
     expect([...new Set(line)]).toStrictEqual([...line]);
   });
 
-  it.each(BOTH)('leaves the plant list off the line %s walks', (kind) => {
-    // Opened over whichever step is up and closed again, so a step forward from
-    // the shortlist has to reach whatever follows the shortlist.
-    expect(lineOf(kind)).not.toContain(OVERLAY_ROUTE);
+  it.each(BOTH)('walks the whole catalogue on the line %s takes, rather than over it', (kind) => {
+    // The captain's own sixth ask of 5 September 2026: a step before anything is
+    // recommended, where the gardener chooses the plants they want. It was an
+    // overlay opened from the shortlist and closed again, so it was on neither
+    // line and carried the shortlist's own step number.
+    expect(lineOf(kind)).toContain('Plants');
   });
 
-  it('gives the plant list the step number of the shortlist it opened from', () => {
-    for (const kind of BOTH) {
-      expect(stepOf(kind, OVERLAY_ROUTE)).toBe(stepOf(kind, 'Shortlist'));
-    }
+  it.each(BOTH)('puts the catalogue in front of the shortlist on %s', (kind) => {
+    const line = lineOf(kind);
+    expect(line.indexOf('Plants')).toBe(line.indexOf('Shortlist') - 1);
+  });
+
+  it.each(BOTH)('counts the catalogue and the shortlist as one step of %s', (kind) => {
+    // One step rather than two, because the gardener chooses on one and reads
+    // what the product suggests on the other, and the number a progress bar
+    // promises is a number of questions rather than of screens.
+    expect(stepOf(kind, 'Plants')).toBe(stepOf(kind, 'Shortlist'));
   });
 
   it.each(BOTH)('keeps every step of %s inside the number it promised', (kind) => {
@@ -109,15 +118,11 @@ describe('the step count both flows are drawn with', () => {
   });
 
   it('draws every screen either flow can be on', () => {
-    // Both overlays, because neither is on the line either flow steps along:
-    // the escape route behind every shortlist, and the list behind question
-    // six's second screen.
-    const walked = new Set([
-      ...lineOf('first-garden'),
-      ...lineOf('another-space'),
-      OVERLAY_ROUTE,
-      'Growing' as const,
-    ]);
+    // Every route, and no route reached any other way. There were two overlays
+    // until 5 September 2026 and this claim had to name both of them by hand,
+    // which is exactly what let a route stay in the table with nothing on either
+    // line reaching it.
+    const walked = new Set([...lineOf('first-garden'), ...lineOf('another-space')]);
 
     expect([...walked].sort()).toStrictEqual([...ONBOARDING_ROUTES].sort());
   });

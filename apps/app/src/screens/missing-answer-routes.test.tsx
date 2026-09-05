@@ -38,11 +38,10 @@ import { SCREEN_HAD_NOTHING_TO_DRAW } from '../missing-answer';
 import { GARDEN_ROUTES_FOR_TESTS } from '../navigation';
 import {
   askWhatYouCall,
-  HOW_MANY_OF_THEM,
+  HOW_MANY,
   SPACE_NOUN,
-  THREE_ANSWERS_I_WILL_HOLD_YOU_TO,
   WHAT_IS_THIS_BED_FOR,
-  WHERE_WILL_YOU_GROW,
+  WHERE_IT_GROWS,
 } from '../onboarding/copy';
 import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
@@ -499,7 +498,7 @@ describe('adding a space to a season nobody was ever asked about', () => {
     expect(screen.getByText(ADD_A_SPACE)).toBeTruthy();
     // Not the first of the six questions: a shortlist sized from a band nobody
     // gave would be the product guessing.
-    expect(screen.queryByText(WHERE_WILL_YOU_GROW)).toBeNull();
+    expect(screen.queryByText(WHERE_IT_GROWS)).toBeNull();
   });
 
   it('carries the way back to the garden, and says so where a maintainer reads', async () => {
@@ -605,9 +604,10 @@ describe('a route whose answers are all there', () => {
       ),
     );
 
-    // The flow opens on the screen that says what stays as you set it, which
-    // since 24 August 2026 stands in front of the first question of both flows.
-    expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
+    // The flow opens on its own first question. A preface saying what stays as
+    // you set it stood in front of it from 24 August 2026 until the captain's
+    // playtest of 5 September, which took the whole screen out.
+    expect(screen.getByText(WHERE_IT_GROWS)).toBeTruthy();
     expect(screen.queryByText(NO_WEEK_HEADING)).toBeNull();
     expect(logged).toStrictEqual([]);
   });
@@ -767,7 +767,7 @@ describe('one plant, opened', () => {
     // because it holds one and naming both would say the same thing twice.
     expect(screen.getByText(plantStandsIn(SPACE_NAME, null))).toBeTruthy();
     expect(screen.getByText(ASKING_TODAY)).toBeTruthy();
-    expect(screen.getByText(HOW_MANY_OF_THEM)).toBeTruthy();
+    expect(screen.getByText(HOW_MANY)).toBeTruthy();
     expect(screen.queryByText(NO_NAME_HEADING)).toBeNull();
     expect(logged).toStrictEqual([]);
   });

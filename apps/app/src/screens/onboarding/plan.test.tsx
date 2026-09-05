@@ -11,7 +11,7 @@ import { SHEET_SURFACE_ID } from '../../ui/sheet';
 import { TimeFoot, TimeScreen } from './plan';
 
 /**
- * Step 6 as it is drawn, which is a row and a list behind it.
+ * The weekly question as it is drawn, which is a row and a list behind it.
  *
  * The bands were a stack of choice controls until 5 September 2026 and the
  * captain's playtest asked for a drop-down, so what earns a drawn test here is
@@ -60,13 +60,17 @@ interface Acts {
 }
 
 /**
- * A flow standing on step 6, with whatever band has been answered so far.
+ * A flow standing on the weekly question, with whatever band has been answered
+ * so far.
  *
  * @param timeBudget - The band already answered, or null where nobody has.
  * @param acts - What recording and moving on each do.
  * @returns The handle, with every other act recorded and none of them pressed.
  */
-function flowOnStepSix(timeBudget: WeeklyTimeBudget | null, acts: Acts): OnboardingHandle {
+function flowOnTheWeeklyQuestion(
+  timeBudget: WeeklyTimeBudget | null,
+  acts: Acts,
+): OnboardingHandle {
   return {
     state: {
       kind: 'first-garden',
@@ -75,8 +79,6 @@ function flowOnStepSix(timeBudget: WeeklyTimeBudget | null, acts: Acts): Onboard
       phase: { kind: 'asking' },
       matches: [],
       town: '',
-      plantsOpen: false,
-      growingOpen: false,
     },
     catalogue: [],
     room: { containers: null, plantings: null },
@@ -91,10 +93,6 @@ function flowOnStepSix(timeBudget: WeeklyTimeBudget | null, acts: Acts): Onboard
     findTown: vi.fn(),
     takeMatch: vi.fn(),
     toggle: vi.fn(),
-    openPlants: vi.fn(),
-    openGrowing: vi.fn(),
-    nameGrowing: vi.fn(),
-    doneGrowing: vi.fn(),
     grow: vi.fn(),
     routeAsked: null,
     routeEndsTheFlow: false,
@@ -114,7 +112,7 @@ async function draw(timeBudget: WeeklyTimeBudget | null = null): Promise<Acts> {
     answer: vi.fn<OnboardingHandle['answer']>(),
     choose: vi.fn<OnboardingHandle['choose']>(),
   };
-  const flow = flowOnStepSix(timeBudget, acts);
+  const flow = flowOnTheWeeklyQuestion(timeBudget, acts);
   await render(
     <ThemeProvider>
       <TimeScreen flow={flow} />
@@ -146,7 +144,7 @@ async function openTheList(standing: WeeklyTimeBudget): Promise<void> {
   await userEvent.press(screen.getByRole('button', { name: TIME_BUDGET_ANSWER[standing] }));
 }
 
-describe('the band an unanswered step 6 stands on', () => {
+describe('the band an unanswered weekly question stands on', () => {
   it('is the lowest one, stated on the row before anybody has answered', async () => {
     await draw(null);
 

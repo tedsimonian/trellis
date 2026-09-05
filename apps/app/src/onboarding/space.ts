@@ -14,11 +14,7 @@ import {
 } from '@trellis/domain';
 
 import {
-  aspectDegreesFrom,
-  shadeLevelFrom,
   sunHoursFrom,
-  type AboveAnswer,
-  type BesideAnswer,
   type FoundPlace,
   type OnboardingAnswers,
   type SunHoursAnswer,
@@ -31,7 +27,6 @@ import {
   SOME_CONTAINERS,
   containerPhrase,
 } from './copy';
-import { growingPlantings } from '../garden/already-growing';
 import { struggleFrom } from './facts';
 import { isBed } from './questions';
 import { beginningFor, routeFor } from './route';
@@ -57,8 +52,8 @@ import type { Struggle, StruggleKind } from './shortlist';
  * built from.
  *
  * A type rather than a pile of checks inside the builder: the flow cannot reach
- * step 7 without answering everything, so the builder should not be written as
- * though it might.
+ * the shortlist without answering everything, so the builder should not be
+ * written as though it might.
  */
 export interface CompletedAnswers extends OnboardingAnswers {
   readonly place: FoundPlace;
@@ -67,13 +62,16 @@ export interface CompletedAnswers extends OnboardingAnswers {
   readonly count: number;
   readonly depthBandId: string;
   readonly sunHours: SunHoursAnswer;
-  readonly beside: BesideAnswer;
-  readonly aspect: NonNullable<OnboardingAnswers['aspect']>;
-  readonly purpose: NonNullable<OnboardingAnswers['purpose']>;
   readonly timeBudget: NonNullable<OnboardingAnswers['timeBudget']>;
 }
 
-/** The answers every branch of the flow asks for, whatever was said earlier. */
+/**
+ * The answers every branch of the flow asks for, whatever was said earlier.
+ *
+ * Seven, and it was ten until 5 September 2026. What is beside the bed, what
+ * way it faces and what the bed is for all left the flow that day, and each of
+ * them is written below with the value a space now carries instead.
+ */
 const ALWAYS_ASKED = [
   'place',
   'exposure',
@@ -81,20 +79,21 @@ const ALWAYS_ASKED = [
   'count',
   'depthBandId',
   'sunHours',
-  'beside',
-  'aspect',
-  'purpose',
   'timeBudget',
 ] as const;
 
 /**
  * Whether the flow has been told everything it needs.
  *
- * Three of the answers are conditional, and each condition is the same one the
+ * Two of the answers are conditional, and each condition is the same one the
  * question table used to decide whether to ask: a bed has a length and a width,
- * a greenhouse structure belongs to a greenhouse, and what is overhead is only
- * asked outdoors. Asking the same question twice in two places is how the two
- * drift apart, so both read `isBed` and both read `exposure`.
+ * and a greenhouse structure belongs to a greenhouse. Asking the same question
+ * twice in two places is how the two drift apart, so both read `isBed` and both
+ * read `exposure`.
+ *
+ * What is overhead was a third of them until 5 September 2026, and it is the
+ * one condition that has gone rather than moved: nothing reads `shade_level`,
+ * so the column takes the honest default below.
  *
  * @param answers - Everything said so far.
  * @returns True where a space can be built.
@@ -102,7 +101,6 @@ const ALWAYS_ASKED = [
 export function isComplete(answers: OnboardingAnswers): answers is CompletedAnswers {
   if (ALWAYS_ASKED.some((key) => answers[key] === null)) return false;
   if (answers.exposure === 'greenhouse' && answers.greenhouseStructure === null) return false;
-  if (answers.exposure === 'outdoor' && answers.above === null) return false;
   return (
     answers.containerKind === null ||
     !isBed(answers.containerKind) ||
@@ -511,44 +509,43 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
           volume_l: bedVolumeLitres(lengthCm, widthCm, depthCm),
         }),
     quantity: answers.count,
-    // Question six, and the key is left off rather than set to nothing where
-    // nobody answered: absent is the third answer, and it is what every
-    // container written before the question existed carries. `fillVolume` in
-    // the engine reads it that way and raises the filling job exactly as it
-    // already did.
-    ...(answers.alreadyFilled === null ? {} : { already_filled: answers.alreadyFilled === 'yes' }),
+    // Whether it already holds its fill is not asked at all, and the key is
+    // left off rather than written false: absent is the third answer, it is
+    // what every container written before the question existed carries, and
+    // `fillVolume` in the engine reads it that way and raises the filling job
+    // exactly as it already did. The gardener who really has a full bed
+    // clears one job they did not need, and says so on the container's own
+    // settings, which is where the answer has always been changed from.
   };
-  // What the gardener said is already standing in the container, worked out
-  // before the parse so the count below and this one are one number: a crop
-  // named that the catalogue does not hold is left out here, and a share of the
-  // bed reserved for it would be a share nothing stands in.
-  const growing = growingPlantings({
-    idPrefix: `${id}-growing`,
-    container,
-    exposure: answers.exposure,
-    catalogue: input.catalogue,
-    named: answers.growing,
-    today: input.plannedOn,
-    sharedWith: answers.picks.length,
-  });
   return gardenSpaceSchema.parse({
     id,
     name,
     exposure: answers.exposure,
     placement: PLACEMENT_BY_EXPOSURE[answers.exposure],
-    purpose: answers.purpose,
+    // Not asked, and the column is optional, so a bed enters the garden with
+    // no purpose on it at all rather than with one nobody chose. It narrows
+    // what the shortlist offers and nothing else, `garden/add-planting.ts`
+    // already reads an absent one as `trying_it`, and the bed's own settings
+    // are where a gardener says what it is for.
     location: answers.place.location,
-    aspect_degrees: aspectDegreesFrom(answers.aspect) ?? undefined,
+    // Not asked either, and absent already means "not sure which way" on every
+    // reader there is: no engine rule reads it, and the four surfaces that
+    // draw it all draw that sentence. The cost is stated rather than hidden,
+    // because the aspect row on the bed's settings is read-only by the
+    // captain's ruling of 24 August 2026, so a bed built here says it does not
+    // know which way it faces for the life of the space.
     // Question three, which the gardener answered from bands. It was
     // `ASSUMED_SUN_HOURS` on every space in the product until 25 August 2026,
     // beside a facing screen promising to correct it as things grew and
     // nothing anywhere that could.
     sun_hours_estimate: sunHoursFrom(answers.sunHours),
-    // Questions four and five, which are a different fact and not a second
-    // reading of the one above. The hours are what the gardener watched; this
-    // is what stands around the bed, which `data/enums/shade_level.yaml`
-    // defines as the shade "the sun-hours estimate does not already capture".
-    shade_level: shadeLevelFrom(answers.beside, aboveOf(answers)),
+    // What stands around the bed was two questions until 5 September 2026 and
+    // is none now. The column is NOT NULL, so it takes the value that claims
+    // nothing rather than being left out: `none` says the sun-hours estimate
+    // above is the whole of what is known about the light, which is exactly
+    // what a gardener who was never asked has told us. No engine rule reads
+    // `shade_level` at all, and `set_space_sun` is where it is answered.
+    shade_level: 'none',
     // Not asked, and `none` is what the gardener has told us. A light is a
     // thing somebody buys and knows they bought, so its absence is the only
     // honest starting state.
@@ -558,26 +555,22 @@ export function spaceFrom(input: SpaceInput): GardenSpace {
         ? undefined
         : greenhouseProfileOf(answers.greenhouseStructure),
     containers: [container],
-    // What the gardener said is already in it first, then what they chose to
-    // sow. The two are different plantings of the same container and the
-    // container is divided between all of them, which is why both counts read
-    // the whole set: three crops in one bed are three thirds of it whether they
-    // are standing there or are still a packet of seed. See
-    // `garden/already-growing.ts` for why one set is `active` and the other is
-    // `planned`.
-    plantings: [
-      ...growing,
-      ...answers.picks.map((slug) =>
-        chosenPlanting({
-          id,
-          containerId,
-          container,
-          slug,
-          input,
-          sharing: answers.picks.length + growing.length,
-        }),
-      ),
-    ],
+    // What the gardener chose, and nothing else. What was already standing in
+    // the bed was asked here until 5 September 2026 and is not asked now, so a
+    // plant the gardener is looking at is written `planned` like every other
+    // pick until they say it is in the ground; `garden/already-growing.ts` is
+    // still the way in from the Garden tab. The container is divided between
+    // the picks, so three crops in one bed are three thirds of it.
+    plantings: answers.picks.map((slug) =>
+      chosenPlanting({
+        id,
+        containerId,
+        container,
+        slug,
+        input,
+        sharing: answers.picks.length,
+      }),
+    ),
   });
 }
 
@@ -636,9 +629,4 @@ function chosenPlanting(chosen: ChosenPlantingInput): unknown {
     stage_entered_on: input.plannedOn,
     ...raisedUnderCoverField(crop, source, route),
   };
-}
-
-/** What is over the space, or null where the branch never asked. */
-function aboveOf(answers: CompletedAnswers): AboveAnswer | null {
-  return answers.exposure === 'outdoor' ? answers.above : null;
 }

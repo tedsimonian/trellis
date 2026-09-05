@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { loadSeason } from '../day/season';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import { lengthIn } from '../onboarding/read-back';
+import { lengthIn } from '../onboarding/bands';
 import { shortlistFor, type SpaceFacts } from '../onboarding/shortlist';
 import {
   growingList,
@@ -116,7 +116,6 @@ describe('the list of what is already growing', () => {
     const plantList = shortlistFor({
       catalogue: CATALOGUE,
       facts,
-      purpose: 'food',
       timeBudget: 'hour_plus',
       depthOf: (centimetres) => lengthIn(centimetres, UNITS),
       containerName: 'raised bed',

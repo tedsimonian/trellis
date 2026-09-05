@@ -91,10 +91,6 @@ const ANSWERED: OnboardingAnswers = {
   widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
   depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
   sunHours: '6h_to_8h',
-  beside: 'one_side',
-  above: 'open_sky',
-  aspect: 'south',
-  purpose: 'food',
   timeBudget: 'thirty_minutes',
 };
 
@@ -144,13 +140,11 @@ function Probe(): React.JSX.Element {
     <>
       <Text testID={PICKS}>{flow.state.answers.picks.join(' ')}</Text>
       <PlantsBody
-        aspect="south"
         climate={MINNEAPOLIS}
         onGrow={flow.grow}
-        onOpenPlants={() => undefined}
+        onSeeEverything={() => undefined}
         onToggle={flow.toggle}
         picks={flow.state.answers.picks}
-        purpose="food"
         roomLeft={null}
         shortlist={narrowing()}
         today={SETTING_UP.toISOString().slice(0, 10)}

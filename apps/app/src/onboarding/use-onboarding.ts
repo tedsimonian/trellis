@@ -47,7 +47,7 @@ import { forecastFor, plannedSeason } from './season-for';
 import type { ShortlistRow } from './shortlist';
 import { isComplete, spaceFrom, type CompletedAnswers } from './space';
 import type { FlowKind, OnboardingRoute } from './steps';
-import { countsAsAStep, stepOf } from './steps';
+import { stepOf } from './steps';
 
 /**
  * The whole flow's state, and the four things that talk to the outside world.
@@ -96,17 +96,6 @@ export interface OnboardingState {
   readonly matches: readonly GardenLocation[];
   /** What has been typed into the town field. */
   readonly town: string;
-  /** Whether the escape route behind the shortlist is open. */
-  readonly plantsOpen: boolean;
-  /**
-   * Whether the list of what is already growing is open over question six.
-   *
-   * A second overlay rather than a screen on the line, for the reason
-   * `plantsOpen` is one: it is opened over whichever question is up and closed
-   * again, and it carries the step number of the question it opened from. See
-   * `steps.ts`.
-   */
-  readonly growingOpen: boolean;
 }
 
 /**
@@ -129,8 +118,6 @@ export function startFor(kind: FlowKind, carried: CarriedAnswers | null): Onboar
     phase: { kind: 'asking' },
     matches: [],
     town: '',
-    plantsOpen: false,
-    growingOpen: false,
   };
 }
 
@@ -155,12 +142,7 @@ type Action =
   | { readonly type: 'toggle'; readonly slug: string; readonly at: Date }
   | { readonly type: 'grow'; readonly slug: string; readonly at: Date }
   /** Settles how one picked crop is started, and steps to the next one. */
-  | { readonly type: 'route'; readonly slug: string; readonly route: StartingRoute }
-  | { readonly type: 'plants'; readonly open: boolean }
-  /** Names or unnames one crop as already growing in the container. */
-  | { readonly type: 'growing'; readonly slug: string }
-  /** Opens or closes the list of what is already growing. */
-  | { readonly type: 'growing-open'; readonly open: boolean };
+  | { readonly type: 'route'; readonly slug: string; readonly route: StartingRoute };
 
 /**
  * The next state.
@@ -169,9 +151,9 @@ type Action =
  * done something and a stale failure under a fresh answer is the product
  * talking about a moment that has passed.
  *
- * Three functions rather than one switch of ten arms, split on the flow's own
- * seams: what the gardener said, where the flow moved to, and what it is doing
- * while they wait.
+ * Three functions rather than one long switch, split on the flow's own seams:
+ * what the gardener said, where the flow moved to, and what it is doing while
+ * they wait.
  *
  * @param state - Where the flow is.
  * @param action - What happened.
@@ -194,15 +176,6 @@ function reduce(state: OnboardingState, action: Action): OnboardingState {
       return {
         ...state,
         answers: picked(state.answers, withPick(state.answers.picks, action.slug), action.at),
-        plantsOpen: false,
-      };
-    case 'growing':
-      return {
-        ...state,
-        answers: {
-          ...state.answers,
-          growing: togglePick(state.answers.growing, action.slug),
-        },
       };
     case 'route':
       return {
@@ -262,7 +235,7 @@ function judgementFrom(answers: OnboardingAnswers, at: Date): RouteJudgement | n
 }
 
 /** What the gardener said, as opposed to where the flow is or what it is doing. */
-type Answering = Extract<Action, { type: 'answer' | 'toggle' | 'grow' | 'route' | 'growing' }>;
+type Answering = Extract<Action, { type: 'answer' | 'toggle' | 'grow' | 'route' }>;
 
 /**
  * The state a step lands on, which is this one where there is nowhere to step.
@@ -284,17 +257,13 @@ function reduceMoving(state: OnboardingState, action: Exclude<Action, Answering>
       return moved(state, nextAfter(state.cursor, state.answers, state.kind));
     case 'ask-town':
       return moved(state, TOWN_CURSOR);
-    case 'plants':
-      return { ...state, plantsOpen: action.open };
-    case 'growing-open':
-      return { ...state, growingOpen: action.open };
     default:
       return reducePhase(state, action);
   }
 }
 
 /** Moving from one screen to another, as opposed to waiting on a lookup. */
-type Moving = Extract<Action, { type: 'back' | 'next' | 'ask-town' | 'plants' | 'growing-open' }>;
+type Moving = Extract<Action, { type: 'back' | 'next' | 'ask-town' }>;
 
 /** The same, for what the flow is doing while the gardener waits on a lookup. */
 function reducePhase(
@@ -373,41 +342,8 @@ export interface OnboardingHandle {
    * will not take. Unticking is never refused.
    */
   readonly toggle: (slug: string) => void;
-  /** Opens or closes the escape route behind the shortlist. */
-  readonly openPlants: (open: boolean) => void;
   /**
-   * Opens or closes the list of what is already growing in the container.
-   *
-   * Opened by answering question six's second screen with a yes, and closed by
-   * the control at the foot of the list, which is also what moves the flow on to
-   * whatever follows question six.
-   */
-  readonly openGrowing: (open: boolean) => void;
-  /**
-   * Names or unnames one crop as already growing in the container.
-   *
-   * The slug and never the row, which is where this parts from `grow`: that one
-   * takes a row because one of the nine struggles is refused, and nothing on
-   * this list is refused. The product suggests and never gates, and a plant the
-   * gardener is looking at is not a suggestion at all.
-   *
-   * The plan's own ceiling is not read either, for the reason the row carries no
-   * refusal: a bed that already has plants in it has them whether or not a plan
-   * would have paid for them, and hiding one would leave the product planning a
-   * garden it knows is not the garden.
-   */
-  readonly nameGrowing: (slug: string) => void;
-  /**
-   * Closes the list of what is already growing, and moves on.
-   *
-   * Two acts in one press because they are one act to the gardener: the list is
-   * done with and the flow carries on to whatever follows question six. It is
-   * the flow's own so that neither the drawing nor the two surfaces that use it
-   * hold a second answer to what finishing the list means.
-   */
-  readonly doneGrowing: () => void;
-  /**
-   * Plants a crop taken off the plant list, and closes the list.
+   * Plants a crop taken off the plant list.
    *
    * One act for both of the list's groups, because it is one act: the gardener
    * saying they want this crop. Only the words on the control differ, and the
@@ -517,7 +453,7 @@ export interface FlowOptions {
  * Records which steps of a flow a gardener actually got to.
  *
  * Setting up is the longest thing this product asks of anybody before it has
- * given them anything, and nothing today can say which of the seven steps
+ * given them anything, and nothing today can say which of the six steps
  * somebody stops at. This is the whole of the answer to that: the flow, and a
  * step number off `steps.ts`, and nothing else. No answer given on any of those
  * screens travels with it, so the measurement says where a gardener got to and
@@ -525,12 +461,13 @@ export interface FlowOptions {
  *
  * Each step is recorded once per flow rather than once per screen, and the two
  * differ: step 3 of the first flow takes several screens and the gardener was
- * promised seven steps, so a screen apiece would count a step the product never
+ * promised six steps, so a screen apiece would count a step the product never
  * claimed to have. The set is what makes walking back and forward over one step
  * one arrival rather than three.
  *
- * The preface is not a step and is left out here for exactly the reason
- * `countsAsAStep` leaves it out of the counter: it asks nothing.
+ * Every screen either flow walks is part of a step from 5 September 2026, so
+ * there is nothing to leave out: the two prefaces that asked nothing are gone
+ * and the plant list is the last step's own first screen.
  *
  * @param kind - Which flow.
  * @param route - The screen the flow is on.
@@ -542,7 +479,6 @@ function useStepsReached(kind: FlowKind, route: OnboardingRoute): void {
   const recorded = useRef<Set<number>>(new Set());
 
   useEffect(() => {
-    if (!countsAsAStep(route)) return;
     const step = stepOf(kind, route);
     if (recorded.current.has(step)) return;
     recorded.current.add(step);
@@ -725,9 +661,9 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
       space,
       cell,
       crops: plantedCrops(space),
-      // The week step 6 asked for, written with the garden it planned. It is the
-      // one answer a rebuild has to spend rather than guess, so a garden read
-      // back onto a new handset needs it to have travelled.
+      // The week the weekly question asked for, written with the garden it
+      // planned. It is the one answer a rebuild has to spend rather than guess,
+      // so a garden read back onto a new handset needs it to have travelled.
       timeBudget: answers.timeBudget,
     });
   };
@@ -832,19 +768,6 @@ export function useOnboarding(options: FlowOptions): OnboardingHandle {
     toggle: (slug) => {
       if (refusesPick(state.answers.picks, slug, room.plantings)) return;
       dispatch({ type: 'toggle', slug, at: clock });
-    },
-    openPlants: (open) => {
-      dispatch({ type: 'plants', open });
-    },
-    openGrowing: (open) => {
-      dispatch({ type: 'growing-open', open });
-    },
-    nameGrowing: (slug) => {
-      dispatch({ type: 'growing', slug });
-    },
-    doneGrowing: () => {
-      dispatch({ type: 'growing-open', open: false });
-      dispatch({ type: 'next' });
     },
     grow: (row) => {
       if (refusesGrowAnyway(row.struggle)) return 'no_route';

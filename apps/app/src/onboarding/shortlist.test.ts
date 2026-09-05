@@ -2,7 +2,6 @@ import type { CropRecord } from '@trellis/crop-schema/pure';
 import {
   defaultUnitPreferences,
   type ClimateCell,
-  type SpacePurpose,
   WEEKLY_TIME_BUDGET_VALUES,
   type WeeklyTimeBudget,
 } from '@trellis/domain';
@@ -12,12 +11,19 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { shortlistFor, struggleFor, type ShortlistInput, type SpaceFacts } from './shortlist';
 
 /**
- * The one rule the whole shortlist rests on: purpose changes what, time changes
- * how many.
+ * The one rule the whole shortlist rests on: time changes how many, and nothing
+ * changes what.
  *
- * The design system states it in a line and the plan makes it a requirement, so
- * it is proved here by changing one and holding the other. A test that changed
- * both at once would pass whichever way round the module had them.
+ * It was two rules until the captain's playtest of 5 September 2026, and the
+ * design system's own line for it was "purpose changes what, time changes how
+ * many". Setting up stopped asking what a bed is for that day, so the half about
+ * what is gone and the half about how many is the whole of it: the band decides
+ * the length of the list and nothing anywhere decides its contents.
+ *
+ * So the time claims below are unchanged, and the claims that used to hold the
+ * time still while the purpose moved are now claims that no category is read at
+ * all. `garden_spaces.purpose` is still the column and the bed's own settings
+ * are still where it is answered; this list no longer takes it.
  */
 
 const METRIC = defaultUnitPreferences('DE');
@@ -89,29 +95,22 @@ const GENEROUS: SpaceFacts = {
   today: new Date('2027-01-02T00:00:00.000Z'),
 };
 
-/**
- * A catalogue with nothing in it that a bed for flowers would be offered.
- *
- * The empty-shortlist case has to be built rather than found: the catalogue
- * grew six flowers on 2026-08-12 and the test that proved an empty list had
- * been leaning on there being none. A filtered catalogue keeps that proof, and
- * keeps it however the catalogue grows next.
- */
-const NOTHING_TO_LOOK_AT: readonly CropRecord[] = CATALOGUE.filter(
-  (crop) => crop.crop_category !== 'flowering_annual' && crop.crop_category !== 'ornamental',
-);
+/** Whether this crop is one somebody grows to look at. */
+function isOrnamental(crop: CropRecord): boolean {
+  return crop.crop_category === 'flowering_annual' || crop.crop_category === 'ornamental';
+}
 
-/** The shortlist for one pair of answers, over the real catalogue. */
-function listFor(
-  purpose: SpacePurpose,
-  timeBudget: WeeklyTimeBudget,
-  facts = GENEROUS,
-  catalogue = CATALOGUE,
-) {
+/** Nothing in the catalogue but what a gardener would eat. */
+const EDIBLE_ONLY: readonly CropRecord[] = CATALOGUE.filter((crop) => !isOrnamental(crop));
+
+/** Nothing in the catalogue but what a gardener would look at. */
+const ORNAMENTAL_ONLY: readonly CropRecord[] = CATALOGUE.filter(isOrnamental);
+
+/** The shortlist for one band, over the real catalogue. */
+function listFor(timeBudget: WeeklyTimeBudget, facts = GENEROUS, catalogue = CATALOGUE) {
   const input: ShortlistInput = {
     catalogue,
     facts,
-    purpose,
     timeBudget,
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',
@@ -120,8 +119,8 @@ function listFor(
 }
 
 /** The slugs a shortlist offered, in the order it offered them. */
-function offeredSlugs(purpose: SpacePurpose, timeBudget: WeeklyTimeBudget): readonly string[] {
-  return listFor(purpose, timeBudget).offered.map((row) => row.crop.slug);
+function offeredSlugs(timeBudget: WeeklyTimeBudget): readonly string[] {
+  return listFor(timeBudget).offered.map((row) => row.crop.slug);
 }
 
 describe('time changes how many, and only how many', () => {
@@ -132,7 +131,7 @@ describe('time changes how many, and only how many', () => {
   // arrived with nothing measuring the figures `SHORTLIST_SIZE_BY_TIME_BUDGET`
   // gives them, and a sixth would arrive the same way.
   it('offers more crops at a wider band, holding the purpose still', () => {
-    const lengths = WEEKLY_TIME_BUDGET_VALUES.map((band) => offeredSlugs('food', band).length);
+    const lengths = WEEKLY_TIME_BUDGET_VALUES.map((band) => offeredSlugs(band).length);
 
     // Never narrower going up the catalogue's own order, and really wider across
     // the run: a table that gave every band one figure would pass the first
@@ -142,17 +141,17 @@ describe('time changes how many, and only how many', () => {
   });
 
   it('offers the same crops in the same order, just fewer of them', () => {
-    const widest = offeredSlugs('food', 'hour_plus');
+    const widest = offeredSlugs('hour_plus');
 
     for (const band of WEEKLY_TIME_BUDGET_VALUES) {
-      const offered = offeredSlugs('food', band);
+      const offered = offeredSlugs(band);
       expect(offered).toStrictEqual(widest.slice(0, offered.length));
     }
   });
 
   it('never lets the band change what a crop is eligible for', () => {
-    const ten = listFor('food', 'ten_minutes');
-    const hour = listFor('food', 'hour_plus');
+    const ten = listFor('ten_minutes');
+    const hour = listFor('hour_plus');
     expect(ten.fits.map((row) => row.crop.slug)).toStrictEqual(
       hour.fits.map((row) => row.crop.slug),
     );
@@ -162,39 +161,75 @@ describe('time changes how many, and only how many', () => {
   });
 });
 
-describe('purpose changes what, and only what', () => {
-  it('offers nothing edible to a bed somebody wants flowers from', () => {
-    for (const row of listFor('flowers', 'hour_plus').offered) {
-      expect(row.crop.crop_category).toMatch(/^(flowering_annual|ornamental)$/u);
-    }
+describe('what a bed is for, which this list stopped reading', () => {
+  /**
+   * The offered list, in the order `byPromise` puts it: easiest first, quickest
+   * to break the tie, the slug to settle the rest. Written out here rather than
+   * imported, because what is being proved is that nothing else is applied
+   * between what fits and what is offered.
+   */
+  function headOfWhatFits(list: ReturnType<typeof listFor>): readonly string[] {
+    return list.fits
+      .map((row) => row.crop)
+      .toSorted((a, b) => {
+        const ease = a.difficulty - b.difficulty;
+        if (ease !== 0) return ease;
+        const speed = a.sowing.days_to_maturity.max - b.sowing.days_to_maturity.max;
+        return speed === 0 ? a.slug.localeCompare(b.slug) : speed;
+      })
+      .slice(0, list.size)
+      .map((crop) => crop.slug);
+  }
+
+  it('offers the head of everything that fits, with no category taken out first', () => {
+    // The claim the two purpose tests used to make, inverted. A bed answered as
+    // being for food was offered nothing ornamental and a bed answered as being
+    // for flowers was offered nothing else, and neither answer is asked for now,
+    // so the whole of the narrowing is the band's own slice.
+    const list = listFor('hour_plus');
+    expect(offeredSlugs('hour_plus')).toStrictEqual(headOfWhatFits(list));
   });
 
-  it('offers nothing ornamental to a bed somebody wants food from', () => {
-    for (const row of listFor('food', 'hour_plus').offered) {
-      expect(row.crop.crop_category).not.toMatch(/^(flowering_annual|ornamental)$/u);
-    }
+  it('offers something to a bed of flowers and to a bed of food alike', () => {
+    // Two catalogues rather than two answers, which is the only way left to ask
+    // this: the crops are what differ and the input the list reads is the same.
+    expect(listFor('hour_plus', GENEROUS, EDIBLE_ONLY).offered.length).toBeGreaterThan(0);
+    expect(listFor('hour_plus', GENEROUS, ORNAMENTAL_ONLY).offered.length).toBeGreaterThan(0);
   });
 
-  it('holds the list length still while the purpose moves', () => {
-    // Every purpose that has crops to offer offers the band's own number of
-    // them, whichever crops those turn out to be.
-    const both = listFor('both', 'thirty_minutes');
-    const trying = listFor('trying_it', 'thirty_minutes');
-    expect(both.size).toBe(trying.size);
-    expect(both.offered.length).toBe(trying.offered.length);
+  it('holds the list length still whichever crops the catalogue holds', () => {
+    // Every catalogue with enough in it offers the band's own number, whichever
+    // crops those turn out to be.
+    const edible = listFor('thirty_minutes', GENEROUS, EDIBLE_ONLY);
+    const ornamental = listFor('thirty_minutes', GENEROUS, ORNAMENTAL_ONLY);
+    expect(edible.size).toBe(ornamental.size);
+    expect(edible.offered.length).toBe(ornamental.offered.length);
   });
 
   it('draws nothing rather than something wrong when the catalogue has none', () => {
-    const flowers = listFor('flowers', 'hour_plus', GENEROUS, NOTHING_TO_LOOK_AT);
-    expect(flowers.offered).toStrictEqual([]);
-    // The escape route still holds every crop that grows here, which is the
-    // whole reason a shortlist is allowed to be empty.
-    expect(flowers.fits.length).toBeGreaterThan(0);
+    const nothing = listFor('hour_plus', GENEROUS, []);
+    expect(nothing.offered).toStrictEqual([]);
+    expect(nothing.offeredNothingBecause).toBe('nothing_curated');
   });
 
-  it('says the bed is for something else rather than that the week was full', () => {
-    const [left] = listFor('flowers', 'hour_plus', GENEROUS, NOTHING_TO_LOOK_AT).fits;
-    expect(left?.reason).toContain('you said this bed is for flowers');
+  /**
+   * The named loss of 5 September 2026.
+   *
+   * An empty shortlist over a list of crops that grow here perfectly well was a
+   * real state until that day: a bed answered as being for flowers, and a
+   * catalogue holding none. It cannot happen now, because the offered list is
+   * the head of what fits, so a silent shortlist really is a place nothing
+   * curated suits. The sentence that said the bed was for something else went
+   * with it, and the escape route behind the list is where a gardener who wants
+   * a flower goes.
+   */
+  it('is silent only where nothing fits at all', () => {
+    for (const band of WEEKLY_TIME_BUDGET_VALUES) {
+      const list = listFor(band);
+      if (list.offered.length === 0) expect(list.fits).toStrictEqual([]);
+    }
+    const nothing = listFor('hour_plus', GENEROUS, []);
+    expect(nothing.fits).toStrictEqual([]);
   });
 });
 
@@ -207,7 +242,7 @@ describe('what the bed itself rules out, which neither answer can change', () =>
     // check: every crop still drawn is on the struggles list and none of them is
     // offered. See `silenced-sowing.test.ts` for what is left out and why.
     const short = { ...GENEROUS, climate: seasonOf(30) };
-    const list = listFor('trying_it', 'hour_plus', short);
+    const list = listFor('hour_plus', short);
 
     expect(list.offered).toStrictEqual([]);
     expect(list.fits).toStrictEqual([]);
@@ -228,7 +263,7 @@ describe('what the bed itself rules out, which neither answer can change', () =>
   });
 
   it('turns a shallow container into a depth struggle, in the gardener own units', () => {
-    const list = listFor('trying_it', 'hour_plus', {
+    const list = listFor('hour_plus', {
       ...GENEROUS,
       containers: [{ kind: 'raised_bed', depthCm: 5 }],
     });
@@ -244,7 +279,7 @@ describe('the reason on a row', () => {
     // opened carries a second sentence naming the day, and that day differs per
     // crop, so reading the whole caption would make two rows carrying one clause
     // look distinct and this claim would stop biting.
-    const clauses = listFor('trying_it', 'hour_plus')
+    const clauses = listFor('hour_plus')
       .offered.map((row) => row.reason.split('. ')[0]?.split(', and ')[1])
       .filter((clause) => clause !== undefined);
     expect(clauses.length).toBeGreaterThan(1);
@@ -252,7 +287,7 @@ describe('the reason on a row', () => {
   });
 
   it('carries the maturity clause on a crop that was left off', () => {
-    const list = listFor('food', 'ten_minutes');
+    const list = listFor('ten_minutes');
     const left = list.fits.find(
       (row) => !list.offered.some((on) => on.crop.slug === row.crop.slug),
     );
@@ -263,7 +298,6 @@ describe('the reason on a row', () => {
     const metricList = shortlistFor({
       catalogue: CATALOGUE,
       facts: { ...GENEROUS, containers: [{ kind: 'raised_bed', depthCm: 5 }] },
-      purpose: 'trying_it',
       timeBudget: 'hour_plus',
       depthOf: (centimetres) => `${String(centimetres)} cm`,
       containerName: 'a raised bed',

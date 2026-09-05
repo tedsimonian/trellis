@@ -17,11 +17,7 @@ import type * as PlanModule from '../entitlement/plan';
 import { ADD_A_SPACE } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { GardenTab } from '../navigation';
-import {
-  TELL_ME_WHERE_IT_WILL_BE,
-  THREE_ANSWERS_I_WILL_HOLD_YOU_TO,
-  WHERE_WILL_YOU_GROW,
-} from '../onboarding/copy';
+import { WHERE_IT_GROWS } from '../onboarding/copy';
 import { RecordProvider } from '../record/provider';
 import { ThemeProvider } from '../theme';
 import { SeasonContextForTests, type SeasonHandle } from '../use-season';
@@ -323,24 +319,19 @@ describe('the add card on the Garden tab', () => {
     // The screen the flow opens on, and not one word about a plan. This is the
     // exact garden that met the refusal until 18 August 2026, so it is the one
     // press that says the gate is off rather than merely wider. What it opens
-    // on is the screen that says what stays as you set it, which since 24
-    // August 2026 stands in front of the first question of both flows; the
-    // question itself is one press further on and is read below.
-    expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
+    // on is the flow's own first question. A preface screen saying what stays as
+    // you set it stood in front of it from 24 August 2026 until the captain's
+    // playtest of 5 September, which took it out as a whole screen read before
+    // anything is asked; the band on the question itself is what is left of that
+    // telling.
+    expect(screen.getByText(WHERE_IT_GROWS)).toBeTruthy();
     expect(screen.queryByText(capHeading('spaces', FREE_GARDEN_SPACES))).toBeNull();
-  });
-
-  it('reaches the first of the six steps, past the screen that says what is fixed', async () => {
-    await pressTheAddCard(FREE_GARDEN_SPACES);
-    await userEvent.press(screen.getByRole('button', { name: TELL_ME_WHERE_IT_WILL_BE }));
-
-    expect(screen.getByText(WHERE_WILL_YOU_GROW)).toBeTruthy();
   });
 
   it('opens it for a garden of one space too, which is where every gardener starts', async () => {
     await pressTheAddCard(1);
 
-    expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
+    expect(screen.getByText(WHERE_IT_GROWS)).toBeTruthy();
   });
 
   it.each([1, 4, 12, FORTY_SPACES])(
@@ -354,7 +345,7 @@ describe('the add card on the Garden tab', () => {
       // claim over the decisions half; this is the press itself.
       await pressTheAddCard(spaces);
 
-      expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
+      expect(screen.getByText(WHERE_IT_GROWS)).toBeTruthy();
     },
   );
 
@@ -368,6 +359,6 @@ describe('the add card on the Garden tab', () => {
     // turning plans back on is the one word in `entitlement/plan.ts` and
     // nothing else.
     expect(screen.getByText(capHeading('spaces', FREE_GARDEN_SPACES))).toBeTruthy();
-    expect(screen.queryByText(WHERE_WILL_YOU_GROW)).toBeNull();
+    expect(screen.queryByText(WHERE_IT_GROWS)).toBeNull();
   });
 });

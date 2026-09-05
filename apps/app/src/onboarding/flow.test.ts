@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadSeason } from '../day/season';
 import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { backFrom, firstCursor, nextAfter, type Cursor } from './flow';
-import { questionsFor } from './questions';
+import { onboardingQuestionsFor } from './questions';
 import { ONBOARDING_ROUTES, type FlowKind } from './steps';
 
 /**
@@ -22,18 +22,16 @@ const FIRST_GARDEN: FlowKind = 'first-garden';
 /** Adding one more space to a garden that already exists. */
 const ANOTHER_SPACE: FlowKind = 'another-space';
 
-/** The screen either flow opens on. */
-const FIRST = firstCursor(FIRST_GARDEN);
-
 /**
- * The screen that asks where the gardener lives.
+ * The screen setting up opens on, which asks where the gardener lives.
  *
- * It was the first screen of the first flow until 24 August 2026, when the
- * screen that says what stays as you set it took that place; see
- * `scenario-what-is-fixed.html`. So the two are named apart here, because the
- * branch out of step one is about this screen and not about the flow's head.
+ * It was the second screen from 24 August 2026, behind a preface stating which
+ * three answers stay as the gardener sets them. The captain's playtest of
+ * 5 September 2026 took that preface out, so the head of the flow and the
+ * question about where the gardener lives are one screen again, and this is
+ * read off `firstCursor` rather than written out so the two cannot part.
  */
-const LIVE: Cursor = { route: 'Live', question: 0 };
+const LIVE: Cursor = firstCursor(FIRST_GARDEN);
 
 /** Where a gardener ends up, whichever of the two ways they got there. */
 const MINNEAPOLIS = {
@@ -100,6 +98,9 @@ const TYPED_TOWN: OnboardingAnswers = {
   place: { ...FOUND_PLACE, location: { ...MINNEAPOLIS, source: 'manual' } },
 };
 
+/** How many screens the container step has for a bed, which is the longest branch. */
+const BED_QUESTIONS = onboardingQuestionsFor('outdoor', 'raised_bed').length;
+
 /** Walks a whole flow forward and returns every screen it passed through. */
 function walk(answers: OnboardingAnswers, kind: FlowKind = FIRST_GARDEN): Cursor[] {
   const start = firstCursor(kind);
@@ -118,12 +119,14 @@ function walk(answers: OnboardingAnswers, kind: FlowKind = FIRST_GARDEN): Cursor
 describe('the line, forward', () => {
   it('ends, rather than running on', () => {
     const walked = walk(OUTDOOR_BED);
-    expect(nextAfter(walked.at(-1) ?? FIRST, OUTDOOR_BED, FIRST_GARDEN)).toBeNull();
+    expect(nextAfter(walked.at(-1) ?? LIVE, OUTDOOR_BED, FIRST_GARDEN)).toBeNull();
   });
 
-  it('walks the seven steps in order and stops on the shortlist', () => {
+  it('walks the six steps in the order the captain asked for, and stops on the shortlist', () => {
+    // Where the gardener is, where they will grow, what they will grow in, how
+    // much time a week, how much sun, and then the plants. That is the whole of
+    // the instruction of 5 September 2026, and this is the walk that holds it.
     expect(walk(OUTDOOR_BED).map((at) => at.route)).toEqual([
-      'Fixed',
       'Live',
       'Found',
       'Grow',
@@ -132,30 +135,24 @@ describe('the line, forward', () => {
       'Question',
       'Question',
       'Question',
-      'Question',
-      'Question',
-      'Question',
-      'Question',
-      'Question',
-      'ReadBack',
-      'Facing',
-      'Purpose',
       'Time',
+      'Sun',
+      'Plants',
       'Shortlist',
     ]);
   });
 
   it('asks step 3 exactly as many times as there are questions to ask', () => {
     const asked = walk(OUTDOOR_BED).filter((at) => at.route === 'Question');
-    expect(asked).toHaveLength(questionsFor('outdoor', 'raised_bed').length);
-    expect(asked.map((at) => at.question)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(asked).toHaveLength(BED_QUESTIONS);
+    expect(asked.map((at) => at.question)).toEqual([0, 1, 2, 3, 4]);
   });
 
-  it('asks a container fewer than a bed, because it has no length or width', () => {
+  it('asks two fewer for a container than for a bed, which has a length and a width', () => {
     const pot = walk({ ...OUTDOOR_BED, containerKind: 'pot' }).filter(
       (at) => at.route === 'Question',
     );
-    expect(pot).toHaveLength(8);
+    expect(pot).toHaveLength(BED_QUESTIONS - 2);
   });
 
   it('takes the greenhouse detour at step 2, and only there', () => {
@@ -167,8 +164,13 @@ describe('the line, forward', () => {
     });
   });
 
-  it('never walks to the plant list, because it is an escape route and not a step', () => {
-    expect(walk(OUTDOOR_BED).map((at) => at.route)).not.toContain('Plants');
+  it('walks the whole catalogue before the shortlist, which is what the captain asked for', () => {
+    // "You need a step before recommending plants and allowing the user to
+    // select the plants they want." The plant list was an escape route opened
+    // from the shortlist until 5 September 2026, so the recommendation came
+    // first and everything else was behind it.
+    const walked = walk(OUTDOOR_BED).map((at) => at.route);
+    expect(walked.indexOf('Plants')).toBe(walked.indexOf('Shortlist') - 1);
   });
 
   it('lands on the same screen whether the place was found or typed', () => {
@@ -197,7 +199,7 @@ describe('the line, forward', () => {
 
 describe('the way back', () => {
   it('has nowhere to go from the first screen', () => {
-    expect(backFrom(FIRST, NO_ANSWERS, FIRST_GARDEN)).toBeNull();
+    expect(backFrom(LIVE, NO_ANSWERS, FIRST_GARDEN)).toBeNull();
   });
 
   it('goes back to the town a gardener typed, not to the button they declined', () => {
@@ -226,11 +228,10 @@ describe('the way back', () => {
     });
   });
 
-  it('goes back from the read-back to the last question that was asked', () => {
-    const last = questionsFor('outdoor', 'raised_bed').length - 1;
-    expect(backFrom({ route: 'ReadBack', question: 0 }, OUTDOOR_BED, FIRST_GARDEN)).toEqual({
+  it('goes back from the week to the last question the container step asked', () => {
+    expect(backFrom({ route: 'Time', question: 0 }, OUTDOOR_BED, FIRST_GARDEN)).toEqual({
       route: 'Question',
-      question: last,
+      question: BED_QUESTIONS - 1,
     });
   });
 
@@ -254,7 +255,7 @@ describe('the way back', () => {
   });
 });
 
-describe('adding a space, which is six of the same screens and a name', () => {
+describe('adding a space, which is four of the same steps and a name', () => {
   it('never asks where the gardener lives or how much time they have', () => {
     const routes = walk(OUTDOOR_BED, ANOTHER_SPACE).map((at) => at.route);
     expect(routes).not.toContain('Live');
@@ -263,17 +264,13 @@ describe('adding a space, which is six of the same screens and a name', () => {
     expect(routes).not.toContain('Time');
   });
 
-  it('walks the six in the order the design system tables them, and ends on the name', () => {
-    // `garden-plot.html`, top to bottom: where you grow, the space, which way it
-    // faces, what it is for, what to grow, name it.
+  it('walks the four in the same order setting up walks them, and ends on the name', () => {
     const routes = walk(OUTDOOR_BED, ANOTHER_SPACE).map((at) => at.route);
     expect([...new Set(routes)]).toEqual([
-      'Fixed',
       'Grow',
       'Question',
-      'ReadBack',
-      'Facing',
-      'Purpose',
+      'Sun',
+      'Plants',
       'Shortlist',
       'Name',
     ]);
@@ -297,9 +294,9 @@ describe('adding a space, which is six of the same screens and a name', () => {
     expect(nextAfter({ route: 'Shortlist', question: 0 }, OUTDOOR_BED, FIRST_GARDEN)).toBeNull();
   });
 
-  it('steps from what it is for straight to the shortlist, with no time question between', () => {
-    expect(nextAfter({ route: 'Purpose', question: 0 }, OUTDOOR_BED, ANOTHER_SPACE)).toEqual({
-      route: 'Shortlist',
+  it('steps from the sun straight to the plants, with no week question between', () => {
+    expect(nextAfter({ route: 'Sun', question: 0 }, OUTDOOR_BED, ANOTHER_SPACE)).toEqual({
+      route: 'Plants',
       question: 0,
     });
   });
@@ -341,7 +338,7 @@ describe('how each crop is started, which repeats once per crop that has a say',
     });
   });
 
-  it('leaves the count of steps alone, because it sits inside the shortlist step', () => {
+  it('leaves the count of steps alone, because it sits inside the last step', () => {
     // The whole reason it is not a step of its own: a screen added to the line
     // renumbers the kicker on every screen of the flow, and the number a
     // gardener was promised at step one would change with what they ticked.

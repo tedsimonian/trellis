@@ -55,10 +55,10 @@ export type PropertyValue = string | number | boolean;
  * Four, chosen rather than swept up. Each answers a question the product cannot
  * answer any other way, and each is raised from exactly one place in the app.
  *
- * The step of setting up is the one worth stating outright: setting up is seven
- * screens between signing in and having a garden, it is the longest thing this
- * product asks of anybody before it has given them anything, and nothing today
- * says which of the seven a gardener stops at.
+ * The step of setting up is the one worth stating outright: it is the longest
+ * thing this product asks of anybody before it has given them anything, and
+ * nothing else says which step a gardener stops at. How many steps that is is
+ * `steps.ts`'s own answer and is deliberately not written down here.
  */
 export const ANALYTICS_EVENT_NAMES = [
   /** The app came back into the gardener's hand, which includes the launch. */

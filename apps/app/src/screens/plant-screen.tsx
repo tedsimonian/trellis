@@ -12,7 +12,7 @@ import {
 } from '../garden/copy';
 import { GROUP_STEP, stepIsSpent } from '../garden/group';
 import type { PlantDetail } from '../garden/plant';
-import { HOW_MANY_OF_THEM } from '../onboarding/copy';
+import { HOW_MANY } from '../onboarding/copy';
 import { textStyle, useThemed } from '../theme';
 import { CountedField } from '../ui/counted-field';
 import { PROSE_MEASURE } from '../ui/prose';
@@ -141,8 +141,11 @@ function AskingView({
  * How many plants stand in this group, and the one press that moves it.
  *
  * The question is the one the product already asks about a count, setting up's
- * own `How many of them?`, and the crop names itself under the number, so
- * nothing here is a second wording of a settled question.
+ * own `How many`, and the crop names itself under the number, so nothing here is
+ * a second wording of a settled question. It read `How many of them?` until the
+ * captain's playtest of 5 September 2026 took the question mark off every label
+ * in setting up, and this label is imported from `onboarding/copy.ts` rather
+ * than written again, so it moved with it.
  *
  * @param props.plant - The plant, for the count and the crop's own name.
  * @param props.onCount - How far a press moves it, handed on as a step.
@@ -157,7 +160,7 @@ function CountView({
   const styles = useThemed(THEMES);
   return (
     <View style={styles.group}>
-      <Text style={styles.question}>{HOW_MANY_OF_THEM}</Text>
+      <Text style={styles.question}>{HOW_MANY}</Text>
       <CountedField
         fewerDisabled={stepIsSpent(plant.count, -GROUP_STEP)}
         fewerLabel={ONE_FEWER}

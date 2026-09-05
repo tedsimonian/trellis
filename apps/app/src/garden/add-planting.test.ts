@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import type { Shortlist, Struggle, StruggleKind } from '../onboarding/shortlist';
 import {
-  bearingFor,
   containerForCrop,
   containerNameFor,
   plantingFor,
@@ -307,23 +306,23 @@ describe('everything the gardener ticked', () => {
 });
 
 describe('the space as the narrowing sees it', () => {
-  it('reads the purpose off the space rather than asking for it again', () => {
-    const forFood = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'food' })));
-    const forFlowers = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'flowers' })));
-
-    expect(offeredSlugs(forFood)).not.toStrictEqual(offeredSlugs(forFlowers));
-  });
-
-  it('offers a space that has never answered everything, which is what trying it means', () => {
+  /**
+   * What the bed is for stopped narrowing anything on 5 September 2026.
+   *
+   * The captain's playtest took the question out of setting up and
+   * `shortlistFor` went with it, so a crop is offered on the place and the
+   * calendar alone: a bed answered as being for food, a bed answered as being
+   * for flowers and a bed nobody ever asked are offered one list. The column
+   * stands and so does the row on the bed's own settings, and this flow reads
+   * neither.
+   */
+  it('offers one list whatever the bed says it is for', () => {
+    const food = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'food' })));
+    const flowers = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'flowers' })));
     const unanswered = shortlistForSpace(inputFor(gardenSpaceOf(BED)));
-    const tryingIt = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'trying_it' })));
 
-    expect(offeredSlugs(unanswered)).toStrictEqual(offeredSlugs(tryingIt));
-  });
-
-  it('reads the bearing off the space, and says not sure where the space never gave one', () => {
-    expect(bearingFor(gardenSpaceOf({ ...BED, aspect: 180 }))).toBe('south');
-    expect(bearingFor(gardenSpaceOf(BED))).toBe('not_sure');
+    expect(offeredSlugs(food)).toStrictEqual(offeredSlugs(flowers));
+    expect(offeredSlugs(unanswered)).toStrictEqual(offeredSlugs(food));
   });
 });
 

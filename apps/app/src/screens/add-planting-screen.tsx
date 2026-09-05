@@ -150,13 +150,8 @@ function narrowingFrom(flow: AddPlantingHandle, props: AddPlantingScreenProps): 
     today: flow.today,
     picks: flow.picks,
     roomLeft: props.roomLeft,
-    aspect: flow.aspect,
-    // A space written before the question existed has genuinely not answered it,
-    // and `trying_it` is the answer that means no preference rather than the
-    // absence of one. See `shortlistForSpace`.
-    purpose: props.space.purpose ?? 'trying_it',
     onToggle: flow.toggle,
-    onOpenPlants: () => {
+    onSeeEverything: () => {
       flow.openPlants(true);
     },
     onGrow: flow.grow,

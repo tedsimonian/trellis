@@ -6,12 +6,7 @@ import { useState } from 'react';
 import { dayStartOf, deviceDateOf } from '../day/calendar';
 import { refusesPick } from '../entitlement/caps';
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
-import {
-  togglePick,
-  withPick,
-  type AspectAnswer,
-  type StartingAnswer,
-} from '../onboarding/answers';
+import { togglePick, withPick, type StartingAnswer } from '../onboarding/answers';
 import { refusesGrowAnyway, type GrowOutcome } from '../onboarding/grow-anyway';
 import { COULD_NOT_FINISH } from '../onboarding/copy';
 import {
@@ -27,7 +22,7 @@ import type { Shortlist, ShortlistRow } from '../onboarding/shortlist';
 import type { Phase } from '../onboarding/use-onboarding';
 import { useClock } from '../use-clock';
 import { useSeasonStore } from '../use-season';
-import { bearingFor, plantingsFor, shortlistForSpace } from './add-planting';
+import { plantingsFor, shortlistForSpace } from './add-planting';
 import { readAccountNames, readIdentities, rememberSpace } from './identity-store';
 import { postPlanting, readOwnSpaces } from './post-planting';
 import { publishPlantings } from './publish-planting';
@@ -65,8 +60,6 @@ export interface AddPlantingHandle {
   readonly plantsOpen: boolean;
   /** What the flow is doing, which is what the control at its foot draws. */
   readonly phase: Phase;
-  /** Which way this space faces, which the line under the title names. */
-  readonly aspect: AspectAnswer;
   /** The day the phone thinks it is, as its own calendar states it. */
   readonly today: string;
   /** Ticks or unticks one crop, unless the plan has no room for another. */
@@ -276,7 +269,6 @@ export function useAddPlanting(options: AddPlantingOptions): AddPlantingHandle {
     picks,
     plantsOpen,
     phase,
-    aspect: bearingFor(space),
     today,
     toggle: (slug) => {
       if (refusesPick(picks, slug, roomLeft)) return;

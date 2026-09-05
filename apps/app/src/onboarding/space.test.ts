@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { loadSeason } from '../day/season';
-import { NO_ANSWERS, shadeLevelFrom, type OnboardingAnswers } from './answers';
+import { NO_ANSWERS, type OnboardingAnswers } from './answers';
 import { depthBands, lengthBands } from './bands';
 import { isComplete, raisedUnderCoverFor, spaceFrom, type CompletedAnswers } from './space';
 
@@ -37,10 +37,6 @@ const OUTDOOR: CompletedAnswers = {
   widthBandId: lengthBands('metric')[0]?.id ?? '',
   depthBandId: depthBands('metric')[2]?.id ?? '',
   sunHours: '6h_to_8h',
-  beside: 'one_side',
-  above: 'open_sky',
-  aspect: 'south',
-  purpose: 'food',
   timeBudget: 'thirty_minutes',
   picks: ['radish'],
 };
@@ -56,49 +52,61 @@ function build(answers: CompletedAnswers, units = METRIC) {
   });
 }
 
-describe('what is already growing in it', () => {
-  it('stands the named crops in the container as plants, not as picks', () => {
-    // The gardener is stating a fact about a bed they are looking at, so the
-    // plant is `active` and started today rather than `planned`. See
-    // `garden/already-growing.ts` for the whole of that reading.
-    const space = build({ ...OUTDOOR, picks: [], growing: ['radish', 'lettuce'] });
+describe('what setting up stopped asking on 5 September 2026', () => {
+  /**
+   * Four answers left the flow with the captain's playtest, and this is what a
+   * space carries in place of each. Every one of them is a column that still
+   * stands and a row on the bed's own settings that still answers it, so the
+   * loss is what a bed built here says on the day it is built rather than what
+   * the account can hold.
+   */
+  it('writes every pick planned, rather than standing some of them in the bed', () => {
+    // What was already growing in it was the second screen of the last question
+    // and is not asked now, so a plant the gardener is looking at is written
+    // exactly as a plant they chose off the list. The named loss: it enters the
+    // garden `planned` rather than `active` and `seedling`, so the sowing job it
+    // does not need is offered and the plant's real stage is learned from the
+    // engine's own observation card. `garden/already-growing.ts` is still the
+    // way in from the Garden tab, through the flow that adds a container.
+    const space = build({ ...OUTDOOR, picks: ['radish', 'lettuce'] });
 
     expect(space.plantings.map((planting) => planting.crop_slug)).toStrictEqual([
       'radish',
       'lettuce',
     ]);
     for (const planting of space.plantings) {
-      expect(planting.status).toBe('active');
-      expect(planting.source).toBe('seedling');
-      expect(planting.started_on).toBe(PLANNED_ON);
-      expect(planting.container_id).toBe(space.containers[0]?.id);
+      expect(planting.status).toBe('planned');
+      expect(planting.source).toBe('seed');
+      expect(planting.started_on).toBeUndefined();
     }
   });
 
-  it('divides the container between what is standing and what is chosen alike', () => {
-    // Three crops in one bed are three thirds of it whether they are standing
-    // there or are still a packet of seed, so both counts read the whole set.
-    const alone = build({ ...OUTDOOR, picks: ['radish'], growing: [] });
-    const shared = build({ ...OUTDOOR, picks: ['radish'], growing: ['lettuce', 'spinach'] });
-    const radishAlone = alone.plantings.find((one) => one.crop_slug === 'radish');
-    const radishShared = shared.plantings.find((one) => one.crop_slug === 'radish');
-
-    expect(shared.plantings).toHaveLength(3);
-    expect(radishShared?.quantity).toBeLessThan(radishAlone?.quantity ?? 0);
-    const counts = new Set(shared.plantings.map((one) => one.quantity));
-    expect(counts.size).toBeLessThanOrEqual(shared.plantings.length);
+  it('writes no purpose, so the column is absent rather than guessed at', () => {
+    // The shortlist was its one reader and stopped reading it the same day, and
+    // `garden/add-planting.ts` already takes an absent purpose as `trying_it`.
+    // The bed's own settings are where a gardener says what it is for.
+    expect(build(OUTDOOR).purpose).toBeUndefined();
   });
 
-  it('leaves the space exactly as it was where nothing was named', () => {
-    expect(build({ ...OUTDOOR, growing: [] }).plantings).toStrictEqual(build(OUTDOOR).plantings);
+  it('writes no bearing, because nothing asks which way the bed faces', () => {
+    // The named loss with no way out of it: the aspect row on the bed's own
+    // settings is read-only by the captain's ruling of 24 August 2026, so a bed
+    // described from now on reads *Not sure which way* for the life of the
+    // space. `the-fourth-bearing.test.ts` states that from the other end.
+    expect(build(OUTDOOR).aspect_degrees).toBeUndefined();
+  });
+
+  it('claims no shade, which is the honest answer for a bed nobody asked about', () => {
+    // What is beside the bed and what is overhead were two questions and are
+    // none. The column is NOT NULL, so it takes the value that claims nothing:
+    // the sun-hours band is the whole of what is known about the light. No
+    // engine rule reads `shade_level`, and `set_space_sun` is where it is
+    // changed from.
+    expect(build(OUTDOOR).shade_level).toBe('none');
   });
 });
 
 describe('what the gardener said, in the shape the schema holds', () => {
-  it('takes the purpose through, because the shortlist is its reader', () => {
-    expect(build(OUTDOOR).purpose).toBe('food');
-  });
-
   it('names the space the phrase the gardener just confirmed', () => {
     expect(build(OUTDOOR).name).toBe('Two raised beds');
     expect(build({ ...OUTDOOR, count: 1 }).name).toBe('One raised bed');
@@ -203,11 +211,6 @@ describe('how many plants a first planting holds', () => {
 });
 
 describe('what it never invents', () => {
-  it('writes no bearing where the gardener said they did not know', () => {
-    expect(build({ ...OUTDOOR, aspect: 'not_sure' }).aspect_degrees).toBeUndefined();
-    expect(build(OUTDOOR).aspect_degrees).toBe(180);
-  });
-
   it('leaves the fill unsaid, because nobody asked what is in it', () => {
     expect(build(OUTDOOR).containers[0]?.growing_medium).toBeUndefined();
   });
@@ -233,7 +236,6 @@ describe('the greenhouse, which the schema will not let through without a profil
     ...OUTDOOR,
     exposure: 'greenhouse',
     greenhouseStructure: 'polytunnel',
-    above: null,
   };
 
   it('carries the structure the gardener chose', () => {
@@ -251,8 +253,8 @@ describe('the greenhouse, which the schema will not let through without a profil
     expect(build(GREENHOUSE).placement).toBe('greenhouse_interior');
   });
 
-  it('takes its shade from what is beside it, because nothing was asked overhead', () => {
-    expect(build(GREENHOUSE).shade_level).toBe(shadeLevelFrom('one_side', null));
+  it('claims no shade under glass either, because the question is asked nowhere', () => {
+    expect(build(GREENHOUSE).shade_level).toBe('none');
   });
 });
 
@@ -272,12 +274,23 @@ describe('whether the flow has been told enough', () => {
   });
 
   it('refuses a greenhouse with no structure', () => {
-    const greenhouse: OnboardingAnswers = { ...OUTDOOR, exposure: 'greenhouse', above: null };
+    const greenhouse: OnboardingAnswers = { ...OUTDOOR, exposure: 'greenhouse' };
     expect(isComplete(greenhouse)).toBe(false);
   });
 
-  it('refuses an outdoor space that was never asked what is overhead', () => {
-    expect(isComplete({ ...OUTDOOR, above: null })).toBe(false);
+  it('refuses a space nobody said how much sun gets, which is a step of its own', () => {
+    expect(isComplete({ ...OUTDOOR, sunHours: null })).toBe(false);
+  });
+
+  it('refuses a space nobody said how long their week is', () => {
+    expect(isComplete({ ...OUTDOOR, timeBudget: null })).toBe(false);
+  });
+
+  it('accepts a bed nobody asked what is overhead, because nothing asks any more', () => {
+    // The one condition that has gone rather than moved. What is overhead was a
+    // third conditional answer until 5 September 2026, and `shade_level` takes
+    // an honest default now, so the six answers above are the whole of it.
+    expect(isComplete(OUTDOOR)).toBe(true);
   });
 
   it('refuses a flow that has said nothing at all', () => {

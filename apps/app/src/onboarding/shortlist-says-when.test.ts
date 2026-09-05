@@ -39,6 +39,17 @@ import { shortlistFor, type Shortlist, type ShortlistRow, type SpaceFacts } from
  * again on the argument that nothing there could be ticked; `narrow-window.test.ts`
  * holds both measurements and the answer.
  *
+ * **The basil row is the fitting row from 5 September 2026, and the claim is
+ * unchanged.** The list stopped reading what the bed is for that day, so the
+ * eight slots of the longest week go to the quickest crops of the whole
+ * catalogue rather than the quickest food, and basil is on none of the four
+ * lengths this bed can produce. The row it is on is still a row the crop is
+ * chosen from, by the captain's own decision of 24 August 2026, so the sentence
+ * is owed there for exactly the reason it was owed on the shortlist, and both
+ * dates read the same either way because one function writes them. What the
+ * fitting row adds is the clause saying why the crop was left off, and what it
+ * drops is the clause that distinguishes one offered crop from another.
+ *
  * **Both places are real derived cells rather than invented ones**, because the
  * fault is a fact about a latitude: Seville's frost dates are what put basil's
  * two windows either side of March, and a cell typed in here could be given any
@@ -98,13 +109,13 @@ function bedIn(key: string, day: string): SpaceFacts {
 }
 
 /**
- * The shortlist a gardener with a bed for food gets, at a stated time budget.
+ * The whole narrowing this bed produces, at a stated time budget.
  *
  * The budget is a parameter because it decides how long the list is and nothing
- * else: Seville's fault is on the first row of a list of four, and Seoul's
- * mustard is the fifth crop by speed there, so a claim about the mustard row has
- * to ask for a list long enough to hold it. Neither claim is about which crops
- * are offered.
+ * else: Seoul's mustard needs a list long enough to hold it, and the Seville
+ * claims are made at the shortest band there is, so a crop absent from four
+ * rows is absent from every length this product offers. Neither claim is about
+ * which crops are offered.
  *
  * @param key - Which place.
  * @param day - The day the garden is being set up on.
@@ -115,7 +126,6 @@ function listIn(key: string, day: string, timeBudget: WeeklyTimeBudget): Shortli
   return shortlistFor({
     catalogue: CATALOGUE,
     facts: bedIn(key, day),
-    purpose: 'food',
     timeBudget,
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',
@@ -133,14 +143,14 @@ function rowFor(rows: readonly ShortlistRow[], slug: string): ShortlistRow {
 
 describe('a crop whose next sowing is months away', () => {
   it('names the day on the basil row, in Seville on 1 March', () => {
-    const basil = rowFor(listIn(SEVILLE_KEY, '2026-03-01', 'thirty_minutes').offered, 'basil');
+    const basil = rowFor(listIn(SEVILLE_KEY, '2026-03-01', 'thirty_minutes').fits, 'basil');
 
-    // The offer is not narrowed: basil is still the first row of the shortlist,
-    // and it is still there for the reason the design system's own card gives
-    // it.
-    expect(basil.reason).toContain(
-      'Six weeks from planting out to the first picking, and it wants the sunniest corner you have.',
-    );
+    // The offer is not narrowed by the calendar: basil is on the plant list with
+    // a control of its own, and it is left off the shortlist for the ordinary
+    // reason a crop is, which is that the week has room for four and this one
+    // came after them.
+    expect(basil.reason).toContain('Six weeks from planting out to the first picking.');
+    expect(basil.reason).toContain('Left off because your week has room for four');
 
     // And the row now says the part that was missing. 14 August is the opening
     // of basil's late window in this cell, counted back from the first autumn
@@ -150,7 +160,7 @@ describe('a crop whose next sowing is months away', () => {
     // stops.
     expect(basil.reason).toContain(notSownUntilLine('14 August', '4 September'));
     expect(basil.reason).toBe(
-      'Six weeks from planting out to the first picking, and it wants the sunniest corner you have. I will not sow it until 14 August, and I will take no sowing after 4 September.',
+      'Six weeks from planting out to the first picking. Left off because your week has room for four, and this one came after them. I will not sow it until 14 August, and I will take no sowing after 4 September.',
     );
   });
 
@@ -167,7 +177,7 @@ describe('a crop whose next sowing is months away', () => {
     // travels with it rather than being written a second time.
     const seville = listIn(SEVILLE_KEY, '2026-03-01', 'thirty_minutes');
     expect(tickedRows(seville, ['basil']).map((row) => row.reason)).toEqual([
-      rowFor(seville.offered, 'basil').reason,
+      rowFor(seville.fits, 'basil').reason,
     ]);
   });
 
@@ -175,11 +185,14 @@ describe('a crop whose next sowing is months away', () => {
     // The captain's decision of 24 August 2026. A crop the shortlist offered is
     // repeated onto the long list word for word, so the two rows are one string
     // and the sowing sentence cannot be one thing on one screen and another on
-    // the next.
+    // the next. Marigold rather than basil, because the claim is about a crop on
+    // both lists and basil is on one of them here.
     const seville = listIn(SEVILLE_KEY, '2026-03-01', 'thirty_minutes');
-    expect(rowFor(seville.fits, 'basil').reason).toBe(rowFor(seville.offered, 'basil').reason);
-    expect(rowFor(seville.fits, 'basil').reason).toContain(
-      notSownUntilLine('14 August', '4 September'),
+    expect(rowFor(seville.fits, 'marigold').reason).toBe(
+      rowFor(seville.offered, 'marigold').reason,
+    );
+    expect(rowFor(seville.fits, 'marigold').reason).toContain(
+      notSownUntilLine('7 September', '28 September'),
     );
   });
 });
@@ -204,10 +217,10 @@ describe('a crop that can be sown today', () => {
       row.reason.includes('I will not sow it'),
     ]);
     expect(said).toEqual([
-      ['basil', true],
       ['radish', false],
-      ['courgette', true],
+      ['calendula', true],
       ['bush-bean', false],
+      ['marigold', true],
     ]);
   });
 });

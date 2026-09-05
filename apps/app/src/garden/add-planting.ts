@@ -11,8 +11,8 @@ import {
   type WeeklyTimeBudget,
 } from '@trellis/domain';
 
-import { bearingFromDegrees, type AspectAnswer, type StartingAnswer } from '../onboarding/answers';
-import { lengthIn } from '../onboarding/read-back';
+import type { StartingAnswer } from '../onboarding/answers';
+import { lengthIn } from '../onboarding/bands';
 import {
   containerSuitsCrop,
   shortlistFor,
@@ -184,9 +184,11 @@ export interface SpaceShortlistInput {
  * is this month. All four fall out of the facts, which is the card's own point:
  * "The component is identical and four things about the answer are not."
  *
- * A space with no stated purpose is offered everything, which is what
- * `trying_it` means: it is a real answer rather than the absence of one, and a
- * fixture written before the question existed has genuinely not answered it.
+ * What the bed is for is not read at all from 5 September 2026, here or in
+ * setting up: `shortlistFor` orders on the crop's own promise and offers every
+ * category, so a bed carrying a purpose and a bed carrying none are offered the
+ * same list. The column and the bed's own settings row both stand; nothing in
+ * this flow narrows on them.
  *
  * @param input - The space, the catalogue, the cell, the week, the units and the day.
  * @returns Every curated crop, sorted into the groups the design system draws.
@@ -195,25 +197,10 @@ export function shortlistForSpace(input: SpaceShortlistInput): Shortlist {
   return shortlistFor({
     catalogue: input.catalogue,
     facts: factsForSpace(input.space, input.climate, input.today),
-    purpose: input.space.purpose ?? 'trying_it',
     timeBudget: input.timeBudget,
     depthOf: (centimetres) => lengthIn(centimetres, input.units),
     containerName: containerNameFor(input.space),
   });
-}
-
-/**
- * Which way the space faces, in the answer the shortlist's own line is keyed on.
- *
- * `not_sure` where the space carries no bearing, which is the same first-class
- * answer the compass offers rather than a default filling a gap: a space written
- * with no `aspect_degrees` is a space whose gardener said they did not know.
- *
- * @param space - The space.
- * @returns The bearing.
- */
-export function bearingFor(space: GardenSpace): AspectAnswer {
-  return bearingFromDegrees(space.aspect_degrees) ?? 'not_sure';
 }
 
 /** Everything one new planting is built from. */

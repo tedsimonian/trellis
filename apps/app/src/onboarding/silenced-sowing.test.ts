@@ -98,10 +98,6 @@ const ANSWERED: OnboardingAnswers = {
   widthBandId: lengthBands(UNITS.length)[0]?.id ?? '',
   depthBandId: depthBands(UNITS.length)[2]?.id ?? '',
   sunHours: '6h_to_8h',
-  beside: 'one_side',
-  above: 'open_sky',
-  aspect: 'south',
-  purpose: 'food',
   timeBudget: 'thirty_minutes',
 };
 
@@ -166,7 +162,6 @@ function generousListOn(today: string): Shortlist {
     facts: generousBedOn(today),
     // Both, so nothing is left off for being a flower rather than for being
     // unsowable, which is the only distinction these claims are about.
-    purpose: 'both',
     timeBudget: 'hour_plus',
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',

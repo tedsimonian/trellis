@@ -13,31 +13,29 @@ import { BACK } from '../day/copy';
 import { ONE_MORE } from '../garden/copy';
 import { SEEDED_SEASON, type WireSeededSeason } from '../generated/seeded-season';
 import {
-  ALREADY_GROWING_LABEL,
-  BEARING_MEANING,
-  BEARING_NAME,
+  CONTAINERS_TITLE,
   COULD_NOT_LOOK,
   COULD_NOT_PLACE_YOU,
+  EVERYTHING_THAT_GROWS_HERE,
   FIND_THIS_PLACE,
   FOUND_YOU,
-  HOW_MANY_OF_THEM,
-  IS_ANYTHING_GROWING_IN_IT,
-  IT_IS_GROWING_HERE,
+  GROW_IT,
+  HOW_MANY,
   LOCATION_REFUSED,
   NEXT,
   OUTDOORS,
-  THAT_IS_RIGHT,
-  TOWN_FIELD_LABEL,
-  TELL_ME_WHERE_YOU_LIVE,
-  THESE_THREE_STAY,
-  THREE_ANSWERS_I_WILL_HOLD_YOU_TO,
+  SEE_EVERYTHING_ELSE,
+  SUN,
+  TIME_A_WEEK,
   TIME_BUDGET_ANSWER,
+  TOWN_FIELD_LABEL,
   TYPE_A_POSTCODE,
   USE_MY_LOCATION,
   WHERE_DO_YOU_LIVE,
+  WHERE_IT_GROWS,
   WHICH_TOWN,
-  WHICH_WAY_DOES_IT_FACE,
   plantLabel,
+  shortlistTitle,
 } from '../onboarding/copy';
 import { TIME_BUDGET_OPENS_AT, sunHoursFrom } from '../onboarding/answers';
 import { COUNT_OPENS_AT } from '../onboarding/questions';
@@ -62,6 +60,12 @@ import { OnboardingScreen } from './onboarding-screen';
  * The branch it walks is the one a Play Store reviewer walks, because reviewers
  * deny a location permission as a matter of course: refuse, type a town, and
  * come out the other end with a garden.
+ *
+ * **It is also where the cut of 5 September 2026 is measured.** The captain
+ * asked for "way too many questions" to become five and a choice, and a claim
+ * about how much a gardener is asked is a claim about presses rather than about
+ * a table: `PRESSES_TO_THE_PLANTS` is that figure, counted off the real screens
+ * by the walk itself.
  *
  * Five things are stood in for and all five are outside the app: the device's
  * own location, the geocoder, the climate archive, the forecast, and the
@@ -175,13 +179,22 @@ const UNITS = defaultUnitPreferences(MINNEAPOLIS.country);
 /**
  * How many screens a walk may pass through before it is a loop rather than a flow.
  *
- * The first flow is seven steps and step 3 takes seven screens of its own, so
- * twenty is well clear of any honest walk and well short of running forever.
+ * Setting up is six steps and step 3 takes five screens of its own, so twenty is
+ * well clear of any honest walk and well short of running forever.
  */
 const WALK_CEILING = 20;
 
 /** Whatever onboarding wrote, or nothing, which is what the walk ends by reading. */
 let planted: WireSeededSeason | null = null;
+
+/**
+ * How many presses this walk has made.
+ *
+ * Every press in this file goes through `tap`, so the figure is the real one
+ * rather than a count of the lines in a test. Typing is not counted, because a
+ * town is typed once whatever else the flow asks.
+ */
+let presses = 0;
 
 /** A store that records the one write onboarding makes and holds no season of its own. */
 function emptyStore(): SeasonHandle {
@@ -226,7 +239,17 @@ function emptyStore(): SeasonHandle {
   };
 }
 
-/** Opens the app the way a fresh install opens it, with no garden behind it. */
+/**
+ * Opens the app the way a fresh install opens it, with no garden behind it.
+ *
+ * It lands on the first question rather than on a screen about the questions.
+ * A preface stood here until 5 September 2026, saying which three answers were
+ * fixed for the life of the bed before a single one of them was asked; the
+ * captain's playtest called the flow "too many words and too many information
+ * in general", so the sentence moved onto the three screens that ask those
+ * questions and the screen went.
+ * `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` stages it.
+ */
 async function openTheApp(): Promise<void> {
   await render(
     <ThemeProvider>
@@ -238,22 +261,23 @@ async function openTheApp(): Promise<void> {
 }
 
 /**
- * Opens the app and reads the screen that says what stays as you set it.
+ * One control on the screen, named off the query that finds it.
  *
- * That screen is where setting up now begins, per `scenario-what-is-fixed.html`
- * and the captain's ruling of 24 August 2026: a gardener is told which three
- * answers are fixed for the life of the bed **before** they are asked any of
- * them. It asks nothing, so every walk below steps straight through it and the
- * describe at the foot of this file is where it is read.
+ * `react-test-renderer`'s own instance type is what the library answers with,
+ * and this workspace does not carry that package's declarations, so the type is
+ * read off the query rather than imported from a module nothing else names.
  */
-async function firstLaunch(): Promise<void> {
-  await openTheApp();
-  await press(TELL_ME_WHERE_YOU_LIVE);
+type Control = ReturnType<typeof screen.getByRole>;
+
+/** Presses one control, and counts it. */
+async function tap(control: Control): Promise<void> {
+  presses += 1;
+  await userEvent.press(control);
 }
 
 /** Presses the control with these words on it, wherever on the screen it is. */
 async function press(label: string): Promise<void> {
-  await userEvent.press(screen.getByRole('button', { name: label }));
+  await tap(screen.getByRole('button', { name: label }));
 }
 
 /**
@@ -273,12 +297,12 @@ async function answerTheQuestion(): Promise<void> {
     .filter((control) => control.props['accessibilityLabel'] !== BACK);
   const last = offered.at(-1);
   if (last === undefined) throw new Error('The screen offered nothing to press.');
-  await userEvent.press(last);
+  await tap(last);
 }
 
 /**
  * The widest week the catalogue offers, which is the band every walk answers
- * step 6 with.
+ * step 4 with.
  *
  * Read off the vocabulary rather than written down, for the reason
  * `answerTheQuestion` gives about the tables it refuses to copy. A vocabulary
@@ -287,15 +311,15 @@ async function answerTheQuestion(): Promise<void> {
 const WIDEST_WEEK: WeeklyTimeBudget = WEEKLY_TIME_BUDGET_VALUES.at(-1) ?? TIME_BUDGET_OPENS_AT;
 
 /**
- * Answers step 6 with the widest week, which is three presses rather than one.
+ * Answers the week with the widest band, which is three presses rather than one.
  *
  * Named rather than left to `answerTheQuestion`, and that is the exception the
  * rule above needs since 5 September 2026: the bands became a drop-down that
- * day, so the last control on step 6 is the `Next` under the row, and pressing
- * it records the band the row already states, which is the lowest. The walk
- * would still reach a planted garden, on a shortlist narrowed from the widest
- * week's crops to the narrowest week's, and nothing would have failed to say
- * the coverage had moved.
+ * day, so the last control on that step is the `Next` under the row, and
+ * pressing it records the band the row already states, which is the lowest. The
+ * walk would still reach a planted garden, on a shortlist narrowed from the
+ * widest week's crops to the narrowest week's, and nothing would have failed to
+ * say the coverage had moved.
  *
  * The row states the band nobody has answered yet, the sheet is where a band is
  * chosen, and `Next` is what leaves the step, because a sheet in this product
@@ -303,7 +327,7 @@ const WIDEST_WEEK: WeeklyTimeBudget = WEEKLY_TIME_BUDGET_VALUES.at(-1) ?? TIME_B
  */
 async function answerTheTimeBudget(): Promise<void> {
   await press(TIME_BUDGET_ANSWER[TIME_BUDGET_OPENS_AT]);
-  await userEvent.press(
+  await tap(
     within(screen.getByTestId(SHEET_SURFACE_ID)).getByRole('button', {
       name: TIME_BUDGET_ANSWER[WIDEST_WEEK],
     }),
@@ -321,31 +345,37 @@ async function answerTheTimeBudget(): Promise<void> {
  */
 const SEVEN_OF_THEM = 7;
 
-/** Answers whatever is asked until the question about how many is the one in front. */
-async function answerUntilTheCount(): Promise<void> {
+/**
+ * Answers whatever is asked until the screen with this heading is the one in
+ * front.
+ *
+ * Named rather than counted, because how many screens stand between two of them
+ * is a fact `questions.ts` owns and one this file must not restate: the last
+ * container a gardener is offered outdoors is a grow bag, which is asked for one
+ * size where a bed is asked for three, so a walk counting screens would count
+ * the wrong number the day either of those tables moved.
+ *
+ * @param heading - The words on the screen being walked to.
+ */
+async function answerUntil(heading: string): Promise<void> {
   for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
-    if (screen.queryByText(HOW_MANY_OF_THEM) !== null) return;
+    if (screen.queryByText(heading) !== null) return;
     await answerTheQuestion();
   }
-  throw new Error('The flow never asked how many of them there are.');
+  throw new Error(`The flow never reached ${heading}.`);
 }
 
-/** Answers whatever is asked until the question about what is in it is the one in front. */
-async function answerUntilTheGrowingQuestion(): Promise<void> {
+/** Answers whatever is asked until the plant list is the screen in front. */
+async function answerUntilThePlants(): Promise<void> {
   for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
-    if (screen.queryByText(IS_ANYTHING_GROWING_IN_IT) !== null) return;
+    if (screen.queryByText(EVERYTHING_THAT_GROWS_HERE) !== null) return;
+    if (screen.queryByText(TIME_A_WEEK) !== null) {
+      await answerTheTimeBudget();
+      continue;
+    }
     await answerTheQuestion();
   }
-  throw new Error('The flow never asked whether anything is growing in it.');
-}
-
-/** Answers whatever is asked until the read-back offers to confirm it all. */
-async function answerUntilTheReadBack(): Promise<void> {
-  for (let screensPassed = 0; screensPassed < WALK_CEILING; screensPassed += 1) {
-    if (screen.queryByText(THAT_IS_RIGHT) !== null) return;
-    await answerTheQuestion();
-  }
-  throw new Error('The flow never reached the read-back.');
+  throw new Error('The flow never reached the plants.');
 }
 
 /**
@@ -376,6 +406,14 @@ async function finishTheShortlist(picks: number): Promise<void> {
   throw new Error('The flow never offered the control that plants the garden.');
 }
 
+/** Ticks the first crop the shortlist offers, and says how many are now ticked. */
+async function tickTheFirstCrop(): Promise<number> {
+  const [first] = screen.getAllByRole('checkbox');
+  if (first === undefined) throw new Error('The shortlist offered nothing to plant.');
+  await tap(first);
+  return 1;
+}
+
 /** Types a town into the one field this flow has, and asks it to be looked up. */
 async function findTheTown(): Promise<void> {
   await userEvent.type(screen.getByLabelText(TOWN_FIELD_LABEL), 'Minneapolis');
@@ -385,14 +423,26 @@ async function findTheTown(): Promise<void> {
   });
 }
 
+/** Refuses the location, types a town, and comes out on the place that was found. */
+async function refuseAndTypeATown(): Promise<void> {
+  await openTheApp();
+  await press(USE_MY_LOCATION);
+  await waitFor(() => {
+    expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+  });
+  await press(TYPE_A_POSTCODE);
+  await findTheTown();
+}
+
 beforeEach(() => {
   planted = null;
+  presses = 0;
   archive.dark = false;
 });
 
 describe('a gardener who will not hand over their location', () => {
   it('is offered the town, and the town is a screen rather than a promise', async () => {
-    await firstLaunch();
+    await openTheApp();
     await press(USE_MY_LOCATION);
     await waitFor(() => {
       expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
@@ -408,44 +458,30 @@ describe('a gardener who will not hand over their location', () => {
   });
 
   it('gets from first launch to a planted garden without ever giving one', async () => {
-    await firstLaunch();
-    await press(USE_MY_LOCATION);
-    await waitFor(() => {
-      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
-    });
-    await press(TYPE_A_POSTCODE);
-    await findTheTown();
+    await refuseAndTypeATown();
 
     expect(screen.getByText(MINNEAPOLIS.label)).toBeTruthy();
     await press(NEXT);
     await press(OUTDOORS);
-    await answerUntilTheReadBack();
-    await press(THAT_IS_RIGHT);
-    // Step 4 agrees with the bearing the compass is already showing, step 5 is
-    // one press, and step 6 is the drop-down.
+    await answerUntilThePlants();
     await press(NEXT);
-    await answerTheQuestion();
-    await answerTheTimeBudget();
-
-    const [firstCrop] = screen.getAllByRole('checkbox');
-    if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
-    await userEvent.press(firstCrop);
-    await finishTheShortlist(1);
+    const picks = await tickTheFirstCrop();
+    await finishTheShortlist(picks);
 
     await waitFor(() => {
       expect(planted).not.toBeNull();
     });
     const space = planted?.spaces[0];
-    // The week the walk answered step 6 with, which is the one input in the
-    // product that changes how much work a gardener is handed and therefore how
-    // many crops the shortlist two screens later offers. It is asserted because
-    // the step is answerable without touching it: pressing on records the
-    // lowest band, and a walk that quietly fell to it would still plant a
-    // garden and still pass.
+    // The week the walk answered with, which is the one input in the product
+    // that changes how much work a gardener is handed and therefore how many
+    // crops the shortlist two screens later offers. It is asserted because the
+    // step is answerable without touching it: pressing on records the lowest
+    // band, and a walk that quietly fell to it would still plant a garden and
+    // still pass.
     expect(planted?.timeBudget).toBe(WIDEST_WEEK);
     expect(space?.location.label).toBe(MINNEAPOLIS.label);
     expect(space?.location.source).toBe('manual');
-    expect(space?.plantings).toHaveLength(1);
+    expect(space?.plantings).toHaveLength(picks);
     // The sun question's last answer is the vague one, so this walk is also the
     // proof that a gardener who has never watched their bed reaches a planted
     // garden rather than an empty shortlist. The figure the space carries is
@@ -463,85 +499,22 @@ describe('a gardener who will not hand over their location', () => {
     }
   });
 
-  it('reaches the list of what is already in the bed, and stands what it names in it', async () => {
-    // The second half of question six. Nothing in the product asked it until
-    // 29 August 2026, so a gardener describing a bed that already had something
-    // in it had no way to say so and the product planned the bed as empty.
-    //
-    // This is a walk rather than a pure test because the claim is that the
-    // screen can be reached by pressing: the list itself, what it holds and what
-    // a name writes are all in `garden/already-growing.test.ts`.
-    await firstLaunch();
-    await press(USE_MY_LOCATION);
-    await waitFor(() => {
-      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
-    });
-    await press(TYPE_A_POSTCODE);
-    await findTheTown();
-    await press(NEXT);
-    await press(OUTDOORS);
-    await answerUntilTheGrowingQuestion();
-    await press(ALREADY_GROWING_LABEL.yes);
-
-    // Saying yes opens the list in place, over the question rather than after
-    // it, which is the shape the escape route behind the shortlist already
-    // takes.
-    const [firstStanding] = screen.getAllByRole('button', { name: IT_IS_GROWING_HERE });
-    if (firstStanding === undefined) throw new Error('The list offered nothing to name.');
-    await userEvent.press(firstStanding);
-    await press(NEXT);
-
-    await answerUntilTheReadBack();
-    await press(THAT_IS_RIGHT);
-    await press(NEXT);
-    await answerTheQuestion();
-    await answerTheTimeBudget();
-    const [firstCrop] = screen.getAllByRole('checkbox');
-    if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
-    await userEvent.press(firstCrop);
-    await finishTheShortlist(1);
-
-    await waitFor(() => {
-      expect(planted).not.toBeNull();
-    });
-    const plantings = planted?.spaces[0]?.plantings ?? [];
-    // Two plants in one bed: the one that was already standing there and the
-    // one the gardener chose to sow. The gardener is stating a fact about a bed
-    // they are looking at, so the first is `active` and started today.
-    expect(plantings).toHaveLength(2);
-    expect(plantings[0]?.status).toBe('active');
-    expect(plantings[0]?.source).toBe('seedling');
-    expect(plantings[1]?.status).toBe('planned');
-  });
-
   it('plants the count the gardener pressed, and not the one a list could hold', async () => {
-    await firstLaunch();
-    await press(USE_MY_LOCATION);
-    await waitFor(() => {
-      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
-    });
-    await press(TYPE_A_POSTCODE);
-    await findTheTown();
+    await refuseAndTypeATown();
     await press(NEXT);
     await press(OUTDOORS);
 
     // The panel opens on one and every press above it is a press a gardener can
     // make, so seven is reached by pressing rather than by seeding an answer.
-    await answerUntilTheCount();
+    await answerUntil(HOW_MANY);
     for (let standing = COUNT_OPENS_AT; standing < SEVEN_OF_THEM; standing += 1) {
       await press(ONE_MORE);
     }
 
-    await answerUntilTheReadBack();
-    await press(THAT_IS_RIGHT);
+    await answerUntilThePlants();
     await press(NEXT);
-    await answerTheQuestion();
-    await answerTheTimeBudget();
-
-    const [firstCrop] = screen.getAllByRole('checkbox');
-    if (firstCrop === undefined) throw new Error('The shortlist offered nothing to plant.');
-    await userEvent.press(firstCrop);
-    await finishTheShortlist(1);
+    const picks = await tickTheFirstCrop();
+    await finishTheShortlist(picks);
 
     await waitFor(() => {
       expect(planted).not.toBeNull();
@@ -550,87 +523,135 @@ describe('a gardener who will not hand over their location', () => {
   });
 });
 
-describe('the compass, as it lands', () => {
-  it('shows the bearing the card under it names, before anything is pressed', async () => {
-    await firstLaunch();
-    await press(USE_MY_LOCATION);
-    await waitFor(() => {
-      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
-    });
-    await press(TYPE_A_POSTCODE);
-    await findTheTown();
-    await press(NEXT);
-    await press(OUTDOORS);
-    await answerUntilTheReadBack();
-    await press(THAT_IS_RIGHT);
+/**
+ * How many presses stand between a fresh install and the first plant.
+ *
+ * Counted off the real screens by the walk itself rather than written down from
+ * a table, and it is the whole of what the captain's instruction of 5 September
+ * 2026 asked to be made smaller. The twelve are: refuse the location, ask for
+ * the town, look the town up, take the place that was found, say where it
+ * grows, what the container is, how many of them, how deep it is, then the row
+ * that opens the weeks, the band on it, the way off that step, and how much sun.
+ *
+ * Typing the town itself is not one of them, because a town is typed once
+ * whatever else the flow asks.
+ *
+ * **It is the shortest honest walk rather than the only one**, because the
+ * container the walk takes is the last one offered, which outdoors is a grow
+ * bag: a bed is asked for its length and its width as well, so a gardener
+ * describing one makes two presses more. Neither figure is the flow asking a
+ * question it did not ask before, which is what this is here to hold.
+ */
+const PRESSES_TO_THE_PLANTS = 12;
 
-    // `scenario-onboarding.html` draws this screen with south already filled,
-    // over a card reading South facing, and Next commits south. The compass drew
-    // nothing selected until 2026-08-13, so the screen stated two answers.
-    expect(screen.getByText(WHICH_WAY_DOES_IT_FACE)).toBeTruthy();
-    expect(screen.getByText(BEARING_MEANING.south)).toBeTruthy();
-    expect(screen.getByLabelText(BEARING_NAME.south).props['accessibilityState']).toMatchObject({
-      selected: true,
-    });
-    expect(screen.getByLabelText(BEARING_NAME.east).props['accessibilityState']).toMatchObject({
-      selected: false,
-    });
-  });
-
-  // The compass offered three bearings until 29 August 2026, so a gardener with
-  // a north-facing bed had no answer to give and nothing said why. The route
-  // under the compass was not it: "I am not sure" says the gardener does not
-  // know which way the bed faces, and this gardener knows exactly.
-  it('lets a north-facing bed be described, and says what that means for it', async () => {
-    await firstLaunch();
-    await press(USE_MY_LOCATION);
-    await waitFor(() => {
-      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
-    });
-    await press(TYPE_A_POSTCODE);
-    await findTheTown();
-    await press(NEXT);
-    await press(OUTDOORS);
-    await answerUntilTheReadBack();
-    await press(THAT_IS_RIGHT);
-
-    await press(BEARING_NAME.north);
-
-    expect(screen.getByLabelText(BEARING_NAME.north).props['accessibilityState']).toMatchObject({
-      selected: true,
-    });
-    expect(screen.getByLabelText(BEARING_NAME.south).props['accessibilityState']).toMatchObject({
-      selected: false,
-    });
-    expect(screen.getByText(BEARING_MEANING.north)).toBeTruthy();
-  });
-});
-
-describe('the screen before the first question', () => {
-  it('says what stays as you set it, and asks nothing', async () => {
+describe('what setting up asks before it shows a plant', () => {
+  it('asks the captain’s five questions, in the captain’s own order', async () => {
     await openTheApp();
-    expect(screen.getByText(THREE_ANSWERS_I_WILL_HOLD_YOU_TO)).toBeTruthy();
-    expect(screen.getByText(THESE_THREE_STAY)).toBeTruthy();
-    // One control and no answer to give: the whole screen is a statement, so
-    // the only thing on it is the way on to the first real question.
-    expect(screen.getAllByRole('button')).toHaveLength(1);
-  });
-
-  it('leads to the first question, which is where the gardener lives', async () => {
-    await openTheApp();
-    await press(TELL_ME_WHERE_YOU_LIVE);
     expect(screen.getByText(WHERE_DO_YOU_LIVE)).toBeTruthy();
+
+    await press(USE_MY_LOCATION);
+    await waitFor(() => {
+      expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
+    });
+    await press(TYPE_A_POSTCODE);
+    await findTheTown();
+    await press(NEXT);
+
+    expect(screen.getByText(WHERE_IT_GROWS)).toBeTruthy();
+    await press(OUTDOORS);
+
+    expect(screen.getByText(CONTAINERS_TITLE)).toBeTruthy();
+    await answerUntil(HOW_MANY);
+    // The counting panel's own way forward, and then however many sizes this
+    // container was asked for, which is the rest of what "what the containers
+    // you have" takes.
+    await press(NEXT);
+    await answerUntil(TIME_A_WEEK);
+
+    expect(screen.getByText(TIME_A_WEEK)).toBeTruthy();
+    await answerTheTimeBudget();
+
+    expect(screen.getByText(SUN)).toBeTruthy();
+    await answerTheQuestion();
+
+    expect(screen.getByText(EVERYTHING_THAT_GROWS_HERE)).toBeTruthy();
+    expect(presses).toBe(PRESSES_TO_THE_PLANTS);
   });
 
-  it('draws no way back, because there is nowhere behind it', async () => {
-    await openTheApp();
-    expect(screen.queryByLabelText(BACK)).toBeNull();
+  /**
+   * The sixth thing the captain asked for on 5 September 2026, in their own
+   * words: "on the onboarding, you need a step before recommending plants and
+   * allowing the user to select the plants they want".
+   *
+   * So the whole curated set is a step of the flow rather than an overlay
+   * opened from the shortlist, and it stands in front of the shortlist rather
+   * than behind it: the gardener chooses first, and the recommendation is what
+   * they meet afterwards.
+   */
+  it('shows the whole catalogue before it recommends anything', async () => {
+    await refuseAndTypeATown();
+    await press(NEXT);
+    await press(OUTDOORS);
+    await answerUntilThePlants();
+
+    // Every row on it carries the control that takes it, so a crop can be
+    // chosen here and not only on the shortlist behind it.
+    expect(screen.getAllByRole('button', { name: GROW_IT }).length).toBeGreaterThan(0);
+    // Nothing is recommended yet: there are no rows to tick until the step
+    // after this one.
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+
+    await press(NEXT);
+    expect(screen.getByText(shortlistTitle(screen.getAllByRole('checkbox').length))).toBeTruthy();
+  });
+
+  it('lets a crop be taken off the whole catalogue and carries it on', async () => {
+    await refuseAndTypeATown();
+    await press(NEXT);
+    await press(OUTDOORS);
+    await answerUntilThePlants();
+
+    const [first] = screen.getAllByRole('button', { name: GROW_IT });
+    if (first === undefined) throw new Error('The plant list offered nothing to take.');
+    await tap(first);
+    await press(NEXT);
+    await finishTheShortlist(1);
+
+    await waitFor(() => {
+      expect(planted).not.toBeNull();
+    });
+    expect(planted?.spaces[0]?.plantings).toHaveLength(1);
+  });
+
+  /**
+   * The shortlist is a narrowing, so it still carries the way through to the
+   * whole curated set: "A shortlist that cannot be escaped is a decision in
+   * disguise", which `voice-rules.html` states as a rule of the product.
+   *
+   * What changed on 5 September 2026 is where that way through goes. The set
+   * was drawn over the top of the shortlist until then; it is the step in front
+   * of it now, so the way through is the way back.
+   */
+  it('still lets the shortlist reach everything, which is now the step behind it', async () => {
+    await refuseAndTypeATown();
+    await press(NEXT);
+    await press(OUTDOORS);
+    await answerUntilThePlants();
+    await press(NEXT);
+
+    await press(SEE_EVERYTHING_ELSE);
+    expect(screen.getByText(EVERYTHING_THAT_GROWS_HERE)).toBeTruthy();
   });
 });
 
 describe('the first screen of all', () => {
+  it('draws no way back, because there is nowhere behind it', async () => {
+    await openTheApp();
+    expect(screen.queryByLabelText(BACK)).toBeNull();
+  });
+
   it('draws one the moment there is somewhere to go back to', async () => {
-    await firstLaunch();
+    await openTheApp();
     await press(USE_MY_LOCATION);
     await waitFor(() => {
       expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();
@@ -643,7 +664,7 @@ describe('the first screen of all', () => {
 describe('a gardener setting up while the climate archive is dark', () => {
   it('is told, on the card the states card gives a failure, and keeps what they typed', async () => {
     archive.dark = true;
-    await firstLaunch();
+    await openTheApp();
     await press(USE_MY_LOCATION);
     await waitFor(() => {
       expect(screen.getByText(LOCATION_REFUSED)).toBeTruthy();

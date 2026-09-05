@@ -117,7 +117,7 @@ import { useSetup } from './garden/use-setup';
 import { signOutWithinTheBudget } from './google-auth';
 import { useNavigationRail } from './layout/use-width';
 import { carriedFrom } from './onboarding/carry-over';
-import { lengthIn } from './onboarding/read-back';
+import { lengthIn } from './onboarding/bands';
 import { readBuildIdentity } from './read-build-identity';
 import type { Removal } from './removal/ask';
 import { useRemoval } from './removal/use-removal';

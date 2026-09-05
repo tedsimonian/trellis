@@ -88,51 +88,6 @@ export function figureOf(band: Band): number {
 }
 
 /**
- * The same figure, in the unit the band itself is stated in.
- *
- * A bed is two metres long and its soil is twenty-five centimetres deep, and
- * both sentences are read off the same two tables: the length bands are stated
- * in metres and the depth bands in centimetres, because that is the unit each
- * question is answered in. Converting everything to centimetres to state it
- * back would read "150 cm by 100 cm", which is arithmetically the same and is
- * not what anybody says.
- *
- * `figureOf` stays the centimetre answer, because an area and a volume are
- * computed in one unit and stated in another.
- *
- * @param band - The band the gardener picked.
- * @returns Its figure and the band's own unit, ready for `formatMeasurement`.
- */
-export function figureMeasurementOf(band: Band): Measurement {
-  const end = band.from ?? band.to;
-  if (end === null) throw new Error('A band with neither end.');
-  const low = band.from?.value ?? null;
-  const high = band.to?.value ?? null;
-  const value =
-    low !== null && high !== null ? (low + high) / BAND_MIDPOINT_DIVISOR : (low ?? high ?? 0);
-  return { value, unit: end.unit };
-}
-
-/**
- * Which end a band is open at, or null where it is closed at both.
- *
- * The read-back reads this rather than the two ends itself, because an open band
- * is the one case where the figure the product plans with is not what the
- * gardener answered: "Deeper than 24 in" is planned as 24 in, and stating that
- * back as a flat 24 in tells somebody with a thirty-inch bed their soil is two
- * feet deep.
- *
- * @param band - The band the gardener picked.
- * @returns `low` where it has no floor, `high` where it has no ceiling, null
- *          where it has both.
- */
-export function openEndOf(band: Band): 'low' | 'high' | null {
-  if (band.from === null) return 'low';
-  if (band.to === null) return 'high';
-  return null;
-}
-
-/**
  * What the band says, in the gardener's own units.
  *
  * @param band - The band.
@@ -293,16 +248,18 @@ const SIZE_DECIMALS = 1;
 /**
  * A stored figure in centimetres, stated in the unit its own question is asked in.
  *
- * Not `figureMeasurementOf`, and the difference matters: that answers the band's
- * own middle, which is what the product plans with, and this answers the figure
- * the record really holds. A container's own row states the band, because
- * pressing it re-asks the band question; the list above it states the size, and
- * a size restated through a band would report a bed the record holds as 35 cm
- * deep as being 45 cm deep.
+ * Not `figureOf`, and the difference matters: that answers the band's own
+ * middle, which is what the product plans with, and this answers the figure the
+ * record really holds. A container's own row states the band, because pressing
+ * it re-asks the band question; the list above it states the size, and a size
+ * restated through a band would report a bed the record holds as 35 cm deep as
+ * being 45 cm deep.
  *
  * The unit is the band's rather than the centimetres the column keeps, so a bed
- * a metre and a half long reads `1.5 m` and never `150 cm`. That is the same
- * rule `figureMeasurementOf` keeps and for the same reason.
+ * a metre and a half long reads `1.5 m` and never `150 cm`. Setting up's own
+ * read-back stated the planning figure in that same unit until the captain's
+ * playtest of 5 September 2026, and the pair of readings that did it went out of
+ * this file with it.
  *
  * @param band - The band the figure falls in, which names the unit.
  * @param cm - The stored figure, in centimetres.
@@ -348,32 +305,24 @@ export function bandHolding(bands: readonly Band[], cm: number): Band {
   return band;
 }
 
-/** Square centimetres in a square metre, for stating a growing area. */
-const SQUARE_CM_PER_SQUARE_M = 10_000;
-
-/** Square centimetres in a square yard, which is 36 inches squared. */
-const SQUARE_CM_PER_SQUARE_YARD = (MM_PER_INCH * INCHES_PER_FOOT * 3) ** 2 / MM_PER_CM ** 2;
-
-/** How many decimals a growing area is stated to. One, because the bands are coarse. */
-const AREA_DECIMALS = 1;
+/** How deep a bed is stated in, which is the unit the schema holds. */
+const CENTIMETRES = 'cm' as const;
 
 /**
- * The growing area of one container, in the gardener's own unit of area.
+ * A length in centimetres, in the gardener's own units.
  *
- * Computed and never asked, which is the card's own note against this figure.
- * The unit is the one `areaUnitName` names, so the square yard is imperial's
- * answer and the square metre is metric's, exactly as `formatWaterOverArea`
- * already reasons: those are the two areas a bed is thought of in.
+ * Here rather than beside the sentence that reads it, because six modules
+ * outside setting up write a curated figure this way and the read-back that
+ * used to hold it is gone: `formatMeasurement` is the one place a number and a
+ * unit are joined, and this is the one place that call is made about a
+ * centimetre.
  *
- * @param lengthCm - The length figure, in centimetres.
- * @param widthCm - The width figure, in centimetres.
+ * @param centimetres - The figure, as the schema and the catalogue hold it.
  * @param units - The gardener's two settings.
- * @returns The area as a bare number, for the sentence that names its unit.
+ * @returns The length, with its unit.
  */
-export function growingArea(lengthCm: number, widthCm: number, units: UnitPreferences): string {
-  const squareCentimetres = lengthCm * widthCm;
-  const per = units.length === 'imperial' ? SQUARE_CM_PER_SQUARE_YARD : SQUARE_CM_PER_SQUARE_M;
-  return (squareCentimetres / per).toFixed(AREA_DECIMALS);
+export function lengthIn(centimetres: number, units: UnitPreferences): string {
+  return formatMeasurement({ value: centimetres, unit: CENTIMETRES }, units);
 }
 
 /**

@@ -9,23 +9,22 @@ import {
   ANYTHING_TALL_BESIDE_IT,
   ANYTHING_TALL_BODY,
   BESIDE_LABEL,
+  CONTAINER_CHOICE_LABEL,
+  CONTAINERS_TITLE,
+  HOW_MANY,
   IF_IT_NEEDS_FILLING,
   IF_SOMETHING_IS_GROWING,
   IS_ANYTHING_GROWING_IN_IT,
   IS_THERE_SOIL_IN_IT_ALREADY,
-  CONTAINER_CHOICE_LABEL,
-  HOW_DEEP_IS_THE_SOIL,
-  HOW_LONG_IS_EACH,
-  HOW_MANY_OF_THEM,
-  HOW_MUCH_SUN_DOES_IT_GET,
-  HOW_WIDE_IS_EACH,
+  LENGTH,
   NEAR_ENOUGH_IS_FINE,
   NEAR_ENOUGH_ON_A_BRIGHT_DAY,
-  PICK_THE_ONE_THAT_FITS,
   SHADED_FROM_OUTSIDE,
   SHADED_FROM_OUTSIDE_BODY,
+  SOIL_DEPTH,
+  SUN,
   SUN_HOURS_LABEL,
-  WHAT_WILL_YOU_PLANT_IN,
+  WIDTH,
 } from './copy';
 import {
   ABOVE_ANSWERS,
@@ -37,12 +36,17 @@ import {
 } from './answers';
 
 /**
- * Step 3, as a table rather than as sixteen screens.
+ * Every question that describes a container, as a table rather than as screens.
+ *
+ * Two lists come out of it and they are one wording. `questionsFor` is the whole
+ * of what can be asked about a bed and what is around it, and the Garden tab
+ * reopens every one of those ten from the bed's own settings.
+ * `onboardingQuestionsFor` is the narrower one setting up walks, which is the
+ * container and its size and nothing else; see that function for why each of the
+ * others left the flow.
  *
  * `scenario-four-questions.html` drew four and stated the count as a contract:
- * "Four questions, and never a fifth." It has been overruled twice, and both
- * times for the same reason, which is that the product was holding a figure it
- * had never asked anybody for.
+ * "Four questions, and never a fifth." It has been overruled three times.
  *
  * **The captain overruled it on 24 August 2026** for question six, because
  * whether the container already holds its fill is neither computable nor
@@ -53,26 +57,24 @@ import {
  * much sun the bed gets. Every space was written `ASSUMED_SUN_HOURS` and the
  * facing screen printed a promise to correct that as things grew; nothing
  * anywhere could, and the shortlist narrowed every garden in the product
- * against the same six hours. So setting up a space asks six questions, and a
- * gardener under cover is asked five of them.
+ * against the same six hours.
  *
- * One of the six takes more than one screen, and the kicker holds still across
- * them, so a question and a screen are different things and this file names
- * both.
+ * **The captain overruled it in the other direction on 5 September 2026**, after
+ * playing the app: "it is way too many questions and too many words and too much
+ * information in general". So setting up asks one of these questions and the
+ * rest of them are the Garden tab's.
  *
- * Which screens step 3 has depends on two earlier answers, which is why it is a
- * function rather than a constant. A greenhouse drops question five, because
- * the card says a greenhouse is by definition covered. A container that is not
- * a bed drops length and width, because the card says "a container asks only
- * for its depth". A navigator cannot hold a route list that changes shape, so
- * the flow holds one route and an index into this list.
+ * A question and a screen are different things and this file names both: one
+ * question takes more than one screen where the container is a bed, and the
+ * ordinal is the question's own identity, so the two cards can name it in their
+ * own prose and `QUESTION_LABEL` can hold one word for it wherever it is asked.
  *
- * **The total is what will actually be asked.** A greenhouse reads "1 of 5",
- * not "1 of 6". The card numbers the questions by identity so its own prose can
- * name them, and a count that promised six and stopped at five would break the
- * same promise the seven-step bar exists to keep. The ordinals a place under
- * cover carries are therefore one, two, three, four and six, and `askedNumber`
- * is what turns that into a rank of one through five.
+ * Which screens a branch has depends on two earlier answers, which is why it is
+ * a function rather than a constant. A greenhouse drops question five, because
+ * the card says a greenhouse is by definition covered. A container that is not a
+ * bed drops length and width, because the card says "a container asks only for
+ * its depth". A navigator cannot hold a route list that changes shape, so the
+ * flow holds one route and an index into this list.
  *
  * Nothing here draws anything, and nothing here writes a sentence. Every title
  * and every label comes out of `copy.ts`.
@@ -287,10 +289,10 @@ const SUN_OPTIONS: readonly ChoiceOption[] = SUN_HOURS_ANSWERS.map((value) => ({
  * aspirational while the hours were a constant and is true now that they are an
  * answer.
  */
-const SUN_QUESTION: Question = {
+export const SUN_QUESTION: Question = {
   id: 'sunHours',
   question: 3,
-  title: HOW_MUCH_SUN_DOES_IT_GET,
+  title: SUN,
   body: NEAR_ENOUGH_ON_A_BRIGHT_DAY,
   answered: { kind: 'choice', options: SUN_OPTIONS },
 };
@@ -312,8 +314,8 @@ function containerQuestion(exposure: Exposure): Question {
   return {
     id: 'containerKind',
     question: 1,
-    title: WHAT_WILL_YOU_PLANT_IN,
-    body: PICK_THE_ONE_THAT_FITS,
+    title: CONTAINERS_TITLE,
+    body: null,
     answered: {
       kind: 'choice',
       options: CONTAINERS_BY_EXPOSURE[exposure].map((value) => ({
@@ -329,7 +331,7 @@ function sizeQuestions(kind: ContainerKind): readonly Question[] {
   const depth: Question = {
     id: 'depthBandId',
     question: 2,
-    title: HOW_DEEP_IS_THE_SOIL,
+    title: SOIL_DEPTH,
     body: NEAR_ENOUGH_IS_FINE,
     answered: { kind: 'band', dimension: 'depth' },
   };
@@ -338,14 +340,14 @@ function sizeQuestions(kind: ContainerKind): readonly Question[] {
     {
       id: 'lengthBandId',
       question: 2,
-      title: HOW_LONG_IS_EACH,
+      title: LENGTH,
       body: NEAR_ENOUGH_IS_FINE,
       answered: { kind: 'band', dimension: 'length' },
     },
     {
       id: 'widthBandId',
       question: 2,
-      title: HOW_WIDE_IS_EACH,
+      title: WIDTH,
       body: NEAR_ENOUGH_IS_FINE,
       answered: { kind: 'band', dimension: 'width' },
     },
@@ -386,7 +388,7 @@ export function questionsFor(
     {
       id: 'count',
       question: 1,
-      title: HOW_MANY_OF_THEM,
+      title: HOW_MANY,
       body: null,
       answered: { kind: 'count' },
     },
@@ -415,6 +417,63 @@ export function questionsFor(
 }
 
 /**
+ * The screens setting up shows for one question, which is the container alone.
+ *
+ * Setting up asks five things and this is the third of them, in the captain's
+ * own words of 5 September 2026: "what the containers you have". So it is the
+ * opening pair and the size of one container, and nothing else. Every other
+ * screen `questionsFor` builds is asked somewhere the gardener chose to go: the
+ * sun is its own step of the flow, and what is beside the bed, what is over it,
+ * whether it already holds its fill and what is already growing in it are all
+ * reached from the bed's own settings.
+ *
+ * It is a narrowing of `questionsFor` rather than a second table, so the two
+ * cannot come to word one question differently. `questionsFor` is untouched,
+ * because the Garden tab reopens every one of the ten it builds.
+ *
+ * @param exposure - Where the gardener said they would grow.
+ * @param containerKind - What they said they would plant in, or null before they have.
+ * @returns The screens, in the order they are asked.
+ */
+export function onboardingQuestionsFor(
+  exposure: Exposure,
+  containerKind: ContainerKind | null,
+): readonly SettingUpQuestion[] {
+  return questionsFor(exposure, containerKind).filter(askedWhileSettingUp);
+}
+
+/** The answers setting up collects on its container step, and no others. */
+const ASKED_WHILE_SETTING_UP = [
+  'containerKind',
+  'count',
+  'lengthBandId',
+  'widthBandId',
+  'depthBandId',
+] as const satisfies readonly QuestionId[];
+
+/** One of the five, which is the whole of what setting up can ask here. */
+export type SettingUpQuestionId = (typeof ASKED_WHILE_SETTING_UP)[number];
+
+/**
+ * A question narrowed to the ones setting up asks.
+ *
+ * The narrowing is what lets a screen read the standing answer straight off
+ * `OnboardingAnswers`: every one of these five is a field on that record, and
+ * the five that left the flow are not.
+ */
+export type SettingUpQuestion = Question & { readonly id: SettingUpQuestionId };
+
+/**
+ * Whether a question is one of the five, as a guard so the filter narrows.
+ *
+ * @param question - Any question about a container.
+ * @returns True where setting up asks it.
+ */
+function askedWhileSettingUp(question: Question): question is SettingUpQuestion {
+  return (ASKED_WHILE_SETTING_UP as readonly QuestionId[]).includes(question.id);
+}
+
+/**
  * The question a flow standing at this cursor is asking, or null where the
  * answers cannot say yet.
  *
@@ -427,9 +486,9 @@ export function questionsFor(
  * @param index - Which of step 3's screens the flow stands on, counting from nought.
  * @returns The question, or null.
  */
-export function questionAt(answers: OnboardingAnswers, index: number): Question | null {
+export function questionAt(answers: OnboardingAnswers, index: number): SettingUpQuestion | null {
   if (answers.exposure === null) return null;
-  return questionsFor(answers.exposure, answers.containerKind)[index] ?? null;
+  return onboardingQuestionsFor(answers.exposure, answers.containerKind)[index] ?? null;
 }
 
 /**
@@ -478,22 +537,6 @@ export function countWithin(count: number, containersLeft: number | null): numbe
  */
 export function countIsCapped(count: number, containersLeft: number | null): boolean {
   return containersLeft !== null && count >= containersLeft;
-}
-
-/** How many questions a place in the open sky is asked. */
-const QUESTIONS_OUTDOORS = 6;
-
-/** How many a place under cover is asked, which is one fewer. */
-const QUESTIONS_UNDER_COVER = QUESTIONS_OUTDOORS - 1;
-
-/**
- * How many questions this branch asks, which is what the kicker counts to.
- *
- * @param exposure - Where the gardener said they would grow.
- * @returns Six outdoors, five under cover.
- */
-export function totalQuestions(exposure: Exposure): number {
-  return isUnderCover(exposure) ? QUESTIONS_UNDER_COVER : QUESTIONS_OUTDOORS;
 }
 
 /**
