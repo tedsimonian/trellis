@@ -1,112 +1,40 @@
-picture sha256:bac311bb55727815f42e5293d9b119ec69376825cb9349c085c9beefe0874f2a
+picture sha256:0c4d607eafd41cadeb9848f958ce12ec7e0507a2f424714d20ecc1901d7bdc18
 
 Twelve beds
-Outdoors · south · 7 h sun
+Outdoors · south · 6 h sun
+What is growing here
+Radish 6
 Bed 1
+Basil 6
 Bed 2
+Cherry tomato 6
 Bed 3
+Radish 6
 Bed 4
+Basil 6
 Bed 5
+Cherry tomato 6
 Bed 6
+Radish 6
 Bed 7
+Basil 6
 Bed 8
+Cherry tomato 6
 Bed 9
+Radish 6
 Bed 10
+Basil 6
 Bed 11
+Cherry tomato 6
 Bed 12
-Radish 6
-Basil 6
-Cherry tomato 6
-Radish 6
-Basil 6
-Cherry tomato 6
-Radish 6
-Basil 6
-Cherry tomato 6
-Radish 6
-Basil 6
-Cherry tomato 6
 Add a plant
-What each one needs to grow in
-Radish
-Open ground or a raised bed, at least 4 in deep, holding 0.5 gallons.
-Not said
-Why a raised bed that size?
-Basil
-Open ground or a raised bed, at least 4 in deep.
-Not said
-Why a raised bed that size?
-Cherry tomato
-Open ground or a raised bed, at least 12 in deep, holding 5 gallons.
-Not said
-Why a raised bed that size?
-Radish
-Open ground or a raised bed, at least 4 in deep, holding 0.5 gallons.
-Not said
-Why a raised bed that size?
-Basil
-Open ground or a raised bed, at least 4 in deep.
-Not said
-Why a raised bed that size?
-Cherry tomato
-Open ground or a raised bed, at least 12 in deep, holding 5 gallons.
-Not said
-Why a raised bed that size?
-Radish
-Open ground or a raised bed, at least 4 in deep, holding 0.5 gallons.
-Not said
-Why a raised bed that size?
-Basil
-Open ground or a raised bed, at least 4 in deep.
-Not said
-Why a raised bed that size?
-Cherry tomato
-Open ground or a raised bed, at least 12 in deep, holding 5 gallons.
-Not said
-Why a raised bed that size?
-Radish
-Open ground or a raised bed, at least 4 in deep, holding 0.5 gallons.
-Not said
-Why a raised bed that size?
-Basil
-Open ground or a raised bed, at least 4 in deep.
-Not said
-Why a raised bed that size?
-Cherry tomato
-Open ground or a raised bed, at least 12 in deep, holding 5 gallons.
-Not said
-Why a raised bed that size?
-Put the 12 I need on the list
-You can mark them off as you get hold of them.
+Let's go to setup
+Setting this bed up is not finished.
 This space
 12 beds
 Twelve beds
 What you call this space
-Bed 1
-What you call this bed
-Bed 2
-What you call this bed
-Bed 3
-What you call this bed
-Bed 4
-What you call this bed
-Bed 5
-What you call this bed
-Bed 6
-What you call this bed
-Bed 7
-What you call this bed
-Bed 8
-What you call this bed
-Bed 9
-What you call this bed
-Bed 10
-What you call this bed
-Bed 11
-What you call this bed
-Bed 12
-What you call this bed
-Outdoors · south · 7 h sun
+Outdoors · south · 6 h sun
 What I plan this bed against
 Add a space
 Tasks

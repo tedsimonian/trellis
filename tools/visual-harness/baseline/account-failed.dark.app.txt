@@ -1,14 +1,14 @@
-picture sha256:e3354abdb2ba248d3c90bd799af8f193210fdc99035773b5d683e05669fb7834
+picture sha256:9b2e0ba644bd902ce19ff2b3fcf19bd7906c01debbc8d327b66a6d45a4a8b6f7
 
 Account
 Signed in as
 harness@trellis.invalid
 You signed in with Google.
-This build
-Build 0
-From commit 0000000
-Notices
-The fonts, code and data behind the app
+This version
+0.0.0
+Weather data
+Open-Meteo
+open-meteo.com, under CC BY 4.0
 Delete my account
 Everything goes, and none of it comes back
 I could not sign you out.

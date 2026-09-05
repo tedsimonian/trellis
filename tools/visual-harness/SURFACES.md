@@ -277,8 +277,6 @@ Nothing here is missing because it was hard.
 `lock` is a surface the app does not have.
 When it lands, it gets a row in `APP_SURFACES` naming the controls that reach it, and it is judged from the first baseline that holds it.
 
-**`garden-plant` and `garden-setup` have no frozen picture at all and are owed their first pair**, as of 4 September 2026, when the four files frozen under `garden-count`, which is what `garden-plant` was called before a plant opened for more, and the four frozen under `garden-allotment-quiets`, which went with the folded panel, were deleted as pictures of stems this catalogue no longer holds, so both of these two report as a `missing` pair until a capture pass takes them.
-
 **Two surfaces are photographed scrolled, and `scrolledTo` on the surface is what asks for it.**
 It happens after the resize to the phone's width, because a box scrolled at one width is not scrolled to the same place at another.
 `foot` is the foot of every scrolling box and `{ headOf }` names the sentence the picture starts at, so a subject the design system puts last and a subject it puts in the middle are both reachable and neither is guessed at.

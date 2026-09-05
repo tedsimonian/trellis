@@ -1,23 +1,9 @@
-picture sha256:af2163b90d07f1021a4898532472cbb1de79ed3ed264d38f81f6d25fa90df22a
+picture sha256:15c432c5ae1668c1b2ea620e9da99c56a43fcb47153dd639a9d4144950ada9f9
 
 How often should I write to you?
 This is the message that arrives each morning. It does not change what I ask you to do.
 One message a day
 Frost warnings only
 A frost warning comes either way. It is the one thing that will not wait until the morning.
-When it arrives
-Anything from 7:00 to 20:00. I stay quiet overnight.
 7:00
-8:00
-9:00
-10:00
-11:00
-12:00
-13:00
-14:00
-15:00
-16:00
-17:00
-18:00
-19:00
-20:00
+When it arrives

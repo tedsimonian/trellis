@@ -1,4 +1,4 @@
-picture sha256:f01a1ddbcc2da4906bfff0424d3995d12538042c8b7ab63e060a170775202255
+picture sha256:50c5804ffff9d7a0efbd95d2f44f6db688a0b34b9f9907696e1c812fc52151fc
 
 How often should I write to you?
 This is the message that arrives each morning. It does not change what I ask you to do.
@@ -8,19 +8,5 @@ Open your phone settings
 One message a day
 Frost warnings only
 Once notifications are on, a frost warning comes either way. It is the one thing that will not wait until the morning.
-When it arrives
-Anything from 7:00 to 20:00. I stay quiet overnight.
 7:00
-8:00
-9:00
-10:00
-11:00
-12:00
-13:00
-14:00
-15:00
-16:00
-17:00
-18:00
-19:00
-20:00
+When it arrives
