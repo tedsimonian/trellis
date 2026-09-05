@@ -12,9 +12,24 @@ import {
 } from './copy';
 
 describe('the line under the diary’s title', () => {
-  it('says the book covers the whole garden, every week of the season', () => {
-    expect(seasonProgressLine(1)).toBe('Your first week. Everything, everywhere.');
-    expect(seasonProgressLine(7)).toBe('7 weeks in. Everything, everywhere.');
+  it('says how much growing is left, in the sheet’s own words', () => {
+    expect(seasonProgressLine(7)).toBe('One more growing week.');
+    expect(seasonProgressLine(49)).toBe('Seven more growing weeks.');
+    expect(seasonProgressLine(84)).toBe('12 more growing weeks.');
+  });
+
+  it('counts the last part-week in days rather than rounding it either way', () => {
+    // Rounding up gave a garden with one growing day left a whole week of them,
+    // and flooring on its own would tell a gardener with six growing days that
+    // the season was over. Both are the same fault, so the days under a week are
+    // a rung of their own and the week itself is floored.
+    expect(seasonProgressLine(13)).toBe('One more growing week.');
+    expect(seasonProgressLine(6)).toBe('Six more growing days.');
+    expect(seasonProgressLine(1)).toBe('One more growing day.');
+  });
+
+  it('says the season is over rather than counting nought days of it', () => {
+    expect(seasonProgressLine(0)).toBe('The growing season is over.');
   });
 });
 

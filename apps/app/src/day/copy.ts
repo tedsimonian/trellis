@@ -969,9 +969,9 @@ export const ONCE_THE_TRUE_LEAVES_OPEN = 'once the first true leaves open';
 /**
  * What the disclosure over the weather reasoning says closed.
  *
- * What it says open is `HIDE_THE_REASON` in `garden/copy.ts`, which every
- * disclosure holding a reason shares. Import it rather than writing the words
- * again here.
+ * What it says open is `HIDE_THE_REASON` in `garden/copy.ts`, and this is now
+ * the one disclosure left holding a reason; that file says why the words stay
+ * there. Import them rather than writing them again here.
  */
 export const WHY_NOW = 'Why now?';
 

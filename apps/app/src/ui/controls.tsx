@@ -885,23 +885,35 @@ export function CountedLine({
  * opens nothing must not tell a screen reader it is collapsed, because the
  * gardener would then be listening for something that is never going to appear.
  *
+ * `name` is what a screen reader says in place of the label, and it is for the
+ * one case the label cannot answer on its own: a list drawing this control once
+ * per row states the same words on every one of them, so a gardener listening
+ * to the list hears the same button repeated and nothing saying which row it
+ * belongs to. A screen naming a control once needs none of it, and leaving it
+ * out keeps the label the name.
+ *
  * @param props.label - What the next press does, in the gardener's own words.
  * @param props.onPress - What pressing it does.
  * @param props.expanded - Whether the region it opens is showing, for a screen
  *        reader. Left out where the control opens nothing.
+ * @param props.name - What a screen reader says in place of the label. Left out
+ *        where the label already says which thing the control belongs to.
  */
 export function DisclosureButton({
   label,
   onPress,
   expanded,
+  name,
 }: {
   readonly label: string;
   readonly onPress: () => void;
   readonly expanded?: boolean;
+  readonly name?: string;
 }): React.JSX.Element {
   const styles = useThemed(THEMES);
   return (
     <Pressable
+      accessibilityLabel={name}
       accessibilityRole="button"
       accessibilityState={expanded === undefined ? undefined : { expanded }}
       onPress={onPress}

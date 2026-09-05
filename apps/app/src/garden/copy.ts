@@ -673,45 +673,49 @@ export const HAVE_IT = 'Have it';
 export const NEED_IT = 'Need it';
 export const NOT_SAID = 'Not said';
 
-/** The four blocks behind the disclosure, always all four and always in this order. */
+/** The three blocks behind the disclosure, always all three and always in this order. */
 export const MATERIAL = 'Material';
 export const FILL = 'Fill';
 export const SPACING = 'Spacing';
-export const WHY = 'Why';
 
 /**
- * What the disclosure says closed, where the container has a name.
+ * What the disclosure says closed, which is what it opens.
  *
- * A disclosure label is a question or the word hide, and the system draws the
- * question naming the thing: "Why a pot that size?", "Why a tray that size?".
- * The name carries its own article, so the sentence is built around it rather
- * than in front of it.
+ * **It states rather than asks, and it named a fourth block until the captain's
+ * playtest of 5 September 2026.** It read `Why a pot that size?`, and behind it
+ * sat the publishers and page numbers the figures were curated from. The
+ * captain's instruction was that the why is unnecessary and that all the
+ * gardener cares about is facts, so the block went and the question went with
+ * it: a control cannot go on asking a question the screen behind it no longer
+ * answers. What is left behind the control is what the plant needs, so that is
+ * what the control names.
  *
- * @param containerName - The kind of container this plant is in, in the
- *        gardener's words.
- * @returns The question.
+ * The words are the list's own heading read one card down, which is the design
+ * system's `What each one needs to grow in` narrowed to the one plant the card
+ * is about.
  */
-export function showTheReasonLabel(containerName: string): string {
-  return `Why ${containerName} that size?`;
-}
+export const SHOW_WHAT_IT_NEEDS = 'What it needs';
 
 /**
- * The same question where the container has no size to ask about.
+ * What the same control says open.
  *
- * Open ground is the one kind that is not a container, so the question stays
- * general rather than reading as a sentence about a thing nobody owns.
+ * One word, because the control is already under the plant it belongs to and
+ * every other word would be the card repeating itself. It is the word the
+ * design system allows a disclosure in place of its label, said on its own
+ * rather than closing a phrase about a reason there no longer is.
  */
-export const SHOW_THE_REASON = 'Why that size?';
+export const HIDE_WHAT_IT_NEEDS = 'Hide';
 
 /**
- * What it says open. The one word the system allows a disclosure instead of a
- * question.
+ * What it says open on the task detail's own disclosure.
  *
- * The one sentence in this file the Garden tab does not own alone. The controls
- * card pairs it with whatever question the surface asked, so the task detail's
- * weather disclosure says it too, and a second copy of the words in
- * `day/copy.ts` is how the two surfaces drift apart. A disclosure holding a
- * method says its own sentence instead, from the task engine's templates.
+ * The controls card pairs this with whatever question the surface asked, and
+ * one surface still asks one: the task detail's `Why now?`, which is a fact
+ * about tonight's weather rather than a reason the product wrote about itself.
+ * The container spec card said it too until 5 September 2026 and now states
+ * what it opens instead; see `SHOW_WHAT_IT_NEEDS` above. It stays in this file
+ * rather than moving to `day/copy.ts` with its one remaining reader, because
+ * moving it is a change to a surface this branch does not own.
  */
 export const HIDE_THE_REASON = 'Hide the reason';
 
@@ -719,12 +723,15 @@ export const HIDE_THE_REASON = 'Hide the reason';
  * A block with nothing behind it says so rather than being left out.
  *
  * A missing block reads as a card that failed to load, and the honest statement
- * is that nobody has curated the figure yet. Where the record is unsure, the
- * card is unsure with it: hiding the weakest figure on the screen would make it
- * look like the strongest.
+ * is that the figure is not known. Where the record is unsure, the card is
+ * unsure with it: hiding the weakest figure on the screen would make it look
+ * like the strongest.
+ *
+ * **It said which sources had been consulted until 5 September 2026**, which
+ * told a gardener about the product's own curation rather than about their
+ * plant. What they can act on is that the figure is not there.
  */
-export const NOTHING_CURATED =
-  'No source consulted for this crop publishes it, so it is not stated.';
+export const NOTHING_CURATED = 'Not known for this crop.';
 
 /**
  * The control at the foot of the list, which counts rather than saying continue.

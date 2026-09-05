@@ -170,11 +170,13 @@ describe('the month strip', () => {
     expect(styleOf(chipOf('Jul'))['backgroundColor']).toBeUndefined();
   });
 
-  it('says which week of the growing season it is, not how long the plan has run', async () => {
-    // 12 August 2027 is 113 days past the seeded cell's 21 April median frost,
-    // and the plan behind it opened in the August before. Counting the plan is
-    // what read `54 weeks in` here until 25 August 2026.
+  it('says how much growing is left, not how long the plan has run', async () => {
+    // 12 August 2027 is 63 days short of the seeded cell's 14 October median
+    // first autumn frost, which is nine whole weeks, and the plan behind it
+    // opened in the August before. Counting the plan is what read `54 weeks in`
+    // here until 25 August 2026, and counting a week of the season at all is
+    // what the captain's playtest of 5 September 2026 took off both surfaces.
     await drawOn(seasonOfDays(['2026-08-18', '2027-08-12']), '2027-08-12');
-    expect(screen.getByText('17 weeks in. Everything, everywhere.')).toBeTruthy();
+    expect(screen.getByText('Nine more growing weeks.')).toBeTruthy();
   });
 });

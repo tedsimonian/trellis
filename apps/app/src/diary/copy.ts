@@ -1,4 +1,6 @@
 import { dayAndShortMonth } from '../day/calendar';
+import { capitalised } from '../day/copy';
+import { growingLeft } from '../season/copy';
 
 /**
  * Every sentence the diary writes, in one file.
@@ -27,33 +29,29 @@ import { dayAndShortMonth } from '../day/calendar';
 export const DIARY_TITLE = 'The diary';
 
 /**
- * The line under it, which is the whole argument for the screen in four words.
+ * How much growing the garden has left, under the title.
  *
- * One book for the whole garden. Entries are filed by date and never by bed or
- * pot, so a plant that moves from a sill to a porch to a bed over one season
- * still tells one story instead of breaking into three.
- */
-const EVERYWHERE = 'Everything, everywhere.';
-
-/**
- * How far into the season the gardener is, and what the book covers.
+ * **The sheet's own phrase, read from `season/copy.ts` rather than written a
+ * second time.** The book and the season sheet are one lane drawn in two
+ * directions, so they say the same thing about a morning in the same words; the
+ * only difference here is that this one opens a sentence and so takes a capital
+ * and a stop.
  *
- * **The figure is `seasonPosition`'s and the sentence is unchanged.** The week it
- * states is now the week of the growing season, counted off the climate cell's
- * own frost bands, which is the same pair of numbers the season sheet's `week 17
- * of 26` comes off. It was whole weeks since the plan's first day until 25 August
- * 2026, so a gardener returning a year on read `49 weeks in` here on the morning
- * the sheet told them they were in week 1 of 26.
+ * **It said `Seven weeks in. Everything, everywhere.` until the captain's
+ * playtest of 5 September 2026**, and both halves went for the same reason. The
+ * count was a position stated against a length nothing on the screen named, and
+ * `week 24 of 31` on the sheet beside it was the captain's own example of a
+ * figure that tells a gardener nothing. The second sentence was the product
+ * describing how it files rather than saying anything about the garden: one
+ * book for the whole garden is still the rule the lane is built on, and it is a
+ * property of the book that a gardener reads off the entries rather than a
+ * claim the book has to make about itself.
  *
- * Only the number moved. `N weeks in` is the design system's own line and the
- * ordinal idiom it uses matches the sheet's `week N`: the second week of a season
- * has always read `2 weeks in` here.
- *
- * @param week - Which week of the growing season today falls in, counting from one.
+ * @param daysLeft - Days of growing still ahead, from `seasonPosition`.
  * @returns The line under the title.
  */
-export function seasonProgressLine(week: number): string {
-  return week <= 1 ? `Your first week. ${EVERYWHERE}` : `${week} weeks in. ${EVERYWHERE}`;
+export function seasonProgressLine(daysLeft: number): string {
+  return `${capitalised(growingLeft(daysLeft))}.`;
 }
 
 /**

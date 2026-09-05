@@ -5,11 +5,12 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import {
   HAVE_IT,
-  HIDE_THE_REASON,
+  HIDE_WHAT_IT_NEEDS,
   MARK_THEM_OFF,
   NEED_IT,
   NOTHING_OUTSTANDING,
   NOT_SAID,
+  SHOW_WHAT_IT_NEEDS,
   WHAT_EACH_NEEDS,
   putOnTheListLabel,
 } from '../../garden/copy';
@@ -31,10 +32,14 @@ import { Pressable } from '../pressable';
  * The card is closed by default and carries one line: what kind of thing, and
  * how big. That is a specification rather than a description, which is the
  * difference between a gardener standing in a shed being able to check what they
- * own and not. Everything behind the disclosure is the same figure with its
- * working shown, and every one of those figures is read from a curated crop
- * record with three sources behind it. Nothing on this card is chosen and
- * nothing is averaged.
+ * own and not. Behind the disclosure is the rest of what the plant needs, and
+ * every figure of it is read from a curated crop record. Nothing on this card is
+ * chosen and nothing is averaged.
+ *
+ * **Where the figures came from is not on the card**, since the captain's
+ * playtest of 5 September 2026, and the disclosure states what it opens rather
+ * than asking a why it no longer answers. `garden/spec.ts` carries the whole of
+ * that change.
  *
  * The mark is the card's real job. A specification nobody has confirmed is a
  * document, so each card carries three states and the two that mean "not sorted"
@@ -45,9 +50,9 @@ import { Pressable } from '../pressable';
  * gardener gets a pot is not this product's business, and what happens next is a
  * job in a window.
  *
- * All four blocks are drawn even where a record publishes nothing for one of
+ * All three blocks are drawn even where a record publishes nothing for one of
  * them, because a missing block reads as a card that failed to load and the
- * honest statement is that nobody has curated the figure yet.
+ * honest statement is that the figure is not known.
  */
 
 /**
@@ -240,7 +245,8 @@ function SpecCard({
 
       <DisclosureButton
         expanded={open}
-        label={open ? HIDE_THE_REASON : spec.reasonLabel}
+        label={open ? HIDE_WHAT_IT_NEEDS : SHOW_WHAT_IT_NEEDS}
+        name={`${spec.cropName}: ${open ? HIDE_WHAT_IT_NEEDS : SHOW_WHAT_IT_NEEDS}`}
         onPress={() => {
           setOpen((current) => !current);
         }}

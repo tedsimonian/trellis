@@ -4,7 +4,15 @@ import { READINESS_MARK_VALUES, type ReadinessMark } from '@trellis/domain';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { HAVE_IT, HIDE_THE_REASON, NEED_IT, NOT_SAID, SHOW_THE_REASON } from '../../garden/copy';
+import {
+  HAVE_IT,
+  HIDE_WHAT_IT_NEEDS,
+  NEED_IT,
+  NOTHING_CURATED,
+  NOT_SAID,
+  SHOW_WHAT_IT_NEEDS,
+  SPACING,
+} from '../../garden/copy';
 import { MARK_SHAPE_SIZE } from '../../garden/mark-appearance';
 import type { ContainerSpec } from '../../garden/spec';
 import { ThemeProvider } from '../../theme';
@@ -121,7 +129,6 @@ function specFor(mark: ReadinessMark): ContainerSpec {
     cropName: `Crop ${mark}`,
     summary: 'A pot.',
     mark,
-    reasonLabel: SHOW_THE_REASON,
     blocks: [],
   };
 }
@@ -311,46 +318,111 @@ describe.each(SCHEMES)('the mark as the card draws it in %s', (scheme) => {
 });
 
 /**
- * The reason behind the size, which is a disclosure that opens in place.
+ * What the plant needs, which is a disclosure that opens in place.
  *
  * The list above draws its three cards with nothing behind the disclosure,
  * because the mark is what those tests are about. This one gives a card
  * something to disclose, so that opening it and shutting it again is a thing
  * the tree can be read for: the label is the whole of the state a gardener
- * sees, and it has to say the other of the two words each time.
+ * sees, and it has to say the other of the two words each time. It draws two of
+ * them as well, because a bed holds more than one plant and the control has to
+ * stay one control per card to whoever is listening rather than reading.
+ *
+ * **The label states what it opens rather than asking a why**, since the
+ * captain's playtest of 5 September 2026 took the block of citations off the
+ * card; `garden/spec.ts` carries the whole of that change.
  */
 
-/** What the one card here keeps behind its disclosure. */
-const REASON = {
-  heading: 'Why that size',
-  body: 'A radish roots shallowly, so a pot this deep is enough.',
+/**
+ * What the one card here keeps behind its disclosure.
+ *
+ * Both halves are the product's own constants rather than prose typed out here,
+ * which is what keeps the fixture a card the app can really draw: this is the
+ * spacing block exactly as it reads for a crop whose record publishes no
+ * standing spacing.
+ */
+const BLOCK = {
+  heading: SPACING,
+  body: NOTHING_CURATED,
 } as const;
 
-/** That card, which is the have-it state with a reason under it. */
-const SPEC_WITH_A_REASON: ContainerSpec = {
-  plantingId: 'planting-reasoned',
+/** That card, which is the have-it state with a block under it. */
+const SPEC_WITH_A_BLOCK: ContainerSpec = {
+  plantingId: 'planting-spaced',
   cropName: 'Radish',
   summary: 'A pot.',
   mark: 'have_it',
-  reasonLabel: SHOW_THE_REASON,
-  blocks: [REASON],
+  blocks: [BLOCK],
 };
 
-describe('the reason behind one card', () => {
+/** A second card keeping the same thing, because a bed holds more than one plant. */
+const SECOND_SPEC_WITH_A_BLOCK: ContainerSpec = {
+  plantingId: 'planting-second',
+  cropName: 'Lettuce',
+  summary: 'A pot.',
+  mark: 'have_it',
+  blocks: [BLOCK],
+};
+
+/**
+ * What a screen reader is given in place of one card's disclosure.
+ *
+ * @param spec - The card the control belongs to.
+ * @param open - Whether its blocks are showing.
+ * @returns The name the control carries.
+ */
+function disclosureName(spec: ContainerSpec, open: boolean): string {
+  return `${spec.cropName}: ${open ? HIDE_WHAT_IT_NEEDS : SHOW_WHAT_IT_NEEDS}`;
+}
+
+/**
+ * Draws a list of cards that each keep something behind a disclosure.
+ *
+ * @param specs - The cards, in the order the list draws them.
+ */
+async function drawCards(specs: readonly ContainerSpec[]): Promise<void> {
+  palette.scheme = 'light';
+  await render(
+    <ThemeProvider>
+      <ContainerSpecList onMark={() => undefined} outstanding={0} specs={specs} />
+    </ThemeProvider>,
+  );
+}
+
+describe('what one card keeps behind its disclosure', () => {
   it('opens on the press and shuts on the next one', async () => {
-    palette.scheme = 'light';
-    await render(
-      <ThemeProvider>
-        <ContainerSpecList onMark={() => undefined} outstanding={0} specs={[SPEC_WITH_A_REASON]} />
-      </ThemeProvider>,
+    await drawCards([SPEC_WITH_A_BLOCK]);
+
+    expect(screen.queryByText(BLOCK.body)).toBeNull();
+
+    await userEvent.press(
+      screen.getByRole('button', { name: disclosureName(SPEC_WITH_A_BLOCK, false) }),
+    );
+    expect(screen.getByText(BLOCK.body)).toBeTruthy();
+
+    await userEvent.press(
+      screen.getByRole('button', { name: disclosureName(SPEC_WITH_A_BLOCK, true) }),
+    );
+    expect(screen.queryByText(BLOCK.body)).toBeNull();
+  });
+
+  it('names the plant it belongs to, so a list of cards is a list of controls', async () => {
+    // Every card states the same two words, so with nothing else on the control
+    // a gardener listening down the list hears one button repeated with nothing
+    // saying which plant it opens. The mark beside it has always named its
+    // plant; this is that same shape said about the disclosure.
+    await drawCards([SPEC_WITH_A_BLOCK, SECOND_SPEC_WITH_A_BLOCK]);
+
+    await userEvent.press(
+      screen.getByRole('button', { name: disclosureName(SECOND_SPEC_WITH_A_BLOCK, false) }),
     );
 
-    expect(screen.queryByText(REASON.body)).toBeNull();
-
-    await userEvent.press(screen.getByRole('button', { name: SHOW_THE_REASON }));
-    expect(screen.getByText(REASON.body)).toBeTruthy();
-
-    await userEvent.press(screen.getByRole('button', { name: HIDE_THE_REASON }));
-    expect(screen.queryByText(REASON.body)).toBeNull();
+    expect(screen.getAllByText(BLOCK.body)).toHaveLength(1);
+    expect(
+      screen.getByRole('button', { name: disclosureName(SPEC_WITH_A_BLOCK, false) }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: disclosureName(SECOND_SPEC_WITH_A_BLOCK, true) }),
+    ).toBeTruthy();
   });
 });

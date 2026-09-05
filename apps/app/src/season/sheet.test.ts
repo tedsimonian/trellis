@@ -34,9 +34,6 @@ const AT = new Date(`${MONDAY}T07:42:00.000Z`);
 /** A gardener who has answered nothing. */
 const NOTHING_ANSWERED: AnswerLog = [];
 
-/** The zone the seeded climate cell names, which the meta line states first. */
-const SEEDED_ZONE = loadSeason().climate.hardiness_zone;
-
 /** One day of a season, from the jobs released into it. */
 function day(date: string, specs: readonly CandidateSpec[]): DaySpec {
   return { date, released: specs.map(candidateOf) };
@@ -387,13 +384,19 @@ describe('a month heading that could be two different months', () => {
 });
 
 describe('the head', () => {
-  it('names the zone, the week of the growing season and how much is left', () => {
-    // The seeded climate cell puts the median last spring frost on day 111,
-    // which is 21 April, and holds a 176-day season. So 13 April is eight days
-    // before the season starts and clamps to its first week, and 176 days is 26
-    // of them.
+  it('names how much growing is left and how much work is, and no more', () => {
+    // The seeded climate cell puts the median first autumn frost on day 287,
+    // which is 14 October, and holds a 176-day season, so twenty-five whole
+    // weeks of growing and a day. 13 April is eight days before the season
+    // opens, so the frost is 184 days off and the honest answer is the season
+    // itself rather than the extra week nothing can be sown in.
+    //
+    // The zone opened this line until 6 September 2026. It is cut rather than
+    // shortened, because three segments do not fit the 320.00dp track at the
+    // 360dp floor under any honest wording and the zone is the one of them
+    // nothing else in the product depends on.
     const season = seasonOfDays([MONDAY, '2026-05-04']);
-    expect(sheetOf(season).meta).toBe(`Zone ${SEEDED_ZONE} · week 1 of 26 · two things left`);
+    expect(sheetOf(season).meta).toBe('25 more growing weeks · two things left');
   });
 
   it('counts only what is not done', () => {

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { CompletionPicker } from '../day/completion';
 import { METRIC, taskOf } from '../day/season.test-helper';
-import { HIDE_THE_REASON, SHOW_THE_REASON } from '../garden/copy';
+import { HIDE_WHAT_IT_NEEDS, SHOW_WHAT_IT_NEEDS } from '../garden/copy';
 import { gardenSpaceOf } from '../garden/garden.test-helper';
 import { spaceNameRow } from '../garden/naming';
 import { settingsRowLine } from '../garden/space-settings';
@@ -296,7 +296,6 @@ function specFor(mark: ReadinessMark): ContainerSpec {
     cropName: 'Carrot',
     summary: 'A pot.',
     mark,
-    reasonLabel: SHOW_THE_REASON,
     blocks: [],
   };
 }
@@ -485,8 +484,10 @@ const CONTROLS: readonly ControlCase[] = [
   {
     what: 'the disclosure',
     surface: <ContainerSpecList onMark={() => undefined} outstanding={OUTSTANDING} specs={SPECS} />,
-    find: () => screen.getByRole('button', { name: SHOW_THE_REASON }),
-    findAfterTap: () => screen.getByRole('button', { name: HIDE_THE_REASON }),
+    find: () =>
+      screen.getByRole('button', { name: `${SPECS[0]?.cropName ?? ''}: ${SHOW_WHAT_IT_NEEDS}` }),
+    findAfterTap: () =>
+      screen.getByRole('button', { name: `${SPECS[0]?.cropName ?? ''}: ${HIDE_WHAT_IT_NEEDS}` }),
   },
   {
     what: "a day picker's row",

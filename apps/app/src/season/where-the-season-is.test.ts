@@ -6,6 +6,7 @@ import { candidateOf, METRIC, seasonOf } from '../day/season.test-helper';
 import { bookChrome } from '../diary/book';
 import { seasonProgressLine } from '../diary/copy';
 import type { AnswerLog } from '../record/answers';
+import { growingLeft } from './copy';
 import { seasonSheet } from './sheet';
 
 /**
@@ -18,6 +19,13 @@ import { seasonSheet } from './sheet';
  * both on one morning a year after their plan opened read `week 26 of 26` on the
  * sheet and `54 weeks in` in the book.
  *
+ * Neither surface counts a week off any more. The captain's playtest of
+ * 5 September 2026 met `week 24 of 31` and answered that a year does not have
+ * 31 weeks: the figure was right and the length it was stated against was never
+ * named, so it said nothing about the garden. Both surfaces state how much
+ * growing is left instead, which is the same pair of frost dates asked the way a
+ * gardener plans, and `seasonPosition` is still the one place it is derived.
+ *
  * What is asserted here is the agreement itself, over the real fold both surfaces
  * run, rather than either figure on its own. `sheet.test.ts` and `book.test.ts`
  * each hold their own surface's wording.
@@ -28,6 +36,12 @@ const CLIMATE = loadSeason().climate;
 
 /** A gardener who has answered nothing, so nothing is folded away. */
 const NOTHING_ANSWERED: AnswerLog = [];
+
+/** Where the meta line's two facts are joined, which is how the first one is read back. */
+const META_SEPARATOR = ' · ';
+
+/** Which of the meta line's two facts states how much growing is left. */
+const GROWING_LEFT_FIELD = 0;
 
 /** The day after a `YYYY-MM-DD` day, which is where an exclusive window ends. */
 function nextDay(date: string): string {
@@ -52,8 +66,8 @@ function seasonOfDays(dates: readonly string[]): Season {
   );
 }
 
-/** What the sheet says about the week, pulled off the line it states it on. */
-function sheetWeek(season: Season, date: string): string {
+/** What the sheet says about the growing left, pulled off the line it states it on. */
+function sheetGrowingLeft(season: Season, date: string): string {
   const { meta } = seasonSheet({
     season,
     date,
@@ -61,9 +75,10 @@ function sheetWeek(season: Season, date: string): string {
     log: NOTHING_ANSWERED,
     units: METRIC,
   });
-  const week = /week (\d+) of (\d+)/u.exec(meta);
-  if (week === null) throw new Error(`The sheet stated no week: ${meta}`);
-  return `${week[1] ?? ''} of ${week[2] ?? ''}`;
+  const fields = meta.split(META_SEPARATOR);
+  const stated = fields[GROWING_LEFT_FIELD];
+  if (stated === undefined) throw new Error(`The sheet stated no growing left: ${meta}`);
+  return stated;
 }
 
 /**
@@ -80,41 +95,62 @@ const A_YEAR_ON = '2027-08-12';
 
 describe('where the season is, on the two surfaces that say', () => {
   it('gives one answer on a morning a whole year after the plan opened', () => {
-    const { week, weeks } = seasonPosition(ACROSS_TWO_SPRINGS, A_YEAR_ON);
-    expect(sheetWeek(ACROSS_TWO_SPRINGS, A_YEAR_ON)).toBe(`${String(week)} of ${String(weeks)}`);
-    expect(bookChrome(ACROSS_TWO_SPRINGS, A_YEAR_ON).week).toBe(week);
+    const { daysLeft } = seasonPosition(ACROSS_TWO_SPRINGS, A_YEAR_ON);
+    expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, A_YEAR_ON)).toBe(growingLeft(daysLeft));
+    expect(bookChrome(ACROSS_TWO_SPRINGS, A_YEAR_ON).daysLeft).toBe(daysLeft);
   });
 
   it('gives one answer on the morning the plan itself opened', () => {
     const opened = '2026-08-18';
-    const { week, weeks } = seasonPosition(ACROSS_TWO_SPRINGS, opened);
-    expect(sheetWeek(ACROSS_TWO_SPRINGS, opened)).toBe(`${String(week)} of ${String(weeks)}`);
-    expect(bookChrome(ACROSS_TWO_SPRINGS, opened).week).toBe(week);
+    const { daysLeft } = seasonPosition(ACROSS_TWO_SPRINGS, opened);
+    expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, opened)).toBe(growingLeft(daysLeft));
+    expect(bookChrome(ACROSS_TWO_SPRINGS, opened).daysLeft).toBe(daysLeft);
   });
 
-  it('never counts past the season it is counting inside', () => {
+  it('never offers more growing than the season it is counting inside holds', () => {
     // The figure the book stated was unbounded, because whole weeks since the
-    // plan's own first day go on climbing for as long as the plan is kept.
-    const { week, weeks } = seasonPosition(ACROSS_TWO_SPRINGS, A_YEAR_ON);
-    expect(week).toBeLessThanOrEqual(weeks);
-    expect(weeks).toBe(Math.ceil(CLIMATE.growing_season_days / 7));
+    // plan's own first day go on climbing for as long as the plan is kept. The
+    // ceiling is the other end of the same rule: in February the frost is
+    // further off than there is growing to do, and the honest answer is the
+    // whole season rather than the extra weeks nothing can be sown in.
+    const whole = CLIMATE.growing_season_days;
+    expect(seasonPosition(ACROSS_TWO_SPRINGS, '2027-02-01').daysLeft).toBe(whole);
+    expect(seasonPosition(ACROSS_TWO_SPRINGS, A_YEAR_ON).daysLeft).toBeLessThanOrEqual(whole);
+  });
+
+  it('says nothing is left once the first autumn frost is behind the day', () => {
+    // Day 287 of the year is 14 October, which is the median first autumn frost
+    // the seeded cell states, so a garden opened in November has no growing
+    // ahead of it rather than a negative count of days.
+    expect(seasonPosition(ACROSS_TWO_SPRINGS, '2027-11-20').daysLeft).toBe(0);
+    expect(seasonProgressLine(0)).toBe('The growing season is over.');
+  });
+
+  it('counts the last week of the season in days rather than ending it early', () => {
+    // 8 October is day 281, so six growing days are left. The figure was rounded
+    // up until 6 September 2026, and flooring it on its own would have told this
+    // gardener the season was over with most of a week of it still to run.
+    const { daysLeft } = seasonPosition(ACROSS_TWO_SPRINGS, '2027-10-08');
+    expect(daysLeft).toBe(6);
+    expect(seasonProgressLine(daysLeft)).toBe('Six more growing days.');
+    expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, '2027-10-08')).toBe('six more growing days');
   });
 
   it('says a plain sentence where the book used to say a year and a half', () => {
-    // 12 August is 113 days past the 21 April median frost, so it falls in the
-    // seventeenth week of a season the cell holds at twenty-six.
-    expect(bookChrome(ACROSS_TWO_SPRINGS, A_YEAR_ON).week).toBe(17);
-    expect(seasonProgressLine(bookChrome(ACROSS_TWO_SPRINGS, A_YEAR_ON).week)).toBe(
-      '17 weeks in. Everything, everywhere.',
+    // 12 August is day 224 and the cell's median first autumn frost is day 287,
+    // so there are 63 days of growing ahead, which is nine whole weeks.
+    expect(bookChrome(ACROSS_TWO_SPRINGS, A_YEAR_ON).daysLeft).toBe(63);
+    expect(seasonProgressLine(bookChrome(ACROSS_TWO_SPRINGS, A_YEAR_ON).daysLeft)).toBe(
+      'Nine more growing weeks.',
     );
   });
 
   it('agrees on every morning of a season, not only on the ones picked here', () => {
     let date = '2027-04-01';
     for (let step = 0; step < 200; step += 1) {
-      const { week, weeks } = seasonPosition(ACROSS_TWO_SPRINGS, date);
-      expect(bookChrome(ACROSS_TWO_SPRINGS, date).week).toBe(week);
-      expect(sheetWeek(ACROSS_TWO_SPRINGS, date)).toBe(`${String(week)} of ${String(weeks)}`);
+      const { daysLeft } = seasonPosition(ACROSS_TWO_SPRINGS, date);
+      expect(bookChrome(ACROSS_TWO_SPRINGS, date).daysLeft).toBe(daysLeft);
+      expect(sheetGrowingLeft(ACROSS_TWO_SPRINGS, date)).toBe(growingLeft(daysLeft));
       date = nextDay(date);
     }
   });

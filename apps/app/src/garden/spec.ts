@@ -5,7 +5,6 @@ import {
   mediaForContainer,
   readinessMarkFor,
   type Container,
-  type ContainerKind,
   type GardenSpace,
   type Measurement,
   type Planting,
@@ -17,14 +16,11 @@ import {
   FILL,
   MATERIAL,
   NOTHING_CURATED,
-  SHOW_THE_REASON,
   SPACING,
-  WHY,
   andList,
   containerFloors,
   orList,
   sentenceCase,
-  showTheReasonLabel,
   spacingLine,
 } from './copy';
 
@@ -36,10 +32,14 @@ import {
  * is a job, which is why the control at the foot of the list counts what is
  * outstanding instead of saying continue.
  *
- * Every figure on the card is read and never chosen. Each line maps to one field
- * of one curated crop record, and each record carries the tier one extension
- * source behind it, which is what makes the reason block possible at all: it is
- * a citation rather than a rationalisation written afterwards.
+ * Every figure on the card is read and never chosen: each line maps to one field
+ * of one curated crop record. **Where those figures came from is not on the
+ * card**, since the captain's playtest of 5 September 2026. A fourth block
+ * headed `Why` printed each record's publishers and the pages the curator read,
+ * and the captain's instruction was that the gardener does not need to be told
+ * what our sources or what universities said. The records keep their citations,
+ * which is how the project stays honest with itself; the card states the figure
+ * and stops.
  */
 
 /** How many kinds of container the closed line names before the material block takes over. */
@@ -47,9 +47,6 @@ const KINDS_ON_THE_CLOSED_LINE = 2;
 
 /** The value `support_required` takes when the crop stands up on its own. */
 const NO_SUPPORT = 'none';
-
-/** The one container kind that is not a container, and so has no size to ask about. */
-const NOT_A_CONTAINER: ContainerKind = 'ground';
 
 /** One block behind the disclosure. Always drawn, even with nothing to say. */
 export interface SpecBlock {
@@ -65,9 +62,7 @@ export interface ContainerSpec {
   readonly summary: string;
   /** What the gardener has said about owning it. */
   readonly mark: ReadinessMark;
-  /** What the disclosure asks closed, which names the container it is asking about. */
-  readonly reasonLabel: string;
-  /** Material, fill, spacing and the reason, in that order, always all four. */
+  /** Material, fill and spacing, in that order, always all three. */
   readonly blocks: readonly SpecBlock[];
 }
 
@@ -137,18 +132,6 @@ function fillBlock(crop: CropRecord, container: Container): SpecBlock {
 }
 
 /**
- * What the disclosure asks, which names the container the question is about.
- *
- * The kind comes off the container the gardener actually planted into rather
- * than off the crop's allow-list, because the question is about the thing in
- * front of them.
- */
-function reasonLabelFor(container: Container): string {
-  if (container.kind === NOT_A_CONTAINER) return SHOW_THE_REASON;
-  return showTheReasonLabel(CONTAINER_KIND_NAMES[container.kind]);
-}
-
-/**
  * How far apart the plants stand, as the record's own range.
  *
  * `spacing_in_row_cm` and not `sow_spacing_cm`. The container spec card asks
@@ -166,20 +149,6 @@ function spacingBlock(crop: CropRecord, units: UnitPreferences): SpecBlock {
       units,
     ),
   };
-}
-
-/**
- * Where the figures came from.
- *
- * Publisher, the part of the document the curator read, and the reading they
- * took. Where two sources disagreed, the record's own conflict note says so and
- * it goes here, because that is the sentence that stops the range looking like
- * indecision.
- */
-function whyBlock(crop: CropRecord): SpecBlock {
-  const cited = crop.suitability.sources.map((source) => `${source.publisher}: ${source.locator}.`);
-  const conflicts = crop.suitability.conflicts.map((conflict) => conflict.note);
-  return { heading: WHY, body: [...cited, ...conflicts].join(' ') };
 }
 
 /**
@@ -204,13 +173,7 @@ function specOf(
     cropName: crop.common_name,
     summary: summaryOf(crop, units),
     mark,
-    reasonLabel: reasonLabelFor(container),
-    blocks: [
-      materialBlock(crop),
-      fillBlock(crop, container),
-      spacingBlock(crop, units),
-      whyBlock(crop),
-    ],
+    blocks: [materialBlock(crop), fillBlock(crop, container), spacingBlock(crop, units)],
   };
 }
 
