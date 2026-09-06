@@ -41,12 +41,13 @@ import { shortlistFor, type Shortlist, type ShortlistRow, type SpaceFacts } from
  * list, where the reason said nothing about the calendar at all.
  *
  * **What crowds them out changed on 5 September 2026 and the finding did not.**
- * The list stopped reading what the bed is for that day, so the eight are the
- * quickest crops of the whole catalogue rather than the quickest food, and the
- * courgette that used to cover this category is left off beside the melons. The
- * clause that says so moves with it, from "the courgette already covers this
- * kind of crop" to the week having room for eight. Nothing about the window,
- * either date, or which list a melon lands on moved at all.
+ * Setting up stopped asking what the bed is for that day and passes a literal
+ * `trying_it`, which offers every category ordered easiest first, so the eight
+ * are the easiest crops of the whole catalogue rather than the quickest food,
+ * and the courgette that used to cover this category is left off beside the
+ * melons. The clause that says so moves with it, from "the courgette already
+ * covers this kind of crop" to the week having room for eight. Nothing about
+ * the window, either date, or which list a melon lands on moved at all.
  *
  * **Saying it on the long list lasted one day, and then came back.** The change
  * of 21 August 2026 put both dates on every row of the long list, and finding 2
@@ -125,9 +126,10 @@ function deepBedOn(day: string): SpaceFacts {
  * offers, so a melon that is still not on it is one the shortlist genuinely has
  * no room for rather than one a short list crowded out.
  *
- * Nothing is said about what the bed is for, because nothing asks any more: the
- * question went with the captain's playtest of 5 September 2026 and
- * `ShortlistInput` carries no purpose at all.
+ * The purpose is `trying_it`, which is what setting up passes from the
+ * captain's playtest of 5 September 2026: the question left the flow that day
+ * and the literal took its place. It excludes no category, so no melon is off
+ * the shortlist here for being the wrong kind of crop.
  *
  * @param day - The day the garden is being set up on.
  * @returns The whole narrowing.
@@ -136,6 +138,7 @@ function listOn(day: string): Shortlist {
   return shortlistFor({
     catalogue: CATALOGUE,
     facts: deepBedOn(day),
+    purpose: 'trying_it',
     timeBudget: 'hour_plus',
     depthOf: (centimetres) => `${String(Math.round(centimetres / 2.54))} in`,
     containerName: 'a raised bed',
@@ -268,11 +271,12 @@ describe('the rest of the long list', () => {
     // tray's own far end would have been true of a window and false about the
     // crop, so the second date is the last day any sowing of it is taken here.
     //
-    // It is read off the fitting row from 5 September 2026, because the list
-    // stopped reading what the bed is for that day and basil is no longer among
-    // the eight this week has room for. The captain settled on 24 August 2026
-    // that a fitting row is a row a crop is chosen on, so the sentence is owed
-    // there for the same reason it was owed on the shortlist.
+    // It is read off the fitting row from 5 September 2026, because setting up
+    // stopped asking what the bed is for that day and passes `trying_it`, which
+    // orders the easiest crop first, and basil is no longer among the eight this
+    // week has room for. The captain settled on 24 August 2026 that a fitting
+    // row is a row a crop is chosen on, so the sentence is owed there for the
+    // same reason it was owed on the shortlist.
     expect(rowFor(listOn('2027-01-02').fits, 'basil').reason).toContain(
       'I will not sow it until 22 March, and I will take no sowing after 3 July.',
     );

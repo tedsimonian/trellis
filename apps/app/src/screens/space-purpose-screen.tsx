@@ -27,10 +27,13 @@ import { PushedScreen } from '../ui/pushed-screen';
  * is a claim the agent earned about one bed it had just been told about and
  * cannot make about every bed, so it went with the step that earned it. The
  * fourth, *It changes what I put in front of you next*, is the one this screen
- * did draw, and it goes because it stopped being true: the shortlist stopped
- * reading purpose on 5 September 2026, so answering here changes nothing the
- * product puts in front of anybody. Nothing replaces it, because a new sentence
- * here would be a second wording of a settled question.
+ * did draw, and it goes because the promise the word *next* carried stopped
+ * being true: it promised a change to the step the gardener was about to walk
+ * into, and setting up does not ask this question at all from 5 September 2026,
+ * so there is no next step for it to name. What the answer changes is unmoved:
+ * `shortlistForSpace` in `garden/add-planting.ts` reads it every time the
+ * gardener adds a plant to this bed. Nothing replaces the sentence, because a
+ * new one here would be a second wording of a settled question.
  *
  * **Choosing is the whole of the act, so choosing ends the screen.** The
  * gardener arrives from a row that already states what stands, presses the

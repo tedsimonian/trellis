@@ -1,6 +1,13 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
 import { canHoldAFinalPosition, differenceInDays, lastDayHasPassed } from '@trellis/domain';
-import type { ClimateCell, ContainerKind, Exposure, WeeklyTimeBudget } from '@trellis/domain';
+import type {
+  ClimateCell,
+  ContainerKind,
+  CropCategory,
+  Exposure,
+  SpacePurpose,
+  WeeklyTimeBudget,
+} from '@trellis/domain';
 import {
   dateOfFirstAutumnFrost,
   daysFromSowingToHarvest,
@@ -20,6 +27,7 @@ import {
   notEnoughSunLine,
   notIndoorsLine,
   notSownUntilLine,
+  notWhatThisBedIsForLine,
   plantListReason,
   runsPastSeasonLine,
   shortlistFullLine,
@@ -36,22 +44,29 @@ import { depthSuffices } from './depth';
  * Which crops onboarding puts in front of a gardener, and why each one is
  * where it is.
  *
- * **Time changes how many, and nothing changes what.** The design system's own
- * line was "purpose changes what, time changes how many", and setting up stopped
- * asking what a bed is for on 5 September 2026, so the whole of what an answer
- * moves here is now the length of the list. That is not a difficulty setting: a
- * gardener with ten minutes a week is not offered an easier plant, they are
- * offered fewer jobs about the same plant.
+ * **Purpose changes what, time changes how many.** The design system states
+ * that in one line and it still holds: purpose decides which categories are
+ * eligible, the time budget decides how long the list is, and neither ever
+ * crosses into the other. Keeping them apart is what stops either from becoming
+ * a difficulty setting: a gardener with ten minutes a week is not offered an
+ * easier plant, they are offered fewer jobs about the same plant.
  *
- * What is left is a list that offers the same crops to every bed of the same
- * shape, and the step in front of it is what makes that honest: the gardener
+ * **Setting up stopped asking what a bed is for on 5 September 2026 and passes
+ * a literal `trying_it` instead.** That answer excludes no category and orders
+ * the easiest crop first, so setting up's own shipped list does not move at all,
+ * and the step in front of it is what makes the silence honest: the gardener
  * chooses off the whole catalogue before the product suggests anything, so a
  * bed somebody means to fill with flowers is one press from every flower there
- * is.
+ * is. The Garden tab's add-a-plant flow still passes the bed's own stored
+ * answer, through `shortlistForSpace` in `garden/add-planting.ts`, so
+ * `eligibleFor` and `orderFor` are live code with a real caller rather than a
+ * narrowing nothing reaches.
+ *
  * `garden_spaces.purpose` is still the column and the bed's own settings are
  * still where it is answered; nothing in `packages/task-engine` reads it or
  * should, because every generator rule is gated on a crop record's own curated
- * fields and on the space's physical facts.
+ * fields and on the space's physical facts, none of which a stated purpose can
+ * honestly change.
  *
  * Nothing here writes a sentence about a plant. Every reason comes out of
  * `copy.ts`, and every figure inside one is read off a curated record or off
@@ -59,10 +74,11 @@ import { depthSuffices } from './depth';
  *
  * **Written for forty crops rather than for however many are curated today.**
  * `scenario-plant-list.html` is drawn against forty and says outright that a
- * shortlist of four out of forty is the pattern this whole flow rests on. Two
- * things follow, and each is marked where it happens: no distinguishing clause
- * is used twice on one list, and both long lists are ordered so a gardener can
- * find one specific crop by eye.
+ * shortlist of four out of forty is the pattern this whole flow rests on. Three
+ * things follow, and each is marked where it happens: a purpose that excludes a
+ * category gets its own left-off reason rather than being told the week was
+ * full, no distinguishing clause is used twice on one list, and both long lists
+ * are ordered so a gardener can find one specific crop by eye.
  *
  * **A row says when the crop can next be sown, and the offer is not narrowed for
  * it.** The captain settled that on 20 August 2026, against finding 5 of the
@@ -104,6 +120,53 @@ import { depthSuffices } from './depth';
  * for what a bed has left. `garden/add-planting.ts` keeps the same rule where it
  * chooses which container a plant goes in.
  */
+
+/**
+ * What a crop of this category is grown for, which is what a purpose selects on.
+ *
+ * A total record rather than two lists, so a category added to
+ * `data/enums/crop_category.yaml` fails to typecheck here until somebody says
+ * which side of the question it falls on. A list would have dropped it silently
+ * and the crop would have vanished from every shortlist without a reason.
+ *
+ * `soft_fruit` and `tree_fruit` count as eating, which is one word wider than
+ * `data/enums/space_purpose.yaml` puts it: that entry says the shortlist "leans
+ * on the edible categories, which are the four vegetable and legume values plus
+ * `herb`". It was written when nothing fruiting was curated, it says "leans on"
+ * rather than naming a boundary, and a gardener who says the bed is for
+ * something to eat and is never shown a strawberry has been given a wrong
+ * answer by a parenthetical. The two ornamental categories are the boundary.
+ */
+const GROWN_FOR: Readonly<Record<CropCategory, 'eating' | 'looking'>> = {
+  vegetable_leaf: 'eating',
+  vegetable_root: 'eating',
+  vegetable_fruit: 'eating',
+  legume: 'eating',
+  herb: 'eating',
+  soft_fruit: 'eating',
+  tree_fruit: 'eating',
+  flowering_annual: 'looking',
+  ornamental: 'looking',
+};
+
+/**
+ * Whether this purpose puts this crop on the table at all.
+ *
+ * `flowers` is deliberately not `ornamental` alone: the enumeration says so, in
+ * as many words, because `crop_category.ornamental` is the narrower botanical
+ * statement and excludes `flowering_annual`. `both` and `trying_it` exclude
+ * nothing, the first because it is a real answer rather than the absence of
+ * one, and the second because it "should favour what succeeds quickly over what
+ * the space could carry", which is an ordering and not a narrowing.
+ *
+ * @param purpose - What the gardener said the bed is for.
+ * @param crop - The curated record.
+ * @returns True where the crop is eligible for a bed with this purpose.
+ */
+function eligibleFor(purpose: SpacePurpose, crop: CropRecord): boolean {
+  if (purpose === 'both' || purpose === 'trying_it') return true;
+  return GROWN_FOR[crop.crop_category] === (purpose === 'food' ? 'eating' : 'looking');
+}
 
 /**
  * How many crops the shortlist offers, per band.
@@ -624,29 +687,34 @@ function tooLateFor(crop: CropRecord, facts: SpaceFacts): Struggle | null {
 }
 
 /**
- * How the crops that fit are ordered before the band cuts the list.
+ * How the eligible crops are ordered before the band cuts the list.
  *
- * Easiest first, quickest to break the tie, and the slug to settle the rest.
- * That is `data/enums/space_purpose.yaml`'s own ordering for `trying_it`, which
- * "says the shortlist should favour what succeeds quickly over what the space
- * could carry", and it is the order every bed takes from 5 September 2026: a
- * gardener who has not been asked what the bed is for is a gardener the product
- * knows nothing about, and the easiest crop is the honest thing to lead with.
- * The other three purposes led with speed and none of them is answered here any
- * more.
+ * `trying_it` is the one purpose the enumeration gives an ordering to: it "says
+ * the shortlist should favour what succeeds quickly over what the space could
+ * carry", so the easiest crop comes first and the quickest breaks the tie. The
+ * other three take the same two keys in the other order, so a bed somebody
+ * means to eat out of leads with the fastest thing in it rather than with the
+ * simplest.
  *
  * Both keys are curated fields, and the slug settles the rest, so the same
  * catalogue always produces the same shortlist. Nothing here scores a crop.
  *
- * @param a - One record.
- * @param b - The other.
- * @returns The comparison.
+ * @param purpose - What the gardener said the bed is for.
+ * @returns A comparator over curated records.
  */
-function byPromise(a: CropRecord, b: CropRecord): number {
-  const ease = a.difficulty - b.difficulty;
-  if (ease !== 0) return ease;
-  const speed = a.sowing.days_to_maturity.max - b.sowing.days_to_maturity.max;
-  return speed === 0 ? a.slug.localeCompare(b.slug) : speed;
+function orderFor(purpose: SpacePurpose): (a: CropRecord, b: CropRecord) => number {
+  const byEase = (a: CropRecord, b: CropRecord): number => a.difficulty - b.difficulty;
+  const bySpeed = (a: CropRecord, b: CropRecord): number =>
+    a.sowing.days_to_maturity.max - b.sowing.days_to_maturity.max;
+  const bySlug = (a: CropRecord, b: CropRecord): number => a.slug.localeCompare(b.slug);
+  const keys = purpose === 'trying_it' ? [byEase, bySpeed, bySlug] : [bySpeed, byEase, bySlug];
+  return (a, b) => {
+    for (const key of keys) {
+      const order = key(a, b);
+      if (order !== 0) return order;
+    }
+    return 0;
+  };
 }
 
 /**
@@ -781,6 +849,8 @@ export interface ShortlistInput {
    */
   readonly catalogue: readonly CropRecord[];
   readonly facts: SpaceFacts;
+  /** What the gardener said the space is for, which decides what is eligible. */
+  readonly purpose: SpacePurpose;
   /** How much time they said they have, which decides how many are offered. */
   readonly timeBudget: WeeklyTimeBudget;
   /** Writes a length in centimetres in the gardener's own units. */
@@ -840,7 +910,7 @@ function speakableIn(catalogue: readonly CropRecord[], facts: SpaceFacts): reado
  * @returns Every curated crop, sorted into the groups the design system draws.
  */
 export function shortlistFor(input: ShortlistInput): Shortlist {
-  const { catalogue, facts, timeBudget, depthOf, containerName } = input;
+  const { catalogue, facts, purpose, timeBudget, depthOf, containerName } = input;
   const size = SHORTLIST_SIZE_BY_TIME_BUDGET[timeBudget];
 
   const struggles: ShortlistRow[] = [];
@@ -851,7 +921,8 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
     else struggles.push({ crop, reason: struggle.reason, struggle });
   }
 
-  const offeredCrops = [...fitting].sort(byPromise).slice(0, size);
+  const wanted = fitting.filter((crop) => eligibleFor(purpose, crop)).sort(orderFor(purpose));
+  const offeredCrops = wanted.slice(0, size);
   const reasons = reasonsFor(offeredCrops, facts);
   const offered = reasons.map((row) => ({ crop: row.crop, reason: row.reason, struggle: null }));
 
@@ -859,7 +930,8 @@ export function shortlistFor(input: ShortlistInput): Shortlist {
   const fits = fitting
     .map((crop) => ({
       crop,
-      reason: onTheShortlist.get(crop.slug) ?? leftOffReason(crop, offeredCrops, size, facts),
+      reason:
+        onTheShortlist.get(crop.slug) ?? leftOffReason(crop, offeredCrops, size, purpose, facts),
       struggle: null,
     }))
     .sort(byName);
@@ -911,11 +983,12 @@ function emptyBecause(
 /**
  * Why a crop that suits this place is not on the shortlist.
  *
- * Two answers and they are two different facts. A crop of a category the
- * shortlist already covers was crowded out by whichever crop took that place,
- * and the card writes exactly that sentence for the spring onion. A crop of a
- * category nothing on the list shares simply ran off the end of a list the
- * gardener's own week set the length of.
+ * Three answers and they are three different facts. A crop of a kind the bed
+ * was never for was excluded by the answer stored on that bed. A crop of a
+ * category the shortlist already covers was crowded out by whichever crop took
+ * that place, and the card writes exactly that sentence for the spring onion. A
+ * crop of a category nothing on the list shares simply ran off the end of a
+ * list the gardener's own week set the length of.
  *
  * **And it says when the crop can be sown, off the shortlist's own judgement.**
  * The sentence was here for one day on 21 August 2026 and was taken back off by
@@ -939,13 +1012,14 @@ function emptyBecause(
  * item 3 of the same document and is a different question; nothing here answers
  * it, because no curated figure states the day the soil warms.
  *
- * There were three clauses until 5 September 2026 and there are two: the third
- * said the bed was for something else, and nothing asks what a bed is for while
- * it is being set up any more.
+ * Nothing asks what a bed is for while it is being set up any more, so the
+ * third clause is unreachable from there and is reached from the Garden tab
+ * instead, where `shortlistForSpace` passes the bed's own stored answer.
  *
  * @param crop - The crop that was left off.
  * @param offered - What the shortlist offered instead.
  * @param size - How long the band allowed the list to be.
+ * @param purpose - What the gardener said the bed is for.
  * @param facts - The space, its cell and the day being asked about.
  * @returns The row's reason, which the plant list draws.
  */
@@ -953,12 +1027,37 @@ function leftOffReason(
   crop: CropRecord,
   offered: readonly CropRecord[],
   size: number,
+  purpose: SpacePurpose,
   facts: SpaceFacts,
 ): string {
-  const sameKind = offered.find((row) => row.crop_category === crop.crop_category);
-  const leftOff =
-    sameKind === undefined
-      ? shortlistFullLine(size)
-      : crowdedOutLine(sameKind.common_name.toLowerCase());
+  const leftOff = leftOffClause(crop, offered, size, purpose);
   return plantListReason(maturityOf(crop), leftOff, sowingWindowFor(crop, facts));
+}
+
+/**
+ * Which of the three left-off clauses this crop takes.
+ *
+ * Split out from the row above so that choosing the clause and writing the row
+ * are one job each, which is what keeps either of them inside the branch ceiling
+ * the gate holds this repository to.
+ *
+ * @param crop - The crop that was left off.
+ * @param offered - What the shortlist offered instead.
+ * @param size - How long the band allowed the list to be.
+ * @param purpose - What the gardener said the bed is for.
+ * @returns The clause, without the maturity sentence in front of it.
+ */
+function leftOffClause(
+  crop: CropRecord,
+  offered: readonly CropRecord[],
+  size: number,
+  purpose: SpacePurpose,
+): string {
+  if (purpose === 'food' || purpose === 'flowers') {
+    if (!eligibleFor(purpose, crop)) return notWhatThisBedIsForLine(purpose);
+  }
+  const sameKind = offered.find((row) => row.crop_category === crop.crop_category);
+  return sameKind === undefined
+    ? shortlistFullLine(size)
+    : crowdedOutLine(sameKind.common_name.toLowerCase());
 }

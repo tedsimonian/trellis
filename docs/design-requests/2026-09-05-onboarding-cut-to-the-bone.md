@@ -16,6 +16,11 @@ And immediately after, a sixth thing in the flow: "Also, on the onboarding, you 
 So setting up is six steps rather than seven, adding a bed is five rather than six, and the five questions are asked in the captain's own order: where the gardener is, where they will grow, what they will grow in, how much time a week, how much sun.
 The sixth step is the whole curated catalogue, and the shortlist is the screen behind it rather than the screen in front of it.
 
+**The sixth ask reads as "the selection step is the new step and it stands in front of the recommendation", and that reading was confirmed on 6 September 2026.**
+`apps/app/src/screens/onboarding-walkthrough.test.tsx` measures both halves of it, in "asks the captain's five questions, in the captain's own order" and in "shows the whole catalogue before it recommends anything".
+Whether the whole thirty-five-row catalogue belongs in front of the eight-crop recommendation is a separate question, and it is being put to the captain against the build rather than against prose.
+It is not this branch's to settle and it does not block this branch.
+
 Four walks, counted by pressing the real flow rather than by reading the table.
 
 | Walk                     | Screens before | Screens after |
@@ -41,7 +46,7 @@ No row is a deletion: every column stays where it is, no migration was written, 
 | Answer                    | Column                     | Classification | What a space carries instead                                                                                                                                                                                                                           |
 | ------------------------- | -------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Which way it faces        | `aspect_degrees`, optional | Honest default | Absent, which already read as "Not sure which way" on all four surfaces that draw it. No engine rule reads it. **Named loss** below.                                                                                                                   |
-| What the bed is for       | `purpose`, optional        | Honest default | Absent, which `garden/add-planting.ts` already reads as `trying_it`. Nothing in `packages/task-engine` ever read the column; the shortlist's own `eligibleFor` and `orderFor` were its only readers and neither reads it now. **Measured cost** below. |
+| What the bed is for       | `purpose`, optional        | Honest default | Absent. Setting up passes a literal `trying_it` to the shortlist, which excludes no category and orders the easiest crop first, so setting up's own shipped list does not move. The bed's own settings still answer the question, and `shortlistForSpace` in `garden/add-planting.ts` still passes `input.space.purpose ?? 'trying_it'`, so a bed that has been answered is offered a narrowed list when a plant is added to it. Nothing in `packages/task-engine` ever read the column. **What is really lost** below. |
 | What is beside it         | `shade_level`, NOT NULL    | Honest default | `none`, which says the asked sun hours are the whole of what is known about the light. No engine rule reads the column. `set_space_sun` is where it is answered.                                                                                       |
 | What is over the top      | `shade_level`, NOT NULL    | Honest default | The same column and the same value: the two questions were one answer.                                                                                                                                                                                 |
 | Is there soil in it       | `already_filled`           | Honest default | The key is left off rather than written false, which is what every container written before the question existed carries. **Named loss** below.                                                                                                        |
@@ -78,9 +83,10 @@ It is the note `apps/app/src/screens/space-purpose-screen.tsx` drew under the qu
 The screen itself is untouched, and so are its four answers, the row on the bed's own settings that opens it and the `garden_spaces.purpose` column.
 So this is not a dropped answer: the question is still asked in the same words on the same surface, and what went is one sentence under it.
 
-It went because it stopped being true rather than because the playtest cut it.
-The shortlist stopped reading purpose on 5 September 2026, so answering here changes nothing the product puts in front of anybody, and the sentence was the whole of the promise the card says the word "next" is carrying.
-Nothing replaces it, because a true sentence here is one the design system has not published and a new one written locally would be a second wording of a settled question.
+It went because the promise the word "next" carried stopped being true rather than because the playtest cut it.
+The sentence promised a change to the step the gardener was about to walk into, and setting up does not ask this question at all from 5 September 2026, so there is no next step left for it to name.
+What the answer changes is unmoved: `shortlistForSpace` in `apps/app/src/garden/add-planting.ts` reads the bed's own stored answer every time the gardener adds a plant to that bed.
+Nothing replaces the sentence, because a true sentence here is one the design system has not published and a new one written locally would be a second wording of a settled question.
 
 `garden-plot.html` and `scenario-onboarding.html` both still draw it and both are vendored byte for byte, so neither is edited here.
 The two rows in `Design system catch-up` below are where that is recorded.
@@ -102,7 +108,8 @@ The app decided that a question the shortlist alone reads, on a flow where the g
 What that costs is measured rather than argued, in "What the shortlist does instead" below.
 
 **"Purpose changes what, time changes how many. Keeping those two separate is what stops either from becoming a difficulty setting."**
-The rule is kept and one half of it is now unanswered.
+The rule is kept whole and one half of it is no longer asked while a bed is being set up.
+Purpose still changes what, on the bed's own settings and in the flow that adds a plant to a bed, and setting up passes `trying_it`, which excludes nothing.
 Time is still asked and still does both of the jobs it did, which are the weekly release cap the plan is built against and `SHORTLIST_SIZE_BY_TIME_BUDGET`, and nothing anywhere was handed the job purpose used to do.
 
 **"Steps 4 to 6. The compass reads the place. The two after it read the person, and they are the reason this flow is seven steps rather than five: neither answer is anywhere in the location, the photograph or the crop records."**
@@ -184,20 +191,21 @@ Its argument as the repository already quotes it, that the shortlist "is only de
 
 ## What the shortlist does instead
 
-Measured on a Minneapolis outdoor raised bed, 60 cm deep, eight sun hours, on 15 April 2027.
+Setting up passes a literal `trying_it` where it used to pass the gardener's own answer.
+That answer excludes no category and orders the easiest crop first, so **the list setting up offers does not move at all**.
 
-Dropping purpose narrows nothing and reorders one list.
-The new list is identical, crop for crop and in order, to what the old list produced for `trying_it` at every one of the five weekly bands.
-Against `flowers` and against `mixed` the new list gains the food crops the old one excluded.
-Against `food` at the longest band, which is eight slots, it is the one place a gardener loses something they would have been offered:
+Measured on a Minneapolis outdoor raised bed, 60 cm deep, eight sun hours, on 15 April 2027: the list setting up now draws is identical, crop for crop and in order, to what the old list produced for `trying_it` at every one of the five weekly bands.
+So the measured cost to setting up's own shipped list is nothing.
 
-| Before                                                                        | After                                                                          |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| basil, radish, courgette, bush-bean, mustard, spinach, kohlrabi, spring-onion | radish, calendula, bush-bean, marigold, mustard, spinach, cosmos, spring-onion |
-
+What is really lost is the chance to narrow the list while the bed is being described.
+A gardener who would have answered `food` at the longest band, which is eight slots, was offered basil, radish, courgette, bush-bean, mustard, spinach, kohlrabi and spring-onion, and is offered radish, calendula, bush-bean, marigold, mustard, spinach, cosmos and spring-onion instead.
 Four of the eight are the same crops in the same order.
-Basil, courgette and kohlrabi are off the shortlist and are on the screen in front of it, which the gardener has already walked through and where each of them carries a control of its own.
+Basil, courgette and kohlrabi are off that shortlist and are on the screen in front of it, which the gardener has already walked through and where each of them carries a control of its own.
 So the crop is one press away rather than absent, which is exactly what the captain's sixth ask put there.
+
+The answer itself is not lost, because it is still asked and still read.
+The row on the bed's own settings is where a gardener says what a bed is for, and `shortlistForSpace` in `apps/app/src/garden/add-planting.ts` passes that stored answer every time a plant is added to that bed.
+So a bed answered `flowers` is offered flowers when its owner adds a plant to it, on a surface the playtest never named.
 
 ## Where the shorter titles are read
 
@@ -324,7 +332,7 @@ It did not delete a test to make the flow shorter.
 `apps/app/src/screens/onboarding-walkthrough.test.tsx` still walks a fresh install to a planted garden by pressing controls, and every test of a screen that went was rewritten against the screen that replaced it or removed with it.
 
 It did not give any surviving question a new job.
-Purpose changed what and time changes how many, and nothing was handed purpose's job when it went.
+Purpose still changes what and time still changes how many, and nothing was handed purpose's job when setting up stopped asking it.
 
 It did not invent a sentence for a figure the gardener no longer sees.
 Stating the derived figure somewhere else would be answering a design question the system has not been asked yet, which is the first item above.

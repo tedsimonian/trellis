@@ -11,19 +11,21 @@ import { CROP_CATALOGUE } from '../generated/crop-catalogue';
 import { shortlistFor, struggleFor, type ShortlistInput, type SpaceFacts } from './shortlist';
 
 /**
- * The one rule the whole shortlist rests on: time changes how many, and nothing
- * changes what.
+ * The one rule the whole shortlist rests on: purpose changes what, time changes
+ * how many.
  *
- * It was two rules until the captain's playtest of 5 September 2026, and the
- * design system's own line for it was "purpose changes what, time changes how
- * many". Setting up stopped asking what a bed is for that day, so the half about
- * what is gone and the half about how many is the whole of it: the band decides
- * the length of the list and nothing anywhere decides its contents.
+ * The design system states it in a line and the plan makes it a requirement, so
+ * it is proved here by changing one and holding the other. A test that changed
+ * both at once would pass whichever way round the module had them.
  *
- * So the time claims below are unchanged, and the claims that used to hold the
- * time still while the purpose moved are now claims that no category is read at
- * all. `garden_spaces.purpose` is still the column and the bed's own settings
- * are still where it is answered; this list no longer takes it.
+ * Every claim below holds the purpose at `trying_it`, because that is what
+ * setting up passes from the captain's playtest of 5 September 2026: the
+ * question left the flow that day and the literal took its place. `trying_it`
+ * excludes no category and orders the easiest crop first, so what is proved
+ * here is setting up's own list. A bed answered on its own settings is offered
+ * a narrowed one, through `shortlistForSpace` in `garden/add-planting.ts`, and
+ * `garden/a-bed-answered-on-its-own-settings.test.ts` is where that half is
+ * measured.
  */
 
 const METRIC = defaultUnitPreferences('DE');
@@ -111,6 +113,7 @@ function listFor(timeBudget: WeeklyTimeBudget, facts = GENEROUS, catalogue = CAT
   const input: ShortlistInput = {
     catalogue,
     facts,
+    purpose: 'trying_it',
     timeBudget,
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',
@@ -161,12 +164,12 @@ describe('time changes how many, and only how many', () => {
   });
 });
 
-describe('what a bed is for, which this list stopped reading', () => {
+describe('what setting up passes, which is trying_it', () => {
   /**
-   * The offered list, in the order `byPromise` puts it: easiest first, quickest
-   * to break the tie, the slug to settle the rest. Written out here rather than
-   * imported, because what is being proved is that nothing else is applied
-   * between what fits and what is offered.
+   * The offered list, in the order `orderFor('trying_it')` puts it: easiest
+   * first, quickest to break the tie, the slug to settle the rest. Written out
+   * here rather than imported, because what is being proved is that nothing
+   * else is applied between what fits and what is offered.
    */
   function headOfWhatFits(list: ReturnType<typeof listFor>): readonly string[] {
     return list.fits
@@ -182,17 +185,19 @@ describe('what a bed is for, which this list stopped reading', () => {
   }
 
   it('offers the head of everything that fits, with no category taken out first', () => {
-    // The claim the two purpose tests used to make, inverted. A bed answered as
-    // being for food was offered nothing ornamental and a bed answered as being
-    // for flowers was offered nothing else, and neither answer is asked for now,
-    // so the whole of the narrowing is the band's own slice.
+    // What `trying_it` means, measured rather than taken on trust: it is a real
+    // answer that excludes nothing, so the whole of the narrowing setting up
+    // applies is the band's own slice off the head of what fits. A bed answered
+    // as being for food is offered nothing ornamental and a bed answered as
+    // being for flowers is offered nothing else, and neither answer is asked
+    // for while a bed is being set up.
     const list = listFor('hour_plus');
     expect(offeredSlugs('hour_plus')).toStrictEqual(headOfWhatFits(list));
   });
 
   it('offers something to a bed of flowers and to a bed of food alike', () => {
-    // Two catalogues rather than two answers, which is the only way left to ask
-    // this: the crops are what differ and the input the list reads is the same.
+    // Two catalogues rather than two answers, because setting up asks nobody:
+    // the crops are what differ and the answer the list reads is the same.
     expect(listFor('hour_plus', GENEROUS, EDIBLE_ONLY).offered.length).toBeGreaterThan(0);
     expect(listFor('hour_plus', GENEROUS, ORNAMENTAL_ONLY).offered.length).toBeGreaterThan(0);
   });
@@ -213,15 +218,15 @@ describe('what a bed is for, which this list stopped reading', () => {
   });
 
   /**
-   * The named loss of 5 September 2026.
+   * What setting up cannot produce from 5 September 2026.
    *
    * An empty shortlist over a list of crops that grow here perfectly well was a
-   * real state until that day: a bed answered as being for flowers, and a
-   * catalogue holding none. It cannot happen now, because the offered list is
-   * the head of what fits, so a silent shortlist really is a place nothing
-   * curated suits. The sentence that said the bed was for something else went
-   * with it, and the escape route behind the list is where a gardener who wants
-   * a flower goes.
+   * real state in setting up until that day: a bed answered as being for
+   * flowers, and a catalogue holding none. Setting up cannot reach it now,
+   * because `trying_it` excludes nothing, so a silent shortlist there really is
+   * a place nothing curated suits. The Garden tab can still reach it, because
+   * that flow passes the bed's own answer, and the sentence that says the bed
+   * is for something else is what such a row carries.
    */
   it('is silent only where nothing fits at all', () => {
     for (const band of WEEKLY_TIME_BUDGET_VALUES) {
@@ -297,6 +302,7 @@ describe('the reason on a row', () => {
   it('writes the depth in the units it was handed', () => {
     const metricList = shortlistFor({
       catalogue: CATALOGUE,
+      purpose: 'trying_it',
       facts: { ...GENEROUS, containers: [{ kind: 'raised_bed', depthCm: 5 }] },
       timeBudget: 'hour_plus',
       depthOf: (centimetres) => `${String(centimetres)} cm`,

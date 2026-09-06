@@ -153,8 +153,10 @@ function listIn(exposure: Exposure, today: string): Shortlist {
   return shortlistFor({
     catalogue: Object.values(CATALOGUE),
     facts: generousSpaceIn(exposure, today),
-    // Both, so nothing is left off for being a flower rather than for being
-    // unsowable, which is the only distinction these claims are about.
+    // What setting up passes, so nothing is left off for being a flower rather
+    // than for being unsowable, which is the only distinction these claims are
+    // about.
+    purpose: 'trying_it',
     timeBudget: 'hour_plus',
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',

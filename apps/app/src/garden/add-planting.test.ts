@@ -307,22 +307,27 @@ describe('everything the gardener ticked', () => {
 
 describe('the space as the narrowing sees it', () => {
   /**
-   * What the bed is for stopped narrowing anything on 5 September 2026.
+   * The bed's own stored answer is read here and nowhere else in the product.
    *
-   * The captain's playtest took the question out of setting up and
-   * `shortlistFor` went with it, so a crop is offered on the place and the
-   * calendar alone: a bed answered as being for food, a bed answered as being
-   * for flowers and a bed nobody ever asked are offered one list. The column
-   * stands and so does the row on the bed's own settings, and this flow reads
-   * neither.
+   * Setting up stopped asking what a bed is for on 5 September 2026 and passes
+   * a literal `trying_it`, so this flow is the one caller that can narrow a
+   * list on what a bed is for at all. Which crops each answer really offers is
+   * measured over the curated catalogue in
+   * `a-bed-answered-on-its-own-settings.test.ts`; what belongs here is that the
+   * answer reaches the narrowing, and what a bed nobody answered falls to.
    */
-  it('offers one list whatever the bed says it is for', () => {
+  it('reads what the bed says it is for, so two answers offer two lists', () => {
     const food = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'food' })));
     const flowers = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'flowers' })));
-    const unanswered = shortlistForSpace(inputFor(gardenSpaceOf(BED)));
 
-    expect(offeredSlugs(food)).toStrictEqual(offeredSlugs(flowers));
-    expect(offeredSlugs(unanswered)).toStrictEqual(offeredSlugs(food));
+    expect(offeredSlugs(food)).not.toStrictEqual(offeredSlugs(flowers));
+  });
+
+  it('offers a bed nobody answered everything, which is what trying it means', () => {
+    const unanswered = shortlistForSpace(inputFor(gardenSpaceOf(BED)));
+    const trying = shortlistForSpace(inputFor(gardenSpaceOf({ ...BED, purpose: 'trying_it' })));
+
+    expect(offeredSlugs(unanswered)).toStrictEqual(offeredSlugs(trying));
   });
 });
 

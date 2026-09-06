@@ -116,6 +116,9 @@ describe('the list of what is already growing', () => {
     const plantList = shortlistFor({
       catalogue: CATALOGUE,
       facts,
+      // What setting up passes, which excludes no category at all, so the two
+      // lists differ by the silenced crops and by nothing else.
+      purpose: 'trying_it',
       timeBudget: 'hour_plus',
       depthOf: (centimetres) => lengthIn(centimetres, UNITS),
       containerName: 'raised bed',

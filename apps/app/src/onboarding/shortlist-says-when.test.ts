@@ -40,10 +40,11 @@ import { shortlistFor, type Shortlist, type ShortlistRow, type SpaceFacts } from
  * holds both measurements and the answer.
  *
  * **The basil row is the fitting row from 5 September 2026, and the claim is
- * unchanged.** The list stopped reading what the bed is for that day, so the
- * eight slots of the longest week go to the quickest crops of the whole
- * catalogue rather than the quickest food, and basil is on none of the four
- * lengths this bed can produce. The row it is on is still a row the crop is
+ * unchanged.** Setting up stopped asking what the bed is for that day and
+ * passes a literal `trying_it`, which offers every category ordered easiest
+ * first, so the slots of this bed's own week go to the easiest crops of the
+ * whole catalogue rather than to the quickest food, and basil is on none of the
+ * four lengths this bed can produce. The row it is on is still a row the crop is
  * chosen from, by the captain's own decision of 24 August 2026, so the sentence
  * is owed there for exactly the reason it was owed on the shortlist, and both
  * dates read the same either way because one function writes them. What the
@@ -126,6 +127,9 @@ function listIn(key: string, day: string, timeBudget: WeeklyTimeBudget): Shortli
   return shortlistFor({
     catalogue: CATALOGUE,
     facts: bedIn(key, day),
+    // What setting up passes, which is the answer every claim in this file is
+    // made against.
+    purpose: 'trying_it',
     timeBudget,
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',

@@ -156,6 +156,10 @@ function offeredAt(instant: string): readonly string[] {
   const shortlist = shortlistFor({
     catalogue: Object.values(CATALOGUE),
     facts: bedAt(instant),
+    // What setting up passes, so nothing is left off for being a flower rather
+    // than for being unsowable, which is the only distinction this claim is
+    // about.
+    purpose: 'trying_it',
     timeBudget: 'hour_plus',
     depthOf: (centimetres) => `${String(centimetres)} cm`,
     containerName: 'a raised bed',

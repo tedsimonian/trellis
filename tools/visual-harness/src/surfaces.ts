@@ -1812,7 +1812,7 @@ export const APP_SURFACES: readonly AppSurface[] = [
   },
   {
     name: 'onboarding-question-2',
-    summary: 'Onboarding, step three, question three: how long each bed is.',
+    summary: 'Onboarding, step three, question two: how long each bed is.',
     signedIn: true,
     titledWhen: 'Trellis',
     drawnWhen: 'Length',

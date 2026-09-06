@@ -599,10 +599,11 @@ Setting up says so on the screen that asks each of them, on a band `fixedQuestio
 It said it twice until the captain's playtest of 5 September 2026, on a preface screen in front of question one as well, and that screen went with the rest of the words the playtest cut; `scenario-what-is-fixed.html` still draws it.
 Two of the three are marked rather than three, because setting up no longer asks which way the bed faces at all, and `what-is-fixed.test.ts` holds both halves.
 
-**A space carries six questions, setting up asks two of them, the Garden tab reopens every one, and the number a gardener reads is a rank rather than the question's own ordinal.**
+**A space carries six questions, setting up asks three of them, the Garden tab reopens every one, and the number a gardener reads is a rank rather than the question's own ordinal.**
 `questionsFor` in `apps/app/src/onboarding/questions.ts` is that table and the captain's playtest of 5 September 2026 left the set of six exactly as it was: what the container is, how big it is, how much sun it gets, what is beside it, what is over it and what is in it.
 It shortened six of the ten titles that table builds and dropped the containers body, and the Garden tab reopen rows read that same shorter wording, because a reopen screen is the question itself rather than a second copy of it.
-What the playtest changed is who asks them, and `onboardingQuestionsFor` beside it is that narrowing: setting up's own run is `ASKED_WHILE_SETTING_UP`, which is question one and question two, so a raised bed answers five screens and a pot answers three, and the run no longer differs by exposure at all because the question a place under cover was never asked is one of the four that left it.
+What the playtest changed is who asks them, and `onboardingQuestionsFor` beside it is that narrowing: `ASKED_WHILE_SETTING_UP` cuts setting up's own container step down to question one and question two, so a raised bed answers five screens there and a pot answers three, and that run no longer differs by exposure at all because the question a place under cover was never asked is one of the four that left it.
+The sun is the third setting up asks and it is asked on a step of its own, drawn by `apps/app/src/screens/onboarding/plan.tsx`, so it is outside that narrowing rather than dropped by it; the other three are reached from the bed's own settings.
 `scenario-four-questions.html` and `garden-containers.html` both moved the count to five on 24 August 2026 and both put the new question last, after the questions about the light: what is in the container before anything is sown.
 How much sun the bed gets took a place among those light questions on 25 August 2026, which is what moved the count to six and pushed that one to question six.
 A place under cover is never asked what is above it, so its five questions carry the ordinals one, two, three, four and six, and `askedNumber` is what keeps the kicker counting one through five.
@@ -2311,11 +2312,12 @@ The run no longer differs by exposure, because the question a place under cover 
 The schema will not accept a greenhouse space without a profile, and the other four profile fields take their claim-nothing values.
 `space.ts` says which and why.
 
-**The shortlist reads one answer, and it decides how long the list is.**
-`SHORTLIST_SIZE_BY_TIME_BUDGET` in `apps/app/src/onboarding/shortlist.ts` is that reading, and it is the whole of what the weekly time budget does here.
-It read two until the captain's playtest of 5 September 2026: what the bed was for decided which crops were offered, through `eligibleFor` and `orderFor`, and that question is not one of the five the captain asked for, so the question is dropped, the column is left where it is and the space's own settings is still where a gardener answers it.
-**What that costs is measured rather than assumed**: the slots go to the quickest crops of the whole catalogue rather than the quickest food, so a deep Minneapolis bed on the longest week gives three of its eight to `calendula`, `marigold` and `cosmos` and drops `basil` and `courgette` to the long list.
-The step the playtest asked for in its place is what answers it, because a gardener who wants food chooses it themselves rather than being narrowed towards it, and `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` carries the whole reading.
+**The shortlist reads two answers, and setting up stopped asking one of them.**
+Purpose decides which crops are offered, through `eligibleFor` and `orderFor`, and `SHORTLIST_SIZE_BY_TIME_BUDGET` in `apps/app/src/onboarding/shortlist.ts` decides how long the list is, which is the whole of what the weekly time budget does here.
+What the bed is for is not one of the five questions the captain asked for on their playtest of 5 September 2026, so setting up stopped asking it and passes a literal `trying_it` instead; the column is left where it is, no migration goes with it, and the space's own settings is still where a gardener answers it.
+**Setting up's own shipped list does not move at all**, because `trying_it` excludes no category and orders the easiest crop first, which is exactly the list setting up already offered a gardener who gave that answer.
+The step the playtest asked for in front of the shortlist is what answers the loss: a gardener who wants food chooses it themselves off the whole catalogue rather than being narrowed towards it, and `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` carries the whole reading.
+The Garden tab still passes the bed's own stored answer, through `shortlistForSpace` in `apps/app/src/garden/add-planting.ts`, so a bed answered `flowers` is offered flowers when its owner adds a plant to it and `garden/a-bed-answered-on-its-own-settings.test.ts` measures that over the real curated catalogue.
 A crop the place cannot grow is never on either list: `struggleFor` checks season, then cover, then whether this space could start it at all, then container, then depth, then sun.
 A crop the product could build no sowing job for is on no list at all, and that check runs before every one of those; see the confidence entry under "Things that are load bearing".
 
@@ -2668,15 +2670,15 @@ The design system writes no tier voice at all, so every sentence is an extension
 
 **A garden space's purpose is storage, and the crop shortlist is its reader.**
 `garden_spaces.purpose` records what the space's own settings asks, and nothing in `packages/task-engine` reads it or should.
-The design system is explicit that "Purpose changes what, time changes how many", and until 5 September 2026 purpose decided which crops went on the shortlist alongside `crop_category`; every generator rule is gated on a crop record's own curated fields and the space's physical facts, none of which a stated purpose can honestly change.
+The design system is explicit that "Purpose changes what, time changes how many", and purpose decides which crops go on the shortlist alongside `crop_category`; every generator rule is gated on a crop record's own curated fields and the space's physical facts, none of which a stated purpose can honestly change.
 Giving it a task-engine effect would be inventing a policy the design system argues against.
-**Setting up stopped asking it on the captain's playtest of 5 September 2026 and the shortlist stopped reading it**, so a space described from then on carries null and the row on its own settings is the only thing that fills it.
-The column stays where it is and no migration goes with the cut, which is the rule the whole playtest was worked under; see "The shortlist reads one answer" for what the shortlist's composition lost.
+**Setting up stopped asking it on the captain's playtest of 5 September 2026 and passes a literal `trying_it`**, so a space described from then on carries null and the row on its own settings is the only thing that fills it.
+The column stays where it is and no migration goes with the cut, which is the rule the whole playtest was worked under; see "The shortlist reads two answers" for what setting up's own list does and does not lose.
 
 **Purpose is the one answer a space carries that the gardener changes on the space.**
 The row is the last thing on the Garden tab's space, under a heading of its own, and the screen behind it is the question setting up used to ask, with the counter off and the standing answer marked.
 `apps/app/src/garden/purpose.ts` holds the four answers, their order and the row; `ui/purpose-choices.tsx` is the one drawing of that question, and it had two readers until 5 September 2026 and has one, because two copies of a closed question is how two surfaces come to disagree about what a bed can be for.
-Changing it moves nothing else, and the reason is that nothing in the product reads the column to decide what to grow or when: no generator rule has ever read it and the shortlist stopped reading it on 5 September 2026, so there is no plan for the answer to move.
+Changing it moves no plan at all, and the reason is that nothing in `packages/task-engine` reads the column to decide what to grow or when; what it does move is the list `shortlistForSpace` offers the next time a plant is added to that bed.
 So `withSpacePurpose` in `day/season.ts` carries the plantings, the tasks and the diary over untouched.
 `garden-plot.html` still publishes the older reason, that the answer "changes what is offered next and nothing else", and `docs/design-requests/2026-09-05-onboarding-cut-to-the-bone.md` records it.
 

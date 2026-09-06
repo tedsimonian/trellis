@@ -82,9 +82,11 @@ describe('what setting up stopped asking on 5 September 2026', () => {
   });
 
   it('writes no purpose, so the column is absent rather than guessed at', () => {
-    // The shortlist was its one reader and stopped reading it the same day, and
-    // `garden/add-planting.ts` already takes an absent purpose as `trying_it`.
-    // The bed's own settings are where a gardener says what it is for.
+    // Setting up passes a literal `trying_it` to the shortlist instead, which
+    // offers every category ordered easiest first, so the list it draws does not
+    // move. The bed's own settings are where a gardener says what it is for, and
+    // `garden/add-planting.ts` reads that answer back, taking an absent one as
+    // `trying_it` for the same reason.
     expect(build(OUTDOOR).purpose).toBeUndefined();
   });
 

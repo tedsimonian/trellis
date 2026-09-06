@@ -184,11 +184,13 @@ export interface SpaceShortlistInput {
  * is this month. All four fall out of the facts, which is the card's own point:
  * "The component is identical and four things about the answer are not."
  *
- * What the bed is for is not read at all from 5 September 2026, here or in
- * setting up: `shortlistFor` orders on the crop's own promise and offers every
- * category, so a bed carrying a purpose and a bed carrying none are offered the
- * same list. The column and the bed's own settings row both stand; nothing in
- * this flow narrows on them.
+ * The bed's own stored answer is read here and nowhere else in the product.
+ * Setting up stopped asking what a bed is for on 5 September 2026 and passes a
+ * literal `trying_it`, so this flow is the one caller that can narrow the list
+ * on a purpose, which is what the row on the bed's own settings is answered
+ * for. A space with no stated answer is offered everything, which is what
+ * `?? 'trying_it'` means: it is a real answer rather than the absence of one,
+ * and a bed written before the question existed has genuinely not answered it.
  *
  * @param input - The space, the catalogue, the cell, the week, the units and the day.
  * @returns Every curated crop, sorted into the groups the design system draws.
@@ -197,6 +199,7 @@ export function shortlistForSpace(input: SpaceShortlistInput): Shortlist {
   return shortlistFor({
     catalogue: input.catalogue,
     facts: factsForSpace(input.space, input.climate, input.today),
+    purpose: input.space.purpose ?? 'trying_it',
     timeBudget: input.timeBudget,
     depthOf: (centimetres) => lengthIn(centimetres, input.units),
     containerName: containerNameFor(input.space),

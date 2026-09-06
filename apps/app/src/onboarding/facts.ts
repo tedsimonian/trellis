@@ -84,6 +84,9 @@ export function shortlistFrom(
   return shortlistFor({
     catalogue,
     facts,
+    // Setting up stopped asking what a bed is for on 5 September 2026, and
+    // `trying_it` is what an unasked bed means.
+    purpose: 'trying_it',
     timeBudget: given.timeBudget,
     depthOf: (centimetres) => lengthIn(centimetres, units),
     containerName: CONTAINER_KIND_NAMES[given.containerKind],
